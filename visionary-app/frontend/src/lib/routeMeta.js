@@ -68,7 +68,7 @@ export const ROUTE_META = {
   },
   "/help": {
     title: "Help Center | Visionary",
-    description: "Find answers about accounts, classes, safety, and using Visionary — or contact our team.",
+    description: "Find answers about your Visionary account, learning, billing and privacy. Reset a password or contact the team.",
     image: "/og-image.jpg",
   },
   "/pricing": {

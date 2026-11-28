@@ -1419,7 +1419,33 @@
         "frontend/src/components/landing/LandingNav/index.jsx",
         "frontend/src/components/landing/LandingNav/nav-data.js",
         "frontend/src/components/landing/LandingNav/nav-shared.jsx",
+        "frontend/src/components/landing/LazyImage.jsx",
+        "frontend/src/components/landing/persona/PersonaSections.jsx",
+        "frontend/src/components/landing/persona/sections/AchievementAccordion.jsx",
+        "frontend/src/components/landing/persona/sections/CarouselDots.jsx",
+        "frontend/src/components/landing/persona/sections/ChevronIcon.jsx",
+        "frontend/src/components/landing/persona/sections/ContinuityCard.jsx",
+        "frontend/src/components/landing/persona/sections/ExploreCard.jsx",
+        "frontend/src/components/landing/persona/sections/FadeReveal.jsx",
+        "frontend/src/components/landing/persona/sections/IntelligenceArt.jsx",
+        "frontend/src/components/landing/persona/sections/IntelligenceCopy.jsx",
+        "frontend/src/components/landing/persona/sections/IntelligenceVisual.jsx",
+        "frontend/src/components/landing/persona/sections/JourneyCategoryCard.jsx",
+        "frontend/src/components/landing/persona/sections/JourneyGallery.jsx",
+        "frontend/src/components/landing/persona/sections/JourneyModal.jsx",
+        "frontend/src/components/landing/persona/sections/LanguageChips.jsx",
+        "frontend/src/components/landing/persona/sections/RevealItem.jsx",
+        "frontend/src/components/landing/persona/sections/ScrollReveal.jsx",
+        "frontend/src/components/landing/persona/sections/StageDropdown.jsx",
+        "frontend/src/components/landing/persona/sections/StruggleChapter.jsx",
+        "frontend/src/components/landing/persona/sections/TrustCard.jsx",
+        "frontend/src/components/landing/persona/sections/VoiceIcon.jsx",
+        "frontend/src/components/landing/persona/sections/art-helpers.js",
+        "frontend/src/components/landing/persona/sections/reveal-helpers.js",
+        "frontend/src/components/landing/system/hooks.js",
         "frontend/src/components/landing/system/tokens.js",
+        "frontend/src/components/landing/system/ui.jsx",
+        "frontend/src/data/helpTopics.js",
         "frontend/src/data/landingCategories.js",
         "frontend/src/domain/curriculumTemplate.ts",
         "frontend/src/domain/lessonObjective.ts",
@@ -1498,18 +1524,46 @@
         "frontend/src/components/landing/LandingNav/MobileNavigation.jsx:177:15",
         "frontend/src/components/landing/LandingNav/MobileNavigation.jsx:189:13",
         "frontend/src/components/landing/LandingNav/nav-shared.jsx:32:5",
-        "frontend/src/pages/landing/SchoolPage.jsx:134:7",
-        "frontend/src/pages/landing/SchoolPage.jsx:143:13",
-        "frontend/src/pages/landing/SchoolPage.jsx:148:13",
-        "frontend/src/pages/landing/SchoolPage.jsx:199:17",
-        "frontend/src/pages/landing/SchoolPage.jsx:213:19",
-        "frontend/src/pages/landing/SchoolPage.jsx:228:15",
-        "frontend/src/pages/landing/SchoolPage.jsx:244:38",
-        "frontend/src/pages/landing/SchoolPage.jsx:260:23",
-        "frontend/src/pages/landing/SchoolPage.jsx:279:41",
-        "frontend/src/pages/landing/SchoolPage.jsx:291:19",
-        "frontend/src/pages/landing/SchoolPage.jsx:308:15",
-        "frontend/src/pages/landing/SchoolPage.jsx:311:15"
+        "frontend/src/components/landing/LazyImage.jsx:80:5",
+        "frontend/src/components/landing/persona/sections/AchievementAccordion.jsx:13:13",
+        "frontend/src/components/landing/persona/sections/CarouselDots.jsx:17:9",
+        "frontend/src/components/landing/persona/sections/ExploreCard.jsx:12:5",
+        "frontend/src/components/landing/persona/sections/JourneyCategoryCard.jsx:10:5",
+        "frontend/src/components/landing/persona/sections/JourneyGallery.jsx:90:7",
+        "frontend/src/components/landing/persona/sections/JourneyGallery.jsx:121:13",
+        "frontend/src/components/landing/persona/sections/JourneyGallery.jsx:169:9",
+        "frontend/src/components/landing/persona/sections/JourneyGallery.jsx:188:11",
+        "frontend/src/components/landing/persona/sections/JourneyGallery.jsx:197:11",
+        "frontend/src/components/landing/persona/sections/JourneyModal.jsx:50:7",
+        "frontend/src/components/landing/persona/sections/JourneyModal.jsx:64:11",
+        "frontend/src/components/landing/persona/sections/JourneyModal.jsx:106:15",
+        "frontend/src/components/landing/persona/sections/JourneyModal.jsx:107:15",
+        "frontend/src/components/landing/persona/sections/JourneyModal.jsx:122:23",
+        "frontend/src/components/landing/persona/sections/LanguageChips.jsx:8:9",
+        "frontend/src/components/landing/persona/sections/StageDropdown.jsx:16:7",
+        "frontend/src/components/landing/persona/sections/StageDropdown.jsx:42:15",
+        "frontend/src/components/landing/persona/sections/StruggleChapter.jsx:98:9",
+        "frontend/src/components/landing/persona/sections/TrustCard.jsx:23:11",
+        "frontend/src/components/landing/system/ui.jsx:166:7",
+        "frontend/src/components/landing/system/ui.jsx:186:9",
+        "frontend/src/components/landing/system/ui.jsx:213:5",
+        "frontend/src/components/landing/system/ui.jsx:254:5",
+        "frontend/src/components/landing/system/ui.jsx:276:9",
+        "frontend/src/components/landing/system/ui.jsx:309:9",
+        "frontend/src/components/landing/system/ui.jsx:340:5",
+        "frontend/src/pages/landing/SchoolPage.jsx:22:12",
+        "frontend/src/pages/landing/SchoolPage.jsx:29:10",
+        "frontend/src/pages/landing/SchoolPage.jsx:37:11",
+        "frontend/src/pages/landing/SchoolPage.jsx:39:11",
+        "frontend/src/pages/landing/SchoolPage.jsx:55:13",
+        "frontend/src/pages/landing/SchoolPage.jsx:59:13",
+        "frontend/src/pages/landing/SchoolPage.jsx:106:13",
+        "frontend/src/pages/landing/SchoolPage.jsx:113:15",
+        "frontend/src/pages/landing/SchoolPage.jsx:115:25",
+        "frontend/src/pages/landing/SchoolPage.jsx:119:40",
+        "frontend/src/pages/landing/SchoolPage.jsx:126:37",
+        "frontend/src/pages/landing/SchoolPage.jsx:135:19",
+        "frontend/src/pages/landing/SchoolPage.jsx:142:21"
       ],
       "operations": [
         "public-discovery",
@@ -47437,6 +47491,7 @@
         "/student",
         "/teacher",
         "/parent",
+        "/help",
         "/professional",
         "/how-it-works",
         "/organization",
@@ -49058,6 +49113,7 @@
         "/student",
         "/teacher",
         "/parent",
+        "/help",
         "/professional",
         "/how-it-works",
         "/organization",
@@ -49110,6 +49166,7 @@
         "/student",
         "/teacher",
         "/parent",
+        "/help",
         "/professional",
         "/how-it-works",
         "/organization",
@@ -49155,6 +49212,7 @@
         "/student",
         "/teacher",
         "/parent",
+        "/help",
         "/professional",
         "/how-it-works",
         "/organization",
@@ -49207,6 +49265,7 @@
         "/student",
         "/teacher",
         "/parent",
+        "/help",
         "/professional",
         "/how-it-works",
         "/organization",
@@ -49257,6 +49316,7 @@
         "/student",
         "/teacher",
         "/parent",
+        "/help",
         "/professional",
         "/how-it-works",
         "/organization",
@@ -49309,6 +49369,7 @@
         "/student",
         "/teacher",
         "/parent",
+        "/help",
         "/professional",
         "/how-it-works",
         "/organization",
@@ -49361,6 +49422,7 @@
         "/student",
         "/teacher",
         "/parent",
+        "/help",
         "/professional",
         "/how-it-works",
         "/organization",
@@ -49413,6 +49475,7 @@
         "/student",
         "/teacher",
         "/parent",
+        "/help",
         "/professional",
         "/how-it-works",
         "/organization",
@@ -49465,6 +49528,7 @@
         "/student",
         "/teacher",
         "/parent",
+        "/help",
         "/professional",
         "/how-it-works",
         "/organization",
@@ -49515,6 +49579,7 @@
         "/student",
         "/teacher",
         "/parent",
+        "/help",
         "/professional",
         "/how-it-works",
         "/organization",
@@ -49565,6 +49630,7 @@
         "/student",
         "/teacher",
         "/parent",
+        "/help",
         "/professional",
         "/how-it-works",
         "/organization",
@@ -49610,6 +49676,7 @@
         "/student",
         "/teacher",
         "/parent",
+        "/help",
         "/professional",
         "/how-it-works",
         "/organization",
@@ -49655,6 +49722,7 @@
         "/student",
         "/teacher",
         "/parent",
+        "/help",
         "/professional",
         "/how-it-works",
         "/organization",
@@ -49700,6 +49768,7 @@
         "/student",
         "/teacher",
         "/parent",
+        "/help",
         "/professional",
         "/how-it-works",
         "/organization",
@@ -49752,6 +49821,7 @@
         "/student",
         "/teacher",
         "/parent",
+        "/help",
         "/professional",
         "/how-it-works",
         "/organization",
@@ -49804,6 +49874,7 @@
         "/student",
         "/teacher",
         "/parent",
+        "/help",
         "/professional",
         "/how-it-works",
         "/organization",
@@ -49857,6 +49928,7 @@
         "/student",
         "/teacher",
         "/parent",
+        "/help",
         "/professional",
         "/how-it-works",
         "/organization",
@@ -49907,6 +49979,7 @@
         "/student",
         "/teacher",
         "/parent",
+        "/help",
         "/professional",
         "/how-it-works",
         "/organization",
@@ -49952,6 +50025,7 @@
         "/student",
         "/teacher",
         "/parent",
+        "/help",
         "/professional",
         "/how-it-works",
         "/organization",
@@ -50071,6 +50145,7 @@
         "/student",
         "/teacher",
         "/parent",
+        "/help",
         "/professional",
         "/how-it-works",
         "/organization",
@@ -50117,6 +50192,7 @@
         "/student",
         "/teacher",
         "/parent",
+        "/help",
         "/professional",
         "/how-it-works",
         "/organization",
@@ -50168,6 +50244,7 @@
         "/student",
         "/teacher",
         "/parent",
+        "/help",
         "/professional",
         "/how-it-works",
         "/organization",
@@ -50219,6 +50296,7 @@
         "/student",
         "/teacher",
         "/parent",
+        "/help",
         "/professional",
         "/how-it-works",
         "/organization",
@@ -50272,6 +50350,7 @@
         "/student",
         "/teacher",
         "/parent",
+        "/help",
         "/professional",
         "/how-it-works",
         "/organization",
@@ -50325,6 +50404,7 @@
         "/student",
         "/teacher",
         "/parent",
+        "/help",
         "/professional",
         "/how-it-works",
         "/organization",
@@ -50376,6 +50456,7 @@
         "/student",
         "/teacher",
         "/parent",
+        "/help",
         "/professional",
         "/how-it-works",
         "/organization",
@@ -77463,22 +77544,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/SchoolPage.jsx:134:7",
+      "id": "frontend/src/pages/landing/SchoolPage.jsx:22:12",
       "file": "frontend/src/pages/landing/SchoolPage.jsx",
-      "line": 134,
-      "column": 7,
-      "tag": "button",
-      "events": [
-        {
-          "event": "onClick",
-          "expression": "{() => setOpen((o) => !o)}"
-        }
-      ],
-      "calls": [
-        "setOpen"
-      ],
+      "line": 22,
+      "column": 12,
+      "tag": "a",
+      "events": [],
+      "calls": [],
       "disabled": null,
-      "declarationSha256": "b97be25850cc5b464636ada975757f3b546139c68c0111402e5ba0020d08af1f",
+      "declarationSha256": "6c3b14f3886bb4932fe3cd69be254495d8236f45ab9632bfadefe3e504eb706c",
       "routeIds": [
         "/help"
       ],
@@ -77494,15 +77568,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/SchoolPage.jsx:143:13",
+      "id": "frontend/src/pages/landing/SchoolPage.jsx:29:10",
       "file": "frontend/src/pages/landing/SchoolPage.jsx",
-      "line": 143,
-      "column": 13,
+      "line": 29,
+      "column": 10,
       "tag": "Link",
       "events": [],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "c10bd0870c4d86cccbca5fb9a1bcf9316f3b7e138e00dd891b1044d9331fdc7f",
+      "declarationSha256": "809468c8f83c171fac35106bfe4c3220de4bf5a5a0b6d4a75a23bb09a4663ce2",
       "routeIds": [
         "/help"
       ],
@@ -77518,214 +77592,64 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/SchoolPage.jsx:148:13",
+      "id": "frontend/src/pages/landing/SchoolPage.jsx:37:11",
       "file": "frontend/src/pages/landing/SchoolPage.jsx",
-      "line": 148,
+      "line": 37,
+      "column": 11,
+      "tag": "summary",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "ffbaafa6f1041afb53cd7ad0681c841898649a4ed452cca7c0406b9fe8b5ffd2",
+      "routeIds": [
+        "/help"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/SchoolPage.jsx:39:11",
+      "file": "frontend/src/pages/landing/SchoolPage.jsx",
+      "line": 39,
+      "column": 11,
+      "tag": "ArticleLink",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "a11e4936b1c1434ad344a51cb238ac3d92193aa5676db649823e145249558933",
+      "routeIds": [
+        "/help"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/SchoolPage.jsx:55:13",
+      "file": "frontend/src/pages/landing/SchoolPage.jsx",
+      "line": 55,
       "column": 13,
       "tag": "a",
       "events": [],
       "calls": [],
-      "disabled": null,
-      "declarationSha256": "07cf3e77e3dbb6fb9a9ab3c43c798af1b6c868079b48b60ecc0dbdc9b1b8ef45",
-      "routeIds": [
-        "/help"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/SchoolPage.jsx:199:17",
-      "file": "frontend/src/pages/landing/SchoolPage.jsx",
-      "line": 199,
-      "column": 17,
-      "tag": "input",
-      "events": [
-        {
-          "event": "onChange",
-          "expression": "{(e) => setQ(e.target.value)}"
-        }
-      ],
-      "calls": [
-        "setQ"
-      ],
-      "disabled": null,
-      "declarationSha256": "8133c721181a57bf1ab19a80f16591ca31c1a6c58a4c09c265bfa87cd66c7ba1",
-      "routeIds": [
-        "/help"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/SchoolPage.jsx:213:19",
-      "file": "frontend/src/pages/landing/SchoolPage.jsx",
-      "line": 213,
-      "column": 19,
-      "tag": "button",
-      "events": [
-        {
-          "event": "onClick",
-          "expression": "{() => { setQ(s); setTopicId(null); }}"
-        }
-      ],
-      "calls": [
-        "setQ",
-        "setTopicId"
-      ],
-      "disabled": null,
-      "declarationSha256": "7635a70624c1914b3f9a6795e5595fa1318d392ef20f0389288f9c9c59a90635",
-      "routeIds": [
-        "/help"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/SchoolPage.jsx:228:15",
-      "file": "frontend/src/pages/landing/SchoolPage.jsx",
-      "line": 228,
-      "column": 15,
-      "tag": "button",
-      "events": [
-        {
-          "event": "onClick",
-          "expression": "{() => setTopicId(null)}"
-        }
-      ],
-      "calls": [
-        "setTopicId"
-      ],
-      "disabled": null,
-      "declarationSha256": "c0eb3e12a0412f3565061a35212d6d39203f91b6be191728295702f2113248eb",
-      "routeIds": [
-        "/help"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/SchoolPage.jsx:244:38",
-      "file": "frontend/src/pages/landing/SchoolPage.jsx",
-      "line": 244,
-      "column": 38,
-      "tag": "AnswerItem",
-      "events": [],
-      "calls": [],
-      "disabled": null,
-      "declarationSha256": "dffbeba655ed6da20d0debef72b505f6a918a0165a469607a4b3d4798b842a64",
-      "routeIds": [
-        "/help"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/SchoolPage.jsx:260:23",
-      "file": "frontend/src/pages/landing/SchoolPage.jsx",
-      "line": 260,
-      "column": 23,
-      "tag": "button",
-      "events": [
-        {
-          "event": "onClick",
-          "expression": "{() => { setTopicId(t.id); setQ(\"\"); }}"
-        }
-      ],
-      "calls": [
-        "setQ",
-        "setTopicId"
-      ],
-      "disabled": null,
-      "declarationSha256": "e46d66daa0c03b722fc34503004c7e106026d1e27edfe2b76835c09622c3f6e0",
-      "routeIds": [
-        "/help"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/SchoolPage.jsx:279:41",
-      "file": "frontend/src/pages/landing/SchoolPage.jsx",
-      "line": 279,
-      "column": 41,
-      "tag": "AnswerItem",
-      "events": [],
-      "calls": [],
-      "disabled": null,
-      "declarationSha256": "0ac82084b34c03a5c00534c00c83d30c2116982e002fdb0868043038299b8daa",
-      "routeIds": [
-        "/help"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/SchoolPage.jsx:291:19",
-      "file": "frontend/src/pages/landing/SchoolPage.jsx",
-      "line": 291,
-      "column": 19,
-      "tag": "a",
-      "events": [],
-      "calls": [],
       "destination": "mailto:hello@visionary.org.in",
       "disabled": null,
-      "declarationSha256": "f2a87eade8d6195c132449dfe1b9f9f86217d1ad81846cdcc4abb12e38ec8e4f",
+      "declarationSha256": "e1c9e6d53fbf53fc3eb7fddd032252c447dbad0055969925ca4510fb9c68037b",
       "routeIds": [
         "/help"
       ],
@@ -77741,41 +77665,216 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/SchoolPage.jsx:308:15",
+      "id": "frontend/src/pages/landing/SchoolPage.jsx:59:13",
       "file": "frontend/src/pages/landing/SchoolPage.jsx",
-      "line": 308,
-      "column": 15,
-      "tag": "a",
-      "events": [],
-      "calls": [],
-      "destination": "mailto:hello@visionary.org.in",
-      "disabled": null,
-      "declarationSha256": "fc34ec8b8af3cb11046ff1ae993eeba4277936d2d6ad05846e75dee31a454bc5",
-      "routeIds": [
-        "/help"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/SchoolPage.jsx:311:15",
-      "file": "frontend/src/pages/landing/SchoolPage.jsx",
-      "line": 311,
-      "column": 15,
+      "line": 59,
+      "column": 13,
       "tag": "a",
       "events": [],
       "calls": [],
       "destination": "mailto:safety@visionary.org.in",
       "disabled": null,
-      "declarationSha256": "60c9457e2b87420912227811f1bfbf78df6e6dd84487e4211801a4efad95e59a",
+      "declarationSha256": "e9f21e8418697af47e406a5aff430aab4f8cec0eee3a3cd482a6f12f73237e64",
+      "routeIds": [
+        "/help"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/SchoolPage.jsx:106:13",
+      "file": "frontend/src/pages/landing/SchoolPage.jsx",
+      "line": 106,
+      "column": 13,
+      "tag": "form",
+      "events": [
+        {
+          "event": "onSubmit",
+          "expression": "{event => {\n              event.preventDefault();\n              heading.current?.focus();\n              heading.current?.scrollIntoView({ block: \"start\" });\n            }}"
+        }
+      ],
+      "calls": [
+        "event.preventDefault",
+        "heading.current?.focus",
+        "heading.current?.scrollIntoView"
+      ],
+      "disabled": null,
+      "declarationSha256": "098f7561d816e4b0fec1e9cd635aee30bd8b95f3a2e4ba014dd057a15d165cc3",
+      "routeIds": [
+        "/help"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/SchoolPage.jsx:113:15",
+      "file": "frontend/src/pages/landing/SchoolPage.jsx",
+      "line": 113,
+      "column": 15,
+      "tag": "input",
+      "events": [
+        {
+          "event": "onBlur",
+          "expression": "{event => rememberSearch(event.currentTarget.value)}"
+        },
+        {
+          "event": "onChange",
+          "expression": "{event => setQuery(event.target.value)}"
+        }
+      ],
+      "calls": [
+        "rememberSearch",
+        "setQuery"
+      ],
+      "disabled": null,
+      "declarationSha256": "a7d1877902b613b1bd6b5d3b0ed4b79957ac782d78c59c4f6ce126dc4636184a",
+      "routeIds": [
+        "/help"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/SchoolPage.jsx:115:25",
+      "file": "frontend/src/pages/landing/SchoolPage.jsx",
+      "line": 115,
+      "column": 25,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{clearSearch}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "f345923ab24593c5de3909884392d6858620fcb2b8bddb0b94282b69d61c515f",
+      "routeIds": [
+        "/help"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/SchoolPage.jsx:119:40",
+      "file": "frontend/src/pages/landing/SchoolPage.jsx",
+      "line": 119,
+      "column": 40,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "90c015f88fe9719c2c73907a81000312af635725fc9baef1b8b57a074560ef4f",
+      "routeIds": [
+        "/help"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/SchoolPage.jsx:126:37",
+      "file": "frontend/src/pages/landing/SchoolPage.jsx",
+      "line": 126,
+      "column": 37,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "destination": "/help#help-articles",
+      "disabled": null,
+      "declarationSha256": "61240d6f064e1dc24bea5220552523fba6643ef3d329a81a74ba45b61cf71216",
+      "routeIds": [
+        "/help"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/SchoolPage.jsx:135:19",
+      "file": "frontend/src/pages/landing/SchoolPage.jsx",
+      "line": 135,
+      "column": 19,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{clearSearch}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "4d90601c1d42ecade501c446c255b9f4345db36b2dcd4bc3a09e044ef85ac6f7",
+      "routeIds": [
+        "/help"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/SchoolPage.jsx:142:21",
+      "file": "frontend/src/pages/landing/SchoolPage.jsx",
+      "line": 142,
+      "column": 21,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "049a3a6d8a8d50ba6c73a07963f4ccb6bc1939f0370f29ba00aa8380e2dd0089",
       "routeIds": [
         "/help"
       ],
@@ -81988,6 +82087,10 @@
       "sourceSha256": "c63bf5503a8c5fb5bde6b438014a0cb35fbc8c5ffa9a5bb34749431180e9e436"
     },
     {
+      "file": "frontend/src/data/helpTopics.js",
+      "sourceSha256": "4b22a4962efcfe0e0684ed3a7cdce384526fd95d28cf40dc5119d7889eb46c4b"
+    },
+    {
       "file": "frontend/src/data/landingCategories.js",
       "sourceSha256": "678c2422f26474129915379a53ff98f186c7a3105ca8413bd9544e8d9882cc7e"
     },
@@ -82281,7 +82384,7 @@
     },
     {
       "file": "frontend/src/lib/routeMeta.js",
-      "sourceSha256": "67a77ca490a96de78676c20ea559ebbd69c1b1615e2a6fbf21fbde3a28434f7d"
+      "sourceSha256": "170917c0764e2dfc9f430be2112a299447943520cd0eb31c42031dcb91f6c043"
     },
     {
       "file": "frontend/src/lib/RoutePrefetcher.jsx",
@@ -82557,7 +82660,7 @@
     },
     {
       "file": "frontend/src/pages/landing/SchoolPage.jsx",
-      "sourceSha256": "2b03530fadfdbe5857ddd498728a6683dbf57c3a49462e728a707f7d33a6c92b"
+      "sourceSha256": "d64e22120c2ceba20b345301bd6634bc9a43fff29015c5654e20a629a02d53e2"
     },
     {
       "file": "frontend/src/pages/landing/SecurityPage.jsx",
@@ -85860,11 +85963,11 @@
   "counts": {
     "routes": 67,
     "registeredEndpoints": 55,
-    "controlDeclarations": 1529,
-    "routeReachableDeclarations": 1526,
+    "controlDeclarations": 1530,
+    "routeReachableDeclarations": 1527,
     "controlFiles": 193,
     "states": {
-      "connected": 528,
+      "connected": 529,
       "preview": 924,
       "missing": 74,
       "intentionally-unreleased": 3
