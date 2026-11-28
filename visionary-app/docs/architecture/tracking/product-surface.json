@@ -2804,7 +2804,6 @@
         "frontend/src/components/landing/LandingNav/nav-data.js",
         "frontend/src/components/landing/LandingNav/nav-shared.jsx",
         "frontend/src/components/landing/LazyImage.jsx",
-        "frontend/src/components/landing/QuietLink.jsx",
         "frontend/src/components/landing/persona/PersonaSections.jsx",
         "frontend/src/components/landing/persona/sections/AchievementAccordion.jsx",
         "frontend/src/components/landing/persona/sections/CarouselDots.jsx",
@@ -2927,8 +2926,6 @@
         "frontend/src/components/landing/persona/sections/StageDropdown.jsx:42:15",
         "frontend/src/components/landing/persona/sections/StruggleChapter.jsx:98:9",
         "frontend/src/components/landing/persona/sections/TrustCard.jsx:23:11",
-        "frontend/src/components/landing/QuietLink.jsx:10:18",
-        "frontend/src/components/landing/QuietLink.jsx:11:10",
         "frontend/src/components/landing/system/ui.jsx:166:7",
         "frontend/src/components/landing/system/ui.jsx:186:9",
         "frontend/src/components/landing/system/ui.jsx:213:5",
@@ -2936,23 +2933,17 @@
         "frontend/src/components/landing/system/ui.jsx:276:9",
         "frontend/src/components/landing/system/ui.jsx:309:9",
         "frontend/src/components/landing/system/ui.jsx:340:5",
-        "frontend/src/pages/landing/CareersPage.jsx:147:13",
-        "frontend/src/pages/landing/CareersPage.jsx:170:13",
-        "frontend/src/pages/landing/CareersPage.jsx:204:5",
-        "frontend/src/pages/landing/CareersPage.jsx:219:13",
-        "frontend/src/pages/landing/CareersPage.jsx:229:11",
-        "frontend/src/pages/landing/CareersPage.jsx:235:9",
-        "frontend/src/pages/landing/CareersPage.jsx:327:19",
-        "frontend/src/pages/landing/CareersPage.jsx:354:29",
-        "frontend/src/pages/landing/CareersPage.jsx:361:25",
-        "frontend/src/pages/landing/CareersPage.jsx:369:19",
-        "frontend/src/pages/landing/CareersPage.jsx:402:19",
-        "frontend/src/pages/landing/CareersPage.jsx:430:23",
-        "frontend/src/pages/landing/CareersPage.jsx:435:23",
-        "frontend/src/pages/landing/CareersPage.jsx:460:21",
-        "frontend/src/pages/landing/CareersPage.jsx:468:21",
-        "frontend/src/pages/landing/CareersPage.jsx:486:19",
-        "frontend/src/pages/landing/CareersPage.jsx:490:19"
+        "frontend/src/pages/landing/CareersPage.jsx:47:9",
+        "frontend/src/pages/landing/CareersPage.jsx:65:11",
+        "frontend/src/pages/landing/CareersPage.jsx:71:11",
+        "frontend/src/pages/landing/CareersPage.jsx:91:17",
+        "frontend/src/pages/landing/CareersPage.jsx:92:17",
+        "frontend/src/pages/landing/CareersPage.jsx:104:15",
+        "frontend/src/pages/landing/CareersPage.jsx:114:17",
+        "frontend/src/pages/landing/CareersPage.jsx:127:15",
+        "frontend/src/pages/landing/CareersPage.jsx:136:95",
+        "frontend/src/pages/landing/CareersPage.jsx:138:17",
+        "frontend/src/pages/landing/CareersPage.jsx:139:17"
       ],
       "operations": [
         "public-enquiry-careers-partners",
@@ -50078,7 +50069,6 @@
       "disabled": null,
       "declarationSha256": "314ea1ea7f247b79f47e6bd5b064f9f5f844589e0c92659be7b73f2d50e8e40e",
       "routeIds": [
-        "/careers",
         "/research",
         "/partners",
         "/referral",
@@ -50116,7 +50106,6 @@
       "disabled": null,
       "declarationSha256": "419ffcf524d3d13fdb5b474cb4bc95acaf255527985b52018cb0c4fcfb30bc0a",
       "routeIds": [
-        "/careers",
         "/research",
         "/partners",
         "/referral",
@@ -73813,84 +73802,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/CareersPage.jsx:147:13",
+      "id": "frontend/src/pages/landing/CareersPage.jsx:47:9",
       "file": "frontend/src/pages/landing/CareersPage.jsx",
-      "line": 147,
-      "column": 13,
-      "tag": "a",
-      "events": [
-        {
-          "event": "onClick",
-          "expression": "{(event) => { event.preventDefault(); scrollToSection(item.id); }}"
-        }
-      ],
-      "calls": [
-        "event.preventDefault",
-        "scrollToSection"
-      ],
-      "disabled": null,
-      "declarationSha256": "809d79797d977bed0abde243dcecf0173863998d34328860ec19a85992597285",
-      "routeIds": [
-        "/careers"
-      ],
-      "reviewProfile": "public-action-delivery-gap",
-      "state": "missing",
-      "execution": "client-only-or-unavailable",
-      "classificationReason": "Public interaction/copy or device draft exists; the selected backend exposes no public enquiry/application/subscription delivery endpoint. Inspect operation gaps and literal link/event fields before promising delivery.",
-      "followUp": [
-        "PRIV-07",
-        "BILL-08"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/CareersPage.jsx:170:13",
-      "file": "frontend/src/pages/landing/CareersPage.jsx",
-      "line": 170,
-      "column": 13,
-      "tag": "a",
-      "events": [
-        {
-          "event": "onClick",
-          "expression": "{(event) => { event.preventDefault(); scrollToSection(item.id); }}"
-        }
-      ],
-      "calls": [
-        "event.preventDefault",
-        "scrollToSection"
-      ],
-      "disabled": null,
-      "declarationSha256": "f7ad04000bc9d20b6150d546f978ee87e4797c9549cb4f619bfdae1ad0f1d50a",
-      "routeIds": [
-        "/careers"
-      ],
-      "reviewProfile": "public-action-delivery-gap",
-      "state": "missing",
-      "execution": "client-only-or-unavailable",
-      "classificationReason": "Public interaction/copy or device draft exists; the selected backend exposes no public enquiry/application/subscription delivery endpoint. Inspect operation gaps and literal link/event fields before promising delivery.",
-      "followUp": [
-        "PRIV-07",
-        "BILL-08"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/CareersPage.jsx:204:5",
-      "file": "frontend/src/pages/landing/CareersPage.jsx",
-      "line": 204,
-      "column": 5,
-      "tag": "form",
-      "events": [
-        {
-          "event": "onSubmit",
-          "expression": "{submit}"
-        }
-      ],
+      "line": 47,
+      "column": 9,
+      "tag": "Link",
+      "events": [],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "d9aa22c7e5d2a6a55043f51084728185e83a6bbbb48405edabb813bc6fa556cd",
+      "declarationSha256": "4730dea152f720b4eade1a08697234be16645f7c4332096800c975d9eea4aae0",
       "routeIds": [
         "/careers"
       ],
@@ -73906,22 +73826,22 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/CareersPage.jsx:219:13",
+      "id": "frontend/src/pages/landing/CareersPage.jsx:65:11",
       "file": "frontend/src/pages/landing/CareersPage.jsx",
-      "line": 219,
-      "column": 13,
+      "line": 65,
+      "column": 11,
       "tag": "select",
       "events": [
         {
           "event": "onChange",
-          "expression": "{(event) => setArea(event.target.value)}"
+          "expression": "{event => setArea(event.target.value)}"
         }
       ],
       "calls": [
         "setArea"
       ],
       "disabled": null,
-      "declarationSha256": "1d3bd6ef078ae97438e2b5b3383b56733efddd11a3b310fb8d768d5da52d72a4",
+      "declarationSha256": "49fbbab7c0cf921573d084e58ac9c16835784efb8513be7aea5a32a7bbcb1e3f",
       "routeIds": [
         "/careers"
       ],
@@ -73937,95 +73857,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/CareersPage.jsx:229:11",
+      "id": "frontend/src/pages/landing/CareersPage.jsx:71:11",
       "file": "frontend/src/pages/landing/CareersPage.jsx",
-      "line": 229,
+      "line": 71,
       "column": 11,
-      "tag": "input",
-      "events": [
-        {
-          "event": "onChange",
-          "expression": "{(event) => setEmail(event.target.value)}"
-        }
-      ],
-      "calls": [
-        "setEmail"
-      ],
-      "disabled": null,
-      "declarationSha256": "eed94930866cb26c2424a9b7c8ea81eea5ca12286a0095698fc7b229ac05a0f7",
-      "routeIds": [
-        "/careers"
-      ],
-      "reviewProfile": "public-action-delivery-gap",
-      "state": "missing",
-      "execution": "client-only-or-unavailable",
-      "classificationReason": "Public interaction/copy or device draft exists; the selected backend exposes no public enquiry/application/subscription delivery endpoint. Inspect operation gaps and literal link/event fields before promising delivery.",
-      "followUp": [
-        "PRIV-07",
-        "BILL-08"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/CareersPage.jsx:235:9",
-      "file": "frontend/src/pages/landing/CareersPage.jsx",
-      "line": 235,
-      "column": 9,
-      "tag": "button",
-      "events": [],
-      "calls": [],
-      "disabled": null,
-      "declarationSha256": "9381ccffb4c7012acc87a84d861416c44e56775c76181188e1a53f9b3a667ed9",
-      "routeIds": [
-        "/careers"
-      ],
-      "reviewProfile": "public-action-delivery-gap",
-      "state": "missing",
-      "execution": "client-only-or-unavailable",
-      "classificationReason": "Public interaction/copy or device draft exists; the selected backend exposes no public enquiry/application/subscription delivery endpoint. Inspect operation gaps and literal link/event fields before promising delivery.",
-      "followUp": [
-        "PRIV-07",
-        "BILL-08"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/CareersPage.jsx:327:19",
-      "file": "frontend/src/pages/landing/CareersPage.jsx",
-      "line": 327,
-      "column": 19,
-      "tag": "QuietLink",
-      "events": [],
-      "calls": [],
-      "destination": "#teams",
-      "disabled": null,
-      "declarationSha256": "b092ebf7a253de55cfd1cad751d444f26ebb8ce2df90767ccf9370612e929dbc",
-      "routeIds": [
-        "/careers"
-      ],
-      "reviewProfile": "public-action-delivery-gap",
-      "state": "missing",
-      "execution": "client-only-or-unavailable",
-      "classificationReason": "Public interaction/copy or device draft exists; the selected backend exposes no public enquiry/application/subscription delivery endpoint. Inspect operation gaps and literal link/event fields before promising delivery.",
-      "followUp": [
-        "PRIV-07",
-        "BILL-08"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/CareersPage.jsx:354:29",
-      "file": "frontend/src/pages/landing/CareersPage.jsx",
-      "line": 354,
-      "column": 29,
       "tag": "a",
       "events": [],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "e5032f191a97600ad06be541e7b7379a0a2e89175f20529ce688a6882cd0019b",
+      "declarationSha256": "e9cde50c06a28aa72c0d1340c4b539ad54182e5e08dae0be7b0a939e101bcae2",
       "routeIds": [
         "/careers"
       ],
@@ -74041,16 +73881,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/CareersPage.jsx:361:25",
+      "id": "frontend/src/pages/landing/CareersPage.jsx:91:17",
       "file": "frontend/src/pages/landing/CareersPage.jsx",
-      "line": 361,
-      "column": 25,
+      "line": 91,
+      "column": 17,
       "tag": "Link",
       "events": [],
       "calls": [],
-      "destination": "/about",
+      "destination": "/careers#teams",
       "disabled": null,
-      "declarationSha256": "40fc222c5e25392cd58ab3f2b3cb672e7dba5c2ca1dda0cc1b26d875834b7930",
+      "declarationSha256": "9c359cf1df003325465d555ff98afa341cb8cc81bf85d3f6373525bfb77f0c66",
       "routeIds": [
         "/careers"
       ],
@@ -74066,16 +73906,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/CareersPage.jsx:369:19",
+      "id": "frontend/src/pages/landing/CareersPage.jsx:92:17",
       "file": "frontend/src/pages/landing/CareersPage.jsx",
-      "line": 369,
-      "column": 19,
-      "tag": "QuietLink",
+      "line": 92,
+      "column": 17,
+      "tag": "Link",
       "events": [],
       "calls": [],
-      "destination": "/about",
+      "destination": "/careers#roles",
       "disabled": null,
-      "declarationSha256": "398c22f0a9585cfc38573af2a294666b8d8d744b17bae5ec05701cf37315a808",
+      "declarationSha256": "49f5df39ef51b9c156160949ba877e273f89dedab2dafe3f686372a421883cc4",
       "routeIds": [
         "/careers"
       ],
@@ -74091,15 +73931,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/CareersPage.jsx:402:19",
+      "id": "frontend/src/pages/landing/CareersPage.jsx:104:15",
       "file": "frontend/src/pages/landing/CareersPage.jsx",
-      "line": 402,
-      "column": 19,
-      "tag": "QuietLink",
+      "line": 104,
+      "column": 15,
+      "tag": "Link",
       "events": [],
       "calls": [],
+      "destination": "/about#mission",
       "disabled": null,
-      "declarationSha256": "1e24d46c4755903e259111fc778704947be9424c4a01667b98f68a95f0583337",
+      "declarationSha256": "c894622a1d772899047a2ac41b50ed223342380fd8b88370688cc105c050caa0",
       "routeIds": [
         "/careers"
       ],
@@ -74115,15 +73956,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/CareersPage.jsx:430:23",
+      "id": "frontend/src/pages/landing/CareersPage.jsx:114:17",
       "file": "frontend/src/pages/landing/CareersPage.jsx",
-      "line": 430,
-      "column": 23,
+      "line": 114,
+      "column": 17,
       "tag": "a",
       "events": [],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "97c67d2899c1350c0b0abd76922690896b5744acd55e6b70b1ea1e312178fc4f",
+      "declarationSha256": "0587ef41e4fcf22f760e10d45de2b0d5f47c156f98219fdf7d958429866be64c",
       "routeIds": [
         "/careers"
       ],
@@ -74139,48 +73980,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/CareersPage.jsx:435:23",
+      "id": "frontend/src/pages/landing/CareersPage.jsx:127:15",
       "file": "frontend/src/pages/landing/CareersPage.jsx",
-      "line": 435,
-      "column": 23,
-      "tag": "a",
-      "events": [
-        {
-          "event": "onClick",
-          "expression": "{(event) => { event.preventDefault(); scrollToSection(\"hiring\"); }}"
-        }
-      ],
-      "calls": [
-        "event.preventDefault",
-        "scrollToSection"
-      ],
-      "destination": "#hiring",
-      "disabled": null,
-      "declarationSha256": "28beff75a35f4a4f82c45767f1e7d03df9ec2febd4bb233993305d85ee83007d",
-      "routeIds": [
-        "/careers"
-      ],
-      "reviewProfile": "public-action-delivery-gap",
-      "state": "missing",
-      "execution": "client-only-or-unavailable",
-      "classificationReason": "Public interaction/copy or device draft exists; the selected backend exposes no public enquiry/application/subscription delivery endpoint. Inspect operation gaps and literal link/event fields before promising delivery.",
-      "followUp": [
-        "PRIV-07",
-        "BILL-08"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/CareersPage.jsx:460:21",
-      "file": "frontend/src/pages/landing/CareersPage.jsx",
-      "line": 460,
-      "column": 21,
+      "line": 127,
+      "column": 15,
       "tag": "a",
       "events": [],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "0ad7169cb9aeb99faeef8a2fafeacf200bbedb0b05ed23144042523810f8e1fa",
+      "declarationSha256": "4752c5e1fa292b5dc7d7362d1e4f46878df176a228a5f59ff77b335fec9cc0d7",
       "routeIds": [
         "/careers"
       ],
@@ -74196,16 +74004,40 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/CareersPage.jsx:468:21",
+      "id": "frontend/src/pages/landing/CareersPage.jsx:136:95",
       "file": "frontend/src/pages/landing/CareersPage.jsx",
-      "line": 468,
-      "column": 21,
+      "line": 136,
+      "column": 95,
+      "tag": "a",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "922a99741e5a5d75d1d41656fd6a9fd2fbd794a6894663ac22cc31aeafb729a0",
+      "routeIds": [
+        "/careers"
+      ],
+      "reviewProfile": "public-action-delivery-gap",
+      "state": "missing",
+      "execution": "client-only-or-unavailable",
+      "classificationReason": "Public interaction/copy or device draft exists; the selected backend exposes no public enquiry/application/subscription delivery endpoint. Inspect operation gaps and literal link/event fields before promising delivery.",
+      "followUp": [
+        "PRIV-07",
+        "BILL-08"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/CareersPage.jsx:138:17",
+      "file": "frontend/src/pages/landing/CareersPage.jsx",
+      "line": 138,
+      "column": 17,
       "tag": "Link",
       "events": [],
       "calls": [],
       "destination": "/accessibility",
       "disabled": null,
-      "declarationSha256": "98c8564172796f411731f8ccd5bce5045813239e85504c159b60094d677830c2",
+      "declarationSha256": "706042462355b34e7ea6f1c06a261675ad3a6f310a12d9d6187bf0855e9f1057",
       "routeIds": [
         "/careers"
       ],
@@ -74221,40 +74053,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/CareersPage.jsx:486:19",
+      "id": "frontend/src/pages/landing/CareersPage.jsx:139:17",
       "file": "frontend/src/pages/landing/CareersPage.jsx",
-      "line": 486,
-      "column": 19,
-      "tag": "a",
-      "events": [],
-      "calls": [],
-      "disabled": null,
-      "declarationSha256": "2bceb3d181d521b4670c57abe80fbd78103a615456e1981b7249827b6b5fe59f",
-      "routeIds": [
-        "/careers"
-      ],
-      "reviewProfile": "public-action-delivery-gap",
-      "state": "missing",
-      "execution": "client-only-or-unavailable",
-      "classificationReason": "Public interaction/copy or device draft exists; the selected backend exposes no public enquiry/application/subscription delivery endpoint. Inspect operation gaps and literal link/event fields before promising delivery.",
-      "followUp": [
-        "PRIV-07",
-        "BILL-08"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/CareersPage.jsx:490:19",
-      "file": "frontend/src/pages/landing/CareersPage.jsx",
-      "line": 490,
-      "column": 19,
+      "line": 139,
+      "column": 17,
       "tag": "Link",
       "events": [],
       "calls": [],
-      "destination": "/about",
+      "destination": "/about#team",
       "disabled": null,
-      "declarationSha256": "b2558a246f88629425fb4c7418563922d36e4f2cd5b7a95975365b917629a3cf",
+      "declarationSha256": "67007bc1b4aad0a508579db1720085b8644b335f5292757a11c06805f2718d09",
       "routeIds": [
         "/careers"
       ],
@@ -81832,7 +81640,7 @@
     },
     {
       "file": "frontend/src/components/ScrollToTop.jsx",
-      "sourceSha256": "a15a267a3b3c7541602d180a80da4b5e71aff9b5c4abd756a63b62370f8ce615"
+      "sourceSha256": "200a9c5b5cdc8b7e9e253f4b86bc6920eeb6280301918fbaa7ae4d8e5eb582f9"
     },
     {
       "file": "frontend/src/components/SocialAuthButtons.jsx",
@@ -82160,7 +81968,7 @@
     },
     {
       "file": "frontend/src/lib/query-client.js",
-      "sourceSha256": "b4aa91075071b10bfc93abf17d9b36b10167fbef4684696d61fb17b047f66c48"
+      "sourceSha256": "246cc1e4c64dd9da5b12144cbebfe17e3fa28a7faa5af99f928b1bdb002e8ace"
     },
     {
       "file": "frontend/src/lib/queryClientSetup.js",
@@ -82400,7 +82208,7 @@
     },
     {
       "file": "frontend/src/pages/landing/CareersPage.jsx",
-      "sourceSha256": "fb0da4b5e242b4df18f62930649fe7f4ed354f37f8fa066bd76e1b827e51ba20"
+      "sourceSha256": "9920de470fd9f357c04016d5325dec17dedfcd8cb07c01fa1dbc55b0c5311c18"
     },
     {
       "file": "frontend/src/pages/landing/CoachingPage.jsx",
@@ -85759,13 +85567,13 @@
   "counts": {
     "routes": 67,
     "registeredEndpoints": 55,
-    "controlDeclarations": 1522,
-    "routeReachableDeclarations": 1519,
+    "controlDeclarations": 1516,
+    "routeReachableDeclarations": 1513,
     "controlFiles": 193,
     "states": {
       "connected": 521,
       "preview": 924,
-      "missing": 74,
+      "missing": 68,
       "intentionally-unreleased": 3
     }
   }
