@@ -3691,18 +3691,18 @@
         "frontend/src/components/landing/system/ui.jsx:276:9",
         "frontend/src/components/landing/system/ui.jsx:309:9",
         "frontend/src/components/landing/system/ui.jsx:340:5",
-        "frontend/src/pages/landing/PartnersPage.jsx:36:10",
-        "frontend/src/pages/landing/PartnersPage.jsx:51:9",
-        "frontend/src/pages/landing/PartnersPage.jsx:52:45",
-        "frontend/src/pages/landing/PartnersPage.jsx:55:9",
-        "frontend/src/pages/landing/PartnersPage.jsx:73:47",
-        "frontend/src/pages/landing/PartnersPage.jsx:73:116",
-        "frontend/src/pages/landing/PartnersPage.jsx:83:89",
-        "frontend/src/pages/landing/PartnersPage.jsx:92:15",
-        "frontend/src/pages/landing/PartnersPage.jsx:100:15",
-        "frontend/src/pages/landing/PartnersPage.jsx:108:133",
-        "frontend/src/pages/landing/PartnersPage.jsx:108:178",
-        "frontend/src/pages/landing/PartnersPage.jsx:108:267"
+        "frontend/src/pages/landing/PartnersPage.jsx:35:10",
+        "frontend/src/pages/landing/PartnersPage.jsx:50:9",
+        "frontend/src/pages/landing/PartnersPage.jsx:51:45",
+        "frontend/src/pages/landing/PartnersPage.jsx:54:9",
+        "frontend/src/pages/landing/PartnersPage.jsx:72:47",
+        "frontend/src/pages/landing/PartnersPage.jsx:72:116",
+        "frontend/src/pages/landing/PartnersPage.jsx:82:89",
+        "frontend/src/pages/landing/PartnersPage.jsx:91:15",
+        "frontend/src/pages/landing/PartnersPage.jsx:99:15",
+        "frontend/src/pages/landing/PartnersPage.jsx:107:133",
+        "frontend/src/pages/landing/PartnersPage.jsx:107:178",
+        "frontend/src/pages/landing/PartnersPage.jsx:107:267"
       ],
       "operations": [
         "public-enquiry-careers-partners",
@@ -75658,9 +75658,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PartnersPage.jsx:36:10",
+      "id": "frontend/src/pages/landing/PartnersPage.jsx:35:10",
       "file": "frontend/src/pages/landing/PartnersPage.jsx",
-      "line": 36,
+      "line": 35,
       "column": 10,
       "tag": "QuietLink",
       "events": [],
@@ -75682,9 +75682,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PartnersPage.jsx:51:9",
+      "id": "frontend/src/pages/landing/PartnersPage.jsx:50:9",
       "file": "frontend/src/pages/landing/PartnersPage.jsx",
-      "line": 51,
+      "line": 50,
       "column": 9,
       "tag": "button",
       "events": [
@@ -75713,9 +75713,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PartnersPage.jsx:52:45",
+      "id": "frontend/src/pages/landing/PartnersPage.jsx:51:45",
       "file": "frontend/src/pages/landing/PartnersPage.jsx",
-      "line": 52,
+      "line": 51,
       "column": 45,
       "tag": "button",
       "events": [
@@ -75744,9 +75744,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PartnersPage.jsx:55:9",
+      "id": "frontend/src/pages/landing/PartnersPage.jsx:54:9",
       "file": "frontend/src/pages/landing/PartnersPage.jsx",
-      "line": 55,
+      "line": 54,
       "column": 9,
       "tag": "button",
       "events": [
@@ -75775,9 +75775,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PartnersPage.jsx:73:47",
+      "id": "frontend/src/pages/landing/PartnersPage.jsx:72:47",
       "file": "frontend/src/pages/landing/PartnersPage.jsx",
-      "line": 73,
+      "line": 72,
       "column": 47,
       "tag": "a",
       "events": [],
@@ -75799,9 +75799,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PartnersPage.jsx:73:116",
+      "id": "frontend/src/pages/landing/PartnersPage.jsx:72:116",
       "file": "frontend/src/pages/landing/PartnersPage.jsx",
-      "line": 73,
+      "line": 72,
       "column": 116,
       "tag": "TopicLink",
       "events": [],
@@ -75824,9 +75824,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PartnersPage.jsx:83:89",
+      "id": "frontend/src/pages/landing/PartnersPage.jsx:82:89",
       "file": "frontend/src/pages/landing/PartnersPage.jsx",
-      "line": 83,
+      "line": 82,
       "column": 89,
       "tag": "TopicLink",
       "events": [],
@@ -75849,9 +75849,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PartnersPage.jsx:92:15",
+      "id": "frontend/src/pages/landing/PartnersPage.jsx:91:15",
       "file": "frontend/src/pages/landing/PartnersPage.jsx",
-      "line": 92,
+      "line": 91,
       "column": 15,
       "tag": "TopicLink",
       "events": [],
@@ -75874,9 +75874,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PartnersPage.jsx:100:15",
+      "id": "frontend/src/pages/landing/PartnersPage.jsx:99:15",
       "file": "frontend/src/pages/landing/PartnersPage.jsx",
-      "line": 100,
+      "line": 99,
       "column": 15,
       "tag": "a",
       "events": [],
@@ -75898,9 +75898,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PartnersPage.jsx:108:133",
+      "id": "frontend/src/pages/landing/PartnersPage.jsx:107:133",
       "file": "frontend/src/pages/landing/PartnersPage.jsx",
-      "line": 108,
+      "line": 107,
       "column": 133,
       "tag": "TopicLink",
       "events": [],
@@ -75923,9 +75923,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PartnersPage.jsx:108:178",
+      "id": "frontend/src/pages/landing/PartnersPage.jsx:107:178",
       "file": "frontend/src/pages/landing/PartnersPage.jsx",
-      "line": 108,
+      "line": 107,
       "column": 178,
       "tag": "TopicLink",
       "events": [],
@@ -75948,9 +75948,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PartnersPage.jsx:108:267",
+      "id": "frontend/src/pages/landing/PartnersPage.jsx:107:267",
       "file": "frontend/src/pages/landing/PartnersPage.jsx",
-      "line": 108,
+      "line": 107,
       "column": 267,
       "tag": "TopicLink",
       "events": [],
@@ -82378,7 +82378,7 @@
     },
     {
       "file": "frontend/src/pages/landing/PartnersPage.jsx",
-      "sourceSha256": "3dd061c1472541752f8d51424452f2940f3f2fffc0a89c320779767dc93f2b79"
+      "sourceSha256": "65433f944fe2f3d7110e8143ce7c8d82b9878c022bcd2508fed982f690590563"
     },
     {
       "file": "frontend/src/pages/landing/PrivacyPage.jsx",
