@@ -13,7 +13,7 @@
 .download-page main :is(h1,h2,h3,p,a,summary) { overflow-wrap: anywhere; }
 .download-page main p { text-wrap: pretty; }
 .download-page main a svg, .download-device svg { flex-shrink: 0; }
-.download-web, .download-platforms, .download-device { scroll-margin-top: 4.4rem; }
+.download-web, .download-platforms, .download-device summary { scroll-margin-top: 4.4rem; }
 .download-hero-grid { display: grid; grid-template-columns: minmax(0,1.2fr) minmax(0,.8fr); align-items: end; gap: 1.5rem; padding-top: clamp(1.5rem, 3.8vw, 3.75rem); }
 .download-web-copy { align-self: center; padding-block: 1.5rem 3rem; }
 .download-web-copy h1 { max-width: 14ch; font-size: min(clamp(2.75rem, 5.3vw, 5rem),15vw); line-height: 1.03; letter-spacing: -.045em; font-weight: 600; }

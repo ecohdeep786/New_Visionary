@@ -20,13 +20,13 @@ try {
       await page.evaluate(()=>document.fonts.ready);
       assert.equal(await title.innerText(),'Use Visionary on the web.');
       assert.ok(await title.evaluate(h=>parseFloat(getComputedStyle(h).fontSize)>=40));
-      await page.waitForFunction(()=>document.activeElement===document.querySelector('#ios summary') && document.querySelector('#ios').open);
+      await page.waitForFunction(()=>document.activeElement===document.getElementById('ios') && document.getElementById('ios').closest('details').open);
       assert.equal(await main.getByRole('link',{name:'Create a free account'}).getAttribute('href'),'/register');
       assert.equal(await main.getByRole('link',{name:'Sign in',exact:true}).getAttribute('href'),'/login');
       const count = await main.locator('details').count();
       assert.equal(count,5);
       for (const id of ids) {
-        const details=main.locator('#'+id), summary=details.locator('summary');
+        const summary=main.locator('#'+id), details=summary.locator('..');
         if (!(await details.evaluate(e=>e.open))) {await summary.focus();await page.keyboard.press('Enter');}
         assert.match(await details.locator('p').innerText(),/in development/);
       }
@@ -53,9 +53,9 @@ try {
           const target=main.locator('#'+id);
           await page.waitForFunction(id=>{
             const t=document.getElementById(id),r=t?.getBoundingClientRect();
-            return r && r.top>=35 && r.top<innerHeight && (t.tagName!=='DETAILS'||(t.open && t.querySelector('summary')===document.activeElement));
+            return r && r.top>=35 && r.top<innerHeight && (t.tagName!=='SUMMARY'||(t.closest('details').open && t===document.activeElement));
           },id);
-          if(id==='mac'){await page.reload();await target.locator('p').waitFor({state:'visible'});}
+          if(id==='mac'){await page.reload();await target.locator('..').locator('p').waitFor({state:'visible'});}
         }
         await main.getByRole('link',{name:'Get device help'}).click();
         await page.waitForURL('**/help?topic=devices#help-articles');
@@ -71,7 +71,7 @@ try {
         const link=page.locator('#mega-download a[href="/download#windows"]');
         await link.waitFor(); await link.click();
         await page.waitForURL(route+'#windows');
-        await page.waitForFunction(()=>document.getElementById('windows')?.open && document.activeElement===document.querySelector('#windows summary'));
+        await page.waitForFunction(()=>document.getElementById('windows')?.closest('details').open && document.activeElement===document.getElementById('windows'));
       }
       console.log('PASS',engine,width+'×'+height,'device status, keyboard, default and enlarged text');
     } finally {await page.close();}

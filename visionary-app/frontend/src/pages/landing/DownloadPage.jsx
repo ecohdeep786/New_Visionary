@@ -54,8 +54,8 @@ function Devices() {
             <div key={group} className="download-group">
               <h3 data-type="label">{label}</h3>
               {DOWNLOAD_PLATFORMS.filter(item => item.group === group).map(({ id, Icon, device, guidance }) => (
-                <details key={id} id={id} className="download-device">
-                  <summary><Icon size={21} strokeWidth={1.6} aria-hidden="true" /><span>{device}</span><ChevronDown size={17} aria-hidden="true" /></summary>
+                <details key={id} className="download-device">
+                  <summary id={id}><Icon size={21} strokeWidth={1.6} aria-hidden="true" /><span>{device}</span><ChevronDown size={17} aria-hidden="true" /></summary>
                   <p>{guidance}</p>
                 </details>
               ))}
@@ -95,15 +95,13 @@ export default function DownloadPage() {
   const { hash, key } = useLocation();
   useEffect(() => {
     const target = document.getElementById(hash.slice(1));
-    if (!target?.matches(".download-device, .download-web, .download-platforms")) return;
-    const isDevice = target.matches(".download-device");
-    if (isDevice) target.open = true;
+    if (!target?.matches(".download-device > summary, .download-web, .download-platforms")) return;
+    if (target.matches("summary")) target.parentElement.open = true;
 
     // Place focus after the browser has applied its native fragment navigation.
     const frame = requestAnimationFrame(() => {
       if (window.location.hash !== hash) return;
-      const focusTarget = isDevice ? target.querySelector("summary") : target;
-      focusTarget.focus({ preventScroll: true });
+      target.focus({ preventScroll: true });
       target.scrollIntoView({ block: "start", behavior: "instant" });
     });
     return () => cancelAnimationFrame(frame);

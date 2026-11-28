@@ -75359,7 +75359,7 @@
       "events": [],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "ffbaafa6f1041afb53cd7ad0681c841898649a4ed452cca7c0406b9fe8b5ffd2",
+      "declarationSha256": "1845783e44bd02744d428ecb842ad68ac5c6fd54d1e59603fedc864ce31289ac",
       "routeIds": [
         "/download"
       ],
@@ -82503,7 +82503,7 @@
     },
     {
       "file": "frontend/src/pages/landing/DownloadPage.jsx",
-      "sourceSha256": "c5b20e002070041c223fbf599c213780f48a6dc56faca506ec6d30cd3f56ee8c"
+      "sourceSha256": "070ed8dc5b72b52038fbe12a889fddd33a8f33ea16c536277d43e2ce56918047"
     },
     {
       "file": "frontend/src/pages/landing/OrganizationPage.jsx",
