@@ -2548,14 +2548,11 @@
         "frontend/src/components/landing/system/ui.jsx:276:9",
         "frontend/src/components/landing/system/ui.jsx:309:9",
         "frontend/src/components/landing/system/ui.jsx:340:5",
-        "frontend/src/pages/landing/AboutUsPage.jsx:85:10",
-        "frontend/src/pages/landing/AboutUsPage.jsx:113:9",
-        "frontend/src/pages/landing/AboutUsPage.jsx:140:7",
-        "frontend/src/pages/landing/AboutUsPage.jsx:157:32",
-        "frontend/src/pages/landing/AboutUsPage.jsx:189:297",
-        "frontend/src/pages/landing/AboutUsPage.jsx:200:34",
-        "frontend/src/pages/landing/AboutUsPage.jsx:215:441",
-        "frontend/src/pages/landing/AboutUsPage.jsx:215:947"
+        "frontend/src/pages/landing/AboutUsPage.jsx:106:9",
+        "frontend/src/pages/landing/AboutUsPage.jsx:143:15",
+        "frontend/src/pages/landing/AboutUsPage.jsx:187:15",
+        "frontend/src/pages/landing/AboutUsPage.jsx:202:441",
+        "frontend/src/pages/landing/AboutUsPage.jsx:202:1047"
       ],
       "operations": [
         "public-discovery",
@@ -45396,9 +45393,9 @@
       "tag": "ArrowLink",
       "events": [],
       "calls": [],
-      "destination": "/research",
+      "destination": "/about#mission",
       "disabled": null,
-      "declarationSha256": "6af68c84ec356049501411242b12d8498dac79a0926e2b344d3ac733105e6ce0",
+      "declarationSha256": "8f06b0dd21b03de228128a4ac70f7ddc7ff8a9d257dea2ca3ba124daa9504e07",
       "routeIds": [
         "/about"
       ],
@@ -73182,33 +73179,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/AboutUsPage.jsx:85:10",
+      "id": "frontend/src/pages/landing/AboutUsPage.jsx:106:9",
       "file": "frontend/src/pages/landing/AboutUsPage.jsx",
-      "line": 85,
-      "column": 10,
-      "tag": "Link",
-      "events": [],
-      "calls": [],
-      "disabled": null,
-      "declarationSha256": "480ab2e016db6b69ea79a4bbcf222c120238eae7065b09ace761674c6384358b",
-      "routeIds": [
-        "/about"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/AboutUsPage.jsx:113:9",
-      "file": "frontend/src/pages/landing/AboutUsPage.jsx",
-      "line": 113,
+      "line": 106,
       "column": 9,
       "tag": "Link",
       "events": [],
@@ -73231,40 +73204,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/AboutUsPage.jsx:140:7",
+      "id": "frontend/src/pages/landing/AboutUsPage.jsx:143:15",
       "file": "frontend/src/pages/landing/AboutUsPage.jsx",
-      "line": 140,
-      "column": 7,
-      "tag": "ArrowLink",
-      "events": [],
-      "calls": [],
-      "destination": "/how-it-works",
-      "disabled": null,
-      "declarationSha256": "f19144006f924d2a49ccb42ba919eb61ff2fc7026b770d70a6312d2ead7add05",
-      "routeIds": [
-        "/about"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/AboutUsPage.jsx:157:32",
-      "file": "frontend/src/pages/landing/AboutUsPage.jsx",
-      "line": 157,
-      "column": 32,
+      "line": 143,
+      "column": 15,
       "tag": "Link",
       "events": [],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "48792ab5812589a8c33fad7b7e11b70fd95568d49f739a6914f2952988462aa8",
+      "declarationSha256": "9da8d1494b8e9efd6032516e75f00aabcbd053d7ee548d23bdaeb53d0bc330d1",
       "routeIds": [
         "/about"
       ],
@@ -73280,40 +73228,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/AboutUsPage.jsx:189:297",
+      "id": "frontend/src/pages/landing/AboutUsPage.jsx:187:15",
       "file": "frontend/src/pages/landing/AboutUsPage.jsx",
-      "line": 189,
-      "column": 297,
-      "tag": "ArrowLink",
-      "events": [],
-      "calls": [],
-      "destination": "/how-it-works",
-      "disabled": null,
-      "declarationSha256": "a5a84aae2f5008f95fb0b54a3c3da97849adfda933aa789f28f946c78302bce4",
-      "routeIds": [
-        "/about"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/AboutUsPage.jsx:200:34",
-      "file": "frontend/src/pages/landing/AboutUsPage.jsx",
-      "line": 200,
-      "column": 34,
+      "line": 187,
+      "column": 15,
       "tag": "Link",
       "events": [],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "809e1b0f82ec03cd65372cf9abaea581868bb3e90d950bb832e851c29cc33a15",
+      "declarationSha256": "095c54e9197e91a04b6f04b38fcd2ad2ec3a3549e9dccc4732128f14056b53d9",
       "routeIds": [
         "/about"
       ],
@@ -73329,16 +73252,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/AboutUsPage.jsx:215:441",
+      "id": "frontend/src/pages/landing/AboutUsPage.jsx:202:441",
       "file": "frontend/src/pages/landing/AboutUsPage.jsx",
-      "line": 215,
+      "line": 202,
       "column": 441,
       "tag": "AuthAwareLink",
       "events": [],
       "calls": [],
       "destination": "/register",
       "disabled": null,
-      "declarationSha256": "9511dc5ea9612d0e46746235a57c0e94a49be69a92147604d471a7abd7e01ca3",
+      "declarationSha256": "c89828abece516163b106dfca5b526b868c582d5e5012d2409f6e7b1cd5f54eb",
       "routeIds": [
         "/about"
       ],
@@ -73354,10 +73277,10 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/AboutUsPage.jsx:215:947",
+      "id": "frontend/src/pages/landing/AboutUsPage.jsx:202:1047",
       "file": "frontend/src/pages/landing/AboutUsPage.jsx",
-      "line": 215,
-      "column": 947,
+      "line": 202,
+      "column": 1047,
       "tag": "Link",
       "events": [],
       "calls": [],
@@ -81625,7 +81548,7 @@
     },
     {
       "file": "frontend/src/components/landing/AboutUsHero.jsx",
-      "sourceSha256": "e908208c18f89d46a4ca551198f0a18de24d84a36cb59f5bcdb70fccceaf520a"
+      "sourceSha256": "3cb77c5cb2d38d05448da041bab5e536e76e0d6cb6bee1b78bfe3ecb26a7ea3d"
     },
     {
       "file": "frontend/src/components/landing/AuthAwareLink.jsx",
@@ -81909,7 +81832,7 @@
     },
     {
       "file": "frontend/src/components/ScrollToTop.jsx",
-      "sourceSha256": "e2584c72aed539d3b30706a33266607edc779b7a94446f835319f255624b4f49"
+      "sourceSha256": "7c64a3dd1c6cca49af93faf84076a93bd49eaf35ae47a875ec0bf63812b44163"
     },
     {
       "file": "frontend/src/components/SocialAuthButtons.jsx",
@@ -82465,7 +82388,7 @@
     },
     {
       "file": "frontend/src/pages/landing/AboutUsPage.jsx",
-      "sourceSha256": "8fd44757d9fedb465bcd5b18ed8f5db78dd67a8030975e3a15b76e745fe0653c"
+      "sourceSha256": "4f26a71e2181c89d326292e3742708f7a9bc3d8f1ed46d704ab11620b94eee5b"
     },
     {
       "file": "frontend/src/pages/landing/AccessibilityPage.jsx",
@@ -85836,11 +85759,11 @@
   "counts": {
     "routes": 67,
     "registeredEndpoints": 55,
-    "controlDeclarations": 1525,
-    "routeReachableDeclarations": 1522,
+    "controlDeclarations": 1522,
+    "routeReachableDeclarations": 1519,
     "controlFiles": 193,
     "states": {
-      "connected": 524,
+      "connected": 521,
       "preview": 924,
       "missing": 74,
       "intentionally-unreleased": 3

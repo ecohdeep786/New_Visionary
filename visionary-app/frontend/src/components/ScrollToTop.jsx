@@ -16,6 +16,7 @@ const prefersReducedMotion = () =>
 
 const focusTargets = {
   "/": { "#audiences": "audiences", "#intelligence": "intelligence", "#lesson-example": "intelligence" },
+  "/about": { "#mission": "mission", "#team": "team" },
   "/contact": { "#organization-enquiries": "organization-enquiries" },
 };
 
