@@ -1,0 +1,52 @@
+.careers-page { color: #1d1d1f; background: white; --careers-space: clamp(3.25rem,7vw,6.5rem); }
+.careers-frame { width: min(87.5%,68rem); margin-inline: auto; }
+.careers-page main :is(h1,h2,h3,p,ul) { margin: 0; }
+.careers-page main :is(a,h1,h2,h3,p,label,select) { overflow-wrap: anywhere; }
+.careers-page main :is(h1,h2,h3) { text-wrap: balance; }
+.careers-page main svg { flex-shrink: 0; }
+.careers-navigation { padding-top: 4rem; border-bottom: 1px solid #d2d2d7; }
+.careers-navigation > div { display: flex; align-items: center; gap: 1.35rem; overflow-x: auto; padding-block: .15rem; scrollbar-width: thin; }
+.careers-navigation a { display: inline-flex; flex-shrink: 0; align-items: center; min-height: 2.75rem; font-size: .9rem; text-decoration: none; color: #56565c; }
+.careers-navigation a[aria-current] { color: #1d1d1f; font-weight: 600; }
+.careers-navigation a:hover, .careers-teams a:hover h3 { color: #0066cc; }
+.careers-navigation a:focus-visible { outline: 2px solid #0066cc; outline-offset: -2px; }
+.careers-page main section:focus-visible, .careers-page main select:focus-visible, .careers-teams a:focus-visible { outline: 3px solid #0066cc; outline-offset: 2px; }
+.careers-hero { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,.85fr); align-items: center; gap: 1.5rem; padding-top: clamp(2rem,4vw,4rem); }
+.careers-hero > div { padding-bottom: 2rem; }
+.careers-hero h1 { max-width: 14ch; margin-top: .65rem !important; }
+.careers-hero picture { align-self: end; }
+.careers-hero picture img { display:block; width:100%; max-height: clamp(21rem,35vw,30rem); object-fit:contain; object-position:center bottom; }
+.careers-lead { max-width: 48ch; margin-top: 1.1rem !important; color: #56565c; font-size: var(--fs-lead); line-height: 1.45; }
+.careers-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.4rem; margin-top: 1.25rem; }
+.careers-actions a { max-width: 100%; }
+.careers-band { padding-block: var(--careers-space); }
+.careers-line { border-top: 1px solid #d2d2d7; }
+.careers-soft { background: #f5f5f7; }
+.careers-split, .careers-story { display: grid; grid-template-columns: minmax(0,.92fr) minmax(0,1.08fr); align-items: start; gap: clamp(1.5rem,6vw,5rem); }
+.careers-story { align-items:center; }
+.careers-story picture img { width:100%; aspect-ratio:4/3; object-fit:cover; border-radius: .8rem; }
+.careers-story a { margin-top: .75rem; }
+.careers-split h2, .careers-story h2 { max-width: 16ch; }
+.careers-teams { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: clamp(2rem,6vw,5rem); margin-top:2rem !important; padding:0; list-style:none; }
+.careers-teams li { border-top:1px solid #d2d2d7; }
+.careers-teams a { display:flex; gap:1rem; justify-content:space-between; align-items:center; height:100%; padding:1.25rem .125rem; color:inherit; text-decoration:none; }
+.careers-teams h3 { font-size:1.25rem; font-weight:600; line-height:1.25; }
+.careers-teams p, .careers-draft p { margin-top:.4rem !important; color:#56565c; line-height:1.5; }
+.careers-teams svg { color:#0066cc; }
+.careers-prose > p { max-width:50ch; font-size:var(--fs-lead); line-height:1.45; color:#56565c; }
+.careers-prose > p + p, .careers-prose > a { margin-top:1rem !important; }
+.careers-prose > p a { color:#0066cc; text-decoration:underline; text-underline-offset:.12em; }
+.careers-draft { padding:clamp(1.25rem,3vw,2rem); background:white; border-radius:.85rem; }
+.careers-draft label { display:block; margin-bottom:.45rem; font-weight:600; }
+.careers-draft select { display:block; width:100%; min-width:0; min-height:2.75rem; padding:.55rem .8rem; border:1px solid #86868b; border-radius:.45rem; background:white; color:#1d1d1f; font:inherit; }
+.careers-draft p { margin-block:1rem !important; }
+@media (max-width:45rem) {
+  .careers-navigation { padding-top:3.5rem; }
+  .careers-hero,.careers-split,.careers-story,.careers-teams { grid-template-columns:minmax(0,1fr); }
+  .careers-hero { gap:.35rem; }
+  .careers-hero > div { padding-bottom:.75rem; }
+  .careers-hero picture img { max-height:min(53vw,15rem); }
+  .careers-story > div { grid-row:1; }
+  .careers-story picture img { aspect-ratio: 16/9; }
+  .careers-navigation > div { gap:1.1rem; }
+}

@@ -2,8 +2,8 @@
  * path: no public or auth surface uses react-query (verified 2026-11-16 —
  * only the dashboard subtree does), so the client is created from the lazy
  * dashboard chunk, keeping @tanstack out of the entry graph. AuthContext
- * clears the cache through resetQueryCache(), which awaits the same shared
- * instance — there is exactly one client per page load. */
+ * clears the registered instance on account changes. A public visit can reset
+ * an empty cache without downloading the dashboard query engine. */
 
 let instance = null;
 
@@ -17,7 +17,7 @@ export function getQueryClient() {
 }
 
 export async function resetQueryCache() {
-  const client = await getQueryClient();
-  client.cancelQueries();
-  client.clear();
+  if (!instance) return;
+  instance.cancelQueries();
+  instance.clear();
 }
