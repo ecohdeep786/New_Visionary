@@ -3354,6 +3354,7 @@
         "frontend/src/components/landing/LandingNav/nav-data.js",
         "frontend/src/components/landing/LandingNav/nav-shared.jsx",
         "frontend/src/components/landing/LazyImage.jsx",
+        "frontend/src/components/landing/QuietLink.jsx",
         "frontend/src/components/landing/persona/PersonaSections.jsx",
         "frontend/src/components/landing/persona/sections/AchievementAccordion.jsx",
         "frontend/src/components/landing/persona/sections/CarouselDots.jsx",
@@ -3483,6 +3484,8 @@
         "frontend/src/components/landing/persona/sections/StageDropdown.jsx:42:15",
         "frontend/src/components/landing/persona/sections/StruggleChapter.jsx:98:9",
         "frontend/src/components/landing/persona/sections/TrustCard.jsx:23:11",
+        "frontend/src/components/landing/QuietLink.jsx:10:18",
+        "frontend/src/components/landing/QuietLink.jsx:11:10",
         "frontend/src/components/landing/system/ui.jsx:166:7",
         "frontend/src/components/landing/system/ui.jsx:186:9",
         "frontend/src/components/landing/system/ui.jsx:213:5",
@@ -3490,17 +3493,22 @@
         "frontend/src/components/landing/system/ui.jsx:276:9",
         "frontend/src/components/landing/system/ui.jsx:309:9",
         "frontend/src/components/landing/system/ui.jsx:340:5",
-        "frontend/src/pages/landing/ContactPage.jsx:104:5",
-        "frontend/src/pages/landing/ContactPage.jsx:112:5",
-        "frontend/src/pages/landing/ContactPage.jsx:146:15",
-        "frontend/src/pages/landing/ContactPage.jsx:160:19",
-        "frontend/src/pages/landing/ContactPage.jsx:186:15",
-        "frontend/src/pages/landing/ContactPage.jsx:205:17",
-        "frontend/src/pages/landing/ContactPage.jsx:237:15",
-        "frontend/src/pages/landing/ContactPage.jsx:240:15",
-        "frontend/src/pages/landing/ContactPage.jsx:263:21",
-        "frontend/src/pages/landing/ContactPage.jsx:283:15",
-        "frontend/src/pages/landing/ContactPage.jsx:297:217"
+        "frontend/src/pages/landing/ContactPage.jsx:33:10",
+        "frontend/src/pages/landing/ContactPage.jsx:37:10",
+        "frontend/src/pages/landing/ContactPage.jsx:49:42",
+        "frontend/src/pages/landing/ContactPage.jsx:49:98",
+        "frontend/src/pages/landing/ContactPage.jsx:55:46",
+        "frontend/src/pages/landing/ContactPage.jsx:62:15",
+        "frontend/src/pages/landing/ContactPage.jsx:66:15",
+        "frontend/src/pages/landing/ContactPage.jsx:75:49",
+        "frontend/src/pages/landing/ContactPage.jsx:76:88",
+        "frontend/src/pages/landing/ContactPage.jsx:77:29",
+        "frontend/src/pages/landing/ContactPage.jsx:77:81",
+        "frontend/src/pages/landing/ContactPage.jsx:77:137",
+        "frontend/src/pages/landing/ContactPage.jsx:77:189",
+        "frontend/src/pages/landing/ContactPage.jsx:78:46",
+        "frontend/src/pages/landing/ContactPage.jsx:78:88",
+        "frontend/src/pages/landing/ContactPage.jsx:78:134"
       ],
       "operations": [
         "public-enquiry-careers-partners",
@@ -50063,6 +50071,7 @@
       "routeIds": [
         "/research",
         "/community",
+        "/contact",
         "/partners",
         "/referral",
         "/safety",
@@ -50101,6 +50110,7 @@
       "routeIds": [
         "/research",
         "/community",
+        "/contact",
         "/partners",
         "/referral",
         "/safety",
@@ -74689,15 +74699,39 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/ContactPage.jsx:104:5",
+      "id": "frontend/src/pages/landing/ContactPage.jsx:33:10",
       "file": "frontend/src/pages/landing/ContactPage.jsx",
-      "line": 104,
-      "column": 5,
+      "line": 33,
+      "column": 10,
+      "tag": "QuietLink",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "e6266d93c751f70597f5690c45d2d6072facbd4838c10dc97a45d14ba8392640",
+      "routeIds": [
+        "/contact"
+      ],
+      "reviewProfile": "public-action-delivery-gap",
+      "state": "missing",
+      "execution": "client-only-or-unavailable",
+      "classificationReason": "Public interaction/copy or device draft exists; the selected backend exposes no public enquiry/application/subscription delivery endpoint. Inspect operation gaps and literal link/event fields before promising delivery.",
+      "followUp": [
+        "PRIV-07",
+        "BILL-08"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/ContactPage.jsx:37:10",
+      "file": "frontend/src/pages/landing/ContactPage.jsx",
+      "line": 37,
+      "column": 10,
       "tag": "a",
       "events": [],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "0848b4de631f0bf1cb703fa6a14dfc6f4ea082c85bcfb0630c5962a0df5e7336",
+      "declarationSha256": "961c06e770b920fc55a35e5d4a84c96c093a4fb95897521eec982b50e097bf5c",
       "routeIds": [
         "/contact"
       ],
@@ -74713,40 +74747,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/ContactPage.jsx:112:5",
+      "id": "frontend/src/pages/landing/ContactPage.jsx:49:42",
       "file": "frontend/src/pages/landing/ContactPage.jsx",
-      "line": 112,
-      "column": 5,
-      "tag": "Link",
-      "events": [],
-      "calls": [],
-      "disabled": null,
-      "declarationSha256": "783ff7747f308df48745b5d5248b8801f1dc9400cce50ea0931ff50c97f98b4b",
-      "routeIds": [
-        "/contact"
-      ],
-      "reviewProfile": "public-action-delivery-gap",
-      "state": "missing",
-      "execution": "client-only-or-unavailable",
-      "classificationReason": "Public interaction/copy or device draft exists; the selected backend exposes no public enquiry/application/subscription delivery endpoint. Inspect operation gaps and literal link/event fields before promising delivery.",
-      "followUp": [
-        "PRIV-07",
-        "BILL-08"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/ContactPage.jsx:146:15",
-      "file": "frontend/src/pages/landing/ContactPage.jsx",
-      "line": 146,
-      "column": 15,
-      "tag": "Link",
+      "line": 49,
+      "column": 42,
+      "tag": "TopicLink",
       "events": [],
       "calls": [],
       "destination": "/help",
       "disabled": null,
-      "declarationSha256": "1a55b7704cd1b8474195cbfd285c4a08d71c5e226f5f7c50b5dc8a535d853085",
+      "declarationSha256": "361ab492fc62b40df2e04f39b864e5576efacfbeb7151ce6e928360b4d9a91f3",
       "routeIds": [
         "/contact"
       ],
@@ -74762,47 +74772,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/ContactPage.jsx:160:19",
+      "id": "frontend/src/pages/landing/ContactPage.jsx:49:98",
       "file": "frontend/src/pages/landing/ContactPage.jsx",
-      "line": 160,
-      "column": 19,
-      "tag": "button",
-      "events": [
-        {
-          "event": "onClick",
-          "expression": "{() => setActiveTab(t.id)}"
-        }
-      ],
-      "calls": [
-        "setActiveTab"
-      ],
-      "disabled": null,
-      "declarationSha256": "c37864c5a0531fa254f8371fb660e781fb546152ad7d99a62bbdfb8b913e6e6f",
-      "routeIds": [
-        "/contact"
-      ],
-      "reviewProfile": "public-action-delivery-gap",
-      "state": "missing",
-      "execution": "client-only-or-unavailable",
-      "classificationReason": "Public interaction/copy or device draft exists; the selected backend exposes no public enquiry/application/subscription delivery endpoint. Inspect operation gaps and literal link/event fields before promising delivery.",
-      "followUp": [
-        "PRIV-07",
-        "BILL-08"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/ContactPage.jsx:186:15",
-      "file": "frontend/src/pages/landing/ContactPage.jsx",
-      "line": 186,
-      "column": 15,
-      "tag": "Link",
+      "line": 49,
+      "column": 98,
+      "tag": "TopicLink",
       "events": [],
       "calls": [],
-      "destination": "/how-it-works",
+      "destination": "/contact#grievance",
       "disabled": null,
-      "declarationSha256": "c8eccc688b4f3661d9559f3f45ee9f4b60b62c54df401a368fed5808054ee977",
+      "declarationSha256": "4534a0220bdf6f434c9b80011830a20bf98c4af76c7e789b8f1c7c540d2db12b",
       "routeIds": [
         "/contact"
       ],
@@ -74818,65 +74797,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/ContactPage.jsx:205:17",
+      "id": "frontend/src/pages/landing/ContactPage.jsx:55:46",
       "file": "frontend/src/pages/landing/ContactPage.jsx",
-      "line": 205,
-      "column": 17,
-      "tag": "Link",
-      "events": [],
-      "calls": [],
-      "destination": "/help",
-      "disabled": null,
-      "declarationSha256": "1a55b7704cd1b8474195cbfd285c4a08d71c5e226f5f7c50b5dc8a535d853085",
-      "routeIds": [
-        "/contact"
-      ],
-      "reviewProfile": "public-action-delivery-gap",
-      "state": "missing",
-      "execution": "client-only-or-unavailable",
-      "classificationReason": "Public interaction/copy or device draft exists; the selected backend exposes no public enquiry/application/subscription delivery endpoint. Inspect operation gaps and literal link/event fields before promising delivery.",
-      "followUp": [
-        "PRIV-07",
-        "BILL-08"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/ContactPage.jsx:237:15",
-      "file": "frontend/src/pages/landing/ContactPage.jsx",
-      "line": 237,
-      "column": 15,
-      "tag": "Link",
-      "events": [],
-      "calls": [],
-      "destination": "/help",
-      "disabled": null,
-      "declarationSha256": "755824c240f383626a7f5e3996246f8d6e99ce51c8256166ec41c468536e02d6",
-      "routeIds": [
-        "/contact"
-      ],
-      "reviewProfile": "public-action-delivery-gap",
-      "state": "missing",
-      "execution": "client-only-or-unavailable",
-      "classificationReason": "Public interaction/copy or device draft exists; the selected backend exposes no public enquiry/application/subscription delivery endpoint. Inspect operation gaps and literal link/event fields before promising delivery.",
-      "followUp": [
-        "PRIV-07",
-        "BILL-08"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/ContactPage.jsx:240:15",
-      "file": "frontend/src/pages/landing/ContactPage.jsx",
-      "line": 240,
-      "column": 15,
+      "line": 55,
+      "column": 46,
       "tag": "EmailLink",
       "events": [],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "0285fb5034029ccf665994d65c345ae658736166f0217e3ef1a0a3141ac7a63b",
+      "declarationSha256": "34380896853d8ecb53197f428e0ff437ee7448cd59b2bbecbdd0cf006ee097c7",
       "routeIds": [
         "/contact"
       ],
@@ -74892,64 +74821,264 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/ContactPage.jsx:263:21",
+      "id": "frontend/src/pages/landing/ContactPage.jsx:62:15",
       "file": "frontend/src/pages/landing/ContactPage.jsx",
-      "line": 263,
-      "column": 21,
-      "tag": "EmailLink",
-      "events": [],
-      "calls": [],
-      "disabled": null,
-      "declarationSha256": "2051bf96e654cd97887f93792bab32c573f97e5ba1333ac6e1778aca063350cd",
-      "routeIds": [
-        "/contact"
-      ],
-      "reviewProfile": "public-action-delivery-gap",
-      "state": "missing",
-      "execution": "client-only-or-unavailable",
-      "classificationReason": "Public interaction/copy or device draft exists; the selected backend exposes no public enquiry/application/subscription delivery endpoint. Inspect operation gaps and literal link/event fields before promising delivery.",
-      "followUp": [
-        "PRIV-07",
-        "BILL-08"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/ContactPage.jsx:283:15",
-      "file": "frontend/src/pages/landing/ContactPage.jsx",
-      "line": 283,
+      "line": 62,
       "column": 15,
-      "tag": "EmailLink",
-      "events": [],
-      "calls": [],
-      "disabled": null,
-      "declarationSha256": "db05a51c0b751c4fb68f73443fce6481e6fe7b5bb1cd824cb1afc69622c90f0e",
-      "routeIds": [
-        "/contact"
-      ],
-      "reviewProfile": "public-action-delivery-gap",
-      "state": "missing",
-      "execution": "client-only-or-unavailable",
-      "classificationReason": "Public interaction/copy or device draft exists; the selected backend exposes no public enquiry/application/subscription delivery endpoint. Inspect operation gaps and literal link/event fields before promising delivery.",
-      "followUp": [
-        "PRIV-07",
-        "BILL-08"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/ContactPage.jsx:297:217",
-      "file": "frontend/src/pages/landing/ContactPage.jsx",
-      "line": 297,
-      "column": 217,
-      "tag": "Link",
+      "tag": "TopicLink",
       "events": [],
       "calls": [],
       "destination": "/privacy",
       "disabled": null,
-      "declarationSha256": "9c8b8fda07e0c9bd1f097d5b85bb0d5354041073bc13922a08fb63bb5ad79da6",
+      "declarationSha256": "686b4cb967328730f54197c9187a167aaa285a9043bf91fa9bcc002394171575",
+      "routeIds": [
+        "/contact"
+      ],
+      "reviewProfile": "public-action-delivery-gap",
+      "state": "missing",
+      "execution": "client-only-or-unavailable",
+      "classificationReason": "Public interaction/copy or device draft exists; the selected backend exposes no public enquiry/application/subscription delivery endpoint. Inspect operation gaps and literal link/event fields before promising delivery.",
+      "followUp": [
+        "PRIV-07",
+        "BILL-08"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/ContactPage.jsx:66:15",
+      "file": "frontend/src/pages/landing/ContactPage.jsx",
+      "line": 66,
+      "column": 15,
+      "tag": "EmailLink",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "bf116f77e14525cad9499ad4c90479bfdb1b24dfb1de4394b0858ec2f27bf526",
+      "routeIds": [
+        "/contact"
+      ],
+      "reviewProfile": "public-action-delivery-gap",
+      "state": "missing",
+      "execution": "client-only-or-unavailable",
+      "classificationReason": "Public interaction/copy or device draft exists; the selected backend exposes no public enquiry/application/subscription delivery endpoint. Inspect operation gaps and literal link/event fields before promising delivery.",
+      "followUp": [
+        "PRIV-07",
+        "BILL-08"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/ContactPage.jsx:75:49",
+      "file": "frontend/src/pages/landing/ContactPage.jsx",
+      "line": 75,
+      "column": 49,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "destination": "/help",
+      "disabled": null,
+      "declarationSha256": "11a4882329561500c08209ba0ebfb0615755b477de6defdb960969b82d53e308",
+      "routeIds": [
+        "/contact"
+      ],
+      "reviewProfile": "public-action-delivery-gap",
+      "state": "missing",
+      "execution": "client-only-or-unavailable",
+      "classificationReason": "Public interaction/copy or device draft exists; the selected backend exposes no public enquiry/application/subscription delivery endpoint. Inspect operation gaps and literal link/event fields before promising delivery.",
+      "followUp": [
+        "PRIV-07",
+        "BILL-08"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/ContactPage.jsx:76:88",
+      "file": "frontend/src/pages/landing/ContactPage.jsx",
+      "line": 76,
+      "column": 88,
+      "tag": "TopicLink",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "786f16ca7eddc97ecdef98c917de7d9f36e0f5e9c1d7e72761e85849fd42487a",
+      "routeIds": [
+        "/contact"
+      ],
+      "reviewProfile": "public-action-delivery-gap",
+      "state": "missing",
+      "execution": "client-only-or-unavailable",
+      "classificationReason": "Public interaction/copy or device draft exists; the selected backend exposes no public enquiry/application/subscription delivery endpoint. Inspect operation gaps and literal link/event fields before promising delivery.",
+      "followUp": [
+        "PRIV-07",
+        "BILL-08"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/ContactPage.jsx:77:29",
+      "file": "frontend/src/pages/landing/ContactPage.jsx",
+      "line": 77,
+      "column": 29,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "destination": "/community",
+      "disabled": null,
+      "declarationSha256": "5ac44c27e62d6d366dbc8b9574b8aa3b08803ae1c5d35c693f47e02e6aeeb95b",
+      "routeIds": [
+        "/contact"
+      ],
+      "reviewProfile": "public-action-delivery-gap",
+      "state": "missing",
+      "execution": "client-only-or-unavailable",
+      "classificationReason": "Public interaction/copy or device draft exists; the selected backend exposes no public enquiry/application/subscription delivery endpoint. Inspect operation gaps and literal link/event fields before promising delivery.",
+      "followUp": [
+        "PRIV-07",
+        "BILL-08"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/ContactPage.jsx:77:81",
+      "file": "frontend/src/pages/landing/ContactPage.jsx",
+      "line": 77,
+      "column": 81,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "destination": "/partners",
+      "disabled": null,
+      "declarationSha256": "fe79fb3093a04d5a40037d8bd7517583a94fd5d7367fec3b20219a6c71952eec",
+      "routeIds": [
+        "/contact"
+      ],
+      "reviewProfile": "public-action-delivery-gap",
+      "state": "missing",
+      "execution": "client-only-or-unavailable",
+      "classificationReason": "Public interaction/copy or device draft exists; the selected backend exposes no public enquiry/application/subscription delivery endpoint. Inspect operation gaps and literal link/event fields before promising delivery.",
+      "followUp": [
+        "PRIV-07",
+        "BILL-08"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/ContactPage.jsx:77:137",
+      "file": "frontend/src/pages/landing/ContactPage.jsx",
+      "line": 77,
+      "column": 137,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "destination": "/careers",
+      "disabled": null,
+      "declarationSha256": "527b63ecdfa5871bc0449034b1988a98355329b09dcfd4089aadca2c3e85c9f6",
+      "routeIds": [
+        "/contact"
+      ],
+      "reviewProfile": "public-action-delivery-gap",
+      "state": "missing",
+      "execution": "client-only-or-unavailable",
+      "classificationReason": "Public interaction/copy or device draft exists; the selected backend exposes no public enquiry/application/subscription delivery endpoint. Inspect operation gaps and literal link/event fields before promising delivery.",
+      "followUp": [
+        "PRIV-07",
+        "BILL-08"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/ContactPage.jsx:77:189",
+      "file": "frontend/src/pages/landing/ContactPage.jsx",
+      "line": 77,
+      "column": 189,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "destination": "/research",
+      "disabled": null,
+      "declarationSha256": "c73d7bae9ee04fc2e81d77ea71442fe1f6656f1b293bab58340f1b0a39477766",
+      "routeIds": [
+        "/contact"
+      ],
+      "reviewProfile": "public-action-delivery-gap",
+      "state": "missing",
+      "execution": "client-only-or-unavailable",
+      "classificationReason": "Public interaction/copy or device draft exists; the selected backend exposes no public enquiry/application/subscription delivery endpoint. Inspect operation gaps and literal link/event fields before promising delivery.",
+      "followUp": [
+        "PRIV-07",
+        "BILL-08"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/ContactPage.jsx:78:46",
+      "file": "frontend/src/pages/landing/ContactPage.jsx",
+      "line": 78,
+      "column": 46,
+      "tag": "TopicLink",
+      "events": [],
+      "calls": [],
+      "destination": "/safety",
+      "disabled": null,
+      "declarationSha256": "441c7f2e82e790d0a34a3d143672a421171cf8246ea995789d350632c8aad036",
+      "routeIds": [
+        "/contact"
+      ],
+      "reviewProfile": "public-action-delivery-gap",
+      "state": "missing",
+      "execution": "client-only-or-unavailable",
+      "classificationReason": "Public interaction/copy or device draft exists; the selected backend exposes no public enquiry/application/subscription delivery endpoint. Inspect operation gaps and literal link/event fields before promising delivery.",
+      "followUp": [
+        "PRIV-07",
+        "BILL-08"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/ContactPage.jsx:78:88",
+      "file": "frontend/src/pages/landing/ContactPage.jsx",
+      "line": 78,
+      "column": 88,
+      "tag": "TopicLink",
+      "events": [],
+      "calls": [],
+      "destination": "/security",
+      "disabled": null,
+      "declarationSha256": "27eb61453c982887265a941ffeecf58ad808c63baa6b9076b2a23194610a7ac8",
+      "routeIds": [
+        "/contact"
+      ],
+      "reviewProfile": "public-action-delivery-gap",
+      "state": "missing",
+      "execution": "client-only-or-unavailable",
+      "classificationReason": "Public interaction/copy or device draft exists; the selected backend exposes no public enquiry/application/subscription delivery endpoint. Inspect operation gaps and literal link/event fields before promising delivery.",
+      "followUp": [
+        "PRIV-07",
+        "BILL-08"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/ContactPage.jsx:78:134",
+      "file": "frontend/src/pages/landing/ContactPage.jsx",
+      "line": 78,
+      "column": 134,
+      "tag": "TopicLink",
+      "events": [],
+      "calls": [],
+      "destination": "/updates",
+      "disabled": null,
+      "declarationSha256": "82800db56d16100e6dfaf3252747fe963327b2246462bf3886d33294a900b815",
       "routeIds": [
         "/contact"
       ],
@@ -81723,7 +81852,7 @@
     },
     {
       "file": "frontend/src/components/ScrollToTop.jsx",
-      "sourceSha256": "e4dfc5e9395c7a81e574ef06e632474cb7e9668c247cc21a94cec8bd1c1002f9"
+      "sourceSha256": "38de7dd0ab4f254258ea3fd98d364eed4db6d486b0e1ddd05e8e13a3d7897580"
     },
     {
       "file": "frontend/src/components/SocialAuthButtons.jsx",
@@ -82071,7 +82200,7 @@
     },
     {
       "file": "frontend/src/lib/routeMeta.js",
-      "sourceSha256": "2193f152b2cb8f08fb5191db64fef696c8f63dd8177358e3ec379eb4d4ee3ab1"
+      "sourceSha256": "fce415552dc5531117a220aadefc39273cc0e674bdce53bc510aefb448f81ced"
     },
     {
       "file": "frontend/src/lib/RoutePrefetcher.jsx",
@@ -82307,7 +82436,7 @@
     },
     {
       "file": "frontend/src/pages/landing/ContactPage.jsx",
-      "sourceSha256": "f4c331b3ca9a594e70b829742582a88ea4a73191fbf6d81d449cd0bf777c97e4"
+      "sourceSha256": "5f241d9353ab84ba2b6f813e208449c44b42c9081847c686c89b33062fcab207"
     },
     {
       "file": "frontend/src/pages/landing/CookiesPage.jsx",
@@ -85650,13 +85779,13 @@
   "counts": {
     "routes": 67,
     "registeredEndpoints": 55,
-    "controlDeclarations": 1520,
-    "routeReachableDeclarations": 1517,
+    "controlDeclarations": 1525,
+    "routeReachableDeclarations": 1522,
     "controlFiles": 193,
     "states": {
       "connected": 525,
       "preview": 924,
-      "missing": 68,
+      "missing": 73,
       "intentionally-unreleased": 3
     }
   }
