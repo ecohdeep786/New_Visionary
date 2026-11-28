@@ -20,7 +20,7 @@
 .partners-slide[aria-hidden="true"] { visibility:hidden; }
 .partners-slide p,.partners-prose p { margin-top:.55rem !important; }
 .partners-spot { width:min(100%,13rem); margin:auto; }
-.partners-controls { display:grid; grid-template-columns:repeat(5,44px); justify-content:center; align-items:center; margin-top:.75rem; }
+.partners-controls { --icon-control-size:44px; display:grid; grid-template-columns:repeat(5,44px); justify-content:center; align-items:center; margin-top:.75rem; }
 .partners-controls button { width:44px; min-width:44px; height:44px; margin:0; display:grid; place-items:center; border-radius:50%; color:#1d1d1f; }
 .partners-controls button:hover { background:#e8e8ed; }
 .partners-controls span { display:block; width:.5rem; border-radius:2rem; background:#86868b; }
