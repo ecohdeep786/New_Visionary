@@ -122,7 +122,7 @@ export const ROUTE_META = {
   },
   "/community": {
     title: "Community | Visionary",
-    description: "Explore Visionary’s learning workspace, optional connections, product updates, and current community features.",
+    description: "Explore Visionary’s plans for class discussions, teacher moderation, and the personal learning workspace available today.",
     image: "/og-image.jpg",
   },
   "/updates": {
