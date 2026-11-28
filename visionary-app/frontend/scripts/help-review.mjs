@@ -64,7 +64,8 @@ try {
         for (const topic of HELP_TOPICS) {
           await main.getByRole('link',{name:'All topics'}).click();
           await main.getByRole('link',{name:topic.label,exact:true}).click();
-          await main.getByRole('heading',{name:topic.label,exact:true}).waitFor();
+          await page.waitForURL('**/help?topic='+topic.id+'#help-articles');
+          await main.getByRole('heading',{name:topic.label,level:2,exact:true}).waitFor();
           assert.equal(await main.locator('summary').count(),topic.articles.length);
           for (const article of topic.articles) {
             const details=main.locator('details').filter({has:page.getByText(article.q,{exact:true})});
