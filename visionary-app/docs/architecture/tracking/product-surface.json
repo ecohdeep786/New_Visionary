@@ -1557,13 +1557,13 @@
         "frontend/src/pages/landing/SchoolPage.jsx:39:11",
         "frontend/src/pages/landing/SchoolPage.jsx:55:13",
         "frontend/src/pages/landing/SchoolPage.jsx:59:13",
-        "frontend/src/pages/landing/SchoolPage.jsx:95:13",
-        "frontend/src/pages/landing/SchoolPage.jsx:102:15",
-        "frontend/src/pages/landing/SchoolPage.jsx:104:25",
-        "frontend/src/pages/landing/SchoolPage.jsx:108:40",
-        "frontend/src/pages/landing/SchoolPage.jsx:115:37",
-        "frontend/src/pages/landing/SchoolPage.jsx:124:19",
-        "frontend/src/pages/landing/SchoolPage.jsx:131:21"
+        "frontend/src/pages/landing/SchoolPage.jsx:106:13",
+        "frontend/src/pages/landing/SchoolPage.jsx:113:15",
+        "frontend/src/pages/landing/SchoolPage.jsx:115:25",
+        "frontend/src/pages/landing/SchoolPage.jsx:119:40",
+        "frontend/src/pages/landing/SchoolPage.jsx:126:37",
+        "frontend/src/pages/landing/SchoolPage.jsx:135:19",
+        "frontend/src/pages/landing/SchoolPage.jsx:142:21"
       ],
       "operations": [
         "public-discovery",
@@ -77690,9 +77690,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/SchoolPage.jsx:95:13",
+      "id": "frontend/src/pages/landing/SchoolPage.jsx:106:13",
       "file": "frontend/src/pages/landing/SchoolPage.jsx",
-      "line": 95,
+      "line": 106,
       "column": 13,
       "tag": "form",
       "events": [
@@ -77723,22 +77723,27 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/SchoolPage.jsx:102:15",
+      "id": "frontend/src/pages/landing/SchoolPage.jsx:113:15",
       "file": "frontend/src/pages/landing/SchoolPage.jsx",
-      "line": 102,
+      "line": 113,
       "column": 15,
       "tag": "input",
       "events": [
+        {
+          "event": "onBlur",
+          "expression": "{event => rememberSearch(event.currentTarget.value)}"
+        },
         {
           "event": "onChange",
           "expression": "{event => setQuery(event.target.value)}"
         }
       ],
       "calls": [
+        "rememberSearch",
         "setQuery"
       ],
       "disabled": null,
-      "declarationSha256": "2ac8855f699398643893c29debe7ebc99fb2f61fe78f19ec3b35983b5f8ecb2d",
+      "declarationSha256": "a7d1877902b613b1bd6b5d3b0ed4b79957ac782d78c59c4f6ce126dc4636184a",
       "routeIds": [
         "/help"
       ],
@@ -77754,9 +77759,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/SchoolPage.jsx:104:25",
+      "id": "frontend/src/pages/landing/SchoolPage.jsx:115:25",
       "file": "frontend/src/pages/landing/SchoolPage.jsx",
-      "line": 104,
+      "line": 115,
       "column": 25,
       "tag": "button",
       "events": [
@@ -77783,9 +77788,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/SchoolPage.jsx:108:40",
+      "id": "frontend/src/pages/landing/SchoolPage.jsx:119:40",
       "file": "frontend/src/pages/landing/SchoolPage.jsx",
-      "line": 108,
+      "line": 119,
       "column": 40,
       "tag": "Link",
       "events": [],
@@ -77807,9 +77812,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/SchoolPage.jsx:115:37",
+      "id": "frontend/src/pages/landing/SchoolPage.jsx:126:37",
       "file": "frontend/src/pages/landing/SchoolPage.jsx",
-      "line": 115,
+      "line": 126,
       "column": 37,
       "tag": "Link",
       "events": [],
@@ -77832,9 +77837,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/SchoolPage.jsx:124:19",
+      "id": "frontend/src/pages/landing/SchoolPage.jsx:135:19",
       "file": "frontend/src/pages/landing/SchoolPage.jsx",
-      "line": 124,
+      "line": 135,
       "column": 19,
       "tag": "button",
       "events": [
@@ -77861,9 +77866,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/SchoolPage.jsx:131:21",
+      "id": "frontend/src/pages/landing/SchoolPage.jsx:142:21",
       "file": "frontend/src/pages/landing/SchoolPage.jsx",
-      "line": 131,
+      "line": 142,
       "column": 21,
       "tag": "Link",
       "events": [],
@@ -82083,7 +82088,7 @@
     },
     {
       "file": "frontend/src/data/helpTopics.js",
-      "sourceSha256": "30fdcdadd795bd036afeee0c527c0d063dd6b46d1915ad25b9ca434297561a12"
+      "sourceSha256": "4b22a4962efcfe0e0684ed3a7cdce384526fd95d28cf40dc5119d7889eb46c4b"
     },
     {
       "file": "frontend/src/data/landingCategories.js",
@@ -82655,7 +82660,7 @@
     },
     {
       "file": "frontend/src/pages/landing/SchoolPage.jsx",
-      "sourceSha256": "47dad053b9ceb7cb137341067a579752f2c76caa3bf72ef1ce75444a8e78c597"
+      "sourceSha256": "d64e22120c2ceba20b345301bd6634bc9a43fff29015c5654e20a629a02d53e2"
     },
     {
       "file": "frontend/src/pages/landing/SecurityPage.jsx",

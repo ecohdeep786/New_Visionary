@@ -30,6 +30,12 @@ try {
       await answer.focus(); await page.keyboard.press('Enter');
       const reset = main.getByRole('link',{name:'Reset your password'});
       assert.equal(await reset.getAttribute('href'),'/forgot-password');
+      await reset.click();
+      await page.waitForURL('**/forgot-password');
+      await page.goBack();
+      await results.waitFor();
+      assert.equal(await search.inputValue(),'forgot my password');
+      assert.ok(!page.url().includes('password'));
       await main.getByRole('button',{name:'Clear search'}).click();
       assert.ok(await search.evaluate(e=>e===document.activeElement));
       await search.fill('zzx-absent');

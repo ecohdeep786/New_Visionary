@@ -9,6 +9,10 @@ test('common support phrases return a real answer with its next action', () => {
     ['contact support', 'mailto:hello@visionary.org.in'], ['see my learning history', '/dashboard/learn'], ['career', '/professional'],
     ['education discount', '/contact#organization-enquiries'], ['report unsafe', 'mailto:safety@visionary.org.in'],
   ]) assert.ok(findHelpArticles(query).some(article => article.to === path), query);
+  assert.equal(findHelpArticles('How much does it cost?')[0].to, '/pricing');
+  assert.equal(findHelpArticles('I want to delete my account')[0].to, '/privacy');
+  assert.deepEqual(findHelpArticles('change my email address').map(article => article.action), ['Email the account team']);
+  assert.equal(findHelpArticles('change my password')[0].to, '/forgot-password');
   assert.deepEqual(findHelpArticles('forgot my password').map(article => article.to), ['/forgot-password']);
 });
 

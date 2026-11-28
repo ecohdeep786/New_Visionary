@@ -4,6 +4,7 @@ export const HELP_TOPICS = [
     articles: [
       { q: "How do I create an account?", a: "If you’re 18 or older, register for free, verify your sign-in and choose a role during setup. You can choose your preferred learning language there too.", keys: "join start sign up signup register onboarding language preferences", to: "/register", action: "Create a free account" },
       { q: "How do I reset my password?", a: "Enter the email address you use with Visionary on the password reset page. If it’s linked to an eligible account, you can use the link in the email to choose a new password.", keys: "forgot forgotten locked recover login change reset email", to: "/forgot-password", action: "Reset your password" },
+      { q: "Who can help me change my sign-in email address?", a: "Contact the account team about a change to your sign-in email. Tell them which sign-in method you use so they can advise you on the next step.", keys: "update replace email address change identity login", to: "mailto:hello@visionary.org.in", action: "Email the account team" },
       { q: "How can I contact support about my account?", a: "Email the Visionary team with the step you were trying to complete and what happened.", keys: "contact support human email help account issue problem", to: "mailto:hello@visionary.org.in", action: "Email the support team" },
       { q: "How do I sign in on another device?", a: "Open Visionary in your browser and use the same account and sign-in method. Your profile and any saved learning history stay with your account.", keys: "login new phone computer sync log in", to: "/login", action: "Sign in to Visionary" },
     ],
@@ -61,13 +62,23 @@ export const HELP_TOPICS = [
 ];
 
 const words = text => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(/\s+/);
-const commonWords = new Set("a an and are can do does for how i in is it me my of on or the to what where with you your".split(" "));
+const commonWords = new Set("a about am an and are can could do does for how i in is it like me much my of on or our please the to want we what where will with would you your".split(" "));
 
 export function findHelpArticles(query) {
   const terms = words(query).filter(word => word && !commonWords.has(word));
   if (!terms.length) return [];
-  return HELP_TOPICS.flatMap(topic => topic.articles.filter(article => {
-    const haystack = words([topic.label, article.q, article.a, article.keys].join(" "));
-    return terms.every(term => haystack.some(word => word.startsWith(term)));
-  }));
+  const matches = text => {
+    const candidates = words(text);
+    return terms.every(term => candidates.some(word => word.startsWith(term)));
+  };
+  const direct = [];
+  const related = [];
+  for (const topic of HELP_TOPICS) {
+    for (const article of topic.articles) {
+      const subject = [topic.label, article.q, article.keys].join(" ");
+      if (matches(subject)) direct.push(article);
+      else if (matches(subject + " " + article.a)) related.push(article);
+    }
+  }
+  return direct.length ? direct : related;
 }

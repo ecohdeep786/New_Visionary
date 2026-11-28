@@ -64,11 +64,17 @@ function ContactTeam() {
   );
 }
 
+// Keep an in-page search on its own history entry so Back restores the answers.
+function rememberSearch(value) {
+  if ((window.history.state?.helpSearch || "") === value) return;
+  window.history.replaceState({ ...window.history.state, helpSearch: value }, "");
+}
+
 export default function SchoolPage() {
-  const { search, hash } = useLocation();
+  const { search, hash, key } = useLocation();
   const topicId = new URLSearchParams(search).get("topic");
   const topic = HELP_TOPICS.find(item => item.id === topicId);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(() => window.history.state?.helpSearch || "");
   const input = useRef(null);
   const heading = useRef(null);
   const searching = Boolean(query.trim());
@@ -76,10 +82,15 @@ export default function SchoolPage() {
   const title = searching ? "Search results" : topic?.label || "Browse help topics.";
 
   useEffect(() => {
+    setQuery(window.history.state?.helpSearch || "");
+  }, [key]);
+
+  useEffect(() => {
     if (hash === "#help-articles") heading.current?.focus({ preventScroll: true });
   }, [topicId, hash]);
 
   function clearSearch() {
+    rememberSearch("");
     setQuery("");
     input.current?.focus();
   }
@@ -100,7 +111,7 @@ export default function SchoolPage() {
               <Search size={22} aria-hidden="true" />
               <label className="sr-only" htmlFor="help-query">Search help articles</label>
               <input id="help-query" ref={input} type="search" value={query} autoComplete="off"
-                placeholder="Search help articles" onChange={event => setQuery(event.target.value)} />
+                placeholder="Search help articles" onBlur={event => rememberSearch(event.currentTarget.value)} onChange={event => setQuery(event.target.value)} />
               {query && <button type="button" aria-label="Clear search" onClick={clearSearch}><X size={18} aria-hidden="true" /></button>}
             </form>
             {!searching && (
