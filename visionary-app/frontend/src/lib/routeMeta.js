@@ -63,7 +63,7 @@ export const ROUTE_META = {
   },
   "/how-it-works": {
     title: "How Visionary works",
-    description: "See how one intelligence teaches, explains, and adapts — from your first question to demonstrated mastery.",
+    description: "Follow a question about scale from the first sketch to a floor plan. Explore Visionary’s plans for your role and what a free adult account offers today.",
     image: "/og-image.jpg",
   },
   "/help": {
