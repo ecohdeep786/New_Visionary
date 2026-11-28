@@ -2531,8 +2531,8 @@
         "frontend/src/api/firebase/signInMethods.js",
         "frontend/src/api/previewPermissions.js",
         "frontend/src/components/VisionaryLogo.jsx",
-        "frontend/src/components/landing/AuthAwareLink.jsx",
         "frontend/src/components/landing/Breadcrumb.jsx",
+        "frontend/src/components/landing/LandingFAQ.jsx",
         "frontend/src/components/landing/LandingFooter.jsx",
         "frontend/src/components/landing/LandingNav/MobileNavigation.jsx",
         "frontend/src/components/landing/LandingNav/index.jsx",
@@ -2582,6 +2582,7 @@
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/pages/landing/AILearningPage.jsx",
+        "frontend/src/services/billingClient.js",
         "frontend/src/services/curriculumTemplate.ts",
         "frontend/src/services/journeyEligibility.ts",
         "frontend/src/services/journeys.ts",
@@ -2608,9 +2609,12 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:254:11",
-        "frontend/src/components/landing/AuthAwareLink.jsx:26:5",
         "frontend/src/components/landing/Breadcrumb.jsx:35:9",
         "frontend/src/components/landing/Breadcrumb.jsx:41:15",
+        "frontend/src/components/landing/LandingFAQ.jsx:61:11",
+        "frontend/src/components/landing/LandingFAQ.jsx:88:17",
+        "frontend/src/components/landing/LandingFAQ.jsx:124:15",
+        "frontend/src/components/landing/LandingFAQ.jsx:154:11",
         "frontend/src/components/landing/LandingFooter.jsx:96:37",
         "frontend/src/components/landing/LandingFooter.jsx:104:21",
         "frontend/src/components/landing/LandingFooter.jsx:128:15",
@@ -2672,19 +2676,22 @@
         "frontend/src/components/landing/system/ui.jsx:276:9",
         "frontend/src/components/landing/system/ui.jsx:309:9",
         "frontend/src/components/landing/system/ui.jsx:340:5",
-        "frontend/src/pages/landing/AILearningPage.jsx:96:11",
-        "frontend/src/pages/landing/AILearningPage.jsx:154:13",
-        "frontend/src/pages/landing/AILearningPage.jsx:187:25",
-        "frontend/src/pages/landing/AILearningPage.jsx:231:15",
-        "frontend/src/pages/landing/AILearningPage.jsx:256:13",
-        "frontend/src/pages/landing/AILearningPage.jsx:310:17",
-        "frontend/src/pages/landing/AILearningPage.jsx:339:11",
-        "frontend/src/pages/landing/AILearningPage.jsx:342:11"
+        "frontend/src/pages/landing/AILearningPage.jsx:39:15",
+        "frontend/src/pages/landing/AILearningPage.jsx:43:15",
+        "frontend/src/pages/landing/AILearningPage.jsx:45:13",
+        "frontend/src/pages/landing/AILearningPage.jsx:90:17",
+        "frontend/src/pages/landing/AILearningPage.jsx:102:15",
+        "frontend/src/pages/landing/AILearningPage.jsx:105:17",
+        "frontend/src/pages/landing/AILearningPage.jsx:109:21",
+        "frontend/src/pages/landing/AILearningPage.jsx:113:51",
+        "frontend/src/pages/landing/AILearningPage.jsx:134:9",
+        "frontend/src/pages/landing/AILearningPage.jsx:165:28"
       ],
       "operations": [
         "auth-session-profile",
         "school-guardian-admission",
         "subscription-test-checkout",
+        "test-invoice-and-family",
         "equitable-free-paid-continuity",
         "offline-and-two-device-learning"
       ]
@@ -45357,7 +45364,6 @@
         "/organization",
         "/download",
         "/about",
-        "/pricing",
         "/community"
       ],
       "reviewProfile": "client-presentation",
@@ -45480,6 +45486,7 @@
       "disabled": null,
       "declarationSha256": "81cbb808beeb3815c5a0e51590e99aeab73f512e8647900e0c4b4efb212010c7",
       "routeIds": [
+        "/pricing",
         "/community",
         "/contact",
         "/partners",
@@ -45514,6 +45521,7 @@
       "disabled": null,
       "declarationSha256": "0658b826cb643a4acbde8c64b11021bebbf14772a45c037f1933bd4cbe85b30f",
       "routeIds": [
+        "/pricing",
         "/community",
         "/contact",
         "/partners",
@@ -45548,6 +45556,7 @@
       "disabled": null,
       "declarationSha256": "80a4e22f3e37ee98d2ae2da01652cf83e53d1e58ecc86436d1c4a4a487db2242",
       "routeIds": [
+        "/pricing",
         "/community",
         "/contact",
         "/partners",
@@ -45580,6 +45589,7 @@
       "disabled": null,
       "declarationSha256": "122bbf14510cfc5f14755e1021404fa58b1da6dadfa0e7054ec31c0959f8b642",
       "routeIds": [
+        "/pricing",
         "/community",
         "/contact",
         "/partners",
@@ -73524,99 +73534,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/AILearningPage.jsx:96:11",
+      "id": "frontend/src/pages/landing/AILearningPage.jsx:39:15",
       "file": "frontend/src/pages/landing/AILearningPage.jsx",
-      "line": 96,
-      "column": 11,
-      "tag": "button",
-      "events": [
-        {
-          "event": "onClick",
-          "expression": "{() => onChange(b)}"
-        }
-      ],
-      "calls": [
-        "onChange"
-      ],
-      "disabled": null,
-      "declarationSha256": "6607be48ddb19aaf7f67ee35d3069939a8fb0f4a82151c7d3fd7559a5a3b2467",
-      "routeIds": [
-        "/pricing"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/AILearningPage.jsx:154:13",
-      "file": "frontend/src/pages/landing/AILearningPage.jsx",
-      "line": 154,
-      "column": 13,
-      "tag": "BillingToggle",
-      "events": [
-        {
-          "event": "onChange",
-          "expression": "{setBilling}"
-        }
-      ],
-      "calls": [],
-      "disabled": null,
-      "declarationSha256": "b4755588a707835b53a5711c8c79f945fb9a547c8940e39049d52da71f73690b",
-      "routeIds": [
-        "/pricing"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/AILearningPage.jsx:187:25",
-      "file": "frontend/src/pages/landing/AILearningPage.jsx",
-      "line": 187,
-      "column": 25,
-      "tag": "Link",
-      "events": [],
-      "calls": [],
-      "disabled": null,
-      "declarationSha256": "7bfc3c4f8e960818a799ef3b99597d6ad30f7de9e85fba207f18f6d6b6825c8e",
-      "routeIds": [
-        "/pricing"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/AILearningPage.jsx:231:15",
-      "file": "frontend/src/pages/landing/AILearningPage.jsx",
-      "line": 231,
+      "line": 39,
       "column": 15,
       "tag": "Link",
       "events": [],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "fb9edee9a383893ef2e816cda398d1d658feef4362306c94fe8074493dc61013",
+      "declarationSha256": "fcf9400b14cd14c8c888b5db64a9389e2ca1d73060627589da752e423a53d0b1",
       "routeIds": [
         "/pricing"
       ],
@@ -73632,71 +73558,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/AILearningPage.jsx:256:13",
+      "id": "frontend/src/pages/landing/AILearningPage.jsx:43:15",
       "file": "frontend/src/pages/landing/AILearningPage.jsx",
-      "line": 256,
-      "column": 13,
+      "line": 43,
+      "column": 15,
       "tag": "Link",
-      "events": [],
-      "calls": [],
-      "disabled": null,
-      "declarationSha256": "e3c4045f2790b45e0e0b15814ef50946d7616945a8de58114ebb1b585e3a0ae3",
-      "routeIds": [
-        "/pricing"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/AILearningPage.jsx:310:17",
-      "file": "frontend/src/pages/landing/AILearningPage.jsx",
-      "line": 310,
-      "column": 17,
-      "tag": "button",
-      "events": [
-        {
-          "event": "onClick",
-          "expression": "{() => toggle(i)}"
-        }
-      ],
-      "calls": [
-        "toggle"
-      ],
-      "disabled": null,
-      "declarationSha256": "91d414886e169f69d6ac6325ec01371c1efd71f526996f8959f6f8096cd72580",
-      "routeIds": [
-        "/pricing"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/AILearningPage.jsx:339:11",
-      "file": "frontend/src/pages/landing/AILearningPage.jsx",
-      "line": 339,
-      "column": 11,
-      "tag": "AuthAwareLink",
       "events": [],
       "calls": [],
       "destination": "/register",
       "disabled": null,
-      "declarationSha256": "0af3a42ce4b5556f9cecfe32d7a36ec8602225d527ba6b5c95c588fcb838e9d9",
+      "declarationSha256": "9f663b49e9d2735fc365a7685c0d9dfee07ccd865b0a35f9777d7658c8808fca",
       "routeIds": [
         "/pricing"
       ],
@@ -73712,16 +73583,206 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/AILearningPage.jsx:342:11",
+      "id": "frontend/src/pages/landing/AILearningPage.jsx:45:13",
       "file": "frontend/src/pages/landing/AILearningPage.jsx",
-      "line": 342,
-      "column": 11,
+      "line": 45,
+      "column": 13,
+      "tag": "a",
+      "events": [],
+      "calls": [],
+      "destination": "#plan-previews",
+      "disabled": null,
+      "declarationSha256": "151b8dc5d1d9f19e0a677368fad2721cbea2ba016b8a511b22c2faaadd70caf9",
+      "routeIds": [
+        "/pricing"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/AILearningPage.jsx:90:17",
+      "file": "frontend/src/pages/landing/AILearningPage.jsx",
+      "line": 90,
+      "column": 17,
+      "tag": "input",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{() => setPeriod(value)}"
+        }
+      ],
+      "calls": [
+        "setPeriod"
+      ],
+      "disabled": null,
+      "declarationSha256": "eeb582cad25244a5d1e4568c00b6bbef1fc363e201a780bf6a020de09641dd02",
+      "routeIds": [
+        "/pricing"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/AILearningPage.jsx:102:15",
+      "file": "frontend/src/pages/landing/AILearningPage.jsx",
+      "line": 102,
+      "column": 15,
+      "tag": "details",
+      "events": [
+        {
+          "event": "onToggle",
+          "expression": "{event => {\n                if (event.currentTarget.open) setAttempt(current => current || 1);\n              }}"
+        }
+      ],
+      "calls": [
+        "setAttempt"
+      ],
+      "disabled": null,
+      "declarationSha256": "c8f7ccbb277400aea2bfdac415013e5a10a8946422d50866ef3724be612caa01",
+      "routeIds": [
+        "/pricing"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/AILearningPage.jsx:105:17",
+      "file": "frontend/src/pages/landing/AILearningPage.jsx",
+      "line": 105,
+      "column": 17,
+      "tag": "summary",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "ffbaafa6f1041afb53cd7ad0681c841898649a4ed452cca7c0406b9fe8b5ffd2",
+      "routeIds": [
+        "/pricing"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/AILearningPage.jsx:109:21",
+      "file": "frontend/src/pages/landing/AILearningPage.jsx",
+      "line": 109,
+      "column": 21,
       "tag": "Link",
       "events": [],
       "calls": [],
-      "destination": "/contact",
       "disabled": null,
-      "declarationSha256": "4c8dff0047a58ea9f3cefb2a8da7b6a67d54d7a6aa48b01cd4863a93b7f9b0f3",
+      "declarationSha256": "8bf06c221ca63ee997e6fa86da0a50333bc5c32abce0feea372ef5437312f130",
+      "routeIds": [
+        "/pricing"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/AILearningPage.jsx:113:51",
+      "file": "frontend/src/pages/landing/AILearningPage.jsx",
+      "line": 113,
+      "column": 51,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => { if (failed) retry(); }}"
+        }
+      ],
+      "calls": [
+        "retry"
+      ],
+      "disabled": null,
+      "declarationSha256": "32f57e870e49004c863ce467770f65b70e3b0d41c43a9a03ebf77b5b30b55d3f",
+      "routeIds": [
+        "/pricing"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/AILearningPage.jsx:134:9",
+      "file": "frontend/src/pages/landing/AILearningPage.jsx",
+      "line": 134,
+      "column": 9,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "destination": "/contact#organization-enquiries",
+      "disabled": null,
+      "declarationSha256": "6ae486511f104fdb6acc03d52e7ce4aba51c85a69021526d188fc77273529c2d",
+      "routeIds": [
+        "/pricing"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/AILearningPage.jsx:165:28",
+      "file": "frontend/src/pages/landing/AILearningPage.jsx",
+      "line": 165,
+      "column": 28,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "809468c8f83c171fac35106bfe4c3220de4bf5a5a0b6d4a75a23bb09a4663ce2",
       "routeIds": [
         "/pricing"
       ],
@@ -81232,7 +81293,7 @@
     },
     {
       "file": "frontend/src/components/auth/BillingAuthNotice.jsx",
-      "sourceSha256": "f4727bee2b18035639b920fe0b7dd2207f0fab98c629a57cf3c963f7da43983c"
+      "sourceSha256": "46205e6828ce4c1285839945aa745a2a8aced58dfc460a6e01086d85dcab95c0"
     },
     {
       "file": "frontend/src/components/auth/EmailVerification.jsx",
@@ -81936,7 +81997,7 @@
     },
     {
       "file": "frontend/src/data/pricingConfig.js",
-      "sourceSha256": "d1ca2f0587a5234184743adc571c1abf0f9b75dc522f94c9bda010b2497c2258"
+      "sourceSha256": "d430f2abcd79924abdf04966528dea883f31b6ad94b19b104d35df14c125cd14"
     },
     {
       "file": "frontend/src/domain/curriculumTemplate.ts",
@@ -82220,7 +82281,7 @@
     },
     {
       "file": "frontend/src/lib/routeMeta.js",
-      "sourceSha256": "f75f87a941fb8cd040e2f272b41d30e66c49f5bd358759a798c13018b0834cfa"
+      "sourceSha256": "67a77ca490a96de78676c20ea559ebbd69c1b1615e2a6fbf21fbde3a28434f7d"
     },
     {
       "file": "frontend/src/lib/RoutePrefetcher.jsx",
@@ -82436,7 +82497,7 @@
     },
     {
       "file": "frontend/src/pages/landing/AILearningPage.jsx",
-      "sourceSha256": "c2021b8ecc2c14e3aa8eadc948a1bb6019de5d2fe4749814933cca05d05a6ab4"
+      "sourceSha256": "8b675d0b2c5581d01e4c1539776a72954dd3e3d960247b4a760568113b670a29"
     },
     {
       "file": "frontend/src/pages/landing/CareersPage.jsx",
@@ -82556,7 +82617,7 @@
     },
     {
       "file": "frontend/src/services/billingClient.js",
-      "sourceSha256": "d5599c4e394af00a4ee9c42c3c249dbe3352658e02391daf7392c7bee3211aaa"
+      "sourceSha256": "a96dea08dee0789ff48947c67aa2a227f70dce8a32fa0886c5ccd5f7dae9dac3"
     },
     {
       "file": "frontend/src/services/classCurriculumService.js",
@@ -85799,11 +85860,11 @@
   "counts": {
     "routes": 67,
     "registeredEndpoints": 55,
-    "controlDeclarations": 1527,
-    "routeReachableDeclarations": 1524,
+    "controlDeclarations": 1529,
+    "routeReachableDeclarations": 1526,
     "controlFiles": 193,
     "states": {
-      "connected": 526,
+      "connected": 528,
       "preview": 924,
       "missing": 74,
       "intentionally-unreleased": 3

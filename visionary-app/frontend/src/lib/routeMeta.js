@@ -5,7 +5,7 @@
  * (dashboard/onboarding/dev) are excluded — they keep document defaults.
  */
 import { HERO_SIZES, HERO_AVIF_SOURCES, HEROES } from "@/lib/heroVariants";
-import { PRICING_FAQ } from "@/data/pricingConfig";
+import { PLANS, PRICING_FAQ } from "@/data/pricingConfig";
 import { UNIVERSAL_HERO_AVIF_SRCSET, UNIVERSAL_HERO_SIZES } from "@/lib/universalHero";
 
 /* D3 preload law: the LCP image preload byte-matches the <img> the route
@@ -77,13 +77,11 @@ export const ROUTE_META = {
         "@context": "https://schema.org",
         "@type": "Product",
         name: "Visionary",
-        description: "One intelligence that helps anyone learn, teach, support, and build. Free to start.",
+        description: "Create a free adult account and explore Visionary’s learning plans.",
         brand: { "@type": "Brand", name: "Visionary" },
-        offers: [
-          { "@type": "Offer", name: "Start", price: "0", priceCurrency: "INR" },
-          { "@type": "Offer", name: "Personal", price: "299", priceCurrency: "INR" },
-          { "@type": "Offer", name: "Family", price: "499", priceCurrency: "INR" },
-        ],
+        offers: PLANS.filter(plan => plan.id === "start").map(plan => ({
+          "@type": "Offer", name: plan.name, price: String(plan.monthly), priceCurrency: "INR",
+        })),
       },
       {
         "@context": "https://schema.org",
@@ -96,7 +94,7 @@ export const ROUTE_META = {
       },
     ],
     title: "Pricing | Visionary",
-    description: "Simple plans for learners and organizations. Start free and upgrade when you need more.",
+    description: "Start with a free account. Compare Personal and Family billing previews in Indian rupees, or contact Visionary about your organization.",
     image: "/og-image.jpg",
   },
   "/download": {
