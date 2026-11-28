@@ -1,10 +1,11 @@
 import {
   GraduationCap, Users, Briefcase, Building2, HeartHandshake, Sparkles,
   BookOpen, UsersRound,
-  Monitor, Smartphone, Laptop, Apple, Chrome, TabletSmartphone,
   ShieldCheck, Lock, Accessibility,
   Newspaper, Mail, Handshake, Bell, Gift,
 } from "lucide-react";
+
+import { DOWNLOAD_PLATFORMS } from "@/data/downloadPlatforms";
 
 /* Persona metadata */
 const CATEGORY_META = {
@@ -28,16 +29,6 @@ const ORG_CONTEXTS = [
   { id: "colleges", Icon: BookOpen, title: "Colleges and universities", desc: "Bring Visionary to higher education." },
   { id: "coaching", Icon: UsersRound, title: "Coaching", desc: "Scale personalized coaching." },
   { id: "workplace", Icon: Briefcase, title: "Workplace learning", desc: "Grow skills across your workforce." },
-];
-
-/* Download — 6 platforms */
-const DOWNLOAD_PLATFORMS = [
-  { id: "web", Icon: Chrome, title: "Web", desc: "Use Visionary in any browser, no install needed." },
-  { id: "ios", Icon: Smartphone, title: "iOS", desc: "iPhone and iPad." },
-  { id: "android", Icon: TabletSmartphone, title: "Android", desc: "Phones and tablets." },
-  { id: "windows", Icon: Monitor, title: "Windows", desc: "Desktop app for PC." },
-  { id: "mac", Icon: Apple, title: "Mac", desc: "Native app for Apple Silicon and Intel." },
-  { id: "linux", Icon: Laptop, title: "Linux", desc: "For developers and power users." },
 ];
 
 /* About — company, support, trust/legal */

@@ -99,7 +99,7 @@ export const ROUTE_META = {
   },
   "/download": {
     title: "Download Visionary",
-    description: "Get Visionary on your devices and start learning, asking, and building wherever you are.",
+    description: "Use Visionary on the web. Check browser access for your phone, tablet or computer and see the status of native apps.",
     image: "/og-image.jpg",
   },
   "/about": {

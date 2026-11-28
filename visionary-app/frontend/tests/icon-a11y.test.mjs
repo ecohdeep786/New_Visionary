@@ -19,8 +19,8 @@ test('pricing disclosure names are visible text and their chevrons are decorativ
 
 test('content-adjacent decorative icons are aria-hidden', () => {
   const download = read('src/pages/landing/DownloadPage.jsx');
-  assert.match(download, /<Globe className="h-5 w-5" strokeWidth=\{1\.8\} aria-hidden="true" \/>/);
-  assert.match(download, /<Download className="h-5 w-5" strokeWidth=\{1\.8\} aria-hidden="true" \/>/);
+  assert.match(download, /<Icon size=\{21\} strokeWidth=\{1\.6\} aria-hidden="true"/);
+  assert.match(download, /<ChevronDown size=\{17\} aria-hidden="true"/);
   const privacy = read('src/pages/landing/PrivacyPage.jsx');
   assert.match(privacy, /<ShieldCheck className="mt-0\.5 h-5 w-5 shrink-0" strokeWidth=\{1\.8\} style=\{\{ color: COLORS\.navy \}\} aria-hidden="true" \/>/);
 });

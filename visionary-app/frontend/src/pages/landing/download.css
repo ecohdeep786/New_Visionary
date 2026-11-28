@@ -1,0 +1,53 @@
+.download-page {
+  --download-rail: min(87.5%, 68rem);
+  --download-muted: #56565c;
+  --download-line: #d2d2d7;
+  --download-space: clamp(3.5rem, 7vw, 6.25rem);
+  color: #1d1d1f;
+}
+.download-page main { container: download / inline-size; }
+.download-frame { width: var(--download-rail); margin-inline: auto; }
+.download-page > nav[aria-label="Breadcrumb"] > div { width: var(--download-rail); max-width: none; padding: 4.5rem 0 .8rem; }
+.download-page main :is(h1,h2,h3,p) { margin: 0; }
+.download-page main :is(h1,h2,h3) { text-wrap: balance; }
+.download-page main :is(h1,h2,h3,p,a,summary) { overflow-wrap: anywhere; }
+.download-page main p { text-wrap: pretty; }
+.download-page main a svg, .download-device svg { flex-shrink: 0; }
+.download-web, .download-platforms, .download-device { scroll-margin-top: 4.4rem; }
+.download-hero-grid { display: grid; grid-template-columns: minmax(0,1.2fr) minmax(0,.8fr); align-items: end; gap: 1.5rem; padding-top: clamp(1.5rem, 3.8vw, 3.75rem); }
+.download-web-copy { align-self: center; padding-block: 1.5rem 3rem; }
+.download-web-copy h1 { max-width: 14ch; font-size: min(clamp(2.75rem, 5.3vw, 5rem),15vw); line-height: 1.03; letter-spacing: -.045em; font-weight: 600; }
+.download-web-copy p { max-width: 38ch; margin-top: 1.25rem !important; color: var(--download-muted); font-size: var(--fs-lead); line-height: 1.4; }
+.download-actions, .download-text-links { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem 1.4rem; margin-top: 1.25rem; }
+.download-actions a { max-width: 100%; text-align: center; }
+.download-portrait { display: flex; justify-content: center; align-items: end; }
+.download-portrait img { width: auto; height: clamp(19rem, 34vw, 28rem); max-width: 100%; object-fit: contain; object-position: center bottom; }
+.download-platforms { padding-block: var(--download-space); background: #f5f5f7; }
+.download-lead { max-width: 51ch; margin-top: 1rem !important; color: var(--download-muted); }
+.download-groups { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.75rem 4.5rem; margin-top: clamp(1.75rem, 3.8vw, 3rem); }
+.download-group h3 { padding-bottom: .85rem; }
+.download-device { border-top: 1px solid var(--download-line); }
+.download-device:last-child { border-bottom: 1px solid var(--download-line); }
+.download-device summary { display: flex; align-items: center; gap: .75rem; padding-block: 1.1rem; min-height: 2.75rem; list-style: none; cursor: pointer; font-size: 1.125rem; font-weight: 500; }
+.download-device summary span { flex: 1; }
+.download-device summary::-webkit-details-marker { display: none; }
+.download-device summary svg:last-child { color: var(--download-muted); }
+.download-device[open] summary svg:last-child { transform: rotate(180deg); }
+.download-device p { padding-bottom: 1.2rem; max-width: 45ch; color: var(--download-muted); }
+.download-device summary:focus-visible, .download-web:focus-visible, .download-platforms:focus-visible { outline: 3px solid #0066cc; outline-offset: 2px; }
+.download-release { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 2rem; margin-top: clamp(2.25rem,5vw,4rem); padding: clamp(1.25rem,3vw,2.25rem); background: white; border-radius: .75rem; }
+.download-release > div { flex: 1 1 24rem; min-width: 0; }
+.download-release p { max-width: 57ch; margin-top: .5rem !important; color: var(--download-muted); }
+.download-continuity { padding-block: var(--download-space); }
+.download-account-grid { display: grid; grid-template-columns: minmax(0,.9fr) minmax(0,1.1fr); align-items: start; gap: 1.25rem 4rem; }
+.download-account-grid h2 { max-width: 16ch; }
+.download-account-grid p { max-width: 46ch; color: var(--download-muted); }
+@container download (max-width: 45rem) {
+  .download-hero-grid { grid-template-columns: minmax(0,1fr); gap: .25rem; padding-top: 1.75rem; }
+  .download-web-copy { padding: 0; }
+  .download-portrait { margin-top: .6rem; }
+  .download-portrait img { height: min(52vw, 14rem); }
+  .download-groups, .download-account-grid { grid-template-columns: minmax(0,1fr); }
+  .download-actions, .download-text-links { gap: .4rem 1.1rem; }
+  .download-web-copy p { margin-top: .875rem !important; }
+}
