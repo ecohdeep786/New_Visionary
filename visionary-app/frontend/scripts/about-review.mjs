@@ -43,8 +43,18 @@ try {
         await page.evaluate(size=>document.documentElement.style.fontSize=size,scale);
         const clips = await main.locator('h1,h2,h3,p,.about-links a').evaluateAll(els=>els.filter(el=>{
           if (!el.getClientRects().length) return false;
-          const range=document.createRange();range.selectNodeContents(el);
-          return [...range.getClientRects()].some(r=>r.width>0&&(r.left< -1||r.right>document.documentElement.clientWidth+1));
+          let left = 0;
+          let right = document.documentElement.clientWidth;
+          for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+            if (['hidden','clip','auto','scroll'].includes(getComputedStyle(parent).overflowX)) {
+              const bound = parent.getBoundingClientRect();
+              left = Math.max(left, bound.left);
+              right = Math.min(right, bound.right);
+            }
+          }
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return [...range.getClientRects()].some(rect => rect.width > 0 && (rect.left < left - 1 || rect.right > right + 1));
         }).map(el=>el.textContent.trim().slice(0,60)));
         assert.deepEqual(clips,[],width+'px '+scale);
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);

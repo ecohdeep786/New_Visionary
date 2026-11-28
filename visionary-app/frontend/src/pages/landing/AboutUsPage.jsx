@@ -86,8 +86,8 @@ function MissionSection() {
         <h2 id="about-mission-title" className="max-w-[760px] text-[40px] font-normal leading-[1.07] tracking-[-0.045em] text-[#1d1d1f] sm:text-[52px] lg:text-[64px]">Understanding should open the next door.</h2>
         <p className="max-w-[480px] pb-1 text-[17px] leading-[1.65] text-[#6e6e73]">A learner can work out a fraction on paper and still hesitate when a recipe calls for half a cup. We want what someone learns in one setting to help them in the next.</p>
       </div>
-      <div className="relative mt-14 grid scroll-mt-28 gap-3 overflow-hidden rounded-[30px] bg-[#f5f5f7] p-4 sm:p-6 md:grid-cols-[1.1fr_0.9fr] lg:p-10">
-        <div className="flex min-h-[320px] flex-col rounded-[20px] bg-white p-8 sm:p-10 lg:p-14">
+      <div className="about-mission-panel relative mt-14 grid gap-3 overflow-hidden rounded-[30px] bg-[#f5f5f7] p-4 sm:p-6 md:grid-cols-[1.1fr_0.9fr] lg:p-10">
+        <div className="about-mission-quote flex min-h-[320px] flex-col rounded-[20px] bg-white p-8 sm:p-10 lg:p-14">
           <p className="apple-eyebrow text-[#6e6e73]">Our mission</p>
           <span aria-hidden="true" className="mt-8 select-none text-[88px] font-medium leading-[0.55] text-[#0066cc]">"</span>
           <p className="max-w-[760px] text-[clamp(28px,2.78vw,40px)] font-normal text-[#1d1d1f]">

@@ -81832,7 +81832,7 @@
     },
     {
       "file": "frontend/src/components/ScrollToTop.jsx",
-      "sourceSha256": "7c64a3dd1c6cca49af93faf84076a93bd49eaf35ae47a875ec0bf63812b44163"
+      "sourceSha256": "a15a267a3b3c7541602d180a80da4b5e71aff9b5c4abd756a63b62370f8ce615"
     },
     {
       "file": "frontend/src/components/SocialAuthButtons.jsx",
@@ -82388,7 +82388,7 @@
     },
     {
       "file": "frontend/src/pages/landing/AboutUsPage.jsx",
-      "sourceSha256": "4f26a71e2181c89d326292e3742708f7a9bc3d8f1ed46d704ab11620b94eee5b"
+      "sourceSha256": "670f21a7b886626dbcc782a0c46752fe4a6a0cdd316005e08990cc4330eadd2d"
     },
     {
       "file": "frontend/src/pages/landing/AccessibilityPage.jsx",

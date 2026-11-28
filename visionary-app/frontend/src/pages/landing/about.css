@@ -31,3 +31,18 @@
 @media (max-width: 34rem) {
   .page-about main h1.about-hero-title { font-size: min(3rem, 11vw) !important; line-height: 1.08; }
 }
+.page-about main :is(h1,h2,h3,p,li,a) { overflow-wrap: anywhere; }
+.page-about main .grid > *, .about-links a > span { min-inline-size: 0; }
+.about-stages { container: about-stages / inline-size; }
+@container about-stages (max-width: 15rem) {
+  .about-stages li { grid-template-columns: minmax(0,1fr); }
+  .about-stages li > div { padding: min(1rem,4vw); }
+  .about-stages li img { max-height: 9rem; }
+}
+@media (max-width: 47.99rem) {
+  .page-about main > section:not([data-section="01-hero"]):not(.about-team):not(.about-rail) { padding-inline: min(1.5rem,6vw); }
+  .page-about .about-mission-panel { grid-template-columns: minmax(0,1fr); padding: min(1rem,4vw); }
+  .page-about .about-mission-quote { min-height: auto; padding: min(1.75rem,6vw); }
+  .page-about .about-stages { padding: min(1rem,4vw); }
+  .page-about .about-challenge { padding: min(1.5rem,5vw); }
+}
