@@ -34,6 +34,7 @@
         "frontend/src/components/landing/system/hooks.js",
         "frontend/src/components/landing/system/tokens.js",
         "frontend/src/components/landing/system/ui.jsx",
+        "frontend/src/data/downloadPlatforms.js",
         "frontend/src/data/landingCategories.js",
         "frontend/src/domain/curriculumTemplate.ts",
         "frontend/src/domain/lessonObjective.ts",
@@ -773,6 +774,7 @@
         "frontend/src/components/landing/system/hooks.js",
         "frontend/src/components/landing/system/tokens.js",
         "frontend/src/components/landing/system/ui.jsx",
+        "frontend/src/data/downloadPlatforms.js",
         "frontend/src/data/landingCategories.js",
         "frontend/src/domain/curriculumTemplate.ts",
         "frontend/src/domain/lessonObjective.ts",
@@ -1000,6 +1002,7 @@
         "frontend/src/components/landing/system/hooks.js",
         "frontend/src/components/landing/system/tokens.js",
         "frontend/src/components/landing/system/ui.jsx",
+        "frontend/src/data/downloadPlatforms.js",
         "frontend/src/data/landingCategories.js",
         "frontend/src/domain/curriculumTemplate.ts",
         "frontend/src/domain/lessonObjective.ts",
@@ -1227,6 +1230,7 @@
         "frontend/src/components/landing/system/hooks.js",
         "frontend/src/components/landing/system/tokens.js",
         "frontend/src/components/landing/system/ui.jsx",
+        "frontend/src/data/downloadPlatforms.js",
         "frontend/src/data/landingCategories.js",
         "frontend/src/domain/curriculumTemplate.ts",
         "frontend/src/domain/lessonObjective.ts",
@@ -1445,6 +1449,7 @@
         "frontend/src/components/landing/system/hooks.js",
         "frontend/src/components/landing/system/tokens.js",
         "frontend/src/components/landing/system/ui.jsx",
+        "frontend/src/data/downloadPlatforms.js",
         "frontend/src/data/helpTopics.js",
         "frontend/src/data/landingCategories.js",
         "frontend/src/domain/curriculumTemplate.ts",
@@ -1634,6 +1639,7 @@
         "frontend/src/components/landing/system/hooks.js",
         "frontend/src/components/landing/system/tokens.js",
         "frontend/src/components/landing/system/ui.jsx",
+        "frontend/src/data/downloadPlatforms.js",
         "frontend/src/data/landingCategories.js",
         "frontend/src/domain/curriculumTemplate.ts",
         "frontend/src/domain/lessonObjective.ts",
@@ -1852,6 +1858,7 @@
         "frontend/src/components/landing/system/hooks.js",
         "frontend/src/components/landing/system/tokens.js",
         "frontend/src/components/landing/system/ui.jsx",
+        "frontend/src/data/downloadPlatforms.js",
         "frontend/src/data/landingCategories.js",
         "frontend/src/domain/curriculumTemplate.ts",
         "frontend/src/domain/lessonObjective.ts",
@@ -2032,6 +2039,7 @@
         "frontend/src/components/landing/system/hooks.js",
         "frontend/src/components/landing/system/tokens.js",
         "frontend/src/components/landing/system/ui.jsx",
+        "frontend/src/data/downloadPlatforms.js",
         "frontend/src/data/landingCategories.js",
         "frontend/src/domain/curriculumTemplate.ts",
         "frontend/src/domain/lessonObjective.ts",
@@ -2218,7 +2226,6 @@
         "frontend/src/api/firebase/signInMethods.js",
         "frontend/src/api/previewPermissions.js",
         "frontend/src/components/VisionaryLogo.jsx",
-        "frontend/src/components/landing/AuthAwareLink.jsx",
         "frontend/src/components/landing/Breadcrumb.jsx",
         "frontend/src/components/landing/LandingFooter.jsx",
         "frontend/src/components/landing/LandingNav/MobileNavigation.jsx",
@@ -2226,7 +2233,6 @@
         "frontend/src/components/landing/LandingNav/nav-data.js",
         "frontend/src/components/landing/LandingNav/nav-shared.jsx",
         "frontend/src/components/landing/LazyImage.jsx",
-        "frontend/src/components/landing/QuietLink.jsx",
         "frontend/src/components/landing/persona/PersonaSections.jsx",
         "frontend/src/components/landing/persona/sections/AchievementAccordion.jsx",
         "frontend/src/components/landing/persona/sections/CarouselDots.jsx",
@@ -2252,6 +2258,7 @@
         "frontend/src/components/landing/system/hooks.js",
         "frontend/src/components/landing/system/tokens.js",
         "frontend/src/components/landing/system/ui.jsx",
+        "frontend/src/data/downloadPlatforms.js",
         "frontend/src/data/landingCategories.js",
         "frontend/src/domain/curriculumTemplate.ts",
         "frontend/src/domain/lessonObjective.ts",
@@ -2294,7 +2301,6 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:254:11",
-        "frontend/src/components/landing/AuthAwareLink.jsx:26:5",
         "frontend/src/components/landing/Breadcrumb.jsx:35:9",
         "frontend/src/components/landing/Breadcrumb.jsx:41:15",
         "frontend/src/components/landing/LandingFooter.jsx:96:37",
@@ -2351,8 +2357,6 @@
         "frontend/src/components/landing/persona/sections/StageDropdown.jsx:42:15",
         "frontend/src/components/landing/persona/sections/StruggleChapter.jsx:98:9",
         "frontend/src/components/landing/persona/sections/TrustCard.jsx:23:11",
-        "frontend/src/components/landing/QuietLink.jsx:10:18",
-        "frontend/src/components/landing/QuietLink.jsx:11:10",
         "frontend/src/components/landing/system/ui.jsx:166:7",
         "frontend/src/components/landing/system/ui.jsx:186:9",
         "frontend/src/components/landing/system/ui.jsx:213:5",
@@ -2360,18 +2364,13 @@
         "frontend/src/components/landing/system/ui.jsx:276:9",
         "frontend/src/components/landing/system/ui.jsx:309:9",
         "frontend/src/components/landing/system/ui.jsx:340:5",
-        "frontend/src/pages/landing/DownloadPage.jsx:128:13",
-        "frontend/src/pages/landing/DownloadPage.jsx:144:13",
-        "frontend/src/pages/landing/DownloadPage.jsx:204:19",
-        "frontend/src/pages/landing/DownloadPage.jsx:216:21",
-        "frontend/src/pages/landing/DownloadPage.jsx:235:11",
-        "frontend/src/pages/landing/DownloadPage.jsx:273:13",
-        "frontend/src/pages/landing/DownloadPage.jsx:276:17",
-        "frontend/src/pages/landing/DownloadPage.jsx:290:17",
-        "frontend/src/pages/landing/DownloadPage.jsx:325:9",
-        "frontend/src/pages/landing/DownloadPage.jsx:353:11",
-        "frontend/src/pages/landing/DownloadPage.jsx:392:11",
-        "frontend/src/pages/landing/DownloadPage.jsx:395:11"
+        "frontend/src/pages/landing/DownloadPage.jsx:28:15",
+        "frontend/src/pages/landing/DownloadPage.jsx:32:15",
+        "frontend/src/pages/landing/DownloadPage.jsx:33:15",
+        "frontend/src/pages/landing/DownloadPage.jsx:58:19",
+        "frontend/src/pages/landing/DownloadPage.jsx:70:11",
+        "frontend/src/pages/landing/DownloadPage.jsx:85:13",
+        "frontend/src/pages/landing/DownloadPage.jsx:86:13"
       ],
       "operations": [
         "download-installation",
@@ -2441,6 +2440,7 @@
         "frontend/src/components/landing/system/hooks.js",
         "frontend/src/components/landing/system/tokens.js",
         "frontend/src/components/landing/system/ui.jsx",
+        "frontend/src/data/downloadPlatforms.js",
         "frontend/src/data/landingCategories.js",
         "frontend/src/domain/curriculumTemplate.ts",
         "frontend/src/domain/lessonObjective.ts",
@@ -2618,6 +2618,7 @@
         "frontend/src/components/landing/system/hooks.js",
         "frontend/src/components/landing/system/tokens.js",
         "frontend/src/components/landing/system/ui.jsx",
+        "frontend/src/data/downloadPlatforms.js",
         "frontend/src/data/landingCategories.js",
         "frontend/src/data/pricingConfig.js",
         "frontend/src/domain/curriculumTemplate.ts",
@@ -2832,6 +2833,7 @@
         "frontend/src/components/landing/system/hooks.js",
         "frontend/src/components/landing/system/tokens.js",
         "frontend/src/components/landing/system/ui.jsx",
+        "frontend/src/data/downloadPlatforms.js",
         "frontend/src/data/landingCategories.js",
         "frontend/src/domain/curriculumTemplate.ts",
         "frontend/src/domain/lessonObjective.ts",
@@ -3023,6 +3025,7 @@
         "frontend/src/components/landing/system/hooks.js",
         "frontend/src/components/landing/system/tokens.js",
         "frontend/src/components/landing/system/ui.jsx",
+        "frontend/src/data/downloadPlatforms.js",
         "frontend/src/data/landingCategories.js",
         "frontend/src/domain/curriculumTemplate.ts",
         "frontend/src/domain/lessonObjective.ts",
@@ -3215,6 +3218,7 @@
         "frontend/src/components/landing/system/hooks.js",
         "frontend/src/components/landing/system/tokens.js",
         "frontend/src/components/landing/system/ui.jsx",
+        "frontend/src/data/downloadPlatforms.js",
         "frontend/src/data/landingCategories.js",
         "frontend/src/domain/curriculumTemplate.ts",
         "frontend/src/domain/lessonObjective.ts",
@@ -3394,6 +3398,7 @@
         "frontend/src/components/landing/system/hooks.js",
         "frontend/src/components/landing/system/tokens.js",
         "frontend/src/components/landing/system/ui.jsx",
+        "frontend/src/data/downloadPlatforms.js",
         "frontend/src/data/landingCategories.js",
         "frontend/src/data/legalMeta.js",
         "frontend/src/domain/curriculumTemplate.ts",
@@ -3584,6 +3589,7 @@
         "frontend/src/components/landing/system/hooks.js",
         "frontend/src/components/landing/system/tokens.js",
         "frontend/src/components/landing/system/ui.jsx",
+        "frontend/src/data/downloadPlatforms.js",
         "frontend/src/data/landingCategories.js",
         "frontend/src/data/legalMeta.js",
         "frontend/src/domain/curriculumTemplate.ts",
@@ -3778,6 +3784,7 @@
         "frontend/src/components/landing/system/hooks.js",
         "frontend/src/components/landing/system/tokens.js",
         "frontend/src/components/landing/system/ui.jsx",
+        "frontend/src/data/downloadPlatforms.js",
         "frontend/src/data/landingCategories.js",
         "frontend/src/domain/curriculumTemplate.ts",
         "frontend/src/domain/lessonObjective.ts",
@@ -3968,6 +3975,7 @@
         "frontend/src/components/landing/system/hooks.js",
         "frontend/src/components/landing/system/tokens.js",
         "frontend/src/components/landing/system/ui.jsx",
+        "frontend/src/data/downloadPlatforms.js",
         "frontend/src/data/landingCategories.js",
         "frontend/src/domain/curriculumTemplate.ts",
         "frontend/src/domain/lessonObjective.ts",
@@ -4161,6 +4169,7 @@
         "frontend/src/components/landing/system/hooks.js",
         "frontend/src/components/landing/system/tokens.js",
         "frontend/src/components/landing/system/ui.jsx",
+        "frontend/src/data/downloadPlatforms.js",
         "frontend/src/data/landingCategories.js",
         "frontend/src/data/legalMeta.js",
         "frontend/src/domain/curriculumTemplate.ts",
@@ -4345,6 +4354,7 @@
         "frontend/src/components/landing/system/hooks.js",
         "frontend/src/components/landing/system/tokens.js",
         "frontend/src/components/landing/system/ui.jsx",
+        "frontend/src/data/downloadPlatforms.js",
         "frontend/src/data/landingCategories.js",
         "frontend/src/data/legalMeta.js",
         "frontend/src/domain/curriculumTemplate.ts",
@@ -4531,6 +4541,7 @@
         "frontend/src/components/landing/system/hooks.js",
         "frontend/src/components/landing/system/tokens.js",
         "frontend/src/components/landing/system/ui.jsx",
+        "frontend/src/data/downloadPlatforms.js",
         "frontend/src/data/landingCategories.js",
         "frontend/src/data/legalMeta.js",
         "frontend/src/domain/curriculumTemplate.ts",
@@ -4710,6 +4721,7 @@
         "frontend/src/components/landing/system/hooks.js",
         "frontend/src/components/landing/system/tokens.js",
         "frontend/src/components/landing/system/ui.jsx",
+        "frontend/src/data/downloadPlatforms.js",
         "frontend/src/data/landingCategories.js",
         "frontend/src/data/legalMeta.js",
         "frontend/src/domain/curriculumTemplate.ts",
@@ -4899,6 +4911,7 @@
         "frontend/src/components/landing/system/hooks.js",
         "frontend/src/components/landing/system/tokens.js",
         "frontend/src/components/landing/system/ui.jsx",
+        "frontend/src/data/downloadPlatforms.js",
         "frontend/src/data/landingCategories.js",
         "frontend/src/domain/curriculumTemplate.ts",
         "frontend/src/domain/lessonObjective.ts",
@@ -5078,6 +5091,7 @@
         "frontend/src/components/landing/system/hooks.js",
         "frontend/src/components/landing/system/tokens.js",
         "frontend/src/components/landing/system/ui.jsx",
+        "frontend/src/data/downloadPlatforms.js",
         "frontend/src/data/landingCategories.js",
         "frontend/src/data/legalMeta.js",
         "frontend/src/domain/curriculumTemplate.ts",
@@ -45416,7 +45430,6 @@
         "/parent",
         "/professional",
         "/organization",
-        "/download",
         "/about",
         "/community"
       ],
@@ -50068,7 +50081,6 @@
       "disabled": null,
       "declarationSha256": "314ea1ea7f247b79f47e6bd5b064f9f5f844589e0c92659be7b73f2d50e8e40e",
       "routeIds": [
-        "/download",
         "/careers",
         "/research",
         "/partners",
@@ -50107,7 +50119,6 @@
       "disabled": null,
       "declarationSha256": "419ffcf524d3d13fdb5b474cb4bc95acaf255527985b52018cb0c4fcfb30bc0a",
       "routeIds": [
-        "/download",
         "/careers",
         "/research",
         "/partners",
@@ -75266,16 +75277,40 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/DownloadPage.jsx:128:13",
+      "id": "frontend/src/pages/landing/DownloadPage.jsx:28:15",
       "file": "frontend/src/pages/landing/DownloadPage.jsx",
-      "line": 128,
-      "column": 13,
-      "tag": "AuthAwareLink",
+      "line": 28,
+      "column": 15,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "fcf9400b14cd14c8c888b5db64a9389e2ca1d73060627589da752e423a53d0b1",
+      "routeIds": [
+        "/download"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/DownloadPage.jsx:32:15",
+      "file": "frontend/src/pages/landing/DownloadPage.jsx",
+      "line": 32,
+      "column": 15,
+      "tag": "Link",
       "events": [],
       "calls": [],
       "destination": "/register",
       "disabled": null,
-      "declarationSha256": "9e1e1150039b6b537681a05eb8095bc5b4d487dcf28ab49f8c51fdef40316a7f",
+      "declarationSha256": "9f663b49e9d2735fc365a7685c0d9dfee07ccd865b0a35f9777d7658c8808fca",
       "routeIds": [
         "/download"
       ],
@@ -75291,20 +75326,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/DownloadPage.jsx:144:13",
+      "id": "frontend/src/pages/landing/DownloadPage.jsx:33:15",
       "file": "frontend/src/pages/landing/DownloadPage.jsx",
-      "line": 144,
-      "column": 13,
-      "tag": "button",
-      "events": [
-        {
-          "event": "onClick",
-          "expression": "{scrollToPlatforms}"
-        }
-      ],
+      "line": 33,
+      "column": 15,
+      "tag": "Link",
+      "events": [],
       "calls": [],
+      "destination": "/login",
       "disabled": null,
-      "declarationSha256": "309f53807a7fa32c86035e52b34cc8ce3870e15cda64e60338c9f012fe628ae4",
+      "declarationSha256": "1d1b37aef0addf03ca8e623e856b6cbfcc3ba4307e94bb0109dfb9852cf10c29",
       "routeIds": [
         "/download"
       ],
@@ -75320,15 +75351,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/DownloadPage.jsx:204:19",
+      "id": "frontend/src/pages/landing/DownloadPage.jsx:58:19",
       "file": "frontend/src/pages/landing/DownloadPage.jsx",
-      "line": 204,
+      "line": 58,
       "column": 19,
-      "tag": "Link",
+      "tag": "summary",
       "events": [],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "9b5d9ff40d165328f7b75d4f23232b488b9142e05bccb347033b865d8fef5b72",
+      "declarationSha256": "1845783e44bd02744d428ecb842ad68ac5c6fd54d1e59603fedc864ce31289ac",
       "routeIds": [
         "/download"
       ],
@@ -75344,40 +75375,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/DownloadPage.jsx:216:21",
+      "id": "frontend/src/pages/landing/DownloadPage.jsx:70:11",
       "file": "frontend/src/pages/landing/DownloadPage.jsx",
-      "line": 216,
-      "column": 21,
-      "tag": "button",
-      "events": [],
-      "calls": [],
-      "disabled": "disabled",
-      "declarationSha256": "a6dce65bbdf53c62c7e144125c6a9e5fffef91f6f6a84e54471d8cfac47203a1",
-      "routeIds": [
-        "/download"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/DownloadPage.jsx:235:11",
-      "file": "frontend/src/pages/landing/DownloadPage.jsx",
-      "line": 235,
+      "line": 70,
       "column": 11,
-      "tag": "QuietLink",
+      "tag": "a",
       "events": [],
       "calls": [],
-      "destination": "/how-it-works",
       "disabled": null,
-      "declarationSha256": "d317e3ca2a4dda258f0f4e7099f8cb43a15067d2944faaaf6c2f8f443988bef4",
+      "declarationSha256": "ef1fb386afc974e376411a18d7ee66599012bcc06e42732a5f42f9232bda2750",
       "routeIds": [
         "/download"
       ],
@@ -75393,76 +75399,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/DownloadPage.jsx:273:13",
+      "id": "frontend/src/pages/landing/DownloadPage.jsx:85:13",
       "file": "frontend/src/pages/landing/DownloadPage.jsx",
-      "line": 273,
+      "line": 85,
       "column": 13,
-      "tag": "form",
-      "events": [
-        {
-          "event": "onSubmit",
-          "expression": "{handleSubmit}"
-        }
-      ],
-      "calls": [],
-      "disabled": null,
-      "declarationSha256": "6f6f5c457dab3b56221a0330a21f4649756eb2793a60a5f7c47c1b2b4483d9df",
-      "routeIds": [
-        "/download"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/DownloadPage.jsx:276:17",
-      "file": "frontend/src/pages/landing/DownloadPage.jsx",
-      "line": 276,
-      "column": 17,
-      "tag": "input",
-      "events": [
-        {
-          "event": "onChange",
-          "expression": "{(e) => { setEmail(e.target.value); if (status === \"error\") setStatus(\"idle\"); }}"
-        }
-      ],
-      "calls": [
-        "setEmail",
-        "setStatus"
-      ],
-      "disabled": null,
-      "declarationSha256": "37a7ee1b031805f3c1d1c86073a39a97b58ec3423bc06cf473799a46b334ae09",
-      "routeIds": [
-        "/download"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/DownloadPage.jsx:290:17",
-      "file": "frontend/src/pages/landing/DownloadPage.jsx",
-      "line": 290,
-      "column": 17,
-      "tag": "button",
+      "tag": "Link",
       "events": [],
       "calls": [],
+      "destination": "/help?topic=devices#help-articles",
       "disabled": null,
-      "declarationSha256": "ffb375da7eb79a7ae39724f1485cde5f38a7a0a79bf26bc03455d1edb7b4c2ea",
+      "declarationSha256": "ca13ef811c48415f78bf2fdf058c339a717f8ccaea3583b9bf307060409d9f86",
       "routeIds": [
         "/download"
       ],
@@ -75478,91 +75424,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/DownloadPage.jsx:325:9",
+      "id": "frontend/src/pages/landing/DownloadPage.jsx:86:13",
       "file": "frontend/src/pages/landing/DownloadPage.jsx",
-      "line": 325,
-      "column": 9,
-      "tag": "QuietLink",
-      "events": [],
-      "calls": [],
-      "destination": "/contact",
-      "disabled": null,
-      "declarationSha256": "0bd5158fd954ab21aedcbf31f7bf93f900c42e4bfa539c28caf953e3013ea078",
-      "routeIds": [
-        "/download"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/DownloadPage.jsx:353:11",
-      "file": "frontend/src/pages/landing/DownloadPage.jsx",
-      "line": 353,
-      "column": 11,
-      "tag": "QuietLink",
-      "events": [],
-      "calls": [],
-      "destination": "/help",
-      "disabled": null,
-      "declarationSha256": "91326f52eefa7ecf7feb7e5e8c7b3e63386acd1c63e8cff970fa0642eeabc7ec",
-      "routeIds": [
-        "/download"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/DownloadPage.jsx:392:11",
-      "file": "frontend/src/pages/landing/DownloadPage.jsx",
-      "line": 392,
-      "column": 11,
-      "tag": "AuthAwareLink",
-      "events": [],
-      "calls": [],
-      "destination": "/register",
-      "disabled": null,
-      "declarationSha256": "f0c214fc24638709a0eda23ad3058faf8e3b6b32542256416eb3d597e976b6c2",
-      "routeIds": [
-        "/download"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/DownloadPage.jsx:395:11",
-      "file": "frontend/src/pages/landing/DownloadPage.jsx",
-      "line": 395,
-      "column": 11,
+      "line": 86,
+      "column": 13,
       "tag": "Link",
       "events": [],
       "calls": [],
       "destination": "/how-it-works",
       "disabled": null,
-      "declarationSha256": "76137bc030ac1ed89e03a85b0d0cea3b9066f9ad039da97d4048f350983e753e",
+      "declarationSha256": "38a7b2c36e4d5e54cd05139634fec2619c600c1dffa9c02b51f2a8330129542e",
       "routeIds": [
         "/download"
       ],
@@ -81792,7 +81663,7 @@
     },
     {
       "file": "frontend/src/components/landing/LandingNav/nav-data.js",
-      "sourceSha256": "80408420b20ca659c26bca853ae1fe5bc7b0bd3ffca3645008e2f7614fc491dc"
+      "sourceSha256": "98bc7999e02a68cfcf8c85658c4de9de599a05c09f7b722e8d2d5429d618f9c9"
     },
     {
       "file": "frontend/src/components/landing/LandingNav/nav-shared.jsx",
@@ -82085,6 +81956,10 @@
     {
       "file": "frontend/src/components/VisionaryLogo.jsx",
       "sourceSha256": "c63bf5503a8c5fb5bde6b438014a0cb35fbc8c5ffa9a5bb34749431180e9e436"
+    },
+    {
+      "file": "frontend/src/data/downloadPlatforms.js",
+      "sourceSha256": "f6c995a1eef7e1702cefe207e817f1b1a74350645fa3e5f13229532e81f25854"
     },
     {
       "file": "frontend/src/data/helpTopics.js",
@@ -82384,7 +82259,7 @@
     },
     {
       "file": "frontend/src/lib/routeMeta.js",
-      "sourceSha256": "170917c0764e2dfc9f430be2112a299447943520cd0eb31c42031dcb91f6c043"
+      "sourceSha256": "1caaaadc14f350cb117362d960d18ca22453aac198fed00790b27c1b9bc5519a"
     },
     {
       "file": "frontend/src/lib/RoutePrefetcher.jsx",
@@ -82628,7 +82503,7 @@
     },
     {
       "file": "frontend/src/pages/landing/DownloadPage.jsx",
-      "sourceSha256": "680e778a80ed3c53a38d7d23235fbee6b69c43f410514bbe4156ae1f9300e9b8"
+      "sourceSha256": "070ed8dc5b72b52038fbe12a889fddd33a8f33ea16c536277d43e2ce56918047"
     },
     {
       "file": "frontend/src/pages/landing/OrganizationPage.jsx",
@@ -85963,11 +85838,11 @@
   "counts": {
     "routes": 67,
     "registeredEndpoints": 55,
-    "controlDeclarations": 1530,
-    "routeReachableDeclarations": 1527,
+    "controlDeclarations": 1525,
+    "routeReachableDeclarations": 1522,
     "controlFiles": 193,
     "states": {
-      "connected": 529,
+      "connected": 524,
       "preview": 924,
       "missing": 74,
       "intentionally-unreleased": 3

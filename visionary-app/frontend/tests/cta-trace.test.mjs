@@ -55,6 +55,13 @@ test('the secondary journey promise holds: how-it-works stays reachable from the
   assert.ok(howRows.length >= 8, `how-it-works is traced from ${howRows.length} source doors — the recorded set must stay`);
 });
 
+test('device help keeps its topic query and article anchor', () => {
+  const destination = '/help?topic=devices#help-articles';
+  const item = rows.find(row => row.destination === destination);
+  assert.equal(item?.class, 'internal-anchor');
+  assert.equal(item?.resolved, destination);
+});
+
 test('the conversion doors stay wired: the shared default serves landing and personas, pricing keeps its explicit door', () => {
   const pricingDoor = rows.find(r => r.source.startsWith('src/pages/landing/AILearningPage.jsx') && r.destination === '/register');
   assert.ok(pricingDoor, 'the pricing page must keep its explicit /register door');
