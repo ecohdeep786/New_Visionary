@@ -177,7 +177,7 @@ export const ROUTE_META = {
   },
   "/contact": {
     title: "Contact | Visionary",
-    description: "Questions about Visionary or bringing it to your organization? Talk to us.",
+    description: "Find the email address for product help, institutional enquiries, safety, media, research, careers or a formal privacy grievance.",
     image: "/og-image.jpg",
   },
   /* Auth surfaces (login/register/recovery) are owned by the auth pack — the

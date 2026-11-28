@@ -20,7 +20,7 @@ const focusTargets = {
   "/careers": Object.fromEntries(["overview", "why", "teams", "hiring", "roles", "contact"].map(id => [`#${id}`, id])),
   "/research": Object.fromEntries(["origin", "latest", "projects", "areas", "future"].map(id => [`#${id}`, id])),
   "/community": Object.fromEntries(["learners", "teachers", "families", "more", "faq"].map(id => [`#${id}`, id])),
-  "/contact": { "#organization-enquiries": "organization-enquiries" },
+  "/contact": Object.fromEntries(["organization-enquiries", "routes", "grievance", "resources", "faq"].map(id => [`#${id}`, id])),
 };
 
 export default function ScrollToTop() {
