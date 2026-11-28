@@ -11,6 +11,41 @@ const route = new URL('/how-it-works', origin).href;
 const audiences = ['student', 'teacher', 'parent', 'professional', 'organization'];
 const errors = [];
 
+async function checkEnlargedText(page) {
+  await page.evaluate(async () => {
+    document.documentElement.style.fontSize = '200%';
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await document.fonts.ready;
+  });
+  const clipped = await page.locator('main').evaluate(main => {
+    const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+    const hidden = [];
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      if (!node.textContent.trim() || node.parentElement.closest('.sr-only')) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      let left = 0;
+      let right = document.documentElement.clientWidth;
+      for (let el = node.parentElement; el && el !== main; el = el.parentElement) {
+        if (['hidden', 'clip', 'scroll', 'auto'].includes(getComputedStyle(el).overflowX)) {
+          const rect = el.getBoundingClientRect();
+          left = Math.max(left, rect.left);
+          right = Math.min(right, rect.right);
+        }
+      }
+      for (const rect of range.getClientRects()) {
+        if (rect.width > 0 && (rect.left < left - 1 || rect.right > right + 1)) {
+          hidden.push({ text: node.textContent.trim(), left: rect.left, right: rect.right, bounds: [left, right] });
+        }
+      }
+    }
+    return hidden;
+  });
+  assert.deepEqual(clipped, [], 'Enlarged text fits at ' + page.viewportSize().width + 'px');
+  await page.evaluate(() => { document.documentElement.style.removeProperty('font-size'); });
+}
+
 async function checkLayout(width, height) {
   const page = await browser.newPage({
     viewport: { width, height }, hasTouch: width <= 390, reducedMotion: 'reduce',
@@ -38,6 +73,7 @@ async function checkLayout(width, height) {
       const box = await label.boundingBox();
       assert.ok(box.width >= 44 && box.height >= 44, 'Stage has a 44px target');
     }
+    await checkEnlargedText(page);
     if (width <= 390) {
       await group.getByText('Learn', { exact: true }).tap();
       assert.ok(await group.getByRole('radio', { name: 'Learn' }).isChecked());

@@ -6,6 +6,7 @@
   --how-rail: min(87.5%, 71rem);
   --how-space: clamp(4.5rem, 8vw, 7.5rem);
 }
+.how-page > main { container: how-content / inline-size; }
 .how-frame { width: var(--how-rail); margin-inline: auto; }
 .how-page nav[aria-label="Breadcrumb"] > div {
   width: var(--how-rail);
@@ -62,14 +63,14 @@
 .how-example-link:hover { text-decoration: underline; text-underline-offset: .22em; }
 .how-example-link:focus-visible { outline: 3px solid white; outline-offset: 3px; border-radius: .2rem; }
 #learning-loop { scroll-margin-top: 1rem; }
-@media (max-width: 734px) {
-  .how-page { --how-rail: min(calc(100% - 3rem), 33rem); }
+@container how-content (max-width: 45.875rem) {
+  .how-frame { width: min(87.5%, 33rem); }
   .how-page .how-hero { padding-block: 0; display: flex; flex-direction: column; align-items: stretch; }
   .how-hero-photo { position: relative; inset: auto; width: 100%; height: clamp(12.5rem, 58vw, 19rem); }
   .how-hero-photo img { object-position: center 52%; }
   .how-hero-photo::after { background: linear-gradient(0deg, #121414 0%, transparent 38%); }
   .how-hero-copy { padding-block: .25rem 2.5rem; }
-  .how-hero-copy h1 { max-width: 16ch; }
+  .how-hero-copy h1 { max-width: 16ch; overflow-wrap: anywhere; hyphens: auto; }
   .how-hero-copy p { max-width: 38ch; margin-top: 1rem; }
   .how-example-link { margin-top: .75rem; }
 }
@@ -81,7 +82,7 @@
   gap: 2rem;
   align-items: end;
 }
-.how-introduction h2, .how-instruction h3 { margin: 0; text-wrap: balance; }
+.how-introduction h2, .how-instruction h3 { margin: 0; text-wrap: balance; overflow-wrap: anywhere; }
 .how-introduction p, .how-instruction p {
   max-width: 45ch;
   margin: 0;
@@ -129,9 +130,9 @@
   border: 1px solid #d6dee4;
   border-radius: .75rem;
   margin: 0;
-  padding: clamp(1.25rem, 3vw, 2.5rem);
+  padding: clamp(16px, 3vw, 40px);
 }
-.how-paper-key { display: flex; justify-content: space-between; gap: 1rem; font-size: .9375rem; font-weight: 600; }
+.how-paper-key { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3em min(.75rem, 2vw); font-size: .9375rem; font-weight: 600; }
 .how-paper-key span:last-child { font-weight: 400; }
 .how-drawing {
   display: grid;
@@ -172,7 +173,7 @@
   border: 1px solid var(--rule);
 }
 .how-paper figcaption { font-size: .9375rem; line-height: 1.45; }
-@media (max-width: 734px) {
+@container how-content (max-width: 45.875rem) {
   .how-introduction, .how-workbench { grid-template-columns: minmax(0, 1fr); }
   .how-introduction { gap: .85rem; }
   .how-workbench { gap: 1.5rem; }
@@ -188,7 +189,7 @@
 .how-people { padding-block: var(--how-space); background: var(--how-ground); }
 .how-audiences {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
   gap: clamp(1rem, 2.8vw, 3rem);
   margin: clamp(2rem, 5vw, 4rem) 0 0;
   padding: 0;
@@ -203,21 +204,22 @@
   background: white;
 }
 .how-audience-copy { display: block; margin-top: 1.25rem; }
-.how-audience-name { display: inline; color: var(--how-ink); font-size: 1.25rem; font-weight: 600; line-height: 1.25; }
+.how-audience-name { overflow-wrap: anywhere; hyphens: auto; display: inline; color: var(--how-ink); font-size: 1.25rem; font-weight: 600; line-height: 1.25; }
 .how-chevron { display: inline; vertical-align: -.04em; width: .72em; height: .72em; color: var(--how-link); }
 .how-audience-idea { display: block; max-width: 28ch; margin-top: .5rem; color: var(--how-muted); font-size: 1rem; line-height: 1.45; }
 .how-audience:hover .how-audience-name { color: var(--how-link); text-decoration: underline; text-underline-offset: .2em; }
 .how-audience:focus-visible { outline: 3px solid var(--how-link); outline-offset: .35rem; }
-@media (max-width: 1050px) {
+@container how-content (max-width: 65.625rem) {
   .how-audiences { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 2rem; }
-  .how-audience { display: grid; grid-template-columns: 4.75rem 1fr; align-items: center; gap: 1rem; padding-block: 1.25rem; }
+  .how-audience { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem min(1rem, 3.5vw); padding-block: 1.25rem; }
+  .how-audience img { width: min(4.75rem, 15vw); }
   .how-audiences li { border-top: 1px solid #d2d2d7; }
-  .how-audience-copy { margin: 0; }
+  .how-audience-copy { margin: 0; flex: 1 1 min(100%, 9rem); min-width: 0; }
   .how-audience-idea { max-width: 34ch; margin-top: .25rem; }
 }
-@media (max-width: 734px) {
+@container how-content (max-width: 45.875rem) {
   .how-audiences { grid-template-columns: minmax(0, 1fr); }
-  .how-audience { grid-template-columns: 4rem 1fr; }
+  .how-audience img { width: min(4rem, 16vw); }
 }
 
 .how-account { padding-block: var(--how-space); text-align: center; }
