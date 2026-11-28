@@ -16,6 +16,7 @@ const prefersReducedMotion = () =>
 
 const focusTargets = {
   "/": { "#audiences": "audiences", "#intelligence": "intelligence", "#lesson-example": "intelligence" },
+  "/about": { "#mission": "mission", "#team": "team" },
   "/contact": { "#organization-enquiries": "organization-enquiries" },
 };
 
@@ -34,20 +35,46 @@ export default function ScrollToTop() {
     const focusId = focusTargets[pathname]?.[hash];
     if (focusId) {
       pendingHashLanding.current = false;
+      let observer;
+      let timer;
+      let cancelled = false;
+      const cancel = () => {
+        cancelled = true;
+        window.clearTimeout(timer);
+      };
       const focusSection = () => {
         const section = document.getElementById(focusId);
         if (!section) return false;
         section.focus({ preventScroll: true });
-        section.scrollIntoView({ block: "start", behavior: prefersReducedMotion() ? "instant" : "smooth" });
+        const restore = navigationType === "POP";
+        section.scrollIntoView({ block: "start", behavior: restore || prefersReducedMotion() ? "instant" : "smooth" });
+        if (restore) {
+          // WebKit can restore the old offset after a fragment has received focus.
+          document.fonts.ready.then(() => {
+            if (cancelled) return;
+            timer = window.setTimeout(() => {
+              const top = section.getBoundingClientRect().top;
+              if (document.activeElement === section && (top < 0 || top >= innerHeight)) {
+                section.scrollIntoView({ block: "start", behavior: "instant" });
+              }
+            }, 350);
+          });
+        }
         return true;
       };
-      if (focusSection()) return;
-      // A visit can arrive before the destination route has mounted.
-      const observer = new MutationObserver(() => {
-        if (focusSection()) observer.disconnect();
-      });
-      observer.observe(document.getElementById("root"), { childList: true, subtree: true });
-      return () => observer.disconnect();
+      const interrupts = ["pointerdown", "wheel", "keydown"];
+      interrupts.forEach(event => window.addEventListener(event, cancel, { passive: true, once: true }));
+      if (!focusSection()) {
+        observer = new MutationObserver(() => {
+          if (focusSection()) observer.disconnect();
+        });
+        observer.observe(document.getElementById("root"), { childList: true, subtree: true });
+      }
+      return () => {
+        cancel();
+        observer?.disconnect();
+        interrupts.forEach(event => window.removeEventListener(event, cancel));
+      };
     }
     if (pendingHashLanding.current && hash) {
       pendingHashLanding.current = false;
