@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { Lock, ShieldCheck, HeartHandshake } from "lucide-react";
 import LandingNav from "@/components/landing/LandingNav";
 import LandingFooter from "@/components/landing/LandingFooter";
@@ -80,10 +81,10 @@ const JOURNEY_WORD_MS = 3000;
 const JOURNEY_WORDS = ["Visionary adapts to each.", "Schools see it first", "Colleges build on it", "Coaching scales with it", "Workplaces grow from it"];
 
 const JOURNEY_STAGES = [
-  { title: "Schools", statement: "One school. One picture.", copy: "Connect students, teachers, parents, and school leaders around the same learning picture.", image: primaryStudent, alt: "School learning environment" },
-  { title: "Colleges and universities", statement: "Departments connected. Outcomes visible.", copy: "Help departments, faculty, and students understand progress across programs, skills, and outcomes.", image: higherStudent, alt: "University campus learning" },
-  { title: "Coaching", statement: "Scale the support. Keep it personal.", copy: "Scale personalized support across batches, mentors, learners, and parent conversations.", image: competitiveStudent, alt: "Coaching institute classroom" },
-  { title: "Workplace learning", statement: "Real skills. Visible capability.", copy: "Help teams build real skills, apply learning to work, and see capability grow over time.", image: proFace, alt: "Workplace learning session" },
+  { anchor: "schools", title: "Schools", statement: "One school. One picture.", copy: "Connect students, teachers, parents, and school leaders around the same learning picture.", image: primaryStudent, alt: "School learning environment" },
+  { anchor: "colleges", title: "Colleges and universities", statement: "Departments connected. Outcomes visible.", copy: "Help departments, faculty, and students understand progress across programs, skills, and outcomes.", image: higherStudent, alt: "University campus learning" },
+  { anchor: "coaching", title: "Coaching", statement: "Scale the support. Keep it personal.", copy: "Scale personalized support across batches, mentors, learners, and parent conversations.", image: competitiveStudent, alt: "Coaching institute classroom" },
+  { anchor: "workplace", title: "Workplace learning", statement: "Real skills. Visible capability.", copy: "Help teams build real skills, apply learning to work, and see capability grow over time.", image: proFace, alt: "Workplace learning session" },
 ];
 
 const STAGE_META = {
@@ -215,9 +216,11 @@ function OrgStruggleSection() {
 /* ═══════════════════════ 04 · JOURNEY ═══════════════════════ */
 
 function OrgJourneySection() {
+  const location = useLocation();
   const { ref } = UseRevealOnce();
   const { index } = UseCycleIndex(JOURNEY_WORDS.length, JOURNEY_WORD_MS);
   const [openStage, setOpenStage] = useState(null);
+  const closeStage = useCallback(() => setOpenStage(null), []);
 
   return (
     <section ref={ref} data-section="04-journey" className="relative isolate overflow-hidden py-24 lg:py-32 bg-white">
@@ -245,8 +248,8 @@ function OrgJourneySection() {
         </div>
       </ScrollReveal>
 
-      <JourneyGallery stages={JOURNEY_STAGES} onOpen={setOpenStage} label="Organization contexts" iconMap={STAGE_META} />
-      {openStage && <JourneyModal stage={openStage} onClose={() => setOpenStage(null)} modals={JOURNEY_MODALS} stageMeta={STAGE_META} fallbackKey="Schools" secondaryLabel="Start free" />}
+      <JourneyGallery entryLocation={location} stages={JOURNEY_STAGES} onOpen={setOpenStage} label="Organization contexts" iconMap={STAGE_META} />
+      {openStage && <JourneyModal stage={openStage} onClose={closeStage} modals={JOURNEY_MODALS} stageMeta={STAGE_META} fallbackKey="Schools" secondaryLabel="Start free" />}
     </section>
   );
 }
