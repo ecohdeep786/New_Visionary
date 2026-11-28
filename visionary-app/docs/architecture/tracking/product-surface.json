@@ -3691,21 +3691,18 @@
         "frontend/src/components/landing/system/ui.jsx:276:9",
         "frontend/src/components/landing/system/ui.jsx:309:9",
         "frontend/src/components/landing/system/ui.jsx:340:5",
-        "frontend/src/pages/landing/PartnersPage.jsx:174:9",
-        "frontend/src/pages/landing/PartnersPage.jsx:185:13",
-        "frontend/src/pages/landing/PartnersPage.jsx:197:9",
-        "frontend/src/pages/landing/PartnersPage.jsx:228:17",
-        "frontend/src/pages/landing/PartnersPage.jsx:234:17",
-        "frontend/src/pages/landing/PartnersPage.jsx:279:15",
-        "frontend/src/pages/landing/PartnersPage.jsx:314:15",
-        "frontend/src/pages/landing/PartnersPage.jsx:423:13",
-        "frontend/src/pages/landing/PartnersPage.jsx:454:15",
-        "frontend/src/pages/landing/PartnersPage.jsx:468:15",
-        "frontend/src/pages/landing/PartnersPage.jsx:474:15",
-        "frontend/src/pages/landing/PartnersPage.jsx:499:19",
-        "frontend/src/pages/landing/PartnersPage.jsx:513:15",
-        "frontend/src/pages/landing/PartnersPage.jsx:561:15",
-        "frontend/src/pages/landing/PartnersPage.jsx:568:15"
+        "frontend/src/pages/landing/PartnersPage.jsx:36:10",
+        "frontend/src/pages/landing/PartnersPage.jsx:51:9",
+        "frontend/src/pages/landing/PartnersPage.jsx:52:45",
+        "frontend/src/pages/landing/PartnersPage.jsx:55:9",
+        "frontend/src/pages/landing/PartnersPage.jsx:73:47",
+        "frontend/src/pages/landing/PartnersPage.jsx:73:116",
+        "frontend/src/pages/landing/PartnersPage.jsx:83:89",
+        "frontend/src/pages/landing/PartnersPage.jsx:92:15",
+        "frontend/src/pages/landing/PartnersPage.jsx:100:15",
+        "frontend/src/pages/landing/PartnersPage.jsx:108:133",
+        "frontend/src/pages/landing/PartnersPage.jsx:108:178",
+        "frontend/src/pages/landing/PartnersPage.jsx:108:267"
       ],
       "operations": [
         "public-enquiry-careers-partners",
@@ -75661,22 +75658,46 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PartnersPage.jsx:174:9",
+      "id": "frontend/src/pages/landing/PartnersPage.jsx:36:10",
       "file": "frontend/src/pages/landing/PartnersPage.jsx",
-      "line": 174,
+      "line": 36,
+      "column": 10,
+      "tag": "QuietLink",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "e6266d93c751f70597f5690c45d2d6072facbd4838c10dc97a45d14ba8392640",
+      "routeIds": [
+        "/partners"
+      ],
+      "reviewProfile": "public-action-delivery-gap",
+      "state": "missing",
+      "execution": "client-only-or-unavailable",
+      "classificationReason": "Public interaction/copy or device draft exists; the selected backend exposes no public enquiry/application/subscription delivery endpoint. Inspect operation gaps and literal link/event fields before promising delivery.",
+      "followUp": [
+        "PRIV-07",
+        "BILL-08"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/PartnersPage.jsx:51:9",
+      "file": "frontend/src/pages/landing/PartnersPage.jsx",
+      "line": 51,
       "column": 9,
       "tag": "button",
       "events": [
         {
           "event": "onClick",
-          "expression": "{() => go(index - 1)}"
+          "expression": "{() => step(-1)}"
         }
       ],
       "calls": [
-        "go"
+        "step"
       ],
       "disabled": null,
-      "declarationSha256": "eda75918b5bb90559bbaa3a28a03947d6ae528f79e54583d293bda93f5d23bd9",
+      "declarationSha256": "942d1bab354240bee5be3746a2252f913dbbe951b476c7de9f139490ee8e6a5b",
       "routeIds": [
         "/partners"
       ],
@@ -75692,22 +75713,22 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PartnersPage.jsx:185:13",
+      "id": "frontend/src/pages/landing/PartnersPage.jsx:52:45",
       "file": "frontend/src/pages/landing/PartnersPage.jsx",
-      "line": 185,
-      "column": 13,
+      "line": 52,
+      "column": 45,
       "tag": "button",
       "events": [
         {
           "event": "onClick",
-          "expression": "{() => setIndex(i)}"
+          "expression": "{() => setCurrent(index)}"
         }
       ],
       "calls": [
-        "setIndex"
+        "setCurrent"
       ],
       "disabled": null,
-      "declarationSha256": "aa1827defaa97ed714e1ad040016830813e81cf207dd873403dbfa8ce5cfa5db",
+      "declarationSha256": "2a690db21ac1ea5332b8bc0ece2132ea1117b1d1127ddcb316cb0657e76950e2",
       "routeIds": [
         "/partners"
       ],
@@ -75723,22 +75744,22 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PartnersPage.jsx:197:9",
+      "id": "frontend/src/pages/landing/PartnersPage.jsx:55:9",
       "file": "frontend/src/pages/landing/PartnersPage.jsx",
-      "line": 197,
+      "line": 55,
       "column": 9,
       "tag": "button",
       "events": [
         {
           "event": "onClick",
-          "expression": "{() => go(index + 1)}"
+          "expression": "{() => step(1)}"
         }
       ],
       "calls": [
-        "go"
+        "step"
       ],
       "disabled": null,
-      "declarationSha256": "aba5232b8faf3e1c050cd0cf5dbdf5dd7cf0574f7ca9c3b1351a82922d3b4437",
+      "declarationSha256": "2723eea4621bfaa3ddce6ce11bc939ce59c882db303bb614ffc8d29723b29c91",
       "routeIds": [
         "/partners"
       ],
@@ -75754,15 +75775,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PartnersPage.jsx:228:17",
+      "id": "frontend/src/pages/landing/PartnersPage.jsx:73:47",
       "file": "frontend/src/pages/landing/PartnersPage.jsx",
-      "line": 228,
-      "column": 17,
+      "line": 73,
+      "column": 47,
       "tag": "a",
       "events": [],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "00516abb603cf6cc38fbcda6963e48f1350a5e549c3e014e4d1afe83f4e47a50",
+      "declarationSha256": "2d9da5a2f74ef069f1d3bfadc41c4db9f8d4a9116ea8253218d83b307a9ae59d",
       "routeIds": [
         "/partners"
       ],
@@ -75778,16 +75799,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PartnersPage.jsx:234:17",
+      "id": "frontend/src/pages/landing/PartnersPage.jsx:73:116",
       "file": "frontend/src/pages/landing/PartnersPage.jsx",
-      "line": 234,
-      "column": 17,
-      "tag": "Link",
+      "line": 73,
+      "column": 116,
+      "tag": "TopicLink",
       "events": [],
       "calls": [],
-      "destination": "/how-it-works",
+      "destination": "/partners#what",
       "disabled": null,
-      "declarationSha256": "f0aaf124d9c60a719680a2d85e31de970ca04b2f0959f6a250b528aebc63c1d5",
+      "declarationSha256": "952df84152ce4c36d781a155e1d00730604a62248fc85dcaa97cb230a138a1f2",
       "routeIds": [
         "/partners"
       ],
@@ -75803,16 +75824,41 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PartnersPage.jsx:279:15",
+      "id": "frontend/src/pages/landing/PartnersPage.jsx:83:89",
       "file": "frontend/src/pages/landing/PartnersPage.jsx",
-      "line": 279,
+      "line": 83,
+      "column": 89,
+      "tag": "TopicLink",
+      "events": [],
+      "calls": [],
+      "destination": "/organization",
+      "disabled": null,
+      "declarationSha256": "7512c46e016e2f5f4199a0c9eadb54388fce7dd4525cc23befcee17e9eeef59e",
+      "routeIds": [
+        "/partners"
+      ],
+      "reviewProfile": "public-action-delivery-gap",
+      "state": "missing",
+      "execution": "client-only-or-unavailable",
+      "classificationReason": "Public interaction/copy or device draft exists; the selected backend exposes no public enquiry/application/subscription delivery endpoint. Inspect operation gaps and literal link/event fields before promising delivery.",
+      "followUp": [
+        "PRIV-07",
+        "BILL-08"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/PartnersPage.jsx:92:15",
+      "file": "frontend/src/pages/landing/PartnersPage.jsx",
+      "line": 92,
       "column": 15,
-      "tag": "QuietLink",
+      "tag": "TopicLink",
       "events": [],
       "calls": [],
-      "destination": "#who",
+      "destination": "/privacy",
       "disabled": null,
-      "declarationSha256": "932ab18c32884b6f43ef68f440c03681a288964a5972e910bfcc535000cff4e9",
+      "declarationSha256": "686b4cb967328730f54197c9187a167aaa285a9043bf91fa9bcc002394171575",
       "routeIds": [
         "/partners"
       ],
@@ -75828,90 +75874,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PartnersPage.jsx:314:15",
+      "id": "frontend/src/pages/landing/PartnersPage.jsx:100:15",
       "file": "frontend/src/pages/landing/PartnersPage.jsx",
-      "line": 314,
-      "column": 15,
-      "tag": "QuietLink",
-      "events": [],
-      "calls": [],
-      "destination": "#includes",
-      "disabled": null,
-      "declarationSha256": "a35144e8ba369f10977db7b2380526f727f94890fe40bb76a2ded5020830f34d",
-      "routeIds": [
-        "/partners"
-      ],
-      "reviewProfile": "public-action-delivery-gap",
-      "state": "missing",
-      "execution": "client-only-or-unavailable",
-      "classificationReason": "Public interaction/copy or device draft exists; the selected backend exposes no public enquiry/application/subscription delivery endpoint. Inspect operation gaps and literal link/event fields before promising delivery.",
-      "followUp": [
-        "PRIV-07",
-        "BILL-08"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/PartnersPage.jsx:423:13",
-      "file": "frontend/src/pages/landing/PartnersPage.jsx",
-      "line": 423,
-      "column": 13,
-      "tag": "QuietLink",
-      "events": [],
-      "calls": [],
-      "destination": "/contact",
-      "disabled": null,
-      "declarationSha256": "0bd5158fd954ab21aedcbf31f7bf93f900c42e4bfa539c28caf953e3013ea078",
-      "routeIds": [
-        "/partners"
-      ],
-      "reviewProfile": "public-action-delivery-gap",
-      "state": "missing",
-      "execution": "client-only-or-unavailable",
-      "classificationReason": "Public interaction/copy or device draft exists; the selected backend exposes no public enquiry/application/subscription delivery endpoint. Inspect operation gaps and literal link/event fields before promising delivery.",
-      "followUp": [
-        "PRIV-07",
-        "BILL-08"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/PartnersPage.jsx:454:15",
-      "file": "frontend/src/pages/landing/PartnersPage.jsx",
-      "line": 454,
-      "column": 15,
-      "tag": "QuietLink",
-      "events": [],
-      "calls": [],
-      "destination": "#faq",
-      "disabled": null,
-      "declarationSha256": "c1dcf236199b2e5f20d0daca56ff653fdf2106ee70dd6b9cdd97d79448e9c83c",
-      "routeIds": [
-        "/partners"
-      ],
-      "reviewProfile": "public-action-delivery-gap",
-      "state": "missing",
-      "execution": "client-only-or-unavailable",
-      "classificationReason": "Public interaction/copy or device draft exists; the selected backend exposes no public enquiry/application/subscription delivery endpoint. Inspect operation gaps and literal link/event fields before promising delivery.",
-      "followUp": [
-        "PRIV-07",
-        "BILL-08"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/PartnersPage.jsx:468:15",
-      "file": "frontend/src/pages/landing/PartnersPage.jsx",
-      "line": 468,
+      "line": 100,
       "column": 15,
       "tag": "a",
       "events": [],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "a5b7ebbbfc2ebeeaed1664b5d4d62a4082d6f16875806485939e314d7cc8f7e5",
+      "declarationSha256": "916693b5f247f03eb0fc9f1ca0c2793b9e4baf5f00ad9b5487fa25ad7a6aa84b",
       "routeIds": [
         "/partners"
       ],
@@ -75927,41 +75898,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PartnersPage.jsx:474:15",
+      "id": "frontend/src/pages/landing/PartnersPage.jsx:108:133",
       "file": "frontend/src/pages/landing/PartnersPage.jsx",
-      "line": 474,
-      "column": 15,
-      "tag": "a",
-      "events": [],
-      "calls": [],
-      "destination": "#support",
-      "disabled": null,
-      "declarationSha256": "b27018fc689bc147f13bcf48181c9961d6051a9875100dbc44bdf96ea398b499",
-      "routeIds": [
-        "/partners"
-      ],
-      "reviewProfile": "public-action-delivery-gap",
-      "state": "missing",
-      "execution": "client-only-or-unavailable",
-      "classificationReason": "Public interaction/copy or device draft exists; the selected backend exposes no public enquiry/application/subscription delivery endpoint. Inspect operation gaps and literal link/event fields before promising delivery.",
-      "followUp": [
-        "PRIV-07",
-        "BILL-08"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/PartnersPage.jsx:499:19",
-      "file": "frontend/src/pages/landing/PartnersPage.jsx",
-      "line": 499,
-      "column": 19,
-      "tag": "Link",
+      "line": 108,
+      "column": 133,
+      "tag": "TopicLink",
       "events": [],
       "calls": [],
       "destination": "/help",
       "disabled": null,
-      "declarationSha256": "1a55b7704cd1b8474195cbfd285c4a08d71c5e226f5f7c50b5dc8a535d853085",
+      "declarationSha256": "361ab492fc62b40df2e04f39b864e5576efacfbeb7151ce6e928360b4d9a91f3",
       "routeIds": [
         "/partners"
       ],
@@ -75977,16 +75923,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PartnersPage.jsx:513:15",
+      "id": "frontend/src/pages/landing/PartnersPage.jsx:108:178",
       "file": "frontend/src/pages/landing/PartnersPage.jsx",
-      "line": 513,
-      "column": 15,
-      "tag": "Link",
+      "line": 108,
+      "column": 178,
+      "tag": "TopicLink",
       "events": [],
       "calls": [],
-      "destination": "/contact",
+      "destination": "/contact#organization-enquiries",
       "disabled": null,
-      "declarationSha256": "12974e0c72464202df80d1a60407020e6a8c3b7a2f94266bfed16b5e0837e877",
+      "declarationSha256": "60f1b93940229f535fd64d2d11a6344e488e8bdab5c0f31cc93f47097f118c30",
       "routeIds": [
         "/partners"
       ],
@@ -76002,40 +75948,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PartnersPage.jsx:561:15",
+      "id": "frontend/src/pages/landing/PartnersPage.jsx:108:267",
       "file": "frontend/src/pages/landing/PartnersPage.jsx",
-      "line": 561,
-      "column": 15,
-      "tag": "a",
+      "line": 108,
+      "column": 267,
+      "tag": "TopicLink",
       "events": [],
       "calls": [],
+      "destination": "/how-it-works",
       "disabled": null,
-      "declarationSha256": "94ff1e0cb41a561732ae5459320f71e20ffe5fc3a0278bd29748570cb9376eb9",
-      "routeIds": [
-        "/partners"
-      ],
-      "reviewProfile": "public-action-delivery-gap",
-      "state": "missing",
-      "execution": "client-only-or-unavailable",
-      "classificationReason": "Public interaction/copy or device draft exists; the selected backend exposes no public enquiry/application/subscription delivery endpoint. Inspect operation gaps and literal link/event fields before promising delivery.",
-      "followUp": [
-        "PRIV-07",
-        "BILL-08"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/PartnersPage.jsx:568:15",
-      "file": "frontend/src/pages/landing/PartnersPage.jsx",
-      "line": 568,
-      "column": 15,
-      "tag": "Link",
-      "events": [],
-      "calls": [],
-      "destination": "/contact",
-      "disabled": null,
-      "declarationSha256": "5330aea9b20dc2fb1e1935dec2bdd30047a4ca191783abe2331e7fe2688e8132",
+      "declarationSha256": "73e1b91c484948e44ec9e538437f283239678c993252b04fecb630f52cf73ec5",
       "routeIds": [
         "/partners"
       ],
@@ -81852,7 +81774,7 @@
     },
     {
       "file": "frontend/src/components/ScrollToTop.jsx",
-      "sourceSha256": "38de7dd0ab4f254258ea3fd98d364eed4db6d486b0e1ddd05e8e13a3d7897580"
+      "sourceSha256": "5268908ad9f1cfc38bc9844f445d25a07eb269be3b5882106dcfccebfebd049d"
     },
     {
       "file": "frontend/src/components/SocialAuthButtons.jsx",
@@ -82456,7 +82378,7 @@
     },
     {
       "file": "frontend/src/pages/landing/PartnersPage.jsx",
-      "sourceSha256": "3e0e502db68f69f5c685b13e4e443e38b11fe0a1de346c5d18941f926d771b38"
+      "sourceSha256": "3dd061c1472541752f8d51424452f2940f3f2fffc0a89c320779767dc93f2b79"
     },
     {
       "file": "frontend/src/pages/landing/PrivacyPage.jsx",
@@ -85779,13 +85701,13 @@
   "counts": {
     "routes": 67,
     "registeredEndpoints": 55,
-    "controlDeclarations": 1525,
-    "routeReachableDeclarations": 1522,
+    "controlDeclarations": 1522,
+    "routeReachableDeclarations": 1519,
     "controlFiles": 193,
     "states": {
       "connected": 525,
       "preview": 924,
-      "missing": 73,
+      "missing": 70,
       "intentionally-unreleased": 3
     }
   }
