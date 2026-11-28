@@ -1766,7 +1766,6 @@
         "frontend/src/api/firebase/signInMethods.js",
         "frontend/src/api/previewPermissions.js",
         "frontend/src/components/VisionaryLogo.jsx",
-        "frontend/src/components/landing/AuthAwareLink.jsx",
         "frontend/src/components/landing/Breadcrumb.jsx",
         "frontend/src/components/landing/LandingFooter.jsx",
         "frontend/src/components/landing/LandingNav/MobileNavigation.jsx",
@@ -1774,7 +1773,6 @@
         "frontend/src/components/landing/LandingNav/nav-data.js",
         "frontend/src/components/landing/LandingNav/nav-shared.jsx",
         "frontend/src/components/landing/LazyImage.jsx",
-        "frontend/src/components/landing/QuietLink.jsx",
         "frontend/src/components/landing/persona/PersonaSections.jsx",
         "frontend/src/components/landing/persona/sections/AchievementAccordion.jsx",
         "frontend/src/components/landing/persona/sections/CarouselDots.jsx",
@@ -1842,7 +1840,6 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:254:11",
-        "frontend/src/components/landing/AuthAwareLink.jsx:26:5",
         "frontend/src/components/landing/Breadcrumb.jsx:35:9",
         "frontend/src/components/landing/Breadcrumb.jsx:41:15",
         "frontend/src/components/landing/LandingFooter.jsx:96:37",
@@ -1899,8 +1896,6 @@
         "frontend/src/components/landing/persona/sections/StageDropdown.jsx:42:15",
         "frontend/src/components/landing/persona/sections/StruggleChapter.jsx:98:9",
         "frontend/src/components/landing/persona/sections/TrustCard.jsx:23:11",
-        "frontend/src/components/landing/QuietLink.jsx:10:18",
-        "frontend/src/components/landing/QuietLink.jsx:11:10",
         "frontend/src/components/landing/system/ui.jsx:166:7",
         "frontend/src/components/landing/system/ui.jsx:186:9",
         "frontend/src/components/landing/system/ui.jsx:213:5",
@@ -1908,16 +1903,11 @@
         "frontend/src/components/landing/system/ui.jsx:276:9",
         "frontend/src/components/landing/system/ui.jsx:309:9",
         "frontend/src/components/landing/system/ui.jsx:340:5",
-        "frontend/src/pages/landing/CoachingPage.jsx:233:5",
-        "frontend/src/pages/landing/CoachingPage.jsx:251:9",
-        "frontend/src/pages/landing/CoachingPage.jsx:268:12",
-        "frontend/src/pages/landing/CoachingPage.jsx:500:9",
-        "frontend/src/pages/landing/CoachingPage.jsx:512:15",
-        "frontend/src/pages/landing/CoachingPage.jsx:548:11",
-        "frontend/src/pages/landing/CoachingPage.jsx:575:13",
-        "frontend/src/pages/landing/CoachingPage.jsx:590:13",
-        "frontend/src/pages/landing/CoachingPage.jsx:622:11",
-        "frontend/src/pages/landing/CoachingPage.jsx:625:11"
+        "frontend/src/pages/landing/CoachingPage.jsx:38:9",
+        "frontend/src/pages/landing/CoachingPage.jsx:90:15",
+        "frontend/src/pages/landing/CoachingPage.jsx:119:15",
+        "frontend/src/pages/landing/CoachingPage.jsx:163:11",
+        "frontend/src/pages/landing/CoachingPage.jsx:164:11"
       ],
       "operations": [
         "public-discovery",
@@ -45364,7 +45354,6 @@
         "/teacher",
         "/parent",
         "/professional",
-        "/how-it-works",
         "/organization",
         "/download",
         "/about",
@@ -49995,7 +49984,6 @@
       "disabled": null,
       "declarationSha256": "314ea1ea7f247b79f47e6bd5b064f9f5f844589e0c92659be7b73f2d50e8e40e",
       "routeIds": [
-        "/how-it-works",
         "/download",
         "/careers",
         "/research",
@@ -50035,7 +50023,6 @@
       "disabled": null,
       "declarationSha256": "419ffcf524d3d13fdb5b474cb4bc95acaf255527985b52018cb0c4fcfb30bc0a",
       "routeIds": [
-        "/how-it-works",
         "/download",
         "/careers",
         "/research",
@@ -74207,56 +74194,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/CoachingPage.jsx:233:5",
+      "id": "frontend/src/pages/landing/CoachingPage.jsx:38:9",
       "file": "frontend/src/pages/landing/CoachingPage.jsx",
-      "line": 233,
-      "column": 5,
-      "tag": "div",
-      "events": [
-        {
-          "event": "onMouseEnter",
-          "expression": "{onPause}"
-        },
-        {
-          "event": "onMouseLeave",
-          "expression": "{onResume}"
-        },
-        {
-          "event": "onFocus",
-          "expression": "{onPause}"
-        },
-        {
-          "event": "onBlur",
-          "expression": "{onResume}"
-        }
-      ],
-      "calls": [],
-      "disabled": null,
-      "declarationSha256": "991272191e5b61a115f3d9ac81d974bcc337a3bbb82854e409201ff01675f26a",
-      "routeIds": [
-        "/how-it-works"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/CoachingPage.jsx:251:9",
-      "file": "frontend/src/pages/landing/CoachingPage.jsx",
-      "line": 251,
+      "line": 38,
       "column": 9,
-      "tag": "Link",
+      "tag": "a",
       "events": [],
       "calls": [],
+      "destination": "#learning-loop",
       "disabled": null,
-      "declarationSha256": "24e6bb4e43b641b0e40067474be55eb0ffebe083de8eded46997fb7ec6f1512b",
+      "declarationSha256": "07c496810a84ebdf70404faf14ef5b39f1769dec60921f02c670096362b19a4d",
       "routeIds": [
         "/how-it-works"
       ],
@@ -74272,98 +74219,22 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/CoachingPage.jsx:268:12",
+      "id": "frontend/src/pages/landing/CoachingPage.jsx:90:15",
       "file": "frontend/src/pages/landing/CoachingPage.jsx",
-      "line": 268,
-      "column": 12,
-      "tag": "AuthMock",
-      "events": [
-        {
-          "event": "onPause",
-          "expression": "{onPause}"
-        },
-        {
-          "event": "onResume",
-          "expression": "{onResume}"
-        }
-      ],
-      "calls": [],
-      "disabled": null,
-      "declarationSha256": "c7fbd481a9235ffe27e6002bcbcd31cb8ed6f1266a14b0597e35cd97eaf249d9",
-      "routeIds": [
-        "/how-it-works"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/CoachingPage.jsx:500:9",
-      "file": "frontend/src/pages/landing/CoachingPage.jsx",
-      "line": 500,
-      "column": 9,
-      "tag": "div",
-      "events": [
-        {
-          "event": "onMouseEnter",
-          "expression": "{() => setPaused(true)}"
-        },
-        {
-          "event": "onMouseLeave",
-          "expression": "{() => setPaused(false)}"
-        },
-        {
-          "event": "onFocus",
-          "expression": "{() => setPaused(true)}"
-        },
-        {
-          "event": "onBlur",
-          "expression": "{() => setPaused(false)}"
-        }
-      ],
-      "calls": [
-        "setPaused"
-      ],
-      "disabled": null,
-      "declarationSha256": "822462aacfbbe9678ca5c8fff648c34a6f04ad5a0fe735fcf06d84e8ab3a8426",
-      "routeIds": [
-        "/how-it-works"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/CoachingPage.jsx:512:15",
-      "file": "frontend/src/pages/landing/CoachingPage.jsx",
-      "line": 512,
+      "line": 90,
       "column": 15,
-      "tag": "button",
+      "tag": "input",
       "events": [
         {
-          "event": "onClick",
-          "expression": "{() => setActive(i)}"
+          "event": "onChange",
+          "expression": "{() => setSelected(stage)}"
         }
       ],
       "calls": [
-        "setActive"
+        "setSelected"
       ],
       "disabled": null,
-      "declarationSha256": "9307d86acbfd17b0b4438884b2d2efa69c06b029e2761357e4bbb6206f3fd12d",
+      "declarationSha256": "c2f4f29fffc89f6c5eef6a4bb63524032c6fa42df959cc503ae2fe488456902a",
       "routeIds": [
         "/how-it-works"
       ],
@@ -74379,70 +74250,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/CoachingPage.jsx:548:11",
+      "id": "frontend/src/pages/landing/CoachingPage.jsx:119:15",
       "file": "frontend/src/pages/landing/CoachingPage.jsx",
-      "line": 548,
-      "column": 11,
-      "tag": "QuietLink",
-      "events": [],
-      "calls": [],
-      "disabled": null,
-      "declarationSha256": "10417e81c3a7941fe9311fb8a15e58960daa9d7f3ca9e6e2021b336bbc27cbc9",
-      "routeIds": [
-        "/how-it-works"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/CoachingPage.jsx:575:13",
-      "file": "frontend/src/pages/landing/CoachingPage.jsx",
-      "line": 575,
-      "column": 13,
-      "tag": "button",
-      "events": [
-        {
-          "event": "onClick",
-          "expression": "{() => setRole(i)}"
-        }
-      ],
-      "calls": [
-        "setRole"
-      ],
-      "disabled": null,
-      "declarationSha256": "2b8c03c391bde5bf59245ae00c626527c5be6c79055bb1c5da847b742b67d0aa",
-      "routeIds": [
-        "/how-it-works"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/CoachingPage.jsx:590:13",
-      "file": "frontend/src/pages/landing/CoachingPage.jsx",
-      "line": 590,
-      "column": 13,
+      "line": 119,
+      "column": 15,
       "tag": "Link",
       "events": [],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "57b7485b5c6a3f7eb32baf08c298d92cc3b15a1a53b198cbbe4277a26dcbba60",
+      "declarationSha256": "200e08d6aa04f1f38c4067b494df9685944d5f0607b89352d2c9d713c7ed1d05",
       "routeIds": [
         "/how-it-works"
       ],
@@ -74458,16 +74274,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/CoachingPage.jsx:622:11",
+      "id": "frontend/src/pages/landing/CoachingPage.jsx:163:11",
       "file": "frontend/src/pages/landing/CoachingPage.jsx",
-      "line": 622,
+      "line": 163,
       "column": 11,
-      "tag": "AuthAwareLink",
+      "tag": "Link",
       "events": [],
       "calls": [],
-      "destination": "/register",
       "disabled": null,
-      "declarationSha256": "9511dc5ea9612d0e46746235a57c0e94a49be69a92147604d471a7abd7e01ca3",
+      "declarationSha256": "1376aa017c2425c55431b69b21d50d074fe1fed2fca064c8a342b7dfeffca8ef",
       "routeIds": [
         "/how-it-works"
       ],
@@ -74483,16 +74298,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/CoachingPage.jsx:625:11",
+      "id": "frontend/src/pages/landing/CoachingPage.jsx:164:11",
       "file": "frontend/src/pages/landing/CoachingPage.jsx",
-      "line": 625,
+      "line": 164,
       "column": 11,
       "tag": "Link",
       "events": [],
       "calls": [],
       "destination": "/pricing",
       "disabled": null,
-      "declarationSha256": "53a7e8b79d2785582fe216a27cbfbde05043991e7da20191fbbcb58840377222",
+      "declarationSha256": "ed163ec095cdc1175ed62426d29a2c6c0b80336042934ebfca09dcaf13ee596a",
       "routeIds": [
         "/how-it-works"
       ],
@@ -82405,7 +82220,7 @@
     },
     {
       "file": "frontend/src/lib/routeMeta.js",
-      "sourceSha256": "95700cb084d1c7942d89794a6d3e1cca3408bccb7673d1b2a9089270f8bd9822"
+      "sourceSha256": "f75f87a941fb8cd040e2f272b41d30e66c49f5bd358759a798c13018b0834cfa"
     },
     {
       "file": "frontend/src/lib/RoutePrefetcher.jsx",
@@ -82629,7 +82444,7 @@
     },
     {
       "file": "frontend/src/pages/landing/CoachingPage.jsx",
-      "sourceSha256": "84635c2067a05adb9f419ae42d0d7f2ccd7627a8c99d74e275c289f4e7ff7219"
+      "sourceSha256": "bff33ab7a684bce01229d24369ff8e24fdbadf3ec31231d4f1f3fb1b97dbb445"
     },
     {
       "file": "frontend/src/pages/landing/CollegePage.jsx",
@@ -85984,11 +85799,11 @@
   "counts": {
     "routes": 67,
     "registeredEndpoints": 55,
-    "controlDeclarations": 1532,
-    "routeReachableDeclarations": 1529,
+    "controlDeclarations": 1527,
+    "routeReachableDeclarations": 1524,
     "controlFiles": 193,
     "states": {
-      "connected": 531,
+      "connected": 526,
       "preview": 924,
       "missing": 74,
       "intentionally-unreleased": 3
