@@ -18,6 +18,7 @@ const focusTargets = {
   "/": { "#audiences": "audiences", "#intelligence": "intelligence", "#lesson-example": "intelligence" },
   "/about": { "#mission": "mission", "#team": "team" },
   "/careers": Object.fromEntries(["overview", "why", "teams", "hiring", "roles", "contact"].map(id => [`#${id}`, id])),
+  "/research": Object.fromEntries(["origin", "latest", "projects", "areas", "future"].map(id => [`#${id}`, id])),
   "/contact": { "#organization-enquiries": "organization-enquiries" },
 };
 

@@ -117,7 +117,7 @@ export const ROUTE_META = {
   },
   "/research": {
     title: "Research | Visionary",
-    description: "Read how we study learning, measure understanding, and publish what works.",
+    description: "Explore Visionary’s open questions about learning, the evidence we would look for, and the current publication status.",
     image: "/og-image.jpg",
   },
   "/community": {
