@@ -3154,7 +3154,6 @@
         "frontend/src/api/firebase/signInMethods.js",
         "frontend/src/api/previewPermissions.js",
         "frontend/src/components/VisionaryLogo.jsx",
-        "frontend/src/components/landing/AuthAwareLink.jsx",
         "frontend/src/components/landing/Breadcrumb.jsx",
         "frontend/src/components/landing/LandingFAQ.jsx",
         "frontend/src/components/landing/LandingFooter.jsx",
@@ -3163,12 +3162,7 @@
         "frontend/src/components/landing/LandingNav/nav-data.js",
         "frontend/src/components/landing/LandingNav/nav-shared.jsx",
         "frontend/src/components/landing/LazyImage.jsx",
-        "frontend/src/components/landing/SpotIllustration/index.jsx",
-        "frontend/src/components/landing/SpotIllustration/palette.jsx",
-        "frontend/src/components/landing/SpotIllustration/scenes-academic.jsx",
-        "frontend/src/components/landing/SpotIllustration/scenes-portraits.jsx",
-        "frontend/src/components/landing/SpotIllustration/scenes-primary.jsx",
-        "frontend/src/components/landing/SpotIllustration/scenes-wide.jsx",
+        "frontend/src/components/landing/QuietLink.jsx",
         "frontend/src/components/landing/persona/PersonaSections.jsx",
         "frontend/src/components/landing/persona/sections/AchievementAccordion.jsx",
         "frontend/src/components/landing/persona/sections/CarouselDots.jsx",
@@ -3237,7 +3231,6 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:254:11",
-        "frontend/src/components/landing/AuthAwareLink.jsx:26:5",
         "frontend/src/components/landing/Breadcrumb.jsx:35:9",
         "frontend/src/components/landing/Breadcrumb.jsx:41:15",
         "frontend/src/components/landing/LandingFAQ.jsx:61:11",
@@ -3298,6 +3291,8 @@
         "frontend/src/components/landing/persona/sections/StageDropdown.jsx:42:15",
         "frontend/src/components/landing/persona/sections/StruggleChapter.jsx:98:9",
         "frontend/src/components/landing/persona/sections/TrustCard.jsx:23:11",
+        "frontend/src/components/landing/QuietLink.jsx:10:18",
+        "frontend/src/components/landing/QuietLink.jsx:11:10",
         "frontend/src/components/landing/system/ui.jsx:166:7",
         "frontend/src/components/landing/system/ui.jsx:186:9",
         "frontend/src/components/landing/system/ui.jsx:213:5",
@@ -3305,13 +3300,23 @@
         "frontend/src/components/landing/system/ui.jsx:276:9",
         "frontend/src/components/landing/system/ui.jsx:309:9",
         "frontend/src/components/landing/system/ui.jsx:340:5",
-        "frontend/src/pages/landing/CommunityPage.jsx:190:17",
-        "frontend/src/pages/landing/CommunityPage.jsx:194:17",
-        "frontend/src/pages/landing/CommunityPage.jsx:210:15",
-        "frontend/src/pages/landing/CommunityPage.jsx:244:23",
-        "frontend/src/pages/landing/CommunityPage.jsx:275:17",
-        "frontend/src/pages/landing/CommunityPage.jsx:310:15",
-        "frontend/src/pages/landing/CommunityPage.jsx:313:15"
+        "frontend/src/pages/landing/CommunityPage.jsx:64:9",
+        "frontend/src/pages/landing/CommunityPage.jsx:85:10",
+        "frontend/src/pages/landing/CommunityPage.jsx:91:24",
+        "frontend/src/pages/landing/CommunityPage.jsx:93:7",
+        "frontend/src/pages/landing/CommunityPage.jsx:94:7",
+        "frontend/src/pages/landing/CommunityPage.jsx:109:15",
+        "frontend/src/pages/landing/CommunityPage.jsx:110:15",
+        "frontend/src/pages/landing/CommunityPage.jsx:116:42",
+        "frontend/src/pages/landing/CommunityPage.jsx:125:17",
+        "frontend/src/pages/landing/CommunityPage.jsx:130:17",
+        "frontend/src/pages/landing/CommunityPage.jsx:135:50",
+        "frontend/src/pages/landing/CommunityPage.jsx:135:97",
+        "frontend/src/pages/landing/CommunityPage.jsx:145:50",
+        "frontend/src/pages/landing/CommunityPage.jsx:145:67",
+        "frontend/src/pages/landing/CommunityPage.jsx:146:48",
+        "frontend/src/pages/landing/CommunityPage.jsx:146:109",
+        "frontend/src/pages/landing/CommunityPage.jsx:152:101"
       ],
       "operations": [
         "public-updates-distribution",
@@ -45406,8 +45411,7 @@
         "/parent",
         "/professional",
         "/organization",
-        "/about",
-        "/community"
+        "/about"
       ],
       "reviewProfile": "client-presentation",
       "state": "connected",
@@ -50058,6 +50062,7 @@
       "declarationSha256": "314ea1ea7f247b79f47e6bd5b064f9f5f844589e0c92659be7b73f2d50e8e40e",
       "routeIds": [
         "/research",
+        "/community",
         "/partners",
         "/referral",
         "/safety",
@@ -50095,6 +50100,7 @@
       "declarationSha256": "419ffcf524d3d13fdb5b474cb4bc95acaf255527985b52018cb0c4fcfb30bc0a",
       "routeIds": [
         "/research",
+        "/community",
         "/partners",
         "/referral",
         "/safety",
@@ -74255,24 +74261,22 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/CommunityPage.jsx:190:17",
+      "id": "frontend/src/pages/landing/CommunityPage.jsx:64:9",
       "file": "frontend/src/pages/landing/CommunityPage.jsx",
-      "line": 190,
-      "column": 17,
-      "tag": "a",
+      "line": 64,
+      "column": 9,
+      "tag": "button",
       "events": [
         {
           "event": "onClick",
-          "expression": "{(event) => { event.preventDefault(); scrollToSection(\"learners\"); }}"
+          "expression": "{() => setPaused(value => !value)}"
         }
       ],
       "calls": [
-        "event.preventDefault",
-        "scrollToSection"
+        "setPaused"
       ],
-      "destination": "#learners",
       "disabled": null,
-      "declarationSha256": "13db1375ef311fc6cbe5a10199cb091e0550a560968597c2a4bafecc14a8010e",
+      "declarationSha256": "f54ab34fef467b3a6947bcf6f3256ee40bed8e3f36c8a316db4f7db627d619e8",
       "routeIds": [
         "/community"
       ],
@@ -74288,72 +74292,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/CommunityPage.jsx:194:17",
+      "id": "frontend/src/pages/landing/CommunityPage.jsx:85:10",
       "file": "frontend/src/pages/landing/CommunityPage.jsx",
-      "line": 194,
-      "column": 17,
-      "tag": "Link",
-      "events": [],
-      "calls": [],
-      "destination": "/safety",
-      "disabled": null,
-      "declarationSha256": "6d6dc4c1b13e3167fdc18490c2dcb044163257ce86f013c68a710f5058976060",
-      "routeIds": [
-        "/community"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/CommunityPage.jsx:210:15",
-      "file": "frontend/src/pages/landing/CommunityPage.jsx",
-      "line": 210,
-      "column": 15,
-      "tag": "a",
-      "events": [
-        {
-          "event": "onClick",
-          "expression": "{(event) => { event.preventDefault(); scrollToSection(anchor.id); }}"
-        }
-      ],
-      "calls": [
-        "event.preventDefault",
-        "scrollToSection"
-      ],
-      "disabled": null,
-      "declarationSha256": "77031e5890bb50748a8c96f44d4ef5f895d69e367a6b294179a36eb31a1baaca",
-      "routeIds": [
-        "/community"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/CommunityPage.jsx:244:23",
-      "file": "frontend/src/pages/landing/CommunityPage.jsx",
-      "line": 244,
-      "column": 23,
-      "tag": "Link",
+      "line": 85,
+      "column": 10,
+      "tag": "QuietLink",
       "events": [],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "d7e9c528f3adea30b3a56e7bf75f6785823a231d8f089d793f5ce616bfecbbdc",
+      "declarationSha256": "e6266d93c751f70597f5690c45d2d6072facbd4838c10dc97a45d14ba8392640",
       "routeIds": [
         "/community"
       ],
@@ -74369,40 +74316,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/CommunityPage.jsx:275:17",
+      "id": "frontend/src/pages/landing/CommunityPage.jsx:91:24",
       "file": "frontend/src/pages/landing/CommunityPage.jsx",
-      "line": 275,
-      "column": 17,
+      "line": 91,
+      "column": 24,
       "tag": "Link",
-      "events": [],
-      "calls": [],
-      "disabled": null,
-      "declarationSha256": "6a6de3e2c3d50ce6b4b5482d39582bc479735a62929aaa42ec6aed5776bac0e7",
-      "routeIds": [
-        "/community"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/CommunityPage.jsx:310:15",
-      "file": "frontend/src/pages/landing/CommunityPage.jsx",
-      "line": 310,
-      "column": 15,
-      "tag": "AuthAwareLink",
       "events": [],
       "calls": [],
       "destination": "/register",
       "disabled": null,
-      "declarationSha256": "5a842ae5da4aee7d60df0c750860532a11c08c69c4b7be5a6a2593c676b85876",
+      "declarationSha256": "0b1258442aeaf7c9c5db1cbea143353549401fb4bbcda68519965de0ac866eef",
       "routeIds": [
         "/community"
       ],
@@ -74418,16 +74341,339 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/CommunityPage.jsx:313:15",
+      "id": "frontend/src/pages/landing/CommunityPage.jsx:93:7",
       "file": "frontend/src/pages/landing/CommunityPage.jsx",
-      "line": 313,
+      "line": 93,
+      "column": 7,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "destination": "/dashboard/home",
+      "disabled": null,
+      "declarationSha256": "67e4948d50a46ff310287ddee9b91724a0d7e6c2ce5f43428e6745e7b3f845df",
+      "routeIds": [
+        "/community"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/CommunityPage.jsx:94:7",
+      "file": "frontend/src/pages/landing/CommunityPage.jsx",
+      "line": 94,
+      "column": 7,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "destination": "/onboarding",
+      "disabled": null,
+      "declarationSha256": "ba34b53a47b59c75872834f34d0ebccb9656b9841ac8b5b0ac9f7dda4fa5f2f1",
+      "routeIds": [
+        "/community"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/CommunityPage.jsx:109:15",
+      "file": "frontend/src/pages/landing/CommunityPage.jsx",
+      "line": 109,
       "column": 15,
       "tag": "Link",
       "events": [],
       "calls": [],
+      "destination": "/community#learners",
+      "disabled": null,
+      "declarationSha256": "5052b791114686bee30f1cfd24b7f2deb4bedb6eb483acaaa5adca48cf30a8cd",
+      "routeIds": [
+        "/community"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/CommunityPage.jsx:110:15",
+      "file": "frontend/src/pages/landing/CommunityPage.jsx",
+      "line": 110,
+      "column": 15,
+      "tag": "TopicLink",
+      "events": [],
+      "calls": [],
       "destination": "/safety",
       "disabled": null,
-      "declarationSha256": "6d6dc4c1b13e3167fdc18490c2dcb044163257ce86f013c68a710f5058976060",
+      "declarationSha256": "441c7f2e82e790d0a34a3d143672a421171cf8246ea995789d350632c8aad036",
+      "routeIds": [
+        "/community"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/CommunityPage.jsx:116:42",
+      "file": "frontend/src/pages/landing/CommunityPage.jsx",
+      "line": 116,
+      "column": 42,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "bac7c83ce3ff99bfd52895e5ee90a4aefb774a83aec7669e1efae1f856ad1054",
+      "routeIds": [
+        "/community"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/CommunityPage.jsx:125:17",
+      "file": "frontend/src/pages/landing/CommunityPage.jsx",
+      "line": 125,
+      "column": 17,
+      "tag": "TopicLink",
+      "events": [],
+      "calls": [],
+      "destination": "/student",
+      "disabled": null,
+      "declarationSha256": "d6ae12557d4773c818bfbc61cf1cd33fae8fba1ec49e820bd44a60baae4dfee4",
+      "routeIds": [
+        "/community"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/CommunityPage.jsx:130:17",
+      "file": "frontend/src/pages/landing/CommunityPage.jsx",
+      "line": 130,
+      "column": 17,
+      "tag": "TopicLink",
+      "events": [],
+      "calls": [],
+      "destination": "/teacher",
+      "disabled": null,
+      "declarationSha256": "80a0b422e3a7705fc31de33474ce9d9e6bc750a2ea4dec3835de08f3e7a3698c",
+      "routeIds": [
+        "/community"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/CommunityPage.jsx:135:50",
+      "file": "frontend/src/pages/landing/CommunityPage.jsx",
+      "line": 135,
+      "column": 50,
+      "tag": "TopicLink",
+      "events": [],
+      "calls": [],
+      "destination": "/parent",
+      "disabled": null,
+      "declarationSha256": "761627db3287d0e1f2aa4cedef943c03d3c4bb105a05e1133beaa7568839579a",
+      "routeIds": [
+        "/community"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/CommunityPage.jsx:135:97",
+      "file": "frontend/src/pages/landing/CommunityPage.jsx",
+      "line": 135,
+      "column": 97,
+      "tag": "TopicLink",
+      "events": [],
+      "calls": [],
+      "destination": "/organization",
+      "disabled": null,
+      "declarationSha256": "7512c46e016e2f5f4199a0c9eadb54388fce7dd4525cc23befcee17e9eeef59e",
+      "routeIds": [
+        "/community"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/CommunityPage.jsx:145:50",
+      "file": "frontend/src/pages/landing/CommunityPage.jsx",
+      "line": 145,
+      "column": 50,
+      "tag": "WorkspaceLink",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "b02826465d1eee6ec4dce81295eba5c18dad1ca0411320f666cc485bdd60410c",
+      "routeIds": [
+        "/community"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/CommunityPage.jsx:145:67",
+      "file": "frontend/src/pages/landing/CommunityPage.jsx",
+      "line": 145,
+      "column": 67,
+      "tag": "TopicLink",
+      "events": [],
+      "calls": [],
+      "destination": "/updates",
+      "disabled": null,
+      "declarationSha256": "82800db56d16100e6dfaf3252747fe963327b2246462bf3886d33294a900b815",
+      "routeIds": [
+        "/community"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/CommunityPage.jsx:146:48",
+      "file": "frontend/src/pages/landing/CommunityPage.jsx",
+      "line": 146,
+      "column": 48,
+      "tag": "TopicLink",
+      "events": [],
+      "calls": [],
+      "destination": "/how-it-works",
+      "disabled": null,
+      "declarationSha256": "73e1b91c484948e44ec9e538437f283239678c993252b04fecb630f52cf73ec5",
+      "routeIds": [
+        "/community"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/CommunityPage.jsx:146:109",
+      "file": "frontend/src/pages/landing/CommunityPage.jsx",
+      "line": 146,
+      "column": 109,
+      "tag": "TopicLink",
+      "events": [],
+      "calls": [],
+      "destination": "/help",
+      "disabled": null,
+      "declarationSha256": "361ab492fc62b40df2e04f39b864e5576efacfbeb7151ce6e928360b4d9a91f3",
+      "routeIds": [
+        "/community"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/CommunityPage.jsx:152:101",
+      "file": "frontend/src/pages/landing/CommunityPage.jsx",
+      "line": 152,
+      "column": 101,
+      "tag": "TopicLink",
+      "events": [],
+      "calls": [],
+      "destination": "/safety",
+      "disabled": null,
+      "declarationSha256": "441c7f2e82e790d0a34a3d143672a421171cf8246ea995789d350632c8aad036",
       "routeIds": [
         "/community"
       ],
@@ -81477,7 +81723,7 @@
     },
     {
       "file": "frontend/src/components/ScrollToTop.jsx",
-      "sourceSha256": "1f4018204ec8b3bf69ebc3e5892efb95ff688c0674cddc114272b6ab37faabb9"
+      "sourceSha256": "e4dfc5e9395c7a81e574ef06e632474cb7e9668c247cc21a94cec8bd1c1002f9"
     },
     {
       "file": "frontend/src/components/SocialAuthButtons.jsx",
@@ -81825,7 +82071,7 @@
     },
     {
       "file": "frontend/src/lib/routeMeta.js",
-      "sourceSha256": "c7a4d5ad6c86f5c505a68f98fa39d22e5345473a33b97ee78d40bc5878f3833b"
+      "sourceSha256": "2193f152b2cb8f08fb5191db64fef696c8f63dd8177358e3ec379eb4d4ee3ab1"
     },
     {
       "file": "frontend/src/lib/RoutePrefetcher.jsx",
@@ -82057,7 +82303,7 @@
     },
     {
       "file": "frontend/src/pages/landing/CommunityPage.jsx",
-      "sourceSha256": "6415cc2814ee760e911eb98c8313227c55e47c83e7c16a2b0b26ba8e80908ddf"
+      "sourceSha256": "4331ac9e09a4bb3511988a3d3387b1a597e9083f7a833dee2b0e8e16d5cc98f9"
     },
     {
       "file": "frontend/src/pages/landing/ContactPage.jsx",
@@ -85404,11 +85650,11 @@
   "counts": {
     "routes": 67,
     "registeredEndpoints": 55,
-    "controlDeclarations": 1510,
-    "routeReachableDeclarations": 1507,
+    "controlDeclarations": 1520,
+    "routeReachableDeclarations": 1517,
     "controlFiles": 193,
     "states": {
-      "connected": 515,
+      "connected": 525,
       "preview": 924,
       "missing": 68,
       "intentionally-unreleased": 3
