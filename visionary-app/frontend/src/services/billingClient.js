@@ -1,5 +1,22 @@
 import { createAuthTransport } from '../api/firebase/authTransport.js';
 
+const publicBilling = createAuthTransport({ basePath: '/api/billing', timeoutMs: 8000 });
+
+// The public catalog contains test prices in paise. Account and checkout stay authenticated.
+export async function readBillingPreview(request = publicBilling) {
+  const catalog = await request('/catalog');
+  if (catalog?.mode !== 'test' || catalog.currency !== 'INR' || !Array.isArray(catalog.plans)) {
+    throw new Error('Billing preview unavailable.');
+  }
+  return ['personal', 'family'].map(id => {
+    const plan = catalog.plans.find(item => item?.id === id);
+    if (!plan || ![plan.monthly, plan.annual].every(amount => Number.isSafeInteger(amount) && amount > 0)) {
+      throw new Error('Billing preview unavailable.');
+    }
+    return { id, monthly: plan.monthly / 100, annualTotal: plan.annual / 100 };
+  });
+}
+
 export function createBillingClient({ getAccountId, request = createAuthTransport({ basePath: '/api/billing', timeoutMs: 60000 }) }) {
   async function call(path, body) {
     const uid = getAccountId();
