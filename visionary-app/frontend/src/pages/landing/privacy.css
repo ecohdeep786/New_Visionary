@@ -1,0 +1,35 @@
+.privacy-frame { width:min(87.5%,68rem); margin-inline:auto; }
+.privacy-intro { background:#f5f5f7; padding-block:var(--breath-section); }
+.privacy-intro-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:clamp(2rem,7vw,6rem); }
+.privacy-intro h2,.privacy-chapter h2 { margin:0; text-wrap:balance; }
+.privacy-date { color:#56565c; margin-bottom:.4rem; font-size:1rem; }
+.privacy-pledge { display:flex; gap:.65rem; align-items:start; margin-top:.85rem; }
+.privacy-pledge p,.privacy-overview-actions p { margin:0; font-size:1.1rem; line-height:1.5; color:#424245; }
+.privacy-actions { display:flex; align-items:center; flex-wrap:wrap; gap:.2rem 1.2rem; margin-block:.5rem; }
+.privacy-reader { display:grid; grid-template-columns:minmax(12rem,15rem) minmax(0,43rem); justify-content:space-between; gap:clamp(1.5rem,6vw,5rem); padding-block:var(--breath-section); }
+.privacy-copy { min-width:0; }
+.privacy-chapter { padding-block:clamp(1.5rem,4vw,3rem); border-bottom:1px solid #d2d2d7; }
+.privacy-chapter:first-child { padding-top:0; }
+.privacy-chapter:last-child { border-bottom:0; }
+.privacy-chapter-body > p,.privacy-definitions dd,.privacy-officer p,.privacy-questions [role=region] p { color:#424245; font-size:1.063rem; line-height:1.55; margin:.65rem 0 0; }
+.privacy-chapter-body > a { margin-top:.65rem; }
+.privacy-definitions { margin:1rem 0; }
+.privacy-definitions > div { padding-block:.65rem; border-top:1px solid #e2e2e5; }
+.privacy-definitions dt,.privacy-officer h3 { font-size:1.125rem; line-height:1.3; font-weight:600; }
+.privacy-definitions dd { margin:.15rem 0 0; }
+.privacy-officer { margin-top:1rem; padding:clamp(1rem,2.5vw,1.75rem); border-radius:1rem; background:#f5f5f7; }
+.privacy-officer p { margin:.3rem 0; }
+.privacy-officer a { max-width:100%; }
+.privacy-questions { margin-top:.75rem; }
+.privacy-questions > div { border-top:1px solid #d2d2d7; }
+.privacy-questions h3 { margin:0; }
+.privacy-questions button { width:100%; display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:.8rem 0; min-height:44px; font-size:1.063rem; font-weight:600; line-height:1.35; text-align:left; }
+.privacy-questions svg { flex:none; }
+.privacy-questions [aria-expanded=true] svg { transform:rotate(180deg); }
+.privacy-questions [role=region] p { margin:0 0 1rem; }
+.page-privacy main :is(h1,h2,h3,p,a,button,dt,dd) { overflow-wrap:anywhere; }
+.page-privacy main [tabindex="-1"] { scroll-margin-top:3rem; }
+.page-privacy main :is(a,button,[tabindex="-1"]):focus-visible { outline:2px solid #0066cc; outline-offset:3px; }
+@media(max-width:54rem),(max-height:36rem) {
+  .privacy-reader,.privacy-intro-grid { grid-template-columns:minmax(0,1fr); gap:1.35rem; }
+}
