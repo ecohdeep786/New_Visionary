@@ -5685,22 +5685,22 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:124:10",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:128:7",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:132:18",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:146:44",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:147:11",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:153:9",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:167:17",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:168:21",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:195:25",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:196:24",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:216:101",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:220:7",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:225:17",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:226:45",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:253:90",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:256:7",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:130:10",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:134:7",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:137:18",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:151:44",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:152:11",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:158:9",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:172:17",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:173:21",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:201:25",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:202:24",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:222:101",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:226:7",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:231:17",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:232:45",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:259:90",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:262:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:117:17",
@@ -22772,9 +22772,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:124:10",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:130:10",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 124,
+      "line": 130,
       "column": 10,
       "tag": "section",
       "events": [
@@ -22806,15 +22806,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:128:7",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:134:7",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 128,
+      "line": 134,
       "column": 7,
       "tag": "Link",
       "events": [],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "1240448a2075ca7ffda5c6a6feb02b8803a70f6d05333c1b4f9319c9752414f5",
+      "declarationSha256": "dcbc05570336aa4da7ba6ad8f6edb42e7a7e1e63921e780256876086c7f0a31f",
       "routeIds": [
         "/dashboard/learn/sources"
       ],
@@ -22833,15 +22833,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:132:18",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:137:18",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 132,
+      "line": 137,
       "column": 18,
       "tag": "Link",
       "events": [],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "da5f73d5a51781916e1f258d91d99651a95567c5d7fa979cfecdff27f9126a0d",
+      "declarationSha256": "46f2019d82c441b8ca00ad3ff31f21f937fdb163f45473344612c1ec7e99c1e1",
       "routeIds": [
         "/dashboard/learn/sources"
       ],
@@ -22860,9 +22860,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:146:44",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:151:44",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 146,
+      "line": 151,
       "column": 44,
       "tag": "Link",
       "events": [],
@@ -22887,9 +22887,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:147:11",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:152:11",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 147,
+      "line": 152,
       "column": 11,
       "tag": "button",
       "events": [
@@ -22922,9 +22922,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:153:9",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:158:9",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 153,
+      "line": 158,
       "column": 9,
       "tag": "Link",
       "events": [],
@@ -22949,9 +22949,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:167:17",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:172:17",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 167,
+      "line": 172,
       "column": 17,
       "tag": "Link",
       "events": [],
@@ -22976,9 +22976,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:168:21",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:173:21",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 168,
+      "line": 173,
       "column": 21,
       "tag": "Link",
       "events": [],
@@ -23003,9 +23003,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:195:25",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:201:25",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 195,
+      "line": 201,
       "column": 25,
       "tag": "Link",
       "events": [],
@@ -23030,9 +23030,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:196:24",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:202:24",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 196,
+      "line": 202,
       "column": 24,
       "tag": "Link",
       "events": [],
@@ -23057,9 +23057,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:216:101",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:222:101",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 216,
+      "line": 222,
       "column": 101,
       "tag": "button",
       "events": [
@@ -23091,9 +23091,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:220:7",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:226:7",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 220,
+      "line": 226,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -23118,9 +23118,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:225:17",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:231:17",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 225,
+      "line": 231,
       "column": 17,
       "tag": "Link",
       "events": [],
@@ -23145,9 +23145,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:226:45",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:232:45",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 226,
+      "line": 232,
       "column": 45,
       "tag": "Link",
       "events": [],
@@ -23172,9 +23172,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:253:90",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:259:90",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 253,
+      "line": 259,
       "column": 90,
       "tag": "Link",
       "events": [],
@@ -23199,9 +23199,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:256:7",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:262:7",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 256,
+      "line": 262,
       "column": 7,
       "tag": "button",
       "events": [
@@ -58378,7 +58378,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "sourceSha256": "e41118f700bd0d976455478e3801ca405e84bb0efc25d5eb3a858c600b4edb09"
+      "sourceSha256": "00b0d7646e18a25349c41a178d6e13e0aea7c031a5aca73aeb64acbaa92b85dd"
     },
     {
       "file": "frontend/src/components/dashboard/LearningMilestone.jsx",
@@ -59002,7 +59002,7 @@
     },
     {
       "file": "frontend/src/lib/connectedSurfaceCopy.js",
-      "sourceSha256": "2431cd1d177be4ffc3bebfd2e3dd9a670e96173554ec792681d45a560eaa59dc"
+      "sourceSha256": "987e8713dacbcdf888d422cb2eb1ad2d12f0a9f5a845a03955e3d20a3ef4ebf9"
     },
     {
       "file": "frontend/src/lib/connectionAvailability.js",

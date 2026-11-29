@@ -74,17 +74,21 @@ function LibraryContents({ accountId, locale }) {
       const keep = () => { if (saved.keepPosition) main.scrollTop = saved.top; };
       keep();
       const frame = requestAnimationFrame(keep);
-      const events = ['wheel','touchstart','pointerdown','keydown'];
-      for (const type of events) main.addEventListener(type,stop,{passive:true});
+      const events = ['wheel','touchstart','pointerdown','keydown','focusin'];
+      for (const type of events) document.addEventListener(type,stop,{capture:true,passive:true});
       return () => {
         cancelAnimationFrame(frame);
-        for (const type of events) main.removeEventListener(type,stop);
+        for (const type of events) document.removeEventListener(type,stop,true);
       };
     }
     if (query.isFetching || status === 'loading') return;
-    if (restoring.current && saved?.scope === scope && saved.keepPosition &&
-        saved.passageId && saved.passageId === page?.reading?.passage?.id) main.scrollTop = saved.top;
-    if (restoring.current && lastFocus.current?.scope === scope && document.activeElement === document.body) {
+    const previousReading = saved?.scope === scope && saved.keepPosition && saved.passageId && page;
+    const differentReading = previousReading && saved.passageId !== page.reading?.passage?.id;
+    if (differentReading) main.scrollTop = 0;
+    else if (restoring.current && previousReading) main.scrollTop = saved.top;
+    if (differentReading && (document.activeElement === document.body || section.current.contains(document.activeElement))) {
+      (section.current.querySelector('.library-passage h2') || heading.current)?.focus();
+    } else if (restoring.current && saved?.keepPosition !== false && lastFocus.current?.scope === scope && document.activeElement === document.body) {
       const href = lastFocus.current.href;
       const link = href && Array.from(section.current.querySelectorAll('a[href]')).find(a => a.href === href);
       const target = page ? link || heading.current : section.current.querySelector('.library-state :is(button,a)');
@@ -105,6 +109,8 @@ function LibraryContents({ accountId, locale }) {
   const trail = page?.trail || [];
   const selected = trail.at(-1);
   const parent = trail.at(-2);
+  const back = parent ? address(parent.id, null, ['book','chapter'].includes(parent.kind) ? edition : null)
+    : sessionId ? savedList : node ? root : '/dashboard/learn';
   const pub = page?.publication;
   const code = query.error?.status;
   const denied = [401, 403, 409].includes(code);
@@ -125,18 +131,17 @@ function LibraryContents({ accountId, locale }) {
     style={rechecking ? {minHeight:lastLayout.current.height} : undefined}
     onFocusCapture={event => { lastFocus.current = {scope, href:event.target.closest('a[href]')?.href}; }}>
     <nav aria-label={t('Library navigation')} className="library-path">
-      <Link lang={parent && ['book','chapter'].includes(parent.kind) ? pub?.language : locale}
-        to={parent ? address(parent.id, null, ['book', 'chapter'].includes(parent.kind) ? edition : null) : sessionId ? savedList : node ? root : '/dashboard/learn'}>
+      <Link key={back} lang={parent && ['book','chapter'].includes(parent.kind) ? pub?.language : locale} to={back}>
         <ArrowLeft size={16} aria-hidden="true" />{parent?.title || t(node || sessionId ? 'Learning library' : 'Learn')}
       </Link>
-      {parent && <Link to={root}>{t('Learning library')}</Link>}
+      {parent && <Link key={root} to={root}>{t('Learning library')}</Link>}
     </nav>
     <h1 id="library-title" lang={pub?.language || locale} ref={heading} tabIndex={-1}>{title}</h1>
     {sessionId ? <SavedSource key={locationKey} accountId={accountId} workspaceId={workspaceId} sessionId={sessionId} ready={ready} workspaceStatus={status} retryWorkspace={retry} listAddress={savedList} t={t} /> : <>
     {!node && ready && <SavedSessions key={workspaceId} accountId={accountId} workspaceId={workspaceId} after={savedAfter} locale={locale} t={t} />}
     {!node && <h2>{t('Published sources')}</h2>}
     {pub && <dl className="library-source">{[
-      ['Publisher', pub.provider], ['Edition', pub.edition], ...(pub.version ? [['Version', pub.version]] : []), ['Source language', languageName(locale, pub.language)],
+      ['Publisher', pub.provider], ['Edition', pub.edition], ...(pub.version ? [['Source version', pub.version]] : []), ['Source language', languageName(locale, pub.language)],
     ].map(([term, value]) => <div key={term}><dt>{t(term)}</dt><dd>{value}</dd></div>)}</dl>}
     {loading && <p className="library-status" role="status">{t('Checking available sources…')}</p>}
     {disabled && ready && <p className="library-unavailable" role="status"><LibraryBig size={22} strokeWidth={1.5} aria-hidden="true" />{t(problem)}</p>}
@@ -153,7 +158,7 @@ function LibraryContents({ accountId, locale }) {
         <Link to={address(item.id, null, item.editionKey || edition)}>
           {item.kind === 'book' && <BookOpen size={23} strokeWidth={1.5} aria-hidden="true" />}
           <span><span lang={item.publication?.language || pub?.language}>{item.title}</span>{item.publication && <small>
-            {[item.publication.provider, item.publication.edition, item.publication.version && t('Version') + ' ' + item.publication.version,
+            {[item.publication.provider, item.publication.edition, item.publication.version && t('Source version') + ' ' + item.publication.version,
               languageName(locale, item.publication.language)].filter(Boolean).join(' · ')}
           </small>}</span><ChevronRight size={18} aria-hidden="true" />
         </Link>
@@ -179,15 +184,16 @@ const markdownElements = {h1:sectionHeading,h2:sectionHeading,h3:sectionHeading,
 
 function TopicReading({ reading, node, edition, locale, t }) {
   const passage = reading?.passage;
+  const firstHeading = passage?.contentType === 'text/markdown' && /^#{1,6}[ \t]+([^\n]+)/.exec(passage.text)?.[1].trim();
   return <>
     {passage ? <article className="library-passage" lang={passage.language}>
-      <h2>{passage.title}</h2>
+      <h2 tabIndex={-1}>{passage.title}</h2>
       {passage.contentType === 'text/markdown'
         ? <div className="library-markdown"><Suspense fallback={<p lang={locale} role="status">{t('Opening passage…')}</p>}>
           <ReactMarkdown components={markdownElements}>{passage.text}</ReactMarkdown>
         </Suspense></div>
         : <p>{passage.text}</p>}
-      {passage.section && <footer>{passage.section}</footer>}
+      {passage.section && passage.section !== firstHeading && <footer><span lang={locale}>{t('Source section')}</span> · {passage.section}</footer>}
     </article> : <p className="library-status" role="status">{t(!reading ? 'Reading is unavailable.' :
       reading.next ? 'More passages remain to check.' : reading.after ? 'No further reviewed passages.' :
       'No reviewed passage is available for this topic yet.')}</p>}

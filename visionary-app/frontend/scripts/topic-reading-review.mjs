@@ -19,7 +19,7 @@ try {
   const pin = createHash('sha256').update(JSON.stringify(['id-book',publication.sourceId,publication.revision,
     publication.provider,publication.edition,publication.language])).digest('hex');
   const next = 'a'.repeat(64)+'.'+'b'.repeat(64);
-  const passage = {id:'1'.repeat(64),title:'পরীক্ষার ধারণা',contentType:'text/markdown',sourceVersion:'1',
+  let passage = {id:'1'.repeat(64),title:'পরীক্ষার ধারণা',contentType:'text/markdown',sourceVersion:'1',
     language:'bn',section:'পরীক্ষার অংশ',text:'# পরীক্ষার অংশ\n\n'+'এটি শুধুই পরীক্ষার জন্য। '.repeat(800)};
   let status = 200;
   let holdRead;
@@ -69,6 +69,23 @@ try {
   await page.waitForFunction(()=>document.activeElement?.textContent==='Next passage');
   assert.ok(Math.abs(await scroll()-offset)<3,'The periodic refresh reset the workspace scroll position');
   assert.ok(Math.abs((await onward.boundingBox()).y-before.y)<3,'Rechecking should preserve the reading position');
+  holdRead = new Promise(resolve=>{resume=resolve;});
+  await page.evaluate(()=>window.dispatchEvent(new Event('visibilitychange')));
+  await article.waitFor({state:'detached'});
+  await page.keyboard.press('Shift+Tab');
+  const chosenLink = await page.evaluate(()=>document.activeElement.href);
+  assert.equal(chosenLink,origin+'/dashboard/learn/sources');
+  resume();
+  holdRead = null;
+  await article.waitFor();
+  assert.equal(await page.evaluate(()=>document.activeElement.href),chosenLink);
+  assert.ok(await page.evaluate(()=>document.activeElement.getBoundingClientRect().top>=0));
+  await onward.scrollIntoViewIfNeeded();
+  await onward.focus();
+  passage = {...passage,id:'2'.repeat(64),title:'পরের ধারণা'};
+  await page.evaluate(()=>window.dispatchEvent(new Event('visibilitychange')));
+  await page.waitForFunction(title=>document.activeElement?.textContent===title,passage.title);
+  assert.ok(await scroll()<offset/2,'A newly selected passage should begin at its heading');
   status=503;
   await page.reload();
   const retry = page.getByRole('button',{name:'Try again'});

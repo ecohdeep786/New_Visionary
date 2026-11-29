@@ -70,7 +70,9 @@ test('a licensed, reviewed SQL release is visible only through its live membersh
         return catalog.publish(row.publicId,publisher,catalogExpectation(row));
       }
       const nodes=[];
-      for(const kind of ['curriculum','book','chapter','topic']) nodes.push(await publishNode(kind,'QA '+kind,nodes.at(-1)?.publicId??null));
+      for(const [kind,title] of [['curriculum','QA curriculum'],['book','পরীক্ষার বই'],['chapter','পরীক্ষার অধ্যায়'],['topic','পরীক্ষার বিষয়']]) {
+        nodes.push(await publishNode(kind,title,nodes.at(-1)?.publicId??null));
+      }
       const siblings=[];
       for(const name of ['Z introduction','A appendix']) siblings.push(await publishNode('chapter',name,nodes[1].publicId));
       const otherBook=await publishNode('book','Second fixture book',nodes[0].publicId);
@@ -195,9 +197,9 @@ test('a licensed, reviewed SQL release is visible only through its live membersh
     const second=await read({node:book,edition,limit:'1',after:first.nextCursor});
     assert.equal(second.items[0].title,'A appendix');
     const last=await read({node:book,edition,limit:'1',after:second.nextCursor});
-    assert.equal(last.items[0].title,'QA chapter');
+    assert.equal(last.items[0].title,nodes[2].name);
     assert.equal(last.nextCursor,null);
-    assert.equal((await read({node:nodes[3].publicId,edition})).trail.at(-1).title,'QA topic');
+    assert.equal((await read({node:nodes[3].publicId,edition})).trail.at(-1).title,nodes[3].name);
     const topicQuery={node:nodes[3].publicId,edition};
     assert.deepEqual((await read(topicQuery)).reading,{after:null,next:null,passage:null});
     const lineage=[...nodes,concept].map(({publicId,revision})=>({publicId,revision}));
