@@ -4635,13 +4635,14 @@
         "frontend/src/components/landing/system/ui.jsx:340:5",
         "frontend/src/components/landing/ValuesStrip.jsx:62:19",
         "frontend/src/pages/landing/TermsPage.jsx:24:7",
-        "frontend/src/pages/landing/TermsPage.jsx:73:7",
-        "frontend/src/pages/landing/TermsPage.jsx:88:7",
-        "frontend/src/pages/landing/TermsPage.jsx:98:7",
-        "frontend/src/pages/landing/TermsPage.jsx:143:7",
+        "frontend/src/pages/landing/TermsPage.jsx:74:39",
+        "frontend/src/pages/landing/TermsPage.jsx:75:9",
+        "frontend/src/pages/landing/TermsPage.jsx:90:7",
+        "frontend/src/pages/landing/TermsPage.jsx:100:7",
         "frontend/src/pages/landing/TermsPage.jsx:145:7",
-        "frontend/src/pages/landing/TermsPage.jsx:170:45",
-        "frontend/src/pages/landing/TermsPage.jsx:171:15"
+        "frontend/src/pages/landing/TermsPage.jsx:147:7",
+        "frontend/src/pages/landing/TermsPage.jsx:172:45",
+        "frontend/src/pages/landing/TermsPage.jsx:173:15"
       ],
       "operations": [
         "auth-session-profile",
@@ -77867,10 +77868,10 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/TermsPage.jsx:73:7",
+      "id": "frontend/src/pages/landing/TermsPage.jsx:74:39",
       "file": "frontend/src/pages/landing/TermsPage.jsx",
-      "line": 73,
-      "column": 7,
+      "line": 74,
+      "column": 39,
       "tag": "QuietLink",
       "events": [],
       "calls": [],
@@ -77892,9 +77893,34 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/TermsPage.jsx:88:7",
+      "id": "frontend/src/pages/landing/TermsPage.jsx:75:9",
       "file": "frontend/src/pages/landing/TermsPage.jsx",
-      "line": 88,
+      "line": 75,
+      "column": 9,
+      "tag": "QuietLink",
+      "events": [],
+      "calls": [],
+      "destination": "/cookies",
+      "disabled": null,
+      "declarationSha256": "4481e3dec13aec73b19ff37183cfb078ce048eea1b39d524a44d22c8e27780d7",
+      "routeIds": [
+        "/terms"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/TermsPage.jsx:90:7",
+      "file": "frontend/src/pages/landing/TermsPage.jsx",
+      "line": 90,
       "column": 7,
       "tag": "QuietLink",
       "events": [],
@@ -77917,9 +77943,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/TermsPage.jsx:98:7",
+      "id": "frontend/src/pages/landing/TermsPage.jsx:100:7",
       "file": "frontend/src/pages/landing/TermsPage.jsx",
-      "line": 98,
+      "line": 100,
       "column": 7,
       "tag": "QuietLink",
       "events": [],
@@ -77942,9 +77968,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/TermsPage.jsx:143:7",
+      "id": "frontend/src/pages/landing/TermsPage.jsx:145:7",
       "file": "frontend/src/pages/landing/TermsPage.jsx",
-      "line": 143,
+      "line": 145,
       "column": 7,
       "tag": "QuietLink",
       "events": [],
@@ -77967,9 +77993,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/TermsPage.jsx:145:7",
+      "id": "frontend/src/pages/landing/TermsPage.jsx:147:7",
       "file": "frontend/src/pages/landing/TermsPage.jsx",
-      "line": 145,
+      "line": 147,
       "column": 7,
       "tag": "QuietLink",
       "events": [],
@@ -77992,9 +78018,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/TermsPage.jsx:170:45",
+      "id": "frontend/src/pages/landing/TermsPage.jsx:172:45",
       "file": "frontend/src/pages/landing/TermsPage.jsx",
-      "line": 170,
+      "line": 172,
       "column": 45,
       "tag": "QuietLink",
       "events": [],
@@ -78017,9 +78043,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/TermsPage.jsx:171:15",
+      "id": "frontend/src/pages/landing/TermsPage.jsx:173:15",
       "file": "frontend/src/pages/landing/TermsPage.jsx",
-      "line": 171,
+      "line": 173,
       "column": 15,
       "tag": "a",
       "events": [],
@@ -81996,7 +82022,7 @@
     },
     {
       "file": "frontend/src/pages/landing/TermsPage.jsx",
-      "sourceSha256": "05848c3005e9e657e75097051faa7272466fcfb6895d003c07b4abd07bc34364"
+      "sourceSha256": "1d675c2d8ccc53e9d3588bfbdae8fda3ea33b9b14d6eab34fac9b9f110841d78"
     },
     {
       "file": "frontend/src/pages/landing/UpdatesPage.jsx",
@@ -85293,11 +85319,11 @@
   "counts": {
     "routes": 67,
     "registeredEndpoints": 55,
-    "controlDeclarations": 1508,
-    "routeReachableDeclarations": 1505,
+    "controlDeclarations": 1509,
+    "routeReachableDeclarations": 1506,
     "controlFiles": 194,
     "states": {
-      "connected": 516,
+      "connected": 517,
       "preview": 924,
       "missing": 65,
       "intentionally-unreleased": 3

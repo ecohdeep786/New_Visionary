@@ -70,7 +70,9 @@ const clauses = [
       <p>You must have the necessary rights and permissions to provide that content.</p>
       <p>When operating Visionary requires us to store, process, display, or transmit your content, you give Visionary the permissions reasonably necessary to provide those services.</p>
       <p>The privacy policy explains separately how personal information and other data are handled.</p>
-      <QuietLink to="/privacy">Read the privacy policy {arrow}</QuietLink>
+      <p>These terms are read together with the privacy policy and the cookie policy.</p>
+      <div className="policy-actions"><QuietLink to="/privacy">Read the privacy policy {arrow}</QuietLink>
+        <QuietLink to="/cookies">Read the cookie policy {arrow}</QuietLink></div>
     </>,
   },
   {
@@ -139,7 +141,7 @@ const clauses = [
   {
     id: "contact", title: "Contact",
     body: <>
-      <p>For questions about these terms, email the legal team.</p>
+      <p>For questions about these terms, email the legal team. The team reads every message about how these rules apply.</p>
       <QuietLink href="mailto:legal@visionary.org.in">legal@visionary.org.in {arrow}</QuietLink>
       <p>For privacy, safety, account, billing, or product questions, please use the relevant Visionary support channel.</p>
       <QuietLink to="/contact">Find the right contact {arrow}</QuietLink>
