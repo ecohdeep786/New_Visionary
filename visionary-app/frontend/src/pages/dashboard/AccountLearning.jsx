@@ -1,8 +1,8 @@
 import JourneyCatalogue from '@/components/dashboard/JourneyCatalogue';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import WorkspaceDetails from '@/components/dashboard/WorkspaceDetails';
 import { workspacePresentationCopy } from '@/lib/workspacePresentationCopy';
-import AuthoredOutline from '@/components/dashboard/AuthoredOutline';
+import AuthoredOutline, { StudentExampleLesson } from '@/components/dashboard/AuthoredOutline';
 import UnavailableRecord from '@/components/dashboard/UnavailableRecord';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, BookOpen, Target } from 'lucide-react';
@@ -25,8 +25,27 @@ export default function AccountLearning({ practice = false }) {
   const t = roomCopy(locale);
   const context = onboardingLearningContext(account);
   const professional = role === 'professional';
+  const studentLearn = role === 'student' && !practice;
   const subject = context?.subjects[0] || '';
   const [example, setExample] = useState(false);
+  const focusTarget = useRef(null);
+  const focusRequested = useRef(false);
+  function showExample(next) {
+    if (studentLearn) {
+      if (next === example) {
+        focusTarget.current?.focus();
+        return;
+      }
+      focusRequested.current = true;
+    }
+    setExample(next);
+  }
+  useEffect(() => {
+    if (focusRequested.current) {
+      focusRequested.current = false;
+      focusTarget.current?.focus();
+    }
+  }, [example]);
   const [params] = useSearchParams();
   if (['assignment', 'unit', 'chapter', 'book', 'bridgeTransition', 'fromClass'].some(key => params.has(key))) return <UnavailableRecord area="learn" />;
   if (params.get('legacy') === '1' || params.has('subject') && !practice) return <div className="v-page" lang={locale}>
@@ -37,13 +56,19 @@ export default function AccountLearning({ practice = false }) {
   return <div className="v-page v-learn-page" lang={locale}>
     <WorkspaceIntro eyebrow={copy(practice ? 'Review and strengthen' : 'Explore and understand')}
       title={practice ? copy('Your next practice') : foundational ? catalogue('Let’s learn') : copy('Your learning outline')}
-      description={practice ? undefined : role === 'professional' ? copy('Connect a skill goal to concepts, practice and portfolio work.') : t.outline}
+      description={practice ? undefined : studentLearn ? <span id="outline-status">{t.curriculum}</span> : professional ? copy('Connect a skill goal to concepts, practice and portfolio work.') : t.outline}
       icon={practice ? Target : BookOpen} />
     {practice ? <section className="v-card"><h2 className="text-lg font-medium">{copy('Ready to revisit')}</h2>
       <WorkspaceEmptyState illustration="practice" heading="h3" title={copy('Start in Learn')} description={t.practice}>
         <Link className="v-button primary" to="/dashboard/learn">{copy('Start in Learn')}<ArrowRight size={16} /></Link>
       </WorkspaceEmptyState>
-    </section> : <>
+    </section> : studentLearn ? (
+      example === 'library' ? <>
+        <AuthoredOutline locale={locale} library focusTarget={focusTarget} />
+        <button type="button" className="v-button" onClick={() => showExample(false)}>{catalogue('Back to learning outline')}</button>
+      </> : <StudentExampleLesson locale={locale} open={example} focusTarget={focusTarget}
+        onOpen={() => showExample(true)} onClose={() => showExample(false)} />
+    ) : <>
       {example && <AuthoredOutline key={String(example)} locale={locale} professional={professional} library={example === 'library'} />}
       <div className="v-catalogue-controls"><details className="v-outline-selector" open={!example}>
         <summary className="cursor-pointer font-medium">{copy(professional ? 'Choose a capability' : 'Choose a subject')}</summary>
@@ -60,7 +85,7 @@ export default function AccountLearning({ practice = false }) {
       </details></div>
     </>}
     <WorkspaceDetails title={workspacePresentationCopy(locale)('learn')} className="v-learning-options">
-      <div className="flex flex-wrap gap-3">{!practice && !professional && <button type="button" className="v-button" onClick={() => setExample('library')}>{catalogue('Try examples from more books')}</button>}</div>
+      <div className="flex flex-wrap gap-3">{!practice && !professional && <button type="button" className="v-button" onClick={() => showExample('library')}>{catalogue('Try examples from more books')}</button>}</div>
       <ConnectedLearningHistory accountId={account.id} embedded />
     </WorkspaceDetails>
   </div>;

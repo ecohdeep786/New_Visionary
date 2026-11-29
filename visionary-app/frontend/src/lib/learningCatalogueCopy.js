@@ -1,4 +1,9 @@
 const entries=[
+ ['Visionary example','Visionary का उदाहरण','Visionary-এর উদাহরণ'],
+ ['Open example lesson','उदाहरण पाठ खोलें','নমুনা পাঠটি খুলুন'],
+ ['Mathematics','गणित','গণিত'],['Sample','उदाहरण','উদাহরণ'],['Sample library','उदाहरण पुस्तकालय','উদাহরণের গ্রন্থাগার'],
+ ['Authored sample activities','Visionary के उदाहरण अभ्यास','Visionary-এর তৈরি অনুশীলন'],
+ ['Back to learning outline','अध्ययन रूपरेखा पर लौटें','শেখার রূপরেখায় ফিরুন'],
  ['Let’s learn','आइए सीखें','চলুন শিখি'],
  ['Pick a subject, then choose a book.','विषय चुनें, फिर पुस्तक चुनें।','একটি বিষয় বাছুন, তারপর একটি বই বাছুন।'],
  ['Try examples from more books','और किताबों से उदाहरण आज़माएँ','আরও বইয়ের উদাহরণ চেষ্টা করুন'],
