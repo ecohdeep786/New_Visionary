@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import AuthLayout from "@/components/AuthLayout";
 import { AuthMethods } from "@/components/SocialAuthButtons";
 import BillingAuthNotice from "@/components/auth/BillingAuthNotice";
@@ -9,6 +9,7 @@ import { BackButton, GooglePasswordField, InputField, Spinner, primaryBtnClass }
 import { authDestination, authLink } from "@/lib/authReturnTo";
 import { authErrorMessage, isCredentialError } from "@/lib/authErrors";
 import { useAuth } from "@/lib/AuthContext";
+import useIdentityEntry from "@/hooks/useIdentityEntry";
 import useSignInMethods from "@/hooks/useSignInMethods";
 
 const titles = {
@@ -19,10 +20,7 @@ const titles = {
 export default function Login() {
   const { user, isAuthenticated, isLoadingAuth, signInViaEmailPassword, authError } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
-  const initialEmail = typeof location.state?.email === "string" ? location.state.email.slice(0, 320) : "";
-  const [view, setView] = useState(initialEmail ? "email" : "methods");
-  const [email, setEmail] = useState(initialEmail);
+  const { view, email, openStep, setEmail, entryKey, isCurrent } = useIdentityEntry();
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [badCredentials, setBadCredentials] = useState(false);
@@ -31,6 +29,12 @@ export default function Login() {
   const passwordInput = useRef(null);
   const { phone: phoneEnabled } = useSignInMethods();
 
+  useEffect(() => {
+    setPassword("");
+    setError("");
+    setBadCredentials(false);
+  }, [entryKey]);
+
   if (isLoadingAuth) return <div data-font-surface="product" role="status" aria-label="Loading your account" className="min-h-screen grid place-items-center"><Spinner /></div>;
   if (isAuthenticated) return <Navigate to={authDestination(user)} replace />;
 
@@ -38,7 +42,7 @@ export default function Login() {
     setError("");
     setBadCredentials(false);
     setPassword("");
-    setView(next);
+    openStep(next);
   }
 
   async function signIn(event) {
@@ -50,8 +54,9 @@ export default function Login() {
     setBadCredentials(false);
     try {
       const profile = await signInViaEmailPassword(email, password);
-      navigate(authDestination(profile), { replace: true });
+      if (isCurrent()) navigate(authDestination(profile), { replace: true });
     } catch (cause) {
+      if (!isCurrent()) return;
       if (cause.code === "auth/email-not-verified") go("verification");
       else {
         setError(authErrorMessage(cause, "Sign-in could not finish. Please try again."));
@@ -68,17 +73,17 @@ export default function Login() {
   }
 
   const subtitle = view === "methods" ? "Choose how you sign in to your account." : view === "email" ? "Use the email address for your Visionary account." : null;
-  return <AuthLayout title={titles[view]} supportingText={subtitle} step={view} agreement={view === "methods"}
+  return <AuthLayout title={titles[view === "phone" && !phoneEnabled ? "methods" : view]} supportingText={subtitle} step={view} agreement={view === "methods"}
     accountInfo={["password", "verification"].includes(view) ? email : null}
     footer={view === "methods" && <>New to Visionary? <Link to={authLink("/register")}>Create an account</Link></>}>
     <BillingAuthNotice action={view === "verification" ? "Verify your email" : "Sign in"} />
-    {view === "methods" && <div className="identity-stack">
+    {(view === "methods" || (view === "phone" && !phoneEnabled)) && <div className="identity-stack">
       <AuthMethods phoneEnabled={phoneEnabled} onEmail={() => go("email")} onPhone={() => go("phone")} />
       {authError && <p role="alert" className="identity-error">{authError.message}</p>}
       <Link className="identity-link" to={authLink("/forgot-user-id")}>Forgot your sign-in email?</Link>
     </div>}
     {view === "email" && <div className="identity-stack">
-      <form className="identity-form" onSubmit={event => { event.preventDefault(); setEmail(email.trim()); go("password"); }}>
+      <form className="identity-form" onSubmit={event => { event.preventDefault(); go("password"); }}>
         <InputField label="Email address" type="email" autoComplete="username" value={email} onChange={event => setEmail(event.target.value)} required autoFocus />
         <button type="submit" className={primaryBtnClass + " identity-primary"}>Continue</button>
       </form>
@@ -96,6 +101,6 @@ export default function Login() {
         <button type="button" disabled={busy} className="identity-link" onClick={() => go("email")}>Change email address</button></div>
     </div>}
     {view === "verification" && <EmailVerification email={email} onRestart={() => go("email")} onVerified={profile => navigate(authDestination(profile), { replace: true })} />}
-    {view === "phone" && <PhoneAuth onBack={() => go("methods")} />}
+    {view === "phone" && phoneEnabled && <PhoneAuth onBack={() => go("methods")} />}
   </AuthLayout>;
 }

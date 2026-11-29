@@ -21,7 +21,7 @@ export default function EmailVerification({ email, onVerified, onRestart = undef
     finally { pending.current = false; setBusy(false); }
   };
   return <div className="identity-stack" aria-busy={busy}>
-    <p className="identity-note">Open the verification link in your inbox, then return to this page. If the email hasn’t arrived, check your spam folder.</p>
+    <p className="identity-note">Open the verification link in your inbox, then return to this page. Check your spam folder if the email hasn’t arrived. If you reopened this page after verifying, sign in again.</p>
     {message && <p role="status" className="text-sm">{message}</p>}
     <button className={primaryBtnAutoClass + " identity-primary"} disabled={busy} onClick={() => act(true)}>{busy && <Spinner />}I verified my email</button>
     <button className="identity-link" disabled={busy || cooldown > 0} onClick={() => act(false)}>{cooldown ? 'Resend available in ' + cooldown + 's' : 'Resend verification link'}</button>
