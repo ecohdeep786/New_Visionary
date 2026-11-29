@@ -23,6 +23,7 @@ const focusTargets = {
   "/updates": { "#latest": "latest", "#latest-title": "latest", "#signup": "signup", "#signup-title": "signup", "#featured-title": "featured-title", "#research-band-title": "research-band-title" },
   "/referral": { "#share": "share", "#share-title": "share", "#point-title": "share", "#how": "how", "#how-title": "how", "#faq": "faq", "#faq-title": "faq", "#honest-title": "faq", "#closing-title": "closing-title" },
   "/safety": { "#reporting": "reporting", "#reporting-title": "reporting", "#share": "share", "#protections": "protections", "#protections-title": "protections", "#statement-title": "protections", "#family": "family", "#family-title": "family", "#closing-title": "closing-title" },
+  "/privacy": Object.fromEntries(["what-we-collect", "purpose", "sharing", "your-controls", "security", "data-requests", "retention", "younger-learners", "explainers", "grievance-officer", "privacy-summary-title", "key-terms-title"].map(id => [`#${id}`, id])),
   "/partners": Object.fromEntries(["what", "who", "includes", "depth", "journey", "support", "faq"].map(id => [`#${id}`, id])),
   "/contact": Object.fromEntries(["organization-enquiries", "routes", "grievance", "resources", "faq"].map(id => [`#${id}`, id])),
 };
@@ -56,13 +57,15 @@ export default function ScrollToTop() {
         if (!section || !section.getClientRects().length) return false;
         section.focus({ preventScroll: true });
         section.scrollIntoView({ block: "start", behavior: restore || prefersReducedMotion() ? "instant" : "smooth" });
-        if (restore) {
-          // WebKit can restore the old offset after a fragment has received focus.
+        const policyBar = document.querySelector("[data-policy-local-nav]");
+        if (restore || (policyBar && prefersReducedMotion())) {
+          // WebKit may restore an earlier offset after the target receives focus.
           document.fonts.ready.then(() => {
             if (cancelled) return;
             timer = window.setTimeout(() => {
               const top = section.getBoundingClientRect().top;
-              if (document.activeElement === section && (top < 0 || top >= innerHeight)) {
+              const visibleTop = policyBar?.getBoundingClientRect().bottom ?? 0;
+              if (document.activeElement === section && (top < visibleTop - 1 || top >= innerHeight)) {
                 section.scrollIntoView({ block: "start", behavior: "instant" });
               }
             }, 350);

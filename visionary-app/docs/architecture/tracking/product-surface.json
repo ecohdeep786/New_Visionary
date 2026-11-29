@@ -4309,6 +4309,7 @@
         "frontend/src/components/landing/LandingNav/nav-shared.jsx",
         "frontend/src/components/landing/LazyImage.jsx",
         "frontend/src/components/landing/LocalNav.jsx",
+        "frontend/src/components/landing/PolicyContents.jsx",
         "frontend/src/components/landing/QuietLink.jsx",
         "frontend/src/components/landing/ValuesStrip.jsx",
         "frontend/src/components/landing/persona/PersonaSections.jsx",
@@ -4415,7 +4416,7 @@
         "frontend/src/components/landing/LandingNav/MobileNavigation.jsx:189:13",
         "frontend/src/components/landing/LandingNav/nav-shared.jsx:32:5",
         "frontend/src/components/landing/LazyImage.jsx:80:5",
-        "frontend/src/components/landing/LocalNav.jsx:58:17",
+        "frontend/src/components/landing/LocalNav.jsx:59:17",
         "frontend/src/components/landing/persona/sections/AchievementAccordion.jsx:13:13",
         "frontend/src/components/landing/persona/sections/CarouselDots.jsx:17:9",
         "frontend/src/components/landing/persona/sections/ExploreCard.jsx:12:5",
@@ -4435,6 +4436,8 @@
         "frontend/src/components/landing/persona/sections/StageDropdown.jsx:42:15",
         "frontend/src/components/landing/persona/sections/StruggleChapter.jsx:98:9",
         "frontend/src/components/landing/persona/sections/TrustCard.jsx:23:11",
+        "frontend/src/components/landing/PolicyContents.jsx:42:7",
+        "frontend/src/components/landing/PolicyContents.jsx:46:22",
         "frontend/src/components/landing/QuietLink.jsx:10:18",
         "frontend/src/components/landing/QuietLink.jsx:11:10",
         "frontend/src/components/landing/system/ui.jsx:166:7",
@@ -4445,22 +4448,17 @@
         "frontend/src/components/landing/system/ui.jsx:309:9",
         "frontend/src/components/landing/system/ui.jsx:340:5",
         "frontend/src/components/landing/ValuesStrip.jsx:62:19",
-        "frontend/src/pages/landing/PrivacyPage.jsx:171:7",
-        "frontend/src/pages/landing/PrivacyPage.jsx:266:25",
-        "frontend/src/pages/landing/PrivacyPage.jsx:315:23",
-        "frontend/src/pages/landing/PrivacyPage.jsx:329:19",
-        "frontend/src/pages/landing/PrivacyPage.jsx:348:29",
-        "frontend/src/pages/landing/PrivacyPage.jsx:371:23",
-        "frontend/src/pages/landing/PrivacyPage.jsx:461:21",
-        "frontend/src/pages/landing/PrivacyPage.jsx:463:21",
-        "frontend/src/pages/landing/PrivacyPage.jsx:481:21",
-        "frontend/src/pages/landing/PrivacyPage.jsx:485:21",
-        "frontend/src/pages/landing/PrivacyPage.jsx:489:21",
-        "frontend/src/pages/landing/PrivacyPage.jsx:529:21",
-        "frontend/src/pages/landing/PrivacyPage.jsx:569:25",
-        "frontend/src/pages/landing/PrivacyPage.jsx:599:23",
-        "frontend/src/pages/landing/PrivacyPage.jsx:645:17",
-        "frontend/src/pages/landing/PrivacyPage.jsx:665:13"
+        "frontend/src/pages/landing/PrivacyPage.jsx:73:11",
+        "frontend/src/pages/landing/PrivacyPage.jsx:96:46",
+        "frontend/src/pages/landing/PrivacyPage.jsx:97:15",
+        "frontend/src/pages/landing/PrivacyPage.jsx:119:46",
+        "frontend/src/pages/landing/PrivacyPage.jsx:119:120",
+        "frontend/src/pages/landing/PrivacyPage.jsx:121:13",
+        "frontend/src/pages/landing/PrivacyPage.jsx:125:13",
+        "frontend/src/pages/landing/PrivacyPage.jsx:129:13",
+        "frontend/src/pages/landing/PrivacyPage.jsx:138:13",
+        "frontend/src/pages/landing/PrivacyPage.jsx:144:15",
+        "frontend/src/pages/landing/PrivacyPage.jsx:146:13"
       ],
       "operations": [
         "auth-session-profile",
@@ -4602,7 +4600,7 @@
         "frontend/src/components/landing/LandingNav/MobileNavigation.jsx:189:13",
         "frontend/src/components/landing/LandingNav/nav-shared.jsx:32:5",
         "frontend/src/components/landing/LazyImage.jsx:80:5",
-        "frontend/src/components/landing/LocalNav.jsx:58:17",
+        "frontend/src/components/landing/LocalNav.jsx:59:17",
         "frontend/src/components/landing/persona/sections/AchievementAccordion.jsx:13:13",
         "frontend/src/components/landing/persona/sections/CarouselDots.jsx:17:9",
         "frontend/src/components/landing/persona/sections/ExploreCard.jsx:12:5",
@@ -4782,7 +4780,7 @@
         "frontend/src/components/landing/LandingNav/MobileNavigation.jsx:189:13",
         "frontend/src/components/landing/LandingNav/nav-shared.jsx:32:5",
         "frontend/src/components/landing/LazyImage.jsx:80:5",
-        "frontend/src/components/landing/LocalNav.jsx:58:17",
+        "frontend/src/components/landing/LocalNav.jsx:59:17",
         "frontend/src/components/landing/persona/sections/AchievementAccordion.jsx:13:13",
         "frontend/src/components/landing/persona/sections/CarouselDots.jsx:17:9",
         "frontend/src/components/landing/persona/sections/ExploreCard.jsx:12:5",
@@ -4971,7 +4969,7 @@
         "frontend/src/components/landing/LandingNav/MobileNavigation.jsx:189:13",
         "frontend/src/components/landing/LandingNav/nav-shared.jsx:32:5",
         "frontend/src/components/landing/LazyImage.jsx:80:5",
-        "frontend/src/components/landing/LocalNav.jsx:58:17",
+        "frontend/src/components/landing/LocalNav.jsx:59:17",
         "frontend/src/components/landing/persona/sections/AchievementAccordion.jsx:13:13",
         "frontend/src/components/landing/persona/sections/CarouselDots.jsx:17:9",
         "frontend/src/components/landing/persona/sections/ExploreCard.jsx:12:5",
@@ -5152,7 +5150,7 @@
         "frontend/src/components/landing/LandingNav/MobileNavigation.jsx:189:13",
         "frontend/src/components/landing/LandingNav/nav-shared.jsx:32:5",
         "frontend/src/components/landing/LazyImage.jsx:80:5",
-        "frontend/src/components/landing/LocalNav.jsx:58:17",
+        "frontend/src/components/landing/LocalNav.jsx:59:17",
         "frontend/src/components/landing/persona/sections/AchievementAccordion.jsx:13:13",
         "frontend/src/components/landing/persona/sections/CarouselDots.jsx:17:9",
         "frontend/src/components/landing/persona/sections/ExploreCard.jsx:12:5",
@@ -47518,9 +47516,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/landing/LocalNav.jsx:58:17",
+      "id": "frontend/src/components/landing/LocalNav.jsx:59:17",
       "file": "frontend/src/components/landing/LocalNav.jsx",
-      "line": 58,
+      "line": 59,
       "column": 17,
       "tag": "Link",
       "events": [],
@@ -50044,6 +50042,68 @@
       "state": "connected",
       "execution": "client",
       "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/landing/PolicyContents.jsx:42:7",
+      "file": "frontend/src/components/landing/PolicyContents.jsx",
+      "line": 42,
+      "column": 7,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => setOpen(!open)}"
+        }
+      ],
+      "calls": [
+        "setOpen"
+      ],
+      "disabled": null,
+      "declarationSha256": "bff34f12d76dcee5a721f23d0d7c90ac7770f40acd36ba63ab849db0e3f095e4",
+      "routeIds": [
+        "/privacy"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Local policy navigation with section links, a responsive contents button and a scroll-position indicator. The control uses browser history and delegates navigation to the router.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/landing/PolicyContents.jsx:46:22",
+      "file": "frontend/src/components/landing/PolicyContents.jsx",
+      "line": 46,
+      "column": 22,
+      "tag": "Link",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => setOpen(false)}"
+        }
+      ],
+      "calls": [
+        "setOpen"
+      ],
+      "disabled": null,
+      "declarationSha256": "21b6e2904f567dc4fa3150aeb5be72bf9b8d73b296a94f28e1dc5d407efcc362",
+      "routeIds": [
+        "/privacy"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Local policy navigation with section links, a responsive contents button and a scroll-position indicator. The control uses browser history and delegates navigation to the router.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
@@ -75971,46 +76031,22 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PrivacyPage.jsx:171:7",
+      "id": "frontend/src/pages/landing/PrivacyPage.jsx:73:11",
       "file": "frontend/src/pages/landing/PrivacyPage.jsx",
-      "line": 171,
-      "column": 7,
-      "tag": "Link",
-      "events": [],
-      "calls": [],
-      "disabled": null,
-      "declarationSha256": "d02cf9260442e2b806509f11bd2ed4ba0757d253a627b78d8915930150077b0d",
-      "routeIds": [
-        "/privacy"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/PrivacyPage.jsx:266:25",
-      "file": "frontend/src/pages/landing/PrivacyPage.jsx",
-      "line": 266,
-      "column": 25,
+      "line": 73,
+      "column": 11,
       "tag": "button",
       "events": [
         {
           "event": "onClick",
-          "expression": "{() => scrollToSection(section.id)}"
+          "expression": "{() => setOpen(open === index ? null : index)}"
         }
       ],
       "calls": [
-        "scrollToSection"
+        "setOpen"
       ],
       "disabled": null,
-      "declarationSha256": "16dce18f158b29a99fc5f10931ec2a24dab750bea56fba320901291c886e8230",
+      "declarationSha256": "ef9e175d50654e2311bd98128b07868a855b7474be61145ff8ac0168192eae15",
       "routeIds": [
         "/privacy"
       ],
@@ -76026,104 +76062,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PrivacyPage.jsx:315:23",
+      "id": "frontend/src/pages/landing/PrivacyPage.jsx:96:46",
       "file": "frontend/src/pages/landing/PrivacyPage.jsx",
-      "line": 315,
-      "column": 23,
-      "tag": "Link",
-      "events": [],
-      "calls": [],
-      "destination": "/dashboard/privacy",
-      "disabled": null,
-      "declarationSha256": "52df73ec8a62cdbb5f32c2df0fe3334a44df97fb09d9bfbfbe60b621fc5f231f",
-      "routeIds": [
-        "/privacy"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/PrivacyPage.jsx:329:19",
-      "file": "frontend/src/pages/landing/PrivacyPage.jsx",
-      "line": 329,
-      "column": 19,
-      "tag": "button",
-      "events": [
-        {
-          "event": "onClick",
-          "expression": "{() => setShowMobileContents((value) => !value)}"
-        }
-      ],
-      "calls": [
-        "setShowMobileContents"
-      ],
-      "disabled": null,
-      "declarationSha256": "904afcd5e4bda5c2f8dfb3e008941a2a1c489ccec599f7deaccb04e0d4c54d8c",
-      "routeIds": [
-        "/privacy"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/PrivacyPage.jsx:348:29",
-      "file": "frontend/src/pages/landing/PrivacyPage.jsx",
-      "line": 348,
-      "column": 29,
-      "tag": "button",
-      "events": [
-        {
-          "event": "onClick",
-          "expression": "{() => { scrollToSection(section.id); setActiveId(section.id); setShowMobileContents(false); }}"
-        }
-      ],
-      "calls": [
-        "scrollToSection",
-        "setActiveId",
-        "setShowMobileContents"
-      ],
-      "disabled": null,
-      "declarationSha256": "36d2634c250183131874368a15dfacfd6c18078d603ba92615f98993e8b65ceb",
-      "routeIds": [
-        "/privacy"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/PrivacyPage.jsx:371:23",
-      "file": "frontend/src/pages/landing/PrivacyPage.jsx",
-      "line": 371,
-      "column": 23,
+      "line": 96,
+      "column": 46,
       "tag": "a",
       "events": [],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "1403fe2cfaf203580c3e082f56790f1101dc0d44c486c1d3de5b7eb320577b98",
+      "declarationSha256": "97d7282539281ba25be38d2aa8721bae5f49f30da1fec3c54a070bff9a8b5b04",
       "routeIds": [
         "/privacy"
       ],
@@ -76139,16 +76086,41 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PrivacyPage.jsx:461:21",
+      "id": "frontend/src/pages/landing/PrivacyPage.jsx:97:15",
       "file": "frontend/src/pages/landing/PrivacyPage.jsx",
-      "line": 461,
-      "column": 21,
-      "tag": "Link",
+      "line": 97,
+      "column": 15,
+      "tag": "QuietLink",
+      "events": [],
+      "calls": [],
+      "destination": "/privacy#your-controls",
+      "disabled": null,
+      "declarationSha256": "8053e0aae96ea92fa4e8180ff331cfc3ae3bc22a94a1aeda5e8cdf620736fe58",
+      "routeIds": [
+        "/privacy"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/PrivacyPage.jsx:119:46",
+      "file": "frontend/src/pages/landing/PrivacyPage.jsx",
+      "line": 119,
+      "column": 46,
+      "tag": "QuietLink",
       "events": [],
       "calls": [],
       "destination": "/dashboard/privacy",
       "disabled": null,
-      "declarationSha256": "e0c087e062c4ebe625fa3bbde232cbd811c9397416c89a3a6cfe5f17190f67c2",
+      "declarationSha256": "cec8a53713bd3402c84c7a90d6df65505ac44088fab4f2e0856506a07218c87a",
       "routeIds": [
         "/privacy"
       ],
@@ -76164,41 +76136,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PrivacyPage.jsx:463:21",
+      "id": "frontend/src/pages/landing/PrivacyPage.jsx:119:120",
       "file": "frontend/src/pages/landing/PrivacyPage.jsx",
-      "line": 463,
-      "column": 21,
-      "tag": "a",
-      "events": [],
-      "calls": [],
-      "destination": "#grievance-officer",
-      "disabled": null,
-      "declarationSha256": "b4c8b9bfc90162076ccb0b6bfa8c96b0eb2fb73a1dcb2bee17d11bd0f94fadee",
-      "routeIds": [
-        "/privacy"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/PrivacyPage.jsx:481:21",
-      "file": "frontend/src/pages/landing/PrivacyPage.jsx",
-      "line": 481,
-      "column": 21,
-      "tag": "Link",
+      "line": 119,
+      "column": 120,
+      "tag": "QuietLink",
       "events": [],
       "calls": [],
       "destination": "/dashboard/profile",
       "disabled": null,
-      "declarationSha256": "a2030ec6c694973f10a50e773e6b94ed43fd95c346e2c462b9c016683e67e091",
+      "declarationSha256": "e258210b380d665a9f7703df2efdcf2965104c3d320673e4e7f30b8474166792",
       "routeIds": [
         "/privacy"
       ],
@@ -76214,16 +76161,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PrivacyPage.jsx:485:21",
+      "id": "frontend/src/pages/landing/PrivacyPage.jsx:121:13",
       "file": "frontend/src/pages/landing/PrivacyPage.jsx",
-      "line": 485,
-      "column": 21,
-      "tag": "Link",
+      "line": 121,
+      "column": 13,
+      "tag": "QuietLink",
       "events": [],
       "calls": [],
       "destination": "/cookies",
       "disabled": null,
-      "declarationSha256": "16f9c5c8821b472c0e87ee87d948909fc55bded02918fa96611d96bb46ba196f",
+      "declarationSha256": "4481e3dec13aec73b19ff37183cfb078ce048eea1b39d524a44d22c8e27780d7",
       "routeIds": [
         "/privacy"
       ],
@@ -76239,16 +76186,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PrivacyPage.jsx:489:21",
+      "id": "frontend/src/pages/landing/PrivacyPage.jsx:125:13",
       "file": "frontend/src/pages/landing/PrivacyPage.jsx",
-      "line": 489,
-      "column": 21,
-      "tag": "Link",
+      "line": 125,
+      "column": 13,
+      "tag": "QuietLink",
       "events": [],
       "calls": [],
       "destination": "/security",
       "disabled": null,
-      "declarationSha256": "bd6acd1880dd76c31b89dfc40848747c51de65bd9c58a53e77c44868654cfbdd",
+      "declarationSha256": "90cf5e1c242e42b74d0462ca711a0054208528da96d4d0991fcd222d7d8bff04",
       "routeIds": [
         "/privacy"
       ],
@@ -76264,15 +76211,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PrivacyPage.jsx:529:21",
+      "id": "frontend/src/pages/landing/PrivacyPage.jsx:129:13",
       "file": "frontend/src/pages/landing/PrivacyPage.jsx",
-      "line": 529,
-      "column": 21,
+      "line": 129,
+      "column": 13,
       "tag": "a",
       "events": [],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "b822ef2e9b598d5504e3a9cb913ec7d3e63cd3496bb57fca6252e599e7d055b0",
+      "declarationSha256": "97d7282539281ba25be38d2aa8721bae5f49f30da1fec3c54a070bff9a8b5b04",
       "routeIds": [
         "/privacy"
       ],
@@ -76288,22 +76235,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PrivacyPage.jsx:569:25",
+      "id": "frontend/src/pages/landing/PrivacyPage.jsx:138:13",
       "file": "frontend/src/pages/landing/PrivacyPage.jsx",
-      "line": 569,
-      "column": 25,
-      "tag": "button",
-      "events": [
-        {
-          "event": "onClick",
-          "expression": "{() => setOpenFaq(openFaq === index ? null : index)}"
-        }
-      ],
-      "calls": [
-        "setOpenFaq"
-      ],
+      "line": 138,
+      "column": 13,
+      "tag": "QuietLink",
+      "events": [],
+      "calls": [],
+      "destination": "/safety",
       "disabled": null,
-      "declarationSha256": "a81a11428456a670bcb0c968cc47ebd8045ba7456489166210b0ee4dd42bb9a3",
+      "declarationSha256": "c9a261d86cf66effd96b503467b79a21b12842ebd2b899031bed4fb65389f0ca",
       "routeIds": [
         "/privacy"
       ],
@@ -76319,15 +76260,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PrivacyPage.jsx:599:23",
+      "id": "frontend/src/pages/landing/PrivacyPage.jsx:144:15",
       "file": "frontend/src/pages/landing/PrivacyPage.jsx",
-      "line": 599,
-      "column": 23,
-      "tag": "a",
+      "line": 144,
+      "column": 15,
+      "tag": "QuietLink",
       "events": [],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "2641aebf5e9c50ec9e866a4b237f9df98ba259f1fad1ee396b69b7b81c0cf901",
+      "declarationSha256": "f48b493954faa1465189c3741425dd7cb8e0a033f9c89677bcd976362974d6bb",
       "routeIds": [
         "/privacy"
       ],
@@ -76343,40 +76284,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PrivacyPage.jsx:645:17",
+      "id": "frontend/src/pages/landing/PrivacyPage.jsx:146:13",
       "file": "frontend/src/pages/landing/PrivacyPage.jsx",
-      "line": 645,
-      "column": 17,
-      "tag": "Link",
-      "events": [],
-      "calls": [],
-      "disabled": null,
-      "declarationSha256": "067ac365fb3c2779a939c0bae7edaacd368658b2421bd9a211774a000e4d84e1",
-      "routeIds": [
-        "/privacy"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/PrivacyPage.jsx:665:13",
-      "file": "frontend/src/pages/landing/PrivacyPage.jsx",
-      "line": 665,
+      "line": 146,
       "column": 13,
       "tag": "QuietLink",
       "events": [],
       "calls": [],
       "destination": "/contact",
       "disabled": null,
-      "declarationSha256": "52bb827d4611c5d8b14fbe49bad36d6bba9927f311597a5bcbd350098c01091f",
+      "declarationSha256": "0bd5158fd954ab21aedcbf31f7bf93f900c42e4bfa539c28caf953e3013ea078",
       "routeIds": [
         "/privacy"
       ],
@@ -81326,7 +81243,7 @@
     },
     {
       "file": "frontend/src/components/landing/LocalNav.jsx",
-      "sourceSha256": "87fe8fed0bd920517462b67f598080b5484e370cc7abcd28dcbb14285649c97b"
+      "sourceSha256": "89d88fde1003a97b872deff76b53e2a74c453b1801d92212fce8fb2405054635"
     },
     {
       "file": "frontend/src/components/landing/NewPersona.jsx",
@@ -81453,6 +81370,10 @@
       "sourceSha256": "ab050d4b5fb1b240f0abb32a5772efb205731bed367439493d9149683af79583"
     },
     {
+      "file": "frontend/src/components/landing/PolicyContents.jsx",
+      "sourceSha256": "b3c961323c6f5d982f1a54cb64ff4194436a405b2deda18505f92ffe14599bbe"
+    },
+    {
       "file": "frontend/src/components/landing/QuietLink.jsx",
       "sourceSha256": "a9b50e0e51072102ebc59b11ded72de1721aad76eb6c26d8a2a7dfc8bd8b8a7f"
     },
@@ -81562,7 +81483,7 @@
     },
     {
       "file": "frontend/src/components/ScrollToTop.jsx",
-      "sourceSha256": "11d222cbac01fcd05907bb70dfbe2ec5a9b5c8767a727756f573be7f68b50318"
+      "sourceSha256": "1ae5543728d0197cc904ea88c2ff49c4a126e2e581cf03f2c5e18c829542e773"
     },
     {
       "file": "frontend/src/components/SocialAuthButtons.jsx",
@@ -82170,7 +82091,7 @@
     },
     {
       "file": "frontend/src/pages/landing/PrivacyPage.jsx",
-      "sourceSha256": "ccdfca6364a6a978fdf15e42d405b158214c260e2e231b2d12e29aa627134f45"
+      "sourceSha256": "b6087f0c9a39ab72efc5134ebcf2254522b0b4b77fa06f1c19d41420312b803e"
     },
     {
       "file": "frontend/src/pages/landing/ReferralPage.jsx",
@@ -83582,6 +83503,16 @@
         "state": "connected",
         "execution": "client",
         "reason": "The public pages' shared auth-aware conversion door (§8 cross-team review limitation #2): a router Link that offers a signed-in visitor the real next action (the workspace) instead of the registration form, while the signed-out door and label stay unchanged. Client-side presentation and navigation only; no server connection, data authority or educational coverage is claimed.",
+        "followUp": [
+          "SCOPE-06",
+          "PLAT-01"
+        ]
+      },
+      "frontend/src/components/landing/PolicyContents.jsx": {
+        "profile": "client-presentation",
+        "state": "connected",
+        "execution": "client",
+        "reason": "Local policy navigation with section links, a responsive contents button and a scroll-position indicator. The control uses browser history and delegates navigation to the router.",
         "followUp": [
           "SCOPE-06",
           "PLAT-01"
@@ -85489,11 +85420,11 @@
   "counts": {
     "routes": 67,
     "registeredEndpoints": 55,
-    "controlDeclarations": 1515,
-    "routeReachableDeclarations": 1512,
-    "controlFiles": 193,
+    "controlDeclarations": 1512,
+    "routeReachableDeclarations": 1509,
+    "controlFiles": 194,
     "states": {
-      "connected": 523,
+      "connected": 520,
       "preview": 924,
       "missing": 65,
       "intentionally-unreleased": 3

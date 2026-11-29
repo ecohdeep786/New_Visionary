@@ -1086,6 +1086,16 @@
         "PLAT-01"
       ]
     },
+    "frontend/src/components/landing/PolicyContents.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Local policy navigation with section links, a responsive contents button and a scroll-position indicator. The control uses browser history and delegates navigation to the router.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ]
+    },
     "frontend/src/components/landing/QuietLink.jsx": {
       "profile": "client-presentation",
       "state": "connected",
