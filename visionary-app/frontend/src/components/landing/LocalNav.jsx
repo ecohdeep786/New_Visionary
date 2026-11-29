@@ -37,6 +37,7 @@ export default function LocalNav({ title, items = DEFAULT_ITEMS, className = "" 
   const { pathname } = useLocation();
   return (
     <nav
+      data-policy-local-nav=""
       aria-label={`${title} local bar`}
       className={`sticky top-14 z-30 bg-white ${className}`}
       style={{ fontFamily: fontStack }}

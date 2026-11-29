@@ -57,13 +57,15 @@ export default function ScrollToTop() {
         if (!section || !section.getClientRects().length) return false;
         section.focus({ preventScroll: true });
         section.scrollIntoView({ block: "start", behavior: restore || prefersReducedMotion() ? "instant" : "smooth" });
-        if (restore) {
-          // WebKit can restore the old offset after a fragment has received focus.
+        const policyBar = document.querySelector("[data-policy-local-nav]");
+        if (restore || (policyBar && prefersReducedMotion())) {
+          // WebKit may restore an earlier offset after the target receives focus.
           document.fonts.ready.then(() => {
             if (cancelled) return;
             timer = window.setTimeout(() => {
               const top = section.getBoundingClientRect().top;
-              if (document.activeElement === section && (top < 0 || top >= innerHeight)) {
+              const visibleTop = policyBar?.getBoundingClientRect().bottom ?? 0;
+              if (document.activeElement === section && (top < visibleTop - 1 || top >= innerHeight)) {
                 section.scrollIntoView({ block: "start", behavior: "instant" });
               }
             }, 350);

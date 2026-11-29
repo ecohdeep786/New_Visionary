@@ -4416,7 +4416,7 @@
         "frontend/src/components/landing/LandingNav/MobileNavigation.jsx:189:13",
         "frontend/src/components/landing/LandingNav/nav-shared.jsx:32:5",
         "frontend/src/components/landing/LazyImage.jsx:80:5",
-        "frontend/src/components/landing/LocalNav.jsx:58:17",
+        "frontend/src/components/landing/LocalNav.jsx:59:17",
         "frontend/src/components/landing/persona/sections/AchievementAccordion.jsx:13:13",
         "frontend/src/components/landing/persona/sections/CarouselDots.jsx:17:9",
         "frontend/src/components/landing/persona/sections/ExploreCard.jsx:12:5",
@@ -4600,7 +4600,7 @@
         "frontend/src/components/landing/LandingNav/MobileNavigation.jsx:189:13",
         "frontend/src/components/landing/LandingNav/nav-shared.jsx:32:5",
         "frontend/src/components/landing/LazyImage.jsx:80:5",
-        "frontend/src/components/landing/LocalNav.jsx:58:17",
+        "frontend/src/components/landing/LocalNav.jsx:59:17",
         "frontend/src/components/landing/persona/sections/AchievementAccordion.jsx:13:13",
         "frontend/src/components/landing/persona/sections/CarouselDots.jsx:17:9",
         "frontend/src/components/landing/persona/sections/ExploreCard.jsx:12:5",
@@ -4780,7 +4780,7 @@
         "frontend/src/components/landing/LandingNav/MobileNavigation.jsx:189:13",
         "frontend/src/components/landing/LandingNav/nav-shared.jsx:32:5",
         "frontend/src/components/landing/LazyImage.jsx:80:5",
-        "frontend/src/components/landing/LocalNav.jsx:58:17",
+        "frontend/src/components/landing/LocalNav.jsx:59:17",
         "frontend/src/components/landing/persona/sections/AchievementAccordion.jsx:13:13",
         "frontend/src/components/landing/persona/sections/CarouselDots.jsx:17:9",
         "frontend/src/components/landing/persona/sections/ExploreCard.jsx:12:5",
@@ -4969,7 +4969,7 @@
         "frontend/src/components/landing/LandingNav/MobileNavigation.jsx:189:13",
         "frontend/src/components/landing/LandingNav/nav-shared.jsx:32:5",
         "frontend/src/components/landing/LazyImage.jsx:80:5",
-        "frontend/src/components/landing/LocalNav.jsx:58:17",
+        "frontend/src/components/landing/LocalNav.jsx:59:17",
         "frontend/src/components/landing/persona/sections/AchievementAccordion.jsx:13:13",
         "frontend/src/components/landing/persona/sections/CarouselDots.jsx:17:9",
         "frontend/src/components/landing/persona/sections/ExploreCard.jsx:12:5",
@@ -5150,7 +5150,7 @@
         "frontend/src/components/landing/LandingNav/MobileNavigation.jsx:189:13",
         "frontend/src/components/landing/LandingNav/nav-shared.jsx:32:5",
         "frontend/src/components/landing/LazyImage.jsx:80:5",
-        "frontend/src/components/landing/LocalNav.jsx:58:17",
+        "frontend/src/components/landing/LocalNav.jsx:59:17",
         "frontend/src/components/landing/persona/sections/AchievementAccordion.jsx:13:13",
         "frontend/src/components/landing/persona/sections/CarouselDots.jsx:17:9",
         "frontend/src/components/landing/persona/sections/ExploreCard.jsx:12:5",
@@ -47516,9 +47516,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/landing/LocalNav.jsx:58:17",
+      "id": "frontend/src/components/landing/LocalNav.jsx:59:17",
       "file": "frontend/src/components/landing/LocalNav.jsx",
-      "line": 58,
+      "line": 59,
       "column": 17,
       "tag": "Link",
       "events": [],
@@ -81243,7 +81243,7 @@
     },
     {
       "file": "frontend/src/components/landing/LocalNav.jsx",
-      "sourceSha256": "9bca52811dbd5eb6a234d479e3b7dd4159954862bc2ce812b0a1d1b1c4fe78cf"
+      "sourceSha256": "89d88fde1003a97b872deff76b53e2a74c453b1801d92212fce8fb2405054635"
     },
     {
       "file": "frontend/src/components/landing/NewPersona.jsx",
@@ -81483,7 +81483,7 @@
     },
     {
       "file": "frontend/src/components/ScrollToTop.jsx",
-      "sourceSha256": "efeaa65ccf15ac4079e50053d199e68942fd5ccc5afb3e6edbcf50a7929817a8"
+      "sourceSha256": "1ae5543728d0197cc904ea88c2ff49c4a126e2e581cf03f2c5e18c829542e773"
     },
     {
       "file": "frontend/src/components/SocialAuthButtons.jsx",
