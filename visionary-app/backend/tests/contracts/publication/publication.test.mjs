@@ -274,3 +274,17 @@ test('Release checks the current review when the publication pointer is written'
   assert.equal((await service.getRecord(draft.publicationId, OWNER)).state, 'in_review');
   assert.equal(await store.getPointer(draft.nodeKey), null);
 });
+
+test('Concurrent submissions create one review record for a version', async () => {
+  const { service } = setup();
+  const entries = await Promise.allSettled([submit(service), submit(service)]);
+  assert.equal(entries.filter(entry => entry.status === 'fulfilled').length, 1);
+  assert.equal(entries.find(entry => entry.status === 'rejected').reason.code, 'DUPLICATE_PUBLICATION');
+});
+
+test('A publisher identifier containing punctuation remains scoped to its source version', async () => {
+  const { service } = setup();
+  const first = await submit(service, { nodeKey: 'book@part', source: { ...SOURCE, version: 'v1' } });
+  const second = await submit(service, { nodeKey: 'book', source: { ...SOURCE, version: 'part@v1' } });
+  assert.notEqual(first.publicationId, second.publicationId);
+});

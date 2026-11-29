@@ -39,16 +39,14 @@ export class InMemoryPublicationStore implements PublicationStore {
   private seq=0;
 
   async createPublication(record:PublicationRecord):Promise<void>{
-    const duplicate=await this.getPublicationByNode(record.nodeKey,record.source.version);
-    if(duplicate&&ACTIVE_STATES.has(duplicate.state)){
+    const key = JSON.stringify([record.nodeKey, record.source.version]);
+    const ids = this.byNode.get(key) ?? [];
+    if (ids.some(id => ACTIVE_STATES.has(this.records.get(id)!.state))) {
       throw new PublicationError('DUPLICATE_PUBLICATION','an active publication already exists for '+record.nodeKey+'@'+record.source.version);
     }
     if(this.records.has(record.publicationId))throw new PublicationError('DUPLICATE_PUBLICATION','publication id collision');
     this.records.set(record.publicationId,clone(record));
-    const key=record.nodeKey+'@'+record.source.version;
-    const list=this.byNode.get(key)??[];
-    list.push(record.publicationId);
-    this.byNode.set(key,list);
+    this.byNode.set(key, [...ids, record.publicationId]);
   }
 
   async getPublication(publicationId:string):Promise<PublicationRecord|null>{
@@ -57,7 +55,7 @@ export class InMemoryPublicationStore implements PublicationStore {
   }
 
   async getPublicationByNode(nodeKey:string,sourceVersion:string):Promise<PublicationRecord|null>{
-    const list=this.byNode.get(nodeKey+'@'+sourceVersion)??[];
+    const list=this.byNode.get(JSON.stringify([nodeKey, sourceVersion]))??[];
     for(let i=list.length-1;i>=0;i--){
       const record=this.records.get(list[i]);
       if(record)return clone(record);
