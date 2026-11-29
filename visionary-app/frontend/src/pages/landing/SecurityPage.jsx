@@ -32,6 +32,10 @@ const address = "security@visionary.org.in";
 const draft = `mailto:${address}?subject=Security%20report`;
 const arrow = <ChevronIcon className="h-4 w-4 shrink-0" aria-hidden="true" />;
 
+function TopicHeading({ id, children }) {
+  return <header><h2 id={id} tabIndex={-1} className="text-[28px]">{children}</h2></header>;
+}
+
 export default function SecurityPage() {
   return <div className="page-security policy-reading min-h-screen bg-white" style={{ fontFamily: fontStack }}>
     <LandingNav /><LocalNav title="Security" />
@@ -51,20 +55,20 @@ export default function SecurityPage() {
         <PolicyContents title="In this guide" sections={sections} />
         <article className="policy-prose" aria-label="Security guide">
           <section aria-labelledby="sync-devices">
-            <h2 id="sync-devices" tabIndex={-1}>Your signed-in browsers</h2>
+            <TopicHeading id="sync-devices">Your signed-in browsers</TopicHeading>
             <p>Open Account security to see the browser sessions associated with your account. Use your usual sign-in method and finish account setup to reach the list.</p>
             <h3 id="your-control" tabIndex={-1}>If a session looks unfamiliar</h3>
             <p>Refresh the list. Where your account offers “Sign out on all devices,” you can end the other sessions and sign out of this browser too. On a shared device, sign out when you finish.</p>
             <QuietLink to="/dashboard/settings">Open account security {arrow}</QuietLink>
           </section>
           <section aria-labelledby="your-information">
-            <h2 id="your-information" tabIndex={-1}>Your learning records</h2>
+            <TopicHeading id="your-information">Your learning records</TopicHeading>
             <p>Sign in to the same account on another device to see your account details and saved learning history. Browser-local records stay on the device that holds them. Resuming a lesson, conversation or project across devices is still in development.</p>
             <div className="policy-actions"><QuietLink to="/dashboard/learn">Open saved learning {arrow}</QuietLink>
               <QuietLink to="/privacy">Read the privacy policy {arrow}</QuietLink></div>
           </section>
           <section aria-labelledby="protected-in-transit">
-            <h2 id="protected-in-transit" tabIndex={-1}>Connection, storage and access</h2>
+            <TopicHeading id="protected-in-transit">Connection, storage and access</TopicHeading>
             <p>Visionary uses HTTPS to protect information as it travels between your browser and the service. Keeping your browser and operating system up to date helps them use current connection protections.</p>
             <h3 id="protected-when-stored" tabIndex={-1}>Stored information</h3>
             <p>Technical and organizational safeguards protect stored account information. They include controls on infrastructure, credentials and access. The privacy policy explains which records Visionary keeps and why.</p>
@@ -74,7 +78,7 @@ export default function SecurityPage() {
             <p id="commitments" tabIndex={-1}>Our commitments are to limit access, protect information, investigate reported concerns and explain what our safeguards cover. We aim to keep dependencies current and review configurations as the service changes.</p>
           </section>
           <section aria-labelledby="report-security">
-            <h2 id="report-security" tabIndex={-1}>Report a security concern</h2>
+            <TopicHeading id="report-security">Report a security concern</TopicHeading>
             <p>If you notice unexpected access or a possible weakness, email the security team. Include the affected page and a short description of what happened. Leave out passwords, verification codes and other people’s records.</p>
             <div className="policy-contact" id="contact" tabIndex={-1}>
               <h3>Security team</h3><QuietLink href={`mailto:${address}`}>{address} {arrow}</QuietLink>
@@ -84,7 +88,7 @@ export default function SecurityPage() {
               <QuietLink to="/contact">Other contact options {arrow}</QuietLink></div>
           </section>
           <section aria-labelledby="key-terms-title">
-            <h2 id="key-terms-title" tabIndex={-1}>Key terms</h2>
+            <TopicHeading id="key-terms-title">Key terms</TopicHeading>
             <dl className="policy-definitions">{glossary.map(([word, meaning]) =>
               <div key={word}><dt>{word}</dt><dd>{meaning}</dd></div>)}</dl>
           </section>

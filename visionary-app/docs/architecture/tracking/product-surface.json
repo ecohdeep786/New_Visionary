@@ -4813,15 +4813,15 @@
         "frontend/src/components/landing/system/ui.jsx:309:9",
         "frontend/src/components/landing/system/ui.jsx:340:5",
         "frontend/src/components/landing/ValuesStrip.jsx:62:19",
-        "frontend/src/pages/landing/SecurityPage.jsx:46:45",
-        "frontend/src/pages/landing/SecurityPage.jsx:47:15",
-        "frontend/src/pages/landing/SecurityPage.jsx:58:13",
-        "frontend/src/pages/landing/SecurityPage.jsx:63:45",
-        "frontend/src/pages/landing/SecurityPage.jsx:64:15",
-        "frontend/src/pages/landing/SecurityPage.jsx:80:37",
-        "frontend/src/pages/landing/SecurityPage.jsx:81:20",
-        "frontend/src/pages/landing/SecurityPage.jsx:83:45",
-        "frontend/src/pages/landing/SecurityPage.jsx:84:15"
+        "frontend/src/pages/landing/SecurityPage.jsx:50:45",
+        "frontend/src/pages/landing/SecurityPage.jsx:51:15",
+        "frontend/src/pages/landing/SecurityPage.jsx:62:13",
+        "frontend/src/pages/landing/SecurityPage.jsx:67:45",
+        "frontend/src/pages/landing/SecurityPage.jsx:68:15",
+        "frontend/src/pages/landing/SecurityPage.jsx:84:37",
+        "frontend/src/pages/landing/SecurityPage.jsx:85:20",
+        "frontend/src/pages/landing/SecurityPage.jsx:87:45",
+        "frontend/src/pages/landing/SecurityPage.jsx:88:15"
       ],
       "operations": [
         "auth-session-profile",
@@ -77492,9 +77492,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/SecurityPage.jsx:46:45",
+      "id": "frontend/src/pages/landing/SecurityPage.jsx:50:45",
       "file": "frontend/src/pages/landing/SecurityPage.jsx",
-      "line": 46,
+      "line": 50,
       "column": 45,
       "tag": "Link",
       "events": [],
@@ -77517,9 +77517,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/SecurityPage.jsx:47:15",
+      "id": "frontend/src/pages/landing/SecurityPage.jsx:51:15",
       "file": "frontend/src/pages/landing/SecurityPage.jsx",
-      "line": 47,
+      "line": 51,
       "column": 15,
       "tag": "QuietLink",
       "events": [],
@@ -77542,9 +77542,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/SecurityPage.jsx:58:13",
+      "id": "frontend/src/pages/landing/SecurityPage.jsx:62:13",
       "file": "frontend/src/pages/landing/SecurityPage.jsx",
-      "line": 58,
+      "line": 62,
       "column": 13,
       "tag": "QuietLink",
       "events": [],
@@ -77567,9 +77567,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/SecurityPage.jsx:63:45",
+      "id": "frontend/src/pages/landing/SecurityPage.jsx:67:45",
       "file": "frontend/src/pages/landing/SecurityPage.jsx",
-      "line": 63,
+      "line": 67,
       "column": 45,
       "tag": "QuietLink",
       "events": [],
@@ -77592,9 +77592,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/SecurityPage.jsx:64:15",
+      "id": "frontend/src/pages/landing/SecurityPage.jsx:68:15",
       "file": "frontend/src/pages/landing/SecurityPage.jsx",
-      "line": 64,
+      "line": 68,
       "column": 15,
       "tag": "QuietLink",
       "events": [],
@@ -77617,9 +77617,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/SecurityPage.jsx:80:37",
+      "id": "frontend/src/pages/landing/SecurityPage.jsx:84:37",
       "file": "frontend/src/pages/landing/SecurityPage.jsx",
-      "line": 80,
+      "line": 84,
       "column": 37,
       "tag": "QuietLink",
       "events": [],
@@ -77641,9 +77641,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/SecurityPage.jsx:81:20",
+      "id": "frontend/src/pages/landing/SecurityPage.jsx:85:20",
       "file": "frontend/src/pages/landing/SecurityPage.jsx",
-      "line": 81,
+      "line": 85,
       "column": 20,
       "tag": "a",
       "events": [],
@@ -77665,9 +77665,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/SecurityPage.jsx:83:45",
+      "id": "frontend/src/pages/landing/SecurityPage.jsx:87:45",
       "file": "frontend/src/pages/landing/SecurityPage.jsx",
-      "line": 83,
+      "line": 87,
       "column": 45,
       "tag": "QuietLink",
       "events": [],
@@ -77690,9 +77690,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/SecurityPage.jsx:84:15",
+      "id": "frontend/src/pages/landing/SecurityPage.jsx:88:15",
       "file": "frontend/src/pages/landing/SecurityPage.jsx",
-      "line": 84,
+      "line": 88,
       "column": 15,
       "tag": "QuietLink",
       "events": [],
@@ -81139,7 +81139,7 @@
     },
     {
       "file": "frontend/src/components/landing/LandingNav/nav-data.js",
-      "sourceSha256": "6df1d1ac271ffe5f43788fa8fb883edd853070c785d6232adc3425256eafc392"
+      "sourceSha256": "fa8aa1a94cd98150cc0762a395184e359781554e24173d229c2709dfcdbb7626"
     },
     {
       "file": "frontend/src/components/landing/LandingNav/nav-shared.jsx",
@@ -82019,7 +82019,7 @@
     },
     {
       "file": "frontend/src/pages/landing/SecurityPage.jsx",
-      "sourceSha256": "448a9644041b64d05fcbb06e78db95e3651db8d79e13f06131fda456c25052e9"
+      "sourceSha256": "3977d60bd681b9f123da3d1cc655277c25069d47f3ff771d0fd465b4153eb2c8"
     },
     {
       "file": "frontend/src/pages/landing/StudentPage.jsx",
