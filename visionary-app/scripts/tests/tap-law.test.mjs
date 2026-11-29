@@ -100,6 +100,12 @@ test('buttons, links and role surfaces are interactive; div onClick is deliberat
   assert.equal(isInteractiveTag('<input type="submit" className="h-8" />'), true);
 });
 
+test('shared quiet links are counted and checked at their call sites', () => {
+  const tags = carveTags('<QuietLink to="/help" className="h-8" /><QuietLink href="mailto:help@example.test" /><QuietLink onClick={open} /><QuietLink />');
+  assert.deepEqual(tags.map(({ tag }) => isInteractiveTag(tag)), [true, true, true, false]);
+  assert.equal(computeHitUnion(tags[0].tag).compliant, false);
+});
+
 /* ── Receipt run over the real tree (law currently holds) ───────────────── */
 
 test('the full scan is green and writes a machine-readable receipt', () => {
