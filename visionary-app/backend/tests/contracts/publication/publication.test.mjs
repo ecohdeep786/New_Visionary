@@ -246,3 +246,31 @@ test('durable events are ordered, typed and refetchable by cursor', async () => 
   const secondPage = await service.listEvents(record.publicationId, OWNER, firstPage.nextCursor);
   assert.equal(secondPage.events[0].seq, firstPage.events[1].seq + 1);
 });
+
+test('A later rejection supersedes an earlier approval and requires a new review', async () => {
+  const { service } = setup();
+  const draft = await submit(service);
+  await service.approve(draft.publicationId, REVIEWER, 'First review');
+  await service.reject(draft.publicationId, REVIEWER, 'Edition correction required');
+  const rejected = await service.getRecord(draft.publicationId, OWNER);
+  assert.equal(rejected.review, null);
+  assert.equal(await deniedCode(service.release(draft.publicationId, OWNER, rejected.revision)), 'INVALID_TRANSITION');
+  const next = await service.approve(draft.publicationId, REVIEWER, 'Reviewed the correction');
+  assert.equal(next.rejection, null);
+  assert.equal((await service.release(next.publicationId, OWNER, next.revision)).state, 'released');
+});
+
+test('Release checks the current review when the publication pointer is written', async () => {
+  const { service, store } = setup();
+  const draft = await submit(service);
+  await service.approve(draft.publicationId, REVIEWER, 'First review');
+  const original = store.swapPointer.bind(store);
+  store.swapPointer = async (...args) => {
+    store.swapPointer = original;
+    await service.reject(draft.publicationId, REVIEWER, 'Correct the source edition');
+    return original(...args);
+  };
+  assert.equal(await deniedCode(service.release(draft.publicationId, OWNER, draft.revision)), 'INVALID_TRANSITION');
+  assert.equal((await service.getRecord(draft.publicationId, OWNER)).state, 'in_review');
+  assert.equal(await store.getPointer(draft.nodeKey), null);
+});

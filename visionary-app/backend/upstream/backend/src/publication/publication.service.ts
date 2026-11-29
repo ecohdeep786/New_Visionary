@@ -26,7 +26,8 @@ export class PublicationService {
     private readonly store:PublicationStore,
     options:{ now?:()=>Date }={},
   ){
-    this.now=options.now?()=>options.now().toISOString():()=>new Date().toISOString();
+    const clock = options.now ?? (() => new Date());
+    this.now = () => clock().toISOString();
   }
 
   /** Create a draft publication from a COMPLETE ingestion receipt. */
@@ -71,9 +72,7 @@ export class PublicationService {
       await this.store.appendEvent(publicationId,{at,type:'released_replay',actorUid:requesterUid,detail:'revision '+record.revision+' target '+record.pointer.targetDigest.slice(0,12)});
       return record;
     }
-    if(record.state!=='in_review')throw new PublicationError('INVALID_TRANSITION','release requires the in_review state; publication is '+record.state);
-    if(!record.review)throw new PublicationError('INVALID_TRANSITION','release requires a recorded review approval');
-    if(!record.ingestion.evaluationPassed)throw new PublicationError('INGESTION_INCOMPLETE','ingestion evaluation no longer passes; release refused');
+    this.requireReleasable(record);
 
     const revision=expectedRevision+1;
     const targetDigest=this.pointerDigest(record,revision);
@@ -81,6 +80,7 @@ export class PublicationService {
     let swapped:PublicationRecord;
     try{
       swapped=await this.store.swapPointer(publicationId,expectedRevision,(current)=>{
+        this.requireReleasable(current);
         const pointer:PublicationPointer={
           nodeKey:current.nodeKey,
           source:{...current.source},
@@ -127,7 +127,7 @@ export class PublicationService {
     if(reviewerUid===record.ownerUid)throw new PublicationError('SELF_APPROVAL_DENIED','the owner cannot review their own publication');
     const at=this.now();
     const swapped=await this.store.swapPointer(publicationId,record.revision,(current)=>({
-      ...current,rejection:{reviewerUid,decidedAt:at,note:note??''},updatedAt:at,
+      ...current,review:null,rejection:{reviewerUid,decidedAt:at,note:note??''},updatedAt:at,
     }));
     await this.store.appendEvent(publicationId,{at,type:'review_rejected',actorUid:reviewerUid,detail:(note??'').slice(0,120)});
     return swapped;
@@ -190,10 +190,17 @@ export class PublicationService {
     return this.store.listEvents(publicationId,cursor,limit);
   }
 
+  private requireReleasable(record: PublicationRecord): void {
+    if (record.state !== 'in_review' || !record.review || record.rejection) {
+      throw new PublicationError('INVALID_TRANSITION', 'A current approval for this publication is required.');
+    }
+    if (!record.ingestion.evaluationPassed) throw new PublicationError('INGESTION_INCOMPLETE', 'The ingestion evaluation must pass.');
+  }
+
   private pointerDigest(record:PublicationRecord,revision:number):string{
     return createHash('sha256').update(JSON.stringify({
       nodeKey:record.nodeKey,
-      source:record.source,
+      source:{provider:record.source.provider,edition:record.source.edition,version:record.source.version},
       revision,
       ingestion:record.ingestion.inputDigest,
     })).digest('hex');
