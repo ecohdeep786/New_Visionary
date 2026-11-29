@@ -43,6 +43,45 @@
         "PLAT-01"
       ]
     },
+    "frontend/src/components/AuthLayout.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ]
+    },
+    "frontend/src/components/ProtectedRoute.jsx": {
+      "profile": "retained-source-only",
+      "state": "intentionally-unreleased",
+      "execution": "not-route-reachable",
+      "reason": "No import path from any declared route entry; retained component/source is not evidence of an exposed feature.",
+      "followUp": [
+        "SCOPE-01",
+        "SCOPE-06"
+      ]
+    },
+    "frontend/src/components/SocialAuthButtons.jsx": {
+      "profile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Email/Google account flow and server UID-bound session/profile are connected. Phone is conditional on server availability and a supported origin; Apple/Microsoft/organization SSO are absent from this release. Native hosted SMS acceptance remains separate.",
+      "followUp": [
+        "SCOPE-07",
+        "PLAT-01"
+      ],
+      "endpoints": [
+        "GET /api/auth/csrf",
+        "POST /api/auth/logout",
+        "GET /api/auth/me",
+        "POST /api/auth/onboarding",
+        "POST /api/auth/onboarding/introduction",
+        "PATCH /api/auth/profile",
+        "POST /api/auth/session"
+      ]
+    },
     "frontend/src/components/auth/AuthUI.jsx": {
       "profile": "client-presentation",
       "state": "connected",
@@ -63,26 +102,49 @@
         "PLAT-01"
       ]
     },
-    "frontend/src/components/AuthLayout.jsx": {
+    "frontend/src/components/auth/PhoneAuth.jsx": {
+      "profile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Firebase SMS confirmation exchanges a verified phone identity for a server UID-bound session only when explicitly enabled. Native hosted SMS acceptance remains open; fictional emulator tests are separate. Phone and email identities are not automatically merged.",
+      "followUp": [
+        "SCOPE-07",
+        "PLAT-01"
+      ],
+      "endpoints": [
+        "GET /api/auth/methods",
+        "GET /api/auth/csrf",
+        "POST /api/auth/session",
+        "GET /api/auth/me"
+      ]
+    },
+    "frontend/src/components/dashboard/AccountPrivacy.jsx": {
       "profile": "client-presentation",
       "state": "connected",
       "execution": "client",
-      "reason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "reason": "Shows sharing boundaries and links to the server consent and approved policy controls.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
       ]
     },
-    "frontend/src/components/dashboard/AssignedCurriculumOutline.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
+    "frontend/src/components/dashboard/AccountRoleHome.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Uses the signed-in profile and confirmed membership to present role-specific navigation.",
       "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
+        "SCOPE-06",
+        "PLAT-01"
+      ]
+    },
+    "frontend/src/components/dashboard/ApprovedPrivacyPolicy.jsx": {
+      "profile": "authenticated-account",
+      "state": "missing",
+      "execution": "server",
+      "reason": "Uses the existing dev policy contract. Approved policy records require the deployed backend.",
+      "followUp": [
+        "SCOPE-06"
       ]
     },
     "frontend/src/components/dashboard/AssignLesson.jsx": {
@@ -97,7 +159,7 @@
         "SYNC-02"
       ]
     },
-    "frontend/src/components/dashboard/AudioPresence.jsx": {
+    "frontend/src/components/dashboard/AssignedCurriculumOutline.jsx": {
       "profile": "local-domain-workflow",
       "state": "preview",
       "execution": "browser-local",
@@ -107,6 +169,16 @@
         "SCOPE-04",
         "DATA-01",
         "SYNC-02"
+      ]
+    },
+    "frontend/src/components/dashboard/AuthoredOutline.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Browses authored examples and illustrations in memory without recording learner progress.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
       ]
     },
     "frontend/src/components/dashboard/BillingInvoice.jsx": {
@@ -131,18 +203,6 @@
         "SYNC-02"
       ]
     },
-    "frontend/src/components/dashboard/ClassPromotion.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
     "frontend/src/components/dashboard/ClassworkProjectSubmission.jsx": {
       "profile": "local-domain-workflow",
       "state": "preview",
@@ -155,6 +215,21 @@
         "SYNC-02"
       ]
     },
+    "frontend/src/components/dashboard/CloudConsentControls.jsx": {
+      "profile": "server-consent-self-service",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Authenticated own-consent listing and committed revocation receipts through an explicit opt-in SQL runtime. Disabled by default. No consent grant, job/download consumer activation, policy publication or hosted acceptance.",
+      "followUp": [
+        "DATA-05",
+        "JOB-01",
+        "FILE-03"
+      ],
+      "endpoints": [
+        "GET /api/account/privacy/consents",
+        "POST /api/account/privacy/consents/revoke"
+      ]
+    },
     "frontend/src/components/dashboard/CommunityTab.jsx": {
       "profile": "local-domain-workflow",
       "state": "preview",
@@ -165,6 +240,19 @@
         "SCOPE-04",
         "DATA-01",
         "SYNC-02"
+      ]
+    },
+    "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Lists the current account’s browser sessions and delegates account-wide sign-out to the server.",
+      "followUp": [
+        "SCOPE-06"
+      ],
+      "endpoints": [
+        "GET /api/account/devices",
+        "POST /api/auth/logout-all"
       ]
     },
     "frontend/src/components/dashboard/ConnectedBilling.jsx": {
@@ -192,6 +280,59 @@
         "POST /api/billing/sync",
         "POST /api/billing/verify",
         "POST /api/billing/webhooks/razorpay"
+      ]
+    },
+    "frontend/src/components/dashboard/ConnectedConsents.jsx": {
+      "profile": "authenticated-account",
+      "state": "missing",
+      "execution": "server",
+      "reason": "Uses the dev consent list and revocation endpoints. Live use requires the deployed consent service and its SQL configuration.",
+      "followUp": [
+        "SCOPE-06"
+      ]
+    },
+    "frontend/src/components/dashboard/ConnectedLearningHistory.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Reads owner-scoped saved learning from the server; no local data or interactive teaching is enabled.",
+      "followUp": [
+        "SCOPE-06"
+      ],
+      "endpoints": [
+        "GET /api/account/learning/sessions"
+      ]
+    },
+    "frontend/src/components/dashboard/ConnectedProfile.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Edits the account display name on the server with an expected-name conflict check.",
+      "followUp": [
+        "SCOPE-06"
+      ],
+      "endpoints": [
+        "PATCH /api/auth/profile"
+      ]
+    },
+    "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "The production composition root hosts the approved shell around server-owned account state and routes every area to a service-backed surface or an explicit unavailable room. It performs no server call itself; connected children own their endpoints.",
+      "followUp": [
+        "SCOPE-04",
+        "SYNC-02"
+      ]
+    },
+    "frontend/src/components/dashboard/ConnectedWorkspaces.jsx": {
+      "profile": "authenticated-account",
+      "state": "missing",
+      "execution": "server",
+      "reason": "Workspace list, personal provisioning and institution invitation acceptance use dev contracts. Beta requires the deployed overview store, workspace provisioner and institution invitation service.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
       ]
     },
     "frontend/src/components/dashboard/ContentIssueReport.jsx": {
@@ -326,11 +467,21 @@
         "SYNC-02"
       ]
     },
+    "frontend/src/components/dashboard/HomePriority.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Displays the role priority and its two navigation links.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ]
+    },
     "frontend/src/components/dashboard/JourneyCatalogue.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Role-eligible authored examples open Guide without saving a session.",
       "followUp": [
         "SCOPE-03",
         "SCOPE-04",
@@ -338,40 +489,19 @@
         "SYNC-02"
       ]
     },
-    "frontend/src/components/dashboard/learn/CourseViewer.jsx": {
+    "frontend/src/components/dashboard/KnowledgeEstimatePanel.jsx": {
       "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
+      "state": "connected",
+      "execution": "server",
+      "reason": "The Progress surface reads the owner's server-computed knowledge estimate (KAN-145/LEARN-09) through the registered knowledge endpoints. Estimates render exactly as the server computed them with honest empty, conflict and unavailable states; no mastery or taught label is rendered.",
       "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
+        "LEARN-09",
         "SYNC-02"
-      ]
-    },
-    "frontend/src/components/dashboard/learn/SubjectPills.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/components/dashboard/learn/TopicCard.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/account/learning/knowledge/models",
+        "GET /api/account/learning/knowledge/projections",
+        "POST /api/account/learning/knowledge/project"
       ]
     },
     "frontend/src/components/dashboard/LearnerGoals.jsx": {
@@ -565,6 +695,18 @@
         "SYNC-02"
       ]
     },
+    "frontend/src/components/dashboard/PreviewDashboardLayout.jsx": {
+      "profile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
+      "followUp": [
+        "SCOPE-03",
+        "SCOPE-04",
+        "DATA-01",
+        "SYNC-02"
+      ]
+    },
     "frontend/src/components/dashboard/ProfessionalPortfolioReview.jsx": {
       "profile": "local-domain-workflow",
       "state": "preview",
@@ -624,15 +766,6 @@
         "SYNC-02"
       ]
     },
-    "frontend/src/components/dashboard/ApprovedPrivacyPolicy.jsx": {
-      "profile": "authenticated-account",
-      "state": "missing",
-      "execution": "server",
-      "reason": "Uses the existing dev policy contract. Approved policy records require the deployed backend.",
-      "followUp": [
-        "SCOPE-06"
-      ]
-    },
     "frontend/src/components/dashboard/StageProfileEditor.jsx": {
       "profile": "local-stage-continuity",
       "state": "preview",
@@ -642,112 +775,6 @@
         "LEARN-14",
         "DATA-06",
         "SYNC-02"
-      ]
-    },
-    "frontend/src/components/dashboard/teacher/AssignmentGrader.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/components/dashboard/teacher/ClassCard.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/components/dashboard/teacher/CreateClassModal.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/components/dashboard/teacher/tabs/ClassworkTab.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/components/dashboard/teacher/tabs/InsightsTab.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/components/dashboard/teacher/tabs/PeopleTab.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/components/dashboard/teacher/tabs/StreamTab.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/components/dashboard/teacher/TeacherInsightCard.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/components/dashboard/teacher/TeacherUpskillCard.jsx": {
-      "profile": "authored-teacher-coaching",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Authored teaching tips/private learning UI exist; these are not an evaluated adaptive teacher-coaching service.",
-      "followUp": [
-        "ROLE-10",
-        "AI-15"
       ]
     },
     "frontend/src/components/dashboard/TeacherContentInbox.jsx": {
@@ -760,6 +787,16 @@
         "SCOPE-04",
         "DATA-01",
         "SYNC-02"
+      ]
+    },
+    "frontend/src/components/dashboard/UnavailableRecord.jsx": {
+      "profile": "client-presentation",
+      "state": "intentionally-unreleased",
+      "execution": "client",
+      "reason": "Preserves private record links and returns to the owning area when the record service is unavailable.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
       ]
     },
     "frontend/src/components/dashboard/WorkspaceDetails.jsx": {
@@ -795,6 +832,16 @@
       ]
     },
     "frontend/src/components/dashboard/WorkspaceSwitcher.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Lists only workspaces returned by the account overview and rechecks membership on selection.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ]
+    },
+    "frontend/src/components/dashboard/learn/CourseViewer.jsx": {
       "profile": "local-domain-workflow",
       "state": "preview",
       "execution": "browser-local",
@@ -806,11 +853,67 @@
         "SYNC-02"
       ]
     },
+    "frontend/src/components/dashboard/teacher/ClassCard.jsx": {
+      "profile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
+      "followUp": [
+        "SCOPE-03",
+        "SCOPE-04",
+        "DATA-01",
+        "SYNC-02"
+      ]
+    },
+    "frontend/src/components/dashboard/teacher/CreateClassModal.jsx": {
+      "profile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
+      "followUp": [
+        "SCOPE-03",
+        "SCOPE-04",
+        "DATA-01",
+        "SYNC-02"
+      ]
+    },
+    "frontend/src/components/dashboard/teacher/TeacherInsightCard.jsx": {
+      "profile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
+      "followUp": [
+        "SCOPE-03",
+        "SCOPE-04",
+        "DATA-01",
+        "SYNC-02"
+      ]
+    },
+    "frontend/src/components/dashboard/teacher/TeacherUpskillCard.jsx": {
+      "profile": "authored-teacher-coaching",
+      "state": "preview",
+      "execution": "browser-local",
+      "reason": "Authored teaching tips/private learning UI exist; these are not an evaluated adaptive teacher-coaching service.",
+      "followUp": [
+        "ROLE-10",
+        "AI-15"
+      ]
+    },
     "frontend/src/components/landing/AboutUsHero.jsx": {
       "profile": "client-presentation",
       "state": "connected",
       "execution": "client",
       "reason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ]
+    },
+    "frontend/src/components/landing/AuthAwareLink.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "The public pages' shared auth-aware conversion door (§8 cross-team review limitation #2): a router Link that offers a signed-in visitor the real next action (the workspace) instead of the registration form, while the signed-out door and label stay unchanged. Client-side presentation and navigation only; no server connection, data authority or educational coverage is claimed.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
@@ -856,6 +959,16 @@
         "PLAT-01"
       ]
     },
+    "frontend/src/components/landing/LandingNav/MobileNavigation.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ]
+    },
     "frontend/src/components/landing/LandingNav/index.jsx": {
       "profile": "client-presentation",
       "state": "connected",
@@ -886,7 +999,117 @@
         "PLAT-01"
       ]
     },
+    "frontend/src/components/landing/LocalNav.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ]
+    },
     "frontend/src/components/landing/NewPersona.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ]
+    },
+    "frontend/src/components/landing/PolicyContents.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Local policy navigation with section links, a responsive contents button and a scroll-position indicator. The control uses browser history and delegates navigation to the router.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ]
+    },
+    "frontend/src/components/landing/QuietLink.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Measured landing-system quiet-link primitive (B2/FAP-47): the one quiet next-step anatomy shared by door rows and header links. Client-side presentation and navigation only (router Link, plain anchors, optional mailto); callbacks are not attached. No server connection, data authority or educational coverage is claimed.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ]
+    },
+    "frontend/src/components/landing/ValuesStrip.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ]
+    },
+    "frontend/src/components/landing/persona/premium/PremiumAchievementSection.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ]
+    },
+    "frontend/src/components/landing/persona/premium/PremiumCTASection.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ]
+    },
+    "frontend/src/components/landing/persona/premium/PremiumExploreSection.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ]
+    },
+    "frontend/src/components/landing/persona/premium/PremiumIntelligenceSection.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ]
+    },
+    "frontend/src/components/landing/persona/premium/PremiumJourneyFlowSection.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ]
+    },
+    "frontend/src/components/landing/persona/premium/PremiumLanguageSection.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ]
+    },
+    "frontend/src/components/landing/persona/premium/PremiumTrustSection.jsx": {
       "profile": "client-presentation",
       "state": "connected",
       "execution": "client",
@@ -996,131 +1219,11 @@
         "PLAT-01"
       ]
     },
-    "frontend/src/components/landing/persona/premium/PremiumAchievementSection.jsx": {
-      "profile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "reason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ]
-    },
-    "frontend/src/components/landing/persona/premium/PremiumCTASection.jsx": {
-      "profile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "reason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ]
-    },
-    "frontend/src/components/landing/persona/premium/PremiumExploreSection.jsx": {
-      "profile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "reason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ]
-    },
-    "frontend/src/components/landing/persona/premium/PremiumIntelligenceSection.jsx": {
-      "profile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "reason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ]
-    },
-    "frontend/src/components/landing/persona/premium/PremiumJourneyFlowSection.jsx": {
-      "profile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "reason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ]
-    },
-    "frontend/src/components/landing/persona/premium/PremiumLanguageSection.jsx": {
-      "profile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "reason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ]
-    },
-    "frontend/src/components/landing/persona/premium/PremiumTrustSection.jsx": {
-      "profile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "reason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ]
-    },
-    "frontend/src/components/landing/LocalNav.jsx": {
-      "profile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "reason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ]
-    },
-    "frontend/src/components/landing/AuthAwareLink.jsx": {
-      "profile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "reason": "The public pages' shared auth-aware conversion door (§8 cross-team review limitation #2): a router Link that offers a signed-in visitor the real next action (the workspace) instead of the registration form, while the signed-out door and label stay unchanged. Client-side presentation and navigation only; no server connection, data authority or educational coverage is claimed.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ]
-    },
-    "frontend/src/components/landing/PolicyContents.jsx": {
-      "profile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "reason": "Local policy navigation with section links, a responsive contents button and a scroll-position indicator. The control uses browser history and delegates navigation to the router.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ]
-    },
-    "frontend/src/components/landing/QuietLink.jsx": {
-      "profile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "reason": "Measured landing-system quiet-link primitive (B2/FAP-47): the one quiet next-step anatomy shared by door rows and header links. Client-side presentation and navigation only (router Link, plain anchors, optional mailto); callbacks are not attached. No server connection, data authority or educational coverage is claimed.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ]
-    },
     "frontend/src/components/landing/system/ui.jsx": {
       "profile": "client-presentation",
       "state": "connected",
       "execution": "client",
       "reason": "Measured landing-system primitives (CtaPair pill pair, Reveal, ProgressDots) are imported by the landing and persona pages. Client-side presentation and navigation only; no server connection, data authority or educational coverage is claimed.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ]
-    },
-    "frontend/src/components/landing/ValuesStrip.jsx": {
-      "profile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "reason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
@@ -1177,6 +1280,16 @@
       ]
     },
     "frontend/src/components/onboarding/StarRating.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ]
+    },
+    "frontend/src/components/onboarding/SubjectContextInput.jsx": {
       "profile": "client-presentation",
       "state": "connected",
       "execution": "client",
@@ -1246,45 +1359,6 @@
         "PLAT-01"
       ]
     },
-    "frontend/src/components/onboarding/SubjectContextInput.jsx": {
-      "profile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "reason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ]
-    },
-    "frontend/src/components/ProtectedRoute.jsx": {
-      "profile": "retained-source-only",
-      "state": "intentionally-unreleased",
-      "execution": "not-route-reachable",
-      "reason": "No import path from any declared route entry; retained component/source is not evidence of an exposed feature.",
-      "followUp": [
-        "SCOPE-01",
-        "SCOPE-06"
-      ]
-    },
-    "frontend/src/components/SocialAuthButtons.jsx": {
-      "profile": "configured-account-flow",
-      "state": "connected",
-      "execution": "server",
-      "reason": "Email/Google account flow and server UID-bound session/profile are connected. Phone is conditional on server availability and a supported origin; Apple/Microsoft/organization SSO are absent from this release. Native hosted SMS acceptance remains separate.",
-      "followUp": [
-        "SCOPE-07",
-        "PLAT-01"
-      ],
-      "endpoints": [
-        "GET /api/auth/csrf",
-        "POST /api/auth/logout",
-        "GET /api/auth/me",
-        "POST /api/auth/onboarding",
-        "POST /api/auth/onboarding/introduction",
-        "PATCH /api/auth/profile",
-        "POST /api/auth/session"
-      ]
-    },
     "frontend/src/components/ui/dropdown-menu.jsx": {
       "profile": "client-widget-primitive",
       "state": "connected",
@@ -1313,6 +1387,16 @@
       "followUp": [
         "SCOPE-01",
         "SCOPE-06"
+      ]
+    },
+    "frontend/src/components/ui/toaster.jsx": {
+      "profile": "client-widget-primitive",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Native/Radix disclosure or input primitive delegates its action/value to the caller; it grants no domain/server permission.",
+      "followUp": [
+        "SCOPE-06",
+        "ACCEPT-05"
       ]
     },
     "frontend/src/lib/PageNotFound.jsx": {
@@ -1344,6 +1428,210 @@
         "POST /api/auth/session"
       ]
     },
+    "frontend/src/pages/ForgotPassword.jsx": {
+      "profile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Firebase/configured-provider account flow and server UID-bound session/profile path exist; provider setup, school admission and hosted acceptance remain separate. Mixed phone/SSO controls are listed as missing operations below.",
+      "followUp": [
+        "SCOPE-07",
+        "PLAT-01"
+      ],
+      "endpoints": [
+        "GET /api/auth/csrf",
+        "POST /api/auth/logout",
+        "GET /api/auth/me",
+        "POST /api/auth/onboarding",
+        "POST /api/auth/onboarding/introduction",
+        "PATCH /api/auth/profile",
+        "POST /api/auth/session"
+      ]
+    },
+    "frontend/src/pages/ForgotUserId.jsx": {
+      "profile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Firebase/configured-provider account flow and server UID-bound session/profile path exist; provider setup, school admission and hosted acceptance remain separate. Mixed phone/SSO controls are listed as missing operations below.",
+      "followUp": [
+        "SCOPE-07",
+        "PLAT-01"
+      ],
+      "endpoints": [
+        "GET /api/auth/csrf",
+        "POST /api/auth/logout",
+        "GET /api/auth/me",
+        "POST /api/auth/onboarding",
+        "POST /api/auth/onboarding/introduction",
+        "PATCH /api/auth/profile",
+        "POST /api/auth/session"
+      ]
+    },
+    "frontend/src/pages/Landing.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ]
+    },
+    "frontend/src/pages/Login.jsx": {
+      "profile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Email/Google account flow and server UID-bound session/profile are connected. Phone is conditional on server availability and a supported origin; Apple/Microsoft/organization SSO are absent from this release. Native hosted SMS acceptance remains separate.",
+      "followUp": [
+        "SCOPE-07",
+        "PLAT-01"
+      ],
+      "endpoints": [
+        "GET /api/auth/csrf",
+        "POST /api/auth/logout",
+        "GET /api/auth/me",
+        "POST /api/auth/onboarding",
+        "POST /api/auth/onboarding/introduction",
+        "PATCH /api/auth/profile",
+        "POST /api/auth/session"
+      ]
+    },
+    "frontend/src/pages/Onboarding.jsx": {
+      "profile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Firebase/configured-provider account flow and server UID-bound session/profile path exist; provider setup, school admission and hosted acceptance remain separate. Mixed phone/SSO controls are listed as missing operations below.",
+      "followUp": [
+        "SCOPE-07",
+        "PLAT-01"
+      ],
+      "endpoints": [
+        "GET /api/auth/csrf",
+        "POST /api/auth/logout",
+        "GET /api/auth/me",
+        "POST /api/auth/onboarding",
+        "POST /api/auth/onboarding/introduction",
+        "PATCH /api/auth/profile",
+        "POST /api/auth/session"
+      ]
+    },
+    "frontend/src/pages/Register.jsx": {
+      "profile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Email/Google account flow and server UID-bound session/profile are connected. Phone is conditional on server availability and a supported origin; Apple/Microsoft/organization SSO are absent from this release. Native hosted SMS acceptance remains separate.",
+      "followUp": [
+        "SCOPE-07",
+        "PLAT-01"
+      ],
+      "endpoints": [
+        "GET /api/auth/csrf",
+        "POST /api/auth/logout",
+        "GET /api/auth/me",
+        "POST /api/auth/onboarding",
+        "POST /api/auth/onboarding/introduction",
+        "PATCH /api/auth/profile",
+        "POST /api/auth/session"
+      ]
+    },
+    "frontend/src/pages/ResetPassword.jsx": {
+      "profile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Firebase/configured-provider account flow and server UID-bound session/profile path exist; provider setup, school admission and hosted acceptance remain separate. Mixed phone/SSO controls are listed as missing operations below.",
+      "followUp": [
+        "SCOPE-07",
+        "PLAT-01"
+      ],
+      "endpoints": [
+        "GET /api/auth/csrf",
+        "POST /api/auth/logout",
+        "GET /api/auth/me",
+        "POST /api/auth/onboarding",
+        "POST /api/auth/onboarding/introduction",
+        "PATCH /api/auth/profile",
+        "POST /api/auth/session"
+      ]
+    },
+    "frontend/src/pages/dashboard/AccountCareer.jsx": {
+      "profile": "client-presentation",
+      "state": "intentionally-unreleased",
+      "execution": "client",
+      "reason": "Presents the three career steps; server-dependent goal saving is disabled.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ]
+    },
+    "frontend/src/pages/dashboard/AccountGuide.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Shows authored example text. Conversation creation and model inference are unavailable.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ]
+    },
+    "frontend/src/pages/dashboard/AccountLearning.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Presents the account profile, authored examples and a separate server-owned learning history.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ]
+    },
+    "frontend/src/pages/dashboard/AccountPlans.jsx": {
+      "profile": "client-presentation",
+      "state": "intentionally-unreleased",
+      "execution": "client",
+      "reason": "Organization seat requests await a server workflow. Personal roles use the existing billing integration.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ]
+    },
+    "frontend/src/pages/dashboard/AccountPreferences.jsx": {
+      "profile": "client-presentation",
+      "state": "intentionally-unreleased",
+      "execution": "client",
+      "reason": "Shows account-owned language and stage. Additional teaching preferences need server settings.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ]
+    },
+    "frontend/src/pages/dashboard/AccountProjects.jsx": {
+      "profile": "client-presentation",
+      "state": "intentionally-unreleased",
+      "execution": "client",
+      "reason": "Shows the original project layout and explicitly disables actions that need a project service.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ]
+    },
+    "frontend/src/pages/dashboard/AccountRelationships.jsx": {
+      "profile": "client-presentation",
+      "state": "intentionally-unreleased",
+      "execution": "client",
+      "reason": "Displays relationship and consent boundaries separately from workspace membership.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ]
+    },
+    "frontend/src/pages/dashboard/AccountWorkspaceUpdates.jsx": {
+      "profile": "client-presentation",
+      "state": "intentionally-unreleased",
+      "execution": "client",
+      "reason": "Preserves role-specific update and audit views pending scoped history services.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ]
+    },
     "frontend/src/pages/dashboard/ArtifactStudio.jsx": {
       "profile": "local-domain-workflow",
       "state": "preview",
@@ -1357,18 +1645,6 @@
       ]
     },
     "frontend/src/pages/dashboard/Children.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/pages/dashboard/ClassDetail.jsx": {
       "profile": "local-domain-workflow",
       "state": "preview",
       "execution": "browser-local",
@@ -1453,18 +1729,6 @@
       ]
     },
     "frontend/src/pages/dashboard/Guide.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/pages/dashboard/Learn.jsx": {
       "profile": "local-domain-workflow",
       "state": "preview",
       "execution": "browser-local",
@@ -1584,16 +1848,14 @@
         "SYNC-02"
       ]
     },
-    "frontend/src/pages/dashboard/OrganizationSettings.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
+    "frontend/src/pages/dashboard/OrganizationRooms.jsx": {
+      "profile": "client-presentation",
+      "state": "intentionally-unreleased",
+      "execution": "client",
+      "reason": "Presents original organization reporting and content areas without inferring metrics or permissions.",
       "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
+        "SCOPE-06",
+        "PLAT-01"
       ]
     },
     "frontend/src/pages/dashboard/ParentNotifications.jsx": {
@@ -1632,18 +1894,6 @@
         "SYNC-02"
       ]
     },
-    "frontend/src/pages/dashboard/Practice.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
     "frontend/src/pages/dashboard/ProfessionalCareer.jsx": {
       "profile": "local-domain-workflow",
       "state": "preview",
@@ -1656,28 +1906,14 @@
         "SYNC-02"
       ]
     },
-    "frontend/src/pages/dashboard/Profile.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
+    "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Shows a role boundary for protected navigation.",
       "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/pages/dashboard/role/TeacherHome.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
+        "SCOPE-06",
+        "PLAT-01"
       ]
     },
     "frontend/src/pages/dashboard/RoleWorkspace.jsx": {
@@ -1717,27 +1953,33 @@
       ]
     },
     "frontend/src/pages/dashboard/Support.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Provides help links for the signed-in role.",
       "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
+        "SCOPE-06",
+        "PLAT-01"
       ]
     },
-    "frontend/src/pages/dashboard/TopicDetail.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
+    "frontend/src/pages/dashboard/TeachingRooms.jsx": {
+      "profile": "client-presentation",
+      "state": "intentionally-unreleased",
+      "execution": "client",
+      "reason": "Presents teaching workspaces, authored examples and availability of classroom actions.",
       "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
+        "SCOPE-06",
+        "PLAT-01"
+      ]
+    },
+    "frontend/src/pages/dashboard/WorkspaceServiceRoom.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Identifies the requested workspace service and provides navigation while its private operations are unavailable.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
       ]
     },
     "frontend/src/pages/dashboard/WorkspaceTools.jsx": {
@@ -1752,45 +1994,19 @@
         "SYNC-02"
       ]
     },
-    "frontend/src/pages/ForgotPassword.jsx": {
-      "profile": "configured-account-flow",
-      "state": "connected",
-      "execution": "server",
-      "reason": "Firebase/configured-provider account flow and server UID-bound session/profile path exist; provider setup, school admission and hosted acceptance remain separate. Mixed phone/SSO controls are listed as missing operations below.",
+    "frontend/src/pages/dashboard/role/TeacherHome.jsx": {
+      "profile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
       "followUp": [
-        "SCOPE-07",
-        "PLAT-01"
-      ],
-      "endpoints": [
-        "GET /api/auth/csrf",
-        "POST /api/auth/logout",
-        "GET /api/auth/me",
-        "POST /api/auth/onboarding",
-        "POST /api/auth/onboarding/introduction",
-        "PATCH /api/auth/profile",
-        "POST /api/auth/session"
+        "SCOPE-03",
+        "SCOPE-04",
+        "DATA-01",
+        "SYNC-02"
       ]
     },
-    "frontend/src/pages/ForgotUserId.jsx": {
-      "profile": "configured-account-flow",
-      "state": "connected",
-      "execution": "server",
-      "reason": "Firebase/configured-provider account flow and server UID-bound session/profile path exist; provider setup, school admission and hosted acceptance remain separate. Mixed phone/SSO controls are listed as missing operations below.",
-      "followUp": [
-        "SCOPE-07",
-        "PLAT-01"
-      ],
-      "endpoints": [
-        "GET /api/auth/csrf",
-        "POST /api/auth/logout",
-        "GET /api/auth/me",
-        "POST /api/auth/onboarding",
-        "POST /api/auth/onboarding/introduction",
-        "PATCH /api/auth/profile",
-        "POST /api/auth/session"
-      ]
-    },
-    "frontend/src/pages/Landing.jsx": {
+    "frontend/src/pages/landing/AILearningPage.jsx": {
       "profile": "client-presentation",
       "state": "connected",
       "execution": "client",
@@ -1811,16 +2027,6 @@
       ]
     },
     "frontend/src/pages/landing/AccessibilityPage.jsx": {
-      "profile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "reason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ]
-    },
-    "frontend/src/pages/landing/AILearningPage.jsx": {
       "profile": "client-presentation",
       "state": "connected",
       "execution": "client",
@@ -2028,245 +2234,6 @@
       "followUp": [
         "PRIV-07",
         "BILL-08"
-      ]
-    },
-    "frontend/src/pages/Login.jsx": {
-      "profile": "configured-account-flow",
-      "state": "connected",
-      "execution": "server",
-      "reason": "Email/Google account flow and server UID-bound session/profile are connected. Phone is conditional on server availability and a supported origin; Apple/Microsoft/organization SSO are absent from this release. Native hosted SMS acceptance remains separate.",
-      "followUp": [
-        "SCOPE-07",
-        "PLAT-01"
-      ],
-      "endpoints": [
-        "GET /api/auth/csrf",
-        "POST /api/auth/logout",
-        "GET /api/auth/me",
-        "POST /api/auth/onboarding",
-        "POST /api/auth/onboarding/introduction",
-        "PATCH /api/auth/profile",
-        "POST /api/auth/session"
-      ]
-    },
-    "frontend/src/pages/Onboarding.jsx": {
-      "profile": "configured-account-flow",
-      "state": "connected",
-      "execution": "server",
-      "reason": "Firebase/configured-provider account flow and server UID-bound session/profile path exist; provider setup, school admission and hosted acceptance remain separate. Mixed phone/SSO controls are listed as missing operations below.",
-      "followUp": [
-        "SCOPE-07",
-        "PLAT-01"
-      ],
-      "endpoints": [
-        "GET /api/auth/csrf",
-        "POST /api/auth/logout",
-        "GET /api/auth/me",
-        "POST /api/auth/onboarding",
-        "POST /api/auth/onboarding/introduction",
-        "PATCH /api/auth/profile",
-        "POST /api/auth/session"
-      ]
-    },
-    "frontend/src/pages/Register.jsx": {
-      "profile": "configured-account-flow",
-      "state": "connected",
-      "execution": "server",
-      "reason": "Email/Google account flow and server UID-bound session/profile are connected. Phone is conditional on server availability and a supported origin; Apple/Microsoft/organization SSO are absent from this release. Native hosted SMS acceptance remains separate.",
-      "followUp": [
-        "SCOPE-07",
-        "PLAT-01"
-      ],
-      "endpoints": [
-        "GET /api/auth/csrf",
-        "POST /api/auth/logout",
-        "GET /api/auth/me",
-        "POST /api/auth/onboarding",
-        "POST /api/auth/onboarding/introduction",
-        "PATCH /api/auth/profile",
-        "POST /api/auth/session"
-      ]
-    },
-    "frontend/src/pages/ResetPassword.jsx": {
-      "profile": "configured-account-flow",
-      "state": "connected",
-      "execution": "server",
-      "reason": "Firebase/configured-provider account flow and server UID-bound session/profile path exist; provider setup, school admission and hosted acceptance remain separate. Mixed phone/SSO controls are listed as missing operations below.",
-      "followUp": [
-        "SCOPE-07",
-        "PLAT-01"
-      ],
-      "endpoints": [
-        "GET /api/auth/csrf",
-        "POST /api/auth/logout",
-        "GET /api/auth/me",
-        "POST /api/auth/onboarding",
-        "POST /api/auth/onboarding/introduction",
-        "PATCH /api/auth/profile",
-        "POST /api/auth/session"
-      ]
-    },
-    "frontend/src/components/auth/PhoneAuth.jsx": {
-      "profile": "configured-account-flow",
-      "state": "connected",
-      "execution": "server",
-      "reason": "Firebase SMS confirmation exchanges a verified phone identity for a server UID-bound session only when explicitly enabled. Native hosted SMS acceptance remains open; fictional emulator tests are separate. Phone and email identities are not automatically merged.",
-      "followUp": [
-        "SCOPE-07",
-        "PLAT-01"
-      ],
-      "endpoints": [
-        "GET /api/auth/methods",
-        "GET /api/auth/csrf",
-        "POST /api/auth/session",
-        "GET /api/auth/me"
-      ]
-    },
-    "frontend/src/components/dashboard/CloudConsentControls.jsx": {
-      "profile": "server-consent-self-service",
-      "state": "connected",
-      "execution": "server",
-      "reason": "Authenticated own-consent listing and committed revocation receipts through an explicit opt-in SQL runtime. Disabled by default. No consent grant, job/download consumer activation, policy publication or hosted acceptance.",
-      "followUp": [
-        "DATA-05",
-        "JOB-01",
-        "FILE-03"
-      ],
-      "endpoints": [
-        "GET /api/account/privacy/consents",
-        "POST /api/account/privacy/consents/revoke"
-      ]
-    },
-    "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx": {
-      "profile": "authenticated-account",
-      "state": "connected",
-      "execution": "server",
-      "reason": "Lists the current account’s browser sessions and delegates account-wide sign-out to the server.",
-      "followUp": [
-        "SCOPE-06"
-      ],
-      "endpoints": [
-        "GET /api/account/devices",
-        "POST /api/auth/logout-all"
-      ]
-    },
-    "frontend/src/components/dashboard/ConnectedWorkspaces.jsx": {
-      "profile": "authenticated-account",
-      "state": "missing",
-      "execution": "server",
-      "reason": "Workspace list, personal provisioning and institution invitation acceptance use dev contracts. Beta requires the deployed overview store, workspace provisioner and institution invitation service.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ]
-    },
-    "frontend/src/components/dashboard/ConnectedConsents.jsx": {
-      "profile": "authenticated-account",
-      "state": "missing",
-      "execution": "server",
-      "reason": "Uses the dev consent list and revocation endpoints. Live use requires the deployed consent service and its SQL configuration.",
-      "followUp": [
-        "SCOPE-06"
-      ]
-    },
-    "frontend/src/components/dashboard/ConnectedLearningHistory.jsx": {
-      "profile": "authenticated-account",
-      "state": "connected",
-      "execution": "server",
-      "reason": "Reads owner-scoped saved learning from the server; no local data or interactive teaching is enabled.",
-      "followUp": [
-        "SCOPE-06"
-      ],
-      "endpoints": [
-        "GET /api/account/learning/sessions"
-      ]
-    },
-    "frontend/src/components/dashboard/ConnectedHome.jsx": {
-      "profile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "reason": "Presents the verified active workspace, saved account persona, and links to the available account surfaces.",
-      "followUp": ["SCOPE-04"]
-    },
-    "frontend/src/components/dashboard/ConnectedProfile.jsx": {
-      "profile": "authenticated-account",
-      "state": "connected",
-      "execution": "server",
-      "reason": "Edits the account display name on the server with an expected-name conflict check.",
-      "followUp": [
-        "SCOPE-06"
-      ],
-      "endpoints": [
-        "PATCH /api/auth/profile"
-      ]
-    },
-    "frontend/src/components/ui/toaster.jsx": {
-      "profile": "client-widget-primitive",
-      "state": "connected",
-      "execution": "client",
-      "reason": "Native/Radix disclosure or input primitive delegates its action/value to the caller; it grants no domain/server permission.",
-      "followUp": [
-        "SCOPE-06",
-        "ACCEPT-05"
-      ]
-    },
-    "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Workspace access-boundary notice (FAP-75): renders where an organization-only area is deep-linked by another identity; browser-local surfaces only, no server authority claimed.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/components/dashboard/KnowledgeEstimatePanel.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "connected",
-      "execution": "server",
-      "reason": "The Progress surface reads the owner's server-computed knowledge estimate (KAN-145/LEARN-09) through the registered knowledge endpoints. Estimates render exactly as the server computed them with honest empty, conflict and unavailable states; no mastery or taught label is rendered.",
-      "followUp": [
-        "LEARN-09",
-        "SYNC-02"
-      ],
-      "endpoints": [
-        "GET /api/account/learning/knowledge/models",
-        "GET /api/account/learning/knowledge/projections",
-        "POST /api/account/learning/knowledge/project"
-      ]
-    },
-    "frontend/src/components/dashboard/PreviewDashboardLayout.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx": {
-      "profile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "reason": "The production composition root hosts the approved shell around server-owned account state and routes every area to a service-backed surface or an explicit unavailable room. It performs no server call itself; connected children own their endpoints.",
-      "followUp": [
-        "SCOPE-04",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/components/landing/LandingNav/MobileNavigation.jsx": {
-      "profile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "reason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
       ]
     }
   },
@@ -2640,17 +2607,17 @@
     },
     {
       "id": "voice-and-visual-learning",
-      "state": "preview",
+      "state": "intentionally-unreleased",
       "execution": "browser-device-and-authored",
       "routes": [
         "/dashboard/ask",
         "/dashboard/learn/:topicId"
       ],
       "files": [
-        "frontend/src/components/dashboard/AudioPresence.jsx",
-        "frontend/src/components/dashboard/LearningRepresentation.jsx"
+        "frontend/src/components/dashboard/LearningRepresentation.jsx",
+        "frontend/src/pages/dashboard/AccountGuide.jsx"
       ],
-      "reason": "Device speech and authored visual controls exist; speech/meaning evaluation, provider loop, accessibility and real device qualification remain separate.",
+      "reason": "Authored visual examples are available. Guide audio is disabled pending an approved provider and device qualification.",
       "followUp": [
         "AI-17",
         "AI-18",
@@ -2732,7 +2699,7 @@
     },
     {
       "id": "classroom-assignment-submission",
-      "state": "preview",
+      "state": "intentionally-unreleased",
       "execution": "browser-local",
       "routes": [
         "/dashboard/classes",
@@ -2742,9 +2709,9 @@
         "/dashboard/library"
       ],
       "files": [
-        "frontend/src/components/dashboard/teacher/tabs/ClassworkTab.jsx"
+        "frontend/src/pages/dashboard/TeachingRooms.jsx"
       ],
-      "reason": "Current lesson/publication/classwork/submission/review fixtures retain scoped UI guards; server membership, assignment snapshots and receipts remain open.",
+      "reason": "Classroom screens require a scoped server roster and assignment service before they can accept submissions.",
       "followUp": [
         "ROLE-01",
         "ROLE-02",
@@ -2897,10 +2864,11 @@
         "/dashboard/settings"
       ],
       "files": [
-        "frontend/src/pages/dashboard/Profile.jsx",
+        "frontend/src/components/dashboard/ConnectedProfile.jsx",
+        "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx",
         "frontend/src/pages/dashboard/Settings.jsx"
       ],
-      "reason": "Account record endpoints exist, but a frontend account overview/device-list client was not found in the current source. Do not infer cross-device management from the server handlers alone.",
+      "reason": "Profile and session controls use authenticated account services. A combined account overview requires separate integration.",
       "followUp": [
         "SCOPE-03",
         "PRIV-01"

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
-import { base44 } from "@/api/base44Client";
+import { firebaseAuth } from '@/api/firebase/authAdapter';
 import AuthLayout from "@/components/AuthLayout";
 import { primaryBtnClass, Spinner } from "@/components/auth/AuthUI";
 import { authErrorMessage, invalidEmailAction } from "@/lib/authErrors";
@@ -17,7 +17,7 @@ function VerificationAction({ code, destination }) {
     setState("checking");
     setMessage("");
     // React can replay the effect. Consume a verification link once per attempt.
-    if (pending.current?.attempt !== attempt) pending.current = { attempt, result: base44.auth.applyEmailVerification(code) };
+    if (pending.current?.attempt !== attempt) pending.current = { attempt, result: firebaseAuth.applyEmailVerification(code) };
     pending.current.result.then(() => { if (active) setState("success"); }).catch(cause => {
       if (!active) return;
       setState(invalidEmailAction(cause) ? "invalid" : "unavailable");

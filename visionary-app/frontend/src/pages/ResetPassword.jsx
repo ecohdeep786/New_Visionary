@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { base44 } from "@/api/base44Client";
+import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { useAuth } from "@/lib/AuthContext";
 import { authErrorMessage, invalidEmailAction } from "@/lib/authErrors";
 import { emailActionDestination, linkForDestination } from "@/lib/authReturnTo";
@@ -26,7 +26,7 @@ function PasswordReset({ code, destination }) {
     if (!code) return;
     let active = true;
     setState("checking");
-    base44.auth.verifyResetLink(code).then(address => { if (active) { setEmail(address); setState("ready"); } })
+    firebaseAuth.verifyResetLink(code).then(address => { if (active) { setEmail(address); setState("ready"); } })
       .catch(cause => { if (active) setState(invalidEmailAction(cause) ? "invalid" : "unavailable"); });
     return () => { active = false; };
   }, [code, attempt]);
@@ -41,7 +41,7 @@ function PasswordReset({ code, destination }) {
     lock.current = true;
     setBusy(true);
     try {
-      await base44.auth.resetPassword({ resetToken: code, newPassword: password });
+      await firebaseAuth.resetPassword({ resetToken: code, newPassword: password });
       setPassword(""); setConfirm(""); setState("success");
       await checkUserAuth({ quiet: true });
     } catch (cause) {

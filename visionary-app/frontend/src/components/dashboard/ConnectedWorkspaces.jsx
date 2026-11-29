@@ -1,14 +1,16 @@
+import { useAuth } from '@/lib/AuthContext';
 import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { appClient } from '@/api/appClient';
+import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { createConnectedWorkspaces } from '@/services/connectedWorkspaces';
 import { useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 
-const workspaces = createConnectedWorkspaces(() => appClient.auth.currentProfile()?.id);
+const workspaces = createConnectedWorkspaces(() => firebaseAuth.currentProfile()?.id);
 const roleLabels = { OWNER: 'Owner', ADMIN: 'Administrator', MEMBER: 'Member', GUEST: 'Guest' };
 
-export default function ConnectedWorkspaces({ accountId }) {
+export default function ConnectedWorkspaces() {
+  const { account: { id: accountId } } = useAuth();
   const { data } = useConnectedWorkspace();
   const locale = data?.preferences?.interfaceLocale || 'en';
   const t = connectedSurfaceCopy(locale);

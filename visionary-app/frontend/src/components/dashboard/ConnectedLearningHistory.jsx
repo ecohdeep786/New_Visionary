@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { appClient } from '@/api/appClient';
+import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { createLearningClosure, listSavedLearning } from '@/services/connectedLearning';
 import { useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 
-const sessions = createLearningClosure(() => appClient.auth.currentProfile()?.id);
+const sessions = createLearningClosure(() => firebaseAuth.currentProfile()?.id);
 
-export default function ConnectedLearningHistory({ accountId }) {
+export default function ConnectedLearningHistory({ accountId, embedded = false }) {
   const { data } = useConnectedWorkspace();
   const locale = data?.preferences?.interfaceLocale || 'en';
   const t = connectedSurfaceCopy(locale);
@@ -63,8 +63,9 @@ export default function ConnectedLearningHistory({ accountId }) {
   }
 
   const formatter = new Intl.DateTimeFormat(locale === 'en' ? undefined : locale, { dateStyle: 'medium', timeStyle: 'short' });
+  const Heading = embedded ? 'h2' : 'h1';
   return <section aria-labelledby="saved-learning-heading" className="rounded-2xl border bg-white p-6" lang={locale}>
-    <h1 id="saved-learning-heading" className="text-2xl font-semibold">{t('Saved learning')}</h1>
+    <Heading id="saved-learning-heading" className="text-2xl font-semibold">{t('Saved learning')}</Heading>
     <p className="mt-2 text-slate-700">{t('These sessions come from your account. They refresh while this page is open.')}</p>
     <div className="mt-4 flex flex-wrap gap-3">
       <button className="min-h-11 rounded-xl border px-4 disabled:opacity-60" type="button" disabled={working || query.isFetching} onClick={() => query.refetch()}>{query.isFetching ? t('Checking…') : t('Refresh sessions')}</button>
