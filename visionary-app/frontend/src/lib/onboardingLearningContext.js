@@ -11,5 +11,7 @@ export function onboardingLearningContext(user) {
   const board = higher ? institution : stage === 'competitive' ? exam : stage === 'professional' ? undefined : clean(user.board);
   const subjects = Array.isArray(user.subjects) ? [...new Set(user.subjects.map(clean).filter(Boolean))] : [];
   if (!stage && !board && !classLevel && !exam && !subjects.length) return undefined;
-  return { stage, exam, institution, board, classLevel, subjects };
+  // Student setup stores its Independent learning choice under the legacy professional value.
+  const learningStage = user.identity === 'student' && stage === 'professional' ? 'independent' : stage;
+  return { stage: learningStage, exam, institution, board, classLevel, subjects };
 }

@@ -34,6 +34,7 @@ export function stageForPerson(person: StagePerson): LearningStage {
  const view = person.learningContext || person;
  if(view.stage==='higher_ed')return 'higher-education';
  if(view.stage==='professional')return 'professional';
+ if(view.stage==='independent')return 'independent';
  if(view.stage==='vocational')return 'vocational';
  if(view.stage==='competitive')return 'competitive';
  const level=schoolLevel(person);

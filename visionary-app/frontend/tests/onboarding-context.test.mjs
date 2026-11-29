@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { onboardingLearningContext } from '../src/lib/onboardingLearningContext.js';
+import { presentationForPerson } from '../src/lib/stageProfile.ts';
 import { bootstrapPerson, updateStageProfile, workspaceIdentity, snapshot } from '../src/services/workspaceService.ts';
 
 const memory = new Map();
@@ -47,6 +48,23 @@ test('higher-education bootstrap persists its context and a later sign-in retain
   bootstrapPerson(user);
   assert.equal(workspaceIdentity(ctx).person.learningContext.classLevel, 'BCA · Semester 2');
   assert.deepEqual(workspaceIdentity(ctx).person.learningContext.subjects, ['Databases']);
+});
+
+test('a Student returning from Independent learning setup keeps that stage without inheriting an old syllabus', () => {
+  const account = { identity: 'student', education_stage: 'professional', board: 'CBSE', grade_level: 'Class 12', target_exam: 'GATE' };
+  const learningContext = onboardingLearningContext(account);
+  assert.equal(learningContext.stage, 'independent');
+  assert.equal(learningContext.board, undefined);
+  assert.equal(learningContext.classLevel, undefined);
+  assert.equal(learningContext.exam, undefined);
+  for (const ageBand of ['adult', 'minor']) {
+    const presentation = presentationForPerson('student', { ageBand, learningContext });
+    assert.equal(presentation.stage, 'independent');
+    assert.equal(presentation.safetyTier, ageBand);
+  }
+  const professionalContext = onboardingLearningContext({ ...account, identity: 'professional' });
+  assert.equal(professionalContext.stage, 'professional');
+  assert.equal(presentationForPerson('professional', { ageBand: 'adult', learningContext: professionalContext }).stage, 'professional');
 });
 
 test('school medium initializes an available teaching locale without overriding explicit preference', () => {

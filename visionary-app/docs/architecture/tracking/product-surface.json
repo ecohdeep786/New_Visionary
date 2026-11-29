@@ -58135,7 +58135,7 @@
     },
     {
       "file": "frontend/src/lib/onboardingLearningContext.js",
-      "sourceSha256": "db69839445a86dcc7d084acb9beb9f6de79a804f87c44bad6d5775e1bd7c4d06"
+      "sourceSha256": "13737eb5f4c2824453c364b4c5679472766dfbb094d0cd319913f03db61ef15e"
     },
     {
       "file": "frontend/src/lib/organizationAuthorCopy.js",
@@ -58227,7 +58227,7 @@
     },
     {
       "file": "frontend/src/lib/stageProfile.ts",
-      "sourceSha256": "07bbf622e0330ff3f0af2de15a2a95443725aeded0fb55c38de0c7570650bfee"
+      "sourceSha256": "f390aed31fa27984b5f5540c1ba6ae67a7f3e22ae018163e4d9605970b7083b9"
     },
     {
       "file": "frontend/src/lib/supportCopy.js",
