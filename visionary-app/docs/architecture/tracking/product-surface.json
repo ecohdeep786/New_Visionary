@@ -5095,16 +5095,16 @@
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:117:17",
         "frontend/src/components/dashboard/WorkspaceSwitcher.jsx:19:5",
-        "frontend/src/components/onboarding/GettingStarted.jsx:53:10",
-        "frontend/src/components/onboarding/GettingStarted.jsx:54:5",
-        "frontend/src/components/onboarding/GettingStarted.jsx:54:29",
-        "frontend/src/components/onboarding/GettingStarted.jsx:57:7",
-        "frontend/src/components/onboarding/GettingStarted.jsx:59:207",
-        "frontend/src/components/onboarding/GettingStarted.jsx:78:361",
-        "frontend/src/components/onboarding/GettingStarted.jsx:80:696",
-        "frontend/src/components/onboarding/GettingStarted.jsx:86:25",
-        "frontend/src/components/onboarding/GettingStarted.jsx:86:206",
-        "frontend/src/components/onboarding/GettingStarted.jsx:87:11",
+        "frontend/src/components/onboarding/GettingStarted.jsx:66:10",
+        "frontend/src/components/onboarding/GettingStarted.jsx:67:5",
+        "frontend/src/components/onboarding/GettingStarted.jsx:67:29",
+        "frontend/src/components/onboarding/GettingStarted.jsx:70:7",
+        "frontend/src/components/onboarding/GettingStarted.jsx:72:207",
+        "frontend/src/components/onboarding/GettingStarted.jsx:91:361",
+        "frontend/src/components/onboarding/GettingStarted.jsx:93:696",
+        "frontend/src/components/onboarding/GettingStarted.jsx:99:25",
+        "frontend/src/components/onboarding/GettingStarted.jsx:99:206",
+        "frontend/src/components/onboarding/GettingStarted.jsx:100:11",
         "frontend/src/components/ui/dropdown-menu.jsx:20:3",
         "frontend/src/components/ui/dropdown-menu.jsx:63:3",
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
@@ -5291,16 +5291,16 @@
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:117:17",
         "frontend/src/components/dashboard/WorkspaceSwitcher.jsx:19:5",
-        "frontend/src/components/onboarding/GettingStarted.jsx:53:10",
-        "frontend/src/components/onboarding/GettingStarted.jsx:54:5",
-        "frontend/src/components/onboarding/GettingStarted.jsx:54:29",
-        "frontend/src/components/onboarding/GettingStarted.jsx:57:7",
-        "frontend/src/components/onboarding/GettingStarted.jsx:59:207",
-        "frontend/src/components/onboarding/GettingStarted.jsx:78:361",
-        "frontend/src/components/onboarding/GettingStarted.jsx:80:696",
-        "frontend/src/components/onboarding/GettingStarted.jsx:86:25",
-        "frontend/src/components/onboarding/GettingStarted.jsx:86:206",
-        "frontend/src/components/onboarding/GettingStarted.jsx:87:11",
+        "frontend/src/components/onboarding/GettingStarted.jsx:66:10",
+        "frontend/src/components/onboarding/GettingStarted.jsx:67:5",
+        "frontend/src/components/onboarding/GettingStarted.jsx:67:29",
+        "frontend/src/components/onboarding/GettingStarted.jsx:70:7",
+        "frontend/src/components/onboarding/GettingStarted.jsx:72:207",
+        "frontend/src/components/onboarding/GettingStarted.jsx:91:361",
+        "frontend/src/components/onboarding/GettingStarted.jsx:93:696",
+        "frontend/src/components/onboarding/GettingStarted.jsx:99:25",
+        "frontend/src/components/onboarding/GettingStarted.jsx:99:206",
+        "frontend/src/components/onboarding/GettingStarted.jsx:100:11",
         "frontend/src/components/ui/dropdown-menu.jsx:20:3",
         "frontend/src/components/ui/dropdown-menu.jsx:63:3",
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
@@ -32415,9 +32415,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/onboarding/GettingStarted.jsx:53:10",
+      "id": "frontend/src/components/onboarding/GettingStarted.jsx:66:10",
       "file": "frontend/src/components/onboarding/GettingStarted.jsx",
-      "line": 53,
+      "line": 66,
       "column": 10,
       "tag": "Dialog.Root",
       "events": [
@@ -32449,9 +32449,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/onboarding/GettingStarted.jsx:54:5",
+      "id": "frontend/src/components/onboarding/GettingStarted.jsx:67:5",
       "file": "frontend/src/components/onboarding/GettingStarted.jsx",
-      "line": 54,
+      "line": 67,
       "column": 5,
       "tag": "Dialog.Trigger",
       "events": [],
@@ -32474,9 +32474,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/onboarding/GettingStarted.jsx:54:29",
+      "id": "frontend/src/components/onboarding/GettingStarted.jsx:67:29",
       "file": "frontend/src/components/onboarding/GettingStarted.jsx",
-      "line": 54,
+      "line": 67,
       "column": 29,
       "tag": "button",
       "events": [],
@@ -32499,9 +32499,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/onboarding/GettingStarted.jsx:57:7",
+      "id": "frontend/src/components/onboarding/GettingStarted.jsx:70:7",
       "file": "frontend/src/components/onboarding/GettingStarted.jsx",
-      "line": 57,
+      "line": 70,
       "column": 7,
       "tag": "Dialog.Content",
       "events": [
@@ -32532,9 +32532,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/onboarding/GettingStarted.jsx:59:207",
+      "id": "frontend/src/components/onboarding/GettingStarted.jsx:72:207",
       "file": "frontend/src/components/onboarding/GettingStarted.jsx",
-      "line": 59,
+      "line": 72,
       "column": 207,
       "tag": "button",
       "events": [],
@@ -32557,22 +32557,22 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/onboarding/GettingStarted.jsx:78:361",
+      "id": "frontend/src/components/onboarding/GettingStarted.jsx:91:361",
       "file": "frontend/src/components/onboarding/GettingStarted.jsx",
-      "line": 78,
+      "line": 91,
       "column": 361,
       "tag": "Link",
       "events": [
         {
           "event": "onClick",
-          "expression": "{() => setOpen(false)}"
+          "expression": "{event => openFirstStep(event, first.path)}"
         }
       ],
       "calls": [
-        "setOpen"
+        "openFirstStep"
       ],
       "disabled": null,
-      "declarationSha256": "bf9df334c72d7e81df8c55d8b602a26376764d8633bab48b1e42bc23234721b1",
+      "declarationSha256": "a6559787cf634fcb52249ae98f863811084e43cc2c8531510e245c0fe4f444e5",
       "routeIds": [
         "/dashboard#index",
         "/dashboard/home"
@@ -32589,22 +32589,22 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/onboarding/GettingStarted.jsx:80:696",
+      "id": "frontend/src/components/onboarding/GettingStarted.jsx:93:696",
       "file": "frontend/src/components/onboarding/GettingStarted.jsx",
-      "line": 80,
+      "line": 93,
       "column": 696,
       "tag": "Link",
       "events": [
         {
           "event": "onClick",
-          "expression": "{() => setOpen(false)}"
+          "expression": "{event => openFirstStep(event, path)}"
         }
       ],
       "calls": [
-        "setOpen"
+        "openFirstStep"
       ],
       "disabled": null,
-      "declarationSha256": "3950a5d5371d16d3e584a885460c547db3296bc16e15c452698b18a0d2a0c3a2",
+      "declarationSha256": "ef43682620e1d0a6511d106e835221eef6cd6e5dfa2679dc78168fda08c21cbd",
       "routeIds": [
         "/dashboard#index",
         "/dashboard/home"
@@ -32621,9 +32621,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/onboarding/GettingStarted.jsx:86:25",
+      "id": "frontend/src/components/onboarding/GettingStarted.jsx:99:25",
       "file": "frontend/src/components/onboarding/GettingStarted.jsx",
-      "line": 86,
+      "line": 99,
       "column": 25,
       "tag": "button",
       "events": [
@@ -32651,9 +32651,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/onboarding/GettingStarted.jsx:86:206",
+      "id": "frontend/src/components/onboarding/GettingStarted.jsx:99:206",
       "file": "frontend/src/components/onboarding/GettingStarted.jsx",
-      "line": 86,
+      "line": 99,
       "column": 206,
       "tag": "button",
       "events": [
@@ -32683,9 +32683,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/onboarding/GettingStarted.jsx:87:11",
+      "id": "frontend/src/components/onboarding/GettingStarted.jsx:100:11",
       "file": "frontend/src/components/onboarding/GettingStarted.jsx",
-      "line": 87,
+      "line": 100,
       "column": 11,
       "tag": "button",
       "events": [
@@ -57811,7 +57811,7 @@
     },
     {
       "file": "frontend/src/components/onboarding/GettingStarted.jsx",
-      "sourceSha256": "1498037d683bbab6a0d7018734d292a9a771c55ef61b8c471a46f7be7605e4f8"
+      "sourceSha256": "60104b32458832c00d78fae85d48b1163682bf8deec1816886ae6acdc3810fd5"
     },
     {
       "file": "frontend/src/components/onboarding/OnboardingLayout.jsx",
