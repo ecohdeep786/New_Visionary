@@ -96,6 +96,19 @@ export interface ContentNode {
   withdrawnAt: string | null;
 }
 
+/** The publisher keeps this receipt from the snapshot used to make a decision. */
+export interface CatalogExpectation {
+  publicId: string;
+  revision: number;
+  version: string;
+  sha256: string | null;
+}
+
+export function catalogExpectation(node: ContentNode): CatalogExpectation {
+  return { publicId: node.publicId, revision: node.revision ?? 0, version: node.source.version,
+    sha256: node.source.provenance?.sha256 ?? null };
+}
+
 /** Input to register a new stable content node (idempotent by stable ID). */
 export interface RegisterNodeInput {
   kind: ContentKind;

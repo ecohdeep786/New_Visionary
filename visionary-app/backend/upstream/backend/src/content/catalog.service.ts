@@ -1,7 +1,7 @@
 // Publisher commands and retrieval prerequisites for the curriculum catalog.
 import { createHash } from 'node:crypto';
-import type { ContentNode, ContentKind, RegisterNodeInput, RetrievalSource, SourceApproval, SourceProvenance, SourceVersion, Visibility } from './content-types';
-import { PARENT_OF } from './content-types';
+import type { CatalogExpectation, ContentNode, ContentKind, RegisterNodeInput, RetrievalSource, SourceApproval, SourceProvenance, SourceVersion, Visibility } from './content-types';
+import { catalogExpectation, PARENT_OF } from './content-types';
 import type { CatalogPatch, CatalogStore, CatalogWriteResult } from './content-store';
 
 export class CatalogError extends Error {
@@ -11,6 +11,7 @@ export class CatalogError extends Error {
       | 'missing_parent'
       | 'already_registered'
       | 'id_claimed'
+      | 'legacy_mapping_required'
       | 'source_identity_required'
       | 'invalid_provenance'
       | 'revision_conflict'
@@ -145,24 +146,18 @@ export class CatalogService {
       publishedAt: null,
       withdrawnAt: null,
     };
-    if (keyed) {
-      const historicalId = CatalogService.derivePublicId(input.kind, input.parentId, input.name, input.source);
-      const historical = await this.store.byPublicId(historicalId);
-      if (historical && !historical.sourceNodeId && historical.kind === input.kind && historical.parentId === input.parentId
-        && historical.name === input.name && historical.source.provider === input.source.provider
-        && historical.source.edition === input.source.edition) throw new CatalogError('identity_immutable');
-    }
     const result = keyed ? await this.store.insertIfAbsent(node) : { created: false, durable: await this.store.byPublicId(publicId) };
     const durable = result.durable;
-    if (!durable) throw new CatalogError('source_identity_required');
+    if (!durable) throw new CatalogError(keyed ? 'legacy_mapping_required' : 'source_identity_required');
     if (!result.created) {
       // The durable row already exists for this identity. Fence against it:
       // identical retry → same node; a different owner claiming the same public
       // ID is refused; a same-owner re-registration with a different version is
       // a distinct release attempt and is refused (use updateSourceVersion).
       if (durable.rights.ownerUid !== input.ownerUid) throw new CatalogError('id_claimed');
-      if (durable.kind !== input.kind || durable.parentId !== input.parentId || durable.sourceNodeId !== sourceNodeId
-        || durable.source.provider !== provider || durable.source.edition !== edition || (!keyed && durable.name !== input.name)) {
+      if (durable.kind !== input.kind || durable.parentId !== input.parentId || (keyed && durable.sourceNodeId?.normalize('NFC') !== sourceNodeId)
+        || (keyed ? durable.source.provider.normalize('NFC') : durable.source.provider) !== provider
+        || (keyed ? durable.source.edition.normalize('NFC') : durable.source.edition) !== edition || (!keyed && (durable.registration?.name ?? durable.name) !== input.name)) {
         throw new CatalogError('id_claimed');
       }
       // Legacy records remain readable by ID. Only the owning publisher's
@@ -180,10 +175,8 @@ export class CatalogService {
   }
 
   /** A change to reviewed metadata, including a keyed title, requires a fresh review. */
-  async updateMetadata(publicId: string, ownerUid: string, patch: CatalogPatch): Promise<ContentNode> {
-    const cur = await this.store.byPublicId(publicId);
-    if (!cur) throw new CatalogError('unknown_node');
-    if (cur.rights.ownerUid !== ownerUid) throw new CatalogError('unauthorized');
+  async updateMetadata(publicId: string, ownerUid: string, patch: CatalogPatch, expected: CatalogExpectation): Promise<ContentNode> {
+    const cur = await this.reviewedRecord(publicId, ownerUid, expected);
 
     if (!patch || typeof patch !== 'object' || ![patch.grade, patch.category].every(optionalText)
       || (patch.authoredLanguage !== undefined && !nonempty(patch.authoredLanguage))) throw new CatalogError('invalid_metadata_patch');
@@ -226,10 +219,8 @@ export class CatalogService {
   }
 
   /** Owner-only visibility scoping (e.g. the `school` bucket). Serving is still gated by eligibility. */
-  async setVisibility(publicId: string, ownerUid: string, visibility: Visibility): Promise<ContentNode> {
-    const cur = await this.store.byPublicId(publicId);
-    if (!cur) throw new CatalogError('unknown_node');
-    if (cur.rights.ownerUid !== ownerUid) throw new CatalogError('unauthorized');
+  async setVisibility(publicId: string, ownerUid: string, visibility: Visibility, expected: CatalogExpectation): Promise<ContentNode> {
+    const cur = await this.reviewedRecord(publicId, ownerUid, expected);
     if (!['private', 'school', 'public'].includes(visibility)) throw new CatalogError('invalid_metadata_patch');
     const res = await this.store.updateIfCurrent(cur, {
       rights: { ...cur.rights, visibility },
@@ -246,14 +237,14 @@ export class CatalogService {
    * candidate: approval resets to pending so nothing is re-released without a
    * re-review. Re-setting the current version is an idempotent no-op.
    */
-  async updateSourceVersion(publicId: string, ownerUid: string, source: RegisterNodeInput['source']): Promise<ContentNode> {
-    const cur = await this.store.byPublicId(publicId);
-    if (!cur) throw new CatalogError('unknown_node');
-    if (cur.rights.ownerUid !== ownerUid) throw new CatalogError('unauthorized');
+  async updateSourceVersion(publicId: string, ownerUid: string, source: RegisterNodeInput['source'], expected: CatalogExpectation): Promise<ContentNode> {
+    const cur = await this.reviewedRecord(publicId, ownerUid, expected);
     if (!source || !nonempty(source.version)) throw new CatalogError('source_identity_required');
     const provider = cur.sourceNodeId ? identityPart(source.provider) : source.provider;
     const edition = cur.sourceNodeId ? identityPart(source.edition) : source.edition;
-    if (provider !== cur.source.provider || edition !== cur.source.edition) {
+    const storedProvider = cur.sourceNodeId ? cur.source.provider.normalize('NFC') : cur.source.provider;
+    const storedEdition = cur.sourceNodeId ? cur.source.edition.normalize('NFC') : cur.source.edition;
+    if (provider !== storedProvider || edition !== storedEdition) {
       throw new CatalogError('identity_immutable');
     }
     const provenance = checkedProvenance(source.provenance);
@@ -273,10 +264,8 @@ export class CatalogService {
   }
 
   /** Forward-only, strictly step-wise source approval: pending → approved → released. */
-  async approveSource(publicId: string, ownerUid: string, next: 'approved' | 'released'): Promise<ContentNode> {
-    const cur = await this.store.byPublicId(publicId);
-    if (!cur) throw new CatalogError('unknown_node');
-    if (cur.rights.ownerUid !== ownerUid) throw new CatalogError('unauthorized');
+  async approveSource(publicId: string, ownerUid: string, next: 'approved' | 'released', expected: CatalogExpectation): Promise<ContentNode> {
+    const cur = await this.reviewedRecord(publicId, ownerUid, expected);
     if (next !== 'approved' && next !== 'released') throw new CatalogError('invalid_approval_transition');
     const from = cur.source.approval;
     if (from === 'rejected') throw new CatalogError('source_rejected');
@@ -295,10 +284,8 @@ export class CatalogService {
   }
 
   /** Owner-only resolve/reject of a source version (terminal unless a new version replaces it). */
-  async rejectSource(publicId: string, ownerUid: string): Promise<ContentNode> {
-    const cur = await this.store.byPublicId(publicId);
-    if (!cur) throw new CatalogError('unknown_node');
-    if (cur.rights.ownerUid !== ownerUid) throw new CatalogError('unauthorized');
+  async rejectSource(publicId: string, ownerUid: string, expected: CatalogExpectation): Promise<ContentNode> {
+    const cur = await this.reviewedRecord(publicId, ownerUid, expected);
     if (cur.source.approval === 'rejected') throw new CatalogError('invalid_approval_transition');
     const res = await this.store.updateIfCurrent(cur, {
       source: { ...cur.source, approval: 'rejected' },
@@ -309,10 +296,8 @@ export class CatalogService {
   }
 
   /** Owner-only publish — requires a released source; records publishedAt (first publish preserved). */
-  async publish(publicId: string, ownerUid: string): Promise<ContentNode> {
-    const cur = await this.store.byPublicId(publicId);
-    if (!cur) throw new CatalogError('unknown_node');
-    if (cur.rights.ownerUid !== ownerUid) throw new CatalogError('unauthorized');
+  async publish(publicId: string, ownerUid: string, expected: CatalogExpectation): Promise<ContentNode> {
+    const cur = await this.reviewedRecord(publicId, ownerUid, expected);
     if (cur.source.approval !== 'released') {
       throw new CatalogError(cur.source.approval === 'rejected' ? 'source_rejected' : 'not_approved');
     }
@@ -329,10 +314,8 @@ export class CatalogService {
   }
 
   /** Owner-only withdraw: node becomes private and ineligible immediately. */
-  async withdraw(publicId: string, ownerUid: string): Promise<ContentNode> {
-    const cur = await this.store.byPublicId(publicId);
-    if (!cur) throw new CatalogError('unknown_node');
-    if (cur.rights.ownerUid !== ownerUid) throw new CatalogError('unauthorized');
+  async withdraw(publicId: string, ownerUid: string, expected: CatalogExpectation): Promise<ContentNode> {
+    const cur = await this.reviewedRecord(publicId, ownerUid, expected);
     const res = await this.store.updateIfCurrent(cur, {
       rights: { ...cur.rights, visibility: 'private' },
       publication: 'withdrawn',
@@ -410,6 +393,16 @@ export class CatalogService {
   /** Children of a node (stable tree traversal by public IDs). */
   async children(parentId: string): Promise<ContentNode[]> {
     return this.store.byParent(parentId);
+  }
+
+  private async reviewedRecord(publicId: string, ownerUid: string, expected: CatalogExpectation): Promise<ContentNode> {
+    const node = await this.store.byPublicId(publicId);
+    if (!node) throw new CatalogError('unknown_node');
+    if (node.rights.ownerUid !== ownerUid) throw new CatalogError('unauthorized');
+    const current = catalogExpectation(node);
+    if (!expected || current.publicId !== expected.publicId || current.revision !== expected.revision
+      || current.version !== expected.version || current.sha256 !== expected.sha256) throw new CatalogError('revision_conflict');
+    return node;
   }
 
   private fromWriteResult(r: CatalogWriteResult): CatalogError {

@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 const backendRoot = resolve(fileURLToPath(new URL('.', import.meta.url)), '../../../upstream/backend');
 const req = createRequire(resolve(backendRoot, 'package.json'));
 
-const { CatalogService, CatalogError } = req('./dist/src/content/catalog.service.js');
+const { catalogExpectation } = req('./dist/src/content/content-types.js');
+const { CatalogService } = req('./dist/src/content/catalog.service.js');
 const { InMemoryCatalogStore } = req('./dist/src/content/content-store.js');
 
 const provenance = {
@@ -27,6 +28,10 @@ async function fixtureRights(sources) {
   });
 }
 
+async function current(svc, publicId) {
+  return catalogExpectation((await svc.lineage(publicId)).at(-1));
+}
+
 function setup(authority = fixtureRights) {
   const store = new InMemoryCatalogStore();
   const svc = new CatalogService(store, authority);
@@ -40,7 +45,7 @@ test('KAN-60 registration retries compare the original publisher request after a
     source: {provider: 'fixture', edition: '2026', version: '1'}, authoredLanguage: 'bn', license: 'fixture',
   };
   const created = await svc.register(input);
-  const next = await svc.updateSourceVersion(created.publicId, input.ownerUid, { ...input.source, version: '2' });
+  const next = await svc.updateSourceVersion(created.publicId, input.ownerUid, { ...input.source, version: '2' }, await current(svc, created.publicId));
   const replay = await svc.register(input);
   assert.equal(replay.publicId, created.publicId);
   assert.equal(replay.source.version, next.source.version);
@@ -82,9 +87,9 @@ async function seed(svc) {
 /** Approve → release → publish an entire lineage chain (leaf last). */
 async function releaseAndPublish(svc, nodes) {
   for (const node of nodes) {
-    await svc.approveSource(node.publicId, 'uid-pub', 'approved');
-    await svc.approveSource(node.publicId, 'uid-pub', 'released');
-    await svc.publish(node.publicId, 'uid-pub');
+    await svc.approveSource(node.publicId, 'uid-pub', 'approved', await current(svc, node.publicId));
+    await svc.approveSource(node.publicId, 'uid-pub', 'released', await current(svc, node.publicId));
+    await svc.publish(node.publicId, 'uid-pub', await current(svc, node.publicId));
   }
 }
 
@@ -93,15 +98,15 @@ test('KAN-60 publisher title corrections and source revisions keep the issued ID
   const { book } = await seed(svc);
   const publicIdBefore = book.publicId;
   // Grade/category are metadata — editable, ID unchanged.
-  const retitled = await svc.updateMetadata(book.publicId, 'uid-pub', { grade: '8', category: 'science' });
+  const retitled = await svc.updateMetadata(book.publicId, 'uid-pub', { grade: '8', category: 'science' }, await current(svc, book.publicId));
   assert.equal(retitled.publicId, publicIdBefore, 'metadata edits keep the stable public ID');
   await releaseAndPublish(svc, [book]);
-  const corrected = await svc.updateMetadata(book.publicId, 'uid-pub', { name: 'Science 7 (Rev C)' });
+  const corrected = await svc.updateMetadata(book.publicId, 'uid-pub', { name: 'Science 7 (Rev C)' }, await current(svc, book.publicId));
   assert.equal(corrected.publicId, publicIdBefore);
   assert.equal(corrected.name, 'Science 7 (Rev C)');
   assert.equal(corrected.source.approval, 'pending');
   assert.equal((await seed(svc)).book.name, corrected.name);
-  const advanced = await svc.updateSourceVersion(book.publicId, 'uid-pub', { provider: 'cisce', edition: 'ed-2024', version: '1.2' });
+  const advanced = await svc.updateSourceVersion(book.publicId, 'uid-pub', { provider: 'cisce', edition: 'ed-2024', version: '1.2' }, await current(svc, book.publicId));
   assert.equal(advanced.publicId, publicIdBefore, 'source-version advance keeps the stable public ID');
   assert.equal(advanced.source.version, '1.2');
   assert.equal(advanced.source.approval, 'pending', 'new version is a fresh release candidate');
@@ -203,23 +208,23 @@ test('KAN-60 structural lineage: a chapter needs a book, a book needs a curricul
 test('KAN-60 same-version source update is an idempotent no-op; provider/edition identity anchor is immutable', async () => {
   const { svc } = setup();
   const { book } = await seed(svc);
-  await svc.approveSource(book.publicId, 'uid-pub', 'approved');
-  const before = await svc.updateSourceVersion(book.publicId, 'uid-pub', { provider: 'cisce', edition: 'ed-2024', version: '1.0' });
+  await svc.approveSource(book.publicId, 'uid-pub', 'approved', await current(svc, book.publicId));
+  const before = await svc.updateSourceVersion(book.publicId, 'uid-pub', { provider: 'cisce', edition: 'ed-2024', version: '1.0' }, await current(svc, book.publicId));
   assert.equal(before.source.version, '1.0', 'version unchanged');
   assert.equal(before.source.approval, 'approved', 'a retried same-version command does not reset an approved review');
   assert.ok(before.source.approvedAt, 'approval instant preserved');
   // A retried same-version command on a released version keeps it released.
-  await svc.approveSource(book.publicId, 'uid-pub', 'released');
-  const released = await svc.updateSourceVersion(book.publicId, 'uid-pub', { provider: 'cisce', edition: 'ed-2024', version: '1.0' });
+  await svc.approveSource(book.publicId, 'uid-pub', 'released', await current(svc, book.publicId));
+  const released = await svc.updateSourceVersion(book.publicId, 'uid-pub', { provider: 'cisce', edition: 'ed-2024', version: '1.0' }, await current(svc, book.publicId));
   assert.equal(released.source.approval, 'released');
   // provider/edition are part of the stable identity — repointing them on the
   // same node would desync the ID from its identity, so it is refused.
   await assert.rejects(
-    svc.updateSourceVersion(book.publicId, 'uid-pub', { provider: 'ncert', edition: 'ed-2024', version: '2.0' }),
+    svc.updateSourceVersion(book.publicId, 'uid-pub', { provider: 'ncert', edition: 'ed-2024', version: '2.0' }, await current(svc, book.publicId)),
     (e) => e.code === 'identity_immutable',
   );
   await assert.rejects(
-    svc.updateSourceVersion(book.publicId, 'uid-pub', { provider: 'cisce', edition: 'ed-2025', version: '2.0' }),
+    svc.updateSourceVersion(book.publicId, 'uid-pub', { provider: 'cisce', edition: 'ed-2025', version: '2.0' }, await current(svc, book.publicId)),
     (e) => e.code === 'identity_immutable',
   );
 });
@@ -228,34 +233,34 @@ test('KAN-60 source approval is ordered and a rejected version stays unavailable
   const { svc } = setup();
   const { book } = await seed(svc);
   // pending cannot be released directly, cannot be rejected after release, etc.
-  await assert.rejects(svc.approveSource(book.publicId, 'uid-pub', 'released'), (e) => e.code === 'invalid_approval_transition');
-  const approved = await svc.approveSource(book.publicId, 'uid-pub', 'approved');
+  await assert.rejects(svc.approveSource(book.publicId, 'uid-pub', 'released', await current(svc, book.publicId)), (e) => e.code === 'invalid_approval_transition');
+  const approved = await svc.approveSource(book.publicId, 'uid-pub', 'approved', await current(svc, book.publicId));
   assert.equal(approved.source.approval, 'approved');
-  const released = await svc.approveSource(book.publicId, 'uid-pub', 'released');
+  const released = await svc.approveSource(book.publicId, 'uid-pub', 'released', await current(svc, book.publicId));
   assert.equal(released.source.approval, 'released');
   assert.ok(released.source.releasedAt, 'releasedAt recorded');
   // Downgrades refuse.
-  await assert.rejects(svc.approveSource(book.publicId, 'uid-pub', 'approved'), (e) => e.code === 'invalid_approval_transition');
+  await assert.rejects(svc.approveSource(book.publicId, 'uid-pub', 'approved', await current(svc, book.publicId)), (e) => e.code === 'invalid_approval_transition');
   // A rejected source is terminal for that version.
-  const rejected = await svc.rejectSource(book.publicId, 'uid-pub');
+  const rejected = await svc.rejectSource(book.publicId, 'uid-pub', await current(svc, book.publicId));
   assert.equal(rejected.source.approval, 'rejected');
-  await assert.rejects(svc.approveSource(book.publicId, 'uid-pub', 'approved'), (e) => e.code === 'source_rejected');
+  await assert.rejects(svc.approveSource(book.publicId, 'uid-pub', 'approved', await current(svc, book.publicId)), (e) => e.code === 'source_rejected');
   // A rejected version can be replaced by a NEW version (fresh release candidate).
-  const next = await svc.updateSourceVersion(book.publicId, 'uid-pub', revisedSource);
+  const next = await svc.updateSourceVersion(book.publicId, 'uid-pub', revisedSource, await current(svc, book.publicId));
   assert.equal(next.source.approval, 'pending');
 });
 
 test('KAN-60 publishing requires a released source', async () => {
   const { svc } = setup();
   const { book } = await seed(svc);
-  await assert.rejects(svc.publish(book.publicId, 'uid-pub'), (e) => e.code === 'not_approved');
-  await svc.rejectSource(book.publicId, 'uid-pub');
-  await assert.rejects(svc.publish(book.publicId, 'uid-pub'), (e) => e.code === 'source_rejected');
-  await svc.updateSourceVersion(book.publicId, 'uid-pub', revisedSource);
-  await svc.approveSource(book.publicId, 'uid-pub', 'approved');
-  await assert.rejects(svc.publish(book.publicId, 'uid-pub'), error => error.code === 'not_approved');
-  await svc.approveSource(book.publicId, 'uid-pub', 'released');
-  const published = await svc.publish(book.publicId, 'uid-pub');
+  await assert.rejects(svc.publish(book.publicId, 'uid-pub', await current(svc, book.publicId)), (e) => e.code === 'not_approved');
+  await svc.rejectSource(book.publicId, 'uid-pub', await current(svc, book.publicId));
+  await assert.rejects(svc.publish(book.publicId, 'uid-pub', await current(svc, book.publicId)), (e) => e.code === 'source_rejected');
+  await svc.updateSourceVersion(book.publicId, 'uid-pub', revisedSource, await current(svc, book.publicId));
+  await svc.approveSource(book.publicId, 'uid-pub', 'approved', await current(svc, book.publicId));
+  await assert.rejects(svc.publish(book.publicId, 'uid-pub', await current(svc, book.publicId)), error => error.code === 'not_approved');
+  await svc.approveSource(book.publicId, 'uid-pub', 'released', await current(svc, book.publicId));
+  const published = await svc.publish(book.publicId, 'uid-pub', await current(svc, book.publicId));
   assert.equal(published.publication, 'published');
   assert.equal(published.rights.visibility, 'public');
   assert.ok(published.publishedAt, 'publishedAt recorded');
@@ -264,26 +269,26 @@ test('KAN-60 publishing requires a released source', async () => {
 test('KAN-60 owner authority: only the owning uid may update, advance, approve, publish or withdraw; identity stays immutable', async () => {
   const { svc } = setup();
   const { book } = await seed(svc);
-  await assert.rejects(svc.updateMetadata(book.publicId, 'uid-other', { name: 'hijack' }), (e) => e.code === 'unauthorized');
-  await assert.rejects(svc.updateSourceVersion(book.publicId, 'uid-other', { provider: 'cisce', edition: 'ed-2024', version: '9.9' }), (e) => e.code === 'unauthorized');
-  await assert.rejects(svc.approveSource(book.publicId, 'uid-other', 'approved'), (e) => e.code === 'unauthorized');
-  await assert.rejects(svc.publish(book.publicId, 'uid-other'), (e) => e.code === 'unauthorized');
-  await assert.rejects(svc.withdraw(book.publicId, 'uid-other'), (e) => e.code === 'unauthorized');
+  await assert.rejects(svc.updateMetadata(book.publicId, 'uid-other', { name: 'hijack' }, await current(svc, book.publicId)), (e) => e.code === 'unauthorized');
+  await assert.rejects(svc.updateSourceVersion(book.publicId, 'uid-other', { provider: 'cisce', edition: 'ed-2024', version: '9.9' }, await current(svc, book.publicId)), (e) => e.code === 'unauthorized');
+  await assert.rejects(svc.approveSource(book.publicId, 'uid-other', 'approved', await current(svc, book.publicId)), (e) => e.code === 'unauthorized');
+  await assert.rejects(svc.publish(book.publicId, 'uid-other', await current(svc, book.publicId)), (e) => e.code === 'unauthorized');
+  await assert.rejects(svc.withdraw(book.publicId, 'uid-other', await current(svc, book.publicId)), (e) => e.code === 'unauthorized');
   // Unknown nodes refuse every operation.
   const ghost = 'content:deadbeef';
-  await assert.rejects(svc.updateMetadata(ghost, 'uid-pub', { name: 'x' }), (e) => e.code === 'unknown_node');
-  await assert.rejects(svc.updateSourceVersion(ghost, 'uid-pub', { provider: 'p', edition: 'e', version: '1' }), (e) => e.code === 'unknown_node');
-  await assert.rejects(svc.approveSource(ghost, 'uid-pub', 'approved'), (e) => e.code === 'unknown_node');
-  await assert.rejects(svc.rejectSource(ghost, 'uid-pub'), (e) => e.code === 'unknown_node');
-  await assert.rejects(svc.publish(ghost, 'uid-pub'), (e) => e.code === 'unknown_node');
-  await assert.rejects(svc.withdraw(ghost, 'uid-pub'), (e) => e.code === 'unknown_node');
+  await assert.rejects(svc.updateMetadata(ghost, 'uid-pub', { name: 'x' }, null), (e) => e.code === 'unknown_node');
+  await assert.rejects(svc.updateSourceVersion(ghost, 'uid-pub', { provider: 'p', edition: 'e', version: '1' }, null), (e) => e.code === 'unknown_node');
+  await assert.rejects(svc.approveSource(ghost, 'uid-pub', 'approved', null), (e) => e.code === 'unknown_node');
+  await assert.rejects(svc.rejectSource(ghost, 'uid-pub', null), (e) => e.code === 'unknown_node');
+  await assert.rejects(svc.publish(ghost, 'uid-pub', null), (e) => e.code === 'unknown_node');
+  await assert.rejects(svc.withdraw(ghost, 'uid-pub', null), (e) => e.code === 'unknown_node');
   await assert.rejects(svc.lineage(ghost), (e) => e.code === 'unknown_node');
   // Owner approves the source, then publishes and withdraws its own node.
-  await svc.approveSource(book.publicId, 'uid-pub', 'approved');
-  await svc.approveSource(book.publicId, 'uid-pub', 'released');
-  const published = await svc.publish(book.publicId, 'uid-pub');
+  await svc.approveSource(book.publicId, 'uid-pub', 'approved', await current(svc, book.publicId));
+  await svc.approveSource(book.publicId, 'uid-pub', 'released', await current(svc, book.publicId));
+  const published = await svc.publish(book.publicId, 'uid-pub', await current(svc, book.publicId));
   assert.equal(published.rights.visibility, 'public');
-  const withdrawn = await svc.withdraw(book.publicId, 'uid-pub');
+  const withdrawn = await svc.withdraw(book.publicId, 'uid-pub', await current(svc, book.publicId));
   assert.equal(withdrawn.publication, 'withdrawn');
   assert.ok(withdrawn.withdrawnAt, 'withdrawnAt recorded');
 });
@@ -294,19 +299,19 @@ test('KAN-60 a typed metadata patch cannot bypass approval/publication or replac
   // Publication, source approval, the source key and a rights rewrite are all
   // unreachable through the metadata command — each is refused.
   await assert.rejects(
-    svc.updateMetadata(book.publicId, 'uid-pub', { publication: 'published' }),
+    svc.updateMetadata(book.publicId, 'uid-pub', { publication: 'published' }, await current(svc, book.publicId)),
     (e) => e.code === 'invalid_metadata_patch',
   );
   await assert.rejects(
-    svc.updateMetadata(book.publicId, 'uid-pub', { source: { provider: 'cisce', edition: 'ed-2024', version: '9.9', approval: 'released', approvedAt: 'x', releasedAt: 'y' } }),
+    svc.updateMetadata(book.publicId, 'uid-pub', { source: { provider: 'cisce', edition: 'ed-2024', version: '9.9', approval: 'released', approvedAt: 'x', releasedAt: 'y' } }, await current(svc, book.publicId)),
     (e) => e.code === 'invalid_metadata_patch',
   );
   await assert.rejects(
-    svc.updateMetadata(book.publicId, 'uid-pub', { rights: { ownerUid: 'uid-evil', visibility: 'public', license: null } }),
+    svc.updateMetadata(book.publicId, 'uid-pub', { rights: { ownerUid: 'uid-evil', visibility: 'public', license: null } }, await current(svc, book.publicId)),
     (e) => e.code === 'invalid_metadata_patch',
   );
   await assert.rejects(
-    svc.updateMetadata(book.publicId, 'uid-pub', { sourceNodeId: 'new-key' }),
+    svc.updateMetadata(book.publicId, 'uid-pub', { sourceNodeId: 'new-key' }, await current(svc, book.publicId)),
     (e) => e.code === 'invalid_metadata_patch',
   );
   // Store-level defense: even a raw lifecycle patch can never reassign the owner.
@@ -315,11 +320,11 @@ test('KAN-60 a typed metadata patch cannot bypass approval/publication or replac
   assert.equal(raw.node.rights.ownerUid, 'uid-pub', 'the durable owner survives a hostile rights patch');
   // A metadata change on an already approved/released pointer forces re-review:
   // the released record cannot be edited in place without a fresh approval.
-  await svc.approveSource(book.publicId, 'uid-pub', 'approved');
-  await svc.approveSource(book.publicId, 'uid-pub', 'released');
-  const edited = await svc.updateMetadata(book.publicId, 'uid-pub', { grade: '8' });
+  await svc.approveSource(book.publicId, 'uid-pub', 'approved', await current(svc, book.publicId));
+  await svc.approveSource(book.publicId, 'uid-pub', 'released', await current(svc, book.publicId));
+  const edited = await svc.updateMetadata(book.publicId, 'uid-pub', { grade: '8' }, await current(svc, book.publicId));
   assert.equal(edited.source.approval, 'pending', 'the released pointer is reset to pending by a content edit');
-  await assert.rejects(svc.publish(book.publicId, 'uid-pub'), (e) => e.code === 'not_approved', 'the edited node cannot publish until re-approved');
+  await assert.rejects(svc.publish(book.publicId, 'uid-pub', await current(svc, book.publicId)), (e) => e.code === 'not_approved', 'the edited node cannot publish until re-approved');
 });
 
 test('KAN-60 eligibility gating: a private/draft ancestor or pending source blocks retrieval; a fully released public chain is eligible', async () => {
@@ -335,7 +340,7 @@ test('KAN-60 eligibility gating: a private/draft ancestor or pending source bloc
   await releaseAndPublish(svc, [topic]);
   assert.equal((await svc.eligibleForRetrieval(topic.publicId)).ok, true, 'fully released public chain eligible');
   // Withdraw the book → whole subtree becomes ineligible immediately.
-  await svc.withdraw(book.publicId, 'uid-pub');
+  await svc.withdraw(book.publicId, 'uid-pub', await current(svc, book.publicId));
   assert.equal((await svc.eligibleForRetrieval(topic.publicId)).ok, false, 'withdrawing an ancestor blocks the whole subtree');
   // Unknown public IDs are never eligible.
   assert.equal((await svc.eligibleForRetrieval('content:ghost')).ok, false);
@@ -350,19 +355,19 @@ test('KAN-60 a rejected or pending ANCESTOR source blocks the whole subtree from
   assert.equal((await svc.eligibleForRetrieval(topic.publicId)).ok, true, 'baseline: the chain is fully released');
 
   // A PENDING ancestor (fresh source version under review) blocks the child.
-  await svc.updateSourceVersion(book.publicId, 'uid-pub', revisedSource);
+  await svc.updateSourceVersion(book.publicId, 'uid-pub', revisedSource, await current(svc, book.publicId));
   const pendingVerdict = await svc.eligibleForRetrieval(topic.publicId);
   assert.equal(pendingVerdict.ok, false, 'a pending ancestor source blocks the subtree');
   assert.equal(pendingVerdict.reason, 'source_not_approved:book');
   await releaseAndPublish(svc, [book]); // restore the book pointer
 
   // A REJECTED ancestor blocks the child just as hard.
-  await svc.rejectSource(chapter.publicId, 'uid-pub');
+  await svc.rejectSource(chapter.publicId, 'uid-pub', await current(svc, chapter.publicId));
   const rejectedVerdict = await svc.eligibleForRetrieval(topic.publicId);
   assert.equal(rejectedVerdict.ok, false, 'a rejected ancestor source blocks the subtree');
   assert.equal(rejectedVerdict.reason, 'source_rejected:chapter');
   // Replacing the rejected chapter version restores eligibility after re-review.
-  await svc.updateSourceVersion(chapter.publicId, 'uid-pub', revisedSource);
+  await svc.updateSourceVersion(chapter.publicId, 'uid-pub', revisedSource, await current(svc, chapter.publicId));
   await releaseAndPublish(svc, [chapter]);
   assert.equal((await svc.eligibleForRetrieval(topic.publicId)).ok, true, 'eligible again once every ancestor pointer is released');
 });
@@ -372,14 +377,14 @@ test('KAN-60 school visibility is a scoped bucket, not broadly retrievable', asy
   const { curriculum, book } = await seed(svc);
   await releaseAndPublish(svc, [curriculum, book]);
   // Visibility is an owner-scoped command, not a metadata patch.
-  const scoped = await svc.setVisibility(book.publicId, 'uid-pub', 'school');
+  const scoped = await svc.setVisibility(book.publicId, 'uid-pub', 'school', await current(svc, book.publicId));
   assert.equal(scoped.rights.visibility, 'school');
   const verdict = await svc.eligibleForRetrieval(book.publicId);
   assert.equal(verdict.ok, false, 'school-scoped content is not publicly retrievable');
   assert.equal(verdict.reason, 'not_public:book');
   // A non-owner cannot rescope, and the owner can restore public visibility.
-  await assert.rejects(svc.setVisibility(book.publicId, 'uid-other', 'public'), (e) => e.code === 'unauthorized');
-  const restored = await svc.setVisibility(book.publicId, 'uid-pub', 'public');
+  await assert.rejects(svc.setVisibility(book.publicId, 'uid-other', 'public', await current(svc, book.publicId)), (e) => e.code === 'unauthorized');
+  const restored = await svc.setVisibility(book.publicId, 'uid-pub', 'public', await current(svc, book.publicId));
   assert.equal(restored.rights.visibility, 'public');
   assert.equal((await svc.eligibleForRetrieval(book.publicId)).ok, true);
 });
@@ -387,12 +392,12 @@ test('KAN-60 school visibility is a scoped bucket, not broadly retrievable', asy
 test('KAN-60 re-publication after withdraw keeps the first publish instant and clears the withdraw record', async () => {
   const { svc } = setup();
   const { book } = await seed(svc);
-  await svc.approveSource(book.publicId, 'uid-pub', 'approved');
-  await svc.approveSource(book.publicId, 'uid-pub', 'released');
-  const first = await svc.publish(book.publicId, 'uid-pub');
+  await svc.approveSource(book.publicId, 'uid-pub', 'approved', await current(svc, book.publicId));
+  await svc.approveSource(book.publicId, 'uid-pub', 'released', await current(svc, book.publicId));
+  const first = await svc.publish(book.publicId, 'uid-pub', await current(svc, book.publicId));
   const firstAt = first.publishedAt;
-  await svc.withdraw(book.publicId, 'uid-pub');
-  const again = await svc.publish(book.publicId, 'uid-pub');
+  await svc.withdraw(book.publicId, 'uid-pub', await current(svc, book.publicId));
+  const again = await svc.publish(book.publicId, 'uid-pub', await current(svc, book.publicId));
   assert.equal(again.publication, 'published');
   assert.equal(again.publishedAt, firstAt, 'the original publish time is preserved across withdraw/re-publish');
   assert.equal(again.withdrawnAt, null, 'an active publication carries no withdraw record');
@@ -404,7 +409,7 @@ test('KAN-60 grade, category and authored language are recorded and editable', a
   assert.equal(book.grade, '7');
   assert.equal(book.category, 'science');
   assert.equal(book.authoredLanguage, 'en');
-  const updated = await svc.updateMetadata(book.publicId, 'uid-pub', { grade: '8', authoredLanguage: 'hi' });
+  const updated = await svc.updateMetadata(book.publicId, 'uid-pub', { grade: '8', authoredLanguage: 'hi' }, await current(svc, book.publicId));
   assert.equal(updated.grade, '8');
   assert.equal(updated.authoredLanguage, 'hi');
   assert.equal(updated.source.provider, 'cisce');
@@ -468,8 +473,17 @@ test('Historical title-keyed records keep their issued ID and cannot be minted a
   await store.insert(old);
   assert.equal((await svc.register(input)).publicId, old.publicId);
   assert.equal((await svc.lineage(old.publicId))[0].name, 'ICSE');
-  await assert.rejects(svc.updateMetadata(old.publicId, 'uid-pub', { name: 'Other' }), error => error.code === 'invalid_metadata_patch');
-  await assert.rejects(svc.register({ ...input, sourceNodeId: 'new-key' }), error => error.code === 'identity_immutable');
+  await assert.rejects(svc.updateMetadata(old.publicId, 'uid-pub', { name: 'Other' }, await current(svc, old.publicId)), error => error.code === 'invalid_metadata_patch');
+  await assert.rejects(svc.register({ ...input, sourceNodeId: 'new-key' }), error => error.code === 'legacy_mapping_required');
+  await assert.rejects(svc.register({ ...input, name: 'Different spelling', sourceNodeId: 'new-key' }),
+    error => error.code === 'legacy_mapping_required');
+  // The publisher supplies the historical correspondence and original title during migration.
+  await store.insert({ ...old, sourceNodeId: 'new-key', registration: { ...old.registration, name: 'ICSE' } });
+  const adopted = await svc.register({ ...input, sourceNodeId: 'new-key' });
+  assert.equal(adopted.publicId, old.publicId);
+  const corrected = await svc.updateMetadata(adopted.publicId, 'uid-pub', { name: 'Updated display title' }, catalogExpectation(adopted));
+  assert.equal((await svc.register({ ...input, sourceNodeId: 'new-key' })).publicId, old.publicId);
+  assert.equal((await svc.register(input)).name, corrected.name);
   assert.equal((await svc.byKind('curriculum')).length, 1);
 });
 
@@ -491,7 +505,7 @@ test('Every released source requires a current retrieval decision for its exact 
   assert.deepEqual(await reader.eligibleForRetrieval(chapter.publicId), { ok: false, reason: 'retrieval_unapproved' });
   const unavailable = new CatalogService(store, async () => { throw new Error('offline'); });
   assert.deepEqual(await unavailable.eligibleForRetrieval(chapter.publicId), { ok: false, reason: 'authority_unavailable' });
-  await svc.updateMetadata(book.publicId, 'uid-pub', { authoredLanguage: 'bn' });
+  await svc.updateMetadata(book.publicId, 'uid-pub', { authoredLanguage: 'bn' }, await current(svc, book.publicId));
   await releaseAndPublish(svc, [book]);
   assert.equal((await svc.eligibleForRetrieval(chapter.publicId)).reason, 'retrieval_unapproved');
 });
@@ -507,11 +521,11 @@ test('An unbound, expired or malformed source cannot enter retrieval', async () 
   const { svc } = setup();
   const { book } = await seed(svc);
   for (const changed of [{ lastVerifiedOn: '2020-02-30' }, { sha256: 'invalid' }, { sourceUrl: 'relative' }]) {
-    await assert.rejects(svc.updateSourceVersion(book.publicId, 'uid-pub', { ...PUB, provenance: { ...provenance, ...changed } }),
+    await assert.rejects(svc.updateSourceVersion(book.publicId, 'uid-pub', { ...PUB, provenance: { ...provenance, ...changed } }, await current(svc, book.publicId)),
       error => error.code === 'invalid_provenance');
   }
-  await svc.rejectSource(book.publicId, 'uid-pub');
-  await assert.rejects(svc.updateSourceVersion(book.publicId, 'uid-pub', { ...PUB, provenance: { ...provenance, sourceUrl: 'https://publisher.example/update' } }),
+  await svc.rejectSource(book.publicId, 'uid-pub', await current(svc, book.publicId));
+  await assert.rejects(svc.updateSourceVersion(book.publicId, 'uid-pub', { ...PUB, provenance: { ...provenance, sourceUrl: 'https://publisher.example/update' } }, await current(svc, book.publicId)),
     error => error.code === 'source_rejected');
 });
 
@@ -521,19 +535,38 @@ test('A changed catalog revision requires a fresh publisher read and a fresh ret
   await releaseAndPublish(svc, [curriculum, book, chapter]);
   const original = await store.byPublicId(book.publicId);
   const changes = await Promise.allSettled([
-    svc.updateMetadata(book.publicId, 'uid-pub', { name: 'Revised' }),
-    svc.withdraw(book.publicId, 'uid-pub'),
+    svc.updateMetadata(book.publicId, 'uid-pub', { name: 'Revised' }, catalogExpectation(original)),
+    svc.withdraw(book.publicId, 'uid-pub', catalogExpectation(original)),
   ]);
   assert.equal(changes.filter(change => change.status === 'fulfilled').length, 1);
   assert.equal(changes.find(change => change.status === 'rejected').reason.code, 'revision_conflict');
   assert.equal((await store.byPublicId(book.publicId)).revision, original.revision + 1);
   const after = await store.byPublicId(book.publicId);
   if (after.source.approval === 'pending') await releaseAndPublish(svc, [after]);
-  else await svc.publish(book.publicId, 'uid-pub');
+  else await svc.publish(book.publicId, 'uid-pub', await current(svc, book.publicId));
   const reader = new CatalogService(store, async bindings => {
-    await svc.withdraw(curriculum.publicId, 'uid-pub');
+    await svc.withdraw(curriculum.publicId, 'uid-pub', await current(svc, curriculum.publicId));
     return fixtureRights(bindings);
   });
   assert.deepEqual(await reader.eligibleForRetrieval(chapter.publicId), { ok: false, reason: 'revision_conflict' });
   assert.equal((await svc.eligibleForRetrieval(chapter.publicId)).reason, 'not_published:curriculum');
+});
+
+test('A delayed approval, rejection or source update refers to the edition the publisher inspected', async () => {
+  const { svc, store } = setup();
+  const { book } = await seed(svc);
+  const firstReview = catalogExpectation(book);
+  const second = await svc.updateSourceVersion(book.publicId, 'uid-pub', revisedSource, firstReview);
+  const secondReview = catalogExpectation(second);
+  for (const review of [firstReview, { ...secondReview, sha256: firstReview.sha256 }, { ...secondReview, version: '1.0' }]) {
+    await assert.rejects(svc.approveSource(book.publicId, 'uid-pub', 'approved', review), error => error.code === 'revision_conflict');
+    await assert.rejects(svc.rejectSource(book.publicId, 'uid-pub', review), error => error.code === 'revision_conflict');
+  }
+  assert.equal((await store.byPublicId(book.publicId)).source.approval, 'pending');
+  const approved = await svc.approveSource(book.publicId, 'uid-pub', 'approved', secondReview);
+  const next = { ...PUB, version: '3.0', provenance: { ...provenance, sourceId: 'fixture-3', sha256: 'c'.repeat(64) } };
+  const third = await svc.updateSourceVersion(book.publicId, 'uid-pub', next, catalogExpectation(approved));
+  await assert.rejects(svc.updateSourceVersion(book.publicId, 'uid-pub', revisedSource, firstReview), error => error.code === 'revision_conflict');
+  await assert.rejects(svc.approveSource(book.publicId, 'uid-pub', 'released', catalogExpectation(approved)), error => error.code === 'revision_conflict');
+  assert.deepEqual(await store.byPublicId(book.publicId), third);
 });

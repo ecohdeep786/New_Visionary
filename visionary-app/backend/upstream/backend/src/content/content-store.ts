@@ -23,15 +23,11 @@ export type CatalogPatch = Partial<
 >;
 
 export interface CatalogStore {
-  /** Blind insert (bounded test seeding); registration uses `insertIfAbsent`. */
-  insert(node: ContentNode): Promise<void>;
   /**
-   * Atomic compare-and-set by public ID: inserts the node and reports whether
-   * it created the row, returning the single durable node for that ID either
-   * way. A subsequent registration then fences owner/version against THAT row,
-   * so a racing different owner can never overwrite the first registration.
+   * Resolve the edition-scoped publisher key to its issued ID, then create if absent,
+   * in one atomic operation. Return a null durable row when legacy mappings are unresolved.
    */
-  insertIfAbsent(node: ContentNode): Promise<{ created: boolean; durable: ContentNode }>;
+  insertIfAbsent(node: ContentNode): Promise<{ created: boolean; durable: ContentNode | null }>;
   byPublicId(publicId: string): Promise<ContentNode | null>;
   byKind(kind: ContentKind): Promise<ContentNode[]>;
   byParent(parentId: string): Promise<ContentNode[]>;
@@ -46,10 +42,16 @@ export class InMemoryCatalogStore implements CatalogStore {
 
   async insert(node: ContentNode): Promise<void> { this.nodes.set(node.publicId, structuredClone(node)); }
 
-  async insertIfAbsent(node: ContentNode): Promise<{ created: boolean; durable: ContentNode }> {
-    // No await between the check and the set: the decision is atomic within this
-    // synchronous block, so two concurrent registrations of one identity cannot
-    // both "succeed" and silently overwrite each other.
+  async insertIfAbsent(node: ContentNode): Promise<{ created: boolean; durable: ContentNode | null }> {
+    // A reviewed legacy mapping may point to an ID originally issued from a title.
+    // Resolve the key under the same atomic boundary as insertion.
+    const scope = [...this.nodes.values()].filter(row => row.kind === node.kind && row.parentId === node.parentId
+      && row.source.provider.normalize('NFC') === node.source.provider
+      && row.source.edition.normalize('NFC') === node.source.edition);
+    const mapped = scope.filter(row => row.sourceNodeId?.normalize('NFC') === node.sourceNodeId);
+    if (mapped.length > 1) return { created: false, durable: null };
+    if (mapped.length === 1) return { created: false, durable: structuredClone(mapped[0]) };
+    if (scope.some(row => !row.sourceNodeId)) return { created: false, durable: null };
     const existing = this.nodes.get(node.publicId);
     if (existing) return { created: false, durable: structuredClone(existing) };
     this.nodes.set(node.publicId, structuredClone(node));
