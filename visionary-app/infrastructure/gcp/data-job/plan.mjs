@@ -37,7 +37,7 @@ export function migrationJobPlan({project=production.project,environment,instanc
   const network=isolated ? ['--network=visionary-staging','--subnet=visionary-staging-run','--vpc-egress=private-ranges-only',
     '--add-volume=name=sql-socket,type=in-memory,size-limit=8Mi','--container=migration',mount,'--depends-on=sql-proxy',
     '--command=node','--args=private-sql-job.mjs,apply'] : ['--set-cloudsql-instances='+connection,'--args=apply'];
-  const proxy=isolated ? ['--container=sql-proxy','--image='+proxyImage,mount,'--cpu=1','--memory=256Mi',
+  const proxy=isolated ? ['--container=sql-proxy','--image='+proxyImage,mount,'--cpu=1','--memory=512Mi',
     '--args=--private-ip,--unix-socket=/cloudsql,--health-check,--http-address=0.0.0.0,--quitquitquit,'+connection,
     '--startup-probe=httpGet.path=/readiness,httpGet.port=9090,periodSeconds=2,timeoutSeconds=1,failureThreshold=30'] : [];
   return {job,connection,identity,

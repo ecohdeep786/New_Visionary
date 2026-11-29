@@ -26,6 +26,8 @@ test('isolated workspace migrations use a private VPC, project-local image and s
   const plan = migrationJobPlan(dev);
   const proxy = plan.deploy.indexOf('--container=sql-proxy');
   assert.ok(proxy > plan.deploy.indexOf('--container=migration'));
+  assert.ok(plan.deploy.slice(proxy).includes('--cpu=1'));
+  assert.ok(plan.deploy.slice(proxy).includes('--memory=512Mi'));
   assert.equal(plan.identity, 'visionary-data-staging@' + project + '.iam.gserviceaccount.com');
   assert.ok(plan.execute.includes('--project=' + project));
   assert.ok(plan.deploy.includes('--subnet=visionary-staging-run'));
