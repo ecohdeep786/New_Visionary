@@ -100,6 +100,13 @@ test('buttons, links and role surfaces are interactive; div onClick is deliberat
   assert.equal(isInteractiveTag('<input type="submit" className="h-8" />'), true);
 });
 
+test('native disclosures and selection controls are checked without explicit handlers', () => {
+  const controls = carveTags('<summary className="h-8">Details</summary><select /><textarea />');
+  assert.equal(controls.length, 3);
+  assert.ok(controls.every(({ tag }) => isInteractiveTag(tag)));
+  assert.equal(computeHitUnion(controls[0].tag).compliant, false);
+});
+
 test('shared quiet links are counted and checked at their call sites', () => {
   const tags = carveTags('<QuietLink to="/help" className="h-8" /><QuietLink href="mailto:help@example.test" /><QuietLink onClick={open} /><QuietLink />');
   assert.deepEqual(tags.map(({ tag }) => isInteractiveTag(tag)), [true, true, true, false]);

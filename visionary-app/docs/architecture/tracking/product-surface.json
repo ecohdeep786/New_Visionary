@@ -4495,7 +4495,9 @@
         "frontend/src/components/landing/LandingNav/nav-shared.jsx",
         "frontend/src/components/landing/LazyImage.jsx",
         "frontend/src/components/landing/LocalNav.jsx",
+        "frontend/src/components/landing/PolicyContents.jsx",
         "frontend/src/components/landing/QuietLink.jsx",
+        "frontend/src/components/landing/ValuesStrip.jsx",
         "frontend/src/components/landing/persona/PersonaSections.jsx",
         "frontend/src/components/landing/persona/sections/AchievementAccordion.jsx",
         "frontend/src/components/landing/persona/sections/CarouselDots.jsx",
@@ -4620,6 +4622,8 @@
         "frontend/src/components/landing/persona/sections/StageDropdown.jsx:42:15",
         "frontend/src/components/landing/persona/sections/StruggleChapter.jsx:98:9",
         "frontend/src/components/landing/persona/sections/TrustCard.jsx:23:11",
+        "frontend/src/components/landing/PolicyContents.jsx:42:7",
+        "frontend/src/components/landing/PolicyContents.jsx:46:22",
         "frontend/src/components/landing/QuietLink.jsx:10:18",
         "frontend/src/components/landing/QuietLink.jsx:11:10",
         "frontend/src/components/landing/system/ui.jsx:166:7",
@@ -4629,15 +4633,16 @@
         "frontend/src/components/landing/system/ui.jsx:276:9",
         "frontend/src/components/landing/system/ui.jsx:309:9",
         "frontend/src/components/landing/system/ui.jsx:340:5",
-        "frontend/src/pages/landing/TermsPage.jsx:149:7",
-        "frontend/src/pages/landing/TermsPage.jsx:238:25",
-        "frontend/src/pages/landing/TermsPage.jsx:287:23",
-        "frontend/src/pages/landing/TermsPage.jsx:301:19",
-        "frontend/src/pages/landing/TermsPage.jsx:320:29",
-        "frontend/src/pages/landing/TermsPage.jsx:343:23",
-        "frontend/src/pages/landing/TermsPage.jsx:482:21",
-        "frontend/src/pages/landing/TermsPage.jsx:529:17",
-        "frontend/src/pages/landing/TermsPage.jsx:549:13"
+        "frontend/src/components/landing/ValuesStrip.jsx:62:19",
+        "frontend/src/pages/landing/TermsPage.jsx:24:7",
+        "frontend/src/pages/landing/TermsPage.jsx:74:39",
+        "frontend/src/pages/landing/TermsPage.jsx:75:9",
+        "frontend/src/pages/landing/TermsPage.jsx:90:7",
+        "frontend/src/pages/landing/TermsPage.jsx:100:7",
+        "frontend/src/pages/landing/TermsPage.jsx:145:7",
+        "frontend/src/pages/landing/TermsPage.jsx:147:7",
+        "frontend/src/pages/landing/TermsPage.jsx:172:45",
+        "frontend/src/pages/landing/TermsPage.jsx:173:15"
       ],
       "operations": [
         "auth-session-profile",
@@ -50068,6 +50073,7 @@
       "declarationSha256": "bff34f12d76dcee5a721f23d0d7c90ac7770f40acd36ba63ab849db0e3f095e4",
       "routeIds": [
         "/privacy",
+        "/terms",
         "/security"
       ],
       "reviewProfile": "client-presentation",
@@ -50100,6 +50106,7 @@
       "declarationSha256": "21b6e2904f567dc4fa3150aeb5be72bf9b8d73b296a94f28e1dc5d407efcc362",
       "routeIds": [
         "/privacy",
+        "/terms",
         "/security"
       ],
       "reviewProfile": "client-presentation",
@@ -50559,6 +50566,7 @@
       "routeIds": [
         "/safety",
         "/privacy",
+        "/terms",
         "/security",
         "/accessibility"
       ],
@@ -77835,15 +77843,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/TermsPage.jsx:149:7",
+      "id": "frontend/src/pages/landing/TermsPage.jsx:24:7",
       "file": "frontend/src/pages/landing/TermsPage.jsx",
-      "line": 149,
+      "line": 24,
       "column": 7,
-      "tag": "Link",
+      "tag": "QuietLink",
       "events": [],
       "calls": [],
+      "destination": "/safety",
       "disabled": null,
-      "declarationSha256": "d02cf9260442e2b806509f11bd2ed4ba0757d253a627b78d8915930150077b0d",
+      "declarationSha256": "c9a261d86cf66effd96b503467b79a21b12842ebd2b899031bed4fb65389f0ca",
       "routeIds": [
         "/terms"
       ],
@@ -77859,47 +77868,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/TermsPage.jsx:238:25",
+      "id": "frontend/src/pages/landing/TermsPage.jsx:74:39",
       "file": "frontend/src/pages/landing/TermsPage.jsx",
-      "line": 238,
-      "column": 25,
-      "tag": "button",
-      "events": [
-        {
-          "event": "onClick",
-          "expression": "{() => scrollToSection(section.id)}"
-        }
-      ],
-      "calls": [
-        "scrollToSection"
-      ],
-      "disabled": null,
-      "declarationSha256": "16dce18f158b29a99fc5f10931ec2a24dab750bea56fba320901291c886e8230",
-      "routeIds": [
-        "/terms"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/TermsPage.jsx:287:23",
-      "file": "frontend/src/pages/landing/TermsPage.jsx",
-      "line": 287,
-      "column": 23,
-      "tag": "a",
+      "line": 74,
+      "column": 39,
+      "tag": "QuietLink",
       "events": [],
       "calls": [],
-      "destination": "mailto:legal@visionary.org.in",
+      "destination": "/privacy",
       "disabled": null,
-      "declarationSha256": "93e4571c731878e8c5d8905173b1ccf000268b83bdea8bca3fc882f54eb34269",
+      "declarationSha256": "be67699e7f9e93cb765c0ecbd846b2e8cfd8e27f3ebade11dc2971e03e2ce4a9",
       "routeIds": [
         "/terms"
       ],
@@ -77915,79 +77893,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/TermsPage.jsx:301:19",
+      "id": "frontend/src/pages/landing/TermsPage.jsx:75:9",
       "file": "frontend/src/pages/landing/TermsPage.jsx",
-      "line": 301,
-      "column": 19,
-      "tag": "button",
-      "events": [
-        {
-          "event": "onClick",
-          "expression": "{() => setShowMobileContents((value) => !value)}"
-        }
-      ],
-      "calls": [
-        "setShowMobileContents"
-      ],
-      "disabled": null,
-      "declarationSha256": "0f512b362824eae5f84b9d295705a7ee29e37435f313fe5aa7485659da0ece05",
-      "routeIds": [
-        "/terms"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/TermsPage.jsx:320:29",
-      "file": "frontend/src/pages/landing/TermsPage.jsx",
-      "line": 320,
-      "column": 29,
-      "tag": "button",
-      "events": [
-        {
-          "event": "onClick",
-          "expression": "{() => { scrollToSection(section.id); setActiveId(section.id); setShowMobileContents(false); }}"
-        }
-      ],
-      "calls": [
-        "scrollToSection",
-        "setActiveId",
-        "setShowMobileContents"
-      ],
-      "disabled": null,
-      "declarationSha256": "36d2634c250183131874368a15dfacfd6c18078d603ba92615f98993e8b65ceb",
-      "routeIds": [
-        "/terms"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/TermsPage.jsx:343:23",
-      "file": "frontend/src/pages/landing/TermsPage.jsx",
-      "line": 343,
-      "column": 23,
-      "tag": "a",
+      "line": 75,
+      "column": 9,
+      "tag": "QuietLink",
       "events": [],
       "calls": [],
+      "destination": "/cookies",
       "disabled": null,
-      "declarationSha256": "1403fe2cfaf203580c3e082f56790f1101dc0d44c486c1d3de5b7eb320577b98",
+      "declarationSha256": "4481e3dec13aec73b19ff37183cfb078ce048eea1b39d524a44d22c8e27780d7",
       "routeIds": [
         "/terms"
       ],
@@ -78003,16 +77918,66 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/TermsPage.jsx:482:21",
+      "id": "frontend/src/pages/landing/TermsPage.jsx:90:7",
       "file": "frontend/src/pages/landing/TermsPage.jsx",
-      "line": 482,
-      "column": 21,
-      "tag": "a",
+      "line": 90,
+      "column": 7,
+      "tag": "QuietLink",
+      "events": [],
+      "calls": [],
+      "destination": "/security",
+      "disabled": null,
+      "declarationSha256": "90cf5e1c242e42b74d0462ca711a0054208528da96d4d0991fcd222d7d8bff04",
+      "routeIds": [
+        "/terms"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/TermsPage.jsx:100:7",
+      "file": "frontend/src/pages/landing/TermsPage.jsx",
+      "line": 100,
+      "column": 7,
+      "tag": "QuietLink",
+      "events": [],
+      "calls": [],
+      "destination": "/pricing",
+      "disabled": null,
+      "declarationSha256": "3a41560a6375e1c75189e404170123e218388a32cab1d6661f2a516cd41a0e1c",
+      "routeIds": [
+        "/terms"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/TermsPage.jsx:145:7",
+      "file": "frontend/src/pages/landing/TermsPage.jsx",
+      "line": 145,
+      "column": 7,
+      "tag": "QuietLink",
       "events": [],
       "calls": [],
       "destination": "mailto:legal@visionary.org.in",
       "disabled": null,
-      "declarationSha256": "c385af10b744b32298cc92f1ef78675b44d4877be40d62e8e014f0e5a2a9f1e4",
+      "declarationSha256": "1c60abcfe48f4dece698b8dbe13a9bcc14b1d1abf65b407e6e79be1017234443",
       "routeIds": [
         "/terms"
       ],
@@ -78028,40 +77993,66 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/TermsPage.jsx:529:17",
+      "id": "frontend/src/pages/landing/TermsPage.jsx:147:7",
       "file": "frontend/src/pages/landing/TermsPage.jsx",
-      "line": 529,
-      "column": 17,
-      "tag": "Link",
-      "events": [],
-      "calls": [],
-      "disabled": null,
-      "declarationSha256": "067ac365fb3c2779a939c0bae7edaacd368658b2421bd9a211774a000e4d84e1",
-      "routeIds": [
-        "/terms"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/TermsPage.jsx:549:13",
-      "file": "frontend/src/pages/landing/TermsPage.jsx",
-      "line": 549,
-      "column": 13,
+      "line": 147,
+      "column": 7,
       "tag": "QuietLink",
       "events": [],
       "calls": [],
       "destination": "/contact",
       "disabled": null,
-      "declarationSha256": "52bb827d4611c5d8b14fbe49bad36d6bba9927f311597a5bcbd350098c01091f",
+      "declarationSha256": "0bd5158fd954ab21aedcbf31f7bf93f900c42e4bfa539c28caf953e3013ea078",
+      "routeIds": [
+        "/terms"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/TermsPage.jsx:172:45",
+      "file": "frontend/src/pages/landing/TermsPage.jsx",
+      "line": 172,
+      "column": 45,
+      "tag": "QuietLink",
+      "events": [],
+      "calls": [],
+      "destination": "/terms#who-can-use",
+      "disabled": null,
+      "declarationSha256": "8bf2fe84b5e76426db99debaee08e5bd2ae0aec21bd52302281057c6c25e1f68",
+      "routeIds": [
+        "/terms"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/TermsPage.jsx:173:15",
+      "file": "frontend/src/pages/landing/TermsPage.jsx",
+      "line": 173,
+      "column": 15,
+      "tag": "a",
+      "events": [],
+      "calls": [],
+      "destination": "mailto:legal@visionary.org.in?subject=Terms%20of%20service",
+      "disabled": null,
+      "declarationSha256": "063a1a7c160ffd3f896837f945c3989d68a6e1752bacef0a6f2629d7c352c4a6",
       "routeIds": [
         "/terms"
       ],
@@ -81391,7 +81382,7 @@
     },
     {
       "file": "frontend/src/components/ScrollToTop.jsx",
-      "sourceSha256": "e41cd6fcdb49e6375f842e9fed2cd138bd9b2a2180a22949dbfd149428c49a4a"
+      "sourceSha256": "7a96581713b0f2b8823482cdc2771e080f62190ca43aae5ba6463d8ebabe5f4c"
     },
     {
       "file": "frontend/src/components/SocialAuthButtons.jsx",
@@ -82031,7 +82022,7 @@
     },
     {
       "file": "frontend/src/pages/landing/TermsPage.jsx",
-      "sourceSha256": "0d514abf4f1ef6af497bc104d88062f10a48dbb56803b28db522ff5799b05ac3"
+      "sourceSha256": "1d675c2d8ccc53e9d3588bfbdae8fda3ea33b9b14d6eab34fac9b9f110841d78"
     },
     {
       "file": "frontend/src/pages/landing/UpdatesPage.jsx",
