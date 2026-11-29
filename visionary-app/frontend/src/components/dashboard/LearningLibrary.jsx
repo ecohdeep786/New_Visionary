@@ -66,8 +66,24 @@ function LibraryContents({ accountId, locale }) {
   const scope = JSON.stringify([accountId, workspaceId, locale, locationKey]);
   const rechecking = !page && query.isFetching && lastLayout.current?.scope === scope;
   useLayoutEffect(() => {
-    if (rechecking) restoring.current = true;
+    const main = section.current.closest('main') || document.scrollingElement;
+    const saved = lastLayout.current;
+    if (rechecking) {
+      restoring.current = true;
+      const stop = () => { saved.keepPosition = false; };
+      const keep = () => { if (saved.keepPosition) main.scrollTop = saved.top; };
+      keep();
+      const frame = requestAnimationFrame(keep);
+      const events = ['wheel','touchstart','pointerdown','keydown'];
+      for (const type of events) main.addEventListener(type,stop,{passive:true});
+      return () => {
+        cancelAnimationFrame(frame);
+        for (const type of events) main.removeEventListener(type,stop);
+      };
+    }
     if (query.isFetching || status === 'loading') return;
+    if (restoring.current && saved?.scope === scope && saved.keepPosition &&
+        saved.passageId && saved.passageId === page?.reading?.passage?.id) main.scrollTop = saved.top;
     if (restoring.current && lastFocus.current?.scope === scope && document.activeElement === document.body) {
       const href = lastFocus.current.href;
       const link = href && Array.from(section.current.querySelectorAll('a[href]')).find(a => a.href === href);
@@ -76,11 +92,15 @@ function LibraryContents({ accountId, locale }) {
     }
     restoring.current = false;
     if (!page) { lastLayout.current = null; return; }
-    const measure = () => { lastLayout.current = {scope, height:section.current.getBoundingClientRect().height}; };
+    const layout = {scope, passageId:page.reading?.passage?.id, top:main.scrollTop, keepPosition:true, height:0};
+    lastLayout.current = layout;
+    const measure = () => { layout.height = section.current.getBoundingClientRect().height; };
+    const remember = () => { layout.top = main.scrollTop; };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(section.current);
-    return () => observer.disconnect();
+    main.addEventListener('scroll',remember,{passive:true});
+    return () => { observer.disconnect(); main.removeEventListener('scroll',remember); };
   }, [page, rechecking, query.isFetching, scope, status]);
   const trail = page?.trail || [];
   const selected = trail.at(-1);
