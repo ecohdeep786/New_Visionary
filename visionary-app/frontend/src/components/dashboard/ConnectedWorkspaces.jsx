@@ -9,7 +9,7 @@ const workspaces = createConnectedWorkspaces(() => appClient.auth.currentProfile
 const roleLabels = { OWNER: 'Owner', ADMIN: 'Administrator', MEMBER: 'Member', GUEST: 'Guest' };
 
 export default function ConnectedWorkspaces({ accountId }) {
-  const { data } = useConnectedWorkspace();
+  const { data, refresh } = useConnectedWorkspace();
   const locale = data?.preferences?.interfaceLocale || 'en';
   const t = connectedSurfaceCopy(locale);
   const role = key => t(roleLabels[key]);
@@ -40,6 +40,7 @@ export default function ConnectedWorkspaces({ accountId }) {
     if (!workspace) throw new Error(t('The workspace list has not caught up.'));
     if (after) setAfter(null);
     else await query.refetch();
+    await refresh();
     setUnconfirmed(null);
     if (receipt.personal) command.current = null;
     setMessage({ text: receipt.personal ? t('Your personal workspace is ready.') : t('Invitation accepted. Your workspace membership is confirmed.') });
@@ -49,7 +50,7 @@ export default function ConnectedWorkspaces({ accountId }) {
     if (pending.current) return;
     setMessage(null);
     if (!unconfirmed) {
-      await query.refetch();
+      await Promise.all([query.refetch(), refresh()]);
       return;
     }
     pending.current = true;
