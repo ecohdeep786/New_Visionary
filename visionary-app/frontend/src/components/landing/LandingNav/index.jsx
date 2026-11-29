@@ -101,10 +101,17 @@ export default function LandingNav() {
       setOpenMega(null);
     };
 
+    const closeOnWindowBlur = () => {
+      clearTimeout(openTimer.current);
+      clearTimeout(closeTimer.current);
+      setOpenMega(null);
+    };
+    window.addEventListener("blur", closeOnWindowBlur);
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
 
     return () => {
+      window.removeEventListener("blur", closeOnWindowBlur);
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
     };
@@ -175,7 +182,9 @@ export default function LandingNav() {
             <span className="sr-only"> home</span>
           </Link>
           <nav aria-label="Primary" className="hidden items-center gap-0.5 lg:flex" onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) {
+            // WebKit can clear focus on pointer-down inside a link, before its click.
+            // Outside pointer-down and window blur are handled above.
+            if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
               clearTimeout(openTimer.current);
               setOpenMega(null);
             }
