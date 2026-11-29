@@ -2,11 +2,8 @@ import { NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import { navigationFor, secondaryNavigation } from "@/lib/dashboardNavigation";
 import {useWorkspace} from '@/hooks/useWorkspace';
-import {organizationAccess} from '@/services/workspaceService';
-import {organizationPathAllowed} from '@/services/organizationPolicy';
 import {workspaceText} from '@/lib/workspaceStrings';
 import { Ellipsis } from 'lucide-react';
-import { getStagePresentation } from '@/services/stagePresentation';
 import { presentNavigation } from '@/lib/navigationPresentation';
 
 // Primary tasks stay first; workspace tools and account preferences have separate
@@ -14,15 +11,13 @@ import { presentNavigation } from '@/lib/navigationPresentation';
 export default function DashboardSidebar({ expanded, onNavigate, onExpand, id = 'dashboard-navigation' }) {
   const { user } = useAuth();
   const { pathname } = useLocation();
-  const {ctx,data}=useWorkspace();
+  const {presentation,data}=useWorkspace();
   const locale=data?.preferences.interfaceLocale||'en';const t=key=>workspaceText(locale,key);
-  const policy=ctx?.role==='organization'?organizationAccess(ctx):null;
-  const allowed=item=>!policy||organizationPathAllowed(policy,item.to);
-  const tier = ctx ? getStagePresentation(ctx).tier : 'higher';
+  const tier = presentation?.tier || 'higher';
   const navigation = presentNavigation(user?.identity,tier,navigationFor(user?.identity,locale),secondaryNavigation(user?.identity,locale),pathname);
-  const items = navigation.primary.filter(allowed);
+  const items = navigation.primary;
   const accountKeys = ['notifications','personalization','privacy','subscription'];
-  const secondary = navigation.secondary.filter(allowed);
+  const secondary = navigation.secondary;
   const tools = secondary.filter(item => !accountKeys.includes(item.key));
   const account = secondary.filter(item => accountKeys.includes(item.key));
   const renderItem = (item) => {
@@ -33,7 +28,7 @@ export default function DashboardSidebar({ expanded, onNavigate, onExpand, id = 
       {({ isActive }) => <>
         <span className={`workspace-nav-icon flex h-8 items-center justify-center rounded-full transition-colors ${expanded ? "w-auto" : "w-14"}${!expanded && !isActive ? " group-hover:bg-[#eceef1]" : ""}`}
           style={!expanded && isActive ? { backgroundColor: "var(--v-soft)" } : undefined}>
-          <Icon aria-hidden="true" className="h-5 w-5 shrink-0" strokeWidth={1.75} />
+          <Icon aria-hidden="true" className="h-5 w-5 shrink-0" strokeWidth={1.8} />
         </span>
         <span className={expanded ? "text-sm" : "text-xs"} style={{ color: isActive ? "var(--v-action)" : undefined }}>{item.label}</span>
       </>}

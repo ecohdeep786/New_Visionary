@@ -1,6 +1,6 @@
 import { useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { Link } from "react-router-dom";
-import { Globe } from "lucide-react";
 import { fontStack } from "@/components/landing/system/tokens";
 
 const C = { ink: "#1d1d1f", graphite: "#1d1d1f", slate: "#6e6e73", mist: "#d2d2d7", white: "#ffffff", blue: "#0066cc" };
@@ -18,7 +18,7 @@ const FOOTER_SECTIONS = [
       { label: "Professionals", to: "/professional" },
       { label: "Organizations", to: "/organization" },
       { label: "How it works", to: "/how-it-works" },
-      { label: "Download", to: "/download" },
+      { label: "Download Visionary", to: "/download" },
       { label: "Pricing", to: "/pricing" },
     ],
   },
@@ -46,8 +46,7 @@ const FOOTER_SECTIONS = [
       { label: "Help center", to: "/help" },
       { label: "Contact sales", to: "/contact" },
       { label: "Partner program", to: "/partners" },
-      { label: "Find a partner", to: "/partners" },
-      { label: "Sign up for updates", to: "/updates" },
+      { label: "Request email updates", to: "/updates#signup" },
     ],
   },
   {
@@ -72,28 +71,34 @@ const LEGAL_LINKS = [
   { label: "Accessibility", to: "/accessibility" },
 ];
 
-export default function LandingFooter({ variant = "brand" }) {
+export default function LandingFooter({ variant = "brand", compactOnMobile = false }) {
+  const [openGroup, setOpenGroup] = useState(null);
   const quiet = variant === "quiet";
-  const [language, setLanguage] = useState(() => {
-    try { return localStorage.getItem("visionary_lang") || "en"; } catch { return "en"; }
-  });
-  const onLanguageChange = (event) => {
-    const code = event.target.value;
-    setLanguage(code);
-    try { localStorage.setItem("visionary_lang", code); } catch { /* storage unavailable */ }
-    document.documentElement.lang = code;
-  };
+  /* The public site is English. Real language support (English, Hindi,
+     Bengali) lives in the signed-in workspace and onboarding, where the
+     choice changes content. A footer selector that only set <html lang>
+     and a storage key nothing read was removed as a false affordance
+     (F-31: do not label unimplemented translations as available). */
   return (
     /* Apple's global footer surface: #F5F5F7, hairline seams, quiet link
        columns — sized for legibility (15px rows on 44px targets), so the
        page ends in air, not a logo. */
-    <footer className="border-t" style={{ fontFamily: fontStack, backgroundColor: "#F5F5F7", borderColor: "#d2d2d7" }}>
+    <footer data-compact={compactOnMobile || undefined} className="border-t" style={{ fontFamily: fontStack, backgroundColor: "#F5F5F7", borderColor: "#d2d2d7" }}>
       <div className="public-frame public-frame-wide pt-16">
-        <div className="grid grid-cols-2 gap-10 border-t pb-16 sm:grid-cols-3 lg:grid-cols-5 lg:gap-8" style={{ borderColor: "#d2d2d7" }}>
-          {FOOTER_SECTIONS.map((section) => (
-            <div key={section.title} className="pt-10">
-              <h4 className="mb-4 text-[13px] font-semibold tracking-[-0.010em]" style={{ color: C.ink }}>{section.title}</h4>
-              <ul className="space-y-1">
+        {/* the columns sit under one directory heading so the h3 labels never
+            skip a level in the document outline (typography-audit law) */}
+        <h2 className="sr-only">Explore Visionary</h2>
+        <div className="footer-groups grid grid-cols-2 gap-10 border-t pb-16 sm:grid-cols-3 lg:grid-cols-5 lg:gap-8" style={{ borderColor: "#d2d2d7" }}>
+          {FOOTER_SECTIONS.map((section, index) => (
+            <div key={section.title} className="footer-group pt-10" data-open={openGroup === index}>
+              <h3 className="mb-4 text-[13px] font-semibold tracking-[-0.010em]" style={{ color: C.ink }}>
+                <span className="footer-label">{section.title}</span>
+                {compactOnMobile && <button type="button" className="footer-toggle" aria-expanded={openGroup === index}
+                  aria-controls={`footer-group-${index}`} onClick={() => setOpenGroup(openGroup === index ? null : index)}>
+                  {section.title}<ChevronDown size={16} aria-hidden="true" />
+                </button>}
+              </h3>
+              <ul id={compactOnMobile ? `footer-group-${index}` : undefined} className="space-y-1">
                 {section.links.map((link) => (
                   <li key={link.label}>
                     <Link to={link.to || "#"} className={FOOTER_LINK} style={{ color: C.graphite }}>{link.label}</Link>
@@ -119,18 +124,6 @@ export default function LandingFooter({ variant = "brand" }) {
         <div className="public-frame public-frame-wide flex flex-col items-center justify-between gap-4 py-8 md:flex-row">
           <p className="text-[13px] tracking-[0.24px]" style={{ color: C.slate }}>© {new Date().getFullYear()} Visionary. All rights reserved.</p>
           <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
-            <label className="flex items-center gap-1.5 text-[13px] tracking-[0.24px]" style={{ color: C.slate }}>
-              <Globe className="h-3.5 w-3.5" style={{ color: C.slate }} />
-              <span>Language:</span>
-              <select value={language} onChange={onLanguageChange} aria-label="Select language" className="cursor-pointer bg-transparent text-[13px] tracking-[0.24px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0066cc]" style={{ color: C.graphite }}>
-                <option value="en">English</option>
-                <option value="hi">हिन्दी</option>
-                <option value="bn">বাংলা</option>
-                <option value="ta">தமிழ்</option>
-                <option value="te">తెలుగు</option>
-                <option value="mr">मराठी</option>
-              </select>
-            </label>
             {LEGAL_LINKS.map((link) => (
               <Link key={link.label} to={link.to || "#"} className="inline-flex min-h-11 items-center text-[14px] tracking-[0.2px] transition-colors hover:text-[#1d1d1f]" style={{ color: C.ink }}>
                 {link.label}

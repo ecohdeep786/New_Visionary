@@ -1,0 +1,25 @@
+{
+  "at": "2026-11-15T18:25:37.712Z",
+  "base": "http://localhost:4199",
+  "throttling": "CDP: 1638kbps down / 150ms RTT / 4x CPU (Lighthouse mobile profile)",
+  "routes": [
+    {
+      "route": "/",
+      "fcpMs": 2644,
+      "lcpMs": 3256,
+      "cls": 0,
+      "tbtMs": 266,
+      "lcpElement": "IMG.absolute 38600B",
+      "wallClockMs": 9244
+    },
+    {
+      "route": "/student",
+      "fcpMs": 2632,
+      "lcpMs": 2800,
+      "cls": 0,
+      "tbtMs": 106,
+      "lcpElement": "IMG.pointer-events-none 99856B",
+      "wallClockMs": 9100
+    }
+  ]
+}

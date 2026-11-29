@@ -1,0 +1,28 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import configure from "../vite.config.js";
+
+test("the local account preview permits only its emulator callback frame", () => {
+  const keys = ["VITE_FIREBASE_EMULATOR_TEST_ENABLED", "VITE_FIREBASE_PROJECT_ID", "VITE_FIREBASE_AUTH_EMULATOR_URL"];
+  const before = keys.map(key => process.env[key]);
+  const headers = () => configure({ mode: "production" }).preview.headers["Content-Security-Policy"];
+  try {
+    const emulator = "http://127.0.0.1:9914";
+    process.env.VITE_FIREBASE_PROJECT_ID = "demo-visionary";
+    process.env.VITE_FIREBASE_AUTH_EMULATOR_URL = emulator;
+    delete process.env.VITE_FIREBASE_EMULATOR_TEST_ENABLED;
+    const published = headers();
+    assert.ok(!published.includes(emulator));
+    process.env.VITE_FIREBASE_EMULATOR_TEST_ENABLED = "true";
+    const frames = headers().split("; ").find(directive => directive.startsWith("frame-src ")).split(" ");
+    assert.ok(frames.includes(emulator + "/emulator/auth/iframe"));
+    assert.ok(!frames.includes(emulator));
+    process.env.VITE_FIREBASE_PROJECT_ID = "visionary-research";
+    assert.equal(headers(), published);
+  } finally {
+    for (const [index, key] of keys.entries()) {
+      if (before[index] === undefined) delete process.env[key];
+      else process.env[key] = before[index];
+    }
+  }
+});

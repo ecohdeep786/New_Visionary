@@ -8,5 +8,15 @@
     "sourceMap": false,
     "incremental": false
   },
-  "include": ["src/data/**/*.ts", "src/content/**/*.ts"]
+  "include": [
+    "src/admission/**/*.ts",
+    "src/concurrency/**/*.ts",
+    "src/data/**/*.ts",
+    "src/consent/**/*.ts",
+    "src/content/**/*.ts",
+    "src/file/download*.ts",
+    "src/commands/**/*.ts",
+    "src/overview/**/*.ts",
+    "src/outbox/**/*.ts"
+  ]
 }

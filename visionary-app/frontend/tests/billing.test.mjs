@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { billingPath, billingSelection } from '../src/lib/billingIntent.js';
 import { safeReturnTo, authDestination, authLink } from '../src/lib/authReturnTo.js';
-import { createBillingClient } from '../src/services/billingClient.js';
+import { createBillingClient, readBillingPreview } from '../src/services/billingClient.js';
 import { createAuthTransport } from '../src/api/firebase/authTransport.js';
-import { PLANS } from '../src/data/pricingConfig.js';
+import { PLANS, formatPrice } from '../src/data/pricingConfig.js';
 
 test('paid selection survives sign-in, account creation and setup without authorizing payment', () => {
   globalThis.window = { location: { origin: 'https://visionary.test', pathname: '/dashboard/subscription', search: '?plan=personal&billing=annual' } };
@@ -24,10 +24,25 @@ test('payment redirects keep only a same-origin dashboard destination and strip 
   window.location = { origin: 'https://visionary.test', pathname: '/dashboard/subscription', search: '?invite=fixture&access_token=poison&app_base_url=evil' };
   assert.equal(safeReturnTo(), '/dashboard/subscription?invite=fixture');
 });
-test('published annual totals remain precise independently of rounded monthly display', () => {
+test('published prices show the full charge for the selected interval', () => {
+  assert.deepEqual(PLANS.map(plan => [formatPrice(plan, 'monthly'), formatPrice(plan, 'annual')]), [
+    ['₹0', '₹0'], ['₹299', '₹2,990'], ['₹499', '₹4,990'],
+  ]);
   assert.equal(PLANS.find(plan => plan.id === 'personal').annualTotal * 100, 299000);
   assert.equal(PLANS.find(plan => plan.id === 'family').annualTotal * 100, 499000);
 });
+test('public preview uses the test catalog and preserves authoritative paise', async () => {
+  const catalog = { mode: 'test', currency: 'INR', plans: [
+    { id: 'personal', monthly: 29950, annual: 299000 }, { id: 'family', monthly: 49900, annual: 499000 },
+  ] };
+  const plans = await readBillingPreview(path => { assert.equal(path, '/catalog'); return catalog; });
+  assert.equal(formatPrice(plans[0], 'monthly'), '₹299.5');
+  for (const bad of [{}, { ...catalog, mode: 'live' }, { ...catalog, currency: 'USD' }, { ...catalog, plans: [] },
+    { ...catalog, plans: [catalog.plans[0], { id: 'family', monthly: 0, annual: 5 }] }]) {
+    await assert.rejects(readBillingPreview(() => bad));
+  }
+});
+
 test('billing commands and safe reads bind expected account and reject stale account responses', async () => {
   let uid = 'adult', release;
   const pending = new Promise(resolve => { release = resolve; });

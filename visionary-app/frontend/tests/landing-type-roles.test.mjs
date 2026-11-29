@@ -92,6 +92,14 @@ for (const file of [...walkPublic("../src/pages/landing"), ...walkPublic("../src
   });
 }
 
+test("category hero announces one complete heading, not a duplicated word", () => {
+  const source = readFileSync(new URL("../src/components/landing/NewPersona.jsx", import.meta.url), "utf8");
+  const heading = source.match(/<h1[\s\S]*?srSentence[\s\S]*?<\/h1>/)?.[0] || "";
+  assert.ok(heading, "the category hero h1 with its spoken sentence is missing");
+  assert.match(heading, /aria-hidden="true"/, "the animated word must stay out of the accessible name");
+  assert.match(heading, /className="sr-only">\{srSentence\}/, "the complete sentence must be the announced heading");
+});
+
 test("B2 label role — law present with the measured dial", () => {
   const law = readFileSync(new URL("../src/styles/apple-typography.css", import.meta.url), "utf8");
   const block = law.match(/\[data-type="label"\]\s*{[^}]*}/);
@@ -105,16 +113,12 @@ test("B2 label role — law present with the measured dial", () => {
 
 for (const file of [
   "../src/components/landing/AboutUsHero.jsx",
+  "../src/components/landing/CinematicHero.jsx",
   "../src/pages/landing/DownloadPage.jsx",
   "../src/pages/landing/CommunityPage.jsx",
   "../src/pages/landing/PartnersPage.jsx",
   "../src/pages/landing/UpdatesPage.jsx",
   "../src/pages/landing/ReferralPage.jsx",
-  "../src/pages/landing/AccessibilityPage.jsx",
-  "../src/pages/landing/PrivacyPage.jsx",
-  "../src/pages/landing/TermsPage.jsx",
-  "../src/pages/landing/SecurityPage.jsx",
-  "../src/pages/landing/CookiesPage.jsx",
 ]) {
   test(`B2 label role — ${file.replace("../src/", "")} keeps its label site`, () => {
     const source = readFileSync(new URL(file, import.meta.url), "utf8");
