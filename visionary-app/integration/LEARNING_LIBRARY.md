@@ -1,6 +1,6 @@
 # Learning library
 
-The signed-in library opens at `/dashboard/learn/sources`. Learning history links to it. The saved section uses the existing account-owned `GET /api/account/learning/sessions?workspaceId=…` and `GET /api/account/learning/sessions/:sessionId` reads. A detail response must match the current account, workspace and requested session. These are references recorded at the time of learning. They establish no publication or translation rights.
+The signed-in library opens at `/dashboard/learn/sources`. Learning history links to it. The saved section uses the existing account-owned `GET /api/account/learning/sessions?workspaceId=…` and `GET /api/account/learning/sessions/:sessionId` reads. Saved sessions follow the server cursor in pages of 20. Opening a detail preserves the return page. A detail response must match the current account, workspace and requested session. These are references recorded at the time of learning. They establish no publication or translation rights.
 
 ## Publication service handoff
 

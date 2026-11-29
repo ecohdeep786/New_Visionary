@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, BookOpen, ChevronRight, LibraryBig } from 'lucide-react';
+import { useAuth } from '@/lib/AuthContext';
 import { appClient } from '@/api/appClient';
 import { useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
@@ -27,14 +28,22 @@ function languageName(locale, tag) {
   catch { return tag; }
 }
 
-export default function LearningLibrary({ accountId, locale }) {
+export default function LearningLibrary() {
+  const { user } = useAuth();
+  const { data } = useConnectedWorkspace();
+  const locale = data?.preferences?.interfaceLocale || 'en';
+  return <LibraryContents key={user?.id} accountId={user?.id} locale={locale} />;
+}
+
+function LibraryContents({ accountId, locale }) {
   const { active, status, retry } = useConnectedWorkspace();
   const [params] = useSearchParams();
   const node = params.get('node'), after = params.get('after'), sessionId = params.get('session');
+  const savedAfter = params.get('savedAfter');
   const t = connectedSurfaceCopy(locale);
   const workspaceId = active?.id;
   const heading = useRef(null);
-  const locationKey = JSON.stringify([node, after, sessionId]);
+  const locationKey = JSON.stringify([node, after, sessionId, savedAfter]);
   const previous = useRef(locationKey);
   const query = useQuery({
     queryKey: ['account', accountId, 'source-library', workspaceId, locale, node, after],
@@ -71,14 +80,14 @@ export default function LearningLibrary({ accountId, locale }) {
 
   return <section className="learning-library" lang={locale} aria-labelledby="library-title">
     <nav aria-label={t('Library navigation')} className="library-path">
-      <Link to={parent ? address(parent.id) : node || sessionId ? root : '/dashboard/learn'}>
+      <Link to={parent ? address(parent.id) : sessionId && savedAfter ? root + '?savedAfter=' + encodeURIComponent(savedAfter) : node || sessionId ? root : '/dashboard/learn'}>
         <ArrowLeft size={16} aria-hidden="true" />{parent?.title || t(node || sessionId ? 'Learning library' : 'Learning history')}
       </Link>
       {parent && <Link to={root}>{t('Learning library')}</Link>}
     </nav>
     <h1 id="library-title" ref={heading} tabIndex={-1}>{title}</h1>
     {sessionId ? <SavedSource key={locationKey} accountId={accountId} workspaceId={workspaceId} sessionId={sessionId} ready={ready} workspaceStatus={status} t={t} /> : <>
-    {!node && ready && <SavedSessions accountId={accountId} workspaceId={workspaceId} locale={locale} t={t} />}
+    {!node && ready && <SavedSessions key={workspaceId} accountId={accountId} workspaceId={workspaceId} after={savedAfter} locale={locale} t={t} />}
     {!node && <h2>{t('Published sources')}</h2>}
     {pub && <dl className="library-source">{[
       ['Publisher', pub.provider], ['Edition', pub.edition], ['Source language', languageName(locale, pub.language)],
@@ -112,13 +121,13 @@ export default function LearningLibrary({ accountId, locale }) {
   </section>;
 }
 
-function SavedSessions({ accountId, workspaceId, locale, t }) {
+function SavedSessions({ accountId, workspaceId, after, locale, t }) {
   const query = useQuery({
-    queryKey: ['account', accountId, 'library-sessions', workspaceId],
+    queryKey: ['account', accountId, 'library-sessions', workspaceId, after],
     queryFn: async () => {
       const current = () => appClient.auth.currentProfile()?.id === accountId;
       if (!current()) throw new Error('Account changed');
-      const page = await listSavedLearning(accountId, { workspaceId });
+      const page = await listSavedLearning(accountId, { workspaceId, after });
       if (!current()) throw new Error('Account changed');
       return page;
     },
@@ -129,12 +138,15 @@ function SavedSessions({ accountId, workspaceId, locale, t }) {
     {query.isPaused || query.isError ? <p role="status">{t('Saved sessions could not be checked.')} <button className="library-inline" type="button" onClick={() => query.refetch()}>{t('Try again')}</button></p>
       : query.isPending ? <p role="status">{t('Checking your saved sessions…')}</p>
       : !items.length && <p className="library-status">{t('No saved sessions in this workspace yet.')}</p>}
-    {items.length > 0 && <ul className="library-rows">{items.slice(0, 3).map(row => <li key={row.id}>
-      <Link to={root + '?session=' + row.id}><BookOpen size={22} aria-hidden="true" />
+    {items.length > 0 && <ul className="library-rows">{items.map(row => <li key={row.id}>
+      <Link to={root + '?' + new URLSearchParams(after ? { session: row.id, savedAfter: after } : { session: row.id })}><BookOpen size={22} aria-hidden="true" />
         <span>{row.concept}<small><time dateTime={row.updatedAt}>{new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(row.updatedAt))}</time></small></span>
         <ChevronRight size={18} aria-hidden="true" /></Link>
     </li>)}</ul>}
-    {(items.length > 3 || query.data?.nextCursor) && <Link className="library-inline" to="/dashboard/learn">{t('View history')}</Link>}
+    {(after || query.isSuccess && query.data.nextCursor) && <nav className="library-pagination" aria-label={t('Saved session pages')}>
+      {after && <Link to={root}>{t('First page')}</Link>}
+      {query.isSuccess && query.data.nextCursor && <Link to={root + '?savedAfter=' + encodeURIComponent(query.data.nextCursor)}>{t('Next page')}</Link>}
+    </nav>}
   </section>;
 }
 

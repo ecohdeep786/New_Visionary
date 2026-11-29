@@ -104,6 +104,7 @@ const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'))
 const ForgotUserId = lazy(() => import('@/pages/ForgotUserId'))
 const ResetPassword = lazy(() => import('@/pages/ResetPassword'))
 const Onboarding = lazy(() => import('@/pages/Onboarding'))
+const LearningLibrary = lazy(() => import('@/components/dashboard/LearningLibrary'))
 const DashboardLayout = lazy(() => import('@/components/dashboard/DashboardLayout'))
 const DashboardHome = import.meta.env.DEV ? lazy(() => import('@/pages/dashboard/DashboardHome')) : null
 const Learn = import.meta.env.DEV ? lazy(() => import('@/pages/dashboard/Learn')) : null
@@ -222,7 +223,7 @@ const PublicApp = () => (
           <Route path="home" element={import.meta.env.DEV ? <DashboardHome /> : null} />
           <Route path="classes" element={import.meta.env.DEV ? <ClassesEntry /> : null} />
           <Route path="learn" element={import.meta.env.DEV ? <Learn /> : null} />
-          <Route path="learn/sources" element={import.meta.env.DEV ? <Learn /> : null} />
+          <Route path="learn/sources" element={<LearningLibrary />} />
           <Route path="learn/:topicId" element={import.meta.env.DEV ? <TopicDetail /> : null} />
           <Route path="ask" element={import.meta.env.DEV ? <DashboardHome /> : null} />
           <Route path="practice" element={import.meta.env.DEV ? <Practice /> : null} />

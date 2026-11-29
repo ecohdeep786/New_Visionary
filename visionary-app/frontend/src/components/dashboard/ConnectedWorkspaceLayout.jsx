@@ -6,7 +6,6 @@ import DashboardSidebar from "./DashboardSidebar";
 import DashboardTopbar from "./DashboardTopbar";
 import ConnectedWorkspaces from './ConnectedWorkspaces';
 import ConnectedProfile from './ConnectedProfile';
-import LearningLibrary from './LearningLibrary';
 import ConnectedLearningHistory from './ConnectedLearningHistory';
 import ConnectedConsents from './ConnectedConsents';
 import ApprovedPrivacyPolicy from './ApprovedPrivacyPolicy';
@@ -171,7 +170,7 @@ function ConnectedWorkspaceContent({ accountId, identity, locale }) {
   if (page === '/dashboard/connections') return <ConnectedWorkspaces key={accountId} accountId={accountId} />;
   if (page === '/dashboard/privacy') return <div key={accountId}><ApprovedPrivacyPolicy accountId={accountId} /><ConnectedConsents accountId={accountId} /></div>;
   if (page === '/dashboard/settings') return <ConnectedAccountSecurity key={accountId} accountId={accountId} />;
-  if (page === '/dashboard/learn/sources') return <LearningLibrary key={accountId} accountId={accountId} locale={locale} />;
+  if (page === '/dashboard/learn/sources') return <Outlet />;
   if (page === '/dashboard/learn' || page.startsWith('/dashboard/learn/')) return <ConnectedLearningHistory key={accountId} accountId={accountId} />;
   if (page === '/dashboard' || page === '/dashboard/home') return <ConnectedHome identity={identity} locale={locale} />;
   return <UnavailableArea identity={identity} locale={locale} />;

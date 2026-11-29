@@ -1,4 +1,5 @@
 import { Suspense, lazy } from 'react';
+import { useLocation } from 'react-router-dom';
 import ConnectedWorkspaceLayout from './ConnectedWorkspaceLayout';
 
 /* FHE-05 composition root + FHE-20 route-table split. In development the
@@ -11,6 +12,9 @@ import ConnectedWorkspaceLayout from './ConnectedWorkspaceLayout';
 const PreviewDashboardLayout = import.meta.env.DEV ? lazy(() => import('./PreviewDashboardLayout')) : null;
 
 export default function DashboardLayout() {
+  const { pathname } = useLocation();
+  // Source records always use the signed-in account, including during development.
+  if (import.meta.env.DEV && /^\/dashboard\/learn\/sources\/?$/i.test(pathname)) return <ConnectedWorkspaceLayout />;
   return import.meta.env.DEV
     ? <Suspense fallback={null}><PreviewDashboardLayout /></Suspense>
     : <ConnectedWorkspaceLayout />;
