@@ -16,10 +16,11 @@ const root = '/dashboard/learn/sources';
 const headings = { stage: 'Stages', board: 'Boards', grade: 'Grades', source: 'Sources',
   subject: 'Subjects', book: 'Books', chapter: 'Chapters', topic: 'Topics' };
 
-function address(node, after) {
+function address(node, after, edition) {
   const params = new URLSearchParams();
   if (node) params.set('node', node);
   if (after) params.set('after', after);
+  if (edition) params.set('edition', edition);
   return root + (params.size ? '?' + params : '');
 }
 
@@ -39,15 +40,16 @@ function LibraryContents({ accountId, locale }) {
   const { active, status, retry } = useConnectedWorkspace();
   const [params] = useSearchParams();
   const node = params.get('node'), after = params.get('after'), sessionId = params.get('session');
+  const edition = params.get('edition');
   const savedAfter = params.get('savedAfter');
   const t = connectedSurfaceCopy(locale);
   const workspaceId = active?.id;
   const heading = useRef(null);
-  const locationKey = JSON.stringify([node, after, sessionId, savedAfter]);
+  const locationKey = JSON.stringify([node, after, edition, sessionId, savedAfter]);
   const previous = useRef(locationKey);
   const query = useQuery({
-    queryKey: ['account', accountId, 'source-library', workspaceId, locale, node, after],
-    queryFn: () => read({ accountId, workspaceId, locale, node, after }),
+    queryKey: ['account', accountId, 'source-library', workspaceId, locale, node, after, edition],
+    queryFn: () => read({ accountId, workspaceId, locale, node, after, edition }),
     enabled: !sessionId && status === 'ready' && Boolean(workspaceId),
     retry: false, gcTime: 0, staleTime: 0,
     refetchOnWindowFocus: 'always', refetchOnReconnect: 'always',
@@ -70,17 +72,19 @@ function LibraryContents({ accountId, locale }) {
   const withdrawn = code === 410;
   const missing = node && code === 404;
   const disabled = query.error?.code === 'library_unavailable';
+  const changed = query.error?.code === 'edition_changed';
   const section = page?.items[0]?.kind;
   const loading = status === 'loading' || ready && query.isPending && !query.isPaused;
   const unavailable = !loading && !page;
   const title = sessionId ? t('Saved source') : selected?.title || t('Learning library');
   const problem = !ready ? 'Your workspace could not be verified.' : query.isPaused ? 'Reconnect to check the library.'
+    : changed ? 'This edition could not be verified. Choose the book again.'
     : disabled ? 'Published sources are not available here yet.' : denied ? 'This account cannot open this selection.' : withdrawn ? 'This source has been withdrawn.'
     : missing ? 'This selection could not be opened.' : 'The source catalogue is unavailable.';
 
   return <section className="learning-library" lang={locale} aria-labelledby="library-title">
     <nav aria-label={t('Library navigation')} className="library-path">
-      <Link to={parent ? address(parent.id) : sessionId && savedAfter ? root + '?savedAfter=' + encodeURIComponent(savedAfter) : node || sessionId ? root : '/dashboard/learn'}>
+      <Link to={parent ? address(parent.id, null, ['book', 'chapter'].includes(parent.kind) ? edition : null) : sessionId && savedAfter ? root + '?savedAfter=' + encodeURIComponent(savedAfter) : node || sessionId ? root : '/dashboard/learn'}>
         <ArrowLeft size={16} aria-hidden="true" />{parent?.title || t(node || sessionId ? 'Learning library' : 'Learning history')}
       </Link>
       {parent && <Link to={root}>{t('Learning library')}</Link>}
@@ -97,14 +101,14 @@ function LibraryContents({ accountId, locale }) {
     {unavailable && !disabled && <div className="library-state">
       <LibraryBig size={32} strokeWidth={1.5} aria-hidden="true" />
       <p role="status">{t(problem)}</p>
-      {(missing || withdrawn) ? <Link to={root}>{t('Browse library')}</Link>
+      {(missing || withdrawn || changed) ? <Link to={root}>{t('Browse library')}</Link>
         : <button type="button" aria-disabled={query.isFetching} onClick={() => {
           if (!query.isFetching) { if (ready) query.refetch(); else retry?.(); }
         }}>{t('Try again')}</button>}
     </div>}
     {section && <section aria-labelledby="library-section"><h2 id="library-section">{t(headings[section])}</h2>
       <ul className="library-rows">{page.items.map(item => <li key={item.id}>
-        <Link to={address(item.id)}>
+        <Link to={address(item.id, null, item.editionKey || edition)}>
           {item.kind === 'book' && <BookOpen size={23} strokeWidth={1.5} aria-hidden="true" />}
           <span>{item.title}{item.publication && <small>{item.publication.edition} · {languageName(locale, item.publication.language)}</small>}</span><ChevronRight size={18} aria-hidden="true" />
         </Link>
@@ -114,8 +118,8 @@ function LibraryContents({ accountId, locale }) {
       <p role="status">{t(node ? 'No published material in this selection.' : 'No published sources are available in this workspace.')}</p>
     </div>}
     {(page?.next || (page && after)) && <nav className="library-pagination" aria-label={t('Library pages')}>
-      {after && <Link to={address(node)}>{t('First page')}</Link>}
-      {page.next && <Link to={address(node, page.next)}>{t('Next page')}</Link>}
+      {after && <Link to={address(node, null, edition)}>{t('First page')}</Link>}
+      {page.next && <Link to={address(node, page.next, edition)}>{t('Next page')}</Link>}
     </nav>}
     </>}
   </section>;
@@ -137,7 +141,7 @@ function SavedSessions({ accountId, workspaceId, after, locale, t }) {
   return <section aria-labelledby="library-saved"><h2 id="library-saved">{t('Your saved sessions')}</h2>
     {query.isPaused || query.isError ? <p role="status">{t('Saved sessions could not be checked.')} <button className="library-inline" type="button" onClick={() => query.refetch()}>{t('Try again')}</button></p>
       : query.isPending ? <p role="status">{t('Checking your saved sessions…')}</p>
-      : !items.length && <p className="library-status">{t('No saved sessions in this workspace yet.')}</p>}
+      : !items.length && <p className="library-status">{t(after ? 'No saved sessions on this page.' : 'No saved sessions in this workspace yet.')}</p>}
     {items.length > 0 && <ul className="library-rows">{items.map(row => <li key={row.id}>
       <Link to={root + '?' + new URLSearchParams(after ? { session: row.id, savedAfter: after } : { session: row.id })}><BookOpen size={22} aria-hidden="true" />
         <span>{row.concept}<small><time dateTime={row.updatedAt}>{new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(row.updatedAt))}</time></small></span>

@@ -19,16 +19,22 @@ function publication(value) {
     language: value.language, revision: value.revision };
 }
 
+async function editionKey(bookId, pub) {
+  const identity = [bookId, pub.sourceId, pub.revision, pub.provider, pub.edition, pub.language];
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(identity)));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
 // The publisher returns one current, authorized level. No browser catalog or
 // profile preference can establish publication, source rights, or membership.
 export function createLearningLibrary(getAccountId, transport = request) {
-  return async function read({ accountId, workspaceId, locale, node = null, after = null }) {
+  return async function read({ accountId, workspaceId, locale, node = null, after = null, edition = null }) {
     function checkAccount() {
       if (!accountId || getAccountId() !== accountId) throw Object.assign(invalid(), { status: 401 });
     }
     checkAccount();
     if (!reference(workspaceId) || !language(locale) || (node !== null && !reference(node)) ||
-        (after !== null && !reference(after))) throw invalid();
+        (after !== null && !reference(after)) || (edition !== null && !/^[a-f0-9]{64}$/.test(edition))) throw invalid();
     const options = { accountId, beforeSend: checkAccount };
     const profile = await transport('/auth/me?passive=1&libraryFeatures=1', options);
     checkAccount();
@@ -39,6 +45,7 @@ export function createLearningLibrary(getAccountId, transport = request) {
     const params = new URLSearchParams({ workspaceId, locale, limit: '30' });
     if (node) params.set('node', node);
     if (after) params.set('after', after);
+    if (edition) params.set('edition', edition);
     const result = await transport('/account/learning/library?' + params, options);
     checkAccount();
     if (result?.version !== 1 || result.uid !== accountId || result.workspaceId !== workspaceId ||
@@ -47,10 +54,12 @@ export function createLearningLibrary(getAccountId, transport = request) {
         !Array.isArray(result.items) || result.items.length > 30 ||
         (result.nextCursor !== null && (!reference(result.nextCursor) || result.nextCursor === after || !result.items.length))) throw invalid();
     const trail = result.trail.map(entry);
-    const items = result.items.map(value => {
+    const items = await Promise.all(result.items.map(async value => {
       const item = entry(value);
-      return item.kind === 'book' ? { ...item, publication: publication(value.publication) } : item;
-    });
+      if (item.kind !== 'book') return item;
+      const pub = publication(value.publication);
+      return { ...item, publication: pub, editionKey: await editionKey(item.id, pub) };
+    }));
     const selected = trail.at(-1);
     if ((selected?.id ?? null) !== node || new Set([...trail, ...items].map(row => row.id)).size !== trail.length + items.length ||
         trail.some((row, index) => index > 0 && kinds.indexOf(row.kind) <= kinds.indexOf(trail[index - 1].kind)) ||
@@ -58,8 +67,14 @@ export function createLearningLibrary(getAccountId, transport = request) {
     const path = [...trail, ...items.slice(0, 1)].map(row => row.kind);
     const expected = path.includes('grade') ? kinds : kinds.filter(kind => kind !== 'grade');
     if (path.some((kind, i) => expected[i] !== kind)) throw invalid();
-    const hasBook = trail.some(row => row.kind === 'book');
-    if (hasBook && !result.publication || selected?.kind === 'topic' && (items.length || result.nextCursor)) throw invalid();
-    return { trail, items, next: result.nextCursor, publication: result.publication == null ? null : publication(result.publication) };
+    const book = trail.find(row => row.kind === 'book');
+    if (selected?.kind === 'topic' && (items.length || result.nextCursor)) throw invalid();
+    if (Boolean(book) !== (result.publication != null)) throw invalid();
+    const pub = book ? publication(result.publication) : null;
+    if ((book ? await editionKey(book.id, pub) : null) !== edition) {
+      throw Object.assign(invalid(), { code: 'edition_changed' });
+    }
+    checkAccount();
+    return { trail, items, next: result.nextCursor, publication: pub };
   };
 }

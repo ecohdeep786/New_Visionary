@@ -27,13 +27,34 @@ test('older profiles and ineligible accounts never query the proposed catalogue'
 });
 
 test('a published selection preserves ordering, edition and original language through its topic', async () => {
+  let edition = null;
   for (let i = -1; i < path.length; i++) {
     const result = page(i);
-    const resolved = await read(result)({ ...scope, node: result.node });
+    const resolved = await read(result)({ ...scope, node: result.node, edition });
     assert.deepEqual(resolved.trail, result.trail);
-    if (resolved.items[0]?.kind === 'book') assert.deepEqual(resolved.items[0].publication, pub);
+    if (resolved.items[0]?.kind === 'book') {
+      assert.deepEqual(resolved.items[0].publication, pub);
+      edition = resolved.items[0].editionKey;
+      assert.match(edition, /^[a-f0-9]{64}$/);
+    }
     assert.deepEqual(resolved.publication, result.publication);
   }
+});
+
+test('a selection pins the book, source, revision, edition, publisher and language through its descendants', async () => {
+  const list = await read(page(4))({ ...scope, node: path[4].id });
+  const edition = list.items[0].editionKey;
+  for (const index of [5, 6, 7]) {
+    for (const change of [{ revision: 'r2' }, { edition: 'B' }, { sourceId: 'changed' }, { provider: 'Other' }, { language: 'en' }]) {
+      await assert.rejects(read({ ...page(index), publication: { ...pub, ...change } })({
+        ...scope, node: path[index].id, edition,
+      }), e => e.code === 'edition_changed');
+    }
+    await assert.rejects(read(page(index))({ ...scope, node: path[index].id }), e => e.code === 'edition_changed');
+  }
+  const topic = page(7);
+  topic.trail = topic.trail.map(row => row.kind === 'book' ? { ...row, id: 'another-book' } : row);
+  await assert.rejects(read(topic)({ ...scope, node: path[7].id, edition }), e => e.code === 'edition_changed');
 });
 
 test('an inconsistent page cannot show another account, book, language or unpublished detail', async () => {
