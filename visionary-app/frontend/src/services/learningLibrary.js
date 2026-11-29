@@ -46,7 +46,13 @@ export function createLearningLibrary(getAccountId, transport = request) {
     if (node) params.set('node', node);
     if (after) params.set('after', after);
     if (edition) params.set('edition', edition);
-    const result = await transport('/account/learning/library?' + params, options);
+    let result;
+    try { result = await transport('/account/learning/library?' + params, options); }
+    catch (error) {
+      checkAccount();
+      if (error.status === 412) throw Object.assign(invalid(), { code: 'edition_changed' });
+      throw error;
+    }
     checkAccount();
     if (result?.version !== 1 || result.uid !== accountId || result.workspaceId !== workspaceId ||
         result.locale !== locale || result.node !== node || result.after !== after ||
@@ -63,10 +69,12 @@ export function createLearningLibrary(getAccountId, transport = request) {
     const selected = trail.at(-1);
     if ((selected?.id ?? null) !== node || new Set([...trail, ...items].map(row => row.id)).size !== trail.length + items.length ||
         trail.some((row, index) => index > 0 && kinds.indexOf(row.kind) <= kinds.indexOf(trail[index - 1].kind)) ||
-        items.some(row => kinds.indexOf(row.kind) <= kinds.indexOf(selected?.kind) || row.kind !== items[0].kind)) throw invalid();
-    const path = [...trail, ...items.slice(0, 1)].map(row => row.kind);
-    const expected = path.includes('grade') ? kinds : kinds.filter(kind => kind !== 'grade');
-    if (path.some((kind, i) => expected[i] !== kind)) throw invalid();
+        items.some(row => kinds.indexOf(row.kind) <= kinds.indexOf(selected?.kind))) throw invalid();
+    const paths = items.length ? items.map(item => [...trail, item]) : [trail];
+    for (const path of paths) {
+      const expected = path.some(row => row.kind === 'grade') ? kinds : kinds.filter(kind => kind !== 'grade');
+      if (path.some((row, i) => expected[i] !== row.kind)) throw invalid();
+    }
     const book = trail.find(row => row.kind === 'book');
     if (selected?.kind === 'topic' && (items.length || result.nextCursor)) throw invalid();
     if (Boolean(book) !== (result.publication != null)) throw invalid();

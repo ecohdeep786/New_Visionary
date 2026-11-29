@@ -41,6 +41,12 @@ test('a published selection preserves ordering, edition and original language th
   }
 });
 
+test('one board can offer both grade groupings and direct published sources', async () => {
+  const board = { ...page(1), items: [path[2], path[3]] };
+  assert.deepEqual((await read(board)({ ...scope, node: board.node })).items, board.items);
+  await assert.rejects(read({ ...board, items: [path[2], path[4]] })({ ...scope, node: board.node }));
+});
+
 test('a selection pins the book, source, revision, edition, publisher and language through its descendants', async () => {
   const list = await read(page(4))({ ...scope, node: path[4].id });
   const edition = list.items[0].editionKey;

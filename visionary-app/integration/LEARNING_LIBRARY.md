@@ -2,11 +2,21 @@
 
 The signed-in library opens at `/dashboard/learn/sources`. Learning history links to it. The saved section uses the existing account-owned `GET /api/account/learning/sessions?workspaceId=…` and `GET /api/account/learning/sessions/:sessionId` reads. Saved sessions follow the server cursor in pages of 20. Opening a detail preserves the return page. A detail response must match the current account, workspace and requested session. These are references recorded at the time of learning. They establish no publication or translation rights.
 
-## Publication service handoff
+## Signed-in catalog service
 
-The content owners for [KAN-60](https://visionary-team.atlassian.net/browse/KAN-60), [KAN-62](https://visionary-team.atlassian.net/browse/KAN-62) and [KAN-63](https://visionary-team.atlassian.net/browse/KAN-63) own source eligibility, release/withdrawal and the catalog adapter. On the current dev backend the signed-in profile does not advertise published browsing. The library therefore makes no catalog request. Neither development samples nor historical session references populate published choices.
+The registered catalog endpoint is opt-in. Without `DATA_PUBLISHED_LIBRARY_ENABLED=true` and the configured DATA-07 overview store, the signed-in profile omits or disables the capability and the frontend sends no catalog request. Both the passive capability read and the catalog read verify the session and expected account. The catalog reuses the overview SQL pool. Each request verifies workspace membership, role, tombstones and release eligibility in one read snapshot.
 
-To enable the proposed integration, the signed-in profile read `GET /api/auth/me?passive=1&libraryFeatures=1` must return the current account ID and `workspace_features.published_library: true`. The proposed `GET /api/account/learning/library` takes `workspaceId`, `locale`, `limit=30`, and optional opaque `node` and `after`, plus `edition` on every book, chapter and topic read. Both reads send `X-Visionary-Account` and require no-store responses. A capability permits attempting a read. Every catalog read must independently verify the live session, current membership, audience, rights, published revision and all ancestors before returning even a title. Withdrawal must invalidate descendants and pagination. The service owns filtering and stable cursor ordering.
+`GET /api/account/learning/library` takes `workspaceId`, `locale`, optional `limit` (1–30), `node`, `after`, and an `edition` fingerprint on book/chapter/topic reads. Responses are private, no-store. Unavailable storage returns 503, an undisclosed or withdrawn selection returns 404, a disallowed workspace returns 403, an account mismatch returns 409, and an edition mismatch returns 412. Source material retains its authored language.
+
+## Publisher ownership and storage
+
+Canonical migration 10 creates empty catalog, publication, navigation, grant and audit tables. The HTTP runtime needs SELECT on `library_content_nodes`, `library_publications`, `library_entries` and `library_grants`. Give it no mutation privileges on these tables and no privileges on publisher events. The reader refuses a misconfigured write-capable role. The migration and hosted flag require the ordinary deployment process.
+
+The trusted publisher binding `withLibraryPublisher` takes a publisher-owned Prisma client and runs one command in a serializable transaction. It binds the catalog and publication service candidates to SQL, including revision checks and event append. A serialization conflict retries the whole command from current state. The host must verify publisher and reviewer authority before invoking their private commands. The HTTP product module contains only the read path.
+
+Content node identity, visibility and source transitions follow [KAN-60](https://visionary-team.atlassian.net/browse/KAN-60) at `ba8fb756`. The release pointer and review lifecycle follow [KAN-62](https://visionary-team.atlassian.net/browse/KAN-62) at `93031cb5`. Source identity uses a fixed provider/edition/version order when hashing so the digest survives JSONB storage. [KAN-63](https://visionary-team.atlassian.net/browse/KAN-63) distinguishes an unavailable selection from a translated or invented syllabus.
+
+Trusted publisher tooling supplies the reviewed navigation entries for one exact pointer digest and an explicit workspace/role rights grant for that digest. Set a rights reference and any expiry. Every prefix references its authorized curriculum. Each book, chapter and topic references its own live catalog node. A missing license, pending ancestor, rejected review, changed ingestion receipt, source withdrawal, revoked grant or role change removes access on subsequent reads. A new release revision requires newly bound navigation and rights. Compiling or enabling the reader creates no rights or content.
 
 ```ts
 type Kind = 'stage' | 'board' | 'grade' | 'source' | 'subject' | 'book' | 'chapter' | 'topic'
@@ -19,7 +29,7 @@ type LibraryPage = {
   node: string | null
   after: string | null
   trail: Entry[] // root to selected node
-  items: Entry[] // up to 30 direct children, one kind
+  items: Entry[] // up to 30 direct children; a board can offer grades and direct sources
   nextCursor: string | null
   publication: null | {
     sourceId: string
@@ -31,6 +41,4 @@ type LibraryPage = {
 }
 ```
 
-Grades may be omitted when the publisher groups material directly by board. Every book in a list carries publication metadata so readers can distinguish editions and source languages before choosing. A selected book, chapter or topic also requires publication metadata. Node IDs must stay scoped to an immutable edition across navigation. Links pin the edition selected from the list using the lowercase hex SHA-256 of the UTF-8 JSON array `[bookId, sourceId, revision, provider, edition, language]`. The service must honor that selection. On each response the client independently recomputes the pin from the authorized trail and metadata. Missing or changed pins on book descendants require a fresh selection. This comparison also applies on reload, pagination and Back. An empty 200 response means no released items for that selection. Return 401/403/409 for invalid session, denied access or account mismatch, 404 for undisclosed or missing selections, 410 when withdrawal may be disclosed and 503 for service failure. Reading and retrying are side-effect free. The page hides failed or withdrawn results and rechecks open published views on focus, reconnect and while the view is visible.
-
-Hosted acceptance requires independently verified source rights and approved editions, plus live published, missing, denied, withdrawn, locale and second-device cases. Contract fixtures exercise the prospective browsing UI only.
+Grades may be omitted when the publisher groups material directly by board. Every book in a list carries publication metadata so readers can distinguish editions and source languages before choosing. A selected book, chapter or topic also requires publication metadata. Node IDs must stay scoped to an immutable edition across navigation. Links pin the edition selected from the list using the lowercase hex SHA-256 of the UTF-8 JSON array `[bookId, sourceId, revision, provider, edition, language]`. The service must honor that selection. On each response the client independently recomputes the pin from the authorized trail and metadata. Missing or changed pins on book descendants require a fresh selection. This comparison also applies on reload, pagination and Back. An empty 200 response means no eligible children. The frontend rechecks on focus, reconnect and while a published view is open. Hosted acceptance requires approved rights and released editions in the target environment.

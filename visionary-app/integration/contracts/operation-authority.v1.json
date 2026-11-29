@@ -236,6 +236,18 @@
       ],
       "state": "observed"
     },
+    "libraryRead": {
+      "actor": "Current verified session/device, expected account and per-UID read budget",
+      "workspace": "Live workspace membership and tombstone checks in the same SQL snapshot",
+      "object": "Bounded navigation for the workspace and role. Only approved titles and edition metadata are returned.",
+      "source": "Current release, source lineage, independent review, licensed grant, expiry and edition pin",
+      "consent": "Workspace grant permits reading metadata only",
+      "stores": [
+        "overview",
+        "auth"
+      ],
+      "state": "observed"
+    },
     "learningRead": {
       "actor": "Current session/device and expected-account match",
       "workspace": "workspaceId is an owner-collection filter/tag, not a verified membership grant",
@@ -451,6 +463,13 @@
       "profile": "knowledgeRead",
       "controller": "KnowledgeProjectionController",
       "sourceFile": "backend/upstream/backend/src/learning/knowledge-projection.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/account/learning/library",
+      "profile": "libraryRead",
+      "controller": "LearningLibraryController",
+      "sourceFile": "backend/upstream/backend/src/learning/library.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -1503,7 +1522,7 @@
   "sourceEvidence": [
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "sha256Lf": "3050132ac3eeb7ceadb584712c4e9e44ebdfd44e0c9920c7f0a97a7734605a55"
+      "sha256Lf": "3e2c4e455071904049a4aa2753a3235d577426bf688dbb5292b0f461e0196ae3"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/account.controller.ts",
@@ -1516,6 +1535,10 @@
     {
       "file": "backend/upstream/backend/src/feedback/feedback.controller.ts",
       "sha256Lf": "65f077538052d5d15bf79fda17dc3a38941f06db97f147137920a3fa99774dff"
+    },
+    {
+      "file": "backend/upstream/backend/src/learning/library.controller.ts",
+      "sha256Lf": "60af2c5a61b82f4842a07d70c7a2ef728c411c500332440cd8f56ef82f1be465"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.controller.ts",
@@ -1547,7 +1570,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sha256Lf": "80962c3571d545a8e59550df6f2d3d5c5bd162b93b842c4ee37f7370b412ad0e"
+      "sha256Lf": "dba05a42a91bb48cfb8137b4c087a4e35b889bf4d76590881b183cf2fb255460"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/request-authority.ts",
@@ -1584,6 +1607,10 @@
     {
       "file": "backend/upstream/backend/src/feedback/feedback.service.ts",
       "sha256Lf": "8ac8c5f05dfb90d193a06e6e2b1404b0ad13da14814a815111f93180138a49bf"
+    },
+    {
+      "file": "backend/upstream/backend/src/learning/library-read.ts",
+      "sha256Lf": "4686d40c067bb4052ca199f500f89ac4f9f9c75f952d8c61a4dff5a2edbedfd7"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.service.ts",
@@ -1623,11 +1650,11 @@
     },
     {
       "file": "backend/upstream/backend/src/overview/product-overview.store.ts",
-      "sha256Lf": "5720041de295bcff81023d76f382cdeafdbbb2194e68d9584f577c31187a659f"
+      "sha256Lf": "7bee6ad11dea5b4f718090cd8691a60a7842694ebc282dc00fb185129c396a13"
     },
     {
       "file": "backend/upstream/backend/src/overview/postgres-overview.store.ts",
-      "sha256Lf": "1dd51ec1ce8fdeb393cb5aae9148f308e7138cea8076345cd7578de8bd245965"
+      "sha256Lf": "6d86a5f6494f611b12467daa4a2a40e456e52b33c8281f4fb957f3b936e17f4b"
     },
     {
       "file": "backend/upstream/backend/src/invitations/product-invitation.service.ts",
@@ -1683,11 +1710,11 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "38722af032e83f6482d60bfc59f7cb953bfc6910ef9542df7e133c221f8088cc"
+      "sha256Lf": "ee23d1b68b8142ed05c6a88f3007dd1e0d62ea8a49631665b7cca2c00c02ceef"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "18bf98eb7776e9f23530ed957c3b302d9c793efd914a5ceadb759a1760e1ec6d"
+      "sha256Lf": "1e10774a5b9c02a492b27f0983282dbadfc9206317c1edfdc8eaef4e45835fc0"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

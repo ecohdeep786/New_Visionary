@@ -2171,11 +2171,17 @@
     },
     "frontend/src/components/dashboard/LearningLibrary.jsx": {
       "profile": "authenticated-account",
-      "state": "missing",
+      "state": "connected",
       "execution": "server",
-      "reason": "Workspace-scoped saved source records use the registered learning service. Published browsing awaits the rights-filtered catalogue endpoint.",
-      "followUp": ["CONTENT-04"],
-      "endpoints": ["GET /api/account/learning/sessions", "GET /api/account/learning/sessions/:sessionId"]
+      "reason": "Current workspace and publication grants authorize signed-in browsing. The publisher flag is off by default. Saved sessions use their separate account-owned read.",
+      "followUp": [
+        "CONTENT-04"
+      ],
+      "endpoints": [
+        "GET /api/account/learning/sessions",
+        "GET /api/account/learning/sessions/:sessionId",
+        "GET /api/account/learning/library"
+      ]
     },
     "frontend/src/components/dashboard/ConnectedLearningHistory.jsx": {
       "profile": "authenticated-account",
@@ -2194,7 +2200,9 @@
       "state": "connected",
       "execution": "client",
       "reason": "Presents the verified active workspace, saved account persona, and links to the available account surfaces.",
-      "followUp": ["SCOPE-04"]
+      "followUp": [
+        "SCOPE-04"
+      ]
     },
     "frontend/src/components/dashboard/ConnectedProfile.jsx": {
       "profile": "authenticated-account",

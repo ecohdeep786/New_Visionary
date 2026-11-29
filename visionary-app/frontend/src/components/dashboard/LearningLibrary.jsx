@@ -74,7 +74,7 @@ function LibraryContents({ accountId, locale }) {
   const missing = node && code === 404;
   const disabled = query.error?.code === 'library_unavailable';
   const changed = query.error?.code === 'edition_changed';
-  const section = page?.items[0]?.kind;
+  const groups = Object.keys(headings).filter(kind => page?.items.some(item => item.kind === kind));
   const loading = status === 'loading' || ready && query.isPending && !query.isPaused;
   const unavailable = !loading && !page;
   const title = sessionId ? t('Saved source') : selected?.title || t('Learning library');
@@ -107,14 +107,14 @@ function LibraryContents({ accountId, locale }) {
           if (!query.isFetching) { if (ready) query.refetch(); else retry?.(); }
         }}>{t('Try again')}</button>}
     </div>}
-    {section && <section aria-labelledby="library-section"><h2 id="library-section">{t(headings[section])}</h2>
-      <ul className="library-rows">{page.items.map(item => <li key={item.id}>
+    {groups.map(kind => <section key={kind} aria-labelledby={'library-' + kind}><h2 id={'library-' + kind}>{t(headings[kind])}</h2>
+      <ul className="library-rows">{page.items.filter(item => item.kind === kind).map(item => <li key={item.id}>
         <Link to={address(item.id, null, item.editionKey || edition)}>
           {item.kind === 'book' && <BookOpen size={23} strokeWidth={1.5} aria-hidden="true" />}
           <span>{item.title}{item.publication && <small>{item.publication.edition} · {languageName(locale, item.publication.language)}</small>}</span><ChevronRight size={18} aria-hidden="true" />
         </Link>
-      </li>)}</ul></section>}
-    {page && !section && selected?.kind !== 'topic' && <div className="library-state">
+      </li>)}</ul></section>)}
+    {page && !groups.length && selected?.kind !== 'topic' && <div className="library-state">
       <LibraryBig size={32} strokeWidth={1.5} aria-hidden="true" />
       <p role="status">{t(node ? 'No published material in this selection.' : 'No published sources are available in this workspace.')}</p>
     </div>}

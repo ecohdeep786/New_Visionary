@@ -23245,6 +23245,15 @@
     },
     {
       "method": "GET",
+      "path": "/api/account/learning/library",
+      "controller": "LearningLibraryController",
+      "handler": "catalog",
+      "file": "backend/upstream/backend/src/learning/library.controller.ts",
+      "line": 14,
+      "column": 3
+    },
+    {
+      "method": "GET",
       "path": "/api/account/learning/sessions",
       "controller": "LearningController",
       "handler": "list",
@@ -23357,7 +23366,7 @@
       "controller": "FirebaseProductController",
       "handler": "logout",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 47,
+      "line": 55,
       "column": 3
     },
     {
@@ -23366,7 +23375,7 @@
       "controller": "FirebaseProductController",
       "handler": "logoutAll",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 42,
+      "line": 50,
       "column": 3
     },
     {
@@ -23393,7 +23402,7 @@
       "controller": "FirebaseProductController",
       "handler": "onboarding",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 33,
+      "line": 41,
       "column": 3
     },
     {
@@ -23402,7 +23411,7 @@
       "controller": "FirebaseProductController",
       "handler": "introduction",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 39,
+      "line": 47,
       "column": 3
     },
     {
@@ -23411,7 +23420,7 @@
       "controller": "FirebaseProductController",
       "handler": "profile",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 36,
+      "line": 44,
       "column": 3
     },
     {
@@ -38320,15 +38329,16 @@
         "/dashboard/learn/sources"
       ],
       "reviewProfile": "authenticated-account",
-      "state": "missing",
+      "state": "connected",
       "execution": "server",
-      "classificationReason": "Workspace-scoped saved source records use the registered learning service. Published browsing awaits the rights-filtered catalogue endpoint.",
+      "classificationReason": "Current workspace and publication grants authorize signed-in browsing. The publisher flag is off by default. Saved sessions use their separate account-owned read.",
       "followUp": [
         "CONTENT-04"
       ],
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
-        "GET /api/account/learning/sessions/:sessionId"
+        "GET /api/account/learning/sessions/:sessionId",
+        "GET /api/account/learning/library"
       ],
       "hostedVerified": false
     },
@@ -38346,15 +38356,16 @@
         "/dashboard/learn/sources"
       ],
       "reviewProfile": "authenticated-account",
-      "state": "missing",
+      "state": "connected",
       "execution": "server",
-      "classificationReason": "Workspace-scoped saved source records use the registered learning service. Published browsing awaits the rights-filtered catalogue endpoint.",
+      "classificationReason": "Current workspace and publication grants authorize signed-in browsing. The publisher flag is off by default. Saved sessions use their separate account-owned read.",
       "followUp": [
         "CONTENT-04"
       ],
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
-        "GET /api/account/learning/sessions/:sessionId"
+        "GET /api/account/learning/sessions/:sessionId",
+        "GET /api/account/learning/library"
       ],
       "hostedVerified": false
     },
@@ -38372,15 +38383,16 @@
         "/dashboard/learn/sources"
       ],
       "reviewProfile": "authenticated-account",
-      "state": "missing",
+      "state": "connected",
       "execution": "server",
-      "classificationReason": "Workspace-scoped saved source records use the registered learning service. Published browsing awaits the rights-filtered catalogue endpoint.",
+      "classificationReason": "Current workspace and publication grants authorize signed-in browsing. The publisher flag is off by default. Saved sessions use their separate account-owned read.",
       "followUp": [
         "CONTENT-04"
       ],
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
-        "GET /api/account/learning/sessions/:sessionId"
+        "GET /api/account/learning/sessions/:sessionId",
+        "GET /api/account/learning/library"
       ],
       "hostedVerified": false
     },
@@ -38406,15 +38418,16 @@
         "/dashboard/learn/sources"
       ],
       "reviewProfile": "authenticated-account",
-      "state": "missing",
+      "state": "connected",
       "execution": "server",
-      "classificationReason": "Workspace-scoped saved source records use the registered learning service. Published browsing awaits the rights-filtered catalogue endpoint.",
+      "classificationReason": "Current workspace and publication grants authorize signed-in browsing. The publisher flag is off by default. Saved sessions use their separate account-owned read.",
       "followUp": [
         "CONTENT-04"
       ],
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
-        "GET /api/account/learning/sessions/:sessionId"
+        "GET /api/account/learning/sessions/:sessionId",
+        "GET /api/account/learning/library"
       ],
       "hostedVerified": false
     },
@@ -38432,15 +38445,16 @@
         "/dashboard/learn/sources"
       ],
       "reviewProfile": "authenticated-account",
-      "state": "missing",
+      "state": "connected",
       "execution": "server",
-      "classificationReason": "Workspace-scoped saved source records use the registered learning service. Published browsing awaits the rights-filtered catalogue endpoint.",
+      "classificationReason": "Current workspace and publication grants authorize signed-in browsing. The publisher flag is off by default. Saved sessions use their separate account-owned read.",
       "followUp": [
         "CONTENT-04"
       ],
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
-        "GET /api/account/learning/sessions/:sessionId"
+        "GET /api/account/learning/sessions/:sessionId",
+        "GET /api/account/learning/library"
       ],
       "hostedVerified": false
     },
@@ -38458,15 +38472,16 @@
         "/dashboard/learn/sources"
       ],
       "reviewProfile": "authenticated-account",
-      "state": "missing",
+      "state": "connected",
       "execution": "server",
-      "classificationReason": "Workspace-scoped saved source records use the registered learning service. Published browsing awaits the rights-filtered catalogue endpoint.",
+      "classificationReason": "Current workspace and publication grants authorize signed-in browsing. The publisher flag is off by default. Saved sessions use their separate account-owned read.",
       "followUp": [
         "CONTENT-04"
       ],
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
-        "GET /api/account/learning/sessions/:sessionId"
+        "GET /api/account/learning/sessions/:sessionId",
+        "GET /api/account/learning/library"
       ],
       "hostedVerified": false
     },
@@ -38484,15 +38499,16 @@
         "/dashboard/learn/sources"
       ],
       "reviewProfile": "authenticated-account",
-      "state": "missing",
+      "state": "connected",
       "execution": "server",
-      "classificationReason": "Workspace-scoped saved source records use the registered learning service. Published browsing awaits the rights-filtered catalogue endpoint.",
+      "classificationReason": "Current workspace and publication grants authorize signed-in browsing. The publisher flag is off by default. Saved sessions use their separate account-owned read.",
       "followUp": [
         "CONTENT-04"
       ],
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
-        "GET /api/account/learning/sessions/:sessionId"
+        "GET /api/account/learning/sessions/:sessionId",
+        "GET /api/account/learning/library"
       ],
       "hostedVerified": false
     },
@@ -38517,15 +38533,16 @@
         "/dashboard/learn/sources"
       ],
       "reviewProfile": "authenticated-account",
-      "state": "missing",
+      "state": "connected",
       "execution": "server",
-      "classificationReason": "Workspace-scoped saved source records use the registered learning service. Published browsing awaits the rights-filtered catalogue endpoint.",
+      "classificationReason": "Current workspace and publication grants authorize signed-in browsing. The publisher flag is off by default. Saved sessions use their separate account-owned read.",
       "followUp": [
         "CONTENT-04"
       ],
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
-        "GET /api/account/learning/sessions/:sessionId"
+        "GET /api/account/learning/sessions/:sessionId",
+        "GET /api/account/learning/library"
       ],
       "hostedVerified": false
     },
@@ -38543,15 +38560,16 @@
         "/dashboard/learn/sources"
       ],
       "reviewProfile": "authenticated-account",
-      "state": "missing",
+      "state": "connected",
       "execution": "server",
-      "classificationReason": "Workspace-scoped saved source records use the registered learning service. Published browsing awaits the rights-filtered catalogue endpoint.",
+      "classificationReason": "Current workspace and publication grants authorize signed-in browsing. The publisher flag is off by default. Saved sessions use their separate account-owned read.",
       "followUp": [
         "CONTENT-04"
       ],
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
-        "GET /api/account/learning/sessions/:sessionId"
+        "GET /api/account/learning/sessions/:sessionId",
+        "GET /api/account/learning/library"
       ],
       "hostedVerified": false
     },
@@ -38569,15 +38587,16 @@
         "/dashboard/learn/sources"
       ],
       "reviewProfile": "authenticated-account",
-      "state": "missing",
+      "state": "connected",
       "execution": "server",
-      "classificationReason": "Workspace-scoped saved source records use the registered learning service. Published browsing awaits the rights-filtered catalogue endpoint.",
+      "classificationReason": "Current workspace and publication grants authorize signed-in browsing. The publisher flag is off by default. Saved sessions use their separate account-owned read.",
       "followUp": [
         "CONTENT-04"
       ],
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
-        "GET /api/account/learning/sessions/:sessionId"
+        "GET /api/account/learning/sessions/:sessionId",
+        "GET /api/account/learning/library"
       ],
       "hostedVerified": false
     },
@@ -38595,15 +38614,16 @@
         "/dashboard/learn/sources"
       ],
       "reviewProfile": "authenticated-account",
-      "state": "missing",
+      "state": "connected",
       "execution": "server",
-      "classificationReason": "Workspace-scoped saved source records use the registered learning service. Published browsing awaits the rights-filtered catalogue endpoint.",
+      "classificationReason": "Current workspace and publication grants authorize signed-in browsing. The publisher flag is off by default. Saved sessions use their separate account-owned read.",
       "followUp": [
         "CONTENT-04"
       ],
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
-        "GET /api/account/learning/sessions/:sessionId"
+        "GET /api/account/learning/sessions/:sessionId",
+        "GET /api/account/learning/library"
       ],
       "hostedVerified": false
     },
@@ -38621,15 +38641,16 @@
         "/dashboard/learn/sources"
       ],
       "reviewProfile": "authenticated-account",
-      "state": "missing",
+      "state": "connected",
       "execution": "server",
-      "classificationReason": "Workspace-scoped saved source records use the registered learning service. Published browsing awaits the rights-filtered catalogue endpoint.",
+      "classificationReason": "Current workspace and publication grants authorize signed-in browsing. The publisher flag is off by default. Saved sessions use their separate account-owned read.",
       "followUp": [
         "CONTENT-04"
       ],
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
-        "GET /api/account/learning/sessions/:sessionId"
+        "GET /api/account/learning/sessions/:sessionId",
+        "GET /api/account/learning/library"
       ],
       "hostedVerified": false
     },
@@ -38655,15 +38676,16 @@
         "/dashboard/learn/sources"
       ],
       "reviewProfile": "authenticated-account",
-      "state": "missing",
+      "state": "connected",
       "execution": "server",
-      "classificationReason": "Workspace-scoped saved source records use the registered learning service. Published browsing awaits the rights-filtered catalogue endpoint.",
+      "classificationReason": "Current workspace and publication grants authorize signed-in browsing. The publisher flag is off by default. Saved sessions use their separate account-owned read.",
       "followUp": [
         "CONTENT-04"
       ],
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
-        "GET /api/account/learning/sessions/:sessionId"
+        "GET /api/account/learning/sessions/:sessionId",
+        "GET /api/account/learning/library"
       ],
       "hostedVerified": false
     },
@@ -82124,7 +82146,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "sourceSha256": "41a6f9ca5d05089ea6e180b62272ce3fa3044e838a867da4d658a7311c3a1994"
+      "sourceSha256": "22fa92d40596acd199e81062cb19b0cdae4af4ef804ae2f73cd388c17a27809a"
     },
     {
       "file": "frontend/src/components/dashboard/LearningMilestone.jsx",
@@ -83376,7 +83398,7 @@
     },
     {
       "file": "frontend/src/services/learningLibrary.js",
-      "sourceSha256": "6587198e583725caafab3ae9b439049809164732dc0fc15313c8731875ff28ae"
+      "sourceSha256": "a225b931113680c06a01d96e1352fb0489e4e7c6dcfde75adfa72b7049f193ad"
     },
     {
       "file": "frontend/src/services/learningPipelineService.ts",
@@ -83498,11 +83520,11 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "sourceSha256": "3050132ac3eeb7ceadb584712c4e9e44ebdfd44e0c9920c7f0a97a7734605a55"
+      "sourceSha256": "3e2c4e455071904049a4aa2753a3235d577426bf688dbb5292b0f461e0196ae3"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sourceSha256": "80962c3571d545a8e59550df6f2d3d5c5bd162b93b842c4ee37f7370b412ad0e"
+      "sourceSha256": "dba05a42a91bb48cfb8137b4c087a4e35b889bf4d76590881b183cf2fb255460"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.controller.ts",
@@ -83527,6 +83549,10 @@
     {
       "file": "backend/upstream/backend/src/learning/learning.controller.ts",
       "sourceSha256": "b8effc28a75c276503f1a9ca67c0c9eabdee787cf71a236fc74cf377f9ffe4a7"
+    },
+    {
+      "file": "backend/upstream/backend/src/learning/library.controller.ts",
+      "sourceSha256": "60af2c5a61b82f4842a07d70c7a2ef728c411c500332440cd8f56ef82f1be465"
     },
     {
       "file": "backend/upstream/backend/src/main-auth.ts",
@@ -85718,15 +85744,16 @@
       },
       "frontend/src/components/dashboard/LearningLibrary.jsx": {
         "profile": "authenticated-account",
-        "state": "missing",
+        "state": "connected",
         "execution": "server",
-        "reason": "Workspace-scoped saved source records use the registered learning service. Published browsing awaits the rights-filtered catalogue endpoint.",
+        "reason": "Current workspace and publication grants authorize signed-in browsing. The publisher flag is off by default. Saved sessions use their separate account-owned read.",
         "followUp": [
           "CONTENT-04"
         ],
         "endpoints": [
           "GET /api/account/learning/sessions",
-          "GET /api/account/learning/sessions/:sessionId"
+          "GET /api/account/learning/sessions/:sessionId",
+          "GET /api/account/learning/library"
         ]
       },
       "frontend/src/components/dashboard/ConnectedLearningHistory.jsx": {
@@ -86566,14 +86593,14 @@
   },
   "counts": {
     "routes": 68,
-    "registeredEndpoints": 55,
+    "registeredEndpoints": 56,
     "controlDeclarations": 1520,
     "routeReachableDeclarations": 1517,
     "controlFiles": 196,
     "states": {
-      "connected": 514,
+      "connected": 527,
       "preview": 925,
-      "missing": 78,
+      "missing": 65,
       "intentionally-unreleased": 3
     }
   }

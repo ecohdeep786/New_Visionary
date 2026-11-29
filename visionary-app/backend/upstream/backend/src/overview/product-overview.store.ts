@@ -1,6 +1,7 @@
 import { Injectable, OnModuleDestroy, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, type Prisma } from '@prisma/client';
+import type { ProjectionRole } from './overview-types';
 import { createHash } from 'node:crypto';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { BillingService } from '../billing/billing.service';
@@ -72,6 +73,9 @@ export class ProductOverviewStore implements OverviewStore, OnModuleDestroy {
   consentRows(uid: string, after: string | null, size: number) { return this.store().consentRows(uid, after, size); }
   commandHistory(uid: string, after: string | null, size: number) { return this.store().commandHistory(uid, after, size); }
   auditRows(uid: string, after: string | null, size: number) { return this.store().auditRows(uid, after, size); }
+  withWorkspace<T>(uid: string, id: string, run: (tx: Prisma.TransactionClient, role: ProjectionRole | null) => Promise<T>) {
+    return this.store().withWorkspace(uid, id, run);
+  }
   workspaceRole(uid: string, id: string) { return this.store().workspaceRole(uid, id); }
   async onModuleDestroy() { await this.client?.$disconnect(); }
 }
