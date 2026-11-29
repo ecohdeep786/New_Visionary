@@ -83551,7 +83551,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sourceSha256": "5efc1c3070f1a160ab6bbf386353b89c585143bcbda5b73a0f327bbf08067f50"
+      "sourceSha256": "84be8fb81b15b159e42b081c7199655453299beac47736f488f095623b9bda77"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.controller.ts",
