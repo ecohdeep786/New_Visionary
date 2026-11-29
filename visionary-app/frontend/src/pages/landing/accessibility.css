@@ -1,4 +1,8 @@
 .access-local .public-frame { container: access-bar / inline-size; }
+@container access-bar (max-width: 27rem) {
+  .access-local .public-frame > div { gap:.6rem; }
+  .access-local a { min-width:44px; justify-content:center; padding-inline:6px; }
+}
 @container access-bar (max-width: 21rem) {
   .access-local .public-frame > div { height:auto; flex-direction:column; align-items:flex-start; gap:0; padding-top:4px; }
   .access-local .public-frame > div > div { width:100%; gap:clamp(4px,3cqi,14px); }
