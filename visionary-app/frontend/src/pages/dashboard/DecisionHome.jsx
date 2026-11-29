@@ -1,7 +1,7 @@
 import WorkspaceDetails from '@/components/dashboard/WorkspaceDetails';
 import {workspacePresentationCopy} from '@/lib/workspacePresentationCopy';
 import GuideMark from '@/components/dashboard/GuideMark';
-import SpotIllustration from '@/components/landing/SpotIllustration';
+import HomePriority from '@/components/dashboard/HomePriority';
 import GettingStarted from '@/components/onboarding/GettingStarted';
 import {homeCopy} from '@/lib/homeCopy';
 import {currentPlanDeferralLabel, homePlanPresentation, planDeferralFailureHelp} from '@/lib/homeEngagement';
@@ -11,7 +11,7 @@ import StageChangeDetails from '@/components/dashboard/StageChangeDetails';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, BookOpen, CircleCheck, ClipboardList, Hammer, RotateCcw, Sparkles } from 'lucide-react';
+import { ArrowRight, BookOpen, CircleCheck, ClipboardList, Hammer, RotateCcw } from 'lucide-react';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { getHome } from '@/services/homeService';
 import { getStageSuggestions, getActiveTransitionNotice, postponeStageTransition, undoStageTransition, confirmStageTransition } from '@/services/stageTransitionService';
@@ -53,20 +53,9 @@ export default function DecisionHome() {
   return <div className={`v-page v-home stage-${stageTier}`} lang={locale}>
     <header className="v-home-header"><div><p className="v-home-eyebrow">{workspace}</p><h1 className="v-title">{copy('Welcome back, {name}.',{name})}</h1><div className="v-home-context"><p className="v-home-boundary">{boundary}</p>{['student','professional'].includes(ctx.role)&&<StagePresentationSummary presentation={presentation} locale={locale}/>}</div></div><div className="v-home-header-tools"><GettingStarted /><span className="v-home-local-label">{copy("Saved on this device")}</span></div></header>
     {query.isFetching && <p className="v-muted" role="status">{copy("Updating your next step…")}</p>}
-    <section className="v-home-priority" aria-labelledby="next-step-title" data-role={ctx.role}>
-      <div className="v-home-priority-copy">
-        <p className="v-home-priority-label"><Sparkles size={16} aria-hidden="true" />{copy("Next for you")}</p>
-        <h2 id="next-step-title" lang={priority.titleLocale||locale}>{priority.title}</h2>
-        <p className="v-muted">{priority.detail}</p>
-        <div className="v-home-actions v-home-current-controls">
-          <Link className="v-button primary" to={priority.action.path}>{priority.action.label}<ArrowRight size={18} aria-hidden="true"/></Link>
-          <Link className="v-home-secondary" to={priority.alternative.path}>{priority.alternative.label}</Link>
-        </div>
-        <details className="v-home-reason"><summary>{copy("Why this?")}</summary><p>{priority.reason}</p><p>{priority.source}{priority.updatedAt && <> · <time dateTime={priority.updatedAt}>{new Date(priority.updatedAt).toLocaleDateString(dateLocale(locale))}</time></>}</p></details>
-        {homePlan.currentStep && <details className="v-home-task-options"><summary>{copy('Change plan')}</summary><button type="button" className="v-button v-home-defer" onClick={() => postponePlanStep(homePlan.currentStep.deferId)}>{currentPlanDeferralLabel(locale)}</button></details>}
-      </div>
-      <SpotIllustration subject={{student:"learn",teacher:"document",parent:"handshake",professional:"briefcase",organization:"community"}[ctx.role] || "compass"} className="v-home-priority-art" />
-    </section>
+    <HomePriority role={ctx.role} priority={priority} locale={locale}>
+      {homePlan.currentStep && <details className="v-home-task-options"><summary>{copy('Change plan')}</summary><button type="button" className="v-button v-home-defer" onClick={() => postponePlanStep(homePlan.currentStep.deferId)}>{currentPlanDeferralLabel(locale)}</button></details>}
+    </HomePriority>
     {transitionReadError && <div className="v-notice v-error" role="alert">{t("Your stage notice could not be loaded:")} <span lang="en">{transitionReadError}</span><button className="v-button ml-3" onClick={() => setNoticeRevision(n => n + 1)}>{t("Retry notice")}</button></div>}
     {transition && <section className="v-home-module" aria-labelledby="stage-transition-title" lang={locale}><p className="v-home-priority-label">{t("Your stage")}</p><h2 id="stage-transition-title">{t(transition.state === 'awaiting-confirm' ? 'Confirm your new stage' : transition.state==='postponed'?'Stage change postponed':'Your stage changed')}</h2><p className="v-muted">{t(transition.state==='applied'?'Now':'Current')}: {(transition.state==='applied'?transition.to:transition.from).classLevel || t('not set')}{(transition.state==='applied'?transition.to:transition.from).board ? ` · ${(transition.state==='applied'?transition.to:transition.from).board}` : ''} · {t("{plans} plan steps and {units} learning activities kept",{plans:transition.diff.planStepsKept,units:transition.diff.unitsKept})}{transition.diff.openClassworkKept ? ` · ${t("{count} open classwork items",{count:transition.diff.openClassworkKept})}` : ''}{t("Due dates are retained.")}</p>{transition.state === 'awaiting-confirm' && <div className="v-home-actions"><button type="button" className="v-button primary" onClick={() => changeTransition(() => confirmStageTransition(ctx, transition.id))}>{t("Confirm")}</button></div>}{transition.state === 'applied' && <div className="v-home-actions"><button type="button" className="v-button" onClick={() => changeTransition(() => undoStageTransition(ctx, transition.id))}>{t("Undo this change")}</button><button type="button" className="v-button" onClick={() => changeTransition(() => postponeStageTransition(ctx, transition.id))}>{t("Postpone 7 days")}</button></div>}{transition.state === 'postponed' && <p className="v-muted">{t('Reevaluation scheduled for {date}.',{date:transition.postponedUntil ? new Date(transition.postponedUntil).toLocaleDateString(dateLocale(locale)) : ''})}</p>}<StageChangeDetails key={`${ctx.workspaceId}:${transition.id}:${transition.state}`} ctx={ctx} transition={transition} locale={workspaceData?.preferences.interfaceLocale||'en'}/>{transitionError && <p className="v-notice v-error mt-3" role="alert"><span lang="en">{transitionError}</span> {t("Your saved work is kept. Retry this action after checking your browser storage.")}</p>}</section>}
     {planError&&<p role="alert" className="v-notice v-error"><span lang="en">{planError}</span> {planDeferralFailureHelp(locale)}</p>}

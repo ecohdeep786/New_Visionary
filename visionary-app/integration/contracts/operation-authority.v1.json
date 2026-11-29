@@ -1270,7 +1270,7 @@
     {
       "id": "voice-and-visual-learning",
       "profile": "domain",
-      "datedCheckpointClassification": "preview",
+      "datedCheckpointClassification": "intentionally-unreleased",
       "currentAuthorityNotEstablishedByCheckpoint": true,
       "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
       "registeredRoutes": [],
@@ -1333,7 +1333,7 @@
     {
       "id": "classroom-assignment-submission",
       "profile": "institution",
-      "datedCheckpointClassification": "preview",
+      "datedCheckpointClassification": "intentionally-unreleased",
       "currentAuthorityNotEstablishedByCheckpoint": true,
       "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
       "registeredRoutes": [],
@@ -1599,15 +1599,23 @@
     },
     {
       "file": "backend/upstream/backend/src/workspaces/personal-workspace.service.ts",
-      "sha256Lf": "530c81fa0eaab1e6bb35399ac3525ebbce8921097e427a01d7940c61f904c75a"
+      "sha256Lf": "926fb7c6d63f2db5179d147024705ef442ce36f1b2c93fa7d060456ef7273093"
+    },
+    {
+      "file": "backend/upstream/backend/src/workspaces/workspace-sql-target.ts",
+      "sha256Lf": "90aa8ab7825052fa1c74cd8dd37e0b47fd6a1ca7754d25150d5d5c3fadb885c5"
+    },
+    {
+      "file": "backend/upstream/backend/src/data/migration-identities.ts",
+      "sha256Lf": "8004e1abc3a9b9fa07fb13b8519d302f124a3aa897724f4fab0f1938d410953b"
     },
     {
       "file": "backend/upstream/backend/src/consent/product-consent.service.ts",
-      "sha256Lf": "d6cacaf20bbcb6c5f752ada30956bbb82f9e427441f347bb7a8e00cacb12c6f1"
+      "sha256Lf": "bf1c0e0f89d41521119e26cc03d6ec8cca799a5ffba0ffa04f2afbbff15e8367"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/workspace.repository.ts",
-      "sha256Lf": "8fd013d041f62db0bc9468650a2911841f724f29eb4bb425eba2e5c6d987ab8b"
+      "sha256Lf": "8f6cd0d5a9afefde8946fce9cf2507dfe059d2b0b03097cc268b0eef7f8c8919"
     },
     {
       "file": "backend/upstream/backend/src/overview/overview.service.ts",
@@ -1623,7 +1631,7 @@
     },
     {
       "file": "backend/upstream/backend/src/overview/product-overview.store.ts",
-      "sha256Lf": "5720041de295bcff81023d76f382cdeafdbbb2194e68d9584f577c31187a659f"
+      "sha256Lf": "cfaca0335ce8ea56d3915085706b5e1cca39e1aa709cdc432782cadd87d67021"
     },
     {
       "file": "backend/upstream/backend/src/overview/postgres-overview.store.ts",
@@ -1659,7 +1667,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspaces/provision-types.ts",
-      "sha256Lf": "73b0189727582d04bc86772ec681d2dd0738538a2d05de74a6a07993769945cc"
+      "sha256Lf": "d874636af7e8e9e9b04b3afe1a50265d7481aa28f1d0f37e026a7a661a1acfa9"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/provision-store.ts",
@@ -1683,7 +1691,7 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "9969ade4aef6e12eb14614ac3cb1a2eea7b7a00b3af08b870ebfd52b7b934805"
+      "sha256Lf": "1fc522ba548bca5e5785e9627a531eff719e3e55760cc8512814b01ee1dc0b68"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",

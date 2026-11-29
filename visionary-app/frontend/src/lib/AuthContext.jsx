@@ -1,46 +1,25 @@
 import React, { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { openSessionChannel } from '@/api/firebase/sessionSignal';
 import { AuthContext } from './auth-context.js';
-import { appClient } from '@/api/appClient';
-import { queryClientInstance } from '@/lib/query-client';
+import { firebaseAuth } from '@/api/firebase/authAdapter';
+import { resetQueryCache } from '@/lib/query-client';
 import { authErrorMessage, authFlowError } from '@/lib/authErrors';
-import { bootstrapPerson, selectWorkspace as selectStoredWorkspace, addRole as addStoredRole, setAgeBand as setStoredAgeBand } from '@/services/workspaceService';
-
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
   const [authError, setAuthError] = useState(null);
-  const [workspaceState, setWorkspaceState] = useState(null);
-  const [workspaceError, setWorkspaceError] = useState('');
   const requestVersion = useRef(0);
   const accountId = useRef(null);
   const accountEpoch = useRef(0), activeCommands = useRef(0), verifiedAt = useRef(0);
-
-  useEffect(() => {
-    if (!user || !user.onboarding_complete) { setWorkspaceState(null); return; }
-    const refresh = () => { try { setWorkspaceState(bootstrapPerson(user)); setWorkspaceError(''); } catch (error) { setWorkspaceError(error.message); } };
-    refresh();
-    window.addEventListener('visionary:v2-change', refresh);
-    window.addEventListener('visionary:workspace-change', refresh);
-    window.addEventListener('storage', refresh);
-    return () => { window.removeEventListener('visionary:v2-change', refresh); window.removeEventListener('visionary:workspace-change', refresh); window.removeEventListener('storage', refresh); };
-  }, [user]);
-  const retryWorkspace = () => {
-    if (!user || !user.onboarding_complete) return;
-    try { setWorkspaceState(bootstrapPerson(user)); setWorkspaceError(''); }
-    catch (error) { setWorkspaceError(error.message); }
-  };
-  const activeWorkspace = workspaceState?.workspaces.find(w => w.id === workspaceState.active);
-  const switchWorkspace = (workspaceId) => { queryClientInstance.cancelQueries(); queryClientInstance.clear(); selectStoredWorkspace(user.id, workspaceId); };
-  const addRole = (role) => { const workspace = addStoredRole(user.id, role); switchWorkspace(workspace.id); };
 
   const checkUserAuth = useCallback(async (options = {}) => {
     if (options.background && activeCommands.current) return null;
     const version = ++requestVersion.current;
     if (!options.quiet) setIsLoadingAuth(true);
     try {
-      const currentUser = await appClient.auth.me({ passive: options.passive === true });
+      const currentUser = await firebaseAuth.me({ passive: options.passive === true });
       if (version !== requestVersion.current) return null;
-      if (accountId.current !== currentUser.id) { await queryClientInstance.cancelQueries(); queryClientInstance.clear(); setWorkspaceState(null); }
+      if (accountId.current !== currentUser.id) { await resetQueryCache(); }
       if (version !== requestVersion.current) return null;
       if (accountId.current !== currentUser.id) ++accountEpoch.current;
       accountId.current = currentUser.id;
@@ -52,11 +31,11 @@ export const AuthProvider = ({ children }) => {
       if (version !== requestVersion.current) return null;
       // A background outage is not evidence that the authenticated account ended.
       if (options.passive && error.status !== 401 && accountId.current) return null;
-      await queryClientInstance.cancelQueries(); queryClientInstance.clear();
+      await resetQueryCache();
       if (version !== requestVersion.current) return null;
       setUser(null);
       ++accountEpoch.current;
-      accountId.current = null; setWorkspaceState(null);
+      accountId.current = null;
       setAuthError(error.status === 401 || error.message === 'Not signed in' ? null : { type: 'unavailable', message: authErrorMessage(error, 'Your account could not be loaded. Please retry.') });
       return null;
     } finally {
@@ -70,14 +49,13 @@ export const AuthProvider = ({ children }) => {
     if (!signingIn && !expectedId) throw authFlowError('auth/account-changed');
     ++activeCommands.current;
     try {
-      const result = await action();
-      const profile = appClient.auth.source === 'firebase' ? result : await appClient.auth.me();
+      const profile = await action();
       if (epoch !== accountEpoch.current || expectedId && profile?.id !== expectedId) throw authFlowError('auth/account-changed');
-      if (!profile || typeof profile.id !== 'string' || typeof profile.onboarding_complete !== 'boolean' || appClient.auth.source === 'firebase' && appClient.auth.currentProfile() !== profile) throw authFlowError('auth/profile-unavailable');
+      if (!profile || typeof profile.id !== 'string' || typeof profile.onboarding_complete !== 'boolean' || firebaseAuth.currentProfile() !== profile) throw authFlowError('auth/profile-unavailable');
       // The authenticated mutation response is the authoritative transaction result.
       // Invalidate older reads rather than making a second network request to confirm it.
       ++requestVersion.current;
-      if (accountId.current !== profile.id) { await queryClientInstance.cancelQueries(); queryClientInstance.clear(); setWorkspaceState(null); }
+      if (accountId.current !== profile.id) { await resetQueryCache(); }
       if (epoch !== accountEpoch.current) throw authFlowError('auth/account-changed');
       accountId.current = profile.id; verifiedAt.current = Date.now();
       setUser(profile); setAuthError(null); setIsLoadingAuth(false); return profile;
@@ -86,23 +64,21 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     checkUserAuth();
-    const syncSession = (event) => {
-      if (event.key === 'visionary_session_token' || event.key === 'visionary_users' || event.key === 'visionary_auth_epoch' || event.key === null) {
-        ++accountEpoch.current;
-        queryClientInstance.clear();
-        checkUserAuth();
-      }
-    };
-    window.addEventListener('storage', syncSession);
-    window.addEventListener('visionary:auth-change', checkUserAuth);
+    const sessionChannel = openSessionChannel();
+    sessionChannel?.addEventListener('message', event => {
+      if (event.data !== 'changed') return;
+      ++accountEpoch.current;
+      void resetQueryCache();
+      void checkUserAuth({ passive: true });
+    });
     let observing = false;
     const refresh = async (passive = true) => {
-      if (observing || appClient.auth.source !== 'firebase' || document.hidden) return;
+      if (observing || document.hidden) return;
       observing = true;
       try { await checkUserAuth({ quiet: true, background: true, passive }); }
       finally { observing = false; }
     };
-    const observe = () => { if (accountId.current) refresh(true); };
+    const observe = () => { if (accountId.current || !sessionChannel) refresh(true); };
     const timer = window.setInterval(observe, 30000);
     const activity = event => {
       if (event.isTrusted && accountId.current && !document.hidden && Date.now() - verifiedAt.current >= 5 * 60 * 1000) {
@@ -112,16 +88,16 @@ export const AuthProvider = ({ children }) => {
     window.addEventListener('focus', observe);
     document.addEventListener('visibilitychange', observe);
     window.addEventListener('pointerdown', activity, { passive: true, capture: true }); window.addEventListener('keydown', activity, { capture: true });
-    return () => { ++requestVersion.current; window.clearInterval(timer); window.removeEventListener('storage', syncSession); window.removeEventListener('visionary:auth-change', checkUserAuth); window.removeEventListener('focus', observe); document.removeEventListener('visibilitychange', observe); window.removeEventListener('pointerdown', activity, true); window.removeEventListener('keydown', activity, true); };
+    return () => { ++requestVersion.current; window.clearInterval(timer); sessionChannel?.close(); window.removeEventListener('focus', observe); document.removeEventListener('visibilitychange', observe); window.removeEventListener('pointerdown', activity, true); window.removeEventListener('keydown', activity, true); };
   }, [checkUserAuth]);
 
   const logout = useCallback(async (options) => {
     ++accountEpoch.current;
     ++requestVersion.current;
-    await appClient.auth.logout(options);
+    await firebaseAuth.logout(options);
     ++requestVersion.current;
-    queryClientInstance.clear();
-    accountId.current = null; setWorkspaceState(null); setIsLoadingAuth(false); setAuthError(null);
+    void resetQueryCache();
+    accountId.current = null; setIsLoadingAuth(false); setAuthError(null);
     setUser(null);
   }, []);
 
@@ -130,21 +106,13 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const updateUser = useCallback(async (updates,options) => {
-    return runAccountCommand(() => appClient.auth.updateMe(updates,options));
+    return runAccountCommand(() => firebaseAuth.updateMe(updates,options));
   }, [runAccountCommand]);
 
   return (
     <AuthContext.Provider value={{
-      user: user ? { ...user, identity: activeWorkspace?.role || user.identity } : null,
+      user,
       account: user,
-      person: workspaceState?.person,
-      workspaces: workspaceState?.workspaces || [],
-      activeWorkspace,
-      workspaceError,
-      retryWorkspace,
-      switchWorkspace,
-      addRole,
-      setAgeBand: (ageBand) => setStoredAgeBand(user.id, ageBand),
       isAuthenticated: Boolean(user),
       isLoadingAuth,
       isLoadingPublicSettings: false,
@@ -156,12 +124,12 @@ export const AuthProvider = ({ children }) => {
       checkUserAuth,
       checkAppState: checkUserAuth,
       updateUser,
-      signInViaEmailPassword: (email, password) => runAccountCommand(() => appClient.auth.loginViaEmailPassword(email, password), true),
-      signInWithProvider: provider => runAccountCommand(() => appClient.auth.loginWithProvider(provider, '/'), true),
-      confirmPhoneSignIn: (confirmation, code) => runAccountCommand(() => appClient.auth.confirmPhoneSignIn(confirmation, code), true),
-      verifyEmail: () => runAccountCommand(() => appClient.auth.verifyEmail(), true),
-      completeOnboarding: data => runAccountCommand(() => appClient.auth.completeOnboarding(data)),
-      completeIntroduction: () => runAccountCommand(() => appClient.auth.completeIntroduction()),
+      signInViaEmailPassword: (email, password) => runAccountCommand(() => firebaseAuth.loginViaEmailPassword(email, password), true),
+      signInWithProvider: provider => runAccountCommand(() => firebaseAuth.loginWithProvider(provider, '/'), true),
+      confirmPhoneSignIn: (confirmation, code) => runAccountCommand(() => firebaseAuth.confirmPhoneSignIn(confirmation, code), true),
+      verifyEmail: () => runAccountCommand(() => firebaseAuth.verifyEmail(), true),
+      completeOnboarding: data => runAccountCommand(() => firebaseAuth.completeOnboarding(data)),
+      completeIntroduction: () => runAccountCommand(() => firebaseAuth.completeIntroduction()),
     }}>
       {children}
     </AuthContext.Provider>

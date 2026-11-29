@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { MessageSquare, ThumbsUp, ThumbsDown } from 'lucide-react';
-import { appClient } from '@/api/appClient';
+import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { createFeedbackClient } from '@/services/feedbackClient';
 import { feedbackCopy } from '@/lib/feedbackCopy';
 import '@/styles/feedback.css';
@@ -13,8 +13,7 @@ export default function FeedbackPrompt({ accountId, locale = 'en', surface = 'ge
   const id = useId(), t = feedbackCopy(locale);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   useEffect(() => { if (open) firstRating.current?.focus(); else if (returnFocus.current) { returnFocus.current = false; trigger.current?.focus(); } }, [open]);
-  const client = useMemo(() => createFeedbackClient({ getAccountId: () => appClient.auth.currentProfile?.()?.id === accountId ? accountId : null }), [accountId]);
-  if (appClient.auth.source !== 'firebase') return null;
+  const client = useMemo(() => createFeedbackClient({ getAccountId: () => firebaseAuth.currentProfile?.()?.id === accountId ? accountId : null }), [accountId]);
   function close() {
     returnFocus.current = true;
     setOpen(false); setRating(''); setComment(''); setError(''); setSaved(false); attempt.current = null;
