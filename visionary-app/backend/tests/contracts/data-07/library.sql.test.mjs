@@ -25,7 +25,7 @@ test('a licensed, reviewed SQL release is visible only through its live membersh
     await f.db.person.create({ data: { uid } });
     const ws = await f.db.workspace.create({ data: { uid, name: 'Review workspace', slug:'library-test' } });
     const source = { provider:'QA publisher', edition:'QA edition', version:'1' };
-    const { nodes, release } = await withLibraryPublisher(f.db, async (catalog, publications) => {
+    const { nodes, release, siblings } = await withLibraryPublisher(f.db, async (catalog, publications) => {
       const nodes = [];
       for (const kind of ['curriculum','book','chapter','topic']) {
         const node = await catalog.register({ kind, name:'QA '+kind, parentId:nodes.at(-1)?.publicId ?? null,
@@ -34,19 +34,27 @@ test('a licensed, reviewed SQL release is visible only through its live membersh
         await catalog.approveSource(node.publicId,publisher,'released');
         nodes.push(await catalog.publish(node.publicId,publisher));
       }
+      const siblings=[];
+      for (const name of ['Z introduction','A appendix']) {
+        const node=await catalog.register({kind:'chapter',name,parentId:nodes[1].publicId,ownerUid:publisher,source,license:'qa-only',authoredLanguage:'bn'});
+        await catalog.approveSource(node.publicId,publisher,'approved');
+        await catalog.approveSource(node.publicId,publisher,'released');
+        siblings.push(await catalog.publish(node.publicId,publisher));
+      }
       const draft = await publications.submitForReview({ requesterUid:publisher, ownerUid:publisher, workspaceId:ws.id,
         nodeKey:nodes[1].publicId, source, ingestion:{jobId:'qa-ingestion',inputDigest:'qa-snapshot',evaluationPassed:true} });
       await publications.approve(draft.publicationId,reviewer,'Disposable edition');
       const release = await publications.release(draft.publicationId,publisher,draft.revision);
-      return {nodes,release};
+      return {nodes,release,siblings};
     });
     const id=release.publicationId, digest=release.pointer.targetDigest, book=nodes[1].publicId;
     const entries=[];
     for (const [index,kind] of ['stage','board','source','subject','book','chapter','topic'].entries()) {
       const content=nodes[Math.max(0,index-3)];
       entries.push({ id:index<4?'qa-'+kind:content.publicId, parentId:entries.at(-1)?.id??null,
-        kind,title:index<4?'QA '+kind:content.name,contentId:content.publicId });
+        kind,title:index<4?'QA '+kind:content.name,contentId:content.publicId,position:kind==='chapter'?2:0 });
     }
+    siblings.forEach((s,i)=>entries.push({id:s.publicId,parentId:book,kind:'chapter',title:s.name,contentId:s.publicId,position:i*2}));
     const grant={workspaceId:ws.id,publicationId:id,digest,rightsRef:'qa-only',roles:['OWNER'],expiresAt:null};
     const enroll=(manifest=entries)=>withLibraryPublisher(f.db,(_c,_p,tx)=>grantLibraryEdition(tx,publisher,grant,manifest));
     await enroll(); await enroll();
@@ -57,6 +65,13 @@ test('a licensed, reviewed SQL release is visible only through its live membersh
     const listed=(await read({node:'qa-subject'})).items[0];
     assert.deepEqual(listed.publication,{sourceId:book,revision:digest,provider:source.provider,edition:source.edition,language:'bn'});
     const edition=createHash('sha256').update(JSON.stringify([book,book,digest,source.provider,source.edition,'bn'])).digest('hex');
+    const first=await read({node:book,edition,limit:'1'});
+    assert.equal(first.items[0].title,'Z introduction');
+    const second=await read({node:book,edition,limit:'1',after:first.nextCursor});
+    assert.equal(second.items[0].title,'A appendix');
+    const last=await read({node:book,edition,limit:'1',after:second.nextCursor});
+    assert.equal(last.items[0].title,'QA chapter');
+    assert.equal(last.nextCursor,null);
     assert.equal((await read({node:nodes[3].publicId,edition})).trail.at(-1).title,'QA topic');
     await assert.rejects(read({node:book,edition:'0'.repeat(64)}),err=>err.getStatus()===412);
     const corrupt=async (path,value)=>f.db.$executeRawUnsafe('UPDATE library_publications SET record=jsonb_set(record,$2::text[],$3::jsonb) WHERE id=$1',id,path,JSON.stringify(value));

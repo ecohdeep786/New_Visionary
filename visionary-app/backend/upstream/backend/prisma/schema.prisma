@@ -891,6 +891,7 @@ model LibraryEntry {
   kind          String
   title         String
   contentId     String @map("content_id")
+  position      Int @default(0)
   publication   LibraryPublication @relation(fields: [publicationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   content       LibraryContentNode @relation(fields: [contentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   parent        LibraryEntry? @relation("LibraryTree", fields: [publicationId, digest, parentId], references: [publicationId, digest, id], onDelete: NoAction, onUpdate: NoAction)

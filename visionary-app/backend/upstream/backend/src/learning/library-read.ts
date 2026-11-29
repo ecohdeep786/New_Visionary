@@ -84,21 +84,23 @@ WITH RECURSIVE releases AS (
     WHEN 'topic' THEN t.kind='chapter' AND f.content_parent=t.content_id AND f.language=t.pub->>'language'
     ELSE false END
 ), visible AS (
-  SELECT DISTINCT t.id,t.kind,t.title,t.parent_id,t.trail,t.pub
+  SELECT t.id,t.kind,t.title,t.parent_id,t.trail,t.pub,min(t.position) AS position
   FROM tree t WHERE t.pub IS NOT NULL OR EXISTS (
     SELECT 1 FROM tree b WHERE b.kind='book' AND b.publication_id=t.publication_id AND t.id=ANY(b.ids)
-  )
+  ) GROUP BY t.id,t.kind,t.title,t.parent_id,t.trail,t.pub
 ), unique_nodes AS (
   SELECT v.* FROM visible v WHERE NOT EXISTS (SELECT 1 FROM visible x WHERE x.id=v.id AND (x.trail<>v.trail OR x.pub IS DISTINCT FROM v.pub))
 ), children AS (
-  SELECT id, jsonb_build_object('id',id,'title',title,'kind',kind) ||
+  SELECT id,position,title, jsonb_build_object('id',id,'title',title,'kind',kind) ||
     CASE WHEN kind='book' THEN jsonb_build_object('publication',pub) ELSE '{}'::jsonb END AS item
   FROM unique_nodes WHERE parent_id IS NOT DISTINCT FROM $3::text
 ), page AS (
-  SELECT * FROM children WHERE ($4::text IS NULL OR id COLLATE "C">$4) ORDER BY id COLLATE "C" LIMIT $5
+  SELECT c.* FROM children c WHERE $4::text IS NULL OR (c.position,c.title COLLATE "C",c.id COLLATE "C") >
+    (SELECT a.position,a.title COLLATE "C",a.id COLLATE "C" FROM children a WHERE a.id=$4)
+  ORDER BY c.position,c.title COLLATE "C",c.id COLLATE "C" LIMIT $5
 )
 SELECT (SELECT trail FROM unique_nodes WHERE id=$3) AS trail, (SELECT pub FROM unique_nodes WHERE id=$3) AS publication,
-  COALESCE((SELECT jsonb_agg(item ORDER BY id COLLATE "C") FROM page),'[]'::jsonb) AS items,
+  COALESCE((SELECT jsonb_agg(item ORDER BY position,title COLLATE "C",id COLLATE "C") FROM page),'[]'::jsonb) AS items,
   ($4::text IS NULL OR EXISTS(SELECT 1 FROM children WHERE id=$4)) AS "cursorValid"`;
 
 export async function readLibrary(tx: Prisma.TransactionClient, uid: string, role: string, q: Query) {

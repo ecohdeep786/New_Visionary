@@ -3,7 +3,7 @@ import type { PublicationRecord } from './publication-types';
 
 type Tx = Prisma.TransactionClient;
 type Kind = 'stage' | 'board' | 'grade' | 'source' | 'subject' | 'book' | 'chapter' | 'topic';
-type Entry = { id: string; parentId: string | null; kind: Kind; title: string; contentId: string };
+type Entry = { id: string; parentId: string | null; kind: Kind; title: string; contentId: string; position?: number };
 type Grant = {
   publicationId: string; digest: string; workspaceId: string; rightsRef: string;
   roles: readonly ('OWNER' | 'ADMIN' | 'MEMBER' | 'GUEST')[]; expiresAt: Date | null;
@@ -34,17 +34,23 @@ export async function grantLibraryEdition(tx: Tx, publisherUid: string, grant: G
     const parent = entry.parentId === null ? null : nodes.get(entry.parentId);
     if (entry.kind === 'stage' ? entry.parentId !== null : !parent || !parents[entry.kind]?.includes(parent.kind)) throw Error('Invalid edition parent.');
   }
-  const manifest = entries.map(e => ({ id:e.id, parent_id:e.parentId, kind:e.kind, title:e.title, content_id:e.contentId }));
+  const nextPosition = new Map<string | null, number>();
+  const manifest = entries.map(entry => {
+    const position = entry.position ?? nextPosition.get(entry.parentId) ?? 0;
+    if (!Number.isInteger(position) || position < 0 || position > 2147483647) throw Error('Invalid reading order.');
+    nextPosition.set(entry.parentId, position + 1);
+    return { id:entry.id, parent_id:entry.parentId, kind:entry.kind, title:entry.title, content_id:entry.contentId, position };
+  });
   const [state] = await tx.$queryRawUnsafe<{ installed: boolean; matches: boolean }[]>(`
-    WITH supplied AS (SELECT * FROM jsonb_to_recordset($3::jsonb) AS e(id text,parent_id text,kind text,title text,content_id text)),
-    stored AS (SELECT id,parent_id,kind,title,content_id FROM library_entries WHERE publication_id=$1 AND digest=$2)
+    WITH supplied AS (SELECT * FROM jsonb_to_recordset($3::jsonb) AS e(id text,parent_id text,kind text,title text,content_id text,position integer)),
+    stored AS (SELECT id,parent_id,kind,title,content_id,position FROM library_entries WHERE publication_id=$1 AND digest=$2)
     SELECT EXISTS(SELECT 1 FROM stored) AS installed,
       NOT EXISTS((SELECT * FROM supplied EXCEPT SELECT * FROM stored) UNION ALL (SELECT * FROM stored EXCEPT SELECT * FROM supplied)) AS matches`,
     pub.publicationId, grant.digest, JSON.stringify(manifest));
   if (state.installed && !state.matches) throw Error('Navigation changed. Review a new release.');
-  if (!state.installed) await tx.$executeRawUnsafe(`INSERT INTO library_entries(publication_id,digest,id,parent_id,kind,title,content_id)
-    SELECT $1,$2,id,parent_id,kind,title,content_id FROM jsonb_to_recordset($3::jsonb)
-      AS e(id text,parent_id text,kind text,title text,content_id text)`, pub.publicationId, grant.digest, JSON.stringify(manifest));
+  if (!state.installed) await tx.$executeRawUnsafe(`INSERT INTO library_entries(publication_id,digest,id,parent_id,kind,title,content_id,position)
+    SELECT $1,$2,id,parent_id,kind,title,content_id,position FROM jsonb_to_recordset($3::jsonb)
+      AS e(id text,parent_id text,kind text,title text,content_id text,position integer)`, pub.publicationId, grant.digest, JSON.stringify(manifest));
   const args = [grant.workspaceId, pub.publicationId, grant.digest, grant.rightsRef, [...new Set(grant.roles)].sort(), grant.expiresAt] as const;
   const inserted = await tx.$executeRawUnsafe('INSERT INTO library_grants(workspace_id,publication_id,digest,rights_ref,roles,expires_at) VALUES ($1,$2,$3,$4,$5::text[],$6) ON CONFLICT DO NOTHING', ...args);
   if (!inserted) {
