@@ -438,3 +438,35 @@ test('re-ingestion of the same bytes in a fresh world is deterministic; a succee
   const tooLate = await worldA.service.cancel(a.final.jobId, OWNER).catch((error) => error);
   assert.equal(tooLate.code, 'ALREADY_COMPLETED');
 });
+
+test('The runner preserves the verified source when the publisher reuses its read buffer', async () => {
+  const { service } = setup();
+  const content = Buffer.from('Publisher fixture for the approved edition.');
+  const original = content.toString('utf8');
+  const provenance = { ...PROVENANCE };
+  const started = service.startIngestion({
+    requesterUid: OWNER, authorization: authorization(), object: receipt(content), content, provenance,
+  });
+  content.fill(32);
+  provenance.version = 'different-edition';
+  const { job } = await started;
+  assert.equal((await service.run(job.jobId)).status, 'succeeded');
+  const result = await service.getResult(job.jobId, OWNER);
+  assert.equal(result.chunks[0].text, original);
+  assert.equal(result.provenance.version, PROVENANCE.version);
+});
+
+test('The accepted source length and requested model must match their actual inputs', async () => {
+  const { service, embedder } = setup();
+  const content = Buffer.from('Publisher fixture');
+  const request = { requesterUid: OWNER, authorization: authorization(), object: receipt(content), content, provenance: PROVENANCE };
+  await assert.rejects(service.startIngestion({ ...request, object: { ...request.object, byteSize: content.byteLength - 1 } }),
+    error => error.code === 'OBJECT_UNVERIFIED');
+  await assert.rejects(service.startIngestion({ ...request, model: { ...embedder.descriptor, model: 'other-edition' } }),
+    error => error.code === 'EMBEDDER_UNAVAILABLE');
+  const { job } = await service.startIngestion(request);
+  embedder.descriptor.model = 'updated-model';
+  const final = await service.run(job.jobId);
+  assert.equal(final.status, 'failed');
+  assert.equal(final.failure.code, 'EMBEDDER_UNAVAILABLE');
+});

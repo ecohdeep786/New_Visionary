@@ -49,6 +49,7 @@ interface RunContext {
   bytes:Buffer;
   contentType:string;
   provenance:SourceProvenance;
+  model:EmbeddingModelDescriptor;
 }
 
 export class IngestionService {
@@ -65,7 +66,8 @@ export class IngestionService {
     options:{ bounds?:Partial<IngestionBounds>; now?:()=>Date }={},
   ){
     this.bounds=resolveBounds(options.bounds);
-    this.now=options.now?()=>options.now().toISOString():()=>new Date().toISOString();
+    const clock = options.now ?? (() => new Date());
+    this.now = () => clock().toISOString();
   }
 
   /**
@@ -78,7 +80,10 @@ export class IngestionService {
    * attempt re-runs every stage over the same immutable bytes.
    */
   async startIngestion(request:StartIngestionRequest):Promise<StartIngestionOutcome>{
-    const {requesterUid,authorization,object,provenance}=request;
+    const { requesterUid } = request;
+    const authorization = { ...request.authorization };
+    const object = { ...request.object };
+    const provenance = { ...request.provenance };
     if(requesterUid!==authorization.ownerUid)throw new IngestionError('AUTHORITY_DENIED','requester '+requesterUid+' is not the source owner '+authorization.ownerUid);
     if(requesterUid!==object.ownerUid)throw new IngestionError('AUTHORITY_DENIED','object generation belongs to '+object.ownerUid+', not the requester');
     if(!authorization.rightsGrant||!authorization.rightsGrant.trim())throw new IngestionError('CONSENT_DENIED','ingestion requires a non-empty rights grant');
@@ -87,10 +92,16 @@ export class IngestionService {
 
     scanGate(object,this.bounds); // deny before any record is written
 
-    const presentedDigest=createHash('sha256').update(request.content).digest('hex');
+    if (!Buffer.isBuffer(request.content) || request.content.byteLength !== object.byteSize) {
+      throw new IngestionError('OBJECT_UNVERIFIED', 'Source length differs from its verified object generation.', 'scan');
+    }
+    // The upstream reader can reuse its buffer once the command returns. Keep the exact bytes we verify here.
+    const bytes = Buffer.from(request.content);
+    const presentedDigest=createHash('sha256').update(bytes).digest('hex');
     if(presentedDigest!==object.digest)throw new IngestionError('OBJECT_UNVERIFIED','presented bytes do not match the verified generation digest');
 
-    const model=request.model??this.embedder.descriptor;
+    const model = { ...this.embedder.descriptor };
+    if (request.model) this.requireModel(request.model);
     if(!model.model||!Number.isSafeInteger(model.dimension)||model.dimension<1)throw new IngestionError('EMBEDDING_DIMENSION_MISMATCH','invalid embedding model descriptor');
 
     const inputDigest=digestOf({
@@ -127,7 +138,7 @@ export class IngestionService {
     };
     await this.store.createJob(job);
     const stored=await this.store.getJob(job.jobId);
-    this.runContexts.set(job.jobId,{bytes:request.content,contentType:object.contentType,provenance:{...provenance}});
+    this.runContexts.set(job.jobId, { bytes, contentType: object.contentType, provenance, model });
     await this.store.appendEvent({at,jobId:job.jobId,type:'job.started',stage:null,detail:'digest '+inputDigest.slice(0,12)+' provider '+provenance.provider+'/'+provenance.edition+'/'+provenance.version});
     return {job:stored!,idempotentReplay:false};
   }
@@ -251,8 +262,12 @@ export class IngestionService {
       case 'embed':{
         const plan=this.planCache.get(jobId);
         if(!plan)throw new IngestionError('RUNNER_CONTEXT_LOST','chunk plan is not held by this runner','embed');
+        const context = this.runContexts.get(jobId);
+        if (!context) throw new IngestionError('RUNNER_CONTEXT_LOST', 'Source context is unavailable.', 'embed');
+        this.requireModel(context.model);
         const texts=plan.chunks.map((c)=>c.text);
         const vectors=texts.length?await embedStage(texts,this.embedder,this.bounds):[];
+        this.requireModel(context.model);
         this.vectorCache.set(jobId,vectors);
         return {
           stage,transformationVersion:TRANSFORMATION_VERSIONS.embed,startedAt,finishedAt:this.now(),
@@ -282,7 +297,8 @@ export class IngestionService {
       const plan=this.planCache.get(jobId);
       const vectors=this.vectorCache.get(jobId);
       if(!context||!parsed||!plan||!vectors)throw new IngestionError('RUNNER_CONTEXT_LOST','stage artifacts are not held by this runner','evaluate');
-      const model=this.embedder.descriptor;
+      const model = context.model;
+      this.requireModel(model);
       const chunks:ChunkRecord[]=assembleChunks({plan,parsed,vectors,model,provenance:context.provenance});
       const evaluation:EvaluationReceipt=evaluateStage({chunks,parsed,model,bounds:this.bounds});
       if(!evaluation.passed){
@@ -318,6 +334,13 @@ export class IngestionService {
       const failed=await this.store.failJob(jobId,attempt,'evaluate',code,message);
       await this.store.appendEvent({at:this.now(),jobId,type:'stage.failed',stage:'evaluate',detail:code+': '+message});
       return failed;
+    }
+  }
+
+  private requireModel(expected: EmbeddingModelDescriptor): void {
+    const current = this.embedder.descriptor;
+    if (current.model !== expected.model || current.dimension !== expected.dimension) {
+      throw new IngestionError('EMBEDDER_UNAVAILABLE', 'The requested embedding model and dimension must match the active adapter.', 'embed');
     }
   }
 
