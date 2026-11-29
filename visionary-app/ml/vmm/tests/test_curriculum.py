@@ -1,9 +1,12 @@
 """VMM-CURR-01 (KAN-208) — curriculum registry + inbox manifest contracts."""
 import hashlib
+import json
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from pathlib import Path
 from threading import Event
+from unittest.mock import patch
 
 from vmm.curriculum import CURR_CONTRACT, USES, CurriculumError, CurriculumRegistry, FounderInboxManifest, india_source_directory
 
@@ -129,6 +132,17 @@ class RegistryContracts(unittest.TestCase):
 
 
 class InboxManifestContracts(unittest.TestCase):
+    def test_backend_intake_fixture_is_an_exact_registry_envelope(self):
+        fixture = Path(__file__).resolve().parents[3] / "backend/tests/contracts/ingestion/registry-seal.fixture.json"
+        expected = json.loads(fixture.read_text(encoding="utf-8"))
+        sources = registry()
+        sources.set_rights("src-cbse-10-sci-2024", "approved")
+        inbox = FounderInboxManifest(sources, reviewed_seal)
+        with patch("vmm.curriculum._now", return_value="2026-11-29T12:00:00+00:00"):
+            for source, name in (("src-icse-10-phy-2024", "অনুশীলন.md"), ("src-cbse-10-sci-2024", "অধ্যায়.md")):
+                inbox.declare_file(name, b"Disposable measure of a page.\n", source)
+            self.assertEqual(inbox.seal(FOUNDER), expected)
+
     def test_declaration_waiting_on_rights_cannot_change_a_signed_manifest(self):
         source_id = "src-icse-10-phy-2024"
         pending_digest = hashlib.sha256(PNG).hexdigest()
