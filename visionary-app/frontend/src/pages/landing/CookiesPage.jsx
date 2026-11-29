@@ -18,9 +18,9 @@ const index = [
   ["managing", "Manage site data"], ["contact", "Cookie questions"], ["key-terms-title", "Key terms"],
 ];
 const kinds = [
-  ["Essential cookies", "Required for sign-in", "Keep you signed in, recognize the browser session and protect account requests."],
-  ["Preference cookies", "Off", "Visionary currently sets no optional cookies for preferences such as language or appearance."],
-  ["Analytics cookies", "Off", "Visionary currently sets no optional cookies to measure product use."],
+  ["Essential cookies", "Required for sign-in", "They keep you signed in, recognize the browser session and protect account requests."],
+  ["Preference cookies", "Off", "These would remember choices such as language or appearance on this device."],
+  ["Analytics cookies", "Off", "These would measure how people use the service."],
 ];
 const guides = [
   ["Safari on iPhone", "https://support.apple.com/en-in/105082"],
@@ -68,7 +68,7 @@ export default function CookiesPage() {
             <dl className="policy-definitions">{kinds.map(([name, status, explanation]) =>
               <div key={name}><dt>{name}</dt><dd><strong>{status}.</strong> {explanation}</dd></div>)}</dl>
             <h3 id="principles" tabIndex={-1}>No advertising cookies</h3>
-            <p>Visionary does not use advertising cookies or track you across other sites. If optional analytics cookies are introduced, we will ask for your consent first. You can decline or withdraw consent and continue using the service.</p>
+            <p>Visionary will never use cookies to show you ads. We do not track you across other sites. We will ask for your consent before using any optional cookies. You can decline or withdraw consent and continue using the service.</p>
           </section>
           <section aria-labelledby="what-cookies-are">
             <Heading id="what-cookies-are">Cookies and browser storage</Heading>
@@ -79,7 +79,7 @@ export default function CookiesPage() {
           <section aria-labelledby="managing">
             <Heading id="managing">Manage site data</Heading>
             <p>Open your browser’s privacy or website-data settings to inspect, remove or block cookies for Visionary. Blocking essential cookies can prevent sign-in. Removing all site data can also erase records saved only in that browser.</p>
-            <p>Clearing this browser’s data does not delete your Visionary account. Choose your browser for its instructions.</p>
+            <p>To remove data for this site alone, find Visionary in the browser’s list of stored sites and select its entry. Clearing that data does not delete your Visionary account. Choose your browser for its instructions.</p>
             <ul className="policy-guide-links" aria-label="Browser instructions">{guides.map(([name, href]) =>
               <li key={name}><QuietLink href={href}>{name} {arrow}</QuietLink></li>)}</ul>
           </section>
