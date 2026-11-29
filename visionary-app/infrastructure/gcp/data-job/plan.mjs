@@ -7,7 +7,8 @@ const proxyImage = 'gcr.io/cloud-sql-connectors/cloud-sql-proxy@sha256:e0cbea7b6
 /** Pure, reviewable deployment plan. Does not create resources or grant access. */
 export function migrationJobPlan({project=production.project,environment,instance,database,schema,source,image,migrationRole,runtimeRole,migrationSecret,runtimeSecret,receiptSecret,receiptSha}){
   const isolated = project === devProject;
-  if (isolated && (environment !== 'staging' || instance !== 'visionary-staging-sql' || database !== 'visionary_data_staging_app')) throw Error('Invalid isolated SQL target.');
+  if (isolated && (environment !== 'staging' || instance !== 'visionary-staging-sql' || database !== 'visionary_data_staging_app' ||
+      schema !== 'product' || migrationRole !== 'visionary_staging_migrator' || runtimeRole !== 'visionary_staging_runtime')) throw Error('Invalid isolated SQL target.');
   if (!isolated && project !== production.project) throw Error('Unknown SQL project.');
   const imagePrefix = production.region + '-docker.pkg.dev/' + project + '/' + (isolated ? 'visionary-staging' : 'visionary-product') + '/data-job@sha256:';
   if(!['staging','production'].includes(environment)||!/^[-a-z][a-z0-9-]{0,61}[a-z0-9]$/.test(instance??'')

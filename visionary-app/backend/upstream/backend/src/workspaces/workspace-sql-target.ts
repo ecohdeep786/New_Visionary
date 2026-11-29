@@ -1,6 +1,6 @@
 import type { ConfigService } from '@nestjs/config';
 import { firebaseAdminSettings } from '../auth/firebase/firebase-admin.service';
-import { CloudSqlTarget, isolatedWorkspaceSql } from '../data/migration-identities';
+import { CloudSqlTarget, isolatedWorkspaceAccess, isolatedWorkspaceSql } from '../data/migration-identities';
 
 /** Bind bare Firebase UIDs to the SQL project before creating a database client. */
 export function workspaceCloudSqlTarget(config: ConfigService): CloudSqlTarget {
@@ -13,7 +13,9 @@ export function workspaceCloudSqlTarget(config: ConfigService): CloudSqlTarget {
   const database = config.get<string>('DATA_WORKSPACE_DATABASE_NAME') || '';
   if (firebase.kind === 'staging' && firebase.projectId === isolatedWorkspaceSql.project) {
     if (nodeEnvironment !== 'production' || config.get('DATA_WORKSPACE_ENVIRONMENT_ID') !== firebase.projectId ||
-        instance !== isolatedWorkspaceSql.instance || database !== isolatedWorkspaceSql.database) throw Error('WORKSPACE_REALM_INVALID');
+        instance !== isolatedWorkspaceSql.instance || database !== isolatedWorkspaceSql.database ||
+        config.get('DATA_WORKSPACE_SCHEMA') !== isolatedWorkspaceAccess.schema ||
+        config.get('DATA_WORKSPACE_RUNTIME_ROLE') !== isolatedWorkspaceAccess.runtimeRole) throw Error('WORKSPACE_REALM_INVALID');
     return { ...isolatedWorkspaceSql };
   }
   if (firebase.kind !== 'production' || firebase.projectId !== 'visionary-research' ||

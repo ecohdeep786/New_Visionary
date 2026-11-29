@@ -34,8 +34,8 @@ test('a production-mode dev image binds workspace reads and writes to its own li
   const project = 'visionary-product-dev-174851', instance = 'visionary-staging-sql', database = 'visionary_data_staging_app';
   const values = { ...base(), NODE_ENV: 'production', FIREBASE_PROJECT_KIND: 'staging', FIREBASE_PROJECT_ID: project,
     DATA_WORKSPACE_ENVIRONMENT_ID: project, DATA_WORKSPACE_DATABASE_MODE: 'cloud-sql', DATA_WORKSPACE_DATABASE_NAME: database,
-    DATA_WORKSPACE_SQL_INSTANCE: instance };
-  const url = new URL('postgresql://overview_reader@localhost/' + database);
+    DATA_WORKSPACE_SQL_INSTANCE: instance, DATA_WORKSPACE_SCHEMA: 'product', DATA_WORKSPACE_RUNTIME_ROLE: 'visionary_staging_runtime' };
+  const url = new URL('postgresql://visionary_staging_runtime@localhost/' + database);
   url.search = new URLSearchParams({ host: '/cloudsql/' + project + ':asia-south1:' + instance, schema: values.DATA_WORKSPACE_SCHEMA,
     connection_limit: '2', connect_timeout: '5', pool_timeout: '5' }).toString();
   values.DATA_WORKSPACE_RUNTIME_URL = String(url);
@@ -55,7 +55,7 @@ test('a production-mode dev image binds workspace reads and writes to its own li
   for (const drift of [{ FIREBASE_PROJECT_ID: 'visionary-research' }, { FIREBASE_PROJECT_KIND: 'production' },
     { DATA_WORKSPACE_ENVIRONMENT_ID: '' }, { DATA_WORKSPACE_SQL_INSTANCE: 'other' }, { DATA_WORKSPACE_DATABASE_NAME: 'visionary_data_staging_retrieval' },
     { FIRESTORE_DATABASE_ID: '(default)' }, { DATA_WORKSPACE_RUNTIME_URL: String(url).replace(project, 'visionary-research') },
-    { DATA_WORKSPACE_DATABASE_MODE: 'synthetic' }]) {
+    { DATA_WORKSPACE_RUNTIME_ROLE: 'visionary_staging_migrator' }, { DATA_WORKSPACE_SCHEMA: 'public' }, { DATA_WORKSPACE_DATABASE_MODE: 'synthetic' }]) {
     const changed = { ...values, ...drift };
     const invalid = new ProductOverviewStore({}, {}, { get: key => changed[key] });
     assert.throws(() => invalid.store(), e => e.getStatus?.() === 503);

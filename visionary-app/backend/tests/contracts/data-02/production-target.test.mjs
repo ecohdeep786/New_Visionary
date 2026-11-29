@@ -14,11 +14,12 @@ const receipt=()=>JSON.stringify({environment:'staging',sourceCommit:source,regi
 test('isolated development migrations admit only the workspace target and cannot attest production', () => {
   const dev = { ...target, environment: 'staging', project: 'visionary-product-dev-174851', instance: 'visionary-staging-sql', database: 'visionary_data_staging_app' };
   const env = { NODE_ENV: 'production', DATA_DATABASE_MODE: 'staging', DATA_GCP_PROJECT: dev.project, DATA_GCP_REGION: dev.region,
-    DATA_CLOUD_SQL_INSTANCE: dev.instance, DATA_DATABASE_NAME: dev.database, DATA_MIGRATION_DATABASE_URL: url('visionary_migrator',dev),
-    DATA_RUNTIME_DATABASE_URL: url('visionary_runtime',dev), DATA_MIGRATION_ROLE: 'visionary_migrator', DATA_RUNTIME_ROLE: 'visionary_runtime', DATA_DATABASE_SCHEMA: 'product' };
+    DATA_CLOUD_SQL_INSTANCE: dev.instance, DATA_DATABASE_NAME: dev.database, DATA_MIGRATION_DATABASE_URL: url('visionary_staging_migrator',dev),
+    DATA_RUNTIME_DATABASE_URL: url('visionary_staging_runtime',dev), DATA_MIGRATION_ROLE: 'visionary_staging_migrator', DATA_RUNTIME_ROLE: 'visionary_staging_runtime', DATA_DATABASE_SCHEMA: 'product' };
   assert.deepEqual(commandConfiguration(env).cloudSql, dev);
   for (const change of [{ DATA_DATABASE_MODE: 'production' }, { DATA_GCP_PROJECT: 'visionary-research' },
-    { DATA_CLOUD_SQL_INSTANCE: 'another-instance' }, { DATA_DATABASE_NAME: 'visionary_data_staging_retrieval' }, { DATA_RUNTIME_DATABASE_URL: url() }]) {
+    { DATA_CLOUD_SQL_INSTANCE: 'another-instance' }, { DATA_DATABASE_NAME: 'visionary_data_staging_retrieval' }, { DATA_RUNTIME_DATABASE_URL: url() },
+    { DATA_RUNTIME_DATABASE_URL: url('other_runtime', dev), DATA_RUNTIME_ROLE: 'other_runtime' }]) {
     assert.throws(() => commandConfiguration({ ...env, ...change }));
   }
   const isolatedReceipt = JSON.stringify({ ...JSON.parse(receipt()), ...dev });

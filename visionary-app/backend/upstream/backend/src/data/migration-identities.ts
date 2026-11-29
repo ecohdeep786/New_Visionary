@@ -2,6 +2,9 @@ export const isolatedWorkspaceSql = {
   environment: 'staging', project: 'visionary-product-dev-174851', region: 'asia-south1',
   instance: 'visionary-staging-sql', database: 'visionary_data_staging_app',
 } as const;
+export const isolatedWorkspaceAccess = {
+  schema: 'product', runtimeRole: 'visionary_staging_runtime', migrationRole: 'visionary_staging_migrator',
+} as const;
 
 export interface CloudSqlTarget {
   environment:'staging'|'production';
@@ -52,6 +55,8 @@ export function assertCloudSqlUrl(raw:string,target:CloudSqlTarget):URL {
 export function assertSeparateIdentities(c:IdentityConfig):void {
   const parse=(raw:string)=>c.cloudSql?assertCloudSqlUrl(raw,c.cloudSql):assertSyntheticUrl(raw);
   const m=parse(c.migrationUrl),r=parse(c.runtimeUrl);
+  if (c.cloudSql?.project === isolatedWorkspaceSql.project && (c.schema !== isolatedWorkspaceAccess.schema ||
+      c.migrationRole !== isolatedWorkspaceAccess.migrationRole || c.runtimeRole !== isolatedWorkspaceAccess.runtimeRole)) throw Error('IDENTITY_CONFLICT');
   for(const name of [c.migrationRole,c.runtimeRole,c.schema])quoteIdentifier(name);
   if(c.migrationRole===c.runtimeRole||decodeURIComponent(m.username)!==c.migrationRole
     ||decodeURIComponent(r.username)!==c.runtimeRole||m.hostname!==r.hostname||(m.port||'5432')!==(r.port||'5432')

@@ -21,7 +21,7 @@ test('job target refuses unintended database, schema, source or SQL identity',()
 
 test('isolated workspace migrations use a private VPC, project-local image and scoped credentials', () => {
   const project = 'visionary-product-dev-174851';
-  const dev = { ...input(), project, instance: 'visionary-staging-sql', database: 'visionary_data_staging_app',
+  const dev = { ...input(), project, instance: 'visionary-staging-sql', database: 'visionary_data_staging_app', migrationRole: 'visionary_staging_migrator', runtimeRole: 'visionary_staging_runtime',
     image: input().image.replace('visionary-research/visionary-product', project + '/visionary-staging') };
   const plan = migrationJobPlan(dev);
   const proxy = plan.deploy.indexOf('--container=sql-proxy');
