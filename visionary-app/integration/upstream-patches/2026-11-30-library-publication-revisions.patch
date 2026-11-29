@@ -1,0 +1,45 @@
+diff --git a/visionary-app/backend/upstream/backend/prisma/schema.prisma b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+index be515a3e..a5cc249d 100644
+--- a/visionary-app/backend/upstream/backend/prisma/schema.prisma
++++ b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+@@ -387,0 +388 @@ model Workspace {
++  libraryPublicationHeads LibraryPublicationHead[]
+@@ -873,0 +875,2 @@ model LibraryContentNode {
++  releases LibraryCatalogRelease[]
++  head     LibraryPublicationHead?
+@@ -882,0 +886,2 @@ model LibraryPublication {
++  head    LibraryPublicationHead?
++  commands LibraryPublicationCommand[]
+@@ -925,0 +931,32 @@ model LibraryPublicationEvent {
++
++model LibraryCatalogRelease {
++  contentId String @map("content_id")
++  revision  Int
++  record    Json
++  content   LibraryContentNode @relation(fields: [contentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
++  @@id([contentId, revision])
++  @@map("library_catalog_releases")
++}
++
++model LibraryPublicationHead {
++  nodeKey       String @id @map("node_key")
++  ownerUid      String @map("owner_uid")
++  workspaceId   String? @map("workspace_id")
++  revision      BigInt
++  publicationId String? @unique @map("publication_id")
++  content       LibraryContentNode @relation(fields: [nodeKey], references: [id], onDelete: NoAction, onUpdate: NoAction)
++  workspace     Workspace? @relation(fields: [workspaceId], references: [id], onDelete: NoAction, onUpdate: NoAction)
++  publication   LibraryPublication? @relation(fields: [publicationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
++  @@map("library_publication_heads")
++}
++
++model LibraryPublicationCommand {
++  actorUid      String @map("actor_uid")
++  commandId     String @map("command_id")
++  payloadDigest String @map("payload_digest")
++  publicationId String @map("publication_id")
++  response      Json
++  publication   LibraryPublication @relation(fields: [publicationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
++  @@id([actorUid, commandId])
++  @@map("library_publication_commands")
++}

@@ -10,6 +10,10 @@ The registered catalog endpoint is opt-in. Without `DATA_PUBLISHED_LIBRARY_ENABL
 
 ## Publisher ownership and storage
 
+Migration 12 adds edition-specific catalog snapshots, a single publication selection per node and actor-scoped command receipts. Applying it to an existing library creates zero selections and preserves the legacy rows for publisher review. A withdrawal can clear the selection while keeping its revision. Command responses belong to the publisher transaction. The web runtime has no grant on the command table.
+
+For an existing workspace database, the migration runner recognizes the exact reviewed SQL for versions 10–12. Versions 10 and 12 create tables and indexes. Version 11 locks the library entry table and requires it to be empty before adding reading order. A populated version-10 library needs an independently reviewed ordering migration. Other pending migrations retain the existing empty-domain requirement. The ordinary migration receipt, drift checks and deployment identity requirements apply.
+
 Canonical migrations 10 and 11 create empty catalog, publication, navigation, grant and audit tables. The HTTP runtime needs SELECT on `library_content_nodes`, `library_publications`, `library_entries` and `library_grants`. Give it no mutation privileges on these tables and no privileges on publisher events. The reader refuses a misconfigured write-capable role. The migration and hosted flag require the ordinary deployment process.
 
 The trusted publisher binding `withLibraryPublisher` takes a publisher-owned Prisma client and runs one command in a serializable transaction. It binds the catalog and publication service candidates to SQL, including revision checks and event append. On a serialization conflict, the caller retries the whole command from current state. The host must verify publisher and reviewer authority before invoking their private commands. The HTTP product module contains only the read path.
