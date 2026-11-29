@@ -46654,7 +46654,7 @@
         "setOpenMega"
       ],
       "disabled": null,
-      "declarationSha256": "edc7932e66de165d6a380e6485ac74fd0404e9b2bc43f7a667a778abfcec00b7",
+      "declarationSha256": "d5d28125869902fb831c869b4142dbc86e54f107ac8f22a568a36d8e81178a3e",
       "routeIds": [
         "/",
         "/student",
@@ -81357,7 +81357,7 @@
     },
     {
       "file": "frontend/src/components/landing/LandingNav/index.jsx",
-      "sourceSha256": "ef86d9f54702924cddb60c09306a100822f3572d4a00ac6a267e89c1665ca507"
+      "sourceSha256": "a2974ffd90a833d22c92237d36a9fa3701b666f29247a1054e89add7cbe4f832"
     },
     {
       "file": "frontend/src/components/landing/LandingNav/MobileNavigation.jsx",
@@ -82257,7 +82257,7 @@
     },
     {
       "file": "frontend/src/pages/landing/UpdatesPage.jsx",
-      "sourceSha256": "de47c0d314ffeb556424457572988e83f2dad3b0d2e6fcb73ed561abe27c6a9f"
+      "sourceSha256": "7299acf2b3b6954a15076325040f5bfd9820091c1fee29d17fb9ccf02917cabf"
     },
     {
       "file": "frontend/src/pages/Landing.jsx",

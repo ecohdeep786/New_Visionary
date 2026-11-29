@@ -158,7 +158,7 @@ export default function UpdatesPage() {
           </div>
           <div className="updates-feature">
             <div aria-hidden="true"><SpotIllustration subject="loop" className="updates-spot" /></div>
-            <p className="updates-category"><time dateTime="2026-09">September 2026</time></p>
+            <p className="updates-category" data-type="label"><time dateTime="2026-09">September 2026</time></p>
             <h2 id="featured-title" tabIndex={-1}>From a question to a project.</h2>
             <p>How could a learner carry one idea through a lesson, a question, a practice task and a project?</p>
             <MoreLink to="/how-it-works">Explore the learning loop</MoreLink>
@@ -167,7 +167,7 @@ export default function UpdatesPage() {
         <DevelopmentNotes topic={view.topic} onTopicChange={topic => changeView({ topic })} />
         <EmailRequest selected={view.selected} onToggle={toggleTopic} />
       </main>
-      <LandingFooter variant="quiet" />
+      <LandingFooter variant="quiet" compactOnMobile />
     </div>
   );
 }
