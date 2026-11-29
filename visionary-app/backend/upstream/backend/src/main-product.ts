@@ -1,5 +1,7 @@
 import { globalLogoutEnabled } from './auth/firebase-product/session-policy';
 import 'reflect-metadata';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import { FirebaseProductModule } from './auth/firebase-product/firebase-product.module';
@@ -9,7 +11,9 @@ import { productionRuntimeSettings, boundProductionHttp, installProductionShutdo
 export async function bootstrapProduct() {
   const app = await NestFactory.create(FirebaseProductModule, { bodyParser: false });
   const config = app.get(ConfigService);
-  const runtime = productionRuntimeSettings(config);
+  const marker = join(__dirname, '../../web-realm.json');
+  const webRealm = existsSync(marker) ? JSON.parse(readFileSync(marker, 'utf8')) : undefined;
+  const runtime = productionRuntimeSettings(config, webRealm);
   configureProductionHttp(app, {
     publicRoot: config.get('PUBLIC_ROOT') || '/app/public', origin: config.get('AUTH_PUBLIC_ORIGIN'), trustedProxyHops: Number(config.get('AUTH_TRUST_PROXY_HOPS')), firebaseAuthDomain: config.get('FIREBASE_AUTH_DOMAIN'), releaseCommit: config.get('VISIONARY_RELEASE_COMMIT'), globalLogoutEnabled: globalLogoutEnabled(config.get('AUTH_GLOBAL_LOGOUT_ENABLED')),
     requestTelemetry: config.get('PRODUCT_REQUEST_TELEMETRY_ENABLED') === 'true'

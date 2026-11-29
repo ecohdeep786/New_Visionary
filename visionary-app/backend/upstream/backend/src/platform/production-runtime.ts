@@ -2,15 +2,27 @@ import { isAbsolute } from 'node:path';
 import type { Server } from 'node:http';
 
 type Settings = { get(key: string): unknown };
-/** Validate the compiled product realm without loading a credential or SDK.
- * New-project staging requires its separately reviewed runtime/client binding. */
-export function productionRuntimeSettings(config: Settings) {
+type WebRealm = { projectId: string; authDomain: string };
+const hostedRealms = {
+  production: { projectId: 'visionary-research', origin: 'https://visionary.org.in' },
+  staging: { projectId: 'visionary-product-dev-174851', origin: 'https://visionary-staging-911732943361.asia-south1.run.app' },
+};
+/** Validate the server and the Firebase configuration compiled into the web image. */
+export function productionRuntimeSettings(config: Settings, webRealm?: WebRealm) {
   const key = config.get('AUTH_RATE_LIMIT_KEY'), port = config.get('PORT') ?? '8080';
   const credential = config.get('GOOGLE_APPLICATION_CREDENTIALS');
+  const kind = config.get('FIREBASE_PROJECT_KIND') ?? 'production';
+  if (kind !== 'production' && kind !== 'staging') throw Error('Unknown hosted account realm.');
+  const realm = hostedRealms[kind];
+  const authDomain = realm.projectId + '.firebaseapp.com';
+  if ((webRealm !== undefined && (webRealm?.projectId !== realm.projectId || webRealm?.authDomain !== authDomain)) ||
+      (kind === 'staging' && (!webRealm || credential || config.get('AUTH_TRUST_PROXY_HOPS') !== '1'))) {
+    throw Error('Hosted web and server configuration do not match.');
+  }
   if (config.get('NODE_ENV') !== 'production' || typeof key !== 'string' || key.length < 32 ||
-      config.get('FIREBASE_PROJECT_ID') !== 'visionary-research' || (config.get('FIREBASE_PROJECT_KIND') ?? 'production') !== 'production' ||
-      config.get('FIRESTORE_DATABASE_ID') !== 'default' || config.get('FIREBASE_AUTH_DOMAIN') !== 'visionary-research.firebaseapp.com' ||
-      config.get('AUTH_PUBLIC_ORIGIN') !== 'https://visionary.org.in' ||
+      config.get('FIREBASE_PROJECT_ID') !== realm.projectId ||
+      config.get('FIRESTORE_DATABASE_ID') !== 'default' || config.get('FIREBASE_AUTH_DOMAIN') !== authDomain ||
+      config.get('AUTH_PUBLIC_ORIGIN') !== realm.origin ||
       typeof port !== 'string' || !/^[1-9]\d{0,4}$/.test(port) || Number(port) > 65535 ||
       !['1', '2'].includes(String(config.get('AUTH_TRUST_PROXY_HOPS'))) ||
       (credential && (typeof credential !== 'string' || !isAbsolute(credential))) ||
