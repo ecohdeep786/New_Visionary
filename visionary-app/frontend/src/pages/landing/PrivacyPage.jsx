@@ -89,7 +89,7 @@ export default function PrivacyPage() {
           <div><p className="privacy-date">Effective {LEGAL_META.privacy.lastUpdated}</p>
             <h2 id="privacy-summary-title" tabIndex={-1}>Privacy policy.</h2>
             <div className="privacy-pledge"><ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={1.8} style={{ color: COLORS.navy }} aria-hidden="true" />
-              <p>Visionary will never show ads or sell your personal information. You can request deletion.</p></div>
+              <p>Visionary will never show ads or sell your personal information. We honor verified deletion requests, subject to applicable retention requirements.</p></div>
           </div>
           <div className="privacy-overview-actions">
             <p>Read what Visionary uses, who can access it and how to make a request.</p>
