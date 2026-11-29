@@ -20,7 +20,7 @@ export function resolveBounds(bounds?:Partial<IngestionBounds>):ResolvedBounds{
   const resolved = { ...DEFAULT_INGESTION_BOUNDS, ...bounds };
   const positiveLimits = [resolved.maxBytes, resolved.maxChars, resolved.maxChunks, resolved.maxChunkChars,
     resolved.maxSections, resolved.embedBatchSize];
-  if (!positiveLimits.every(value => Number.isSafeInteger(value) && value > 0)
+  if (Object.keys(resolved).some(key => !(key in DEFAULT_INGESTION_BOUNDS)) || !positiveLimits.every(value => Number.isSafeInteger(value) && value > 0)
     || !Number.isFinite(resolved.maxDuplicateRatio) || resolved.maxDuplicateRatio < 0 || resolved.maxDuplicateRatio > 1) {
     throw new IngestionError('INPUT_TOO_LARGE', 'Invalid ingestion limits.');
   }

@@ -63,6 +63,8 @@ const DOC = [
 ].join('\n');
 
 const originalFiles = new Map();
+const originalBytes = new Map();
+const readOriginal = async binding => Buffer.from(originalBytes.get(binding.file.digest));
 
 function receipt(content, overrides = {}) {
   const digest = createHash('sha256').update(content).digest('hex');
@@ -78,6 +80,7 @@ function receipt(content, overrides = {}) {
     manifestVerified: true,
   };
   originalFiles.set(digest, verified);
+  originalBytes.set(digest, Buffer.from(content));
   return { ...verified, ...overrides };
 }
 
@@ -101,7 +104,7 @@ async function fixtureAuthority(binding, purposes) {
 function setup(bounds) {
   const store = new InMemoryIngestionStore();
   const embedder = new LocalDeterministicEmbedder(64);
-  const service = new IngestionService(store, embedder, { bounds, authority: fixtureAuthority });
+  const service = new IngestionService(store, embedder, { bounds, authority: fixtureAuthority, readOriginal });
   return { store, embedder, service };
 }
 
@@ -232,22 +235,22 @@ test('stage completion is idempotent for identical output and conflicts on chang
   const { job } = await service.startIngestion({
     requesterUid: OWNER, authorization: authorization(), object: receipt(content), content, provenance: PROVENANCE,
   });
-  const claimed = await store.claimStage(job.jobId, 'parse', 0);
+  const claimed = await store.claimStage(job.jobId, 'scan', 0);
   assert.equal(claimed.attempt, 1);
 
-  const claimedAgain = await store.claimStage(job.jobId, 'parse', 0).catch((error) => error);
+  const claimedAgain = await store.claimStage(job.jobId, 'scan', 0).catch((error) => error);
   assert.equal(claimedAgain.code, 'STALE_ATTEMPT', 'a second claim with the consumed attempt is fenced');
 
   const receiptA = {
-    stage: 'parse', transformationVersion: TRANSFORMATION_VERSIONS.parse,
+    stage: 'scan', transformationVersion: TRANSFORMATION_VERSIONS.scan,
     startedAt: '2026-10-26T00:00:00.000Z', finishedAt: '2026-10-26T00:00:01.000Z',
     outputDigest: 'digest-a', notes: [],
   };
-  await store.completeStage(job.jobId, 1, 'parse', receiptA);
-  const replay = await store.completeStage(job.jobId, 1, 'parse', receiptA);
-  assert.ok(replay.completedStages.includes('parse'), 'identical completion is a no-op');
+  await store.completeStage(job.jobId, 1, 'scan', receiptA);
+  const replay = await store.completeStage(job.jobId, 1, 'scan', receiptA);
+  assert.ok(replay.completedStages.includes('scan'), 'identical completion is a no-op');
 
-  const conflict = await store.completeStage(job.jobId, 1, 'parse', { ...receiptA, outputDigest: 'digest-b' }).catch((error) => error);
+  const conflict = await store.completeStage(job.jobId, 1, 'scan', { ...receiptA, outputDigest: 'digest-b' }).catch((error) => error);
   assert.equal(conflict.code, 'CONCURRENT_COMPLETION_CONFLICT', 'changed output for a completed stage conflicts');
 
   const stale = await store.completeStage(job.jobId, 0, 'chunk', { ...receiptA, stage: 'chunk' }).catch((error) => error);
@@ -394,7 +397,7 @@ test('evaluation gates: empty extraction fails evaluation; dimension-changing ad
     descriptor: { model: 'stub-wrong-dimension', dimension: 8 },
     embedBatch: async (texts) => texts.map(() => new Array(16).fill(0.5)),
   };
-  const lying = new IngestionService(store, lyingAdapter, { authority: fixtureAuthority });
+  const lying = new IngestionService(store, lyingAdapter, { authority: fixtureAuthority, readOriginal });
   const content = Buffer.from('Small body for the dimension mismatch check.', 'utf8');
   const { job } = await lying.startIngestion({
     requesterUid: OWNER, authorization: authorization(), object: receipt(content), content, provenance: PROVENANCE,
@@ -512,7 +515,7 @@ test('The embedding adapter receives bounded batches and its actual vectors dete
         return rows.map(() => reusable);
       },
     };
-    const svc = new IngestionService(new InMemoryIngestionStore(), adapter, { bounds: { embedBatchSize: 2 }, authority: fixtureAuthority });
+    const svc = new IngestionService(new InMemoryIngestionStore(), adapter, { bounds: { embedBatchSize: 2 }, authority: fixtureAuthority, readOriginal });
     const { final } = await startAndRun(svc, text);
     assert.equal(final.status, 'succeeded');
     assert.deepEqual(sizes, [2, 2, 1]);
@@ -542,7 +545,7 @@ test('The source owner must currently permit the exact generation, manifest, edi
   await assert.rejects(disconnected.startIngestion(request), error => error.code === 'CONSENT_DENIED');
   let allowed = true;
   const service = new IngestionService(store, embedder, {
-    authority: async (binding, purposes) => allowed ? fixtureAuthority(binding, purposes) : null,
+    readOriginal, authority: async (binding, purposes) => allowed ? fixtureAuthority(binding, purposes) : null,
   });
   for (const file of [{ generation: '2' }, { manifestDigest: 'a'.repeat(64) }]) {
     await assert.rejects(service.startIngestion({ ...request, object: { ...object, ...file } }), error => error.code === 'CONSENT_DENIED');
@@ -561,4 +564,59 @@ test('The source owner must currently permit the exact generation, manifest, edi
   assert.equal(result.admission.decision.sealSignatureRef, 'fixture-founder-seal');
   allowed = false;
   await assert.rejects(service.getResult(job.jobId, OWNER), error => error.code === 'CONSENT_DENIED');
+});
+
+test('Simultaneous submissions share one job, and a fresh worker resumes accepted stage outputs', async () => {
+  const { service, store, embedder } = setup();
+  const content = Buffer.from('Entry one.\fEntry two.');
+  const request = { requesterUid: OWNER, authorization: authorization(), object: receipt(content), content, provenance: PROVENANCE };
+  const submissions = await Promise.all([service.startIngestion(request),
+    service.startIngestion({ ...request, provenance: Object.fromEntries(Object.entries(PROVENANCE).reverse()) })]);
+  assert.equal(new Set(submissions.map(row => row.job.jobId)).size, 1);
+  assert.equal(submissions.filter(row => !row.idempotentReplay).length, 1);
+  const id = submissions[0].job.jobId;
+  await assert.rejects(service.runStage(id, 'chunk'), error => error.code === 'INVALID_STAGE');
+  await service.runStage(id, 'scan');
+  const changedLimits = new IngestionService(store, embedder, { authority: fixtureAuthority, readOriginal, bounds: { maxChunkChars: 30 } });
+  await assert.rejects(changedLimits.run(id), error => error.code === 'RUNNER_CONTEXT_LOST');
+  const restarted = new IngestionService(store, embedder, { authority: fixtureAuthority, readOriginal });
+  await restarted.runStage(id, 'parse');
+  await restarted.runStage(id, 'chunk');
+  const finalWorker = new IngestionService(store, embedder, { authority: fixtureAuthority });
+  assert.equal((await finalWorker.run(id)).status, 'succeeded');
+  assert.equal((await finalWorker.getResult(id, OWNER)).chunks.length, 2);
+  assert.deepEqual(await store.artifacts(id), {});
+  const { events } = await store.listEvents(id);
+  assert.equal(events.filter(row => row.type === 'job.started').length, 1);
+  assert.equal(events.filter(row => row.type === 'job.succeeded').length, 1);
+});
+
+test('Cancellation during evaluation preserves its receipt and stores no result', async () => {
+  const { service, store } = setup();
+  const content = Buffer.from('Fixture text.');
+  const { job } = await service.startIngestion({ requesterUid: OWNER, authorization: authorization(), object: receipt(content), content, provenance: PROVENANCE });
+  for (const stage of ['scan', 'parse', 'chunk', 'embed']) await service.runStage(job.jobId, stage);
+  const commit = store.commitResult.bind(store);
+  store.commitResult = async (...args) => {
+    await service.cancel(job.jobId, OWNER);
+    return commit(...args);
+  };
+  await assert.rejects(service.runStage(job.jobId, 'evaluate'), error => error.code === 'JOB_CANCELLED');
+  const first = await store.getJob(job.jobId);
+  const repeated = await service.cancel(job.jobId, OWNER);
+  assert.deepEqual(repeated, first);
+  assert.equal(await store.getResult(job.jobId), null);
+  assert.deepEqual(await store.artifacts(job.jobId), {});
+  assert.equal((await store.listEvents(job.jobId)).events.filter(row => row.type === 'job.cancelled').length, 1);
+});
+
+test('Parsing reads the admitted object generation and checks the returned bytes', async () => {
+  const { service, store, embedder } = setup();
+  const content = Buffer.from('Original file.');
+  const { job } = await service.startIngestion({ requesterUid: OWNER, authorization: authorization(), object: receipt(content), content, provenance: PROVENANCE });
+  const restarted = new IngestionService(store, embedder, { authority: fixtureAuthority,
+    readOriginal: async () => Buffer.alloc(content.length, 65) });
+  const final = await restarted.run(job.jobId);
+  assert.equal(final.failure.code, 'OBJECT_UNVERIFIED');
+  assert.equal(await store.getResult(job.jobId), null);
 });

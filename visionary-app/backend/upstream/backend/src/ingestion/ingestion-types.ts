@@ -170,6 +170,10 @@ export interface IngestionJob {
   jobId:string;
   ownerUid:string;
   workspaceId:string|null;
+  model?: EmbeddingModelDescriptor;
+  pipelineVersion?: string;
+  bounds?: import('./ingestion-bounds').IngestionBounds;
+  activeStage?: IngestionStage | null;
   status:IngestionJobStatus;
   /** Fencing token: each stage claim increments it; completions must match it. */
   attempt:number;

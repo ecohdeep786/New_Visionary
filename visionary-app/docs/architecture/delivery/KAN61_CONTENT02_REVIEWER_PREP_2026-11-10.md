@@ -23,3 +23,11 @@ The stage machine reviewed clean: the scan gate admits only FILE-01/02-verified,
 
 - The embedding adapter is injected; no provider is contacted anywhere in the slice — model qualification stays CONTENT/AI-lane work as recorded.
 - Hosted ingestion at scale stays founder-gated as originally recorded; this slice's acceptance is the executed bounded-stage suite over the real composition.
+
+## Current candidate after catalog integration
+
+The November 10 result above applies to the earlier implementation. The current domain requires the file owner's immutable generation and digest, the signed v2 curriculum manifest and current permission for reference and embedding. It rechecks those decisions during execution and before releasing the publisher's result. A missing owner binding keeps the original unavailable.
+
+A publisher retry uses the original job. The store commits each accepted artifact and stage receipt against its active attempt. A fresh worker reads the admitted generation or resumes from the accepted parse, chunk or embedding output. Evaluation commits the result and terminal state together. Cancellation and failure clear intermediate data. Stored offsets address normalized UTF-16 text and each span belongs to one page and heading. Vector receipts cover actual values and carry the admitted model and dimension.
+
+The domain suite uses test originals, an injected authority, a deterministic embedding adapter and an in-memory store. The private development inbox is empty. Hosted ingestion requires the authenticated file and rights owner, a durable stage store and dispatcher, a qualified model, and the approved edition. Publication and learner access have separate acceptance criteria.
