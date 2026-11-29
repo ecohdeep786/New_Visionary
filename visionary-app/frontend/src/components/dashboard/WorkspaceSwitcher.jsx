@@ -1,46 +1,17 @@
 import {workspaceText} from '@/lib/workspaceStrings';
 import {useWorkspace} from '@/hooks/useWorkspace';
-import { useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { roleNames } from '@/services/workspaceService';
 import WorkspaceListbox from '@/components/dashboard/WorkspaceListbox';
 import { Dialog,DialogContent,DialogTitle,DialogDescription } from '@/components/ui/dialog';
-import { useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
-import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
-
-function ConnectedSwitcher() {
- const { active, workspaces, data, selectWorkspace } = useConnectedWorkspace();
- const navigate = useNavigate();
- const { key } = useLocation();
- const currentRoute = useRef(key);
- useEffect(() => {
-   currentRoute.current = key;
-   return () => { currentRoute.current = null; };
- }, [key]);
- if (!active) return null;
- const locale = data.preferences.interfaceLocale;
- const t = connectedSurfaceCopy(locale);
- const name = row => row.isPersonal ? t('Personal workspace') : row.name;
- const options = workspaces.map(row => ({ value: row.id, label: name(row) }));
- // Manage is not a server workspace id (the slash is outside its alphabet).
- options.push({ value: '/manage', label: t('Manage workspaces') });
- async function change(value) {
-   if (value === active.id) return;
-   if (value === '/manage') { navigate('/dashboard/connections'); return; }
-   if (await selectWorkspace(value) && currentRoute.current === key) navigate('/dashboard/home');
- }
- return <div className="connected-switcher" lang={locale}><WorkspaceListbox label={workspaceText(locale, 'activeWorkspace') + ' · ' + name(active)}
-   value={active.id} options={options} onChange={change} triggerClassName="connected-switch-trigger"
-   menuClassName="connected-switch-options" /></div>;
-}
-
 export default function WorkspaceSwitcher(){
  // The switcher manages the development preview's browser-local workspaces
  // and role additions. The production shell derives workspaces from the
  // server (ConnectedWorkspaceProvider); workspace switching returns with a
  // server-reconciled selection, never through this preview store.
- if (!import.meta.env.DEV) return <ConnectedSwitcher />;
+ if (!import.meta.env.DEV) return null;
  return <PreviewWorkspaceSwitcher/>;
 }
 function PreviewWorkspaceSwitcher(){

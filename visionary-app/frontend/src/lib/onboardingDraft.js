@@ -18,18 +18,6 @@ export function changeOnboardingField(data, field, value) {
   }
   return { ...data, [field]: value };
 }
-export function skipOnboardingStep(stepId, data) {
-  const next = { ...data };
-  if (stepId === 'context' && ['higher_ed', 'professional'].includes(data.education_stage)) {
-    delete next.subjects;
-    delete next.degree_program;
-    delete next.career_goal;
-  } else if (stepId === 'preferences' && ['parent', 'professional'].includes(data.identity)) {
-    next.preferred_language = 'English';
-    delete next.career_goal;
-  }
-  return next;
-}
 export function parseOnboardingDraft(raw) {
   try {
     if (!raw || raw.length > 20000) return null;
