@@ -270,12 +270,12 @@
         "frontend/src/components/auth/PhoneAuth.jsx:61:7",
         "frontend/src/components/auth/PhoneAuth.jsx:64:7",
         "frontend/src/components/AuthLayout.jsx:28:11",
-        "frontend/src/components/AuthLayout.jsx:29:11",
-        "frontend/src/components/AuthLayout.jsx:45:59",
-        "frontend/src/components/AuthLayout.jsx:45:105",
-        "frontend/src/components/AuthLayout.jsx:46:50",
-        "frontend/src/components/AuthLayout.jsx:46:84",
-        "frontend/src/components/AuthLayout.jsx:47:11",
+        "frontend/src/components/AuthLayout.jsx:32:11",
+        "frontend/src/components/AuthLayout.jsx:48:59",
+        "frontend/src/components/AuthLayout.jsx:48:105",
+        "frontend/src/components/AuthLayout.jsx:49:50",
+        "frontend/src/components/AuthLayout.jsx:49:84",
+        "frontend/src/components/AuthLayout.jsx:50:11",
         "frontend/src/components/SocialAuthButtons.jsx:28:7",
         "frontend/src/components/SocialAuthButtons.jsx:37:5",
         "frontend/src/components/SocialAuthButtons.jsx:42:22",
@@ -400,32 +400,32 @@
         "frontend/src/components/auth/PhoneAuth.jsx:61:7",
         "frontend/src/components/auth/PhoneAuth.jsx:64:7",
         "frontend/src/components/AuthLayout.jsx:28:11",
-        "frontend/src/components/AuthLayout.jsx:29:11",
-        "frontend/src/components/AuthLayout.jsx:45:59",
-        "frontend/src/components/AuthLayout.jsx:45:105",
-        "frontend/src/components/AuthLayout.jsx:46:50",
-        "frontend/src/components/AuthLayout.jsx:46:84",
-        "frontend/src/components/AuthLayout.jsx:47:11",
+        "frontend/src/components/AuthLayout.jsx:32:11",
+        "frontend/src/components/AuthLayout.jsx:48:59",
+        "frontend/src/components/AuthLayout.jsx:48:105",
+        "frontend/src/components/AuthLayout.jsx:49:50",
+        "frontend/src/components/AuthLayout.jsx:49:84",
+        "frontend/src/components/AuthLayout.jsx:50:11",
         "frontend/src/components/SocialAuthButtons.jsx:28:7",
         "frontend/src/components/SocialAuthButtons.jsx:37:5",
         "frontend/src/components/SocialAuthButtons.jsx:42:22",
         "frontend/src/components/ui/input-otp.jsx:8:3",
-        "frontend/src/pages/Register.jsx:88:62",
-        "frontend/src/pages/Register.jsx:90:101",
-        "frontend/src/pages/Register.jsx:93:7",
-        "frontend/src/pages/Register.jsx:94:9",
-        "frontend/src/pages/Register.jsx:95:9",
-        "frontend/src/pages/Register.jsx:97:7",
+        "frontend/src/pages/Register.jsx:95:62",
+        "frontend/src/pages/Register.jsx:97:101",
         "frontend/src/pages/Register.jsx:100:7",
         "frontend/src/pages/Register.jsx:101:9",
         "frontend/src/pages/Register.jsx:102:9",
-        "frontend/src/pages/Register.jsx:107:9",
-        "frontend/src/pages/Register.jsx:111:57",
-        "frontend/src/pages/Register.jsx:112:11",
-        "frontend/src/pages/Register.jsx:113:9",
-        "frontend/src/pages/Register.jsx:115:7",
-        "frontend/src/pages/Register.jsx:117:33",
-        "frontend/src/pages/Register.jsx:118:42"
+        "frontend/src/pages/Register.jsx:104:7",
+        "frontend/src/pages/Register.jsx:107:7",
+        "frontend/src/pages/Register.jsx:108:9",
+        "frontend/src/pages/Register.jsx:109:9",
+        "frontend/src/pages/Register.jsx:114:9",
+        "frontend/src/pages/Register.jsx:118:57",
+        "frontend/src/pages/Register.jsx:119:11",
+        "frontend/src/pages/Register.jsx:120:9",
+        "frontend/src/pages/Register.jsx:122:7",
+        "frontend/src/pages/Register.jsx:124:33",
+        "frontend/src/pages/Register.jsx:125:42"
       ],
       "operations": [
         "auth-session-profile",
@@ -496,12 +496,12 @@
         "frontend/src/components/auth/AuthUI.jsx:159:9",
         "frontend/src/components/auth/AuthUI.jsx:201:7",
         "frontend/src/components/AuthLayout.jsx:28:11",
-        "frontend/src/components/AuthLayout.jsx:29:11",
-        "frontend/src/components/AuthLayout.jsx:45:59",
-        "frontend/src/components/AuthLayout.jsx:45:105",
-        "frontend/src/components/AuthLayout.jsx:46:50",
-        "frontend/src/components/AuthLayout.jsx:46:84",
-        "frontend/src/components/AuthLayout.jsx:47:11",
+        "frontend/src/components/AuthLayout.jsx:32:11",
+        "frontend/src/components/AuthLayout.jsx:48:59",
+        "frontend/src/components/AuthLayout.jsx:48:105",
+        "frontend/src/components/AuthLayout.jsx:49:50",
+        "frontend/src/components/AuthLayout.jsx:49:84",
+        "frontend/src/components/AuthLayout.jsx:50:11",
         "frontend/src/pages/ForgotPassword.jsx:45:7",
         "frontend/src/pages/ForgotPassword.jsx:46:7",
         "frontend/src/pages/ForgotPassword.jsx:47:14",
@@ -555,12 +555,12 @@
         "frontend/src/components/auth/AuthUI.jsx:159:9",
         "frontend/src/components/auth/AuthUI.jsx:201:7",
         "frontend/src/components/AuthLayout.jsx:28:11",
-        "frontend/src/components/AuthLayout.jsx:29:11",
-        "frontend/src/components/AuthLayout.jsx:45:59",
-        "frontend/src/components/AuthLayout.jsx:45:105",
-        "frontend/src/components/AuthLayout.jsx:46:50",
-        "frontend/src/components/AuthLayout.jsx:46:84",
-        "frontend/src/components/AuthLayout.jsx:47:11",
+        "frontend/src/components/AuthLayout.jsx:32:11",
+        "frontend/src/components/AuthLayout.jsx:48:59",
+        "frontend/src/components/AuthLayout.jsx:48:105",
+        "frontend/src/components/AuthLayout.jsx:49:50",
+        "frontend/src/components/AuthLayout.jsx:49:84",
+        "frontend/src/components/AuthLayout.jsx:50:11",
         "frontend/src/pages/ForgotUserId.jsx:11:7",
         "frontend/src/pages/ForgotUserId.jsx:12:7"
       ],
@@ -641,12 +641,12 @@
         "frontend/src/components/auth/AuthUI.jsx:159:9",
         "frontend/src/components/auth/AuthUI.jsx:201:7",
         "frontend/src/components/AuthLayout.jsx:28:11",
-        "frontend/src/components/AuthLayout.jsx:29:11",
-        "frontend/src/components/AuthLayout.jsx:45:59",
-        "frontend/src/components/AuthLayout.jsx:45:105",
-        "frontend/src/components/AuthLayout.jsx:46:50",
-        "frontend/src/components/AuthLayout.jsx:46:84",
-        "frontend/src/components/AuthLayout.jsx:47:11",
+        "frontend/src/components/AuthLayout.jsx:32:11",
+        "frontend/src/components/AuthLayout.jsx:48:59",
+        "frontend/src/components/AuthLayout.jsx:48:105",
+        "frontend/src/components/AuthLayout.jsx:49:50",
+        "frontend/src/components/AuthLayout.jsx:49:84",
+        "frontend/src/components/AuthLayout.jsx:50:11",
         "frontend/src/pages/ResetPassword.jsx:68:9",
         "frontend/src/pages/ResetPassword.jsx:70:9",
         "frontend/src/pages/ResetPassword.jsx:71:29",
@@ -726,12 +726,12 @@
         "frontend/src/components/auth/AuthUI.jsx:159:9",
         "frontend/src/components/auth/AuthUI.jsx:201:7",
         "frontend/src/components/AuthLayout.jsx:28:11",
-        "frontend/src/components/AuthLayout.jsx:29:11",
-        "frontend/src/components/AuthLayout.jsx:45:59",
-        "frontend/src/components/AuthLayout.jsx:45:105",
-        "frontend/src/components/AuthLayout.jsx:46:50",
-        "frontend/src/components/AuthLayout.jsx:46:84",
-        "frontend/src/components/AuthLayout.jsx:47:11",
+        "frontend/src/components/AuthLayout.jsx:32:11",
+        "frontend/src/components/AuthLayout.jsx:48:59",
+        "frontend/src/components/AuthLayout.jsx:48:105",
+        "frontend/src/components/AuthLayout.jsx:49:50",
+        "frontend/src/components/AuthLayout.jsx:49:84",
+        "frontend/src/components/AuthLayout.jsx:50:11",
         "frontend/src/pages/AuthAction.jsx:36:9",
         "frontend/src/pages/AuthAction.jsx:37:32"
       ],
@@ -24370,7 +24370,7 @@
       "calls": [],
       "destination": "/",
       "disabled": null,
-      "declarationSha256": "15dfa0a98cecb6811c2f6b8dd477ddb7d1495e81f6c061d9b5c2c2c5ec54a291",
+      "declarationSha256": "4b52c1b65f3302f01c5de34ef600e42c416b1d599d2e13812f14bb6aa38dd928",
       "routeIds": [
         "/login",
         "/register",
@@ -24391,9 +24391,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/AuthLayout.jsx:29:11",
+      "id": "frontend/src/components/AuthLayout.jsx:32:11",
       "file": "frontend/src/components/AuthLayout.jsx",
-      "line": 29,
+      "line": 32,
       "column": 11,
       "tag": "Link",
       "events": [],
@@ -24421,9 +24421,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/AuthLayout.jsx:45:59",
+      "id": "frontend/src/components/AuthLayout.jsx:48:59",
       "file": "frontend/src/components/AuthLayout.jsx",
-      "line": 45,
+      "line": 48,
       "column": 59,
       "tag": "Link",
       "events": [],
@@ -24451,9 +24451,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/AuthLayout.jsx:45:105",
+      "id": "frontend/src/components/AuthLayout.jsx:48:105",
       "file": "frontend/src/components/AuthLayout.jsx",
-      "line": 45,
+      "line": 48,
       "column": 105,
       "tag": "Link",
       "events": [],
@@ -24481,9 +24481,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/AuthLayout.jsx:46:50",
+      "id": "frontend/src/components/AuthLayout.jsx:49:50",
       "file": "frontend/src/components/AuthLayout.jsx",
-      "line": 46,
+      "line": 49,
       "column": 50,
       "tag": "Link",
       "events": [],
@@ -24511,9 +24511,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/AuthLayout.jsx:46:84",
+      "id": "frontend/src/components/AuthLayout.jsx:49:84",
       "file": "frontend/src/components/AuthLayout.jsx",
-      "line": 46,
+      "line": 49,
       "column": 84,
       "tag": "Link",
       "events": [],
@@ -24541,9 +24541,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/AuthLayout.jsx:47:11",
+      "id": "frontend/src/components/AuthLayout.jsx:50:11",
       "file": "frontend/src/components/AuthLayout.jsx",
-      "line": 47,
+      "line": 50,
       "column": 11,
       "tag": "Link",
       "events": [],
@@ -79569,9 +79569,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Register.jsx:88:62",
+      "id": "frontend/src/pages/Register.jsx:95:62",
       "file": "frontend/src/pages/Register.jsx",
-      "line": 88,
+      "line": 95,
       "column": 62,
       "tag": "Link",
       "events": [],
@@ -79601,9 +79601,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Register.jsx:90:101",
+      "id": "frontend/src/pages/Register.jsx:97:101",
       "file": "frontend/src/pages/Register.jsx",
-      "line": 90,
+      "line": 97,
       "column": 101,
       "tag": "AuthMethods",
       "events": [
@@ -79644,9 +79644,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Register.jsx:93:7",
+      "id": "frontend/src/pages/Register.jsx:100:7",
       "file": "frontend/src/pages/Register.jsx",
-      "line": 93,
+      "line": 100,
       "column": 7,
       "tag": "form",
       "events": [
@@ -79684,9 +79684,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Register.jsx:94:9",
+      "id": "frontend/src/pages/Register.jsx:101:9",
       "file": "frontend/src/pages/Register.jsx",
-      "line": 94,
+      "line": 101,
       "column": 9,
       "tag": "InputField",
       "events": [
@@ -79723,9 +79723,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Register.jsx:95:9",
+      "id": "frontend/src/pages/Register.jsx:102:9",
       "file": "frontend/src/pages/Register.jsx",
-      "line": 95,
+      "line": 102,
       "column": 9,
       "tag": "button",
       "events": [],
@@ -79755,9 +79755,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Register.jsx:97:7",
+      "id": "frontend/src/pages/Register.jsx:104:7",
       "file": "frontend/src/pages/Register.jsx",
-      "line": 97,
+      "line": 104,
       "column": 7,
       "tag": "BackButton",
       "events": [
@@ -79794,9 +79794,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Register.jsx:100:7",
+      "id": "frontend/src/pages/Register.jsx:107:7",
       "file": "frontend/src/pages/Register.jsx",
-      "line": 100,
+      "line": 107,
       "column": 7,
       "tag": "form",
       "events": [
@@ -79831,9 +79831,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Register.jsx:101:9",
+      "id": "frontend/src/pages/Register.jsx:108:9",
       "file": "frontend/src/pages/Register.jsx",
-      "line": 101,
+      "line": 108,
       "column": 9,
       "tag": "input",
       "events": [],
@@ -79863,9 +79863,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Register.jsx:102:9",
+      "id": "frontend/src/pages/Register.jsx:109:9",
       "file": "frontend/src/pages/Register.jsx",
-      "line": 102,
+      "line": 109,
       "column": 9,
       "tag": "GooglePasswordField",
       "events": [
@@ -79902,9 +79902,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Register.jsx:107:9",
+      "id": "frontend/src/pages/Register.jsx:114:9",
       "file": "frontend/src/pages/Register.jsx",
-      "line": 107,
+      "line": 114,
       "column": 9,
       "tag": "InputField",
       "events": [
@@ -79941,9 +79941,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Register.jsx:111:57",
+      "id": "frontend/src/pages/Register.jsx:118:57",
       "file": "frontend/src/pages/Register.jsx",
-      "line": 111,
+      "line": 118,
       "column": 57,
       "tag": "Link",
       "events": [],
@@ -79973,9 +79973,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Register.jsx:112:11",
+      "id": "frontend/src/pages/Register.jsx:119:11",
       "file": "frontend/src/pages/Register.jsx",
-      "line": 112,
+      "line": 119,
       "column": 11,
       "tag": "Link",
       "events": [],
@@ -80005,9 +80005,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Register.jsx:113:9",
+      "id": "frontend/src/pages/Register.jsx:120:9",
       "file": "frontend/src/pages/Register.jsx",
-      "line": 113,
+      "line": 120,
       "column": 9,
       "tag": "button",
       "events": [],
@@ -80037,9 +80037,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Register.jsx:115:7",
+      "id": "frontend/src/pages/Register.jsx:122:7",
       "file": "frontend/src/pages/Register.jsx",
-      "line": 115,
+      "line": 122,
       "column": 7,
       "tag": "BackButton",
       "events": [
@@ -80076,9 +80076,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Register.jsx:117:33",
+      "id": "frontend/src/pages/Register.jsx:124:33",
       "file": "frontend/src/pages/Register.jsx",
-      "line": 117,
+      "line": 124,
       "column": 33,
       "tag": "EmailVerification",
       "events": [
@@ -80092,7 +80092,7 @@
         "navigate"
       ],
       "disabled": null,
-      "declarationSha256": "b1a0808f15909a3cbc53fea3de33a0e34c8d66fc916fdf7e01637a4726c041ef",
+      "declarationSha256": "36682f3968a2916d8a3985b7832855e51faeebfaf06408068525cbad604cef9f",
       "routeIds": [
         "/register"
       ],
@@ -80116,9 +80116,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Register.jsx:118:42",
+      "id": "frontend/src/pages/Register.jsx:125:42",
       "file": "frontend/src/pages/Register.jsx",
-      "line": 118,
+      "line": 125,
       "column": 42,
       "tag": "PhoneAuth",
       "events": [
@@ -80609,7 +80609,7 @@
     },
     {
       "file": "frontend/src/components/AuthLayout.jsx",
-      "sourceSha256": "46fd201b8eb0785a7d39acc94132f9e76822dc909aaa4f20240812ad8b8b850d"
+      "sourceSha256": "38c3a5c59db7f71f4c3b5c6b8a709d5c1eac4b9350ed056deff7b3c4c5643c4f"
     },
     {
       "file": "frontend/src/components/dashboard/ApprovedPrivacyPolicy.jsx",
@@ -81913,7 +81913,7 @@
     },
     {
       "file": "frontend/src/pages/Register.jsx",
-      "sourceSha256": "ecc2be9681612e2882c7993019664179f762259c4f9a91abc7799505d994347a"
+      "sourceSha256": "86e6dc2b6955d146a4f36112927807605ca70cd4ff066fb15a254bf66ad7b187"
     },
     {
       "file": "frontend/src/pages/ResetPassword.jsx",

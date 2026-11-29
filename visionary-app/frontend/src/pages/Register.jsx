@@ -25,6 +25,7 @@ export default function Register() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
+  const [deliveryMessage, setDeliveryMessage] = useState("");
   const [invalidField, setInvalidField] = useState("");
   const [duplicate, setDuplicate] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -34,6 +35,7 @@ export default function Register() {
   const { phone: phoneEnabled } = useSignInMethods();
 
   useEffect(() => {
+    setError("");
     setPassword("");
     setConfirm("");
     setDuplicate(false);
@@ -44,6 +46,7 @@ export default function Register() {
   if (isAuthenticated) return <Navigate to={authDestination(user)} replace />;
 
   function go(next) {
+    setDeliveryMessage("");
     setError("");
     setInvalidField("");
     setDuplicate(false);
@@ -70,7 +73,11 @@ export default function Register() {
       go("verification");
     } catch (cause) {
       if (!isCurrent()) return;
-      if (cause.registrationCreated) go("verification");
+      if (cause.registrationCreated) {
+        go("verification");
+        setDeliveryMessage(authErrorMessage(cause, "Your account was created. Request a new verification email to continue."));
+        return;
+      }
       if (Array.isArray(cause.requirements)) {
         setRequirements(cause.requirements); setInvalidField("password");
       }
@@ -114,7 +121,7 @@ export default function Register() {
       </form>
       <BackButton disabled={busy} onClick={() => go("email")} label="Change email address" />
     </div>}
-    {view === "verification" && <EmailVerification email={email} initialMessage={error} initialCooldown={error ? 0 : 60} onVerified={profile => navigate(authDestination(profile), { replace: true })} />}
+    {view === "verification" && <EmailVerification email={email} initialMessage={deliveryMessage} initialCooldown={deliveryMessage ? 0 : 60} onVerified={profile => navigate(authDestination(profile), { replace: true })} />}
     {view === "phone" && phoneEnabled && <PhoneAuth onBack={() => go("methods")} />}
   </AuthLayout>;
 }

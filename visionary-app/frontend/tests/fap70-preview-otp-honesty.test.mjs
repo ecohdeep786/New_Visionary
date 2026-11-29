@@ -31,7 +31,7 @@ test("FAP-93: the preview OTP mechanism and its preview flag are gone from regis
 test("FAP-93: registration continues only to the connected email-verification step", () => {
   assert.match(source, /await base44\.auth\.register\(\{ email, password \}\);\s*go\("verification"\)/, "the create step continues to verification");
   assert.match(source, /<EmailVerification email=\{email\}/, "the connected verification view is the only survivor of the OTP era");
-  assert.match(source, /if \(cause\.registrationCreated\) go\("verification"\)/, "a created-but-undeliverable identity still reaches verification for retry");
+  assert.match(source, /if \(cause\.registrationCreated\) \{\s*go\("verification"\);\s*setDeliveryMessage\(/, "a created-but-undeliverable identity still reaches verification for retry");
 });
 
 test("FAP-93: the connected verification gate itself is tested at the adapter contract", () => {

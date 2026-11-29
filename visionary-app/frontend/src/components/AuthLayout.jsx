@@ -25,7 +25,10 @@ export default function AuthLayout({ title, supportingText, accountInfo, footer,
     <div className="identity-page" data-font-surface="product">
       <header className="identity-top">
         <div className="identity-frame">
-          <Link to="/" aria-label="Visionary home"><VisionaryLogo /></Link>
+          <Link to="/">
+            <span aria-hidden="true"><VisionaryLogo /></span>
+            <span className="sr-only">Visionary home</span>
+          </Link>
           <Link to="/help">Help</Link>
         </div>
       </header>
