@@ -7,16 +7,15 @@ import { learningCatalogueCopy } from '@/lib/learningCatalogueCopy';
 import { getJourney } from '@/services/journeys';
 import LearningRepresentation from './LearningRepresentation';
 
-function Chapter({ concept, locale }) {
+function Chapter({ concept, locale, instruction = concept.explanation }) {
   const [view, setView] = useState(null);
-  return <div className="v-details-body"><p className="v-muted">{concept.explanation}</p>
+  return <div className="v-details-body"><p className="v-muted">{instruction}</p>
     <LearningRepresentation descriptors={concept.representations} contentLocale={locale} value={view} temporary
       onChange={patch => setView(current => ({ ...current, ...patch }))} />
   </div>;
 }
 
 export function StudentExampleLesson({ locale, open, onOpen, onClose, focusTarget }) {
-  const copy = learningCopy(locale);
   const catalogue = learningCatalogueCopy(locale);
   const lesson = getJourney('fractions', locale);
   return <section className="space-y-4" aria-labelledby="student-example-title">
@@ -27,14 +26,14 @@ export function StudentExampleLesson({ locale, open, onOpen, onClose, focusTarge
         {!open && <>
           <p className="v-muted mt-2">{lesson.objective}</p>
           <button ref={focusTarget} type="button" className="v-button primary mt-4" onClick={onOpen}>
-            {copy('Try an example lesson')}<ArrowRight size={16} aria-hidden="true" />
+            {catalogue('Open example lesson')}<ArrowRight size={16} aria-hidden="true" />
           </button>
         </>}
       </div>
       {!open && <SpotIllustration subject="learn" className="v-home-priority-art" />}
     </div>
     {open && <>
-      <Chapter concept={sample(locale).concepts.find(concept => concept.id === 'sample:fractions:concept')} locale={locale} />
+      <Chapter concept={sample(locale).concepts.find(concept => concept.id === 'sample:fractions:concept')} locale={locale} instruction={lesson.exploration} />
       <button type="button" className="v-button mt-4" onClick={onClose}>{catalogue('Back to learning outline')}</button>
     </>}
   </section>;
