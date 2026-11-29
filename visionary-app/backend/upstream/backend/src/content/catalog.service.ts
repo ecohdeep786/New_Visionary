@@ -1,7 +1,7 @@
 // Publisher commands and retrieval prerequisites for the curriculum catalog.
 import { createHash } from 'node:crypto';
 import type { CatalogExpectation, ContentNode, ContentKind, RegisterNodeInput, RetrievalSource, SourceApproval, SourceProvenance, SourceVersion, Visibility } from './content-types';
-import { catalogExpectation, PARENT_OF } from './content-types';
+import { catalogExpectation, CONTENT_KINDS, PARENT_OF } from './content-types';
 import type { CatalogPatch, CatalogStore, CatalogWriteResult } from './content-store';
 
 export class CatalogError extends Error {
@@ -92,7 +92,7 @@ export class CatalogService {
    * different owner is refused instead of overwriting the first registration.
    */
   async register(input: RegisterNodeInput): Promise<ContentNode> {
-    if (!Object.hasOwn(PARENT_OF, input.kind)) throw new CatalogError('invalid_parent');
+    if (!CONTENT_KINDS.includes(input.kind)) throw new CatalogError('invalid_parent');
     if (!input.source || ![input.ownerUid, input.name, input.source.version].every(nonempty)) {
       throw new CatalogError('source_identity_required');
     }
