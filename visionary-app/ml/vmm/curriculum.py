@@ -29,6 +29,7 @@ from collections.abc import Callable
 from copy import deepcopy
 from datetime import date, datetime, timezone
 from pathlib import Path, PurePosixPath
+from threading import Lock
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -84,6 +85,7 @@ class CurriculumRegistry:
         self._jurisdictions = set(directory["geography"]["states"] + directory["geography"]["unionTerritories"])
         self._boards = {row["id"]: row for row in directory["authorities"] if row["type"] == "board"}
         self._sources: dict[str, dict[str, Any]] = {}
+        self._lock = Lock()
         self._version = 1
 
     def register_source(
@@ -151,9 +153,6 @@ class CurriculumRegistry:
                 raise CurriculumError("Use a verification date in YYYY-MM-DD form") from exc
         if not isinstance(chapter_topics, list) or not chapter_topics or any(type(c) is not str or not c.strip() for c in chapter_topics):
             raise CurriculumError("Invalid chapter topics")
-        if source_id in self._sources:
-            raise CurriculumError(f"Duplicate source id: {source_id}")
-
         source = {
             "contract": CURR_CONTRACT,
             "sourceId": source_id,
@@ -177,36 +176,45 @@ class CurriculumRegistry:
             "rights": {"license": license, "consentRef": consent_ref, "status": rights_status},
             "registeredAt": _now(),
         }
-        self._sources[source_id] = source
-        self._version += 1
+        with self._lock:
+            if source_id in self._sources:
+                raise CurriculumError(f"Duplicate source id: {source_id}")
+            self._sources[source_id] = source
+            self._version += 1
         return deepcopy(source)
 
     def set_rights(self, source_id: str, rights_status: str) -> dict[str, Any]:
         """Update rights status (founder decision)."""
-        if source_id not in self._sources:
-            raise CurriculumError(f"Unknown source: {source_id}")
         if rights_status not in RIGHTS_STATUSES:
             raise CurriculumError(f"Invalid rights status: {rights_status}")
-        rights = self._sources[source_id]["rights"]
-        if rights["status"] != rights_status:
-            rights["status"] = rights_status
-            self._version += 1
+        with self._lock:
+            source = self._sources.get(source_id)
+            if source is None:
+                raise CurriculumError(f"Unknown source: {source_id}")
+            if source["rights"]["status"] != rights_status:
+                self._sources[source_id] = {**source, "rights": {**source["rights"], "status": rights_status}}
+                self._version += 1
         return {"sourceId": source_id, "rightsStatus": rights_status}
 
     def source(self, source_id: str) -> dict[str, Any]:
-        src = self._sources.get(source_id)
+        with self._lock:
+            src = self._sources.get(source_id)
         if src is None:
             raise CurriculumError(f"Unknown source: {source_id}")
         return deepcopy(src)
 
     def approved_sources(self) -> list[dict[str, Any]]:
         """List records with an approved catalog review. Use permits() for operations."""
-        return [deepcopy(s) for s in self._sources.values() if s["rights"]["status"] == "approved"]
+        with self._lock:
+            return [deepcopy(s) for s in self._sources.values() if s["rights"]["status"] == "approved"]
 
     def permits(self, source_id: str, digest: str, purposes: frozenset[str]) -> bool:
         """Check the current decision for these bytes, edition and exact uses."""
         _requested_uses(purposes)
-        source = self.source(source_id)
+        with self._lock:
+            source = self._sources.get(source_id)
+        if source is None:
+            raise CurriculumError(f"Unknown source: {source_id}")
         rights = source["rights"]
         if (rights["status"] != "approved" or not source["sourceVersion"] or self._current_review is None
                 or not _current_provenance(source)):
@@ -228,10 +236,14 @@ class CurriculumRegistry:
                for key in ("reviewerUid", "signatureRef", "rightsRef")):
             return False
         grants = review.get("permissions")
-        return isinstance(grants, dict) and all(grants.get(purpose) is True for purpose in purposes)
+        if not isinstance(grants, dict) or not all(grants.get(purpose) is True for purpose in purposes):
+            return False
+        with self._lock:
+            return self._sources[source_id] is source
 
     def registry_version(self) -> int:
-        return self._version
+        with self._lock:
+            return self._version
 
 
 class FounderInboxManifest:
@@ -248,11 +260,13 @@ class FounderInboxManifest:
         self._files: dict[tuple[str, str], dict[str, Any]] = {}
         self._seal: dict[str, Any] | None = None
         self._current_seal = current_seal
+        self._lock = Lock()
 
     def declare_file(self, filename: str, content: bytes, source_id: str) -> dict[str, Any]:
         """Declare one inbox file bound to a registered, APPROVED source."""
-        if self._seal is not None:
-            raise CurriculumError("Manifest already sealed")
+        with self._lock:
+            if self._seal is not None:
+                raise CurriculumError("Manifest already sealed")
         if type(content) is not bytes or len(content) == 0:
             raise CurriculumError("Empty file")
         if not isinstance(filename, str):
@@ -266,11 +280,6 @@ class FounderInboxManifest:
         if not self.registry.permits(source_id, sha256, frozenset({"reference"})):
             raise CurriculumError("Reference permission required for this original")
         key = (source_id, filename)
-        existing = self._files.get(key)
-        if existing is not None:
-            if existing["sha256"] != sha256:
-                raise CurriculumError("This edition already declares different original bytes")
-            return deepcopy(existing)
         entry = {
             "filename": filename,
             "sourceId": source_id,
@@ -280,7 +289,15 @@ class FounderInboxManifest:
             "format": PurePosixPath(filename).suffix.lower().lstrip(".") or "unknown",
             "declaredAt": _now(),
         }
-        self._files[key] = entry
+        with self._lock:
+            if self._seal is not None:
+                raise CurriculumError("Manifest already sealed")
+            existing = self._files.get(key)
+            if existing is not None:
+                if existing["sha256"] != sha256:
+                    raise CurriculumError("This edition already declares different original bytes")
+                return deepcopy(existing)
+            self._files[key] = entry
         return deepcopy(entry)
 
     def manifest_digest(self) -> str:
@@ -301,44 +318,51 @@ class FounderInboxManifest:
         """Founder seals the manifest — no more files can be declared."""
         if not isinstance(founder, dict) or founder.get("role") != "founder" or not isinstance(founder.get("uid"), str) or not founder["uid"].strip():
             raise CurriculumError("Only the founder may seal the inbox manifest")
-        if not self._files:
-            raise CurriculumError("Cannot seal an empty manifest")
         files = self.files()
+        if not files:
+            raise CurriculumError("Cannot seal an empty manifest")
         if any(not self.registry.permits(row["sourceId"], row["sha256"], frozenset({"reference"})) for row in files):
             raise CurriculumError("Reference permission is no longer current")
-        manifest_digest = self.manifest_digest()
+        manifest_digest = _digest({"contract": CURR_CONTRACT, "files": files})
         decision = self._founder_decision(manifest_digest, founder["uid"])
-        if self._seal is not None:
-            if self._seal["sealedBy"] != founder["uid"] or self._seal["signatureRef"] != decision["signatureRef"]:
-                raise CurriculumError("The recorded founder decision has changed")
-            return deepcopy(self._seal)
-        self._seal = {
+        seal = {
             "contract": CURR_CONTRACT,
-            "fileCount": len(self._files),
+            "fileCount": len(files),
             "files": files,
             "sealedBy": founder["uid"],
             "signatureRef": decision["signatureRef"],
             "manifestDigest": manifest_digest,
             "sealedAt": _now(),
         }
-        return deepcopy(self._seal)
+        with self._lock:
+            # Declarations are append-only. A larger draft needs a fresh founder review.
+            if len(self._files) != len(files):
+                raise CurriculumError("The manifest changed during review")
+            if self._seal is None:
+                self._seal = seal
+            elif self._seal["sealedBy"] != seal["sealedBy"] or self._seal["signatureRef"] != seal["signatureRef"]:
+                raise CurriculumError("The recorded founder decision has changed")
+            return deepcopy(self._seal)
 
     def files(self) -> list[dict[str, Any]]:
-        return [deepcopy(self._files[key]) for key in sorted(self._files)]
+        with self._lock:
+            return [deepcopy(self._files[key]) for key in sorted(self._files)]
 
     def validate_ingest_eligibility(self, purposes: frozenset[str]) -> dict[str, Any]:
         """Check today's permissions for the caller's actual operation on each file."""
-        if self._seal is None:
+        with self._lock:
+            seal = self._seal
+        if seal is None:
             raise CurriculumError("Manifest not sealed")
-        decision = self._founder_decision(self._seal["manifestDigest"], self._seal["sealedBy"])
-        if decision["signatureRef"] != self._seal["signatureRef"]:
+        decision = self._founder_decision(seal["manifestDigest"], seal["sealedBy"])
+        if decision["signatureRef"] != seal["signatureRef"]:
             raise CurriculumError("The recorded founder decision has changed")
         required = _requested_uses(purposes) | {"reference"}
-        unapproved = sorted({row["sourceId"] for row in self._files.values()
+        unapproved = sorted({row["sourceId"] for row in seal["files"]
                              if not self.registry.permits(row["sourceId"], row["sha256"], required)})
         return {
             "contract": CURR_CONTRACT,
-            "fileCount": len(self._files),
+            "fileCount": seal["fileCount"],
             "requiredUses": sorted(required),
             "allSourcesApproved": not unapproved,
             "unapprovedSourceIds": unapproved,

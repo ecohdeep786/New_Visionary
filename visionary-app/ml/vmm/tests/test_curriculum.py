@@ -1,7 +1,9 @@
 """VMM-CURR-01 (KAN-208) — curriculum registry + inbox manifest contracts."""
 import hashlib
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from threading import Event
 
 from vmm.curriculum import CURR_CONTRACT, USES, CurriculumError, CurriculumRegistry, FounderInboxManifest, india_source_directory
 
@@ -127,6 +129,61 @@ class RegistryContracts(unittest.TestCase):
 
 
 class InboxManifestContracts(unittest.TestCase):
+    def test_declaration_waiting_on_rights_cannot_change_a_signed_manifest(self):
+        source_id = "src-icse-10-phy-2024"
+        pending_digest = hashlib.sha256(PNG).hexdigest()
+        started, resume = Event(), Event()
+
+        def read_rights(source, digest):
+            if digest == pending_digest:
+                started.set()
+                self.assertTrue(resume.wait(5))
+            return reviewed_original(source, digest)
+
+        inbox = FounderInboxManifest(registry(read_rights), reviewed_seal)
+        first = inbox.declare_file("first.pdf", PDF_MAGIC, source_id)
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            pending = executor.submit(inbox.declare_file, "second.png", PNG, source_id)
+            try:
+                self.assertTrue(started.wait(5))
+                signed = inbox.seal(FOUNDER)
+            finally:
+                resume.set()
+            with self.assertRaisesRegex(CurriculumError, "already sealed"):
+                pending.result(timeout=5)
+        self.assertEqual(signed["files"], [first])
+        self.assertEqual(inbox.files(), signed["files"])
+        self.assertEqual(inbox.validate_ingest_eligibility(frozenset({"reference"}))["fileCount"], 1)
+
+    def test_new_declaration_during_founder_review_requires_a_new_signature(self):
+        source_id = "src-icse-10-phy-2024"
+        decision = {}
+
+        def read_seal(digest):
+            if not decision:
+                decision.update(reviewed_seal(digest))
+                inbox.declare_file("second.png", PNG, source_id)
+            return decision
+
+        inbox = FounderInboxManifest(registry(), read_seal)
+        inbox.declare_file("first.pdf", PDF_MAGIC, source_id)
+        with self.assertRaisesRegex(CurriculumError, "changed during review"):
+            inbox.seal(FOUNDER)
+        with self.assertRaisesRegex(CurriculumError, "not sealed"):
+            inbox.validate_ingest_eligibility(frozenset({"reference"}))
+        with self.assertRaisesRegex(CurriculumError, "signed founder decision"):
+            inbox.seal(FOUNDER)
+        decision.update(reviewed_seal(inbox.manifest_digest()))
+        self.assertEqual(inbox.seal(FOUNDER)["fileCount"], 2)
+
+    def test_withdrawal_during_rights_read_invalidates_in_flight_approval(self):
+        def read_rights(source_id, digest):
+            r.set_rights(source_id, "withdrawn")
+            return reviewed_original(source_id, digest)
+
+        r = registry(read_rights)
+        self.assertFalse(r.permits("src-icse-10-phy-2024", hashlib.sha256(PNG).hexdigest(), frozenset({"reference"})))
+
     def test_same_filename_across_editions_does_not_overwrite_an_original(self):
         r = registry()
         r.set_rights("src-cbse-10-sci-2024", "approved")
