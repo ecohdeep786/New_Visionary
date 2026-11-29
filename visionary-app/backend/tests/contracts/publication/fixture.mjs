@@ -41,7 +41,7 @@ export async function setup() {
   const store = new InMemoryPublicationStore();
   const service = new PublicationService(store, authority);
   let node;
-  async function edition(version) {
+  async function edition(version, onStaged) {
     const bytes = Buffer.from('# Fixture ' + version + '\n\nA synthetic paragraph for a publication contract.');
     const digest = sha(bytes);
     bytesByDigest.set(digest, bytes);
@@ -51,6 +51,7 @@ export async function setup() {
     if (node) node = await catalog.updateSourceVersion(node.publicId, owner, source, catalogExpectation(node));
     else node = await catalog.register({ name: 'Disposable curriculum', kind: 'curriculum', parentId: null,
       sourceNodeId: 'unit-1', ownerUid: owner, authoredLanguage: 'bn', license: 'fixture license', source });
+    if (onStaged) await onStaged();
     if (node.rights.visibility !== 'public') node = await catalog.setVisibility(node.publicId, owner, 'public', catalogExpectation(node));
     node = await catalog.approveSource(node.publicId, owner, 'approved', catalogExpectation(node));
     node = await catalog.approveSource(node.publicId, owner, 'released', catalogExpectation(node));
@@ -70,5 +71,5 @@ export async function setup() {
   const release = async row => service.release(row.publicationId, owner, command(row, (await service.getHead(row.publicationId, owner)).revision));
   const withdraw = async row => service.withdraw(row.publicationId, owner, command(row, (await service.getHead(row.publicationId, owner)).revision));
   const publish = async input => release(await approve(await submit(await draft(input))));
-  return { scope, permissions, store, service, ingestion, authority, edition, draft, submit, approve, release, withdraw, publish };
+  return { scope, permissions, store, service, catalog, ingestion, authority, edition, draft, submit, approve, release, withdraw, publish };
 }

@@ -1,6 +1,6 @@
 // Publisher commands and retrieval prerequisites for the curriculum catalog.
 import { createHash } from 'node:crypto';
-import type { CatalogExpectation, ContentNode, ContentKind, RegisterNodeInput, RetrievalSource, SourceApproval, SourceProvenance, SourceVersion, Visibility } from './content-types';
+import type { CatalogExpectation, CatalogLineage, ContentNode, ContentKind, RegisterNodeInput, RetrievalSource, SourceApproval, SourceProvenance, SourceVersion, Visibility } from './content-types';
 import { catalogExpectation, CONTENT_KINDS, PARENT_OF } from './content-types';
 import type { CatalogPatch, CatalogStore, CatalogWriteResult } from './content-store';
 
@@ -327,17 +327,27 @@ export class CatalogService {
   }
 
   /** Lineage chain from a node up to its curriculum. */
-  async lineage(publicId: string): Promise<ContentNode[]> {
+  async lineage(publicId: string, released?: CatalogLineage): Promise<ContentNode[]> {
     const chain: ContentNode[] = [];
-    let cursor = await this.store.byPublicId(publicId);
+    let index = (released?.length ?? 0) - 1;
+    const read = (id: string) => {
+      if (!released) return this.store.byPublicId(id);
+      const ref = released[index--];
+      if (!ref || ref.publicId !== id) throw new CatalogError('revision_conflict');
+      return this.store.byPublishedRevision(id, ref.revision);
+    };
+    let cursor = await read(publicId);
     if (!cursor) throw new CatalogError('unknown_node');
     if (cursor.publicId !== publicId) throw new CatalogError('invalid_parent');
     for (;;) {
       chain.unshift(cursor);
-      if (cursor.kind === 'curriculum' && cursor.parentId === null) return chain;
+      if (cursor.kind === 'curriculum' && cursor.parentId === null) {
+        if (released && index !== -1) throw new CatalogError('invalid_parent');
+        return chain;
+      }
       const expectedKind = PARENT_OF[cursor.kind];
       if (!expectedKind || !cursor.parentId) throw new CatalogError('invalid_parent');
-      const parent: ContentNode | null = await this.store.byPublicId(cursor.parentId);
+      const parent: ContentNode | null = await read(cursor.parentId);
       if (!parent || parent.publicId !== cursor.parentId || parent.kind !== expectedKind || parent.rights.ownerUid !== cursor.rights.ownerUid) {
         throw new CatalogError('invalid_parent');
       }
@@ -346,10 +356,10 @@ export class CatalogService {
   }
 
   /** Check current release and retrieval rights for the complete lineage before serving. */
-  async eligibleForRetrieval(publicId: string): Promise<{ ok: boolean; reason: string }> {
+  async eligibleForRetrieval(publicId: string, released?: CatalogLineage): Promise<{ ok: boolean; reason: string }> {
     let chain: ContentNode[];
     try {
-      chain = await this.lineage(publicId);
+      chain = await this.lineage(publicId, released);
     } catch (error) {
       return { ok: false, reason: error instanceof CatalogError ? error.code : 'catalog_unavailable' };
     }
@@ -378,7 +388,8 @@ export class CatalogService {
     }
     try {
       if (await this.permitsRetrieval(sources) !== true) return { ok: false, reason: 'retrieval_unapproved' };
-      if (!await this.store.stillCurrent(chain)) return { ok: false, reason: 'revision_conflict' };
+      const available = released ? await this.store.stillPublished(chain) : await this.store.stillCurrent(chain);
+      if (!available) return { ok: false, reason: 'revision_conflict' };
       return { ok: true, reason: 'ok' };
     } catch {
       return { ok: false, reason: 'authority_unavailable' };

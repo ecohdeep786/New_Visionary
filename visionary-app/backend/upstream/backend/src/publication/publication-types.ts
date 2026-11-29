@@ -1,4 +1,5 @@
 import type { IngestionAdmission, IngestionDecision } from '../ingestion/ingestion-types';
+import type { CatalogLineage } from '../content/content-types';
 
 export type PublicationState = 'draft' | 'in_review' | 'released' | 'withdrawn';
 export interface SourceVersionIdentity { provider: string; edition: string; version: string }
@@ -13,6 +14,7 @@ export interface PublicationScope {
 }
 
 export interface PublicationEvidence {
+  catalogLineage: CatalogLineage;
   catalogRevision: number;
   inputDigest: string;
   evaluationDigest: string;

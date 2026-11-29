@@ -1,10 +1,10 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { CatalogService } from '../content/catalog.service';
-import type { RetrievalSource } from '../content/content-types';
+import type { CatalogLineage, RetrievalSource } from '../content/content-types';
 import type { IngestionService } from '../ingestion/ingestion.service';
 import type { IngestionAdmission, IngestionDecision } from '../ingestion/ingestion-types';
 import { PublicationError } from './publication-errors';
-import type { PublicationEvidence, PublicationScope } from './publication-types';
+import type { PublicationEvidence, PublicationRecord, PublicationScope } from './publication-types';
 
 export interface PublicationAccess {
   publicationGrant(admission: IngestionAdmission, catalog: RetrievalSource,
@@ -27,7 +27,7 @@ export class PublicationAuthority {
   constructor(private readonly catalog: Pick<CatalogService, 'lineage' | 'eligibleForRetrieval'>,
     private readonly ingestion: Pick<IngestionService, 'getEvaluatedJob' | 'getResult'>, readonly access: PublicationAccess) {}
 
-  async evidence(scope: PublicationScope, inspectResult = false): Promise<PublicationEvidence> {
+  async evidence(scope: PublicationScope, inspectResult = false, released?: CatalogLineage): Promise<PublicationEvidence> {
     const { jobId, ownerUid, workspaceId, nodeKey, source } = scope;
     const job = await this.ingestion.getEvaluatedJob(jobId, ownerUid);
     if (job.jobId !== jobId || job.ownerUid !== ownerUid || job.workspaceId !== workspaceId || job.status !== 'succeeded') incomplete();
@@ -48,7 +48,7 @@ export class PublicationAuthority {
       || source.provider !== original.provider || source.edition !== original.edition || source.version !== original.version
       || !hasText(original.sourceId) || !hasText(original.language) || !hasText(binding.file.objectRef)
       || !hasText(binding.file.generation) || !hex(binding.file.digest) || !hex(binding.file.manifestDigest)) incomplete();
-    const chain = await this.catalog.lineage(nodeKey);
+    const chain = await this.catalog.lineage(nodeKey, released);
     const node = chain[chain.length - 1];
     if (!node || node.publicId !== nodeKey || node.rights.ownerUid !== ownerUid || !node.sourceNodeId
       || node.source.provenance?.sourceId !== original.sourceId || node.source.provenance.sha256 !== binding.file.digest
@@ -60,13 +60,14 @@ export class PublicationAuthority {
     if (!signed(grant) || grant.sealSignatureRef !== admission.decision.sealSignatureRef) {
       throw new PublicationError('AUTHORITY_DENIED', 'Current signed permission to distribute this original is required.');
     }
-    return { catalogRevision: node.revision ?? 0, inputDigest: job.inputDigest, evaluationDigest: receipt.outputDigest,
+    return { catalogLineage: chain.map(row => ({ publicId: row.publicId, revision: row.revision ?? 0 })),
+      catalogRevision: node.revision ?? 0, inputDigest: job.inputDigest, evaluationDigest: receipt.outputDigest,
       admission, publicationGrant: grant };
   }
 
-  async learnerAllowed(uid: string, scope: PublicationScope): Promise<boolean> {
-    if (await this.access.learnerAllowed(uid, scope) !== true) return false;
-    return this.catalogReleased(scope);
+  async learnerAllowed(uid: string, record: PublicationRecord): Promise<boolean> {
+    if (!(await this.catalog.eligibleForRetrieval(record.nodeKey, record.evidence.catalogLineage)).ok) return false;
+    return await this.access.learnerAllowed(uid, record) === true;
   }
 
   async catalogReleased(scope: PublicationScope): Promise<boolean> {

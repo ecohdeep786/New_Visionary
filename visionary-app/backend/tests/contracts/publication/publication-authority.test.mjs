@@ -109,3 +109,34 @@ test('the store fences node ownership and separates publisher identifiers contai
   await denied(insert('three', 'book', 'v2', 'another-workspace'), 'AUTHORITY_DENIED');
   await denied(insert('four', 'book', 'v2', template.workspaceId, 'another-owner'), 'AUTHORITY_DENIED');
 });
+
+test('losing the reviewer assignment during evidence verification prevents approval and release', async () => {
+  const f = await setup(), row = await f.submit(await f.draft());
+  const evidence = f.authority.evidence.bind(f.authority);
+  const revoke = async (...args) => {
+    const result = await evidence(...args);
+    f.permissions.review = false;
+    return result;
+  };
+  f.authority.evidence = revoke;
+  await denied(f.approve(row), 'AUTHORITY_DENIED');
+  f.permissions.review = true;
+  f.authority.evidence = evidence;
+  const approved = await f.approve(row);
+  f.authority.evidence = revoke;
+  await denied(f.release(approved), 'AUTHORITY_DENIED');
+  assert.equal((await f.store.getHead(row.nodeKey)).publicationId, null);
+});
+
+test('withdrawal or privacy restriction of the catalog also revokes a retained released original', async () => {
+  for (const action of ['withdraw', 'setVisibility']) {
+    const f = await setup(), live = await f.publish(f.scope);
+    await f.edition('2');
+    assert.deepEqual(await f.service.readPointer(live.nodeKey, learner), live.pointer);
+    const [node] = await f.catalog.lineage(live.nodeKey);
+    const expected = { publicId: node.publicId, revision: node.revision, version: node.source.version, sha256: node.source.provenance.sha256 };
+    if (action === 'withdraw') await f.catalog.withdraw(node.publicId, owner, expected);
+    else await f.catalog.setVisibility(node.publicId, owner, 'private', expected);
+    await assert.rejects(f.service.readPointer(live.nodeKey, learner));
+  }
+});

@@ -104,6 +104,9 @@ export interface CatalogExpectation {
   sha256: string | null;
 }
 
+/** Issued catalog revisions in curriculum-to-leaf order for a publication. */
+export type CatalogLineage = readonly { publicId: string; revision: number }[];
+
 export function catalogExpectation(node: ContentNode): CatalogExpectation {
   return { publicId: node.publicId, revision: node.revision ?? 0, version: node.source.version,
     sha256: node.source.provenance?.sha256 ?? null };

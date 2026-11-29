@@ -32,7 +32,11 @@ test('evaluated ingestion enters draft, review, release, withdrawal and fresh re
 
 test('replacement retires the old edition atomically and withdrawal never revives it', async () => {
   const f = await setup(), first = await f.publish(f.scope);
-  const next = await f.approve(await f.submit(await f.draft(await f.edition('2'))));
+  const current = () => f.service.readPointer(first.nodeKey, learner);
+  const version = await f.edition('2', async () => assert.deepEqual(await current(), first.pointer));
+  assert.deepEqual(await current(), first.pointer);
+  const next = await f.approve(await f.submit(await f.draft(version)));
+  assert.deepEqual(await current(), first.pointer);
   await denied(f.service.release(next.publicationId, owner, command(next, 0)), 'CONCURRENT_REVISION_CONFLICT');
   const second = await f.release(next);
   assert.equal(second.pointer.revision, 2);

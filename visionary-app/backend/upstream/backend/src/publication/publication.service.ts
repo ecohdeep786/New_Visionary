@@ -111,6 +111,8 @@ export class PublicationService {
         head = { expectedRevision: command.expectedHeadRevision!, action: 'withdraw' };
         break;
     }
+    const reviewerUid = reviewing ? uid : action === 'release' ? old.review?.reviewerUid : undefined;
+    if (reviewerUid && await this.authority.access.reviewerAssigned(reviewerUid, old) !== true) deny();
     return this.store.commit({ key: operation, expectedRevision: old.revision, next, head,
       event: { at, type: events[action], actorUid: uid, detail: reviewing ? note : old.jobId } });
   }
@@ -122,7 +124,7 @@ export class PublicationService {
     if (!record || record.state !== 'released' || record.nodeKey !== nodeKey || !record.pointer
       || record.pointer.revision !== head.revision) throw new PublicationError('PUB_NOT_RELEASED', 'This edition is unavailable.');
     if (await this.authority.access.learnerAllowed(uid, record) !== true) deny();
-    if (!isDeepStrictEqual(await this.authority.evidence(record), record.evidence)) stale();
+    if (!isDeepStrictEqual(await this.authority.evidence(record, false, record.evidence.catalogLineage), record.evidence)) stale();
     if (await this.authority.learnerAllowed(uid, record) !== true) deny();
     const current = await this.store.getHead(nodeKey);
     if (current.revision !== head.revision || current.publicationId !== head.publicationId) stale();

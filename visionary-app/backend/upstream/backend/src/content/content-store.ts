@@ -29,6 +29,9 @@ export interface CatalogStore {
    */
   insertIfAbsent(node: ContentNode): Promise<{ created: boolean; durable: ContentNode | null }>;
   byPublicId(publicId: string): Promise<ContentNode | null>;
+  /** Exact issued release, retained across version staging. Visibility restriction and withdrawal revoke retained releases. */
+  byPublishedRevision(publicId: string, revision: number): Promise<ContentNode | null>;
+  stillPublished(nodes: readonly ContentNode[]): Promise<boolean>;
   byKind(kind: ContentKind): Promise<ContentNode[]>;
   byParent(parentId: string): Promise<ContentNode[]>;
   /** Owner-scoped metadata/lifecycle update; identity fields stay immutable. */
@@ -39,6 +42,7 @@ export interface CatalogStore {
 
 export class InMemoryCatalogStore implements CatalogStore {
   readonly nodes = new Map<string, ContentNode>();
+  private readonly released = new Map<string, Map<number, ContentNode>>();
 
   async insert(node: ContentNode): Promise<void> { this.nodes.set(node.publicId, structuredClone(node)); }
 
@@ -59,6 +63,18 @@ export class InMemoryCatalogStore implements CatalogStore {
   }
 
   async byPublicId(publicId: string): Promise<ContentNode | null> { return structuredClone(this.nodes.get(publicId) ?? null); }
+  private publishedRevision(publicId: string, revision: number): ContentNode | null {
+    const node = this.nodes.get(publicId);
+    if (!node || node.publication !== 'published' || node.rights.visibility !== 'public') return null;
+    if ((node.revision ?? 0) === revision) return node.source.approval === 'released' ? node : null;
+    return this.released.get(publicId)?.get(revision) ?? null;
+  }
+  async byPublishedRevision(publicId: string, revision: number): Promise<ContentNode | null> {
+    return structuredClone(this.publishedRevision(publicId, revision));
+  }
+  async stillPublished(nodes: readonly ContentNode[]): Promise<boolean> {
+    return nodes.every(node => this.publishedRevision(node.publicId, node.revision ?? 0) !== null);
+  }
   async byKind(kind: ContentKind): Promise<ContentNode[]> {
     return structuredClone([...this.nodes.values()].filter((n) => n.kind === kind));
   }
@@ -89,6 +105,16 @@ export class InMemoryCatalogStore implements CatalogStore {
     next.rights = { ...cur.rights, ...(patch.rights ?? {}), ownerUid: cur.rights.ownerUid };
     next.source = { ...cur.source, ...(patch.source ?? {}), provider: cur.source.provider, edition: cur.source.edition };
     next.registration = cur.registration;
+    if (next.rights.visibility !== 'public' || next.publication === 'withdrawn' || next.rights.license !== cur.rights.license) {
+      this.released.delete(publicId);
+    } else if (next.source.version !== cur.source.version) {
+      const archive = this.released.get(publicId) ?? new Map<number, ContentNode>();
+      for (const [revision, row] of archive) if (row.source.version === next.source.version) archive.delete(revision);
+      if (cur.publication === 'published' && cur.rights.visibility === 'public' && cur.source.approval === 'released') {
+        archive.set(cur.revision ?? 0, structuredClone(cur));
+      }
+      this.released.set(publicId, archive);
+    }
     this.nodes.set(publicId, structuredClone(next));
     return { ok: true, node: next };
   }
