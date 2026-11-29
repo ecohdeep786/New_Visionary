@@ -167,6 +167,7 @@ function isInteractiveTag(tag) {
   const hasHref = /(?:href|to)\s*[=:]/.test(tag);
   if (/^<a\b/.test(tag)) return hasHref;           // anchors need href/target
   if (/^<input\b/.test(tag)) return INTERACTIVE_INPUT.test(tag);
+  if (/^<QuietLink\b/.test(tag)) return hasHref || /\bonClick\s*=/.test(tag);
   if (hasRole) return true;
   if (/\b(?:onClick|onSubmit)\s*[=]/.test(tag) && INTERACTIVE_TAG.test(tag)) return true;
   return INTERACTIVE_TAG.test(tag) && hasHref === true || /^<(?:button|Link|Button)\b/.test(tag);
@@ -174,7 +175,7 @@ function isInteractiveTag(tag) {
 
 function carveTags(text) {
   const tags = [];
-  const tagOpen = /<(?:a|button|input|div|span|Link|Button)\b/g;
+  const tagOpen = /<(?:a|button|input|div|span|Link|QuietLink|Button)\b/g;
   let m;
   while ((m = tagOpen.exec(text))) {
     const end = tagEndIndex(text, m.index);
