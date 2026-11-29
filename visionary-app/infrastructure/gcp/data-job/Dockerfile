@@ -16,6 +16,7 @@ COPY backend/upstream/backend/prisma/migrations/20261121000009_job_03_admission_
 COPY backend/upstream/backend/prisma/migrations/20261129000010_learning_library/ ./prisma/migrations/20261129000010_learning_library/
 COPY backend/upstream/backend/prisma/migrations/20261129000011_library_reading_order/ ./prisma/migrations/20261129000011_library_reading_order/
 COPY backend/upstream/backend/prisma/migrations/20261130000012_publication_revisions/ ./prisma/migrations/20261130000012_publication_revisions/
+COPY backend/upstream/backend/prisma/migrations/20261130000013_library_entry_revision/ ./prisma/migrations/20261130000013_library_entry_revision/
 COPY backend/upstream/backend/src/data/ ./src/data/
 COPY infrastructure/gcp/data-job/tsconfig.json ./tsconfig.json
 RUN ./node_modules/.bin/prisma generate && ./node_modules/.bin/tsc -p tsconfig.json && npm prune --omit=dev --ignore-scripts --no-audit --no-fund
@@ -26,6 +27,7 @@ ARG VISIONARY_RELEASE_COMMIT
 ENV NODE_ENV=production VISIONARY_RELEASE_COMMIT=$VISIONARY_RELEASE_COMMIT
 LABEL org.opencontainers.image.revision=$VISIONARY_RELEASE_COMMIT
 WORKDIR /app/backend
+COPY infrastructure/gcp/data-job/private-sql-job.mjs ./
 COPY --from=build --chown=node:node /build/node_modules ./node_modules
 COPY --from=build --chown=node:node /build/dist ./dist
 COPY --from=build --chown=node:node /build/prisma/migrations/20261024000001_data_01_workspaces/ ./prisma/migrations/20261024000001_data_01_workspaces/
@@ -40,6 +42,7 @@ COPY --from=build --chown=node:node /build/prisma/migrations/20261121000009_job_
 COPY --from=build --chown=node:node /build/prisma/migrations/20261129000010_learning_library/ ./prisma/migrations/20261129000010_learning_library/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261129000011_library_reading_order/ ./prisma/migrations/20261129000011_library_reading_order/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261130000012_publication_revisions/ ./prisma/migrations/20261130000012_publication_revisions/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261130000013_library_entry_revision/ ./prisma/migrations/20261130000013_library_entry_revision/
 USER node
 ENTRYPOINT ["node", "dist/src/data/migration-command.js"]
 CMD ["plan"]

@@ -13,7 +13,7 @@ function entry(value) {
 }
 
 function publication(value) {
-  if (!value || !reference(value.sourceId) || !label(value.provider) || !label(value.edition) ||
+  if (!value || !label(value.sourceId) || !label(value.provider) || !label(value.edition) ||
       !language(value.language) || !reference(value.revision)) throw invalid();
   return { sourceId: value.sourceId, provider: value.provider, edition: value.edition,
     language: value.language, revision: value.revision };

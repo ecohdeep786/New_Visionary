@@ -1,70 +1,120 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import fixture from '../data-02/postgres-fixture.cjs';
 const { req, backend, stagingDatabase } = fixture;
 const { MigrationRunner } = req('./dist/src/data/migration-runner.js');
 const { canonicalMigrations } = req('./dist/src/data/migration-registry.js');
 const { withLibraryPublisher } = req('./dist/src/publication/sql-publisher.js');
-const { grantLibraryEdition, revokeLibraryGrant } = req('./dist/src/publication/library-grants.js');
+const { grantLibraryEdition, revokeLibraryGrant, retireLegacyPublication } = req('./dist/src/publication/library-grants.js');
 const { readLibrary, libraryQuery } = req('./dist/src/learning/library-read.js');
 const { PostgresOverviewStore } = req('./dist/src/overview/postgres-overview.store.js');
+
+const { catalogExpectation } = req('./dist/src/content/content-types.js');
+const { IngestionService } = req('./dist/src/ingestion/ingestion.service.js');
+const { InMemoryIngestionStore } = req('./dist/src/ingestion/ingestion-store.js');
+const { LocalDeterministicEmbedder } = req('./dist/src/ingestion/embedding-adapter.js');
+const sha = bytes => createHash('sha256').update(bytes).digest('hex');
+const command = (record,head) => ({commandId:randomUUID(),expectedRevision:record.revision,expectedHeadRevision:head});
 
 test('a licensed, reviewed SQL release is visible only through its live membership, approved lineage and exact edition', async () => {
   const f = await stagingDatabase();
   try {
     await new MigrationRunner(f.store(), canonicalMigrations(backend)).applyAll();
     await f.grantRuntime();
-    const tables = ['library_content_nodes','library_publications','library_entries','library_grants'];
+    const tables = ['library_content_nodes','library_publications','library_entries','library_grants','library_catalog_releases','library_publication_heads'];
     const role = '"' + f.runtimeRole + '"';
     for (const table of tables) {
       await f.db.$executeRawUnsafe('REVOKE ALL ON ' + table + ' FROM ' + role);
       await f.db.$executeRawUnsafe('GRANT SELECT ON ' + table + ' TO ' + role);
     }
+    for (const table of ['library_publication_commands','library_publication_events']) {
+      await f.db.$executeRawUnsafe('REVOKE ALL ON '+table+' FROM '+role);
+    }
     const uid = 'library-reader', publisher = 'source-owner', reviewer = 'source-reviewer';
     await f.db.person.create({ data: { uid } });
     const ws = await f.db.workspace.create({ data: { uid, name: 'Review workspace', slug:'library-test' } });
     const source = { provider:'QA publisher', edition:'QA edition', version:'1' };
-    const { nodes, release, siblings } = await withLibraryPublisher(f.db, async (catalog, publications) => {
-      const nodes = [];
-      for (const kind of ['curriculum','book','chapter','topic']) {
-        const node = await catalog.register({ kind, name:'QA '+kind, parentId:nodes.at(-1)?.publicId ?? null,
-          ownerUid:publisher, source, license:'disposable-qa-only', authoredLanguage:'bn' });
-        await catalog.approveSource(node.publicId,publisher,'approved');
-        await catalog.approveSource(node.publicId,publisher,'released');
-        nodes.push(await catalog.publish(node.publicId,publisher));
-      }
-      const siblings=[];
-      for (const name of ['Z introduction','A appendix']) {
-        const node=await catalog.register({kind:'chapter',name,parentId:nodes[1].publicId,ownerUid:publisher,source,license:'qa-only',authoredLanguage:'bn'});
-        await catalog.approveSource(node.publicId,publisher,'approved');
-        await catalog.approveSource(node.publicId,publisher,'released');
-        siblings.push(await catalog.publish(node.publicId,publisher));
-      }
-      const draft = await publications.submitForReview({ requesterUid:publisher, ownerUid:publisher, workspaceId:ws.id,
-        nodeKey:nodes[1].publicId, source, ingestion:{jobId:'qa-ingestion',inputDigest:'qa-snapshot',evaluationPassed:true} });
-      await publications.approve(draft.publicationId,reviewer,'Disposable edition');
-      const release = await publications.release(draft.publicationId,publisher,draft.revision);
-      return {nodes,release,siblings};
+    const bytes = Buffer.from('# Disposable edition\n\nThis text exists only in this SQL contract.');
+    const originalDigest = sha(bytes);
+    const provenance = { sourceId:'fixture-source',sha256:originalDigest,sourceUrl:'https://publisher.example/fixture',
+      lastVerifiedOn:new Date().toISOString().slice(0,10) };
+    const decision = { rightsRef:'fixture-rights',signatureRef:'fixture-review',sealSignatureRef:'fixture-seal' };
+    const ingestion = new IngestionService(new InMemoryIngestionStore(),new LocalDeterministicEmbedder(16),{
+      authority:async (binding,purposes)=>binding.file.digest===originalDigest && purposes.join()==='reference,embedding' ? decision : null,
+      readOriginal:async ()=>bytes,
     });
+    let workspaceLicensed=true, retrievalAllowed=true, learnerAllowed=true;
+    const owners={ingestion,permitsWorkspaceGrant:async (owner,g)=>workspaceLicensed && owner===publisher && g.workspaceId===ws.id && g.rightsRef==='qa-only',
+      permitsRetrieval:async ()=>retrievalAllowed,
+      access:{publicationGrant:async (admission,original,purposes)=>admission.binding.file.digest===originalDigest &&
+        original.sha256===originalDigest && purposes.join()==='retrieval,redistribution' ? decision : null,
+        reviewerAssigned:async (actor,scope)=>actor===reviewer && scope.workspaceId===ws.id,
+        learnerAllowed:async (actor,scope)=>learnerAllowed && actor===uid && scope.workspaceId===ws.id}};
+    const write = action=>withLibraryPublisher(f.db,owners,action);
+    const {nodes,siblings}=await write(async catalog=>{
+      async function publishNode(kind,name,parentId) {
+        let row=await catalog.register({kind,name,parentId,sourceNodeId:'fixture-'+name,ownerUid:publisher,
+          source:{...source,provenance},license:'fixture license',authoredLanguage:'bn'});
+        row=await catalog.setVisibility(row.publicId,publisher,'public',catalogExpectation(row));
+        row=await catalog.approveSource(row.publicId,publisher,'approved',catalogExpectation(row));
+        row=await catalog.approveSource(row.publicId,publisher,'released',catalogExpectation(row));
+        return catalog.publish(row.publicId,publisher,catalogExpectation(row));
+      }
+      const nodes=[];
+      for(const kind of ['curriculum','book','chapter','topic']) nodes.push(await publishNode(kind,'QA '+kind,nodes.at(-1)?.publicId??null));
+      const siblings=[];
+      for(const name of ['Z introduction','A appendix']) siblings.push(await publishNode('chapter',name,nodes[1].publicId));
+      return {nodes,siblings};
+    });
+    async function startEdition(identity) {
+      const {job}=await ingestion.startIngestion({requesterUid:publisher,
+      authorization:{ownerUid:publisher,workspaceId:ws.id,rightsGrant:'fixture-processing',processingConsent:true},
+      object:{ownerUid:publisher,objectRef:'fixture/'+originalDigest,generation:'1',manifestDigest:sha('fixture manifest'),digest:originalDigest,
+        byteSize:bytes.length,contentType:'text/markdown',scanVerdict:'clean',scannedAt:new Date().toISOString(),manifestVerified:true},
+      content:bytes,provenance:{...identity,language:'bn',sourceId:provenance.sourceId,contentPublicId:nodes[1].publicId}});
+    assert.equal((await ingestion.run(job.jobId)).status,'succeeded');
+    return {ownerUid:publisher,workspaceId:ws.id,nodeKey:nodes[1].publicId,source:identity,jobId:job.jobId};
+    }
+    const scope=await startEdition(source);
+    const legacy={...scope,publicationId:'pub-legacy',state:'released',revision:1,ingestion:{evaluationPassed:true},pointer:null};
+    await f.db.$executeRawUnsafe('INSERT INTO library_publications(id,record) VALUES ($1,$2::jsonb)',legacy.publicationId,JSON.stringify(legacy));
+    const retire=(actor,rev)=>write((_c,_p,tx)=>retireLegacyPublication(tx,actor,legacy.publicationId,rev));
+    await assert.rejects(retire(reviewer,1),/owned legacy/);
+    await assert.rejects(retire(publisher,0),/current legacy/);
+    await retire(publisher,1); await retire(publisher,1);
+    const [legacyAudit]=await f.db.$queryRawUnsafe('SELECT event FROM library_publication_events WHERE publication_id=$1',legacy.publicationId);
+    assert.deepEqual(legacyAudit.event.previous,legacy);
+    const draftId=randomUUID();
+    const draft=await write((_c,p)=>p.createDraft(publisher,draftId,scope));
+    assert.deepEqual(await write((_c,p)=>p.createDraft(publisher,draftId,scope)),draft);
+    await assert.rejects(write((_c,_p,tx)=>retireLegacyPublication(tx,publisher,draft.publicationId,0)),/owned legacy/);
+    await assert.rejects(write((_c,p)=>p.createDraft(publisher,randomUUID(),scope)),error=>error.code==='DUPLICATE_PUBLICATION');
+    const submitted=await write((_c,p)=>p.submitDraft(draft.publicationId,publisher,command(draft)));
+    const reviewed=await write((_c,p)=>p.approve(draft.publicationId,reviewer,command(submitted),'Reviewed fixture'));
+    const publishCommand=command(reviewed,0);
+    const publish=()=>write((_c,p)=>p.release(draft.publicationId,publisher,publishCommand));
+    await assert.rejects(write(async (_c,p)=>{await p.release(draft.publicationId,publisher,publishCommand);throw Error('rolled back');}),/rolled back/);
+    const release=await publish();
+    assert.deepEqual(await publish(),release);
     const id=release.publicationId, digest=release.pointer.targetDigest, book=nodes[1].publicId;
     const entries=[];
     for (const [index,kind] of ['stage','board','source','subject','book','chapter','topic'].entries()) {
       const content=nodes[Math.max(0,index-3)];
       entries.push({ id:index<4?'qa-'+kind:content.publicId, parentId:entries.at(-1)?.id??null,
-        kind,title:index<4?'QA '+kind:content.name,contentId:content.publicId,position:kind==='chapter'?2:0 });
+        kind,title:index<4?'QA '+kind:content.name,contentId:content.publicId,contentRevision:content.revision,position:kind==='chapter'?2:0 });
     }
-    siblings.forEach((s,i)=>entries.push({id:s.publicId,parentId:book,kind:'chapter',title:s.name,contentId:s.publicId,position:i*2}));
+    siblings.forEach((s,i)=>entries.push({id:s.publicId,parentId:book,kind:'chapter',title:s.name,contentId:s.publicId,contentRevision:s.revision,position:i}));
     const grant={workspaceId:ws.id,publicationId:id,digest,rightsRef:'qa-only',roles:['OWNER'],expiresAt:null};
-    const enroll=(manifest=entries)=>withLibraryPublisher(f.db,(_c,_p,tx)=>grantLibraryEdition(tx,publisher,grant,manifest));
+    const enroll=(manifest=entries)=>write((_c,_p,tx)=>grantLibraryEdition(tx,publisher,owners,grant,manifest));
     await enroll(); await enroll();
     await assert.rejects(enroll(entries.map((row,i)=>i===0?{...row,title:'Replacement'}:row)),/Review a new release/);
     const store=new PostgresOverviewStore(f.runtime,{role:f.runtimeRole,schema:f.schema,database:new URL(f.config.runtimeUrl).pathname.slice(1)},async()=>{throw Error('unused');});
-    const read=(query={})=>store.withWorkspace(uid,ws.id,(tx,role)=>readLibrary(tx,uid,role,libraryQuery({workspaceId:ws.id,locale:'hi',...query})));
+    const read=(query={},bindings=owners)=>store.withWorkspace(uid,ws.id,(tx,role)=>readLibrary(tx,uid,role,libraryQuery({workspaceId:ws.id,locale:'hi',...query}),bindings));
     assert.deepEqual((await read()).items.map(row=>row.id),['qa-stage']);
     const listed=(await read({node:'qa-subject'})).items[0];
-    assert.deepEqual(listed.publication,{sourceId:book,revision:digest,provider:source.provider,edition:source.edition,language:'bn'});
-    const edition=createHash('sha256').update(JSON.stringify([book,book,digest,source.provider,source.edition,'bn'])).digest('hex');
+    assert.deepEqual(listed.publication,{sourceId:provenance.sourceId,revision:digest,provider:source.provider,edition:source.edition,language:'bn'});
+    const edition=createHash('sha256').update(JSON.stringify([book,provenance.sourceId,digest,source.provider,source.edition,'bn'])).digest('hex');
     const first=await read({node:book,edition,limit:'1'});
     assert.equal(first.items[0].title,'Z introduction');
     const second=await read({node:book,edition,limit:'1',after:first.nextCursor});
@@ -75,23 +125,56 @@ test('a licensed, reviewed SQL release is visible only through its live membersh
     assert.equal((await read({node:nodes[3].publicId,edition})).trail.at(-1).title,'QA topic');
     await assert.rejects(read({node:book,edition:'0'.repeat(64)}),err=>err.getStatus()===412);
     const corrupt=async (path,value)=>f.db.$executeRawUnsafe('UPDATE library_publications SET record=jsonb_set(record,$2::text[],$3::jsonb) WHERE id=$1',id,path,JSON.stringify(value));
-    await corrupt(['ingestion','inputDigest'],'different');
+    await assert.rejects(read({},null),error=>error.getStatus()===503);
+    await assert.rejects(read({},{...owners,permitsRetrieval:async()=>{throw Error('service offline');}}),error=>error.code==='AUTHORITY_UNAVAILABLE');
+    await f.db.$executeRawUnsafe('GRANT SELECT (response) ON library_publication_commands TO '+role);
+    await assert.rejects(read(),error=>error.getStatus()===503);
+    await f.db.$executeRawUnsafe('REVOKE SELECT (response) ON library_publication_commands FROM '+role);
+    workspaceLicensed=false; assert.deepEqual((await read()).items,[]); workspaceLicensed=true;
+    retrievalAllowed=false; assert.deepEqual((await read()).items,[]); retrievalAllowed=true;
+    learnerAllowed=false; assert.deepEqual((await read()).items,[]); learnerAllowed=true;
+    await corrupt(['evidence','inputDigest'],'0'.repeat(64));
     assert.deepEqual((await read()).items,[]);
-    await corrupt(['ingestion','inputDigest'],'qa-snapshot');
+    await corrupt(['evidence','inputDigest'],release.evidence.inputDigest);
     await f.db.$executeRawUnsafe("UPDATE library_content_nodes SET record=jsonb_set(record,'{source,releasedAt}',to_jsonb($2::text)) WHERE id=$1", nodes[0].publicId, '2099-01-01T00:00:00.000Z');
     assert.deepEqual((await read()).items,[]);
     await f.db.$executeRawUnsafe("UPDATE library_content_nodes SET record=$2::jsonb WHERE id=$1", nodes[0].publicId, JSON.stringify(nodes[0]));
-    await withLibraryPublisher(f.db,catalog=>catalog.withdraw(nodes[0].publicId,publisher));
-    assert.deepEqual((await read()).items,[]);
-    await assert.rejects(read({node:nodes[3].publicId,edition}),err=>err.getStatus()===404);
-    await withLibraryPublisher(f.db,catalog=>catalog.publish(nodes[0].publicId,publisher));
-    assert.equal((await read()).items.length,1);
-    await withLibraryPublisher(f.db,(_c,_p,tx)=>revokeLibraryGrant(tx,publisher,ws.id,id,digest));
+    const root=nodes[0];
+    assert.equal((await write(c=>c.setVisibility(root.publicId,publisher,'public',catalogExpectation(root)))).revision,root.revision);
+    assert.equal((await write(c=>c.publish(book,publisher,catalogExpectation(nodes[1])))).revision,nodes[1].revision);
+    let staged=await write(catalog=>catalog.updateSourceVersion(book,publisher,{...source,version:'2',provenance},catalogExpectation(nodes[1])));
+    assert.equal((await read({node:book,edition})).items.length,3);
+    staged=await write(c=>c.updateSourceVersion(book,publisher,{...source,provenance},catalogExpectation(staged)));
+    assert.equal((await read({node:book,edition})).items.length,3);
+    staged=await write(c=>c.updateSourceVersion(book,publisher,{...source,version:'2',provenance},catalogExpectation(staged)));
+    await write((_c,_p,tx)=>revokeLibraryGrant(tx,publisher,ws.id,id,digest));
     await assert.rejects(enroll(),/revoked/);
     assert.deepEqual((await read()).items,[]);
-    await withLibraryPublisher(f.db,(_catalog,publications)=>publications.withdraw(id,publisher));
-    assert.deepEqual((await read()).items,[]);
-    assert.equal((await withLibraryPublisher(f.db,(_catalog,publications)=>publications.listEvents(id,publisher))).events.at(-1).type,'withdrawn');
+    staged=await write(async catalog=>{
+      let node=await catalog.approveSource(book,publisher,'approved',catalogExpectation(staged));
+      node=await catalog.approveSource(book,publisher,'released',catalogExpectation(node));
+      return catalog.publish(book,publisher,catalogExpectation(node));
+    });
+    const nextScope=await startEdition({...source,version:'2'});
+    const successor=await write((_c,p)=>p.createDraft(publisher,randomUUID(),nextScope));
+    const submittedNext=await write((_c,p)=>p.submitDraft(successor.publicationId,publisher,command(successor)));
+    const approvedNext=await write((_c,p)=>p.approve(successor.publicationId,reviewer,command(submittedNext),'Reviewed revision'));
+    const race=await Promise.allSettled([0,1].map(()=>write((_c,p)=>p.release(successor.publicationId,publisher,command(approvedNext,1)))));
+    assert.equal(race.filter(row=>row.status==='fulfilled').length,1);
+    assert.equal(race.find(row=>row.status==='rejected').reason.code,'CONCURRENT_REVISION_CONFLICT');
+    const current=race.find(row=>row.status==='fulfilled').value;
+    assert.equal(current.pointer.revision,2);
+    assert.equal((await write((_c,p)=>p.listEvents(id,publisher))).events.at(-1).type,'superseded');
+    assert.deepEqual(await publish(),release);
+    assert.deepEqual((await read({},null)).items,[]);
+    const nextEntries=entries.filter(row=>!['topic','chapter'].includes(row.kind)).map(row=>row.kind==='book'?{...row,contentRevision:staged.revision}:row);
+    await write((_c,_p,tx)=>grantLibraryEdition(tx,publisher,owners,{...grant,publicationId:current.publicationId,digest:current.pointer.targetDigest},nextEntries));
+    assert.equal((await read({node:'qa-subject'})).items[0].publication.revision,current.pointer.targetDigest);
+    await assert.rejects(read({node:book,edition}),error=>error.getStatus()===412);
+    await write((_c,p)=>p.withdraw(current.publicationId,publisher,command(current,2)));
+    assert.deepEqual((await read({},null)).items,[]);
+    assert.deepEqual(await write((_c,p)=>p.getHead(id,publisher)),{publicationId:null,revision:3});
+    await assert.rejects(f.runtime.$queryRawUnsafe('SELECT response FROM library_publication_commands LIMIT 1'));
     await assert.rejects(f.runtime.$executeRawUnsafe('UPDATE library_publications SET record=record WHERE id=$1',id));
   } finally { await f.close(); }
 });

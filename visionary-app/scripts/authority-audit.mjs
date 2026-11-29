@@ -22,6 +22,7 @@ const provenanceFiles = [...controllerFiles, ...[
   'billing/billing.service.ts', 'billing/billing.repository.ts', 'billing/razorpay.provider.ts',
   'feedback/feedback.service.ts', 'learning/library-read.ts', 'learning/learning.service.ts', 'learning/learning.contract.ts',
   'learning/knowledge-projection.service.ts', 'workspaces/personal-workspace.service.ts',
+  'workspaces/workspace-sql-target.ts', 'data/migration-identities.ts',
   'consent/product-consent.service.ts', 'workspaces/workspace.repository.ts',
   'overview/overview.service.ts', 'overview/overview-projections.ts', 'overview/overview-types.ts',
   'overview/product-overview.store.ts', 'overview/postgres-overview.store.ts',

@@ -27,11 +27,11 @@ test("FAP-93: the local reset-token mechanism and its preview arm are gone", () 
   assert.doesNotMatch(source, /Local preview — no email is sent/, "no simulation disclosure left to keep honest");
   assert.doesNotMatch(source, /Continue to reset password/, "no token continuation link");
   assert.doesNotMatch(source, /No local account found/, "the local account store it reported against is gone");
-  assert.doesNotMatch(source, /base44\.auth\.source/, "no preview flag on the removed auth source");
+  assert.doesNotMatch(source, /firebaseAuth\.source/, "no preview flag on the removed auth source");
 });
 
 test("FAP-93: the connected anti-enumeration success view is the only arm", () => {
-  assert.match(source, /base44\.auth\.resetPasswordRequest\(email\)/, "the request goes to the connected transport");
+  assert.match(source, /firebaseAuth\.resetPasswordRequest\(email\)/, "the request goes to the connected transport");
   assert.match(source, /Check your email/, "the anti-enumeration success view remains");
   assert.match(source, /If an account exists for/, "the claim stays conditional on account existence");
   assert.match(source, /cause\.code === 'auth\/user-not-found'/, "an unknown address resolves to the same success view, not a separate local error arm");

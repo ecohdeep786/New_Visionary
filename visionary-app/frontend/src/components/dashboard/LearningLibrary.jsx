@@ -3,15 +3,14 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, BookOpen, ChevronRight, LibraryBig } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
-import { appClient } from '@/api/appClient';
+import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { createLearningClosure, listSavedLearning } from '@/services/connectedLearning';
-import { createLearningLibrary } from '@/services/learningLibrary';
+import { useLearningLibrary } from '@/hooks/useLearningLibrary';
 import './learning-library.css';
 
-const read = createLearningLibrary(() => appClient.auth.currentProfile()?.id);
-const sessions = createLearningClosure(() => appClient.auth.currentProfile()?.id);
+const sessions = createLearningClosure(() => firebaseAuth.currentProfile()?.id);
 const root = '/dashboard/learn/sources';
 const headings = { stage: 'Stages', board: 'Boards', grade: 'Grades', source: 'Sources',
   subject: 'Subjects', book: 'Books', chapter: 'Chapters', topic: 'Topics' };
@@ -30,10 +29,10 @@ function languageName(locale, tag) {
 }
 
 export default function LearningLibrary() {
-  const { user } = useAuth();
+  const { account } = useAuth();
   const { data } = useConnectedWorkspace();
   const locale = data?.preferences?.interfaceLocale || 'en';
-  return <LibraryContents key={user?.id} accountId={user?.id} locale={locale} />;
+  return <LibraryContents key={account?.id} accountId={account?.id} locale={locale} />;
 }
 
 function LibraryContents({ accountId, locale }) {
@@ -48,14 +47,7 @@ function LibraryContents({ accountId, locale }) {
   const heading = useRef(null);
   const locationKey = JSON.stringify([node, after, edition, sessionId, savedAfter]);
   const previous = useRef(locationKey);
-  const query = useQuery({
-    queryKey: ['account', accountId, 'source-library', workspaceId, locale, node, after, edition],
-    queryFn: () => read({ accountId, workspaceId, locale, node, after, edition }),
-    enabled: !sessionId && status === 'ready' && Boolean(workspaceId),
-    retry: false, gcTime: 0, staleTime: 0,
-    refetchOnWindowFocus: 'always', refetchOnReconnect: 'always',
-    refetchInterval: q => q.state.data && !q.state.error ? 30000 : false,
-  });
+  const query = useLearningLibrary({accountId, workspaceId, locale, node, after, edition, enabled: !sessionId && status === 'ready'});
   useEffect(() => {
     if (previous.current !== locationKey) {
       previous.current = locationKey;
@@ -63,7 +55,7 @@ function LibraryContents({ accountId, locale }) {
     }
   }, [locationKey]);
   const ready = status === 'ready' && Boolean(workspaceId);
-  const page = !sessionId && ready && query.isSuccess && !query.isPaused ? query.data : null;
+  const page = !sessionId && ready && query.isSuccess && query.fetchStatus === 'idle' ? query.data : null;
   const trail = page?.trail || [];
   const selected = trail.at(-1);
   const parent = trail.at(-2);
@@ -75,7 +67,7 @@ function LibraryContents({ accountId, locale }) {
   const disabled = query.error?.code === 'library_unavailable';
   const changed = query.error?.code === 'edition_changed';
   const groups = Object.keys(headings).filter(kind => page?.items.some(item => item.kind === kind));
-  const loading = status === 'loading' || ready && query.isPending && !query.isPaused;
+  const loading = status === 'loading' || ready && !query.isPaused && (query.isPending || query.isFetching);
   const unavailable = !loading && !page;
   const title = sessionId ? t('Saved source') : selected?.title || t('Learning library');
   const problem = !ready ? 'Your workspace could not be verified.' : query.isPaused ? 'Reconnect to check the library.'
@@ -86,7 +78,7 @@ function LibraryContents({ accountId, locale }) {
   return <section className="learning-library" lang={locale} aria-labelledby="library-title">
     <nav aria-label={t('Library navigation')} className="library-path">
       <Link to={parent ? address(parent.id, null, ['book', 'chapter'].includes(parent.kind) ? edition : null) : sessionId ? savedList : node ? root : '/dashboard/learn'}>
-        <ArrowLeft size={16} aria-hidden="true" />{parent?.title || t(node || sessionId ? 'Learning library' : 'Learning history')}
+        <ArrowLeft size={16} aria-hidden="true" />{parent?.title || t(node || sessionId ? 'Learning library' : 'Learn')}
       </Link>
       {parent && <Link to={root}>{t('Learning library')}</Link>}
     </nav>
@@ -130,7 +122,7 @@ function SavedSessions({ accountId, workspaceId, after, locale, t }) {
   const query = useQuery({
     queryKey: ['account', accountId, 'library-sessions', workspaceId, after],
     queryFn: async () => {
-      const current = () => appClient.auth.currentProfile()?.id === accountId;
+      const current = () => firebaseAuth.currentProfile()?.id === accountId;
       if (!current()) throw new Error('Account changed');
       const page = await listSavedLearning(accountId, { workspaceId, after });
       if (!current()) throw new Error('Account changed');
@@ -138,19 +130,20 @@ function SavedSessions({ accountId, workspaceId, after, locale, t }) {
     },
     gcTime: 0, retry: false, refetchOnMount: 'always', refetchOnWindowFocus: 'always', refetchOnReconnect: 'always',
   });
-  const items = query.isSuccess && !query.isPaused ? query.data.items : [];
+  const verified = query.isSuccess && query.fetchStatus === 'idle';
+  const items = verified ? query.data.items : [];
   return <section aria-labelledby="library-saved"><h2 id="library-saved">{t('Your saved sessions')}</h2>
     {query.isPaused || query.isError ? <p role="status">{t('Saved sessions could not be checked.')} <button className="library-inline" type="button" onClick={() => query.refetch()}>{t('Try again')}</button></p>
-      : query.isPending ? <p role="status">{t('Checking your saved sessions…')}</p>
+      : query.isPending || query.isFetching ? <p role="status">{t('Checking your saved sessions…')}</p>
       : !items.length && <p className="library-status">{t(after ? 'No saved sessions on this page.' : 'No saved sessions in this workspace yet.')}</p>}
     {items.length > 0 && <ul className="library-rows">{items.map(row => <li key={row.id}>
       <Link to={root + '?' + new URLSearchParams(after ? { session: row.id, savedAfter: after } : { session: row.id })}><BookOpen size={22} aria-hidden="true" />
         <span>{row.concept}<small><time dateTime={row.updatedAt}>{new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(row.updatedAt))}</time></small></span>
         <ChevronRight size={18} aria-hidden="true" /></Link>
     </li>)}</ul>}
-    {(after || query.isSuccess && query.data.nextCursor) && <nav className="library-pagination" aria-label={t('Saved session pages')}>
+    {(after || verified && query.data.nextCursor) && <nav className="library-pagination" aria-label={t('Saved session pages')}>
       {after && <Link to={root}>{t('First page')}</Link>}
-      {query.isSuccess && query.data.nextCursor && <Link to={root + '?savedAfter=' + encodeURIComponent(query.data.nextCursor)}>{t('Next page')}</Link>}
+      {verified && query.data.nextCursor && <Link to={root + '?savedAfter=' + encodeURIComponent(query.data.nextCursor)}>{t('Next page')}</Link>}
     </nav>}
   </section>;
 }
@@ -187,7 +180,7 @@ function SavedSource({ accountId, workspaceId, sessionId, ready, workspaceStatus
       }}>{t('Try again')}</button>
     </div>;
   }
-  if (!ready || query.isPending) return <p className="library-status" role="status">{t(ready ? 'Opening saved source…' : 'Checking your workspaces…')}</p>;
+  if (!ready || query.isPending || query.isFetching) return <p className="library-status" role="status">{t(ready ? 'Opening saved source…' : 'Checking your workspaces…')}</p>;
   const record = query.data;
   return <section><h2 tabIndex={-1} ref={resultFocus}>{record.conceptId}</h2><p className="library-status">{t('Source recorded with this session.')}</p>
     <dl className="library-source">{[['Provider', record.provider], ['Source reference', record.sourceId], ['Version', record.sourceVersion]].map(([term, value]) =>

@@ -16,9 +16,11 @@
     "src/publication/sql-publisher.ts",
     "src/publication/library-grants.ts",
     "src/consent/**/*.ts",
+    "src/content/**/*.ts",
     "src/file/download*.ts",
     "src/commands/**/*.ts",
     "src/overview/**/*.ts",
+    "src/ingestion/*.ts",
     "src/outbox/**/*.ts"
   ]
 }

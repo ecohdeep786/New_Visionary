@@ -195,7 +195,7 @@ async function follow(page, link, suffix, destination = page.locator('main h1, [
 
 async function journeys(width, height) {
   const page = await openPage(width, height);
-  await page.locator('.home-hero').getByRole('link', { name: 'Find your path' }).click();
+  await page.locator('.home-hero').getByRole('link', { name: 'Find your role' }).click();
   await page.waitForFunction(() => document.activeElement?.id === 'audiences');
   await page.keyboard.press('Tab');
   if (await page.evaluate(() => document.activeElement?.id === 'audience-paths')) {
@@ -203,8 +203,31 @@ async function journeys(width, height) {
   }
   assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('href')), '/student');
   const directory = page.getByRole('navigation', { name: 'Audience pages' });
+  await page.getByRole('heading', { name: 'Find your role.', exact: true }).waitFor();
   assert.deepEqual(await directory.locator('a').evaluateAll(links => links.map(link => link.pathname)), roles.map(r => '/' + r));
-  for (const role of roles) await follow(page, directory.locator('[href="/' + role + '"]'), '/' + role);
+  for (const role of roles) {
+    await directory.locator('[href="/' + role + '"]').click();
+    await page.waitForURL(url => url.pathname === '/' + role);
+    const hero = page.locator('main [data-section="01-hero"]');
+    await hero.locator('.category-hero-statement').waitFor();
+    if (role === 'organization') {
+      await hero.getByRole('link', { name: 'Talk to us' }).click();
+      await page.waitForURL(url => url.pathname === '/contact');
+      await page.locator('#organization-enquiries').waitFor();
+      await page.goBack();
+    }
+    const register = role === 'organization'
+      ? page.locator('main').getByRole('link', { name: 'Get started', exact: true })
+      : hero.getByRole('link', { name: 'Create a free account', exact: true });
+    await register.click();
+    await page.waitForURL(url => url.pathname === '/register');
+    await page.getByRole('heading', { name: 'Create a Visionary account', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Continue with Email' }).waitFor();
+    await page.goBack();
+    await hero.locator('.category-hero-statement').waitFor();
+    await page.goBack();
+    await directory.waitFor();
+  }
   await follow(page, page.locator('#intelligence').getByRole('link'), '/how-it-works');
   await follow(page, page.locator('.home-closing').getByRole('link', { name: 'See how it works', exact: true }), '/how-it-works');
   await follow(page, page.locator('.home-privacy').getByRole('link', { name: 'How sharing works', exact: true }), '/privacy#sharing');
@@ -382,7 +405,7 @@ async function checkTextScaling() {
 async function checkDirectoryEntry() {
   for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1280, 720]]) {
     const page = await openPage(width, height);
-    await page.locator('.home-hero').getByRole('link', { name: 'Find your path' }).click();
+    await page.locator('.home-hero').getByRole('link', { name: 'Find your role' }).click();
     await page.waitForFunction(() => document.activeElement?.id === 'audiences');
     const directory = page.getByRole('navigation', { name: 'Audience pages' });
     assert.ok(await directory.evaluate(row => row.scrollWidth === row.clientWidth), 'The directory never needs a swipe at ' + width);
@@ -392,7 +415,7 @@ async function checkDirectoryEntry() {
       const { left, right, top, bottom } = card.getBoundingClientRect();
       const headerBottom = document.querySelector('[data-public-nav-bar]').getBoundingClientRect().bottom;
       return left >= 0 && right <= innerWidth && top >= headerBottom && bottom <= innerHeight;
-    })), 'Every audience path is fully visible after Find your path at ' + width + 'x' + height);
+    })), 'Every audience path is fully visible after Find your role at ' + width + 'x' + height);
     await page.close();
   }
   receipt.interactions.push('Direct audience entry shows all five destinations at 320, 390, 768 and 1280px');

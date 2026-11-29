@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { base44 } from "@/api/base44Client";
+import { firebaseAuth } from '@/api/firebase/authAdapter';
 import AuthLayout from "@/components/AuthLayout";
 import { AuthMethods } from "@/components/SocialAuthButtons";
 import BillingAuthNotice from "@/components/auth/BillingAuthNotice";
@@ -69,7 +69,7 @@ export default function Register() {
     lock.current = true;
     setBusy(true);
     try {
-      await base44.auth.register({ email, password });
+      await firebaseAuth.register({ email, password });
       go("verification");
     } catch (cause) {
       if (!isCurrent()) return;

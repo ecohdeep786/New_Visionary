@@ -1,6 +1,6 @@
 import React, { useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { base44 } from "@/api/base44Client";
+import { firebaseAuth } from '@/api/firebase/authAdapter';
 import AuthLayout from "@/components/AuthLayout";
 import { primaryBtnClass, Spinner, InputField } from "@/components/auth/AuthUI";
 import { authErrorMessage } from '@/lib/authErrors';
@@ -27,7 +27,7 @@ export default function ForgotPassword() {
     setLoading(true);
     setError('');
     try {
-      await base44.auth.resetPasswordRequest(email);
+      await firebaseAuth.resetPasswordRequest(email);
       setSent(true);
     } catch (cause) {
       if (cause.code === 'auth/user-not-found') setSent(true);

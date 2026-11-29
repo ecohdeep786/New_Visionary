@@ -2,12 +2,8 @@ import { NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
 import { navigationFor, secondaryNavigation } from "@/lib/dashboardNavigation";
 import {useWorkspace} from '@/hooks/useWorkspace';
-import {organizationAccess} from '@/services/workspaceService';
-import {organizationPathAllowed} from '@/services/organizationPolicy';
 import {workspaceText} from '@/lib/workspaceStrings';
 import { Ellipsis } from 'lucide-react';
-import { getStagePresentation } from '@/services/stagePresentation';
-import { connectedNavigation } from '@/lib/connectedNavigation';
 import { presentNavigation } from '@/lib/navigationPresentation';
 
 // Primary tasks stay first; workspace tools and account preferences have separate
@@ -15,23 +11,13 @@ import { presentNavigation } from '@/lib/navigationPresentation';
 export default function DashboardSidebar({ expanded, onNavigate, onExpand, id = 'dashboard-navigation' }) {
   const { user } = useAuth();
   const { pathname } = useLocation();
-  const {ctx,data}=useWorkspace();
+  const {presentation,data}=useWorkspace();
   const locale=data?.preferences.interfaceLocale||'en';const t=key=>workspaceText(locale,key);
-  /* Organization policy and stage tier are development-preview derivations
-   * over the browser-local store. The connected production shell presents the
-   * account's own navigation at the default tier with no policy filter
-   * (KAN-210 degraded-state law); server-backed policy arrives with the
-   * organization service lane. */
-  const policy=import.meta.env.DEV&&ctx?.role==='organization'?organizationAccess(ctx):null;
-  const allowed=item=>!policy||organizationPathAllowed(policy,item.to);
-  const tier = ctx && import.meta.env.DEV ? getStagePresentation(ctx).tier : 'higher';
-  const pages = import.meta.env.DEV
-    ? { primary: navigationFor(user?.identity, locale), secondary: secondaryNavigation(user?.identity, locale) }
-    : connectedNavigation(user?.identity, locale);
-  const navigation = presentNavigation(user?.identity, tier, pages.primary, pages.secondary, pathname);
-  const items = navigation.primary.filter(allowed);
-  const accountKeys = ['notifications','personalization','privacy','subscription','settings','profile'];
-  const secondary = navigation.secondary.filter(allowed);
+  const tier = presentation?.tier || 'higher';
+  const navigation = presentNavigation(user?.identity,tier,navigationFor(user?.identity,locale),secondaryNavigation(user?.identity,locale),pathname);
+  const items = navigation.primary;
+  const accountKeys = ['notifications','personalization','privacy','subscription'];
+  const secondary = navigation.secondary;
   const tools = secondary.filter(item => !accountKeys.includes(item.key));
   const account = secondary.filter(item => accountKeys.includes(item.key));
   const renderItem = (item) => {
@@ -44,7 +30,7 @@ export default function DashboardSidebar({ expanded, onNavigate, onExpand, id = 
           style={!expanded && isActive ? { backgroundColor: "var(--v-soft)" } : undefined}>
           <Icon aria-hidden="true" className="h-5 w-5 shrink-0" strokeWidth={1.8} />
         </span>
-        <span className={expanded ? "text-sm" : "text-xs"}>{item.label}</span>
+        <span className={expanded ? "text-sm" : "text-xs"} style={{ color: isActive ? "var(--v-action)" : undefined }}>{item.label}</span>
       </>}
     </NavLink>;
   };

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { base44 } from '@/api/base44Client';
+import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { authErrorMessage } from '@/lib/authErrors';
 import { authLink } from '@/lib/authReturnTo';
 import { primaryBtnAutoClass, Spinner } from './AuthUI';
@@ -16,7 +16,7 @@ export default function EmailVerification({ email, onVerified, onRestart = undef
     pending.current = true; setBusy(true); setMessage('');
     try {
       if (verify) { const profile = await verifyEmail(); await onVerified(profile); }
-      else { await base44.auth.resendVerification(); setCooldown(60); setMessage('Verification link sent. Check your inbox and spam folder.'); }
+      else { await firebaseAuth.resendVerification(); setCooldown(60); setMessage('Verification link sent. Check your inbox and spam folder.'); }
     } catch (error) { if (error.code === 'auth/verification-cooldown') setCooldown(60); setMessage(authErrorMessage(error)); }
     finally { pending.current = false; setBusy(false); }
   };

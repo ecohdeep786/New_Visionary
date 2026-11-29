@@ -59,6 +59,7 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
   const library=readFileSync(resolve(backendRoot,'prisma/migrations/20261129000010_learning_library/migration.sql'),'utf8');
   const order=readFileSync(resolve(backendRoot,'prisma/migrations/20261129000011_library_reading_order/migration.sql'),'utf8');
   const releases=readFileSync(resolve(backendRoot,'prisma/migrations/20261130000012_publication_revisions/migration.sql'),'utf8');
+  const entryRevision=readFileSync(resolve(backendRoot,'prisma/migrations/20261130000013_library_entry_revision/migration.sql'),'utf8');
   return [registerMigration({version:1,name:'data-01-workspace-domain',requires:[],statements:splitSql(sql),reversible:false}),
     registerMigration({version:2,name:'data-04-invitation-reissue',requires:[1],statements:splitSql(reissue),reversible:false}),
     registerMigration({version:3,name:'data-04-institution-approval',requires:[2],statements:splitSql(institution),reversible:false}),
@@ -70,5 +71,6 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
     registerMigration({version:9,name:'job-03-admission-events',requires:[8],statements:splitSql(limits),reversible:false}),
     registerMigration({version:10,name:'learning-library',requires:[9],statements:splitSql(library),reversible:false}),
     registerMigration({version:11,name:'library-reading-order',requires:[10],statements:splitSql(order),reversible:false}),
-    registerMigration({version:12,name:'library-publication-revisions',requires:[11],statements:splitSql(releases),reversible:false})];
+    registerMigration({version:12,name:'library-publication-revisions',requires:[11],statements:splitSql(releases),reversible:false}),
+    registerMigration({version:13,name:'library-entry-revision',requires:[12],statements:splitSql(entryRevision),reversible:false})];
 }

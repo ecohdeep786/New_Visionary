@@ -33,8 +33,8 @@ test("FAP-87: the layout gate explains every owned section and keeps the fallbac
 
 test("FAP-87: the notice resolves the area from the owning role's navigation", () => {
   assert.match(page, /const owner = dashboardAreaOwner\(section\) \|\| \(isOrganizationArea\(section\) \? "organization" : null\);/, "organization areas stay organization-owned; other sections come from the map");
-  assert.match(page, /if \(!owner\) return null;/, "unmapped sections render nothing (the layout fallback owns them)");
-  assert.match(page, /const area = \[\.\.\.navigationFor\(owner, locale\), \.\.\.secondaryNavigation\(owner, locale\)\]\.find\(item => item\.key === section\);/, "the heading label comes from the owner's primary and secondary navigation");
+  assert.match(page, /Not available in this workspace/, "personal routes explain their organization boundary");
+  assert.match(page, /\[\.\.\.navigationFor\(owner, locale\), \.\.\.secondaryNavigation\(owner, locale\)\]\.find\(item => item\.key === section\)/, "the heading label comes from the owner's primary and secondary navigation");
   assert.match(page, /<h1 className="v-title">\{area\?\.label \|\| section\}<\/h1>/, "the heading is the requested area's localized label");
 });
 

@@ -1,11 +1,11 @@
 export const setupRoles = { student: 'Learner', professional: 'Professional', teacher: 'Teacher', parent: 'Parent or guardian', organization: 'Organization' };
 export function productSetupSteps(data) {
-  const about = { id: 'about', title: 'A little about you', illustration: 'handshake' };
-  const preferences = { id: 'preferences', title: 'Make Visionary work for you', subtitle: { professional: 'Your learning preferences', teacher: 'Your teaching preferences', parent: 'Your family profile', organization: 'Your organization' }[data.identity], illustration: { professional: 'briefcase', teacher: 'teacher', parent: 'parent', organization: 'team' }[data.identity] || 'compass' };
+  const about = { id: 'about', title: 'A little about you', subtitle: 'Your name personalizes Visionary. Your age range helps us apply the right account protections.', illustration: 'handshake' };
+  const preferences = { id: 'preferences', title: 'Make Visionary work for you', subtitle: 'Start with the essentials. You can add more details as you use Visionary.', illustration: { professional: 'briefcase', teacher: 'teacher', parent: 'parent', organization: 'team' }[data.identity] || 'compass' };
   if (data.identity !== 'student') return [about, { ...preferences, optional: ['professional', 'parent'].includes(data.identity) }];
   return [about,
-    { id: 'focus', title: 'What are you learning?', illustration: 'learn' },
-    { id: 'context', title: { school: 'Choose your school context', higher_ed: 'What would you like to study?', competitive: 'Which exam are you preparing for?', professional: 'What would you like to explore?' }[data.education_stage] || 'Choose a starting point', illustration: 'growth', optional: ['higher_ed', 'professional'].includes(data.education_stage) }];
+    { id: 'focus', title: 'What are you learning?', subtitle: 'Choose the starting point that fits you. Learning language and content availability are separate.', illustration: 'learn' },
+    { id: 'context', title: { school: 'Choose your school context', higher_ed: 'What would you like to study?', competitive: 'Which exam are you preparing for?', professional: 'What would you like to explore?' }[data.education_stage] || 'Choose a starting point', subtitle: ['higher_ed', 'professional'].includes(data.education_stage) ? 'Add a course or interest if you have one in mind. You can also choose later.' : 'These details help you find relevant material. They do not connect you to an institution.', illustration: 'growth', optional: ['higher_ed', 'professional'].includes(data.education_stage) }];
 }
 export function setupStepReady(step, data) {
   const text = (key, maximum = 2000) => typeof data[key] === 'string' && !!data[key].trim() && data[key].trim().length <= maximum;

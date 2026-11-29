@@ -418,8 +418,8 @@
       "id": "/dashboard#index",
       "path": "/dashboard",
       "index": true,
-      "component": "DashboardHome",
-      "componentImport": "@/pages/dashboard/DashboardHome",
+      "component": "RoleHome",
+      "componentImport": "@/components/dashboard/AccountRoleHome",
       "redirect": null,
       "segment": "protected",
       "auth": "required",
@@ -433,23 +433,8 @@
       "id": "/dashboard/home",
       "path": "/dashboard/home",
       "index": false,
-      "component": "DashboardHome",
-      "componentImport": "@/pages/dashboard/DashboardHome",
-      "redirect": null,
-      "segment": "protected",
-      "auth": "required",
-      "guards": [
-        "ProtectedRoute",
-        "OnboardingGate"
-      ],
-      "environment": "production-source"
-    },
-    {
-      "id": "/dashboard/classes",
-      "path": "/dashboard/classes",
-      "index": false,
-      "component": "ClassesEntry",
-      "componentImport": null,
+      "component": "RoleHome",
+      "componentImport": "@/components/dashboard/AccountRoleHome",
       "redirect": null,
       "segment": "protected",
       "auth": "required",
@@ -463,8 +448,8 @@
       "id": "/dashboard/learn",
       "path": "/dashboard/learn",
       "index": false,
-      "component": "Learn",
-      "componentImport": "@/pages/dashboard/Learn",
+      "component": "AccountLearning",
+      "componentImport": "@/pages/dashboard/AccountLearning",
       "redirect": null,
       "segment": "protected",
       "auth": "required",
@@ -493,23 +478,8 @@
       "id": "/dashboard/learn/:topicId",
       "path": "/dashboard/learn/:topicId",
       "index": false,
-      "component": "TopicDetail",
-      "componentImport": "@/pages/dashboard/TopicDetail",
-      "redirect": null,
-      "segment": "protected",
-      "auth": "required",
-      "guards": [
-        "ProtectedRoute",
-        "OnboardingGate"
-      ],
-      "environment": "production-source"
-    },
-    {
-      "id": "/dashboard/ask",
-      "path": "/dashboard/ask",
-      "index": false,
-      "component": "DashboardHome",
-      "componentImport": "@/pages/dashboard/DashboardHome",
+      "component": "ServiceRoom",
+      "componentImport": "@/pages/dashboard/WorkspaceServiceRoom",
       "redirect": null,
       "segment": "protected",
       "auth": "required",
@@ -523,8 +493,8 @@
       "id": "/dashboard/practice",
       "path": "/dashboard/practice",
       "index": false,
-      "component": "Practice",
-      "componentImport": "@/pages/dashboard/Practice",
+      "component": "AccountLearning",
+      "componentImport": "@/pages/dashboard/AccountLearning",
       "redirect": null,
       "segment": "protected",
       "auth": "required",
@@ -538,8 +508,23 @@
       "id": "/dashboard/build",
       "path": "/dashboard/build",
       "index": false,
-      "component": "Build",
-      "componentImport": "@/pages/dashboard/ArtifactStudio",
+      "component": "AccountProjects",
+      "componentImport": "@/pages/dashboard/AccountProjects",
+      "redirect": null,
+      "segment": "protected",
+      "auth": "required",
+      "guards": [
+        "ProtectedRoute",
+        "OnboardingGate"
+      ],
+      "environment": "production-source"
+    },
+    {
+      "id": "/dashboard/ask",
+      "path": "/dashboard/ask",
+      "index": false,
+      "component": "AccountGuide",
+      "componentImport": "@/pages/dashboard/AccountGuide",
       "redirect": null,
       "segment": "protected",
       "auth": "required",
@@ -554,7 +539,7 @@
       "path": "/dashboard/subscription",
       "index": false,
       "component": "Subscription",
-      "componentImport": "@/pages/dashboard/Plans",
+      "componentImport": "@/pages/dashboard/AccountPlans",
       "redirect": null,
       "segment": "protected",
       "auth": "required",
@@ -568,83 +553,8 @@
       "id": "/dashboard/class/:classId",
       "path": "/dashboard/class/:classId",
       "index": false,
-      "component": "ClassDetail",
-      "componentImport": "@/pages/dashboard/ClassDetail",
-      "redirect": null,
-      "segment": "protected",
-      "auth": "required",
-      "guards": [
-        "ProtectedRoute",
-        "OnboardingGate"
-      ],
-      "environment": "production-source"
-    },
-    {
-      "id": "/dashboard/child",
-      "path": "/dashboard/child",
-      "index": false,
-      "component": "Children",
-      "componentImport": "@/pages/dashboard/Children",
-      "redirect": null,
-      "segment": "protected",
-      "auth": "required",
-      "guards": [
-        "ProtectedRoute",
-        "OnboardingGate"
-      ],
-      "environment": "production-source"
-    },
-    {
-      "id": "/dashboard/people",
-      "path": "/dashboard/people",
-      "index": false,
-      "component": "RoleWorkspace",
-      "componentImport": "@/pages/dashboard/RoleWorkspace",
-      "redirect": null,
-      "segment": "protected",
-      "auth": "required",
-      "guards": [
-        "ProtectedRoute",
-        "OnboardingGate"
-      ],
-      "environment": "production-source"
-    },
-    {
-      "id": "/dashboard/curriculum",
-      "path": "/dashboard/curriculum",
-      "index": false,
-      "component": "RoleWorkspace",
-      "componentImport": "@/pages/dashboard/RoleWorkspace",
-      "redirect": null,
-      "segment": "protected",
-      "auth": "required",
-      "guards": [
-        "ProtectedRoute",
-        "OnboardingGate"
-      ],
-      "environment": "production-source"
-    },
-    {
-      "id": "/dashboard/analytics",
-      "path": "/dashboard/analytics",
-      "index": false,
-      "component": "RoleWorkspace",
-      "componentImport": "@/pages/dashboard/RoleWorkspace",
-      "redirect": null,
-      "segment": "protected",
-      "auth": "required",
-      "guards": [
-        "ProtectedRoute",
-        "OnboardingGate"
-      ],
-      "environment": "production-source"
-    },
-    {
-      "id": "/dashboard/insights",
-      "path": "/dashboard/insights",
-      "index": false,
-      "component": "RoleWorkspace",
-      "componentImport": "@/pages/dashboard/RoleWorkspace",
+      "component": "ServiceRoom",
+      "componentImport": "@/pages/dashboard/WorkspaceServiceRoom",
       "redirect": null,
       "segment": "protected",
       "auth": "required",
@@ -659,7 +569,7 @@
       "path": "/dashboard/profile",
       "index": false,
       "component": "Profile",
-      "componentImport": "@/pages/dashboard/Profile",
+      "componentImport": "@/components/dashboard/ConnectedProfile",
       "redirect": null,
       "segment": "protected",
       "auth": "required",
@@ -688,8 +598,8 @@
       "id": "/dashboard/connections",
       "path": "/dashboard/connections",
       "index": false,
-      "component": "Connections",
-      "componentImport": "@/pages/dashboard/Connections",
+      "component": "Relationships",
+      "componentImport": "@/pages/dashboard/AccountRelationships",
       "redirect": null,
       "segment": "protected",
       "auth": "required",
@@ -700,11 +610,26 @@
       "environment": "production-source"
     },
     {
-      "id": "/dashboard/explore",
-      "path": "/dashboard/explore",
+      "id": "/dashboard/workspaces",
+      "path": "/dashboard/workspaces",
       "index": false,
-      "component": "Explore",
-      "componentImport": "@/pages/dashboard/Explore",
+      "component": "Workspaces",
+      "componentImport": "@/components/dashboard/ConnectedWorkspaces",
+      "redirect": null,
+      "segment": "protected",
+      "auth": "required",
+      "guards": [
+        "ProtectedRoute",
+        "OnboardingGate"
+      ],
+      "environment": "production-source"
+    },
+    {
+      "id": "/dashboard/privacy",
+      "path": "/dashboard/privacy",
+      "index": false,
+      "component": "Privacy",
+      "componentImport": "@/components/dashboard/AccountPrivacy",
       "redirect": null,
       "segment": "protected",
       "auth": "required",
@@ -730,71 +655,11 @@
       "environment": "production-source"
     },
     {
-      "id": "/dashboard/prepare",
-      "path": "/dashboard/prepare",
+      "id": "/dashboard/child",
+      "path": "/dashboard/child",
       "index": false,
-      "component": "WorkspaceTools",
-      "componentImport": "@/pages/dashboard/WorkspaceTools",
-      "redirect": null,
-      "segment": "protected",
-      "auth": "required",
-      "guards": [
-        "ProtectedRoute",
-        "OnboardingGate"
-      ],
-      "environment": "production-source"
-    },
-    {
-      "id": "/dashboard/library",
-      "path": "/dashboard/library",
-      "index": false,
-      "component": "WorkspaceTools",
-      "componentImport": "@/pages/dashboard/WorkspaceTools",
-      "redirect": null,
-      "segment": "protected",
-      "auth": "required",
-      "guards": [
-        "ProtectedRoute",
-        "OnboardingGate"
-      ],
-      "environment": "production-source"
-    },
-    {
-      "id": "/dashboard/career",
-      "path": "/dashboard/career",
-      "index": false,
-      "component": "WorkspaceTools",
-      "componentImport": "@/pages/dashboard/WorkspaceTools",
-      "redirect": null,
-      "segment": "protected",
-      "auth": "required",
-      "guards": [
-        "ProtectedRoute",
-        "OnboardingGate"
-      ],
-      "environment": "production-source"
-    },
-    {
-      "id": "/dashboard/growth",
-      "path": "/dashboard/growth",
-      "index": false,
-      "component": "WorkspaceTools",
-      "componentImport": "@/pages/dashboard/WorkspaceTools",
-      "redirect": null,
-      "segment": "protected",
-      "auth": "required",
-      "guards": [
-        "ProtectedRoute",
-        "OnboardingGate"
-      ],
-      "environment": "production-source"
-    },
-    {
-      "id": "/dashboard/progress",
-      "path": "/dashboard/progress",
-      "index": false,
-      "component": "WorkspaceTools",
-      "componentImport": "@/pages/dashboard/WorkspaceTools",
+      "component": "Relationships",
+      "componentImport": "@/pages/dashboard/AccountRelationships",
       "redirect": null,
       "segment": "protected",
       "auth": "required",
@@ -808,8 +673,8 @@
       "id": "/dashboard/reports",
       "path": "/dashboard/reports",
       "index": false,
-      "component": "WorkspaceTools",
-      "componentImport": "@/pages/dashboard/WorkspaceTools",
+      "component": "Relationships",
+      "componentImport": "@/pages/dashboard/AccountRelationships",
       "redirect": null,
       "segment": "protected",
       "auth": "required",
@@ -820,11 +685,11 @@
       "environment": "production-source"
     },
     {
-      "id": "/dashboard/notifications",
-      "path": "/dashboard/notifications",
+      "id": "/dashboard/people",
+      "path": "/dashboard/people",
       "index": false,
-      "component": "WorkspaceTools",
-      "componentImport": "@/pages/dashboard/WorkspaceTools",
+      "component": "Relationships",
+      "componentImport": "@/pages/dashboard/AccountRelationships",
       "redirect": null,
       "segment": "protected",
       "auth": "required",
@@ -835,11 +700,11 @@
       "environment": "production-source"
     },
     {
-      "id": "/dashboard/personalization",
-      "path": "/dashboard/personalization",
+      "id": "/dashboard/explore",
+      "path": "/dashboard/explore",
       "index": false,
-      "component": "WorkspaceTools",
-      "componentImport": "@/pages/dashboard/WorkspaceTools",
+      "component": "Explore",
+      "componentImport": "@/pages/dashboard/Explore",
       "redirect": null,
       "segment": "protected",
       "auth": "required",
@@ -850,11 +715,11 @@
       "environment": "production-source"
     },
     {
-      "id": "/dashboard/privacy",
-      "path": "/dashboard/privacy",
+      "id": "/dashboard/career",
+      "path": "/dashboard/career",
       "index": false,
-      "component": "WorkspaceTools",
-      "componentImport": "@/pages/dashboard/WorkspaceTools",
+      "component": "Career",
+      "componentImport": "@/pages/dashboard/AccountCareer",
       "redirect": null,
       "segment": "protected",
       "auth": "required",
@@ -865,11 +730,11 @@
       "environment": "production-source"
     },
     {
-      "id": "/dashboard/audit",
-      "path": "/dashboard/audit",
+      "id": "/dashboard/classes",
+      "path": "/dashboard/classes",
       "index": false,
-      "component": "WorkspaceTools",
-      "componentImport": "@/pages/dashboard/WorkspaceTools",
+      "component": "TeachingRooms",
+      "componentImport": "@/pages/dashboard/TeachingRooms",
       "redirect": null,
       "segment": "protected",
       "auth": "required",
@@ -880,11 +745,11 @@
       "environment": "production-source"
     },
     {
-      "id": "/dashboard/cohorts",
-      "path": "/dashboard/cohorts",
+      "id": "/dashboard/prepare",
+      "path": "/dashboard/prepare",
       "index": false,
-      "component": "Cohorts",
-      "componentImport": "@/pages/dashboard/Cohorts",
+      "component": "TeachingRooms",
+      "componentImport": "@/pages/dashboard/TeachingRooms",
       "redirect": null,
       "segment": "protected",
       "auth": "required",
@@ -898,8 +763,158 @@
       "id": "/dashboard/learners",
       "path": "/dashboard/learners",
       "index": false,
-      "component": "Learners",
-      "componentImport": "@/pages/dashboard/Learners",
+      "component": "TeachingRooms",
+      "componentImport": "@/pages/dashboard/TeachingRooms",
+      "redirect": null,
+      "segment": "protected",
+      "auth": "required",
+      "guards": [
+        "ProtectedRoute",
+        "OnboardingGate"
+      ],
+      "environment": "production-source"
+    },
+    {
+      "id": "/dashboard/curriculum",
+      "path": "/dashboard/curriculum",
+      "index": false,
+      "component": "OrganizationRooms",
+      "componentImport": "@/pages/dashboard/OrganizationRooms",
+      "redirect": null,
+      "segment": "protected",
+      "auth": "required",
+      "guards": [
+        "ProtectedRoute",
+        "OnboardingGate"
+      ],
+      "environment": "production-source"
+    },
+    {
+      "id": "/dashboard/insights",
+      "path": "/dashboard/insights",
+      "index": false,
+      "component": "OrganizationRooms",
+      "componentImport": "@/pages/dashboard/OrganizationRooms",
+      "redirect": null,
+      "segment": "protected",
+      "auth": "required",
+      "guards": [
+        "ProtectedRoute",
+        "OnboardingGate"
+      ],
+      "environment": "production-source"
+    },
+    {
+      "id": "/dashboard/analytics",
+      "path": "/dashboard/analytics",
+      "index": false,
+      "component": "OrganizationRooms",
+      "componentImport": "@/pages/dashboard/OrganizationRooms",
+      "redirect": null,
+      "segment": "protected",
+      "auth": "required",
+      "guards": [
+        "ProtectedRoute",
+        "OnboardingGate"
+      ],
+      "environment": "production-source"
+    },
+    {
+      "id": "/dashboard/cohorts",
+      "path": "/dashboard/cohorts",
+      "index": false,
+      "component": "OrganizationRooms",
+      "componentImport": "@/pages/dashboard/OrganizationRooms",
+      "redirect": null,
+      "segment": "protected",
+      "auth": "required",
+      "guards": [
+        "ProtectedRoute",
+        "OnboardingGate"
+      ],
+      "environment": "production-source"
+    },
+    {
+      "id": "/dashboard/notifications",
+      "path": "/dashboard/notifications",
+      "index": false,
+      "component": "WorkspaceUpdates",
+      "componentImport": "@/pages/dashboard/AccountWorkspaceUpdates",
+      "redirect": null,
+      "segment": "protected",
+      "auth": "required",
+      "guards": [
+        "ProtectedRoute",
+        "OnboardingGate"
+      ],
+      "environment": "production-source"
+    },
+    {
+      "id": "/dashboard/audit",
+      "path": "/dashboard/audit",
+      "index": false,
+      "component": "WorkspaceUpdates",
+      "componentImport": "@/pages/dashboard/AccountWorkspaceUpdates",
+      "redirect": null,
+      "segment": "protected",
+      "auth": "required",
+      "guards": [
+        "ProtectedRoute",
+        "OnboardingGate"
+      ],
+      "environment": "production-source"
+    },
+    {
+      "id": "/dashboard/personalization",
+      "path": "/dashboard/personalization",
+      "index": false,
+      "component": "Preferences",
+      "componentImport": "@/pages/dashboard/AccountPreferences",
+      "redirect": null,
+      "segment": "protected",
+      "auth": "required",
+      "guards": [
+        "ProtectedRoute",
+        "OnboardingGate"
+      ],
+      "environment": "production-source"
+    },
+    {
+      "id": "/dashboard/library",
+      "path": "/dashboard/library",
+      "index": false,
+      "component": "ServiceRoom",
+      "componentImport": "@/pages/dashboard/WorkspaceServiceRoom",
+      "redirect": null,
+      "segment": "protected",
+      "auth": "required",
+      "guards": [
+        "ProtectedRoute",
+        "OnboardingGate"
+      ],
+      "environment": "production-source"
+    },
+    {
+      "id": "/dashboard/growth",
+      "path": "/dashboard/growth",
+      "index": false,
+      "component": "ServiceRoom",
+      "componentImport": "@/pages/dashboard/WorkspaceServiceRoom",
+      "redirect": null,
+      "segment": "protected",
+      "auth": "required",
+      "guards": [
+        "ProtectedRoute",
+        "OnboardingGate"
+      ],
+      "environment": "production-source"
+    },
+    {
+      "id": "/dashboard/progress",
+      "path": "/dashboard/progress",
+      "index": false,
+      "component": "ServiceRoom",
+      "componentImport": "@/pages/dashboard/WorkspaceServiceRoom",
       "redirect": null,
       "segment": "protected",
       "auth": "required",
@@ -933,10 +948,10 @@
     }
   ],
   "summary": {
-    "total": 68,
+    "total": 69,
     "public": 24,
     "auth": 6,
-    "protected": 34,
+    "protected": 35,
     "redirects": 2,
     "catchAll": "*",
     "siteOrigin": "https://visionary.org.in"

@@ -1,7 +1,5 @@
 import {Link} from 'react-router-dom';
 import {useWorkspace} from '@/hooks/useWorkspace';
-import {organizationAccess} from '@/services/workspaceService';
-import {organizationPathAllowed} from '@/services/organizationPolicy';
 import {supportCopy} from '@/lib/supportCopy';
 import WorkspaceIntro from '@/components/dashboard/WorkspaceIntro';
 import WorkspaceDetails from '@/components/dashboard/WorkspaceDetails';
@@ -12,8 +10,7 @@ export default function Support(){
  const {ctx,data,error}=useWorkspace();const locale=data?.preferences.interfaceLocale||'en';const t=supportCopy(locale);
  if(error)return <div className="v-page" role="alert" lang="en">{error}</div>;
  if(!ctx)return <div className="v-page" role="status">{t.loading}</div>;
- let policy;try{if(ctx.role==='organization')policy=organizationAccess(ctx);}catch(cause){return <div className="v-page" role="alert" lang="en">{cause.message}</div>;}
- const allowed=path=>!policy||organizationPathAllowed(policy,path);
+ const allowed=path=>ctx.role!=='organization'||path!=='/dashboard/ask';
  const first=t.roles[ctx.role]||t.roles.student;
  const cards=[[...first,starts[ctx.role]||starts.student],...t.common.map((card,index)=>[...card,commonPaths[index]])];
  return <div className="v-page v-support-page" lang={locale}>
