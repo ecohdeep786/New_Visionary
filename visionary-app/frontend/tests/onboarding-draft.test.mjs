@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { changeOnboardingField, changeOnboardingRole, parseOnboardingDraft } from '../src/lib/onboardingDraft.js';
+import { changeOnboardingField, changeOnboardingRole, skipOnboardingStep, parseOnboardingDraft } from '../src/lib/onboardingDraft.js';
 
 test('changing roles keeps personal basics without stale organization or child answers', () => {
   assert.deepEqual(changeOnboardingRole({ identity: 'organization', full_name: 'Adult', age_band: 'adult', org_name: 'Old', child_name: 'Old child', preferred_language: 'Hindi' }, 'professional'),
@@ -15,4 +15,10 @@ test('draft resume rejects invalid phase, role and collection shapes', () => {
   assert.equal(parseOnboardingDraft('{'), null);
   const draft = { phase: 'flow', data: { identity: 'student', subjects: ['Physics'], study_routine: { time: 'evening', days: 'daily' } }, currentStepId: 'goals' };
   assert.deepEqual(parseOnboardingDraft(JSON.stringify(draft)), draft);
+});
+test('skipping optional questions clears those answers while preserving previous steps', () => {
+  assert.deepEqual(skipOnboardingStep('context', { identity: 'student', education_stage: 'higher_ed', preferred_language: 'Hindi', degree_program: 'Design', subjects: ['Arts'] }),
+    { identity: 'student', education_stage: 'higher_ed', preferred_language: 'Hindi' });
+  assert.deepEqual(skipOnboardingStep('preferences', { identity: 'professional', preferred_language: 'Tamil', career_goal: 'Design' }),
+    { identity: 'professional', preferred_language: 'English' });
 });

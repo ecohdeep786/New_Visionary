@@ -40,7 +40,7 @@ export default function DashboardSidebar({ expanded, onNavigate, onExpand, id = 
           style={!expanded && isActive ? { backgroundColor: "var(--v-soft)" } : undefined}>
           <Icon aria-hidden="true" className="h-5 w-5 shrink-0" strokeWidth={1.8} />
         </span>
-        <span className={expanded ? "text-sm" : "text-xs"} style={{ color: isActive ? "var(--v-action)" : undefined }}>{item.label}</span>
+        <span className={expanded ? "text-sm" : "text-xs"}>{item.label}</span>
       </>}
     </NavLink>;
   };

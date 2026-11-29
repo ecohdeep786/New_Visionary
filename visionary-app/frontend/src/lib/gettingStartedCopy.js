@@ -60,6 +60,16 @@ const entries = [
 	['Get your organization ready', 'अपना संगठन तैयार करें', 'আপনার প্রতিষ্ঠান প্রস্তুত করুন'],
 	['Review your organization details. People and access are configured separately.', 'अपने संगठन का विवरण देखें। सदस्य और पहुँच अलग से तय होते हैं।', 'আপনার প্রতিষ্ঠানের বিবরণ দেখুন। সদস্য ও প্রবেশাধিকার আলাদাভাবে কনফিগার হয়।'],
 	['Open organization setup', 'संगठन सेटअप खोलें', 'প্রতিষ্ঠান সেটআপ খুলুন'],
+  ['View workspaces', 'कार्यस्थान देखें', 'কর্মক্ষেত্র দেখুন'],
+  ['Your learning history will appear here as you learn.', 'आपके सीखने का इतिहास यहाँ दिखेगा।', 'আপনার শেখার ইতিহাস এখানে দেখা যাবে।'],
+  ['See your workspaces or join one with an invitation.', 'अपने कार्यस्थान देखें या निमंत्रण से किसी कार्यस्थान में शामिल हों।', 'আপনার কর্মক্ষেত্রগুলি দেখুন বা আমন্ত্রণ পেলে যোগ দিন।'],
+  ['Review the privacy choices for your own account.', 'अपने खाते के गोपनीयता विकल्प देखें।', 'আপনার অ্যাকাউন্টের গোপনীয়তার বিকল্পগুলি দেখুন।'],
+  ['Review your profile and preferred learning language.', 'अपनी प्रोफ़ाइल और सीखने की पसंदीदा भाषा देखें।', 'আপনার প্রোফাইল ও শেখার পছন্দের ভাষা দেখুন।'],
+  ['See which workspaces you belong to and the role you hold in each.', 'अपने कार्यस्थान और उनमें अपनी भूमिका देखें।', 'আপনি কোন কোন কর্মক্ষেত্রের সদস্য এবং প্রতিটিতে আপনার ভূমিকা কী তা দেখুন।'],
+  ['Check your internet connection and try again.', 'अपना इंटरनेट कनेक्शन जाँचें और फिर कोशिश करें।', 'ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।'],
+  ['Your session has ended. Sign in again to continue.', 'आपका सत्र समाप्त हो गया है। जारी रखने के लिए फिर से साइन इन करें।', 'আপনার সেশনের মেয়াদ শেষ হয়েছে। চালিয়ে যেতে আবার সাইন ইন করুন।'],
+  ['Sign-in is temporarily unavailable. Please try again shortly.', 'साइन इन अभी उपलब्ध नहीं है। थोड़ी देर बाद फिर से कोशिश करें।', 'এই মুহূর্তে সাইন ইন করা যাচ্ছে না। কিছুক্ষণ পর আবার চেষ্টা করুন।'],
+  ['The signed-in account changed. Reload the page before continuing.', 'साइन इन किया गया खाता बदल गया है। जारी रखने से पहले पेज फिर से लोड करें।', 'সাইন ইন করা অ্যাকাউন্টটি বদলেছে। চালিয়ে যাওয়ার আগে পেজটি আবার লোড করুন।'],
 ];
 const translations = Object.fromEntries(entries.map(([en, hi, bn]) => [en, { en, hi, bn }]));
 export const gettingStartedCopy = locale => (value, params = {}) => (translations[value]?.[locale] || value).replace(/\{(\w+)\}/g, (token, key) => Object.hasOwn(params, key) ? String(params[key]) : token);
