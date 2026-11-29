@@ -4,6 +4,8 @@ import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { homeCopy } from '@/lib/homeCopy';
 import { workspacePresentationCopy } from '@/lib/workspacePresentationCopy';
+import { roomCopy } from '@/lib/roomCopy';
+import { roleMentorCopy } from '@/lib/roleMentorCopy';
 import { workspaceText } from '@/lib/workspaceStrings';
 import GettingStarted from '@/components/onboarding/GettingStarted';
 import GuideMark from './GuideMark';
@@ -38,6 +40,41 @@ const priorities = {
   },
 };
 
+const overviews = {
+  teacher: {
+    title: 'Teaching workspace', scope: 'Class evidence and your own learning stay separate. Private learner doubts are not included.',
+    links: [['Open classes','classes'], ['Open lesson drafts','prepare'], ['Your own growth','growth']],
+  },
+  parent: {
+    title: 'Your child’s week', scope: 'Read-only progress shared with you. Private questions, conversations, notes, and drafts remain private.',
+    links: [['Manage child connections','child']],
+  },
+  professional: {
+    title: 'Your next capability', scope: 'Your target guides the same learning, practice, and building loop. An employer does not gain access to this personal evidence.',
+    links: [['Set a career target','career'], ['Build your portfolio','build']],
+  },
+  organization: {
+    title: 'Organization readiness', scope: 'Operational totals and explicitly shared class evidence only. Individual personal learning is not included.',
+    links: [['People and permissions','people'], ['Cohorts','cohorts'], ['Curriculum','curriculum'], ['Teaching library','library']],
+  },
+};
+
+function RoleOverview({ role, locale }) {
+  const t = roleMentorCopy(locale);
+  const overview = overviews[role];
+  return <details className="v-details v-role-overview"><summary>{workspacePresentationCopy(locale)(role)}</summary>
+    <div className="v-details-body"><h2 className="text-lg font-medium">{t(overview.title)}</h2>
+      <p className="v-muted mt-2">{t(overview.scope)}</p>
+      <p className="v-muted mt-3">{roomCopy(locale).unavailable}</p>
+      {role === 'organization' && <dl className="grid grid-cols-2 gap-4 mt-5">
+        {['Linked classes','Active memberships','Learners in linked classes','Submissions awaiting review'].map(label =>
+          <div key={label}><dt className="v-muted">{t(label)}</dt><dd className="text-xl" aria-label={roomCopy(locale).unavailable}>—</dd></div>)}</dl>}
+      <div className="v-home-actions">{overview.links.map(([label, path]) =>
+        <Link key={path} className="v-button" to={'/dashboard/' + path}>{t(label)}</Link>)}</div>
+    </div>
+  </details>;
+}
+
 export default function AccountRoleHome() {
   const { account } = useAuth();
   const { ctx, active, presentation } = useWorkspace();
@@ -69,12 +106,10 @@ export default function AccountRoleHome() {
     <HomePriority role={role} priority={priority} locale={locale} />
     {role === 'student' ? <details className="v-home-module v-home-memory">
       <summary>{copy('Things I remember about you')}</summary>
+      <p className="v-muted">{roomCopy(locale).memory}</p>
       <Link className="v-button mt-4" to="/dashboard/learn">{copy('Open learning outline')}</Link>
       <Link className="v-button mt-4" to="/dashboard/privacy">{copy('Review sharing boundaries')}</Link>
-    </details> : <details className="v-details v-role-overview">
-      <summary>{workspacePresentationCopy(locale)(role)}</summary>
-      <div className="v-details-body"><p className="v-muted">{priority.detail}</p><div className="v-home-actions"><Link className="v-button" to={priority.action.path}>{priority.action.label}</Link><Link className="v-button" to={priority.alternative.path}>{priority.alternative.label}</Link></div></div>
-    </details>}
+    </details> : <RoleOverview role={role} locale={locale} />}
     {role !== 'organization' && <section className="v-home-guide" aria-labelledby="home-guide">
       <GuideMark size={32} /><div><h2 id="home-guide">{copy('Need help along the way?')}</h2><p className="v-muted">{copy('Or try an authored example')}</p></div>
       <Link className="v-button" to="/dashboard/ask">{copy('Ask Visionary Guide')}<ArrowRight size={16} aria-hidden="true" /></Link>

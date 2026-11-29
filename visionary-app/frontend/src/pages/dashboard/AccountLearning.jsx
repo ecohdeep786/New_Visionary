@@ -37,7 +37,7 @@ export default function AccountLearning({ practice = false }) {
   return <div className="v-page v-learn-page" lang={locale}>
     <WorkspaceIntro eyebrow={copy(practice ? 'Review and strengthen' : 'Explore and understand')}
       title={practice ? copy('Your next practice') : foundational ? catalogue('Let’s learn') : copy('Your learning outline')}
-      description={practice ? copy('Revisit what you have already checked. Your results and next step stay connected to Learn.') : role === 'professional' ? copy('Connect a skill goal to concepts, practice and portfolio work.') : t.outline}
+      description={practice ? undefined : role === 'professional' ? copy('Connect a skill goal to concepts, practice and portfolio work.') : t.outline}
       icon={practice ? Target : BookOpen} />
     {practice ? <section className="v-card"><h2 className="text-lg font-medium">{copy('Ready to revisit')}</h2>
       <WorkspaceEmptyState illustration="practice" heading="h3" title={copy('Start in Learn')} description={t.practice}>

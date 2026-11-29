@@ -1,5 +1,6 @@
 const messages = {
   en: {
+    memory: 'Weekly learning observations are unavailable.',
     viewEditor: 'View project editor',
     outline: 'Explore the subjects from your profile and revisit your saved learning.',
     subjects: 'Your profile has no selected subjects.',
@@ -11,6 +12,7 @@ const messages = {
     home: 'Return to workspace', learning: 'Open learning outline',
   },
   hi: {
+    memory: 'साप्ताहिक सीखने के अवलोकन उपलब्ध नहीं हैं।',
     viewEditor: 'प्रोजेक्ट संपादक देखें',
     outline: 'प्रोफ़ाइल में चुने गए विषय देखें और अपनी सहेजी गई पढ़ाई पर लौटें।',
     subjects: 'आपकी प्रोफ़ाइल में कोई विषय नहीं चुना गया है।',
@@ -21,6 +23,7 @@ const messages = {
     home: 'कार्यस्थान पर लौटें', learning: 'पढ़ाई की रूपरेखा खोलें',
   },
   bn: {
+    memory: 'সাপ্তাহিক শেখার পর্যবেক্ষণ এখন উপলব্ধ নয়।',
     viewEditor: 'প্রকল্প সম্পাদক দেখুন',
     outline: 'প্রোফাইলে বেছে নেওয়া বিষয়গুলি দেখুন ও সংরক্ষিত পড়ায় ফিরুন।',
     subjects: 'আপনার প্রোফাইলে কোনও বিষয় বেছে নেওয়া হয়নি।',

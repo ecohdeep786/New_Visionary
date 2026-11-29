@@ -4992,6 +4992,7 @@
         "frontend/src/lib/guideCopy.js",
         "frontend/src/lib/homeCopy.js",
         "frontend/src/lib/learningCopy.js",
+        "frontend/src/lib/learningProgressCopy.js",
         "frontend/src/lib/legacyLearningCopy.js",
         "frontend/src/lib/navigationPresentation.js",
         "frontend/src/lib/notificationCopy.js",
@@ -4999,9 +5000,12 @@
         "frontend/src/lib/organizationCopy.js",
         "frontend/src/lib/primaryWorkspaceCopy.js",
         "frontend/src/lib/privacyCopy.js",
+        "frontend/src/lib/professionalCopy.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
+        "frontend/src/lib/roleMentorCopy.js",
         "frontend/src/lib/roleNotificationCopy.js",
+        "frontend/src/lib/roomCopy.js",
         "frontend/src/lib/settingsCopy.js",
         "frontend/src/lib/stageProfile.ts",
         "frontend/src/lib/teacherCopy.js",
@@ -5037,13 +5041,12 @@
         "frontend/src/components/auth/AuthUI.jsx:154:7",
         "frontend/src/components/auth/AuthUI.jsx:159:9",
         "frontend/src/components/auth/AuthUI.jsx:201:7",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:71:7",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:72:7",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:73:7",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:75:7",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:76:115",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:76:198",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:80:7",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:65:57",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:73:9",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:108:7",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:110:7",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:111:7",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:115:7",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:110:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:111:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:114:51",
@@ -5185,6 +5188,7 @@
         "frontend/src/lib/guideCopy.js",
         "frontend/src/lib/homeCopy.js",
         "frontend/src/lib/learningCopy.js",
+        "frontend/src/lib/learningProgressCopy.js",
         "frontend/src/lib/legacyLearningCopy.js",
         "frontend/src/lib/navigationPresentation.js",
         "frontend/src/lib/notificationCopy.js",
@@ -5192,9 +5196,12 @@
         "frontend/src/lib/organizationCopy.js",
         "frontend/src/lib/primaryWorkspaceCopy.js",
         "frontend/src/lib/privacyCopy.js",
+        "frontend/src/lib/professionalCopy.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
+        "frontend/src/lib/roleMentorCopy.js",
         "frontend/src/lib/roleNotificationCopy.js",
+        "frontend/src/lib/roomCopy.js",
         "frontend/src/lib/settingsCopy.js",
         "frontend/src/lib/stageProfile.ts",
         "frontend/src/lib/teacherCopy.js",
@@ -5230,13 +5237,12 @@
         "frontend/src/components/auth/AuthUI.jsx:154:7",
         "frontend/src/components/auth/AuthUI.jsx:159:9",
         "frontend/src/components/auth/AuthUI.jsx:201:7",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:71:7",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:72:7",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:73:7",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:75:7",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:76:115",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:76:198",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:80:7",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:65:57",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:73:9",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:108:7",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:110:7",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:111:7",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:115:7",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:110:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:111:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:114:51",
@@ -7009,7 +7015,7 @@
         "frontend/src/pages/dashboard/Settings.jsx:29:9",
         "frontend/src/pages/dashboard/Settings.jsx:29:739",
         "frontend/src/pages/dashboard/Settings.jsx:29:1109",
-        "frontend/src/pages/dashboard/Settings.jsx:29:1521"
+        "frontend/src/pages/dashboard/Settings.jsx:29:1506"
       ],
       "operations": [
         "auth-session-profile",
@@ -8283,13 +8289,13 @@
         "frontend/src/components/ui/dropdown-menu.jsx:63:3",
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
-        "frontend/src/pages/dashboard/Explore.jsx:16:85",
-        "frontend/src/pages/dashboard/Explore.jsx:39:197",
-        "frontend/src/pages/dashboard/Explore.jsx:39:488",
-        "frontend/src/pages/dashboard/Explore.jsx:39:1115",
-        "frontend/src/pages/dashboard/Explore.jsx:43:56",
-        "frontend/src/pages/dashboard/Explore.jsx:43:305",
-        "frontend/src/pages/dashboard/Explore.jsx:43:504",
+        "frontend/src/pages/dashboard/Explore.jsx:18:85",
+        "frontend/src/pages/dashboard/Explore.jsx:41:197",
+        "frontend/src/pages/dashboard/Explore.jsx:41:488",
+        "frontend/src/pages/dashboard/Explore.jsx:41:1115",
+        "frontend/src/pages/dashboard/Explore.jsx:45:56",
+        "frontend/src/pages/dashboard/Explore.jsx:45:305",
+        "frontend/src/pages/dashboard/Explore.jsx:45:504",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -12520,9 +12526,59 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:71:7",
+      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:65:57",
       "file": "frontend/src/components/dashboard/AccountRoleHome.jsx",
-      "line": 71,
+      "line": 65,
+      "column": 57,
+      "tag": "summary",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "ffbaafa6f1041afb53cd7ad0681c841898649a4ed452cca7c0406b9fe8b5ffd2",
+      "routeIds": [
+        "/dashboard#index",
+        "/dashboard/home"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Uses the signed-in profile and confirmed membership to present role-specific navigation.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:73:9",
+      "file": "frontend/src/components/dashboard/AccountRoleHome.jsx",
+      "line": 73,
+      "column": 9,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "a6891da8f21a23aa96777f5a3ab33c2a1889c27d114a93ed54435d22df207ef9",
+      "routeIds": [
+        "/dashboard#index",
+        "/dashboard/home"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Uses the signed-in profile and confirmed membership to present role-specific navigation.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:108:7",
+      "file": "frontend/src/components/dashboard/AccountRoleHome.jsx",
+      "line": 108,
       "column": 7,
       "tag": "summary",
       "events": [],
@@ -12545,9 +12601,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:72:7",
+      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:110:7",
       "file": "frontend/src/components/dashboard/AccountRoleHome.jsx",
-      "line": 72,
+      "line": 110,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -12571,9 +12627,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:73:7",
+      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:111:7",
       "file": "frontend/src/components/dashboard/AccountRoleHome.jsx",
-      "line": 73,
+      "line": 111,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -12597,84 +12653,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:75:7",
+      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:115:7",
       "file": "frontend/src/components/dashboard/AccountRoleHome.jsx",
-      "line": 75,
-      "column": 7,
-      "tag": "summary",
-      "events": [],
-      "calls": [],
-      "disabled": null,
-      "declarationSha256": "ffbaafa6f1041afb53cd7ad0681c841898649a4ed452cca7c0406b9fe8b5ffd2",
-      "routeIds": [
-        "/dashboard#index",
-        "/dashboard/home"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Uses the signed-in profile and confirmed membership to present role-specific navigation.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:76:115",
-      "file": "frontend/src/components/dashboard/AccountRoleHome.jsx",
-      "line": 76,
-      "column": 115,
-      "tag": "Link",
-      "events": [],
-      "calls": [],
-      "disabled": null,
-      "declarationSha256": "2d7c2185228685d14fce850574ab13df5f8c592d7f5ac619e864a1a1c5702d41",
-      "routeIds": [
-        "/dashboard#index",
-        "/dashboard/home"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Uses the signed-in profile and confirmed membership to present role-specific navigation.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:76:198",
-      "file": "frontend/src/components/dashboard/AccountRoleHome.jsx",
-      "line": 76,
-      "column": 198,
-      "tag": "Link",
-      "events": [],
-      "calls": [],
-      "disabled": null,
-      "declarationSha256": "7eaf2e49a0dc194bf0cd668e883cc8e725ae4d2caef5567ac288c214aab6e6c1",
-      "routeIds": [
-        "/dashboard#index",
-        "/dashboard/home"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Uses the signed-in profile and confirmed membership to present role-specific navigation.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:80:7",
-      "file": "frontend/src/components/dashboard/AccountRoleHome.jsx",
-      "line": 80,
+      "line": 115,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -39872,16 +39853,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/Explore.jsx:16:85",
+      "id": "frontend/src/pages/dashboard/Explore.jsx:18:85",
       "file": "frontend/src/pages/dashboard/Explore.jsx",
-      "line": 16,
+      "line": 18,
       "column": 85,
       "tag": "Link",
       "events": [],
       "calls": [],
-      "destination": "/dashboard/learn",
+      "destination": "/dashboard/learn?legacy=1&subject=Geometry",
       "disabled": null,
-      "declarationSha256": "f34cd662587094d4a27b967c5c7f3943237c1cf0bc69583ca11173fb2cc4e58a",
+      "declarationSha256": "8f9f7a982132ebdde74cad7d022ae8e1f3f0efe087468b92a4b76bd20b390814",
       "routeIds": [
         "/dashboard/explore"
       ],
@@ -39899,9 +39880,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/Explore.jsx:39:197",
+      "id": "frontend/src/pages/dashboard/Explore.jsx:41:197",
       "file": "frontend/src/pages/dashboard/Explore.jsx",
-      "line": 39,
+      "line": 41,
       "column": 197,
       "tag": "input",
       "events": [
@@ -39933,9 +39914,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/Explore.jsx:39:488",
+      "id": "frontend/src/pages/dashboard/Explore.jsx:41:488",
       "file": "frontend/src/pages/dashboard/Explore.jsx",
-      "line": 39,
+      "line": 41,
       "column": 488,
       "tag": "input",
       "events": [
@@ -39967,9 +39948,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/Explore.jsx:39:1115",
+      "id": "frontend/src/pages/dashboard/Explore.jsx:41:1115",
       "file": "frontend/src/pages/dashboard/Explore.jsx",
-      "line": 39,
+      "line": 41,
       "column": 1115,
       "tag": "button",
       "events": [
@@ -40001,9 +39982,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/Explore.jsx:43:56",
+      "id": "frontend/src/pages/dashboard/Explore.jsx:45:56",
       "file": "frontend/src/pages/dashboard/Explore.jsx",
-      "line": 43,
+      "line": 45,
       "column": 56,
       "tag": "button",
       "events": [],
@@ -40027,9 +40008,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/Explore.jsx:43:305",
+      "id": "frontend/src/pages/dashboard/Explore.jsx:45:305",
       "file": "frontend/src/pages/dashboard/Explore.jsx",
-      "line": 43,
+      "line": 45,
       "column": 305,
       "tag": "Link",
       "events": [],
@@ -40054,9 +40035,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/Explore.jsx:43:504",
+      "id": "frontend/src/pages/dashboard/Explore.jsx:45:504",
       "file": "frontend/src/pages/dashboard/Explore.jsx",
-      "line": 43,
+      "line": 45,
       "column": 504,
       "tag": "Link",
       "events": [],
@@ -47725,10 +47706,10 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/Settings.jsx:29:1521",
+      "id": "frontend/src/pages/dashboard/Settings.jsx:29:1506",
       "file": "frontend/src/pages/dashboard/Settings.jsx",
       "line": 29,
-      "column": 1521,
+      "column": 1506,
       "tag": "button",
       "events": [
         {
@@ -57274,7 +57255,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/AccountRoleHome.jsx",
-      "sourceSha256": "b085bdfcbba113ad66f6ff7502f6cd3797ce5e1fe3566c25e9b0d217abe4de19"
+      "sourceSha256": "2f473d8796ef2c0b24af8b2b424936e6fd214dd0fc885137df64388edd566cb4"
     },
     {
       "file": "frontend/src/components/dashboard/ApprovedPrivacyPolicy.jsx",
@@ -58226,7 +58207,7 @@
     },
     {
       "file": "frontend/src/lib/roomCopy.js",
-      "sourceSha256": "a4de488db437ba68ceb0ee1ca5f8c2f016d620d2d14bd3d7667e9c98e57bef81"
+      "sourceSha256": "50efd53a88915561efaf33c61ec58473048d783cef61fdcd1b2510b11ac6f702"
     },
     {
       "file": "frontend/src/lib/routeMeta.js",
@@ -58238,7 +58219,7 @@
     },
     {
       "file": "frontend/src/lib/settingsCopy.js",
-      "sourceSha256": "3d73c8c7816dacbe195b1b7872453794d9b6c5232c07a0af539a5410329100ec"
+      "sourceSha256": "0f6ba6c9d15440970e1e5dee71fd26abcdd1704ae05f15bff9da3019963c3b02"
     },
     {
       "file": "frontend/src/lib/stageCopy.js",
@@ -58290,7 +58271,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "sourceSha256": "bf9f0d35afed3e57b6eea57fd2b65d7bc32840f66697920a889c253bc7174962"
+      "sourceSha256": "0ad25181bd34e169c8a399a4a4ab4dc4d0d1abb5383d577be746a7f95c06fe68"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountPlans.jsx",
@@ -58342,7 +58323,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/Explore.jsx",
-      "sourceSha256": "b1ecfb6646cfb6a9150f59e87f33dd1c7215a3d3d307774ee49bd65025f398c0"
+      "sourceSha256": "a210daf5229c2770e0e0a7e1cfd440acba1e44b551f4b2708527ecd3c4cc3b92"
     },
     {
       "file": "frontend/src/pages/dashboard/Guide.jsx",
@@ -58422,7 +58403,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/Settings.jsx",
-      "sourceSha256": "05a94f01f7654d6944d6876345756112fd88ff627821324c0eea21a172fb0d33"
+      "sourceSha256": "daee99a0e80d0dadd5c0cd59ef71e0e67ddcc57efb040f2c7ec5692fbecfac64"
     },
     {
       "file": "frontend/src/pages/dashboard/StudentClasses.jsx",
@@ -61810,11 +61791,11 @@
   "counts": {
     "routes": 68,
     "registeredEndpoints": 55,
-    "controlDeclarations": 1438,
-    "routeReachableDeclarations": 709,
+    "controlDeclarations": 1437,
+    "routeReachableDeclarations": 708,
     "controlFiles": 195,
     "states": {
-      "connected": 545,
+      "connected": 544,
       "preview": 50,
       "missing": 65,
       "intentionally-unreleased": 778
