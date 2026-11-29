@@ -620,3 +620,51 @@ test('Parsing reads the admitted object generation and checks the returned bytes
   assert.equal(final.failure.code, 'OBJECT_UNVERIFIED');
   assert.equal(await store.getResult(job.jobId), null);
 });
+
+test('Concurrent workers take independent snapshots of a shared adapter output buffer', async () => {
+  const { embedStage, resolveBounds } = req('./dist/src/ingestion/ingestion-stages.js');
+  const reusable = [0];
+  const adapter = {
+    descriptor: { model: 'reuse-fixture', dimension: 1 },
+    async embedBatch([text]) { reusable[0] = Number(text); return [reusable]; },
+  };
+  let signal;
+  const firstCopied = new Promise(resolve => { signal = resolve; });
+  let finish;
+  const secondFinished = new Promise(resolve => { finish = resolve; });
+  let reads = 0;
+  const first = embedStage(['1'], adapter, resolveBounds(), async () => {
+    if (++reads === 2) { signal(); await secondFinished; }
+  });
+  await firstCopied;
+  const second = await embedStage(['2'], adapter, resolveBounds());
+  finish();
+  assert.deepEqual(await first, [[1]]);
+  assert.deepEqual(second, [[2]]);
+  const together = await Promise.all(['3', '4'].map(text => embedStage([text], adapter, resolveBounds())));
+  assert.deepEqual(together, [[ [3] ], [ [4] ]]);
+});
+
+test('Cancelling during the pre-batch rights read prevents model dispatch', async () => {
+  const store = new InMemoryIngestionStore();
+  const content = Buffer.from('Fixture for cancellation.');
+  let modelCalls = 0;
+  const adapter = { descriptor: { model: 'counter', dimension: 1 },
+    async embedBatch(rows) { modelCalls++; return rows.map(() => [1]); } };
+  let cancelOnClaim = false;
+  let id;
+  const service = new IngestionService(store, adapter, { readOriginal, authority: async (binding, purposes) => {
+    if (cancelOnClaim && (await store.getJob(id)).activeStage === 'embed') {
+      cancelOnClaim = false;
+      await service.cancel(id, OWNER);
+    }
+    return fixtureAuthority(binding, purposes);
+  } });
+  const { job } = await service.startIngestion({ requesterUid: OWNER, authorization: authorization(), object: receipt(content), content, provenance: PROVENANCE });
+  id = job.jobId;
+  for (const stage of ['scan', 'parse', 'chunk']) await service.runStage(id, stage);
+  cancelOnClaim = true;
+  await assert.rejects(service.runStage(id, 'embed'), error => error.code === 'JOB_CANCELLED');
+  assert.equal(modelCalls, 0);
+  assert.equal((await store.getJob(id)).status, 'cancelled');
+});

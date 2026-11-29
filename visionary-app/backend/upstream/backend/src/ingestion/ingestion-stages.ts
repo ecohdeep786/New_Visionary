@@ -167,6 +167,10 @@ export function chunkStage(parsed: ParsedDocument, bounds: ResolvedBounds): Chun
 // embed — adapter-driven, dimension-checked, batch-bounded.
 // ---------------------------------------------------------------------------
 
+// Some adapters reuse native output buffers. A shared adapter can accept its next call
+// as soon as the previous output has been copied into job-owned vectors.
+const adapterQueues = new WeakMap<object, Promise<void>>();
+
 export async function embedStage(
   texts: readonly string[],
   adapter: { readonly descriptor: EmbeddingModelDescriptor; embedBatch(texts: readonly string[]): Promise<readonly (readonly number[])[]> },
@@ -180,18 +184,32 @@ export async function embedStage(
   const result: number[][] = [];
   for (let start = 0; start < texts.length; start += bounds.embedBatchSize) {
     const batch = texts.slice(start, start + bounds.embedBatchSize);
-    await verifyBatch?.();
-    const vectors = await adapter.embedBatch(batch);
-    await verifyBatch?.();
-    if (adapter.descriptor.model !== model || adapter.descriptor.dimension !== dimension) {
-      throw new IngestionError('EMBEDDER_UNAVAILABLE', 'Embedding model changed during this batch.', 'embed');
-    }
-    if (vectors.length !== batch.length) throw new IngestionError('EMBEDDING_DIMENSION_MISMATCH', 'Expected one vector per chunk.', 'embed');
-    for (const vector of vectors) {
-      if (!Array.isArray(vector) || vector.length !== dimension || !Array.from(vector).every(Number.isFinite)) {
-        throw new IngestionError('EMBEDDING_DIMENSION_MISMATCH', 'Invalid vector for this embedding model.', 'embed');
+    const previous = adapterQueues.get(adapter) ?? Promise.resolve();
+    const work = previous.then(async () => {
+      await verifyBatch?.();
+      if (adapter.descriptor.model !== model || adapter.descriptor.dimension !== dimension) {
+        throw new IngestionError('EMBEDDER_UNAVAILABLE', 'The admitted model is unavailable.', 'embed');
       }
-      result.push([...vector]);
+      const vectors = await adapter.embedBatch(batch);
+      if (adapter.descriptor.model !== model || adapter.descriptor.dimension !== dimension) {
+        throw new IngestionError('EMBEDDER_UNAVAILABLE', 'Embedding model changed during this batch.', 'embed');
+      }
+      if (vectors.length !== batch.length) throw new IngestionError('EMBEDDING_DIMENSION_MISMATCH', 'Expected one vector per chunk.', 'embed');
+      return Array.from(vectors, vector => {
+        if (!Array.isArray(vector) || vector.length !== dimension || !Array.from(vector).every(Number.isFinite)) {
+          throw new IngestionError('EMBEDDING_DIMENSION_MISMATCH', 'Invalid vector for this embedding model.', 'embed');
+        }
+        return [...vector];
+      });
+    });
+    const settled = work.then(() => {}, () => {});
+    adapterQueues.set(adapter, settled);
+    try {
+      const owned = await work;
+      await verifyBatch?.();
+      for (const vector of owned) result.push(vector);
+    } finally {
+      if (adapterQueues.get(adapter) === settled) adapterQueues.delete(adapter);
     }
   }
   return result;

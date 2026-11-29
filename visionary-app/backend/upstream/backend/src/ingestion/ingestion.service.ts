@@ -204,6 +204,7 @@ export class IngestionService {
     const job=await this.mustGet(jobId);
     if(requesterUid!==job.ownerUid)throw new IngestionError('AUTHORITY_DENIED','ingestion results are owner-scoped');
     if(job.status!=='succeeded')throw new IngestionError('ALREADY_COMPLETED','job '+job.status+' has no result; a succeeded evaluation is required',job.failure?.stage??null);
+    await this.confirmAdmission(job.admission);
     const result=await this.store.getResult(jobId);
     if(!result)throw new IngestionError('ALREADY_COMPLETED','succeeded job is missing its result record');
     await this.confirmAdmission(job.admission);
@@ -252,12 +253,12 @@ export class IngestionService {
       this.requireModel(job.model);
       const texts = artifacts.plan.chunks.map(chunk => chunk.text);
       const vectors = await embedStage(texts, this.embedder, this.bounds, async () => {
+        await this.confirmAdmission(job.admission);
         const active = await this.mustGet(jobId);
         if (active.status === 'cancelled') throw new IngestionError('JOB_CANCELLED', 'Embedding was cancelled.', stage);
         if (active.status !== 'running' || active.attempt !== job.attempt || active.activeStage !== 'embed') {
           throw new IngestionError('STALE_ATTEMPT', 'Embedding attempt changed.', stage);
         }
-        await this.confirmAdmission(active.admission);
       });
       this.requireModel(job.model);
       return finish({ model: job.model, vectors }, ['Embedding complete.'], { vectors });
