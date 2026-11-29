@@ -185,7 +185,7 @@ function AudienceDirectory() {
     <section id="audiences" tabIndex={-1} data-section="13-explore" className="home-audiences" aria-labelledby="audiences-title">
       <div className="path-frame">
         <div className="path-intro">
-          <h2 id="audiences-title" data-type="section">Find your path.</h2>
+          <h2 id="audiences-title" data-type="section">Find your role.</h2>
           <p id="path-status" className="path-note" data-type="metadata">Preview guided tools in development.</p>
         </div>
         <nav id="audience-paths" aria-label="Audience pages" aria-describedby="path-status" className="path-row">
@@ -217,7 +217,7 @@ export default function LandingPage() {
           cast={LANDING_HERO_LINEUP}
           audiences={AUDIENCES}
           ctaTo={signedIn ? "/dashboard/home" : "/#audiences"}
-          ctaLabel={signedIn ? "Open Visionary" : "Find your path"}
+          ctaLabel={signedIn ? "Open Visionary" : "Find your role"}
         />
         <AudienceDirectory />
         <AudienceQuestions />
