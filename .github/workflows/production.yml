@@ -72,6 +72,8 @@ jobs:
       - run: node infrastructure/gcp/container-smoke.mjs
       - run: node --test infrastructure/gcp/tests/*.test.mjs
       - run: python3 -m unittest discover -s infrastructure/gcp/tests -p '*_test.py'
+      - run: python3 -m unittest discover -s vmm/tests -p 'test_curriculum.py'
+        working-directory: visionary-app/ml
 
   production:
     needs: checks

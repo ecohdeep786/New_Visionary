@@ -75,6 +75,7 @@
     "POST /api/billing/jobs/reconcile": "existing-json",
     "POST /api/billing/webhooks/razorpay": "webhook",
     "POST /api/account/learning/sessions": "existing-json",
+    "GET /api/account/learning/library": "existing-json",
     "GET /api/account/learning/sessions": "existing-json",
     "GET /api/account/learning/sessions/:sessionId": "existing-json",
     "POST /api/account/learning/sessions/:sessionId/checks": "existing-json",

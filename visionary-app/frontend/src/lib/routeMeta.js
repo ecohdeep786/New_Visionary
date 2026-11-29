@@ -5,19 +5,23 @@
  * (dashboard/onboarding/dev) are excluded — they keep document defaults.
  */
 import { HERO_SIZES, HERO_AVIF_SOURCES, HEROES } from "@/lib/heroVariants";
-import { PRICING_FAQ } from "@/data/pricingConfig";
+import { PLANS, PRICING_FAQ } from "@/data/pricingConfig";
+import { UNIVERSAL_HERO_AVIF_SRCSET, UNIVERSAL_HERO_SIZES } from "@/lib/universalHero";
 
 /* D3 preload law: the LCP image preload byte-matches the <img> the route
  * actually renders. Persona routes render <picture> (NewPersona), whose
  * first candidate is the AVIF sizeset — so the preload is the AVIF family
  * with type="image/avif" (about half the WebP wire for the same pixels).
- * The "/" route's LCP element is the hero <div> (static backdrop + type),
- * not an image — preloading student-face-main here fetched a below-the-fold
- * portrait (~13.9KB at 12.8s in the 2026-10-25 lab baseline) and slowed the
- * real LCP, so "/" ships without an image preload. */
+ * The universal "/" hero uses the same declarative lifecycle with its
+ * responsive student cutout srcset, restored correctly after SPA journeys. */
 const heroPreload = (img) => {
   const avif = HERO_AVIF_SOURCES[img];
   return { src: avif.src, srcSet: avif.srcSet, sizes: HERO_SIZES, type: "image/avif" };
+};
+const universalHeroPreload = {
+  srcSet: UNIVERSAL_HERO_AVIF_SRCSET,
+  sizes: UNIVERSAL_HERO_SIZES,
+  type: "image/avif",
 };
 
 export const ROUTE_META = {
@@ -25,6 +29,7 @@ export const ROUTE_META = {
     title: "Visionary — Learn, ask, practice, and build",
     description: "One intelligence that helps anyone learn, teach, support, and build. Start free with Visionary.",
     image: "/og-image.jpg",
+    preloadImage: universalHeroPreload,
   },
   "/student": {
     title: "Visionary for students | Learn at your pace",
@@ -58,12 +63,12 @@ export const ROUTE_META = {
   },
   "/how-it-works": {
     title: "How Visionary works",
-    description: "See how one intelligence teaches, explains, and adapts — from your first question to demonstrated mastery.",
+    description: "Follow a question about scale from the first sketch to a floor plan. Explore Visionary’s plans for your role and what a free adult account offers today.",
     image: "/og-image.jpg",
   },
   "/help": {
     title: "Help Center | Visionary",
-    description: "Find answers about accounts, classes, safety, and using Visionary — or contact our team.",
+    description: "Find answers about your Visionary account, learning, billing and privacy. Reset a password or contact the team.",
     image: "/og-image.jpg",
   },
   "/pricing": {
@@ -72,13 +77,11 @@ export const ROUTE_META = {
         "@context": "https://schema.org",
         "@type": "Product",
         name: "Visionary",
-        description: "One intelligence that helps anyone learn, teach, support, and build. Free to start.",
+        description: "Create a free adult account and explore Visionary’s learning plans.",
         brand: { "@type": "Brand", name: "Visionary" },
-        offers: [
-          { "@type": "Offer", name: "Start", price: "0", priceCurrency: "INR" },
-          { "@type": "Offer", name: "Personal", price: "299", priceCurrency: "INR" },
-          { "@type": "Offer", name: "Family", price: "499", priceCurrency: "INR" },
-        ],
+        offers: PLANS.filter(plan => plan.id === "start").map(plan => ({
+          "@type": "Offer", name: plan.name, price: String(plan.monthly), priceCurrency: "INR",
+        })),
       },
       {
         "@context": "https://schema.org",
@@ -91,12 +94,12 @@ export const ROUTE_META = {
       },
     ],
     title: "Pricing | Visionary",
-    description: "Simple plans for learners and organizations. Start free and upgrade when you need more.",
+    description: "Start with a free account. Compare Personal and Family billing previews in Indian rupees, or contact Visionary about your organization.",
     image: "/og-image.jpg",
   },
   "/download": {
     title: "Download Visionary",
-    description: "Get Visionary on your devices and start learning, asking, and building wherever you are.",
+    description: "Use Visionary on the web. Check browser access for your phone, tablet or computer and see the status of native apps.",
     image: "/og-image.jpg",
   },
   "/about": {
@@ -114,17 +117,17 @@ export const ROUTE_META = {
   },
   "/research": {
     title: "Research | Visionary",
-    description: "Read how we study learning, measure understanding, and publish what works.",
+    description: "Explore Visionary’s open questions about learning, the evidence we would look for, and the current publication status.",
     image: "/og-image.jpg",
   },
   "/community": {
     title: "Community | Visionary",
-    description: "Explore Visionary’s learning workspace, optional connections, product updates, and current community features.",
+    description: "Explore Visionary’s plans for class discussions, teacher moderation, and the personal learning workspace available today.",
     image: "/og-image.jpg",
   },
   "/updates": {
     title: "Updates | Visionary",
-    description: "Product news, releases, and improvements from the Visionary team.",
+    description: "Read dated development notes from Visionary and choose the topics to include in an email request.",
     image: "/og-image.jpg",
   },
   "/partners": {
@@ -134,7 +137,7 @@ export const ROUTE_META = {
   },
   "/referral": {
     title: "Refer a friend | Visionary",
-    description: "Share Visionary’s standard sign-up page. This link is not tracked and does not provide referral rewards.",
+    description: "Share the registration link or a public Visionary page for a student, teacher, parent, professional or organization.",
     image: "/og-image.jpg",
   },
   "/privacy": {
@@ -154,7 +157,7 @@ export const ROUTE_META = {
   },
   "/safety": {
     title: "Safety | Visionary",
-    description: "How we keep learners safe: protections, moderation, and controls for schools and families.",
+    description: "Email a learner safety concern, check age restrictions at setup and read about the proposed family and school safeguards.",
     image: "/og-image.jpg",
   },
   "/security": {
@@ -174,7 +177,7 @@ export const ROUTE_META = {
   },
   "/contact": {
     title: "Contact | Visionary",
-    description: "Questions about Visionary or bringing it to your organization? Talk to us.",
+    description: "Find the email address for product help, institutional enquiries, safety, media, research, careers or a formal privacy grievance.",
     image: "/og-image.jpg",
   },
   /* Auth surfaces (login/register/recovery) are owned by the auth pack — the
@@ -192,7 +195,7 @@ export const PERSONA_OG = {
 };
 
 /* 404 fallback applies to any path that is not an internal or auth surface. */
-const AUTH_PATHS = ["/login", "/signin", "/register", "/forgot-password", "/forgot-user-id", "/reset-password"];
+const AUTH_PATHS = ["/login", "/signin", "/register", "/forgot-password", "/forgot-user-id", "/reset-password", "/auth/action"];
 export const ROUTE_EXACT = (pathname) =>
   !pathname.startsWith("/dashboard") && !pathname.startsWith("/onboarding") && !pathname.startsWith("/dev") &&
   !AUTH_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"));

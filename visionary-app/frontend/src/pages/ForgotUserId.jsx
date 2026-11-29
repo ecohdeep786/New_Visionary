@@ -1,14 +1,15 @@
-import { Link } from 'react-router-dom';
-import AuthLayout from '@/components/AuthLayout';
-import { primaryBtnAutoClass } from '@/components/auth/AuthUI';
+import { Link } from "react-router-dom";
+import AuthLayout from "@/components/AuthLayout";
+import { primaryBtnClass } from "@/components/auth/AuthUI";
+import { authLink } from "@/lib/authReturnTo";
 
 export default function ForgotUserId() {
-  return <AuthLayout title="Find your sign-in email" supportingText="Try the email you used when creating your Visionary account.">
-    <div className="flex flex-col gap-6">
-      <p className="text-sm leading-relaxed text-[#6e6e73]">Search your inboxes for a Visionary verification email. If you used Google or Apple, choose the same sign-in method and account you used before.</p>
-      <p className="text-sm leading-relaxed text-[#6e6e73]">We cannot look up or send account details from an unverified phone number or recovery email here.</p>
-      <Link to="/login" className={primaryBtnAutoClass}>Back to sign in</Link>
-      <Link to="/forgot-password" className="text-sm text-[#0066cc] hover:underline">I know my email and need to reset my password</Link>
+  return <AuthLayout title="Find your sign-in email">
+    <div className="identity-stack">
+      <p className="identity-note">Search your inboxes for a Visionary verification email. The address that received it is the one to use when you sign in.</p>
+      <p className="identity-note">If you used Google, choose Continue with Google and select the same Google account.</p>
+      <Link to={authLink("/login")} className={primaryBtnClass + " identity-primary"}>Back to sign in</Link>
+      <Link to={authLink("/forgot-password")} className="identity-link">I know my email. Reset my password</Link>
     </div>
   </AuthLayout>;
 }

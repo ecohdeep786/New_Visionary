@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { appClient } from '@/api/appClient';
+import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { useAuth } from '@/lib/AuthContext';
 import { createBillingClient } from '@/services/billingClient';
 
@@ -10,7 +10,7 @@ const names = { start: 'Start', personal: 'Personal', family: 'Family' };
 export default function ConnectedPlanBadge() {
   const { account } = useAuth();
   const [label, setLabel] = useState('Checking plan…');
-  const client = useMemo(() => createBillingClient({ getAccountId: () => appClient.auth.currentProfile?.()?.id }), []);
+  const client = useMemo(() => createBillingClient({ getAccountId: () => firebaseAuth.currentProfile?.()?.id }), []);
   useEffect(() => {
     let current = true;
     setLabel('Checking plan…');
@@ -19,5 +19,5 @@ export default function ConnectedPlanBadge() {
     }).catch(() => { if (current) setLabel('Billing status unavailable'); });
     return () => { current = false; };
   }, [account?.id, client]);
-  return <span lang="en" data-account-billing className="rounded-full border border-[#dadce0] px-3 py-1 text-xs text-[#5f6368]">{label}</span>;
+  return <span lang="en" data-account-billing className="rounded-full border border-[#d2d2d7] px-3 py-1 text-xs text-[#6e6e73]">{label}</span>;
 }
