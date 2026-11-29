@@ -5004,9 +5004,9 @@
         "frontend/src/components/landing/system/ui.jsx:309:9",
         "frontend/src/components/landing/system/ui.jsx:340:5",
         "frontend/src/components/landing/ValuesStrip.jsx:62:19",
-        "frontend/src/pages/landing/AccessibilityPage.jsx:40:5",
-        "frontend/src/pages/landing/AccessibilityPage.jsx:56:13",
-        "frontend/src/pages/landing/AccessibilityPage.jsx:60:40",
+        "frontend/src/pages/landing/AccessibilityPage.jsx:39:5",
+        "frontend/src/pages/landing/AccessibilityPage.jsx:55:13",
+        "frontend/src/pages/landing/AccessibilityPage.jsx:59:40",
         "frontend/src/pages/landing/AccessibilityPage.jsx:81:11",
         "frontend/src/pages/landing/AccessibilityPage.jsx:85:11",
         "frontend/src/pages/landing/AccessibilityPage.jsx:89:41",
@@ -73367,9 +73367,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/AccessibilityPage.jsx:40:5",
+      "id": "frontend/src/pages/landing/AccessibilityPage.jsx:39:5",
       "file": "frontend/src/pages/landing/AccessibilityPage.jsx",
-      "line": 40,
+      "line": 39,
       "column": 5,
       "tag": "summary",
       "events": [],
@@ -73391,9 +73391,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/AccessibilityPage.jsx:56:13",
+      "id": "frontend/src/pages/landing/AccessibilityPage.jsx:55:13",
       "file": "frontend/src/pages/landing/AccessibilityPage.jsx",
-      "line": 56,
+      "line": 55,
       "column": 13,
       "tag": "QuietLink",
       "events": [],
@@ -73416,9 +73416,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/AccessibilityPage.jsx:60:40",
+      "id": "frontend/src/pages/landing/AccessibilityPage.jsx:59:40",
       "file": "frontend/src/pages/landing/AccessibilityPage.jsx",
-      "line": 60,
+      "line": 59,
       "column": 40,
       "tag": "Link",
       "events": [],
@@ -73547,8 +73547,9 @@
       "tag": "a",
       "events": [],
       "calls": [],
+      "destination": "mailto:accessibility@visionary.org.in?subject=Accessibility%20barrier",
       "disabled": null,
-      "declarationSha256": "b77c9c0aa7c8aa9f15f5e0bca0ac1d320b5f0b06d0a75e309ef25ee09da06ab6",
+      "declarationSha256": "a9b0d83c55dad56c45dece3422e143046617519f30cc13925f34832728bde486",
       "routeIds": [
         "/accessibility"
       ],
@@ -73571,8 +73572,9 @@
       "tag": "QuietLink",
       "events": [],
       "calls": [],
+      "destination": "mailto:accessibility@visionary.org.in",
       "disabled": null,
-      "declarationSha256": "2372426a5751e24a0ddbf0f5372cc1715f711403f072b32b553084c028687881",
+      "declarationSha256": "6ce1231861aa9fdb5934897d224c9aefb9cc28f3ea9b35fa3e3a64bfeb313654",
       "routeIds": [
         "/accessibility"
       ],
@@ -81335,7 +81337,7 @@
     },
     {
       "file": "frontend/src/components/ScrollToTop.jsx",
-      "sourceSha256": "ec87ebb806814c9916f8a0774c6e12eec80e2fef7ae42eac2ffe168a27c414ca"
+      "sourceSha256": "0b7af57210d1a50f8bc99d574971274d8846a8407e0f015344dfcea02caf84fa"
     },
     {
       "file": "frontend/src/components/SocialAuthButtons.jsx",
@@ -81895,7 +81897,7 @@
     },
     {
       "file": "frontend/src/pages/landing/AccessibilityPage.jsx",
-      "sourceSha256": "e923d5da011c277bd98432cd69be75a442e02d9f79eef5e1427f6493ef9ff365"
+      "sourceSha256": "97bd5caeba4f5637e162be53664ec7d7780426638f881690ddd4363195afd698"
     },
     {
       "file": "frontend/src/pages/landing/AILearningPage.jsx",

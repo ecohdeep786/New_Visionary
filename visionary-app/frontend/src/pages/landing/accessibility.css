@@ -1,3 +1,13 @@
+.access-local .public-frame { container: access-bar / inline-size; }
+@container access-bar (max-width: 21rem) {
+  .access-local .public-frame > div { height:auto; flex-direction:column; align-items:flex-start; gap:0; padding-top:4px; }
+  .access-local .public-frame > div > div { width:100%; gap:clamp(4px,3cqi,14px); }
+  .access-local a { height:auto; min-height:44px; padding-inline:4px; }
+  .access-local a:focus-visible { outline:2px solid currentColor; outline-offset:-2px; }
+}
+@media (forced-colors: active) {
+  .page-accessibility .accent-gradient { color:CanvasText; -webkit-text-fill-color:CanvasText; background:none; }
+}
 .access-frame { width:min(87.5%,68rem); margin-inline:auto; }
 .access-opening,.access-feedback { background:#f5f5f7; padding-block:var(--breath-section); }
 .access-opening-grid { display:grid; grid-template-columns:minmax(0,40rem) minmax(8rem,14rem); justify-content:space-between; align-items:center; gap:2rem; }
@@ -27,7 +37,7 @@
 .access-resources { padding-block:clamp(2.5rem,7vw,5.75rem); }
 .page-accessibility main :is(h1,h2,h3,p,li,summary,a) { overflow-wrap:anywhere; }
 html:has(.page-accessibility) { scroll-padding-top:0; }
-.page-accessibility main [tabindex="-1"] { scroll-margin-top:8rem; }
+.page-accessibility main [tabindex="-1"] { scroll-margin-top:calc(7rem + 32px); }
 .page-accessibility main :is(a,summary,[tabindex="-1"]):focus-visible { outline:2px solid #0066cc; outline-offset:3px; }
 @media(max-width:52rem),(max-height:36rem) {
   .access-feedback-grid,.access-topic { grid-template-columns:minmax(0,1fr); gap:.7rem; }

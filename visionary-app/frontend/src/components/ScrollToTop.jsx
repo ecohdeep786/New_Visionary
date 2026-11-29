@@ -63,8 +63,8 @@ export default function ScrollToTop() {
         section.focus({ preventScroll: true });
         section.scrollIntoView({ block: "start", behavior: restore || prefersReducedMotion() ? "instant" : "smooth" });
         const policyBar = document.querySelector("[data-policy-local-nav]");
-        if (restore || (policyBar && prefersReducedMotion())) {
-          // WebKit may restore an earlier offset after the target receives focus.
+        if (restore || (policyBar && prefersReducedMotion()) || (pathname === "/how-it-works" && focusId === "example-title")) {
+          // History restoration and lazy route layout can both move a focused heading.
           document.fonts.ready.then(() => {
             if (cancelled) return;
             timer = window.setTimeout(() => {
