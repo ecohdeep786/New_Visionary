@@ -2181,6 +2181,13 @@
         "GET /api/account/learning/sessions"
       ]
     },
+    "frontend/src/components/dashboard/ConnectedHome.jsx": {
+      "profile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Presents the verified active workspace, saved account persona, and links to the available account surfaces.",
+      "followUp": ["SCOPE-04"]
+    },
     "frontend/src/components/dashboard/ConnectedProfile.jsx": {
       "profile": "authenticated-account",
       "state": "connected",

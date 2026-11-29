@@ -22,45 +22,62 @@ const initial = { status: 'loading', workspaces: [], activeId: null, error: '' }
 
 function errorCopy(error) {
 	if (error?.status === 401) return 'Your session has ended. Sign in again to continue.';
-	if (error?.status === 403) return 'Your workspaces could not be opened with this account. Sign out and back in, then retry.';
-	if (error?.status === 503 || error?.status === 504 || error?.status === 404) return 'Workspace setup is unavailable right now. Your saved records are kept; try again shortly.';
+	if (error?.status === 403) return 'This account cannot open that workspace.';
+	if (error?.status === 503 || error?.status === 504 || error?.status === 404) return 'Workspace setup is temporarily unavailable.';
 	return 'Your workspaces could not be loaded. Check your connection and retry.';
 }
 
 export function ConnectedWorkspaceProvider({ children }) {
+  const { account } = useAuth();
+  return <AccountWorkspaces key={account?.id || 'signed-out'}>{children}</AccountWorkspaces>;
+}
+
+function AccountWorkspaces({ children }) {
 	const { account, isAuthenticated } = useAuth();
 	const accountId = isAuthenticated && account?.id ? account.id : null;
 	const [state, setState] = useState(initial);
-	const mounted = useRef(true);
+	const revision = useRef(0);
 	const context = useMemo(() => accountId
 		? createConnectedWorkspaceContext({ getAccountId: () => appClient.auth.currentProfile?.()?.id === accountId ? accountId : null })
 		: null, [accountId]);
-	useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-	const load = useCallback(async () => {
-		if (!context) return;
-		setState(initial);
+	const load = useCallback(async (requestedId, quiet = false) => {
+		if (!context) return false;
+		const request = ++revision.current;
+		if (!quiet) setState(current => ({ ...current, status: 'loading', error: '' }));
 		try {
 			const { workspaces, personal } = await context.load();
-			if (!mounted.current) return;
-			setState({ status: 'ready', workspaces, activeId: personal.id, error: '' });
+			if (request !== revision.current) return false;
+			setState(current => {
+				const preferred = requestedId || current.activeId;
+				const confirmed = workspaces.find(row => row.id === preferred);
+				return { status: 'ready', workspaces, activeId: confirmed?.id || personal.id, error: '',
+					selectionLost: Boolean(preferred && !confirmed) };
+			});
+			return !requestedId || workspaces.some(row => row.id === requestedId);
 		} catch (error) {
-			if (!mounted.current) return;
-			setState({ status: 'unavailable', workspaces: [], activeId: null, error: errorCopy(error) });
+			if (request !== revision.current) return false;
+			setState({ ...initial, status: 'unavailable', error: errorCopy(error) });
+			return false;
 		}
 	}, [context]);
+	const refresh = useCallback(() => load(null, true), [load]);
 	useEffect(() => {
-		if (context) load();
-		else setState(initial);
-		return () => context?.reset();
-	}, [context, load]);
+		load();
+		// Recheck membership on return to this tab. Popup/window focus changes
+		// alone do not interrupt the open workspace controls.
+		const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
+		document.addEventListener('visibilitychange', onVisible);
+		window.addEventListener('online', refresh);
+		return () => {
+			revision.current++;
+			context?.reset();
+			document.removeEventListener('visibilitychange', onVisible);
+			window.removeEventListener('online', refresh);
+		};
+	}, [context, load, refresh]);
 	const active = useMemo(() => state.workspaces.find(row => row.id === state.activeId) || null, [state.workspaces, state.activeId]);
 	const locale = accountLocale(account);
-	const selectWorkspace = useCallback(id => {
-		setState(current => {
-			const next = current.workspaces.some(row => row.id === id) ? id : current.activeId;
-			return next === current.activeId ? current : { ...current, activeId: next };
-		});
-	}, []);
+	const selectWorkspace = useCallback(id => load(id, true), [load]);
 	const value = useMemo(() => {
 		const ctx = state.status === 'ready' && active && accountId
 			? { personId: accountId, workspaceId: active.id, role: account?.identity, locale }
@@ -71,7 +88,9 @@ export function ConnectedWorkspaceProvider({ children }) {
 			workspaces: state.workspaces,
 			active,
 			selectWorkspace,
-			retry: load,
+			retry: () => load(),
+			refresh,
+			selectionLost: state.selectionLost,
 			error: state.error,
 			// useWorkspace projection (same shape as the development preview)
 			ctx,
@@ -79,7 +98,7 @@ export function ConnectedWorkspaceProvider({ children }) {
 			person: null,
 			workspace: active,
 		};
-	}, [state, active, accountId, account?.identity, locale, selectWorkspace, load]);
+	}, [state, active, accountId, account?.identity, locale, selectWorkspace, load, refresh]);
 	return <ConnectedWorkspaceContext.Provider value={value}>{children}</ConnectedWorkspaceContext.Provider>;
 }
 

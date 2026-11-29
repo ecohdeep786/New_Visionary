@@ -63,7 +63,7 @@ test('an uncertain provision keeps its command id across retries until a readbac
 	let attempts = 0;
 	const commandIds = [];
 	const workspaces = mockWorkspaces({
-		list: () => ({ next: null, items: [org] }),
+		list: () => ({ next: null, items: attempts >= 2 ? [org, personal] : [org] }),
 		find: () => attempts >= 2 ? personal : null,
 		provision: commandId => {
 			attempts += 1;
@@ -120,4 +120,24 @@ test('a workspace the server has not confirmed yet reports an honest preparation
 	});
 	const context = createConnectedWorkspaceContext({ getAccountId: () => 'account-1', workspaces });
 	await assert.rejects(context.load(), error => error.status === 503 && /being prepared/.test(error.message));
+});
+
+test('the switcher retains confirmed memberships beyond five pages', async () => {
+	const workspaces = mockWorkspaces({
+		list: count => count < 6
+			? { next: 'cursor-' + count, items: [{ ...org, id: 'shared-' + count }] }
+			: { next: null, items: [personal, org] },
+	});
+	const context = createConnectedWorkspaceContext({ getAccountId: () => 'account-1', workspaces });
+	const result = await context.load();
+	assert.equal(result.workspaces.length, 7);
+	assert.deepEqual(result.personal, personal);
+	assert.equal(workspaces.calls.provision.length, 0);
+});
+
+test('a cycling cursor cannot publish a partial list of memberships', async () => {
+	const workspaces = mockWorkspaces({ list: count => ({ next: count % 2 ? 'a' : 'b', items: [org] }) });
+	const context = createConnectedWorkspaceContext({ getAccountId: () => 'account-1', workspaces });
+	await assert.rejects(context.load(), /could not be confirmed/);
+	assert.equal(workspaces.calls.list.length, 3);
 });
