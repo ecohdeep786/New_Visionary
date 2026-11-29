@@ -53,7 +53,12 @@ function ProductIntroduction() {
       }
       setOpen(false);
       if (destination) navigate(destination);
-    } catch (failure) { setError(authErrorMessage(failure, t('We couldn’t save your introduction. Try again; your Visionary setup is safe.'))); }
+    } catch (failure) {
+      const fallback = t('We couldn’t save your introduction. Try again; your Visionary setup is safe.');
+      const message = authErrorMessage(failure, fallback);
+      const translated = t(message);
+      setError(locale === 'en' || translated !== message ? translated : fallback);
+    }
     finally { lock.current = false; setBusy(false); }
   }
   const screens = [
