@@ -157,7 +157,7 @@ export const ROUTE_META = {
   },
   "/safety": {
     title: "Safety | Visionary",
-    description: "How we keep learners safe: protections, moderation, and controls for schools and families.",
+    description: "Email a learner safety concern, check age restrictions at setup and read about the proposed family and school safeguards.",
     image: "/og-image.jpg",
   },
   "/security": {

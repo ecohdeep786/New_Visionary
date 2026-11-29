@@ -54,7 +54,7 @@ const ABOUT_GROUPS = [
   {
     title: "Trust and legal",
     items: [
-      { id: "safety", Icon: ShieldCheck, title: "Safety", desc: "Age-appropriate answers and human review.", to: "/safety" },
+      { id: "safety", Icon: ShieldCheck, title: "Safety", desc: "Learner safety, age restrictions and reporting.", to: "/safety" },
       { id: "privacy", Icon: Lock, title: "Privacy policy", desc: "Your memory is yours.", to: "/privacy" },
       { id: "security", Icon: ShieldCheck, title: "Security", desc: "Protected end to end.", to: "/security" },
       { id: "accessibility", Icon: Accessibility, title: "Accessibility", desc: "Built for every learner, every device.", to: "/accessibility" },
