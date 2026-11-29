@@ -9,19 +9,19 @@ import { billingPath, billingSelection } from './billingIntent.js';
 // /\evil.com parses same-origin but normalizes to a protocol-relative
 // //evil.com when assigned to location.href — an open redirect. So require the
 // resolved path to be exactly one leading slash (no "//" prefix, no backslash).
-export function safeReturnTo() {
-  let raw = new URLSearchParams(window.location.search).get("returnTo");
+export function safeReturnTo(location = window.location) {
+  let raw = new URLSearchParams(location.search).get("returnTo");
   if (!raw) {
-    const selected = billingSelection(window.location.search);
+    const selected = billingSelection(location.search);
     if (selected) raw = billingPath(selected.plan, selected.interval);
-    else if (window.location.pathname === '/dashboard/subscription') raw = window.location.pathname + window.location.search;
+    else if (location.pathname === '/dashboard/subscription') raw = location.pathname + location.search;
     /* Deep-link recovery (F-01): the sign-in handoff navigates twice — the
      * auth-state re-render Navigate consumes ?returnTo first, then the submit
      * handler re-resolves from the already-recovered dashboard path. On a
      * dashboard path the current path IS the intended destination, so a lost
      * returnTo must never clobber it with the default. Routed through the
      * same validation and app-param stripping as an explicit returnTo. */
-    else if (window.location.pathname?.startsWith('/dashboard/')) raw = window.location.pathname + window.location.search;
+    else if (location.pathname?.startsWith('/dashboard/')) raw = location.pathname + location.search;
     else return "/dashboard/home";
   }
   try {
@@ -53,9 +53,32 @@ export function authDestination(profile) {
 }
 
 export function linkForDestination(path, destination) {
-  return destination === '/dashboard/home' ? path : `${path}?returnTo=${encodeURIComponent(destination)}`;
+  return destination === '/dashboard/home' ? path : `${path}${path.includes("?") ? "&" : "?"}returnTo=${encodeURIComponent(destination)}`;
 }
 
 export function authLink(path) {
   return linkForDestination(path, safeReturnTo());
+}
+
+// An email can be opened on a different browser. Keep private query data in the
+// initiating tab; send only the workspace section or an explicit plan selection.
+export function emailContinueUrl() {
+  const origin = window.location.origin;
+  const target = new URL(safeReturnTo(), origin);
+  let destination = /^\/dashboard\/[a-z-]+$/.test(target.pathname) ? target.pathname : "/dashboard/home";
+  const selection = target.pathname === "/dashboard/subscription" && billingSelection(target.search);
+  if (selection) destination = billingPath(selection.plan, selection.interval);
+  return new URL(linkForDestination("/login", destination), origin).href;
+}
+
+export function emailActionDestination() {
+  const query = new URLSearchParams(window.location.search);
+  if (query.has("returnTo") || !query.has("continueUrl")) return safeReturnTo();
+  try {
+    const next = new URL(query.get("continueUrl"));
+    if (next.origin === window.location.origin && next.pathname === "/login") return safeReturnTo(next);
+  } catch {
+    // A missing or malformed continuation still allows the email action itself.
+  }
+  return "/dashboard/home";
 }
