@@ -9,7 +9,7 @@ type Entry = { id:string; kind:string; title:string };
 type Row = { id:string; position:number; reviewer:string; record:ReviewedPassage };
 export type TopicReadingPage = {
   after:string | null; next:string | null;
-  passage:{id:string; title:string; text:string; language:string; sourceVersion:string; section:string | null} | null;
+  passage:{id:string; title:string; text:string; language:string; sourceVersion:string; contentType:string; section:string | null} | null;
 };
 
 /** A cursor locates a row only within this account, workspace, interface language and reviewed edition.
@@ -57,12 +57,12 @@ export async function readTopicReading(tx: Prisma.TransactionClient, owners: Lib
       prerequisiteIds:[], representations:node.kind==='concept' ? [{id:row.id,kind:'text',alternative:record.text}] : [],
       source:{provider:node.source.provider,sourceId:node.source.provenance!.sourceId,version:node.source.version,edition:node.source.edition}
     }));
-    const concept = CatalogDtoAdapter.conceptFromLineage(facts,record.conceptId,locale,{
-      curriculumId:chain[0].publicId,language:pub.record.evidence.admission.binding.source.language
-    });
+    const original = pub.record.evidence.admission.binding;
+    const concept = CatalogDtoAdapter.conceptInReleasedEdition(facts,original.source.language);
     if (!concept || concept.representations.length !== 1) continue;
+    if (await owners.access.reviewerAssigned(row.reviewer,pub.record) !== true) continue;
     page.passage = {id:row.id,title:concept.title,text:concept.representations[0].alternative,
-      language:concept.authoredLanguage,sourceVersion:concept.provenance.version,section:record.section};
+      language:concept.authoredLanguage,sourceVersion:concept.provenance.version,contentType:original.file.contentType,section:record.section};
     break;
   }
   return page;

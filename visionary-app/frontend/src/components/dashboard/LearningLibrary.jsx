@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import ReactMarkdown from 'react-markdown';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, BookOpen, ChevronRight, LibraryBig } from 'lucide-react';
@@ -58,6 +59,29 @@ function LibraryContents({ accountId, locale }) {
   }, [locationKey]);
   const ready = status === 'ready' && Boolean(workspaceId);
   const page = !sessionId && ready && query.isSuccess && query.fetchStatus === 'idle' ? query.data : null;
+  const section = useRef(null);
+  const lastLayout = useRef(null);
+  const lastFocus = useRef(null);
+  const restoring = useRef(false);
+  const scope = JSON.stringify([accountId, workspaceId, locale, locationKey]);
+  const rechecking = !page && query.isFetching && lastLayout.current?.scope === scope;
+  useLayoutEffect(() => {
+    if (rechecking) restoring.current = true;
+    if (query.isFetching || status === 'loading') return;
+    if (restoring.current && lastFocus.current?.scope === scope && document.activeElement === document.body) {
+      const href = lastFocus.current.href;
+      const link = href && Array.from(section.current.querySelectorAll('a[href]')).find(a => a.href === href);
+      const target = page ? link || heading.current : section.current.querySelector('.library-state :is(button,a)');
+      target?.focus({preventScroll: Boolean(link)});
+    }
+    restoring.current = false;
+    if (!page) { lastLayout.current = null; return; }
+    const measure = () => { lastLayout.current = {scope, height:section.current.getBoundingClientRect().height}; };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(section.current);
+    return () => observer.disconnect();
+  }, [page, rechecking, query.isFetching, scope, status]);
   const trail = page?.trail || [];
   const selected = trail.at(-1);
   const parent = trail.at(-2);
@@ -77,9 +101,12 @@ function LibraryContents({ accountId, locale }) {
     : disabled ? 'Published sources are not available here yet.' : denied ? 'This account cannot open this selection.' : withdrawn ? 'This source has been withdrawn.'
     : missing ? 'This selection could not be opened.' : 'The source catalogue is unavailable.';
 
-  return <section className="learning-library" lang={locale} aria-labelledby="library-title">
+  return <section className="learning-library" lang={locale} aria-labelledby="library-title" ref={section}
+    style={rechecking ? {minHeight:lastLayout.current.height} : undefined}
+    onFocusCapture={event => { lastFocus.current = {scope, href:event.target.closest('a[href]')?.href}; }}>
     <nav aria-label={t('Library navigation')} className="library-path">
-      <Link to={parent ? address(parent.id, null, ['book', 'chapter'].includes(parent.kind) ? edition : null) : sessionId ? savedList : node ? root : '/dashboard/learn'}>
+      <Link lang={parent && ['book','chapter'].includes(parent.kind) ? pub?.language : locale}
+        to={parent ? address(parent.id, null, ['book', 'chapter'].includes(parent.kind) ? edition : null) : sessionId ? savedList : node ? root : '/dashboard/learn'}>
         <ArrowLeft size={16} aria-hidden="true" />{parent?.title || t(node || sessionId ? 'Learning library' : 'Learn')}
       </Link>
       {parent && <Link to={root}>{t('Learning library')}</Link>}
@@ -98,7 +125,7 @@ function LibraryContents({ accountId, locale }) {
       <p role="status">{t(problem)}</p>
       {(missing || withdrawn || changed) ? <Link to={root}>{t('Browse library')}</Link>
         : <button type="button" aria-disabled={query.isFetching} onClick={() => {
-          if (!query.isFetching) { if (ready) query.refetch(); else retry?.(); }
+          if (!query.isFetching) { restoring.current = true; if (ready) query.refetch(); else retry?.(); }
         }}>{t('Try again')}</button>}
     </div>}
     {groups.map(kind => <section key={kind} aria-labelledby={'library-' + kind}><h2 id={'library-' + kind}>{t(headings[kind])}</h2>
@@ -124,11 +151,20 @@ function LibraryContents({ accountId, locale }) {
   </section>;
 }
 
+// A reviewed excerpt can contain Markdown. Render its text semantics without
+// fetching external images or directing a student to an unreviewed destination.
+const sectionHeading = ({children}) => <h3>{children}</h3>;
+const markdownElements = {h1:sectionHeading,h2:sectionHeading,h3:sectionHeading,h4:sectionHeading,h5:sectionHeading,h6:sectionHeading,
+  a:({children}) => <span>{children}</span>, img:({alt}) => alt || null};
+
 function TopicReading({ reading, node, edition, t }) {
   const passage = reading?.passage;
   return <>
     {passage ? <article className="library-passage" lang={passage.language}>
-      <h2>{passage.title}</h2><p>{passage.text}</p>
+      <h2>{passage.title}</h2>
+      {passage.contentType === 'text/markdown'
+        ? <div className="library-markdown"><ReactMarkdown components={markdownElements}>{passage.text}</ReactMarkdown></div>
+        : <p>{passage.text}</p>}
       {passage.section && <footer>{passage.section}</footer>}
     </article> : <p className="library-status" role="status">{t(!reading ? 'Reading is unavailable.' :
       reading.next ? 'More passages remain to check.' : reading.after ? 'No further reviewed passages.' :

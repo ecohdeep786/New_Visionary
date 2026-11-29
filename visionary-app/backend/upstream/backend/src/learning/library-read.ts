@@ -160,6 +160,9 @@ export async function readLibrary(tx: Prisma.TransactionClient, uid: string, rol
     if (proof.self) {
       if (proof.entry.kind === 'topic') {
         reading = await readTopicReading(tx,owners!,uid,q.workspaceId,q.locale,grant.publicationId,grant.digest,trail,q.readingAfter);
+        if (reading.passage && !await editionVerifier(tx,uid,owners)({...grant,expiresAt:expiry})) {
+          throw new NotFoundException('This reading is unavailable.');
+        }
       }
       nextCursor = null;
       break;

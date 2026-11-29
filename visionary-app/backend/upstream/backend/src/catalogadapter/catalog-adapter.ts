@@ -12,11 +12,11 @@ interface ConceptPath {
   language: Locale;
 }
 
-function pathsInLanguage(nodes: readonly CatalogNodeFacts[], language: Locale): ConceptPath[] {
+function pathsInLanguage(nodes: readonly CatalogNodeFacts[], language: Locale, structuralRoot?: CatalogNodeFacts): ConceptPath[] {
   const byId = new Map<string, CatalogNodeFacts>();
   const ambiguous = new Set<string>();
   for (const node of nodes) {
-    if (node.status !== 'official' || releasedRenditionLanguage(node) !== language) continue;
+    if (node.status !== 'official' || node !== structuralRoot && releasedRenditionLanguage(node) !== language) continue;
     if (byId.has(node.catalogId)) ambiguous.add(node.catalogId);
     byId.set(node.catalogId, node);
   }
@@ -158,11 +158,6 @@ export class CatalogDtoAdapter {
   /** Reviewed concept DTO or null for an unknown/not-supported concept. */
   async getConcept(catalogId: string, locale: Locale = 'en', choice?: { curriculumId: string; language: Locale }): Promise<ConceptDTO | null> {
     const lineage = await this.store.conceptLineage(catalogId);
-    return CatalogDtoAdapter.conceptFromLineage(lineage,catalogId,locale,choice);
-  }
-
-  static conceptFromLineage(lineage:readonly CatalogNodeFacts[], catalogId:string, locale:Locale,
-    choice?: { curriculumId:string; language:Locale }):ConceptDTO | null {
     if (lineage.length > 5 * interfaceLanguages.length) return null;
     const paths = reviewedPaths(lineage).filter(path => path.concept.catalogId === catalogId && (!choice || choice.curriculumId === path.root.catalogId));
     const inLanguage = paths.filter(path => path.language === (choice?.language ?? locale));
@@ -171,5 +166,15 @@ export class CatalogDtoAdapter {
     const [path] = selected;
     const available = paths.filter(item => item.root.catalogId === path.root.catalogId).map(item => item.language).sort();
     return CatalogDtoAdapter.conceptDTO(path.concept, choice?.language ?? locale, available);
+  }
+
+  /** A single publisher-proven path. Only the book and its descendants are displayed
+   * in the chosen source language. The curriculum can organize books in several languages. */
+  static conceptInReleasedEdition(lineage:readonly CatalogNodeFacts[], language:Locale):ConceptDTO | null {
+    const root = lineage[0];
+    if (lineage.length !== 5 || root.kind !== 'curriculum' || !root.eligibleForRetrieval ||
+        root.sourceRelease !== 'released' || !root.source.sourceId || !root.releasedLocales.includes(root.authoredLanguage)) return null;
+    const [path] = pathsInLanguage(lineage,language,root);
+    return path ? CatalogDtoAdapter.conceptDTO(path.concept,language,[language]) : null;
   }
 }

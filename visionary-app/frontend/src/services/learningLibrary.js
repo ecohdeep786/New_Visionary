@@ -100,7 +100,8 @@ export function createLearningLibrary(getAccountId, transport = request) {
         const part = reading.passage;
         if (!part || typeof part.id !== 'string' || !/^[a-f0-9]{64}$/.test(part.id) || !sourceText(part.title) ||
             !sourceText(part.sourceVersion) || (pub.version !== undefined && part.sourceVersion !== pub.version) ||
-            !sourceText(part.text) || part.language !== pub.language || (part.section !== null && !sourceText(part.section))) throw invalid();
+            !sourceText(part.text) || part.language !== pub.language || (part.section !== null && !sourceText(part.section)) ||
+            (part.contentType !== undefined && !['text/plain','text/markdown'].includes(part.contentType))) throw invalid();
       }
     }
     checkAccount();

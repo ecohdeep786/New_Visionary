@@ -63,7 +63,7 @@ test('a licensed, reviewed SQL release is visible only through its live membersh
     const {nodes,siblings,otherBook,concept}=await write(async catalog=>{
       async function publishNode(kind,name,parentId) {
         let row=await catalog.register({kind,name,parentId,sourceNodeId:'fixture-'+name,ownerUid:publisher,
-          source:{...source,provenance},license:'fixture license',authoredLanguage:'bn'});
+          source:{...source,provenance},license:'fixture license',authoredLanguage:kind==='curriculum'?'en':'bn'});
         row=await catalog.setVisibility(row.publicId,publisher,'public',catalogExpectation(row));
         row=await catalog.approveSource(row.publicId,publisher,'approved',catalogExpectation(row));
         row=await catalog.approveSource(row.publicId,publisher,'released',catalogExpectation(row));
@@ -212,11 +212,16 @@ test('a licensed, reviewed SQL release is visible only through its live membersh
     const tampered={...material,chunks:material.chunks.map((row,i)=>i===0?{...row,sectionPath:'Other section'}:row)};
     await assert.rejects(approve(reviewer,review(a),{...owners,ingestion:{
       getEvaluatedJob:ingestion.getEvaluatedJob.bind(ingestion),getResult:async()=>tampered}}),/evaluated original/);
+    let assigned=true;
+    await assert.rejects(approve(reviewer,review(a),{...owners,
+      access:{...owners.access,reviewerAssigned:async()=>assigned},
+      ingestion:{getEvaluatedJob:ingestion.getEvaluatedJob.bind(ingestion),getResult:async()=>{assigned=false;return material;}}
+    }),/assignment has ended/);
     const firstReading=await approve(reviewer,review(a));
     assert.equal(await approve(reviewer,review(a)),firstReading);
     const lastReading=await approve(reviewer,review(b));
     const firstPassage=(await read(topicQuery)).reading;
-    assert.deepEqual(firstPassage.passage,{id:firstReading,title:concept.name,text:a.text,language:'bn',sourceVersion:source.version,section:a.sectionPath});
+    assert.deepEqual(firstPassage.passage,{id:firstReading,title:concept.name,text:a.text,language:'bn',sourceVersion:source.version,contentType:'text/markdown',section:a.sectionPath});
     const nextReading={...topicQuery,readingAfter:firstPassage.next};
     const lastPassage=(await read(nextReading)).reading;
     assert.equal(lastPassage.passage.id,lastReading);
@@ -236,6 +241,10 @@ test('a licensed, reviewed SQL release is visible only through its live membersh
     }}),err=>err.getStatus()===503);
     const deniedConcept=await read(topicQuery,{...owners,permitsRetrieval:async sources=>sources.length<5});
     assert.equal(deniedConcept.reading.passage,null);
+    await assert.rejects(read(topicQuery,{...owners,permitsRetrieval:async sources=>{
+      if(sources.length===5) learnerAllowed=false;
+      return true;
+    }}),err=>err.getStatus()===404);
     learnerAllowed=false;
     await assert.rejects(read(nextReading),err=>err.getStatus()===404);
     learnerAllowed=true;

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import type { Prisma } from '@prisma/client';
 import type { CatalogLineage } from '../content/content-types';
+import { interfaceLanguages } from '../catalogadapter/catalog-adapter-types';
 import { digestOf } from '../ingestion/ingestion-stages';
 import type { PublicationRecord } from './publication-types';
 import { sqlPublicationAuthority, type LibrarySourceOwners } from './sql-publication-authority';
@@ -59,6 +60,7 @@ export async function approveTopicPassage(tx: Tx, owners: LibrarySourceOwners, r
   }
   const chain = await catalog.lineage(input.conceptId,input.lineage);
   const original = pub.evidence.admission.binding;
+  if (!interfaceLanguages.some(language => language === original.source.language)) throw Error('This source language is unavailable for reading.');
   const book = chain[1];
   if (!book || chain.length !== 5 || !chain.slice(1).every(node =>
       node.rights.ownerUid === pub.ownerUid && node.rights.license === book.rights.license &&
@@ -80,6 +82,7 @@ export async function approveTopicPassage(tx: Tx, owners: LibrarySourceOwners, r
   const record: ReviewedPassage = { conceptId:input.conceptId, lineage:input.lineage, chunkId:part.chunkId,
     textDigest:input.textDigest, text:part.text, start:part.charStart, end:part.charEnd, page:part.page, section:part.sectionPath };
   const id = sha256(JSON.stringify([pub.publicationId,input.digest,input.topicId,input.conceptId,part.chunkId]));
+  if (await owners.access.reviewerAssigned(reviewerUid,pub) !== true) throw Error('The review assignment has ended.');
   const added = await tx.$executeRaw`INSERT INTO library_topic_readings(publication_id,digest,topic_id,id,position,reviewer_uid,record)
     VALUES(${pub.publicationId},${input.digest},${input.topicId},${id},${input.position},${reviewerUid},${JSON.stringify(record)}::jsonb)
     ON CONFLICT DO NOTHING`;

@@ -1623,7 +1623,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/library-read.ts",
-      "sha256Lf": "03a060ce79bacca4d69ce58129f66a3437429bec719eaa32599a8ef29e38266f"
+      "sha256Lf": "ca8452834e4a465d706d7245a0e52feeb9ce2f808fa263a48fbe559df9a6b0b1"
     },
     {
       "file": "backend/upstream/backend/src/learning/library-access.ts",
@@ -1631,11 +1631,11 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/topic-reading.ts",
-      "sha256Lf": "d5481e4c7a34db6774551d60a5e3c391e8f8150525a21574137d0460561a444d"
+      "sha256Lf": "b645910be49c66fe44933fa5ca935d00de494e06e3e09916877a4457402d0b61"
     },
     {
       "file": "backend/upstream/backend/src/publication/topic-readings.ts",
-      "sha256Lf": "9574cfeaec1a064b082d956ebce9cd0ba4c59a6a4b67ae9ce83e53e9bd744527"
+      "sha256Lf": "5393451f6929fd2222513e65f3e9e3d66c9199c527c26d73e7f271fe765522a2"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.service.ts",
