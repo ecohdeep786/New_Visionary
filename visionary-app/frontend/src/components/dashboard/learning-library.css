@@ -34,3 +34,10 @@
 .learning-library h1 { width: fit-content; max-width: 100%; }
 .library-unavailable { display: flex; align-items: center; gap: .75rem; padding: 1rem 0; border-block: 1px solid var(--v-border); color: var(--v-muted); }
 .library-unavailable svg { flex: none; }
+.library-passage { max-inline-size: 65ch; margin-block: clamp(1.5rem, 4vw, 3rem); }
+.library-passage p { white-space: pre-wrap; font-size: 1.125rem; line-height: 1.7; }
+.library-passage footer { margin-block-start: 1rem; color: var(--v-muted); font-size: .875rem; }
+.library-markdown h3 { margin-block: 1.2em .4em; font-weight: 600; }
+.library-markdown p { white-space: normal; margin-block: .6em; }
+.library-markdown :is(ul,ol) { list-style: revert; padding-inline-start: 1.5em; }
+.library-markdown pre { white-space: pre-wrap; }

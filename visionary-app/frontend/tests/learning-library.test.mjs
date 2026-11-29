@@ -54,6 +54,32 @@ test('one board can offer both grade groupings and direct published sources', as
   await assert.rejects(read({ ...board, items: [path[2], path[4]] })({ ...scope, node: board.node }));
 });
 
+test('topic reading stays bound to the selected edition, cursor, account and source language', async () => {
+  const bookList = await read(page(4))({...scope,node:path[4].id});
+  const edition = bookList.items[0].editionKey;
+  const topic = page(7), args = {...scope,node:topic.node,edition};
+  const cursor = 'a'.repeat(64) + '.' + 'b'.repeat(64);
+  const passage = {id:'1'.repeat(64),title:'পরীক্ষার ধারণা',language:'bn',sourceVersion:'1',text:'শুধু পরীক্ষার জন্য।',section:null};
+  const reading = {after:null,next:cursor,passage};
+  assert.deepEqual((await read({...topic,reading})(args)).reading,reading);
+  await assert.rejects(read({...topic,publication:{...pub,version:'2'},reading})(args));
+  for (const change of [{language:'hi'},{text:''},{sourceVersion:''},{section:7}]) {
+    await assert.rejects(read({...topic,reading:{...reading,passage:{...passage,...change}}})(args));
+  }
+  await assert.rejects(read({...topic,reading})({...args,readingAfter:cursor}));
+  await assert.rejects(read(topic)({...args,readingAfter:cursor}));
+  await assert.rejects(read({...page(6),reading})({...args,node:path[6].id}));
+  const next = {after:cursor,next:null,passage:null};
+  const urls = [];
+  const request = createLearningLibrary(()=>scope.accountId, async url=>{
+    urls.push(url);
+    return url.startsWith('/auth/me') ? profile : {...topic,reading:next};
+  });
+  assert.deepEqual((await request({...args,readingAfter:cursor})).reading,next);
+  assert.equal(new URL(urls[1],'https://fixture.invalid').searchParams.get('readingAfter'),cursor);
+  for(const locale of ['hi','bn']) assert.notEqual(connectedSurfaceCopy(locale)('Next passage'),'Next passage');
+});
+
 test('a selection pins the book, source, revision, edition, publisher and language through its descendants', async () => {
   const list = await read(page(4))({ ...scope, node: path[4].id });
   const edition = list.items[0].editionKey;

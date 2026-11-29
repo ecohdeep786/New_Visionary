@@ -4,9 +4,10 @@ import { createHash } from 'node:crypto';
 
 import { editionVerifier, verifyLibraryRole, type Candidate } from './library-access';
 import type { LibrarySourceOwners } from '../publication/sql-publication-authority';
+import { readTopicReading, type TopicReadingPage } from './topic-reading';
 
-type Query = { workspaceId: string; locale: string; limit: number; node: string | null; after: string | null; edition: string | null };
-type Publication = { sourceId: string; revision: string; provider: string; edition: string; language: string };
+type Query = { workspaceId: string; locale: string; limit: number; node: string | null; after: string | null; edition: string | null; readingAfter: string | null };
+type Publication = { sourceId: string; revision: string; provider: string; edition: string; version: string; language: string };
 type Entry = { id: string; kind: string; title: string };
 type Proof = {
   entry: Entry; trail: Entry[]; publication: Publication | null; self: boolean;
@@ -19,13 +20,14 @@ const continuation = /^[pn]![a-f0-9]{64}$/;
 const reference = /^[A-Za-z0-9_:.~-]{1,180}$/;
 
 export function libraryQuery(raw: Record<string, unknown>): Query {
-  const { workspaceId, locale, node, after, edition, limit = '30' } = raw;
+  const { workspaceId, locale, node, after, edition, readingAfter, limit = '30' } = raw;
   const optional = (value: unknown) => value === undefined || typeof value === 'string' && reference.test(value);
-  if (Object.keys(raw).some(key => !['workspaceId','locale','node','after','edition','limit'].includes(key)) ||
+  if (Object.keys(raw).some(key => !['workspaceId','locale','node','after','edition','limit','readingAfter'].includes(key)) ||
+      readingAfter !== undefined && (!node || !edition || after !== undefined || typeof readingAfter !== 'string' || !/^[0-9a-f]{64}\.[0-9a-f]{64}$/.test(readingAfter)) ||
       typeof workspaceId !== 'string' || !reference.test(workspaceId) || typeof locale !== 'string' || !['en','hi','bn'].includes(locale) ||
       typeof limit !== 'string' || !/^(?:[1-9]|[12][0-9]|30)$/.test(limit) || !optional(node) || !(optional(after) || typeof after === 'string' && continuation.test(after)) ||
       edition !== undefined && (typeof edition !== 'string' || !/^[0-9a-f]{64}$/.test(edition))) throw new BadRequestException('Invalid library selection.');
-  return { workspaceId, locale, limit: Number(limit), node: node as string ?? null, after: after as string ?? null, edition: edition as string ?? null };
+  return { workspaceId, locale, limit: Number(limit), node: node as string ?? null, after: after as string ?? null, edition: edition as string ?? null, readingAfter: readingAfter as string ?? null };
 }
 
 // Begin with current workspace grants and release pointers, then walk only
@@ -84,7 +86,7 @@ WITH RECURSIVE releases AS (
   UNION ALL
   SELECT f.*, t.ids||f.id, t.trail||jsonb_build_array(jsonb_build_object('id',f.id,'kind',f.kind,'title',f.title)),
     CASE WHEN f.kind='book' THEN jsonb_build_object('sourceId',f.source_id,'provider',f.source->>'provider',
-      'edition',f.source->>'edition','language',f.language,'revision',f.digest) ELSE t.pub END
+      'edition',f.source->>'edition','version',f.source->>'version','language',f.language,'revision',f.digest) ELSE t.pub END
   FROM tree t JOIN facts f ON f.publication_id=t.publication_id AND f.digest=t.digest AND f.parent_id=t.id
   WHERE CASE f.kind
     WHEN 'board' THEN t.kind='stage' AND f.content_id=t.content_id
@@ -136,6 +138,7 @@ export async function readLibrary(tx: Prisma.TransactionClient, uid: string, rol
   let nextCursor: string | null = null;
   let acceptedGroup: string | null = null;
   let validUntil = Infinity;
+  let reading: TopicReadingPage | undefined;
   for (const [i,proof] of row.proofs.slice(0,proofBudget).entries()) {
     // A single eligible edition proves a shared navigation row. A group
     // cursor advances past all its other editions without authorizing them.
@@ -154,15 +157,25 @@ export async function readLibrary(tx: Prisma.TransactionClient, uid: string, rol
     const pin = publication ? createHash('sha256').update(JSON.stringify([book!.id,publication.sourceId,publication.revision,
       publication.provider,publication.edition,publication.language])).digest('hex') : null;
     if (q.edition !== pin) throw new HttpException('The selected edition has changed.',412);
-    if (proof.self) { nextCursor = null; break; }
+    if (proof.self) {
+      if (proof.entry.kind === 'topic') {
+        reading = await readTopicReading(tx,owners!,uid,q.workspaceId,q.locale,grant.publicationId,grant.digest,trail,q.readingAfter);
+        if (reading.passage && !await editionVerifier(tx,uid,owners)({...grant,expiresAt:expiry})) {
+          throw new NotFoundException('This reading is unavailable.');
+        }
+      }
+      nextCursor = null;
+      break;
+    }
     items.push(proof.entry.kind==='book' && proof.publication ? {...proof.entry,publication:proof.publication} : proof.entry);
     acceptedGroup = proof.groupCursor;
     nextCursor = proof.laterChild ? proof.groupCursor : null;
     if (!nextCursor || items.length === q.limit) break;
   }
   if (Date.now() >= validUntil) throw new ServiceUnavailableException('Edition permissions have changed.');
+  if (q.readingAfter && !reading) throw new NotFoundException('This reading is unavailable.');
   if (q.node && !trail.length && !nextCursor) throw new NotFoundException('This library selection is unavailable.');
   if (!q.node && q.edition !== null) throw new HttpException('The selected edition has changed.',412);
   return {version:1,uid,workspaceId:q.workspaceId,locale:q.locale,node:q.node,after:q.after,
-    checking:!items.length && !!nextCursor,trail,items,publication,nextCursor};
+    checking:!items.length && !!nextCursor,trail,items,publication,nextCursor,...(reading ? {reading} : {})};
 }

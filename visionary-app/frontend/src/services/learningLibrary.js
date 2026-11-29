@@ -5,7 +5,9 @@ const kinds = ['stage', 'board', 'grade', 'source', 'subject', 'book', 'chapter'
 const reference = value => typeof value === 'string' && /^[A-Za-z0-9_:.~-]{1,180}$/.test(value);
 const cursor = value => reference(value) || typeof value === 'string' && /^[pn]![0-9a-f]{64}$/.test(value);
 const label = value => typeof value === 'string' && value.trim().length > 0 && value.length <= 256;
+const sourceText = value => typeof value === 'string' && value.trim().length > 0;
 const language = value => typeof value === 'string' && /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(value) && value.length <= 35;
+const readingCursor = value => typeof value === 'string' && /^[a-f0-9]{64}\.[a-f0-9]{64}$/.test(value);
 const invalid = () => new Error('The source library could not be verified.');
 
 function entry(value) {
@@ -15,9 +17,9 @@ function entry(value) {
 
 function publication(value) {
   if (!value || !label(value.sourceId) || !label(value.provider) || !label(value.edition) ||
-      !language(value.language) || !reference(value.revision)) throw invalid();
+      !language(value.language) || !reference(value.revision) || value.version !== undefined && !sourceText(value.version)) throw invalid();
   return { sourceId: value.sourceId, provider: value.provider, edition: value.edition,
-    language: value.language, revision: value.revision };
+    language: value.language, revision: value.revision, ...(value.version === undefined ? {} : {version:value.version}) };
 }
 
 async function editionKey(bookId, pub) {
@@ -29,13 +31,14 @@ async function editionKey(bookId, pub) {
 // The publisher returns one current, authorized level. No browser catalog or
 // profile preference can establish publication, source rights, or membership.
 export function createLearningLibrary(getAccountId, transport = request) {
-  return async function read({ accountId, workspaceId, locale, node = null, after = null, edition = null }) {
+  return async function read({ accountId, workspaceId, locale, node = null, after = null, edition = null, readingAfter = null }) {
     function checkAccount() {
       if (!accountId || getAccountId() !== accountId) throw Object.assign(invalid(), { status: 401 });
     }
     checkAccount();
     if (!reference(workspaceId) || !language(locale) || (node !== null && !reference(node)) ||
         (after !== null && !cursor(after)) || (edition !== null && !/^[a-f0-9]{64}$/.test(edition))) throw invalid();
+    if (readingAfter !== null && (!readingCursor(readingAfter) || !node || !edition || after)) throw invalid();
     const options = { accountId, beforeSend: checkAccount };
     const profile = await transport('/auth/me?passive=1&libraryFeatures=1', options);
     checkAccount();
@@ -47,6 +50,7 @@ export function createLearningLibrary(getAccountId, transport = request) {
     if (node) params.set('node', node);
     if (after) params.set('after', after);
     if (edition) params.set('edition', edition);
+    if (readingAfter) params.set('readingAfter', readingAfter);
     let result;
     try { result = await transport('/account/learning/library?' + params, options); }
     catch (error) {
@@ -87,7 +91,20 @@ export function createLearningLibrary(getAccountId, transport = request) {
     if ((book ? await editionKey(book.id, pub) : null) !== edition) {
       throw Object.assign(invalid(), { code: 'edition_changed' });
     }
+    const reading = result.reading;
+    if (readingAfter && !reading) throw invalid();
+    if (reading !== undefined) {
+      if (!reading || selected?.kind !== 'topic' || reading.after !== readingAfter ||
+          reading.next !== null && (!readingCursor(reading.next) || reading.next === readingAfter)) throw invalid();
+      if (reading.passage !== null) {
+        const part = reading.passage;
+        if (!part || typeof part.id !== 'string' || !/^[a-f0-9]{64}$/.test(part.id) || !sourceText(part.title) ||
+            !sourceText(part.sourceVersion) || (pub.version !== undefined && part.sourceVersion !== pub.version) ||
+            !sourceText(part.text) || part.language !== pub.language || (part.section !== null && !sourceText(part.section)) ||
+            (part.contentType !== undefined && !['text/plain','text/markdown'].includes(part.contentType))) throw invalid();
+      }
+    }
     checkAccount();
-    return { trail, items, next: result.nextCursor, publication: pub };
+    return { trail, items, next: result.nextCursor, publication: pub, ...(reading ? {reading} : {}) };
   };
 }

@@ -12,11 +12,11 @@ interface ConceptPath {
   language: Locale;
 }
 
-function pathsInLanguage(nodes: readonly CatalogNodeFacts[], language: Locale): ConceptPath[] {
+function pathsInLanguage(nodes: readonly CatalogNodeFacts[], language: Locale, structuralRoot?: CatalogNodeFacts): ConceptPath[] {
   const byId = new Map<string, CatalogNodeFacts>();
   const ambiguous = new Set<string>();
   for (const node of nodes) {
-    if (node.status !== 'official' || releasedRenditionLanguage(node) !== language) continue;
+    if (node.status !== 'official' || node !== structuralRoot && releasedRenditionLanguage(node) !== language) continue;
     if (byId.has(node.catalogId)) ambiguous.add(node.catalogId);
     byId.set(node.catalogId, node);
   }
@@ -77,7 +77,7 @@ function graphHierarchy(paths: readonly ConceptPath[]) {
 export class CatalogDtoAdapter {
   constructor(private readonly store: CatalogAdapterLookup) {}
 
-  private conceptDTO(n: CatalogNodeFacts, locale: Locale, availableLocales: Locale[]): ConceptDTO {
+  private static conceptDTO(n: CatalogNodeFacts, locale: Locale, availableLocales: Locale[]): ConceptDTO {
     const rendition = n.renditionLanguage ?? n.authoredLanguage;
     const languageUnavailable = rendition !== locale;
     return {
@@ -151,7 +151,7 @@ export class CatalogDtoAdapter {
     return {
       syllabus: syllabusDTO,
       topics,
-      concepts: matching.map(path => this.conceptDTO(path.concept, requested, [...languagesByConcept.get(path.concept.catalogId)!].sort())),
+      concepts: matching.map(path => CatalogDtoAdapter.conceptDTO(path.concept, requested, [...languagesByConcept.get(path.concept.catalogId)!].sort())),
     };
   }
 
@@ -165,6 +165,16 @@ export class CatalogDtoAdapter {
     if (selected.length !== 1) return null;
     const [path] = selected;
     const available = paths.filter(item => item.root.catalogId === path.root.catalogId).map(item => item.language).sort();
-    return this.conceptDTO(path.concept, choice?.language ?? locale, available);
+    return CatalogDtoAdapter.conceptDTO(path.concept, choice?.language ?? locale, available);
+  }
+
+  /** A single publisher-proven path. Only the book and its descendants are displayed
+   * in the chosen source language. The curriculum can organize books in several languages. */
+  static conceptInReleasedEdition(lineage:readonly CatalogNodeFacts[], language:Locale):ConceptDTO | null {
+    const root = lineage[0];
+    if (lineage.length !== 5 || root.kind !== 'curriculum' || !root.eligibleForRetrieval ||
+        root.sourceRelease !== 'released' || !root.source.sourceId || !root.releasedLocales.includes(root.authoredLanguage)) return null;
+    const [path] = pathsInLanguage(lineage,language,root);
+    return path ? CatalogDtoAdapter.conceptDTO(path.concept,language,[language]) : null;
   }
 }
