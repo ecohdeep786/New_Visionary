@@ -110,7 +110,7 @@ const groupProfiles = {
   'download-installation': 'public', 'referral-sharing': 'public', 'auth-session-profile': 'exchange',
   'phone-organization-sso-qualification': 'exchange', 'school-guardian-admission': 'guardian',
   'account-records-devices': 'ownerRead', 'subscription-test-checkout': 'billingWrite', 'test-invoice-and-family': 'billingRead',
-  'feedback-receipt': 'feedbackWrite', 'workspace-role-switching': 'domain', 'content-catalog-source-choice': 'domain',
+  'published-learning-library': 'libraryRead', 'feedback-receipt': 'feedbackWrite', 'workspace-role-switching': 'domain', 'content-catalog-source-choice': 'domain',
   'learning-check-practice-progress': 'learningWrite', 'durable-teaching-loop-sessions': 'learningWrite',
   'ask-guide-model-turn': 'domain', 'voice-and-visual-learning': 'domain', 'learn-to-build-private-project': 'domain',
   'build-execution-public-apps': 'domain', 'stage-change-bridge-continuity': 'profileStage', 'teacher-private-growth': 'privateCoaching',

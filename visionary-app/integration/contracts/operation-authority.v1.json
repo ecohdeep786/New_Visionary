@@ -1479,6 +1479,19 @@
         "DATA-01",
         "SYNC-02"
       ]
+    },
+    {
+      "id": "published-learning-library",
+      "profile": "libraryRead",
+      "datedCheckpointClassification": "connected",
+      "currentAuthorityNotEstablishedByCheckpoint": true,
+      "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
+      "registeredRoutes": [
+        "GET /api/account/learning/library"
+      ],
+      "followUpSourceIds": [
+        "CONTENT-04"
+      ]
     }
   ],
   "gaps": [
@@ -1710,7 +1723,7 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "ee23d1b68b8142ed05c6a88f3007dd1e0d62ea8a49631665b7cca2c00c02ceef"
+      "sha256Lf": "428b98b9c7e7849028690116d2c6b2170db204c006a6c07a1c665c3b3e5dd45a"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",

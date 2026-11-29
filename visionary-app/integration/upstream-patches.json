@@ -316,6 +316,22 @@
           "afterSha256": "908066b9229de81bb3667539dde30beef4a75096eb443bd2b187171248b98b31"
         }
       ]
+    },
+    {
+      "id": "2026-11-29-fhe-07-learning-library",
+      "date": "2026-11-29",
+      "decision": "Owner-authorized FHE-07 catalog backend on the draft integration branch.",
+      "reason": "Model workspace publication grants, canonical content records, version-bound navigation and publisher audit history.",
+      "diff": "integration/upstream-patches/2026-11-29-fhe-07-learning-library.patch",
+      "diffSha256": "437cb7b465e727df83b720f967990f6cbedf661869e5feefa7aa66d76f0a53ab",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "908066b9229de81bb3667539dde30beef4a75096eb443bd2b187171248b98b31",
+          "afterSha256": "1ecfdb80f7505b8ced783896f45f2164ce020cec764906de5ae7e73541335a85"
+        }
+      ]
     }
   ]
 }

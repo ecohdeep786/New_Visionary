@@ -9123,7 +9123,8 @@
         "content-catalog-source-choice",
         "ask-guide-model-turn",
         "voice-and-visual-learning",
-        "offline-and-two-device-learning"
+        "offline-and-two-device-learning",
+        "published-learning-library"
       ]
     },
     {
@@ -86512,6 +86513,25 @@
           "POST /api/account/learning/knowledge/project",
           "GET /api/account/learning/knowledge/projections",
           "GET /api/account/learning/knowledge/models"
+        ]
+      },
+      {
+        "id": "published-learning-library",
+        "state": "connected",
+        "execution": "server",
+        "routes": [
+          "/dashboard/learn/sources"
+        ],
+        "files": [
+          "frontend/src/components/dashboard/LearningLibrary.jsx",
+          "frontend/src/services/learningLibrary.js"
+        ],
+        "reason": "Opt-in workspace-scoped publication metadata read. Each SQL snapshot checks the grant, source lineage, release pointer and edition. The migration supplies no curriculum.",
+        "followUp": [
+          "CONTENT-04"
+        ],
+        "endpoints": [
+          "GET /api/account/learning/library"
         ]
       }
     ],

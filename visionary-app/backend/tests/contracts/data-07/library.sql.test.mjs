@@ -5,7 +5,7 @@ import fixture from '../data-02/postgres-fixture.cjs';
 const { req, backend, stagingDatabase } = fixture;
 const { MigrationRunner } = req('./dist/src/data/migration-runner.js');
 const { canonicalMigrations } = req('./dist/src/data/migration-registry.js');
-const { withLibraryPublisher } = req('./dist/src/data/library-publisher.js');
+const { withLibraryPublisher } = req('./dist/src/publication/sql-publisher.js');
 const { readLibrary, libraryQuery } = req('./dist/src/learning/library-read.js');
 const { PostgresOverviewStore } = req('./dist/src/overview/postgres-overview.store.js');
 

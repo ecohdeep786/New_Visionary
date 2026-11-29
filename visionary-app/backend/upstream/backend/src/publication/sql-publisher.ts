@@ -2,10 +2,10 @@ import type { Prisma, PrismaClient } from '@prisma/client';
 import { CatalogService } from '../content/catalog.service';
 import type { CatalogPatch, CatalogStore, CatalogWriteResult } from '../content/content-store';
 import type { ContentKind, ContentNode } from '../content/content-types';
-import { PublicationService } from '../publication/publication.service';
-import { PublicationError } from '../publication/publication-errors';
-import type { PublicationStore } from '../publication/publication-store';
-import type { PublicationEvent, PublicationRecord } from '../publication/publication-types';
+import { PublicationService } from './publication.service';
+import { PublicationError } from './publication-errors';
+import type { PublicationStore } from './publication-store';
+import type { PublicationEvent, PublicationRecord } from './publication-types';
 
 type Tx = Prisma.TransactionClient;
 type Stored<T> = { record: T };
