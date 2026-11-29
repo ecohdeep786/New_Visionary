@@ -25,8 +25,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import unicodedata
 from copy import deepcopy
 from datetime import datetime, timezone
+from pathlib import PurePosixPath
 from typing import Any
 
 CURR_CONTRACT = "vmm-curriculum.v1"
@@ -153,51 +155,67 @@ class FounderInboxManifest:
 
     def __init__(self, curriculum_registry: CurriculumRegistry):
         self.registry = curriculum_registry
-        self._files: dict[str, dict[str, Any]] = {}
-        self._manifest_sealed = False
+        self._files: dict[tuple[str, str], dict[str, Any]] = {}
+        self._seal: dict[str, Any] | None = None
 
     def declare_file(self, filename: str, content: bytes, source_id: str) -> dict[str, Any]:
         """Declare one inbox file bound to a registered, APPROVED source."""
-        if self._manifest_sealed:
+        if self._seal is not None:
             raise CurriculumError("Manifest already sealed")
         source = self.registry.source(source_id)
         if source["rights"]["status"] != "approved":
             raise CurriculumError(f"Source '{source_id}' is not approved (status: {source['rights']['status']})")
         if type(content) is not bytes or len(content) == 0:
             raise CurriculumError("Empty file")
+        if not isinstance(filename, str):
+            raise CurriculumError("Invalid original filename")
+        filename = unicodedata.normalize("NFC", filename)
+        if (not filename.strip() or len(filename) > 120 or filename in (".", "..")
+                or "/" in filename or "\\" in filename
+                or any(unicodedata.category(char) == "Cc" for char in filename)):
+            raise CurriculumError("Invalid original filename")
         sha256 = hashlib.sha256(content).hexdigest()
+        key = (source_id, filename)
+        existing = self._files.get(key)
+        if existing is not None:
+            if existing["sha256"] != sha256:
+                raise CurriculumError("This edition already declares different original bytes")
+            return deepcopy(existing)
         entry = {
-            "filename": filename[:120] if type(filename) is str and filename else "unnamed",
+            "filename": filename,
             "sourceId": source_id,
             "sha256": sha256,
+            "objectName": f"curriculum/originals/sha256/{sha256[:2]}/{sha256}",
             "sizeBytes": len(content),
-            "format": source["downloadRef"].rsplit(".", 1)[-1] if "." in source["downloadRef"] else "unknown",
+            "format": PurePosixPath(filename).suffix.lower().lstrip(".") or "unknown",
             "declaredAt": _now(),
         }
-        self._files[filename] = entry
+        self._files[key] = entry
         return deepcopy(entry)
 
     def seal(self, founder: dict[str, Any]) -> dict[str, Any]:
         """Founder seals the manifest — no more files can be declared."""
-        if founder.get("role") != "founder":
+        if founder.get("role") != "founder" or not isinstance(founder.get("uid"), str) or not founder["uid"].strip():
             raise CurriculumError("Only the founder may seal the inbox manifest")
+        if self._seal is not None:
+            return deepcopy(self._seal)
         if not self._files:
             raise CurriculumError("Cannot seal an empty manifest")
-        self._manifest_sealed = True
-        manifest_digest = _digest({"files": sorted(self._files.values(), key=lambda f: f["filename"])})
-        return {
+        manifest_digest = _digest({"files": self.files()})
+        self._seal = {
             "contract": CURR_CONTRACT,
             "fileCount": len(self._files),
             "manifestDigest": manifest_digest,
             "sealedAt": _now(),
         }
+        return deepcopy(self._seal)
 
     def files(self) -> list[dict[str, Any]]:
-        return [deepcopy(f) for f in sorted(self._files.values(), key=lambda f: f["filename"])]
+        return [deepcopy(self._files[key]) for key in sorted(self._files)]
 
     def validate_ingest_eligibility(self) -> dict[str, Any]:
         """Check the sealed manifest is ready for KAN-209 ingestion."""
-        if not self._manifest_sealed:
+        if self._seal is None:
             raise CurriculumError("Manifest not sealed")
         unapproved = [f["sourceId"] for f in self._files.values() if self.registry.source(f["sourceId"])["rights"]["status"] != "approved"]
         return {

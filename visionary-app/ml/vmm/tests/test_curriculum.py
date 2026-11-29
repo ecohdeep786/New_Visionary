@@ -77,6 +77,30 @@ class RegistryContracts(unittest.TestCase):
 
 
 class InboxManifestContracts(unittest.TestCase):
+    def test_same_filename_across_editions_does_not_overwrite_an_original(self):
+        r = registry()
+        r.set_rights("src-cbse-10-sci-2024", "approved")
+        inbox = FounderInboxManifest(r)
+        first = inbox.declare_file("original.pdf", PDF_MAGIC, "src-icse-10-phy-2024")
+        second = inbox.declare_file("original.pdf", PDF_MAGIC + b" edition two", "src-cbse-10-sci-2024")
+        self.assertNotEqual(first["objectName"], second["objectName"])
+        self.assertEqual(len(inbox.files()), 2)
+        self.assertEqual(inbox.declare_file("original.pdf", PDF_MAGIC, first["sourceId"]), first)
+        with self.assertRaisesRegex(CurriculumError, "different original bytes"):
+            inbox.declare_file("original.pdf", b"replacement", first["sourceId"])
+        self.assertEqual(first["objectName"], "curriculum/originals/sha256/" + first["sha256"][:2] + "/" + first["sha256"])
+        seal = inbox.seal(FOUNDER)
+        self.assertEqual(seal["fileCount"], 2)
+        self.assertEqual(inbox.seal(FOUNDER), seal)
+
+    def test_original_filename_is_a_display_name_and_never_an_object_path(self):
+        inbox = FounderInboxManifest(registry())
+        for name in ["", ".", "..", "nested/file.pdf", "nested\\file.pdf", "x\ny.pdf", "a" * 121]:
+            with self.subTest(name=name), self.assertRaises(CurriculumError):
+                inbox.declare_file(name, PDF_MAGIC, "src-icse-10-phy-2024")
+        page = inbox.declare_file("পৃষ্ঠা.PNG", PNG, "src-icse-10-phy-2024")
+        self.assertEqual(page["format"], "png")
+
     def test_declare_file_binds_to_approved_source(self):
         r = registry()
         inbox = FounderInboxManifest(r)
