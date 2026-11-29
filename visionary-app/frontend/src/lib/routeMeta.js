@@ -137,7 +137,7 @@ export const ROUTE_META = {
   },
   "/referral": {
     title: "Refer a friend | Visionary",
-    description: "Share Visionary’s standard sign-up page. This link is not tracked and does not provide referral rewards.",
+    description: "Share the registration link or a public Visionary page for a student, teacher, parent, professional or organization.",
     image: "/og-image.jpg",
   },
   "/privacy": {
