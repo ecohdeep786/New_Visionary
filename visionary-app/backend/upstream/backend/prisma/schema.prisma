@@ -903,9 +903,25 @@ model LibraryEntry {
   content       LibraryContentNode @relation(fields: [contentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   parent        LibraryEntry? @relation("LibraryTree", fields: [publicationId, digest, parentId], references: [publicationId, digest, id], onDelete: NoAction, onUpdate: NoAction)
   children      LibraryEntry[] @relation("LibraryTree")
+  readings      LibraryTopicReading[]
   @@id([publicationId, digest, id])
   @@index([publicationId, digest, parentId, id], map: "library_entry_children")
   @@map("library_entries")
+}
+
+model LibraryTopicReading {
+  publicationId String @map("publication_id")
+  digest        String
+  topicId       String @map("topic_id")
+  id            String
+  position      Int
+  reviewerUid   String @map("reviewer_uid")
+  record        Json
+  withdrawn     Boolean @default(false)
+  topic         LibraryEntry @relation(fields: [publicationId, digest, topicId], references: [publicationId, digest, id], onDelete: NoAction, onUpdate: NoAction)
+  @@id([publicationId, digest, topicId, id])
+  @@index([publicationId, digest, topicId, position, id], map: "library_topic_reading_order")
+  @@map("library_topic_readings")
 }
 
 model LibraryGrant {

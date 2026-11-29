@@ -15,11 +15,12 @@ const root = '/dashboard/learn/sources';
 const headings = { stage: 'Stages', board: 'Boards', grade: 'Grades', source: 'Sources',
   subject: 'Subjects', book: 'Books', chapter: 'Chapters', topic: 'Topics' };
 
-function address(node, after, edition) {
+function address(node, after, edition, readingAfter) {
   const params = new URLSearchParams();
   if (node) params.set('node', node);
   if (after) params.set('after', after);
   if (edition) params.set('edition', edition);
+  if (readingAfter) params.set('readingAfter', readingAfter);
   return root + (params.size ? '?' + params : '');
 }
 
@@ -40,14 +41,15 @@ function LibraryContents({ accountId, locale }) {
   const [params] = useSearchParams();
   const node = params.get('node'), after = params.get('after'), sessionId = params.get('session');
   const edition = params.get('edition');
+  const readingAfter = params.get('readingAfter');
   const savedAfter = params.get('savedAfter');
   const savedList = savedAfter ? root + '?savedAfter=' + encodeURIComponent(savedAfter) : root;
   const t = connectedSurfaceCopy(locale);
   const workspaceId = active?.id;
   const heading = useRef(null);
-  const locationKey = JSON.stringify([node, after, edition, sessionId, savedAfter]);
+  const locationKey = JSON.stringify([node, after, edition, readingAfter, sessionId, savedAfter]);
   const previous = useRef(locationKey);
-  const query = useLearningLibrary({accountId, workspaceId, locale, node, after, edition, enabled: !sessionId && status === 'ready'});
+  const query = useLearningLibrary({accountId, workspaceId, locale, node, after, edition, readingAfter, enabled: !sessionId && status === 'ready'});
   useEffect(() => {
     if (previous.current !== locationKey) {
       previous.current = locationKey;
@@ -82,12 +84,12 @@ function LibraryContents({ accountId, locale }) {
       </Link>
       {parent && <Link to={root}>{t('Learning library')}</Link>}
     </nav>
-    <h1 id="library-title" ref={heading} tabIndex={-1}>{title}</h1>
+    <h1 id="library-title" lang={pub?.language || locale} ref={heading} tabIndex={-1}>{title}</h1>
     {sessionId ? <SavedSource key={locationKey} accountId={accountId} workspaceId={workspaceId} sessionId={sessionId} ready={ready} workspaceStatus={status} retryWorkspace={retry} listAddress={savedList} t={t} /> : <>
     {!node && ready && <SavedSessions key={workspaceId} accountId={accountId} workspaceId={workspaceId} after={savedAfter} locale={locale} t={t} />}
     {!node && <h2>{t('Published sources')}</h2>}
     {pub && <dl className="library-source">{[
-      ['Publisher', pub.provider], ['Edition', pub.edition], ['Source language', languageName(locale, pub.language)],
+      ['Publisher', pub.provider], ['Edition', pub.edition], ...(pub.version ? [['Version', pub.version]] : []), ['Source language', languageName(locale, pub.language)],
     ].map(([term, value]) => <div key={term}><dt>{t(term)}</dt><dd>{value}</dd></div>)}</dl>}
     {loading && <p className="library-status" role="status">{t('Checking available sources…')}</p>}
     {disabled && ready && <p className="library-unavailable" role="status"><LibraryBig size={22} strokeWidth={1.5} aria-hidden="true" />{t(problem)}</p>}
@@ -103,9 +105,13 @@ function LibraryContents({ accountId, locale }) {
       <ul className="library-rows">{page.items.filter(item => item.kind === kind).map(item => <li key={item.id}>
         <Link to={address(item.id, null, item.editionKey || edition)}>
           {item.kind === 'book' && <BookOpen size={23} strokeWidth={1.5} aria-hidden="true" />}
-          <span>{item.title}{item.publication && <small>{item.publication.edition} · {languageName(locale, item.publication.language)}</small>}</span><ChevronRight size={18} aria-hidden="true" />
+          <span><span lang={item.publication?.language || pub?.language}>{item.title}</span>{item.publication && <small>
+            {[item.publication.provider, item.publication.edition, item.publication.version && t('Version') + ' ' + item.publication.version,
+              languageName(locale, item.publication.language)].filter(Boolean).join(' · ')}
+          </small>}</span><ChevronRight size={18} aria-hidden="true" />
         </Link>
       </li>)}</ul></section>)}
+    {selected?.kind === 'topic' && <TopicReading reading={page.reading} node={node} edition={edition} t={t} />}
     {page && !page.checking && !groups.length && selected?.kind !== 'topic' && <div className="library-state">
       <LibraryBig size={32} strokeWidth={1.5} aria-hidden="true" />
       <p role="status">{t(after ? 'No more published sources on this page.' : node ? 'No published material in this selection.' : 'No published sources are available in this workspace.')}</p>
@@ -116,6 +122,22 @@ function LibraryContents({ accountId, locale }) {
     </nav>}
     </>}
   </section>;
+}
+
+function TopicReading({ reading, node, edition, t }) {
+  const passage = reading?.passage;
+  return <>
+    {passage ? <article className="library-passage" lang={passage.language}>
+      <h2>{passage.title}</h2><p>{passage.text}</p>
+      {passage.section && <footer>{passage.section}</footer>}
+    </article> : <p className="library-status" role="status">{t(!reading ? 'Reading is unavailable.' :
+      reading.next ? 'More passages remain to check.' : reading.after ? 'No further reviewed passages.' :
+      'No reviewed passage is available for this topic yet.')}</p>}
+    {(reading?.after || reading?.next) && <nav className="library-pagination" aria-label={t('Reading navigation')}>
+      {reading.after && <Link to={address(node, null, edition)}>{t('First passage')}</Link>}
+      {reading.next && <Link to={address(node, null, edition, reading.next)}>{t(passage ? 'Next passage' : 'Continue checking passages')}</Link>}
+    </nav>}
+  </>;
 }
 
 function SavedSessions({ accountId, workspaceId, after, locale, t }) {

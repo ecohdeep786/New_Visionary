@@ -18,6 +18,7 @@ COPY backend/upstream/backend/prisma/migrations/20261129000011_library_reading_o
 COPY backend/upstream/backend/prisma/migrations/20261130000012_publication_revisions/ ./prisma/migrations/20261130000012_publication_revisions/
 COPY backend/upstream/backend/prisma/migrations/20261130000013_library_entry_revision/ ./prisma/migrations/20261130000013_library_entry_revision/
 COPY backend/upstream/backend/prisma/migrations/20261130000014_library_navigation/ ./prisma/migrations/20261130000014_library_navigation/
+COPY backend/upstream/backend/prisma/migrations/20261130000015_library_topic_readings/ ./prisma/migrations/20261130000015_library_topic_readings/
 COPY backend/upstream/backend/src/data/ ./src/data/
 COPY infrastructure/gcp/data-job/tsconfig.json ./tsconfig.json
 RUN ./node_modules/.bin/prisma generate && ./node_modules/.bin/tsc -p tsconfig.json && npm prune --omit=dev --ignore-scripts --no-audit --no-fund
@@ -45,6 +46,7 @@ COPY --from=build --chown=node:node /build/prisma/migrations/20261129000011_libr
 COPY --from=build --chown=node:node /build/prisma/migrations/20261130000012_publication_revisions/ ./prisma/migrations/20261130000012_publication_revisions/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261130000013_library_entry_revision/ ./prisma/migrations/20261130000013_library_entry_revision/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261130000014_library_navigation/ ./prisma/migrations/20261130000014_library_navigation/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261130000015_library_topic_readings/ ./prisma/migrations/20261130000015_library_topic_readings/
 USER node
 ENTRYPOINT ["node", "dist/src/data/migration-command.js"]
 CMD ["plan"]

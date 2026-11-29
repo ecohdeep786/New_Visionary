@@ -56,11 +56,12 @@ test('a populated workspace can add the reviewed empty library tables while reta
     const changed = registerMigration({ ...all[9], statements: [...all[9].statements, 'CREATE TABLE unreviewed(id text)'] });
     await assert.rejects(new MigrationRunner(f.store(), [...all.slice(0,9), changed]).applyAll(), /NON_EMPTY_STAGING_DENIED/);
     const runner = new MigrationRunner(f.store(), all);
-    assert.equal((await runner.applyAll()).applied, 5);
+    assert.equal((await runner.applyAll()).applied, 6);
     assert.equal((await runner.verify()).consistent, true);
     assert.deepEqual(await f.db.workspace.findUnique({where:{id:ws.id}}), ws);
     assert.deepEqual(await f.db.$queryRawUnsafe('SELECT * FROM "_visionary_migrations" WHERE version<=9 ORDER BY sequence'), before);
     assert.deepEqual(await f.db.$queryRawUnsafe('SELECT * FROM library_publication_heads'), []);
+    assert.deepEqual(await f.db.$queryRawUnsafe('SELECT * FROM library_topic_readings'), []);
   } finally { await f.close(); }
 });
 

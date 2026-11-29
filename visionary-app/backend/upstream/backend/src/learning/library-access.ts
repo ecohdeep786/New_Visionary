@@ -22,8 +22,8 @@ export async function verifyLibraryRole(tx: Prisma.TransactionClient) {
       SELECT oid,relname IN ('library_publication_commands','library_publication_events') AS private
       FROM pg_class WHERE relnamespace=current_schema()::regnamespace AND relkind='r' AND relname IN
       ('library_content_nodes','library_publications','library_entries','library_grants','library_catalog_releases',
-       'library_publication_heads','library_publication_commands','library_publication_events','library_navigation'))
-    SELECT count(*)=9 AND bool_and((private OR has_table_privilege(current_user,oid,'SELECT')) AND
+       'library_publication_heads','library_publication_commands','library_publication_events','library_navigation','library_topic_readings'))
+    SELECT count(*)=10 AND bool_and((private OR has_table_privilege(current_user,oid,'SELECT')) AND
       NOT EXISTS (SELECT 1 FROM pg_roles r WHERE pg_has_role(current_user,r.oid,'MEMBER') AND
         (has_table_privilege(r.oid,relations.oid,'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
          OR has_any_column_privilege(r.oid,relations.oid,'INSERT,UPDATE,REFERENCES')

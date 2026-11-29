@@ -77,7 +77,7 @@ function graphHierarchy(paths: readonly ConceptPath[]) {
 export class CatalogDtoAdapter {
   constructor(private readonly store: CatalogAdapterLookup) {}
 
-  private conceptDTO(n: CatalogNodeFacts, locale: Locale, availableLocales: Locale[]): ConceptDTO {
+  private static conceptDTO(n: CatalogNodeFacts, locale: Locale, availableLocales: Locale[]): ConceptDTO {
     const rendition = n.renditionLanguage ?? n.authoredLanguage;
     const languageUnavailable = rendition !== locale;
     return {
@@ -151,13 +151,18 @@ export class CatalogDtoAdapter {
     return {
       syllabus: syllabusDTO,
       topics,
-      concepts: matching.map(path => this.conceptDTO(path.concept, requested, [...languagesByConcept.get(path.concept.catalogId)!].sort())),
+      concepts: matching.map(path => CatalogDtoAdapter.conceptDTO(path.concept, requested, [...languagesByConcept.get(path.concept.catalogId)!].sort())),
     };
   }
 
   /** Reviewed concept DTO or null for an unknown/not-supported concept. */
   async getConcept(catalogId: string, locale: Locale = 'en', choice?: { curriculumId: string; language: Locale }): Promise<ConceptDTO | null> {
     const lineage = await this.store.conceptLineage(catalogId);
+    return CatalogDtoAdapter.conceptFromLineage(lineage,catalogId,locale,choice);
+  }
+
+  static conceptFromLineage(lineage:readonly CatalogNodeFacts[], catalogId:string, locale:Locale,
+    choice?: { curriculumId:string; language:Locale }):ConceptDTO | null {
     if (lineage.length > 5 * interfaceLanguages.length) return null;
     const paths = reviewedPaths(lineage).filter(path => path.concept.catalogId === catalogId && (!choice || choice.curriculumId === path.root.catalogId));
     const inLanguage = paths.filter(path => path.language === (choice?.language ?? locale));
@@ -165,6 +170,6 @@ export class CatalogDtoAdapter {
     if (selected.length !== 1) return null;
     const [path] = selected;
     const available = paths.filter(item => item.root.catalogId === path.root.catalogId).map(item => item.language).sort();
-    return this.conceptDTO(path.concept, choice?.language ?? locale, available);
+    return CatalogDtoAdapter.conceptDTO(path.concept, choice?.language ?? locale, available);
   }
 }
