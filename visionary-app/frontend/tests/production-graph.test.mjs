@@ -70,7 +70,7 @@ test("orphan scan classifies entry-reachable, engineering-only and orphan files"
   assert.ok(result.orphans.some(f => f.includes("orphan")) || result.orphans.length === 0);
 });
 
-test("the dashboard Outlet renders only the connected billing surface; every other preview route is intercepted", () => {
+test("the dashboard Outlet mounts only connected billing and learning library routes", () => {
   const app = read("../src/App.jsx");
   const content = read("../src/components/dashboard/ConnectedWorkspaceLayout.jsx");
 
@@ -84,11 +84,12 @@ test("the dashboard Outlet renders only the connected billing surface; every oth
   // ConnectedWorkspaceContent mounts elements for these page checks only.
   const mounted = [...content.matchAll(/page === '([^']+)'/g)].map(m => m[1]);
 
-  // The ONLY Outlet render is the subscription branch (connected billing).
-  // The exact single-line shape pins the law: `page === 'X') return <Outlet />`.
+  // Each Outlet branch must mount a connected page in App.jsx.
   const outletBranches = [...content.matchAll(/page === '([^']+)'\) return <Outlet \/>/g)].map(m => m[1]);
-  assert.deepEqual(outletBranches, ["/dashboard/subscription"],
-    "preview-backed dashboard paths must never mount through an Outlet; only the connected billing surface may");
+  assert.deepEqual(outletBranches.sort(), ["/dashboard/learn/sources", "/dashboard/subscription"],
+    "preview-backed dashboard paths must never mount through an Outlet");
+  assert.ok(app.includes('<Route path="learn/sources" element={<LearningLibrary />} />'));
+  assert.ok(app.includes("import('@/components/dashboard/LearningLibrary')"));
 
   // Every declared dashboard path is either mounted as a connected surface or
   // falls to the honest unavailable room — none may escape interception.
