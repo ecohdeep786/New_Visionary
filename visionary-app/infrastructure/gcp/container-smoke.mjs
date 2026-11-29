@@ -29,11 +29,11 @@ try {
     const telemetryResponse=await fetcher(production.origin+'/api/auth/methods?qa=kan51-synthetic-private-marker');if(telemetryResponse.status!==200)throw Error('Telemetry smoke request failed');await telemetryResponse.text();
     for(const path of ['/.env','/%2eenv','/.git/config']){const r=await fetcher(production.origin+path);if(r.status!==404)throw Error('Private path boundary: '+path);}
     for(const path of ['/api/fixtures','/api/__e2e/bootstrap','/api/legacy/login']){const r=await fetcher(production.origin+path);if(r.status!==404||!(r.headers.get('content-type')||'').includes('application/json'))throw Error('Fixture/legacy API boundary: '+path);}
-    const fs=require('node:fs'),a=require('node:assert/strict');a.deepEqual(fs.readdirSync('/app').sort(),['backend','public']);a.deepEqual(fs.readdirSync('/app/backend').sort(),['dist','node_modules']);
-    for(const path of ['/app/backend/dist','/app/backend/node_modules','/app/public']){a.equal(fs.statSync(path).uid,0);a.throws(()=>fs.accessSync(path,fs.constants.W_OK));}
+    const fs=require('node:fs'),a=require('node:assert/strict');a.deepEqual(fs.readdirSync('/app').sort(),['backend','public']);a.deepEqual(fs.readdirSync('/app/backend').sort(),['dist','node_modules','web-realm.sha256']);
+    for(const path of ['/app/backend/dist','/app/backend/node_modules','/app/backend/web-realm.sha256','/app/public']){a.equal(fs.statSync(path).uid,0);a.throws(()=>fs.accessSync(path,fs.constants.W_OK));}
     const {boundProductionHttp,productionRuntimeSettings}=require('./dist/src/platform/production-runtime.js');const server=require('node:http').createServer();boundProductionHttp(server);
     a.equal(server.headersTimeout,15000);a.equal(server.requestTimeout,30000);a.equal(server.keepAliveTimeout,5000);a.equal(server.maxRequestsPerSocket,100);server.close();
-    a.equal(productionRuntimeSettings({get:k=>({...process.env,PORT:'8080'})[k]}).port,8080);
+    a.equal(productionRuntimeSettings({get:k=>({...process.env,PORT:'8080'})[k]},fs.readFileSync('/app/backend/web-realm.sha256','utf8').trim()).port,8080);
     console.log('PASS: real non-root product/static/API/CSRF/realm/time-budget boundaries');
     })().catch(e=>{console.error(e.message);process.exitCode=1;});`;
   docker(['exec', name, 'node', '-e', script]); receipt.startupAndChecksMs = Date.now() - start;

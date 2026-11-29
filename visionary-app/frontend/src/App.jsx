@@ -1,8 +1,6 @@
 import React, { lazy, Suspense } from 'react'
+import { authLink } from '@/lib/authReturnTo'
 import AuthAction from '@/pages/AuthAction'
-import { Toaster } from '@/components/ui/toaster'
-import { QueryClientProvider } from '@tanstack/react-query'
-import { queryClientInstance } from '@/lib/query-client'
 import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom'
 import PageNotFound from '@/lib/PageNotFound'
 import ScrollToTop from '@/components/ScrollToTop'
@@ -11,7 +9,7 @@ import { RoutePrefetcher } from '@/lib/RoutePrefetcher'
 import { AuthProvider, useAuth } from '@/lib/AuthContext'
 import ProtectedRoute from '@/components/ProtectedRoute'
 import OnboardingGate from '@/components/OnboardingGate'
-import { needsAssetReload } from '@/lib/assetRecovery'
+import { needsAssetReload, recoverRouteAssets } from '@/lib/assetRecovery'
 import { fontSurfaceForPath } from '@/lib/fontSurface'
 
 class AppErrorBoundary extends React.Component {
@@ -23,6 +21,7 @@ class AppErrorBoundary extends React.Component {
 
   componentDidCatch(error, errorInfo) {
     this.setState({ errorInfo })
+    if (import.meta.env.PROD && recoverRouteAssets(error)) return;
     console.error('[Visionary Resilience Diagnostic]:', error, errorInfo)
   }
 
@@ -34,7 +33,7 @@ class AppErrorBoundary extends React.Component {
   render() {
     if (this.state.error) {
       const internal = window.location.pathname.startsWith('/dashboard');
-      const reloadAssets = internal && needsAssetReload(this.state.error);
+      const reloadAssets = needsAssetReload(this.state.error);
       return (
         <main data-font-surface={fontSurfaceForPath(window.location.pathname)} className="flex min-h-screen items-center justify-center bg-[#ffffff] px-6 py-12 text-center text-[#1d1d1f]">
           <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-sm border border-[#d2d2d7]">
@@ -45,7 +44,7 @@ class AppErrorBoundary extends React.Component {
             </div>
             <h1 className="mt-5 text-xl font-medium tracking-tight">Something went wrong</h1>
             <p className="mt-2 text-sm text-[#6e6e73] leading-relaxed">
-              {internal ? reloadAssets ? 'This page needs the latest app files. Reload to reopen your workspace.' : 'This page could not open. Try again or return Home. Check your last saved work when you reopen it.' : 'Visionary encountered an unexpected state. Your session and data remain safe.'}
+              {reloadAssets ? 'This page could not load its files. Check your connection and reload.' : internal ? 'This page could not open. Try again or return Home. Check your last saved work when you reopen it.' : 'Visionary encountered an unexpected state. Your session and data remain safe.'}
             </p>
             <div className="mt-6 flex flex-col sm:flex-row gap-3">
               <button
@@ -80,43 +79,56 @@ class AppErrorBoundary extends React.Component {
   }
 }
 
-const Landing = lazy(() => import('@/pages/Landing'))
+/* The four measured front-door routes render eagerly (T13 2026-11-15): behind
+ * a lazy boundary their LCP element painted ~1.2s after the first paint — the
+ * Suspense fallback won FCP, then the route chunk (plus its shared-section
+ * chunks) had to cross the wire before the hero/text could render, and the
+ * mount-time chunk flood starved the /student hero for ~1s (observed LCP
+ * 3.2-3.8s against the 2.5s target under the Lighthouse mobile throttle
+ * profile). Eager imports put the pages in the entry graph: the hero/text
+ * paints in the first commit and the mount window carries the hero image
+ * alone. Measured against three lazy+modulepreload variants — eager won LCP
+ * on every route; the ~0.3s FCP cost is the accepted trade (FCP is a
+ * diagnostic, LCP is the vital). The remaining public pages stay lazy and
+ * keep their idle prefetch warm-up. */
+import Landing from '@/pages/Landing'
+import CoachingPage from '@/pages/landing/CoachingPage'
+import AILearningPage from '@/pages/landing/AILearningPage'
+import StudentPage from '@/pages/landing/StudentPage'
 const Login = lazy(() => import('@/pages/Login'))
+// toaster exports Toaster as a NAMED export — map it to default for lazy()
+const LazyToaster = lazy(() => import('@/components/ui/toaster').then((m) => ({ default: m.Toaster })))
 const Register = lazy(() => import('@/pages/Register'))
 const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'))
 const ForgotUserId = lazy(() => import('@/pages/ForgotUserId'))
 const ResetPassword = lazy(() => import('@/pages/ResetPassword'))
 const Onboarding = lazy(() => import('@/pages/Onboarding'))
 const DashboardLayout = lazy(() => import('@/components/dashboard/DashboardLayout'))
-const DashboardHome = lazy(() => import('@/pages/dashboard/DashboardHome'))
-const Learn = lazy(() => import('@/pages/dashboard/Learn'))
-const StudentClasses = lazy(() => import('@/pages/dashboard/StudentClasses'))
-const TopicDetail = lazy(() => import('@/pages/dashboard/TopicDetail'))
-const TeacherClasses = lazy(() => import('@/pages/dashboard/role/TeacherHome'))
-const Practice = lazy(() => import('@/pages/dashboard/Practice'))
-const Build = lazy(() => import('@/pages/dashboard/ArtifactStudio'))
-const Subscription = lazy(() => import('@/pages/dashboard/Plans'))
-const Children = lazy(() => import('@/pages/dashboard/Children'))
-const Cohorts = lazy(() => import('@/pages/dashboard/Cohorts'))
-const Learners = lazy(() => import('@/pages/dashboard/Learners'))
-const WorkspaceTools = lazy(() => import('@/pages/dashboard/WorkspaceTools'))
-const Profile = lazy(() => import('@/pages/dashboard/Profile'))
-const Settings = lazy(() => import('@/pages/dashboard/Settings'))
-const ClassDetail = lazy(() => import('@/pages/dashboard/ClassDetail'))
-const RoleWorkspace = lazy(() => import('@/pages/dashboard/RoleWorkspace'))
-const Connections = lazy(() => import('@/pages/dashboard/Connections'))
-const Explore = lazy(() => import('@/pages/dashboard/Explore'))
+const RoleHome = lazy(() => import('@/components/dashboard/AccountRoleHome'))
+const AccountLearning = lazy(() => import('@/pages/dashboard/AccountLearning'))
+const AccountProjects = lazy(() => import('@/pages/dashboard/AccountProjects'))
+const AccountGuide = lazy(() => import('@/pages/dashboard/AccountGuide'))
 const Support = lazy(() => import('@/pages/dashboard/Support'))
-const StudentPage = lazy(() => import('@/pages/landing/StudentPage'))
+const Relationships = lazy(() => import('@/pages/dashboard/AccountRelationships'))
+const Explore = lazy(() => import('@/pages/dashboard/Explore'))
+const Career = lazy(() => import('@/pages/dashboard/AccountCareer'))
+const TeachingRooms = lazy(() => import('@/pages/dashboard/TeachingRooms'))
+const OrganizationRooms = lazy(() => import('@/pages/dashboard/OrganizationRooms'))
+const ServiceRoom = lazy(() => import('@/pages/dashboard/WorkspaceServiceRoom'))
+const Profile = lazy(() => import('@/components/dashboard/ConnectedProfile'))
+const Workspaces = lazy(() => import('@/components/dashboard/ConnectedWorkspaces'))
+const Privacy = lazy(() => import('@/components/dashboard/AccountPrivacy'))
+const Settings = lazy(() => import('@/pages/dashboard/Settings'))
+const Preferences = lazy(() => import('@/pages/dashboard/AccountPreferences'))
+const WorkspaceUpdates = lazy(() => import('@/pages/dashboard/AccountWorkspaceUpdates'))
+const Subscription = lazy(() => import('@/pages/dashboard/AccountPlans'))
 const TeacherPage = lazy(() => import('@/pages/landing/TeacherPage'))
 const ParentPage = lazy(() => import('@/pages/landing/ParentPage'))
 const SchoolPage = lazy(() => import('@/pages/landing/SchoolPage'))
 const CollegePage = lazy(() => import('@/pages/landing/CollegePage'))
-const CoachingPage = lazy(() => import('@/pages/landing/CoachingPage'))
 const OrganizationPage = lazy(() => import('@/pages/landing/OrganizationPage'))
 const CompetitiveExamsPage = lazy(() => import('@/pages/landing/AboutUsPage'))
 const AboutPage = lazy(() => import('@/pages/landing/AboutUsPage'))
-const AILearningPage = lazy(() => import('@/pages/landing/AILearningPage'))
 const DownloadPage = lazy(() => import('@/pages/landing/DownloadPage'))
 
 const CareersPage = lazy(() => import('@/pages/landing/CareersPage'))
@@ -154,11 +166,10 @@ function LandingEntry() {
   }
   return <Landing />;
 }
-function ClassesEntry() { const { user } = useAuth(); return user?.identity === 'teacher' ? <TeacherClasses /> : <StudentClasses />; }
 const PublicApp = () => (
   <Routes>
     <Route path="/" element={<LandingEntry />} />
-    <Route path="/signin" element={<Navigate to="/login" replace />} />
+    <Route path="/signin" element={<Navigate to={authLink("/login")} replace />} />
     <Route path="/login" element={<Login />} />
     <Route path="/register" element={<Register />} />
     <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -189,33 +200,37 @@ const PublicApp = () => (
     <Route path="/security" element={<SecurityPage />} />
     <Route path="/accessibility" element={<AccessibilityPage />} />
     <Route path="/cookies" element={<CookiesPage />} />
-    <Route element={<ProtectedRoute unauthenticatedElement={<Login />} />}>
+    <Route element={<ProtectedRoute />}>
       <Route path="/onboarding" element={<Onboarding />} />
       <Route element={<OnboardingGate />}>
         <Route path="/dashboard" element={<DashboardLayout />}>
-          <Route index element={<DashboardHome />} />
-          <Route path="home" element={<DashboardHome />} />
-          <Route path="classes" element={<ClassesEntry />} />
-          <Route path="learn" element={<Learn />} />
-          <Route path="learn/:topicId" element={<TopicDetail />} />
-          <Route path="ask" element={<DashboardHome />} />
-          <Route path="practice" element={<Practice />} />
-          <Route path="build" element={<Build />} />
+          <Route index element={<RoleHome />} />
+          <Route path="home" element={<RoleHome />} />
+          <Route path="learn" element={<AccountLearning />} />
+          <Route path="learn/:topicId" element={<ServiceRoom area="learn" />} />
+          <Route path="practice" element={<AccountLearning practice />} />
+          <Route path="build" element={<AccountProjects />} />
+          <Route path="ask" element={<AccountGuide />} />
           <Route path="subscription" element={<Subscription />} />
-          <Route path="class/:classId" element={<ClassDetail />} />
-          <Route path="child" element={<Children />} />
-          <Route path="people" element={<RoleWorkspace area="people" />} />
-          <Route path="curriculum" element={<RoleWorkspace area="curriculum" />} />
-          <Route path="analytics" element={<RoleWorkspace area="analytics" />} />
-          <Route path="insights" element={<RoleWorkspace area="insights" />} />
+          <Route path="class/:classId" element={<ServiceRoom area="class" />} />
           <Route path="profile" element={<Profile />} />
           <Route path="settings" element={<Settings />} />
-          <Route path="connections" element={<Connections />} />
-          <Route path="explore" element={<Explore />} />
+          <Route path="connections" element={<Relationships />} />
+          <Route path="workspaces" element={<Workspaces />} />
+          <Route path="privacy" element={<Privacy />} />
           <Route path="support" element={<Support />} />
-          {['prepare', 'library', 'career', 'growth', 'progress', 'reports', 'notifications', 'personalization', 'privacy', 'audit'].map(area => <Route key={area} path={area} element={<WorkspaceTools area={area} />} />)}
-          <Route path="cohorts" element={<Cohorts />} />
-          <Route path="learners" element={<Learners />} />
+          <Route path="child" element={<Relationships childrenView />} />
+          <Route path="reports" element={<Relationships reports />} />
+          <Route path="people" element={<Relationships people />} />
+          <Route path="explore" element={<Explore />} />
+          <Route path="career" element={<Career />} />
+          {['classes', 'prepare', 'learners'].map(area => <Route key={area} path={area} element={<TeachingRooms area={area} />} />)}
+          {['curriculum', 'insights', 'analytics', 'cohorts'].map(area => <Route key={area} path={area} element={<OrganizationRooms area={area} />} />)}
+          <Route path="notifications" element={<WorkspaceUpdates />} />
+          <Route path="audit" element={<WorkspaceUpdates audit />} />
+          <Route path="personalization" element={<Preferences />} />
+          {['library', 'growth', 'progress'].map(area =>
+            <Route key={area} path={area} element={<ServiceRoom area={area} />} />)}
         </Route>
       </Route>
     </Route>
@@ -226,8 +241,7 @@ const PublicApp = () => (
 function App() {
   return (
     <AuthProvider>
-      <QueryClientProvider client={queryClientInstance}>
-        <Router>
+      <Router>
           <a
             href="#main"
             className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-white focus:px-6 focus:py-3 focus:text-[14px] focus:text-[#1d1d1f]"
@@ -243,9 +257,14 @@ function App() {
             </Suspense>
           </AppErrorBoundary>
         </Router>
-        <Toaster />
-      </QueryClientProvider>
-    </AuthProvider>
+        {/* Toaster is not needed for first paint: toast state lives at module
+            scope in use-toast, so a toast fired before the chunk loads still
+            renders once the Toaster mounts. Keeps the shadcn ui chain (and
+            tailwind-merge) out of the entry graph. */}
+        <Suspense fallback={null}>
+          <LazyToaster />
+        </Suspense>
+      </AuthProvider>
   )
 }
 

@@ -21,34 +21,25 @@ export const outlineBtnClass =
 /* ── Primitives ── */
 
 export function Spinner({ className = "w-4 h-4" }) {
-  return <Loader2 className={`${className} animate-spin`} />;
+  return <Loader2 aria-hidden="true" className={`${className} animate-spin`} />;
 }
 
 export function AuthDivider() {
-  return (
-    <div className="relative py-1">
-      <div className="absolute inset-0 flex items-center">
-        <div className="w-full border-t border-[#d2d2d7]" />
-      </div>
-      <div className="relative flex justify-center">
-        <span className="bg-white px-3 text-xs text-[#6e6e73]">or</span>
-      </div>
-    </div>
-  );
+  return <div className="identity-divider">or</div>;
 }
 
 export function BackButton({ onClick = undefined, to = undefined, label = "Back", disabled = false }) {
-  const className = "flex items-center gap-1.5 text-sm text-[#0066cc] font-medium hover:underline self-start mb-6";
+  const className = "identity-back";
   if (to) {
     return (
       <Link to={to} className={className}>
-        <ArrowLeft className="w-4 h-4" /> {label}
+        <ArrowLeft size={16} aria-hidden="true" /> {label}
       </Link>
     );
   }
   return (
     <button type="button" onClick={onClick} disabled={disabled} className={className}>
-      <ArrowLeft className="w-4 h-4" /> {label}
+      <ArrowLeft size={16} aria-hidden="true" /> {label}
     </button>
   );
 }
@@ -144,6 +135,7 @@ export function PhoneInput({ label = "Phone number", value = "", onChange = () =
 /* ── Floating-label password field + Show password checkbox ── */
 
 export function GooglePasswordField({
+  children = null,
   label = "",
   placeholder = "",
   value = "",
@@ -154,51 +146,19 @@ export function GooglePasswordField({
   disabled = false,
   invalid = false,
   describedBy = undefined,
+  inputRef = undefined,
 }) {
-  const inputId = useId();
   const [showPassword, setShowPassword] = useState(false);
-  const [focused, setFocused] = useState(false);
-  const displayLabel = label || placeholder || "Password";
-  const floated = focused || (value && value.length > 0);
-
   return (
-    <div className="flex flex-col gap-2">
-      <div className={`relative rounded-lg border transition-colors ${focused ? "border-[#0066cc]" : "border-[#d2d2d7]"}`}>
-        <input
-          id={inputId}
-          type={showPassword ? "text" : "password"}
-          autoFocus={autoFocus}
-          autoComplete={autoComplete}
-          placeholder=""
-          value={value}
-          onChange={onChange}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          required={required}
-          disabled={disabled}
-          aria-invalid={invalid || undefined}
-          aria-describedby={describedBy}
-          className="w-full h-14 px-4 pt-4 bg-transparent text-sm text-[#1d1d1f] outline-none"
-        />
-        <label
-          htmlFor={inputId}
-          className={`absolute left-3 transition-all duration-150 pointer-events-none bg-white px-1 ${
-            floated
-              ? "top-0 -translate-y-1/2 text-xs text-[#0066cc]"
-              : "top-1/2 -translate-y-1/2 text-sm text-[#6e6e73]"
-          }`}
-        >
-          {displayLabel}
-        </label>
-      </div>
-      <label className="flex items-center gap-2 cursor-pointer select-none">
-        <input
-          type="checkbox"
-          checked={showPassword}
-          onChange={(e) => setShowPassword(e.target.checked)}
-          className="w-4 h-4 rounded border-[#6e6e73] accent-[#0066cc]"
-        />
-        <span className="text-sm text-[#1d1d1f]">Show password</span>
+    <div>
+      <InputField label={label || placeholder || "Password"} type={showPassword ? "text" : "password"}
+        name="password" inputRef={inputRef} value={value} onChange={onChange} autoFocus={autoFocus}
+        autoComplete={autoComplete} required={required} disabled={disabled} invalid={invalid} describedBy={describedBy} />
+      {children}
+      <label className="identity-show-password">
+        <input type="checkbox" checked={showPassword} disabled={disabled}
+          onChange={event => setShowPassword(event.target.checked)} className="w-4 h-4 accent-[#0066cc]" />
+        Show password
       </label>
     </div>
   );
@@ -210,6 +170,7 @@ export function InputField({
   label = "",
   placeholder = "",
   type = "text",
+  name = undefined,
   value = "",
   onChange = () => {},
   autoFocus = false,
@@ -218,6 +179,7 @@ export function InputField({
   disabled = false,
   invalid = false,
   describedBy = undefined,
+  inputRef = undefined,
 }) {
   const inputId = useId();
   const [focused, setFocused] = useState(false);
@@ -225,9 +187,21 @@ export function InputField({
   const floated = focused || (value && value.length > 0);
 
   return (
-    <div className={`relative rounded-lg border transition-colors ${focused ? "border-[#0066cc]" : "border-[#d2d2d7]"}`}>
+    <div className={`auth-field relative rounded-lg border transition-colors ${focused ? "border-[#0066cc]" : "border-[#d2d2d7]"}`}>
+      <label
+        htmlFor={inputId}
+        className={`auth-field-label absolute left-3 transition-all duration-150 pointer-events-none bg-white px-1 ${
+          floated
+            ? "top-0 -translate-y-1/2 text-xs text-[#0066cc]"
+            : "top-1/2 -translate-y-1/2 text-sm text-[#6e6e73]"
+        }`}
+      >
+        {displayLabel}
+      </label>
       <input
         id={inputId}
+        ref={inputRef}
+        name={name || (type === "email" ? "email" : undefined)}
         type={type}
         autoFocus={autoFocus}
         autoComplete={autoComplete}
@@ -240,18 +214,8 @@ export function InputField({
         disabled={disabled}
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
-        className="w-full h-14 px-4 pt-4 bg-transparent text-sm text-[#1d1d1f] outline-none"
+        className="auth-field-input w-full h-14 px-4 pt-4 bg-transparent text-sm text-[#1d1d1f] outline-none"
       />
-      <label
-        htmlFor={inputId}
-        className={`absolute left-3 transition-all duration-150 pointer-events-none bg-white px-1 ${
-          floated
-            ? "top-0 -translate-y-1/2 text-xs text-[#0066cc]"
-            : "top-1/2 -translate-y-1/2 text-sm text-[#6e6e73]"
-        }`}
-      >
-        {displayLabel}
-      </label>
     </div>
   );
 }

@@ -34,6 +34,7 @@ infrastructure/**
 infrastructure/gcp/**
 !infrastructure/gcp/Dockerfile
 !infrastructure/gcp/Dockerfile.dockerignore
+!infrastructure/gcp/web-realm.mjs
 !infrastructure/gcp/runtime/
 infrastructure/gcp/runtime/**
 !infrastructure/gcp/runtime/package.json
