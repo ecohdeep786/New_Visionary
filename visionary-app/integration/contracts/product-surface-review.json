@@ -2235,6 +2235,20 @@
         "PRIV-07",
         "BILL-08"
       ]
+    },
+    "frontend/src/components/dashboard/LearningLibrary.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Current workspace and publication grants authorize signed-in browsing. The publisher flag is off by default. Saved sessions use their separate account-owned read.",
+      "followUp": [
+        "CONTENT-04"
+      ],
+      "endpoints": [
+        "GET /api/account/learning/sessions",
+        "GET /api/account/learning/sessions/:sessionId",
+        "GET /api/account/learning/library"
+      ]
     }
   },
   "operations": [
@@ -2891,6 +2905,25 @@
         "POST /api/account/learning/knowledge/project",
         "GET /api/account/learning/knowledge/projections",
         "GET /api/account/learning/knowledge/models"
+      ]
+    },
+    {
+      "id": "published-learning-library",
+      "state": "connected",
+      "execution": "server",
+      "routes": [
+        "/dashboard/learn/sources"
+      ],
+      "files": [
+        "frontend/src/components/dashboard/LearningLibrary.jsx",
+        "frontend/src/services/learningLibrary.js"
+      ],
+      "reason": "Opt-in workspace-scoped publication metadata read. Each SQL snapshot checks the grant, source lineage, release pointer and edition. The migration supplies no curriculum.",
+      "followUp": [
+        "CONTENT-04"
+      ],
+      "endpoints": [
+        "GET /api/account/learning/library"
       ]
     }
   ],

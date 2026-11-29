@@ -210,7 +210,8 @@ export class CatalogService {
 
     // A content-affecting edit on an already approved/released pointer forces
     // re-review: nothing changes on a released record without a fresh approval.
-    if (changesContent && (cur.source.approval === 'approved' || cur.source.approval === 'released')) {
+    if (!changesContent) return cur;
+    if (cur.source.approval === 'approved' || cur.source.approval === 'released') {
       storePatch.source = { ...cur.source, approval: 'pending', approvedAt: null, releasedAt: null };
     }
     const res = await this.store.updateIfCurrent(cur, storePatch);
@@ -222,6 +223,7 @@ export class CatalogService {
   async setVisibility(publicId: string, ownerUid: string, visibility: Visibility, expected: CatalogExpectation): Promise<ContentNode> {
     const cur = await this.reviewedRecord(publicId, ownerUid, expected);
     if (!['private', 'school', 'public'].includes(visibility)) throw new CatalogError('invalid_metadata_patch');
+    if (visibility === cur.rights.visibility) return cur;
     const res = await this.store.updateIfCurrent(cur, {
       rights: { ...cur.rights, visibility },
       updatedAt: new Date().toISOString(),
@@ -301,6 +303,7 @@ export class CatalogService {
     if (cur.source.approval !== 'released') {
       throw new CatalogError(cur.source.approval === 'rejected' ? 'source_rejected' : 'not_approved');
     }
+    if (cur.publication === 'published' && cur.rights.visibility === 'public' && !cur.withdrawnAt) return cur;
     const now = new Date().toISOString();
     const res = await this.store.updateIfCurrent(cur, {
       rights: { ...cur.rights, visibility: 'public' },

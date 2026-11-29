@@ -1,4 +1,5 @@
 // Storage contract for publisher commands. The in-memory implementation is a test double.
+import { isDeepStrictEqual } from 'node:util';
 import type { ContentNode, ContentKind } from './content-types';
 
 export type CatalogWriteResult =
@@ -21,6 +22,29 @@ export type CatalogPatch = Partial<
     | 'updatedAt'
   >
 >;
+
+export function applyCatalogPatch(cur: ContentNode, patch: CatalogPatch): ContentNode {
+  // Preserve identity and the original creation receipt across all writes.
+  const next = { ...cur, ...patch } as ContentNode;
+  next.publicId = cur.publicId;
+  next.kind = cur.kind;
+  next.parentId = cur.parentId;
+  next.name = cur.sourceNodeId ? patch.name ?? cur.name : cur.name;
+  next.sourceNodeId = cur.sourceNodeId;
+  next.revision = (cur.revision ?? 0) + 1;
+  next.rights = { ...cur.rights, ...(patch.rights ?? {}), ownerUid: cur.rights.ownerUid };
+  next.source = { ...cur.source, ...(patch.source ?? {}), provider: cur.source.provider, edition: cur.source.edition };
+  next.registration = cur.registration;
+  return next;
+}
+
+/** A restaged version may keep a learner's existing pin only for the same reviewed metadata and original. */
+export function retainsOriginal(archived: ContentNode, staged: ContentNode): boolean {
+  return staged.source.approval !== 'rejected' && archived.name === staged.name && archived.grade === staged.grade &&
+    archived.category === staged.category && archived.authoredLanguage === staged.authoredLanguage &&
+    archived.rights.license === staged.rights.license && !!archived.source.provenance &&
+    isDeepStrictEqual(archived.source.provenance,staged.source.provenance);
+}
 
 export interface CatalogStore {
   /**
@@ -94,23 +118,13 @@ export class InMemoryCatalogStore implements CatalogStore {
     if (!cur) return { ok: false, reason: 'not_found' };
     if (cur.rights.ownerUid !== previous.rights.ownerUid) return { ok: false, reason: 'unauthorized' };
     if ((cur.revision ?? 0) !== (previous.revision ?? 0)) return { ok: false, reason: 'revision_conflict' };
-    // Preserve identity and the original creation receipt across all writes.
-    const next = { ...cur, ...patch } as ContentNode;
-    next.publicId = cur.publicId;
-    next.kind = cur.kind;
-    next.parentId = cur.parentId;
-    next.name = cur.sourceNodeId ? patch.name ?? cur.name : cur.name;
-    next.sourceNodeId = cur.sourceNodeId;
-    next.revision = (cur.revision ?? 0) + 1;
-    next.rights = { ...cur.rights, ...(patch.rights ?? {}), ownerUid: cur.rights.ownerUid };
-    next.source = { ...cur.source, ...(patch.source ?? {}), provider: cur.source.provider, edition: cur.source.edition };
-    next.registration = cur.registration;
+    const next = applyCatalogPatch(cur, patch);
     if (next.rights.visibility !== 'public' || next.publication === 'withdrawn' || next.rights.license !== cur.rights.license) {
       this.released.delete(publicId);
-    } else if (next.source.version !== cur.source.version) {
+    } else {
       const archive = this.released.get(publicId) ?? new Map<number, ContentNode>();
-      for (const [revision, row] of archive) if (row.source.version === next.source.version) archive.delete(revision);
-      if (cur.publication === 'published' && cur.rights.visibility === 'public' && cur.source.approval === 'released') {
+      for (const [revision, row] of archive) if (row.source.version === next.source.version && !retainsOriginal(row,next)) archive.delete(revision);
+      if (cur.source.version !== next.source.version && cur.publication === 'published' && cur.rights.visibility === 'public' && cur.source.approval === 'released') {
         archive.set(cur.revision ?? 0, structuredClone(cur));
       }
       this.released.set(publicId, archive);

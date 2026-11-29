@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Patch, Req, Res, Body, Query, BadRequestException } from '@nestjs/common';
+import { Controller, Get, Header, Post, Patch, Req, Res, Body, Query, BadRequestException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomBytes } from 'node:crypto';
 import { Request, Response } from 'express';
@@ -26,8 +26,16 @@ export class FirebaseProductController extends ProductRequestAuthority {
     res.cookie(settings.device, result.device, { ...this.options(), maxAge: result.expiresIn });
     return result.profile;
   }
-  @Get('me') async me(@Req() req: Request, @Query('passive') passive?: string) {
+  @Get('me')
+  @Header('Cache-Control', 'no-store')
+  async me(@Req() req: Request, @Query('passive') passive?: string, @Query('libraryFeatures') libraryFeatures?: string) {
     if (passive !== undefined && passive !== '1') throw new BadRequestException('Use passive=1 for session observation.');
+    if (libraryFeatures !== undefined) {
+      if (libraryFeatures !== '1' || passive !== '1') throw new BadRequestException('Invalid library capability request.');
+      const { uid } = await this.commandAccount(req, false);
+      const profile = await this.service.me(uid);
+      return { ...profile, workspace_features: { published_library: this.config.get('DATA_PUBLISHED_LIBRARY_ENABLED') === 'true' && this.config.get('DATA_OVERVIEW_ENABLED') === 'true' } };
+    }
     return this.service.me((await this.current(req, passive !== '1')).uid);
   }
   @Post('onboarding') async onboarding(@Req() req: Request, @Body() body: unknown) {

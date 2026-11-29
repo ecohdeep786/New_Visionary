@@ -1,0 +1,36 @@
+.learning-library {
+  max-width: 62rem;
+  margin-inline: auto;
+  padding: clamp(1.25rem, 4vw, 3.25rem) clamp(1rem, 4vw, 3rem) clamp(2rem, 6vw, 5rem);
+  min-height: 22rem;
+  color: var(--v-text);
+  overflow-wrap: anywhere;
+}
+.library-path, .library-pagination { display: flex; align-items: center; gap: 0 1rem; flex-wrap: wrap; }
+.library-path a, .library-pagination a, .library-state :is(button,a) {
+  display: inline-flex; align-items: center; gap: .45rem;
+  min-height: 2.75rem; color: var(--v-action); text-align: start;
+}
+.library-path a { font-size: .875rem; color: var(--v-muted); }
+.library-path a + a::before { content: '/'; color: var(--v-muted); padding-inline-end: .4rem; }
+.library-path svg, .library-rows svg { flex: none; }
+.learning-library h1 { margin: clamp(1rem, 3vw, 2rem) 0; font-size: clamp(2.1rem, 4vw, 3.4rem); font-weight: 600; line-height: 1.1; letter-spacing: -.045em; }
+.learning-library h2 { font-size: 1.2rem; font-weight: 600; margin: 1.75rem 0 .7rem; }
+.library-rows { list-style: none; padding: .2rem clamp(.8rem, 2.5vw, 1.5rem); margin: 0; border-radius: 1.15rem; background: var(--v-raised); }
+.library-rows li + li { border-top: 1px solid var(--v-border); }
+.library-rows a { display: flex; min-height: 3.75rem; align-items: center; gap: .85rem; padding-block: .65rem; color: var(--v-text); font-weight: 500; }
+.library-rows a svg:last-child { margin-inline-start: auto; color: var(--v-muted); }
+.learning-library a:hover, .library-state button:hover { text-decoration: underline; text-underline-offset: .18em; }
+.learning-library :is(button,a):focus-visible { outline: 2px solid var(--v-action); outline-offset: 2px; border-radius: .35rem; }
+.library-source { display: flex; flex-wrap: wrap; gap: 1rem clamp(1.25rem, 4vw, 3rem); padding-block: .25rem 1.5rem; border-bottom: 1px solid var(--v-border); }
+.library-source dt { color: var(--v-muted); font-size: .875rem; }
+.library-source dd { margin: .25rem 0 0; font-weight: 500; }
+.library-state { padding: clamp(1.25rem, 4vw, 2.5rem); border-radius: 1.15rem; background: var(--v-raised); }
+.library-state > svg, .library-status { color: var(--v-muted); }
+.library-state p { margin: .85rem 0 .15rem; font-size: 1.0625rem; line-height: 1.45; }
+.library-pagination { margin-top: .75rem; }
+.library-rows small { display: block; margin-top: .2rem; font-size: .875rem; font-weight: 400; color: var(--v-muted); }
+.library-inline { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--v-action); }
+.learning-library h1 { width: fit-content; max-width: 100%; }
+.library-unavailable { display: flex; align-items: center; gap: .75rem; padding: 1rem 0; border-block: 1px solid var(--v-border); color: var(--v-muted); }
+.library-unavailable svg { flex: none; }

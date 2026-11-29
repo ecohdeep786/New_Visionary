@@ -88,7 +88,7 @@ test("authenticated role routes use the server shell in development and producti
   const app = read("../src/App.jsx");
   const shell = read("../src/components/dashboard/ConnectedWorkspaceLayout.jsx");
   const routes = app.slice(app.indexOf('<Route path="/dashboard"'), app.indexOf('<Route path="*"'));
-  const components = {home:'RoleHome', learn:'AccountLearning', practice:'AccountLearning', build:'AccountProjects',
+  const components = {home:'RoleHome', learn:'AccountLearning', 'learn/sources':'LearningLibrary', practice:'AccountLearning', build:'AccountProjects',
     ask:'AccountGuide', profile:'Profile', connections:'Relationships', workspaces:'Workspaces', privacy:'Privacy', settings:'Settings', subscription:'Subscription'};
   for (const [path, component] of Object.entries(components)) {
     assert.ok(routes.includes('path="'+path+'" element={<'+component+' '), path);

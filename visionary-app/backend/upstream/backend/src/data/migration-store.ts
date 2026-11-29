@@ -154,6 +154,21 @@ export class PostgresMigrationStore {
       JOIN pg_namespace n ON n.oid=t.typnamespace WHERE n.nspname=$1 ORDER BY t.typname,e.enumsortorder`,this.config.schema);
     return createHash('sha256').update(JSON.stringify({columns,constraints,indexes,enums})).digest('hex');
   }
+  async verifyLibraryRuntimeGrants(tx: DataTransaction): Promise<void> {
+    const [result] = await tx.$queryRawUnsafe<{ unsafe: boolean }[]>(`SELECT EXISTS (
+      SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+      JOIN pg_roles r ON pg_has_role($2::name,r.oid,'MEMBER')
+      WHERE n.nspname=$1 AND c.relkind='r' AND c.relname IN
+        ('library_content_nodes','library_publications','library_entries','library_grants','library_publication_events',
+         'library_catalog_releases','library_publication_heads','library_publication_commands','library_navigation')
+      AND (has_table_privilege(r.oid,c.oid,'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+        OR has_any_column_privilege(r.oid,c.oid,'INSERT,UPDATE,REFERENCES')
+        OR (c.relname IN ('library_publication_events','library_publication_commands')
+          AND has_any_column_privilege(r.oid,c.oid,'SELECT')))
+      ) AS unsafe`, this.config.schema, this.config.runtimeRole);
+    if (result.unsafe) throw Error('LIBRARY_RUNTIME_GRANTS_DENIED');
+  }
+
   async isDomainEmpty(tx:DataTransaction):Promise<boolean>{
     const tables=await tx.$queryRawUnsafe<{tablename:string}[]>(`SELECT tablename FROM pg_tables WHERE schemaname=$1 AND left(tablename,11)<>'_visionary_'`,this.config.schema);
     for(const t of tables){

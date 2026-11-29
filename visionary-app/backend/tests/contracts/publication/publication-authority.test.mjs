@@ -140,3 +140,19 @@ test('withdrawal or privacy restriction of the catalog also revokes a retained r
     await assert.rejects(f.service.readPointer(live.nodeKey, learner));
   }
 });
+
+test('restaging the identical original preserves its active publication until its source is rejected', async () => {
+  const f = await setup();
+  const live = await f.publish(f.scope);
+  const [original] = await f.catalog.lineage(live.nodeKey);
+  const expected = row => ({ publicId:row.publicId, revision:row.revision, version:row.source.version, sha256:row.source.provenance.sha256 });
+  assert.deepEqual(await f.catalog.setVisibility(live.nodeKey,owner,'public',expected(original)),original);
+  assert.deepEqual(await f.catalog.publish(live.nodeKey,owner,expected(original)),original);
+  assert.deepEqual(await f.catalog.updateMetadata(live.nodeKey,owner,{name:original.name},expected(original)),original);
+  await f.edition('2');
+  const [successor] = await f.catalog.lineage(live.nodeKey);
+  const staged = await f.catalog.updateSourceVersion(live.nodeKey,owner,original.source,expected(successor));
+  assert.deepEqual(await f.service.readPointer(live.nodeKey,learner),live.pointer);
+  await f.catalog.rejectSource(live.nodeKey,owner,expected(staged));
+  await assert.rejects(f.service.readPointer(live.nodeKey,learner));
+});

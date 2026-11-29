@@ -24,6 +24,35 @@ type Change = 'submit' | 'approve' | 'reject' | 'release' | 'withdraw' | 'restor
 const events: Record<Change, PublicationEventType> = { submit: 'submitted_for_review', approve: 'review_approved',
   reject: 'review_rejected', release: 'released', withdraw: 'withdrawn', restore: 'restored' };
 
+function timestamp(value: string): boolean {
+  const time = Date.parse(value);
+  return Number.isFinite(time) && new Date(time).toISOString() === value;
+}
+
+function targetDigest(record: PublicationRecord, generation: number) {
+  return digest([record.nodeKey, record.source, record.jobId, record.ownerUid, record.workspaceId, generation, record.evidence]);
+}
+
+export async function readPublicationPointer(store: Pick<PublicationStore, 'getHead' | 'getPublication'>,
+  authority: PublicationAuthority, nodeKey: string, uid: string) {
+  if (!hasText(uid)) deny();
+  const head = await store.getHead(nodeKey);
+  const record = head.publicationId && await store.getPublication(head.publicationId);
+  if (!record || record.state !== 'released' || record.nodeKey !== nodeKey || !record.pointer || !record.evidence
+    || !record.review || !hasText(record.review.reviewerUid) || record.review.reviewerUid === record.ownerUid || record.rejection
+    || !timestamp(record.review.decidedAt) || !timestamp(record.pointer.releasedAt) || record.review.decidedAt > record.pointer.releasedAt
+    || record.pointer.nodeKey !== nodeKey || !isDeepStrictEqual(record.pointer.source, record.source)
+    || record.pointer.revision !== head.revision || record.pointer.targetDigest !== targetDigest(record, head.revision)) {
+    throw new PublicationError('PUB_NOT_RELEASED', 'This edition is unavailable.');
+  }
+  if (await authority.access.learnerAllowed(uid, record) !== true) deny();
+  if (!isDeepStrictEqual(await authority.evidence(record, false, record.evidence.catalogLineage), record.evidence)) stale();
+  if (await authority.learnerAllowed(uid, record) !== true) deny();
+  const current = await store.getHead(nodeKey);
+  if (current.revision !== head.revision || current.publicationId !== head.publicationId) stale();
+  return record.pointer;
+}
+
 export class PublicationService {
   constructor(private readonly store: PublicationStore, private readonly authority: PublicationAuthority,
     private readonly clock: () => Date = () => new Date()) {}
@@ -102,7 +131,7 @@ export class PublicationService {
         const generation = command.expectedHeadRevision! + 1;
         next.state = 'released';
         next.pointer = { nodeKey: old.nodeKey, source: { ...old.source }, revision: generation, releasedAt: at,
-          targetDigest: digest([old.nodeKey, old.source, old.jobId, old.ownerUid, old.workspaceId, generation, old.evidence]) };
+          targetDigest: targetDigest(old, generation) };
         head = { expectedRevision: command.expectedHeadRevision!, action: 'replace' };
         break;
       }
@@ -118,17 +147,7 @@ export class PublicationService {
   }
 
   async readPointer(nodeKey: string, uid: string) {
-    if (!hasText(uid)) deny();
-    const head = await this.store.getHead(nodeKey);
-    const record = head.publicationId && await this.store.getPublication(head.publicationId);
-    if (!record || record.state !== 'released' || record.nodeKey !== nodeKey || !record.pointer
-      || record.pointer.revision !== head.revision) throw new PublicationError('PUB_NOT_RELEASED', 'This edition is unavailable.');
-    if (await this.authority.access.learnerAllowed(uid, record) !== true) deny();
-    if (!isDeepStrictEqual(await this.authority.evidence(record, false, record.evidence.catalogLineage), record.evidence)) stale();
-    if (await this.authority.learnerAllowed(uid, record) !== true) deny();
-    const current = await this.store.getHead(nodeKey);
-    if (current.revision !== head.revision || current.publicationId !== head.publicationId) stale();
-    return record.pointer;
+    return readPublicationPointer(this.store, this.authority, nodeKey, uid);
   }
 
   async getRecord(id: string, uid: string) {

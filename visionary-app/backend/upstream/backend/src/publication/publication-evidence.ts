@@ -66,7 +66,11 @@ export class PublicationAuthority {
   }
 
   async learnerAllowed(uid: string, record: PublicationRecord): Promise<boolean> {
-    if (!(await this.catalog.eligibleForRetrieval(record.nodeKey, record.evidence.catalogLineage)).ok) return false;
+    const eligibility = await this.catalog.eligibleForRetrieval(record.nodeKey, record.evidence.catalogLineage);
+    if (['catalog_unavailable','rights_unavailable','authority_unavailable'].includes(eligibility.reason)) {
+      throw new PublicationError('AUTHORITY_UNAVAILABLE','Edition permissions could not be verified.');
+    }
+    if (!eligibility.ok) return false;
     return await this.access.learnerAllowed(uid, record) === true;
   }
 

@@ -3,15 +3,16 @@ import { createAuthTransport } from '../api/firebase/authTransport.js';
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const requestLearning = createAuthTransport({ basePath: '/api/account/learning' });
 
-export async function listSavedLearning(uid, { after, request = requestLearning } = {}) {
+export async function listSavedLearning(uid, { after, workspaceId, request = requestLearning } = {}) {
   if (!uid || (after != null && !uuid.test(after))) throw Error('Invalid learning request.');
   const params = new URLSearchParams({ limit: '20' });
   if (after) params.set('after', after);
+  if (workspaceId) params.set('workspaceId', workspaceId);
   const page = await request('/sessions?' + params, { accountId: uid });
   if (page?.version !== 1 || page.uid !== uid || !Array.isArray(page.items) || page.items.length > 20 ||
       !(page.nextCursor === null || (page.nextCursor !== after && uuid.test(page.nextCursor) && page.nextCursor === page.items.at(-1)?.sessionId)) ||
       new Set(page.items.map(item => item?.sessionId)).size !== page.items.length ||
-      page.items.some(item => item?.uid !== uid || !uuid.test(item.sessionId) ||
+      page.items.some(item => item?.uid !== uid || (workspaceId && item.workspaceId !== workspaceId) || !uuid.test(item.sessionId) ||
         typeof item.concept?.conceptId !== 'string' || !item.concept.conceptId ||
         !['active', 'cancelled'].includes(item.status) || !Number.isFinite(Date.parse(item.updatedAt)))) {
     throw Error('The server returned an invalid learning history.');
@@ -39,6 +40,19 @@ export function createLearningClosure(getAccountId, request = requestLearning) {
   }
 
   return {
+    async source(uid, id, workspaceId) {
+      const record = await call(uid, pathFor(id));
+      if (record?.version !== 1 || record.uid !== uid || record.sessionId !== id || record.workspaceId !== workspaceId) {
+        throw Object.assign(new Error('This session is unavailable in this workspace.'), { status: 403 });
+      }
+      const fields = ['conceptId', 'provider', 'sourceId', 'sourceVersion'];
+      if (!fields.every(key => typeof record.concept?.[key] === 'string' && record.concept[key].trim() && record.concept[key].length <= 256)) {
+        throw new Error('The saved source could not be verified.');
+      }
+      const { conceptId, provider, sourceId, sourceVersion } = record.concept;
+      return { conceptId, provider, sourceId, sourceVersion };
+    },
+
     async read(uid, id) {
       const value = await call(uid, pathFor(id));
       const reference = text => typeof text === 'string' && text.length > 0 && text.length <= 256;

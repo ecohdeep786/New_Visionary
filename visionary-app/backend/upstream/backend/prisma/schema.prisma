@@ -384,6 +384,9 @@ model Workspace {
   outboxEvents OutboxEvent[]
   auditEvents AuditEvent[]
   commandRevision WorkspaceCommandRevision?
+  libraryGrants LibraryGrant[]
+  libraryNavigation LibraryNavigation[]
+  libraryPublicationHeads LibraryPublicationHead[]
 
   @@index([uid])
 
@@ -864,4 +867,113 @@ model GuardianAdmissionLink {
   guardian Person @relation("AdmissionGuardian", fields: [guardianUid], references: [uid], onDelete: Cascade)
   @@index([guardianUid])
   @@map("guardian_admission_links")
+}
+
+model LibraryContentNode {
+  id      String @id
+  record  Json
+  entries LibraryEntry[]
+  releases LibraryCatalogRelease[]
+  head     LibraryPublicationHead?
+  @@map("library_content_nodes")
+}
+
+model LibraryPublication {
+  id      String @id
+  record  Json
+  entries LibraryEntry[]
+  grants  LibraryGrant[]
+  events  LibraryPublicationEvent[]
+  head    LibraryPublicationHead?
+  commands LibraryPublicationCommand[]
+  @@map("library_publications")
+}
+
+model LibraryEntry {
+  publicationId String @map("publication_id")
+  digest        String
+  id            String
+  parentId      String? @map("parent_id")
+  kind          String
+  title         String
+  contentId     String @map("content_id")
+  contentRevision Int? @map("content_revision")
+  position      Int @default(0)
+  publication   LibraryPublication @relation(fields: [publicationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  content       LibraryContentNode @relation(fields: [contentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  parent        LibraryEntry? @relation("LibraryTree", fields: [publicationId, digest, parentId], references: [publicationId, digest, id], onDelete: NoAction, onUpdate: NoAction)
+  children      LibraryEntry[] @relation("LibraryTree")
+  @@id([publicationId, digest, id])
+  @@index([publicationId, digest, parentId, id], map: "library_entry_children")
+  @@map("library_entries")
+}
+
+model LibraryGrant {
+  workspaceId   String @map("workspace_id")
+  publicationId String @map("publication_id")
+  digest        String
+  rightsRef     String @map("rights_ref")
+  roles         String[]
+  expiresAt     DateTime? @map("expires_at") @db.Timestamptz(6)
+  revokedAt     DateTime? @map("revoked_at") @db.Timestamptz(6)
+  workspace     Workspace @relation(fields: [workspaceId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  publication   LibraryPublication @relation(fields: [publicationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  @@id([workspaceId, publicationId, digest])
+  @@map("library_grants")
+}
+
+model LibraryPublicationEvent {
+  seq           BigInt @id @default(autoincrement())
+  publicationId String @map("publication_id")
+  event         Json
+  publication   LibraryPublication @relation(fields: [publicationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  @@index([publicationId, seq], map: "library_publication_event_page")
+  @@map("library_publication_events")
+}
+
+model LibraryCatalogRelease {
+  contentId String @map("content_id")
+  revision  Int
+  record    Json
+  content   LibraryContentNode @relation(fields: [contentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  @@id([contentId, revision])
+  @@map("library_catalog_releases")
+}
+
+model LibraryPublicationHead {
+  nodeKey       String @id @map("node_key")
+  ownerUid      String @map("owner_uid")
+  workspaceId   String? @map("workspace_id")
+  revision      BigInt
+  publicationId String? @unique @map("publication_id")
+  content       LibraryContentNode @relation(fields: [nodeKey], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  workspace     Workspace? @relation(fields: [workspaceId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  publication   LibraryPublication? @relation(fields: [publicationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  @@map("library_publication_heads")
+}
+
+model LibraryPublicationCommand {
+  actorUid      String @map("actor_uid")
+  commandId     String @map("command_id")
+  payloadDigest String @map("payload_digest")
+  publicationId String @map("publication_id")
+  response      Json
+  publication   LibraryPublication @relation(fields: [publicationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  @@id([actorUid, commandId])
+  @@map("library_publication_commands")
+}
+
+model LibraryNavigation {
+  workspaceId String @map("workspace_id")
+  id          String
+  parentId    String? @map("parent_id")
+  kind        String
+  title       String
+  position    Int
+  revision    Int
+  available   Boolean
+  approvalRef String @map("approval_ref")
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  @@id([workspaceId, id])
+  @@map("library_navigation")
 }

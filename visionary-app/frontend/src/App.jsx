@@ -106,6 +106,7 @@ const Onboarding = lazy(() => import('@/pages/Onboarding'))
 const DashboardLayout = lazy(() => import('@/components/dashboard/DashboardLayout'))
 const RoleHome = lazy(() => import('@/components/dashboard/AccountRoleHome'))
 const AccountLearning = lazy(() => import('@/pages/dashboard/AccountLearning'))
+const LearningLibrary = lazy(() => import('@/components/dashboard/LearningLibrary'))
 const AccountProjects = lazy(() => import('@/pages/dashboard/AccountProjects'))
 const AccountGuide = lazy(() => import('@/pages/dashboard/AccountGuide'))
 const Support = lazy(() => import('@/pages/dashboard/Support'))
@@ -207,6 +208,7 @@ const PublicApp = () => (
           <Route index element={<RoleHome />} />
           <Route path="home" element={<RoleHome />} />
           <Route path="learn" element={<AccountLearning />} />
+          <Route path="learn/sources" element={<LearningLibrary />} />
           <Route path="learn/:topicId" element={<ServiceRoom area="learn" />} />
           <Route path="practice" element={<AccountLearning practice />} />
           <Route path="build" element={<AccountProjects />} />

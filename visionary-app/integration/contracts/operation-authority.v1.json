@@ -236,6 +236,18 @@
       ],
       "state": "observed"
     },
+    "libraryRead": {
+      "actor": "Current verified session/device, expected account and per-UID read budget",
+      "workspace": "Live workspace membership and tombstone checks in the same SQL snapshot",
+      "object": "Bounded navigation for the workspace and role. Only approved titles and edition metadata are returned.",
+      "source": "Current release, source lineage, independent review, licensed grant, expiry and edition pin",
+      "consent": "Workspace grant permits reading metadata only",
+      "stores": [
+        "overview",
+        "auth"
+      ],
+      "state": "observed"
+    },
     "learningRead": {
       "actor": "Current session/device and expected-account match",
       "workspace": "workspaceId is an owner-collection filter/tag, not a verified membership grant",
@@ -451,6 +463,13 @@
       "profile": "knowledgeRead",
       "controller": "KnowledgeProjectionController",
       "sourceFile": "backend/upstream/backend/src/learning/knowledge-projection.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/account/learning/library",
+      "profile": "libraryRead",
+      "controller": "LearningLibraryController",
+      "sourceFile": "backend/upstream/backend/src/learning/library.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -1460,6 +1479,19 @@
         "DATA-01",
         "SYNC-02"
       ]
+    },
+    {
+      "id": "published-learning-library",
+      "profile": "libraryRead",
+      "datedCheckpointClassification": "connected",
+      "currentAuthorityNotEstablishedByCheckpoint": true,
+      "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
+      "registeredRoutes": [
+        "GET /api/account/learning/library"
+      ],
+      "followUpSourceIds": [
+        "CONTENT-04"
+      ]
     }
   ],
   "gaps": [
@@ -1503,7 +1535,7 @@
   "sourceEvidence": [
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "sha256Lf": "3050132ac3eeb7ceadb584712c4e9e44ebdfd44e0c9920c7f0a97a7734605a55"
+      "sha256Lf": "3e2c4e455071904049a4aa2753a3235d577426bf688dbb5292b0f461e0196ae3"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/account.controller.ts",
@@ -1516,6 +1548,10 @@
     {
       "file": "backend/upstream/backend/src/feedback/feedback.controller.ts",
       "sha256Lf": "65f077538052d5d15bf79fda17dc3a38941f06db97f147137920a3fa99774dff"
+    },
+    {
+      "file": "backend/upstream/backend/src/learning/library.controller.ts",
+      "sha256Lf": "92662da97ca40d6378bfe9dfba17984a33aaa9fbd16555ab9328fcff998fe4e9"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.controller.ts",
@@ -1547,7 +1583,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sha256Lf": "80962c3571d545a8e59550df6f2d3d5c5bd162b93b842c4ee37f7370b412ad0e"
+      "sha256Lf": "dba05a42a91bb48cfb8137b4c087a4e35b889bf4d76590881b183cf2fb255460"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/request-authority.ts",
@@ -1584,6 +1620,10 @@
     {
       "file": "backend/upstream/backend/src/feedback/feedback.service.ts",
       "sha256Lf": "8ac8c5f05dfb90d193a06e6e2b1404b0ad13da14814a815111f93180138a49bf"
+    },
+    {
+      "file": "backend/upstream/backend/src/learning/library-read.ts",
+      "sha256Lf": "b2c9afcfd5d33b8c04b2f1be08d0ea2f4ec7d6fe79d6ffd5e7ffa56a59f74273"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.service.ts",
@@ -1631,11 +1671,11 @@
     },
     {
       "file": "backend/upstream/backend/src/overview/product-overview.store.ts",
-      "sha256Lf": "cfaca0335ce8ea56d3915085706b5e1cca39e1aa709cdc432782cadd87d67021"
+      "sha256Lf": "1c20f2e1dec6b509402d3ce6e9c18352c4c4ea77fac404f08e75f03c7b07178c"
     },
     {
       "file": "backend/upstream/backend/src/overview/postgres-overview.store.ts",
-      "sha256Lf": "1dd51ec1ce8fdeb393cb5aae9148f308e7138cea8076345cd7578de8bd245965"
+      "sha256Lf": "6d86a5f6494f611b12467daa4a2a40e456e52b33c8281f4fb957f3b936e17f4b"
     },
     {
       "file": "backend/upstream/backend/src/invitations/product-invitation.service.ts",
@@ -1691,11 +1731,11 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "1fc522ba548bca5e5785e9627a531eff719e3e55760cc8512814b01ee1dc0b68"
+      "sha256Lf": "d9246ce6d6e31a7a58a66e6623fe36a3567af025373bbf5f6e78b91de8e7e5de"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "18bf98eb7776e9f23530ed957c3b302d9c793efd914a5ceadb759a1760e1ec6d"
+      "sha256Lf": "1e10774a5b9c02a492b27f0983282dbadfc9206317c1edfdc8eaef4e45835fc0"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

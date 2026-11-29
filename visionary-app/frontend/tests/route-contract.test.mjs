@@ -66,6 +66,7 @@ const DASHBOARD_ROUTES = {
   index: ['RoleHome', 'components/dashboard/AccountRoleHome'],
   home: ['RoleHome', 'components/dashboard/AccountRoleHome'],
   learn: ['AccountLearning', 'pages/dashboard/AccountLearning'],
+  'learn/sources': ['LearningLibrary', 'components/dashboard/LearningLibrary'],
   practice: ['AccountLearning', 'pages/dashboard/AccountLearning'],
   ask: ['AccountGuide', 'pages/dashboard/AccountGuide'],
   build: ['AccountProjects', 'pages/dashboard/AccountProjects'],
@@ -133,7 +134,7 @@ test('onboarding and every dashboard route sit behind the auth and onboarding ga
     assert.equal(route.component, expected[0], `/dashboard/${relative} changed component`);
     assert.equal(route.componentImport, '@/' + expected[1], `/dashboard/${relative} changed page module`);
   }
-  assert.equal(Object.keys(DASHBOARD_ROUTES).length, 33, 'the dashboard route set (index + 32 subroutes) is the recorded contract');
+  assert.equal(Object.keys(DASHBOARD_ROUTES).length, 34, 'the dashboard route set (index + 33 subroutes) is the recorded contract');
 });
 
 test('legacy Ask.jsx is not wired to any active route; /dashboard/ask serves the account Guide', () => {
