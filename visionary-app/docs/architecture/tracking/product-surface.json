@@ -5372,11 +5372,11 @@
         "frontend/src/components/auth/AuthUI.jsx:201:7",
         "frontend/src/components/onboarding/ChipMultiSelect.jsx:21:11",
         "frontend/src/components/onboarding/ChoiceGrid.jsx:23:11",
-        "frontend/src/components/onboarding/OnboardingLayout.jsx:15:10",
-        "frontend/src/components/onboarding/OnboardingLayout.jsx:36:47",
-        "frontend/src/components/onboarding/OnboardingLayout.jsx:43:17",
-        "frontend/src/components/onboarding/OnboardingLayout.jsx:44:93",
-        "frontend/src/components/onboarding/OnboardingLayout.jsx:45:9",
+        "frontend/src/components/onboarding/OnboardingLayout.jsx:23:7",
+        "frontend/src/components/onboarding/OnboardingLayout.jsx:38:11",
+        "frontend/src/components/onboarding/OnboardingLayout.jsx:40:24",
+        "frontend/src/components/onboarding/OnboardingLayout.jsx:41:36",
+        "frontend/src/components/onboarding/OnboardingLayout.jsx:48:27",
         "frontend/src/components/onboarding/ProductSetupFields.jsx:8:5",
         "frontend/src/components/onboarding/ProductSetupFields.jsx:15:5",
         "frontend/src/components/onboarding/ProductSetupFields.jsx:19:10",
@@ -5414,11 +5414,11 @@
         "frontend/src/components/onboarding/steps/student/StudyRoutine.jsx:58:9",
         "frontend/src/components/onboarding/steps/student/SubjectConfidence.jsx:19:11",
         "frontend/src/components/onboarding/SubjectContextInput.jsx:6:5",
-        "frontend/src/pages/Onboarding.jsx:69:36",
-        "frontend/src/pages/Onboarding.jsx:78:12",
-        "frontend/src/pages/Onboarding.jsx:81:50",
-        "frontend/src/pages/Onboarding.jsx:81:201",
-        "frontend/src/pages/Onboarding.jsx:87:10"
+        "frontend/src/pages/Onboarding.jsx:88:36",
+        "frontend/src/pages/Onboarding.jsx:97:12",
+        "frontend/src/pages/Onboarding.jsx:100:50",
+        "frontend/src/pages/Onboarding.jsx:100:197",
+        "frontend/src/pages/Onboarding.jsx:106:10"
       ],
       "operations": [
         "auth-session-profile",
@@ -50911,7 +50911,7 @@
         "onChange"
       ],
       "disabled": null,
-      "declarationSha256": "4204fdb1a4cb683daa679b2b8532c4602f0dbf7abacae8af52d03808e62459df",
+      "declarationSha256": "a6185172977d3b9aeba8d965c912d1b9ed6d24001f5388d9feb52d2be2a9a70a",
       "routeIds": [
         "/onboarding"
       ],
@@ -51537,15 +51537,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/onboarding/OnboardingLayout.jsx:15:10",
+      "id": "frontend/src/components/onboarding/OnboardingLayout.jsx:23:7",
       "file": "frontend/src/components/onboarding/OnboardingLayout.jsx",
-      "line": 15,
-      "column": 10,
+      "line": 23,
+      "column": 7,
       "tag": "form",
       "events": [
         {
           "event": "onSubmit",
-          "expression": "{event => { event.preventDefault(); if (canContinue && !isSubmitting) onContinue?.(); }}"
+          "expression": "{event => {\n        event.preventDefault();\n        if (canContinue && !isSubmitting) onContinue?.();\n      }}"
         }
       ],
       "calls": [
@@ -51553,7 +51553,7 @@
         "onContinue"
       ],
       "disabled": null,
-      "declarationSha256": "1227dbd7fe8f2593056d68a1012d036e8e793cfb7a69a2f8d24659393c646d21",
+      "declarationSha256": "15f594ccb98599141c20c60b7c12056292131404957790474e75186624bea769",
       "routeIds": [
         "/onboarding"
       ],
@@ -51569,20 +51569,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/onboarding/OnboardingLayout.jsx:36:47",
+      "id": "frontend/src/components/onboarding/OnboardingLayout.jsx:38:11",
       "file": "frontend/src/components/onboarding/OnboardingLayout.jsx",
-      "line": 36,
-      "column": 47,
+      "line": 38,
+      "column": 11,
       "tag": "button",
-      "events": [
-        {
-          "event": "onClick",
-          "expression": "{onChangeAccount}"
-        }
-      ],
+      "events": [],
       "calls": [],
-      "disabled": "disabled={isSubmitting}",
-      "declarationSha256": "8897800c07ac0035f75bddc477f6c9db9a99262c531ecbe0120b885655e74f6a",
+      "disabled": "disabled={!canContinue || isSubmitting}",
+      "declarationSha256": "3351e164cf7fdd1ce0838efd775575b8043b72ec38e9a890a5f6f67dd12c33a9",
       "routeIds": [
         "/onboarding"
       ],
@@ -51598,10 +51593,10 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/onboarding/OnboardingLayout.jsx:43:17",
+      "id": "frontend/src/components/onboarding/OnboardingLayout.jsx:40:24",
       "file": "frontend/src/components/onboarding/OnboardingLayout.jsx",
-      "line": 43,
-      "column": 17,
+      "line": 40,
+      "column": 24,
       "tag": "button",
       "events": [
         {
@@ -51611,7 +51606,7 @@
       ],
       "calls": [],
       "disabled": "disabled={isSubmitting}",
-      "declarationSha256": "32a1e9531535d5f7f907b1a914c229ee713927ca2ea02d1f2695ab5a03ac31e5",
+      "declarationSha256": "7adabe9d995e1eccc4cf729efb0b677b11090c1dcac4a3654f9f48b0d3810052",
       "routeIds": [
         "/onboarding"
       ],
@@ -51627,10 +51622,10 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/onboarding/OnboardingLayout.jsx:44:93",
+      "id": "frontend/src/components/onboarding/OnboardingLayout.jsx:41:36",
       "file": "frontend/src/components/onboarding/OnboardingLayout.jsx",
-      "line": 44,
-      "column": 93,
+      "line": 41,
+      "column": 36,
       "tag": "button",
       "events": [
         {
@@ -51640,7 +51635,7 @@
       ],
       "calls": [],
       "disabled": "disabled={isSubmitting}",
-      "declarationSha256": "f49735bf710b8943ad66a5e12693fda2e59111e7d6846ce0aff847dd4ede3a45",
+      "declarationSha256": "8af71dd1fcc3fc151ebe4567ea5d12bc510eaa91621e07573d4c4d3cbd191752",
       "routeIds": [
         "/onboarding"
       ],
@@ -51656,15 +51651,20 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/onboarding/OnboardingLayout.jsx:45:9",
+      "id": "frontend/src/components/onboarding/OnboardingLayout.jsx:48:27",
       "file": "frontend/src/components/onboarding/OnboardingLayout.jsx",
-      "line": 45,
-      "column": 9,
+      "line": 48,
+      "column": 27,
       "tag": "button",
-      "events": [],
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{onChangeAccount}"
+        }
+      ],
       "calls": [],
-      "disabled": "disabled={!canContinue || isSubmitting}",
-      "declarationSha256": "db56cebeb85d764bbaa0ee3cb17d6575208dd1e7824b095636352b4ccee28077",
+      "disabled": "disabled={isSubmitting}",
+      "declarationSha256": "63ba6ba6d8618c26bdfd2265b21f8a852af03c802720827ebf8c3b21f2f48f8d",
       "routeIds": [
         "/onboarding"
       ],
@@ -51919,7 +51919,7 @@
         "updateData"
       ],
       "disabled": null,
-      "declarationSha256": "3807174383a459b37e60f3715460c21ffd3a6b49752585cd376869012806f145",
+      "declarationSha256": "8dab72b3a064965244646e702947cc69181b0cefe730d496de8e1552c60a253b",
       "routeIds": [
         "/onboarding"
       ],
@@ -52450,7 +52450,7 @@
         "onContinue"
       ],
       "disabled": null,
-      "declarationSha256": "80e5ae964db7c3320ae0a89684070fd35413bd80b1a7bbabb472f4f03dc4d804",
+      "declarationSha256": "5475f3255bbbbd896e36cc73c1ff35433f548698f9450fbf0fcb1298f45da7ce",
       "routeIds": [
         "/onboarding"
       ],
@@ -52479,7 +52479,7 @@
       ],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "83f3874fcf407b1c022bb2ddefd3bc988bd615622c8deb1a50177d0ffdd3f18b",
+      "declarationSha256": "c7dde274a21d79e86efe3cd123bc02a936a689e226331f0395e70965064a34fe",
       "routeIds": [
         "/onboarding"
       ],
@@ -79363,9 +79363,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Onboarding.jsx:69:36",
+      "id": "frontend/src/pages/Onboarding.jsx:88:36",
       "file": "frontend/src/pages/Onboarding.jsx",
-      "line": 69,
+      "line": 88,
       "column": 36,
       "tag": "IdentitySelection",
       "events": [
@@ -79400,15 +79400,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Onboarding.jsx:78:12",
+      "id": "frontend/src/pages/Onboarding.jsx:97:12",
       "file": "frontend/src/pages/Onboarding.jsx",
-      "line": 78,
+      "line": 97,
       "column": 12,
       "tag": "OnboardingLayout",
       "events": [
         {
           "event": "onBack",
-          "expression": "{() => { setPhase('flow'); setCurrentStepId(steps.at(-1).id); }}"
+          "expression": "{() => show(steps.at(-1).id, true)}"
         },
         {
           "event": "onContinue",
@@ -79416,12 +79416,11 @@
         }
       ],
       "calls": [
-        "setCurrentStepId",
-        "setPhase",
+        "show",
         "steps.at"
       ],
       "disabled": null,
-      "declarationSha256": "ee46e9660912cdfa028a159aefce1ec5f50a5a9e07559d1936bc40507834efcd",
+      "declarationSha256": "21b0c721eef945165f18f2c00e84a4b2a7f92031c3794d171c37d60f091458fd",
       "routeIds": [
         "/onboarding"
       ],
@@ -79445,22 +79444,22 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Onboarding.jsx:81:50",
+      "id": "frontend/src/pages/Onboarding.jsx:100:50",
       "file": "frontend/src/pages/Onboarding.jsx",
-      "line": 81,
+      "line": 100,
       "column": 50,
       "tag": "button",
       "events": [
         {
           "event": "onClick",
-          "expression": "{() => setPhase('identity')}"
+          "expression": "{() => show('identity')}"
         }
       ],
       "calls": [
-        "setPhase"
+        "show"
       ],
       "disabled": null,
-      "declarationSha256": "967d2f4c387b304148e03384bc0d9aae5b1a46fbdc78fbd93524f080becd0edc",
+      "declarationSha256": "afd5434985a21b3a94c19b2f1042d00ff6ce24d5b6a7f9e60f91d71347cdefe7",
       "routeIds": [
         "/onboarding"
       ],
@@ -79484,23 +79483,22 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Onboarding.jsx:81:201",
+      "id": "frontend/src/pages/Onboarding.jsx:100:197",
       "file": "frontend/src/pages/Onboarding.jsx",
-      "line": 81,
-      "column": 201,
+      "line": 100,
+      "column": 197,
       "tag": "button",
       "events": [
         {
           "event": "onClick",
-          "expression": "{() => { setCurrentStepId('about'); setPhase('flow'); }}"
+          "expression": "{() => show('about')}"
         }
       ],
       "calls": [
-        "setCurrentStepId",
-        "setPhase"
+        "show"
       ],
       "disabled": null,
-      "declarationSha256": "fc407a3f9cc352aeff6f146fe130d5e4fdbe601739ac08cab4b1ad27a0b48e98",
+      "declarationSha256": "4cc90a66f0fce45489da1ba5ff3132f52e4e1afec8b325cace8498557fe54ee7",
       "routeIds": [
         "/onboarding"
       ],
@@ -79524,9 +79522,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Onboarding.jsx:87:10",
+      "id": "frontend/src/pages/Onboarding.jsx:106:10",
       "file": "frontend/src/pages/Onboarding.jsx",
-      "line": 87,
+      "line": 106,
       "column": 10,
       "tag": "OnboardingLayout",
       "events": [
@@ -79545,7 +79543,7 @@
       ],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "69719cbc9e1c86585d5afcbe608296463e76d9e3ff80af0bdd8987285d221473",
+      "declarationSha256": "7466c1b4f69395126a70a806b6a69a79230d0a8c6b0e3a588ef72d0dee31f70f",
       "routeIds": [
         "/onboarding"
       ],
@@ -81189,7 +81187,7 @@
     },
     {
       "file": "frontend/src/components/onboarding/ChoiceGrid.jsx",
-      "sourceSha256": "f3665f1960a33557e72505642bca8f11856cd69533d32c4639eb1756b01140d3"
+      "sourceSha256": "37a4a60c448f86aeb29ec99d83a9ab84fbdd29c6bdeba7d05347f9fb36678134"
     },
     {
       "file": "frontend/src/components/onboarding/GettingStarted.jsx",
@@ -81197,11 +81195,11 @@
     },
     {
       "file": "frontend/src/components/onboarding/OnboardingLayout.jsx",
-      "sourceSha256": "63e7fdd7fb63eb3b2452f4e28c6925422f41eafa5b51ec6feab6441c825ad5bc"
+      "sourceSha256": "0c4419d985564b7caee45bf392ccf12db12d9924a7965d74b551cbb902338025"
     },
     {
       "file": "frontend/src/components/onboarding/ProductSetupFields.jsx",
-      "sourceSha256": "a6310bf494d302fc401d59837097bb94cefaf14055dd77cafd8d3a6e847a1749"
+      "sourceSha256": "6cd8850d30449ed8580775d7923d147e39616305abaf7aa40c9944f8df12cc82"
     },
     {
       "file": "frontend/src/components/onboarding/StarRating.jsx",
@@ -81213,7 +81211,7 @@
     },
     {
       "file": "frontend/src/components/onboarding/steps/IdentitySelection.jsx",
-      "sourceSha256": "18524354a131e33a1ca087a44e10620157d168894fc57fcad1f37d03c0e6e631"
+      "sourceSha256": "b92fa4312711f9a61bda7775d3fd2fedcc298a370ab2338eecaa5f03c57878d4"
     },
     {
       "file": "frontend/src/components/onboarding/steps/org/OrgInfo.jsx",
@@ -81565,7 +81563,7 @@
     },
     {
       "file": "frontend/src/lib/productSetup.js",
-      "sourceSha256": "cbf7343eba5631d986a98869e9c74f161b2f006a74c342d49bbc59800c93be0d"
+      "sourceSha256": "39c54d1e94f1e1c828b0de2492e80742543fdf942e478e3d6b14a477feadb09b"
     },
     {
       "file": "frontend/src/lib/professionalCopy.js",
@@ -81909,7 +81907,7 @@
     },
     {
       "file": "frontend/src/pages/Onboarding.jsx",
-      "sourceSha256": "046c426fff94075e91ca74d621f17f8ea2fbc412d8015ca2a2d673a1b408b7c5"
+      "sourceSha256": "2dbcd50ad90a81521119ee2b734716d895b25c58600197a77d86ac0386f7970c"
     },
     {
       "file": "frontend/src/pages/Register.jsx",
