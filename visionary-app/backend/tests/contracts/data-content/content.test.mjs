@@ -1,48 +1,3 @@
-/**
- * CONTENT-01 (KAN-60) — stable curriculum/book/chapter/topic/concept IDs,
- * source provider/version, rights, owner/visibility, grade/category and
- * authored-language metadata.
- *
- * Proven here (independent-review rework — the six review probes are covered
- * as explicit regressions):
- *   1. register derives a STABLE public ID from the immutable identity
- *      (kind|parentId|NAME|provider|edition) — the title is part of the
- *      identity, so distinct siblings can never collapse to one ID — and the
- *      ID is never recycled: metadata edits and source-version advances do not
- *      change it, and a rename is refused (it would be a new identity),
- *   2. registration is IDEMPOTENT by public ID: the same registration returns
- *      the same node (retries/replays cannot duplicate or drift), concurrent
- *      duplicate registrations converge to one durable row, a different owner
- *      claiming the same public ID is refused (id_claimed), and a RACING
- *      different owner is fenced against the durable row instead of
- *      overwriting the first registration (concurrent-registration probe),
- *   3. structural lineage is enforced (book under curriculum, ... concept under
- *      topic; missing or wrong-kind parent refuses) AND the child inherits the
- *      parent's owner — a foreign uid cannot attach content beneath a parent
- *      it does not own (private-parent attachment probe),
- *   4. source provider/version is first-class: updateSourceVersion keeps the
- *      stable public ID and resets approval to pending, re-setting the CURRENT
- *      version is an idempotent no-op that preserves the review state, and the
- *      provider/edition identity anchor is immutable on a registered node,
- *   5. source approval is forward-only (pending → approved → released; reject
- *      is terminal for the version; downgrades refuse) and publish REQUIRES an
- *      approved/released source — a pending/rejected source cannot be published,
- *   6. publication lifecycle: register (draft/private) → publish → withdraw;
- *      publish records publishedAt once (re-publication keeps the first
- *      instant), withdraw makes the node ineligible immediately and records
- *      withdrawnAt; publication/rights/owner CANNOT be reached through a
- *      metadata patch — a typed patch that tries is refused
- *      (approval/publication-bypass and owner-replacement probes), and the
- *      store defensively preserves the owner no matter what a patch carries,
- *   7. owner authority: only the owning uid may update metadata, advance source,
- *      approve/reject, publish or withdraw; provenance kind/parent stay
- *      immutable, and unknown nodes refuse every operation,
- *   8. eligibility gating: a node is eligible only when it AND every ancestor
- *      are published & public AND EACH node in the chain carries an
- *      approved/released source version — a rejected or pending ANCESTOR blocks
- *      the whole subtree (rejected-ancestor probe); the `school` bucket is
- *      scoped, not broadly retrievable.
- */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -55,16 +10,33 @@ const req = createRequire(resolve(backendRoot, 'package.json'));
 const { CatalogService, CatalogError } = req('./dist/src/content/catalog.service.js');
 const { InMemoryCatalogStore } = req('./dist/src/content/content-store.js');
 
-function setup() {
+const provenance = {
+  sourceId: 'fixture-1', sha256: 'a'.repeat(64),
+  sourceUrl: 'https://publisher.example/edition', lastVerifiedOn: new Date().toISOString().slice(0, 10),
+};
+const PUB = { provider: 'cisce', edition: 'ed-2024', version: '1.0', provenance };
+const revisedSource = { ...PUB, version: '2.0', provenance: { ...provenance, sourceId: 'fixture-2', sha256: 'b'.repeat(64) } };
+const editionFields = { source: PUB, authoredLanguage: 'en', license: 'fixture-only' };
+
+async function fixtureRights(sources) {
+  return sources.every(binding => {
+    const source = [PUB, revisedSource].find(row => row.version === binding.version);
+    return source && binding.provider === source.provider && binding.edition === source.edition
+      && binding.license === 'fixture-only' && binding.language === 'en'
+      && Object.entries(source.provenance).every(([field, value]) => binding[field] === value);
+  });
+}
+
+function setup(authority = fixtureRights) {
   const store = new InMemoryCatalogStore();
-  const svc = new CatalogService(store);
+  const svc = new CatalogService(store, authority);
   return { store, svc };
 }
 
 test('KAN-60 registration retries compare the original publisher request after a version change', async () => {
   const { svc, store } = setup();
   const input = {
-    kind: 'curriculum', parentId: null, name: 'Fixture edition', ownerUid: 'fixture-publisher',
+    kind: 'curriculum', parentId: null, sourceNodeId: 'fixture-2026', name: 'Fixture edition', ownerUid: 'fixture-publisher',
     source: {provider: 'fixture', edition: '2026', version: '1'}, authoredLanguage: 'bn', license: 'fixture',
   };
   const created = await svc.register(input);
@@ -86,7 +58,6 @@ test('KAN-60 registration retries compare the original publisher request after a
   await assert.rejects(svc.register(input), error => error.code === 'already_registered');
 });
 
-const PUB = { provider: 'cisce', edition: 'ed-2024', version: '1.0' };
 
 test('KAN-60 an incomplete import stays unavailable until its curriculum and book exist', async () => {
   const source = setup();
@@ -102,9 +73,9 @@ test('KAN-60 an incomplete import stays unavailable until its curriculum and boo
 });
 
 async function seed(svc) {
-  const curriculum = await svc.register({ kind: 'curriculum', name: 'ICSE', parentId: null, ownerUid: 'uid-pub', source: PUB, grade: '6-10', category: 'national', authoredLanguage: 'en' });
-  const book = await svc.register({ kind: 'book', name: 'Science 7', parentId: curriculum.publicId, ownerUid: 'uid-pub', source: PUB, grade: '7', category: 'science' });
-  const chapter = await svc.register({ kind: 'chapter', name: 'Matter', parentId: book.publicId, ownerUid: 'uid-pub', source: PUB });
+  const curriculum = await svc.register({ kind: 'curriculum', sourceNodeId: 'curriculum-1', name: 'ICSE', parentId: null, ownerUid: 'uid-pub', ...editionFields, grade: '6-10', category: 'national' });
+  const book = await svc.register({ kind: 'book', sourceNodeId: 'book-7', name: 'Science 7', parentId: curriculum.publicId, ownerUid: 'uid-pub', ...editionFields, grade: '7', category: 'science' });
+  const chapter = await svc.register({ kind: 'chapter', sourceNodeId: 'chapter-1', name: 'Matter', parentId: book.publicId, ownerUid: 'uid-pub', ...editionFields });
   return { curriculum, book, chapter };
 }
 
@@ -117,18 +88,19 @@ async function releaseAndPublish(svc, nodes) {
   }
 }
 
-test('KAN-60 stable IDs: metadata edits and source-version advances do not change the public ID; a rename is refused', async () => {
+test('KAN-60 publisher title corrections and source revisions keep the issued ID', async () => {
   const { svc } = setup();
   const { book } = await seed(svc);
   const publicIdBefore = book.publicId;
   // Grade/category are metadata — editable, ID unchanged.
   const retitled = await svc.updateMetadata(book.publicId, 'uid-pub', { grade: '8', category: 'science' });
   assert.equal(retitled.publicId, publicIdBefore, 'metadata edits keep the stable public ID');
-  // The title is part of the immutable identity: an in-place rename is refused.
-  await assert.rejects(
-    svc.updateMetadata(book.publicId, 'uid-pub', { name: 'Science 7 (Rev C)' }),
-    (e) => e.code === 'invalid_metadata_patch',
-  );
+  await releaseAndPublish(svc, [book]);
+  const corrected = await svc.updateMetadata(book.publicId, 'uid-pub', { name: 'Science 7 (Rev C)' });
+  assert.equal(corrected.publicId, publicIdBefore);
+  assert.equal(corrected.name, 'Science 7 (Rev C)');
+  assert.equal(corrected.source.approval, 'pending');
+  assert.equal((await seed(svc)).book.name, corrected.name);
   const advanced = await svc.updateSourceVersion(book.publicId, 'uid-pub', { provider: 'cisce', edition: 'ed-2024', version: '1.2' });
   assert.equal(advanced.publicId, publicIdBefore, 'source-version advance keeps the stable public ID');
   assert.equal(advanced.source.version, '1.2');
@@ -136,18 +108,18 @@ test('KAN-60 stable IDs: metadata edits and source-version advances do not chang
   assert.equal(advanced.source.provider, 'cisce');
 });
 
-test('KAN-60 distinct siblings never collapse: same parent/provider/edition, different names are different nodes', async () => {
+test('KAN-60 distinct publisher keys identify sibling nodes within an edition', async () => {
   const { svc, store } = setup();
   const { curriculum, book } = await seed(svc);
-  const matter = await svc.register({ kind: 'chapter', name: 'Matter', parentId: book.publicId, ownerUid: 'uid-pub', source: PUB });
-  const motion = await svc.register({ kind: 'chapter', name: 'Motion', parentId: book.publicId, ownerUid: 'uid-pub', source: PUB });
+  const matter = await svc.register({ kind: 'chapter', sourceNodeId: 'chapter-1', name: 'Matter', parentId: book.publicId, ownerUid: 'uid-pub', ...editionFields });
+  const motion = await svc.register({ kind: 'chapter', sourceNodeId: 'chapter-2', name: 'Motion', parentId: book.publicId, ownerUid: 'uid-pub', ...editionFields });
   assert.notEqual(matter.publicId, motion.publicId, 'two sibling chapters with different titles have different public IDs');
-  const matterAgain = await svc.register({ kind: 'chapter', name: 'Matter', parentId: book.publicId, ownerUid: 'uid-pub', source: PUB });
+  const matterAgain = await svc.register({ kind: 'chapter', sourceNodeId: 'chapter-1', name: 'Matter', parentId: book.publicId, ownerUid: 'uid-pub', ...editionFields });
   assert.equal(matterAgain.publicId, matter.publicId, 'the same sibling identity stays idempotent');
   assert.equal((await svc.children(book.publicId)).length, 2, 'both sibling chapters are durable rows');
-  // Books under one curriculum are distinguished by title the same way.
-  const s7 = await svc.register({ kind: 'book', name: 'Science 7', parentId: curriculum.publicId, ownerUid: 'uid-pub', source: PUB, grade: '7', category: 'science' });
-  const s8 = await svc.register({ kind: 'book', name: 'Science 8', parentId: curriculum.publicId, ownerUid: 'uid-pub', source: PUB });
+  // Books have edition-scoped publisher keys as well.
+  const s7 = await svc.register({ kind: 'book', sourceNodeId: 'book-7', name: 'Science 7', parentId: curriculum.publicId, ownerUid: 'uid-pub', ...editionFields, grade: '7', category: 'science' });
+  const s8 = await svc.register({ kind: 'book', sourceNodeId: 'book-8', name: 'Science 8', parentId: curriculum.publicId, ownerUid: 'uid-pub', ...editionFields });
   assert.notEqual(s7.publicId, s8.publicId);
   assert.equal(s7.publicId, book.publicId, 're-registering the seed book identity stays idempotent');
   assert.equal(store.nodes.size, 5, 'curriculum + Science 7 + Matter + Motion + Science 8 — no collapsed identities');
@@ -156,14 +128,14 @@ test('KAN-60 distinct siblings never collapse: same parent/provider/edition, dif
 test('KAN-60 idempotent registration: same identity returns the same node; concurrent duplicates converge to one row', async () => {
   const { svc, store } = setup();
   const { curriculum } = await seed(svc);
-  const book = await svc.register({ kind: 'book', name: 'Science 7', parentId: curriculum.publicId, ownerUid: 'uid-pub', source: PUB, grade: '7', category: 'science' });
-  const again = await svc.register({ kind: 'book', name: 'Science 7', parentId: curriculum.publicId, ownerUid: 'uid-pub', source: PUB, grade: '7', category: 'science' });
+  const book = await svc.register({ kind: 'book', sourceNodeId: 'book-7', name: 'Science 7', parentId: curriculum.publicId, ownerUid: 'uid-pub', ...editionFields, grade: '7', category: 'science' });
+  const again = await svc.register({ kind: 'book', sourceNodeId: 'book-7', name: 'Science 7', parentId: curriculum.publicId, ownerUid: 'uid-pub', ...editionFields, grade: '7', category: 'science' });
   assert.equal(again.publicId, book.publicId, 'identical retry returns the same node, not a duplicate');
   assert.equal(store.nodes.size, 3, 'curriculum + book + chapter from seed; the retry added no duplicate identity');
 
   // Concurrent duplicate registration converges to a single durable row.
   const racing = await Promise.all(
-    Array.from({ length: 5 }, () => svc.register({ kind: 'chapter', name: 'Matter', parentId: book.publicId, ownerUid: 'uid-pub', source: PUB })),
+    Array.from({ length: 5 }, () => svc.register({ kind: 'chapter', sourceNodeId: 'chapter-1', name: 'Matter', parentId: book.publicId, ownerUid: 'uid-pub', ...editionFields })),
   );
   const ids = new Set(racing.map((n) => n.publicId));
   assert.equal(ids.size, 1, 'all concurrent registrations resolve to the same public ID');
@@ -172,11 +144,11 @@ test('KAN-60 idempotent registration: same identity returns the same node; concu
   // A different owner cannot attach beneath the curriculum (the child inherits
   // the parent's owner), and cannot claim the same curriculum identity either.
   await assert.rejects(
-    svc.register({ kind: 'book', name: 'Other', parentId: curriculum.publicId, ownerUid: 'uid-other', source: PUB }),
+    svc.register({ kind: 'book', sourceNodeId: 'other', name: 'Other', parentId: curriculum.publicId, ownerUid: 'uid-other', ...editionFields }),
     (e) => e.code === 'unauthorized',
   );
   await assert.rejects(
-    svc.register({ kind: 'curriculum', name: 'ICSE', parentId: null, ownerUid: 'uid-other', source: PUB }),
+    svc.register({ kind: 'curriculum', sourceNodeId: 'curriculum-1', name: 'ICSE', parentId: null, ownerUid: 'uid-other', ...editionFields }),
     (e) => e.code === 'id_claimed',
   );
 });
@@ -185,8 +157,8 @@ test('KAN-60 concurrent different-owner registration is fenced: one winner, the 
   const { svc, store } = setup();
   // Two different uids race to register the SAME curriculum identity.
   const [a, b] = await Promise.allSettled([
-    svc.register({ kind: 'curriculum', name: 'ICSE', parentId: null, ownerUid: 'uid-a', source: PUB }),
-    svc.register({ kind: 'curriculum', name: 'ICSE', parentId: null, ownerUid: 'uid-b', source: PUB }),
+    svc.register({ kind: 'curriculum', sourceNodeId: 'curriculum-1', name: 'ICSE', parentId: null, ownerUid: 'uid-a', ...editionFields }),
+    svc.register({ kind: 'curriculum', sourceNodeId: 'curriculum-1', name: 'ICSE', parentId: null, ownerUid: 'uid-b', ...editionFields }),
   ]);
   const outcomes = [a, b];
   assert.equal(outcomes.filter((r) => r.status === 'fulfilled').length, 1, 'exactly one racing registration wins');
@@ -200,7 +172,7 @@ test('KAN-60 concurrent different-owner registration is fenced: one winner, the 
   // A retry by the losing owner is still refused after the race settles.
   const losingOwner = durable.rights.ownerUid === 'uid-a' ? 'uid-b' : 'uid-a';
   await assert.rejects(
-    svc.register({ kind: 'curriculum', name: 'ICSE', parentId: null, ownerUid: losingOwner, source: PUB }),
+    svc.register({ kind: 'curriculum', sourceNodeId: 'curriculum-1', name: 'ICSE', parentId: null, ownerUid: losingOwner, ...editionFields }),
     (e) => e.code === 'id_claimed',
   );
 });
@@ -209,20 +181,20 @@ test('KAN-60 structural lineage: a chapter needs a book, a book needs a curricul
   const { svc } = setup();
   const { curriculum } = await seed(svc);
   await assert.rejects(
-    svc.register({ kind: 'curriculum', name: 'X', parentId: 'content:any', ownerUid: 'u', source: { provider: 'p', edition: 'e1', version: '1' } }),
+    svc.register({ kind: 'curriculum', sourceNodeId: 'root-x', name: 'X', parentId: 'content:any', ownerUid: 'u', authoredLanguage: 'en', source: { provider: 'p', edition: 'e1', version: '1' } }),
     (e) => e.code === 'invalid_parent',
   );
   await assert.rejects(
-    svc.register({ kind: 'chapter', name: 'C', parentId: curriculum.publicId, ownerUid: 'u', source: { provider: 'p', edition: 'e2', version: '1' } }),
+    svc.register({ kind: 'chapter', sourceNodeId: 'chapter-c', name: 'C', parentId: curriculum.publicId, ownerUid: 'u', authoredLanguage: 'en', source: { provider: 'p', edition: 'e2', version: '1' } }),
     (e) => e.code === 'invalid_parent',
   );
   await assert.rejects(
-    svc.register({ kind: 'book', name: 'B', parentId: 'content:none', ownerUid: 'u', source: { provider: 'p', edition: 'e3', version: '1' } }),
+    svc.register({ kind: 'book', sourceNodeId: 'book-b', name: 'B', parentId: 'content:none', ownerUid: 'u', authoredLanguage: 'en', source: { provider: 'p', edition: 'e3', version: '1' } }),
     (e) => e.code === 'missing_parent',
   );
   const { book, chapter } = await seed(svc);
-  const topic = await svc.register({ kind: 'topic', name: '1.1', parentId: chapter.publicId, ownerUid: 'uid-pub', source: PUB });
-  const concept = await svc.register({ kind: 'concept', name: 'Atom', parentId: topic.publicId, ownerUid: 'uid-pub', source: PUB });
+  const topic = await svc.register({ kind: 'topic', sourceNodeId: 'topic-1', name: '1.1', parentId: chapter.publicId, ownerUid: 'uid-pub', ...editionFields });
+  const concept = await svc.register({ kind: 'concept', sourceNodeId: 'concept-1', name: 'Atom', parentId: topic.publicId, ownerUid: 'uid-pub', ...editionFields });
   assert.equal(concept.kind, 'concept');
   assert.equal((await svc.lineage(concept.publicId)).length, 5); // curriculum, book, chapter, topic, concept
   assert.equal(book.parentId, curriculum.publicId);
@@ -252,7 +224,7 @@ test('KAN-60 same-version source update is an idempotent no-op; provider/edition
   );
 });
 
-test('KAN-60 source approval is forward-only: approve → released; reverse/downgrade and reject-after-release refuse', async () => {
+test('KAN-60 source approval is ordered and a rejected version stays unavailable', async () => {
   const { svc } = setup();
   const { book } = await seed(svc);
   // pending cannot be released directly, cannot be rejected after release, etc.
@@ -269,18 +241,19 @@ test('KAN-60 source approval is forward-only: approve → released; reverse/down
   assert.equal(rejected.source.approval, 'rejected');
   await assert.rejects(svc.approveSource(book.publicId, 'uid-pub', 'approved'), (e) => e.code === 'source_rejected');
   // A rejected version can be replaced by a NEW version (fresh release candidate).
-  const next = await svc.updateSourceVersion(book.publicId, 'uid-pub', { provider: 'cisce', edition: 'ed-2024', version: '2.0' });
+  const next = await svc.updateSourceVersion(book.publicId, 'uid-pub', revisedSource);
   assert.equal(next.source.approval, 'pending');
 });
 
-test('KAN-60 publish requires an approved/released source; a pending or rejected source cannot publish', async () => {
+test('KAN-60 publishing requires a released source', async () => {
   const { svc } = setup();
   const { book } = await seed(svc);
   await assert.rejects(svc.publish(book.publicId, 'uid-pub'), (e) => e.code === 'not_approved');
   await svc.rejectSource(book.publicId, 'uid-pub');
   await assert.rejects(svc.publish(book.publicId, 'uid-pub'), (e) => e.code === 'source_rejected');
-  await svc.updateSourceVersion(book.publicId, 'uid-pub', { provider: 'cisce', edition: 'ed-2024', version: '2.0' });
+  await svc.updateSourceVersion(book.publicId, 'uid-pub', revisedSource);
   await svc.approveSource(book.publicId, 'uid-pub', 'approved');
+  await assert.rejects(svc.publish(book.publicId, 'uid-pub'), error => error.code === 'not_approved');
   await svc.approveSource(book.publicId, 'uid-pub', 'released');
   const published = await svc.publish(book.publicId, 'uid-pub');
   assert.equal(published.publication, 'published');
@@ -318,7 +291,7 @@ test('KAN-60 owner authority: only the owning uid may update, advance, approve, 
 test('KAN-60 a typed metadata patch cannot bypass approval/publication or replace the owner (service + store)', async () => {
   const { svc, store } = setup();
   const { book } = await seed(svc);
-  // Publication, source approval, the title and a rights rewrite are all
+  // Publication, source approval, the source key and a rights rewrite are all
   // unreachable through the metadata command — each is refused.
   await assert.rejects(
     svc.updateMetadata(book.publicId, 'uid-pub', { publication: 'published' }),
@@ -333,11 +306,11 @@ test('KAN-60 a typed metadata patch cannot bypass approval/publication or replac
     (e) => e.code === 'invalid_metadata_patch',
   );
   await assert.rejects(
-    svc.updateMetadata(book.publicId, 'uid-pub', { name: 'Renamed' }),
+    svc.updateMetadata(book.publicId, 'uid-pub', { sourceNodeId: 'new-key' }),
     (e) => e.code === 'invalid_metadata_patch',
   );
   // Store-level defense: even a raw lifecycle patch can never reassign the owner.
-  const raw = await store.update(book.publicId, 'uid-pub', { rights: { ownerUid: 'uid-evil', visibility: 'school', license: 'cc-by-4.0' } });
+  const raw = await store.updateIfCurrent(book, { rights: { ownerUid: 'uid-evil', visibility: 'school', license: 'cc-by-4.0' } });
   assert.equal(raw.ok, true);
   assert.equal(raw.node.rights.ownerUid, 'uid-pub', 'the durable owner survives a hostile rights patch');
   // A metadata change on an already approved/released pointer forces re-review:
@@ -356,7 +329,7 @@ test('KAN-60 eligibility gating: a private/draft ancestor or pending source bloc
   assert.equal((await svc.eligibleForRetrieval(chapter.publicId)).ok, false);
   // Approve + release + publish the whole chain, then the leaf is eligible.
   await releaseAndPublish(svc, [curriculum, book, chapter]);
-  const topic = await svc.register({ kind: 'topic', name: '1.1', parentId: chapter.publicId, ownerUid: 'uid-pub', source: PUB });
+  const topic = await svc.register({ kind: 'topic', sourceNodeId: 'topic-1', name: '1.1', parentId: chapter.publicId, ownerUid: 'uid-pub', ...editionFields });
   // Chapter is released+public but topic is draft → ineligible.
   assert.equal((await svc.eligibleForRetrieval(topic.publicId)).ok, false, 'draft leaf is ineligible');
   await releaseAndPublish(svc, [topic]);
@@ -372,12 +345,12 @@ test('KAN-60 a rejected or pending ANCESTOR source blocks the whole subtree from
   const { svc } = setup();
   const { curriculum, book, chapter } = await seed(svc);
   await releaseAndPublish(svc, [curriculum, book, chapter]);
-  const topic = await svc.register({ kind: 'topic', name: '1.1', parentId: chapter.publicId, ownerUid: 'uid-pub', source: PUB });
+  const topic = await svc.register({ kind: 'topic', sourceNodeId: 'topic-1', name: '1.1', parentId: chapter.publicId, ownerUid: 'uid-pub', ...editionFields });
   await releaseAndPublish(svc, [topic]);
   assert.equal((await svc.eligibleForRetrieval(topic.publicId)).ok, true, 'baseline: the chain is fully released');
 
   // A PENDING ancestor (fresh source version under review) blocks the child.
-  await svc.updateSourceVersion(book.publicId, 'uid-pub', { provider: 'cisce', edition: 'ed-2024', version: '2.0' });
+  await svc.updateSourceVersion(book.publicId, 'uid-pub', revisedSource);
   const pendingVerdict = await svc.eligibleForRetrieval(topic.publicId);
   assert.equal(pendingVerdict.ok, false, 'a pending ancestor source blocks the subtree');
   assert.equal(pendingVerdict.reason, 'source_not_approved:book');
@@ -389,7 +362,7 @@ test('KAN-60 a rejected or pending ANCESTOR source blocks the whole subtree from
   assert.equal(rejectedVerdict.ok, false, 'a rejected ancestor source blocks the subtree');
   assert.equal(rejectedVerdict.reason, 'source_rejected:chapter');
   // Replacing the rejected chapter version restores eligibility after re-review.
-  await svc.updateSourceVersion(chapter.publicId, 'uid-pub', { provider: 'cisce', edition: 'ed-2024', version: '2.0' });
+  await svc.updateSourceVersion(chapter.publicId, 'uid-pub', revisedSource);
   await releaseAndPublish(svc, [chapter]);
   assert.equal((await svc.eligibleForRetrieval(topic.publicId)).ok, true, 'eligible again once every ancestor pointer is released');
 });
@@ -425,7 +398,7 @@ test('KAN-60 re-publication after withdraw keeps the first publish instant and c
   assert.equal(again.withdrawnAt, null, 'an active publication carries no withdraw record');
 });
 
-test('KAN-60 metadata: grade/category/authored-language are recorded and editable; the title is not a metadata field', async () => {
+test('KAN-60 grade, category and authored language are recorded and editable', async () => {
   const { svc } = setup();
   const { book } = await seed(svc);
   assert.equal(book.grade, '7');
@@ -436,11 +409,7 @@ test('KAN-60 metadata: grade/category/authored-language are recorded and editabl
   assert.equal(updated.authoredLanguage, 'hi');
   assert.equal(updated.source.provider, 'cisce');
   assert.equal(updated.source.edition, 'ed-2024');
-  // The title is identity, not metadata — renaming is refused (see stable-ID test).
-  await assert.rejects(
-    svc.updateMetadata(book.publicId, 'uid-pub', { name: 'Science 7a' }),
-    (e) => e.code === 'invalid_metadata_patch',
-  );
+  assert.equal(updated.publicId, book.publicId);
   // byKind inventories the durable rows per kind.
   assert.equal((await svc.byKind('book')).length, 1);
   assert.equal((await svc.byKind('concept')).length, 0);
@@ -451,17 +420,120 @@ test('KAN-60 a foreign owner cannot attach content beneath a parent it does not 
   const { curriculum } = await seed(svc);
   // The parent is private/draft: a foreign uid cannot attach under it.
   await assert.rejects(
-    svc.register({ kind: 'book', name: 'Foreign Book', parentId: curriculum.publicId, ownerUid: 'uid-other', source: PUB }),
+    svc.register({ kind: 'book', sourceNodeId: 'foreign', name: 'Foreign Book', parentId: curriculum.publicId, ownerUid: 'uid-other', ...editionFields }),
     (e) => e.code === 'unauthorized',
   );
   // Nor once the parent is published and public — the lineage belongs to its owner.
   await releaseAndPublish(svc, [curriculum]);
   await assert.rejects(
-    svc.register({ kind: 'book', name: 'Foreign Book', parentId: curriculum.publicId, ownerUid: 'uid-other', source: PUB }),
+    svc.register({ kind: 'book', sourceNodeId: 'foreign', name: 'Foreign Book', parentId: curriculum.publicId, ownerUid: 'uid-other', ...editionFields }),
     (e) => e.code === 'unauthorized',
   );
   assert.equal((await svc.children(curriculum.publicId)).length, 1, 'no foreign child row was created');
   // The owner itself still attaches normally beneath its own parent.
-  const own = await svc.register({ kind: 'book', name: 'Own Book', parentId: curriculum.publicId, ownerUid: 'uid-pub', source: PUB });
+  const own = await svc.register({ kind: 'book', sourceNodeId: 'own', name: 'Own Book', parentId: curriculum.publicId, ownerUid: 'uid-pub', ...editionFields });
   assert.equal(own.parentId, curriculum.publicId);
+});
+
+test('Publisher identifiers survive Unicode composition and distinguish fields and editions', async () => {
+  const { svc } = setup();
+  const input = {
+    kind: 'curriculum', parentId: null, ownerUid: 'owner', name: 'Café',
+    sourceNodeId: 'clé|1', ...editionFields,
+  };
+  const original = await svc.register(input);
+  const equivalent = await svc.register({ ...input, name: input.name.normalize('NFD'), sourceNodeId: input.sourceNodeId.normalize('NFD') });
+  assert.equal(equivalent.publicId, original.publicId);
+  const sibling = await svc.register({ ...input, sourceNodeId: 'clé|2' });
+  assert.notEqual(sibling.publicId, original.publicId);
+  const anotherEdition = await svc.register({ ...input, source: { ...PUB, edition: 'next-edition' } });
+  assert.notEqual(anotherEdition.publicId, original.publicId);
+  const a = await svc.register({ ...input, sourceNodeId: '1', source: { ...PUB, provider: 'ab|cd', edition: 'e' } });
+  const b = await svc.register({ ...input, sourceNodeId: '1', source: { ...PUB, provider: 'ab', edition: 'cd|e' } });
+  assert.notEqual(a.publicId, b.publicId);
+  await assert.rejects(svc.register({ ...input, name: 'Another title' }), error => error.code === 'already_registered');
+  await assert.rejects(svc.register({ ...input, authoredLanguage: undefined }), error => error.code === 'invalid_metadata_patch');
+});
+
+test('Historical title-keyed records keep their issued ID and cannot be minted again under a publisher key', async () => {
+  const { svc, store } = setup();
+  const input = { kind: 'curriculum', parentId: null, name: 'ICSE', ownerUid: 'uid-pub', ...editionFields };
+  await assert.rejects(svc.register(input), error => error.code === 'source_identity_required');
+  const { curriculum } = await seed(new CatalogService(new InMemoryCatalogStore()));
+  const old = { ...curriculum, publicId: 'content:00285625204065d984c79d6a92e16f986177b87b7ebd8c2e2af3997a144798c1', grade: null, category: null };
+  delete old.sourceNodeId;
+  delete old.revision;
+  old.registration = { ...old.registration, grade: null, category: null };
+  delete old.registration.name;
+  await store.insert(old);
+  assert.equal((await svc.register(input)).publicId, old.publicId);
+  assert.equal((await svc.lineage(old.publicId))[0].name, 'ICSE');
+  await assert.rejects(svc.updateMetadata(old.publicId, 'uid-pub', { name: 'Other' }), error => error.code === 'invalid_metadata_patch');
+  await assert.rejects(svc.register({ ...input, sourceNodeId: 'new-key' }), error => error.code === 'identity_immutable');
+  assert.equal((await svc.byKind('curriculum')).length, 1);
+});
+
+test('Every released source requires a current retrieval decision for its exact edition', async () => {
+  const { svc, store } = setup();
+  const { curriculum, book, chapter } = await seed(svc);
+  await releaseAndPublish(svc, [curriculum, book, chapter]);
+  assert.deepEqual(await new CatalogService(store).eligibleForRetrieval(chapter.publicId), { ok: false, reason: 'rights_unavailable' });
+  const sources = [];
+  let permitted = true;
+  const reader = new CatalogService(store, async bindings => {
+    sources.push(...bindings);
+    return permitted && await fixtureRights(bindings);
+  });
+  assert.equal((await reader.eligibleForRetrieval(chapter.publicId)).ok, true);
+  assert.equal(sources.length, 3);
+  assert.deepEqual(sources[0], { ...provenance, provider: PUB.provider, edition: PUB.edition, version: PUB.version, language: 'en', license: 'fixture-only' });
+  permitted = false;
+  assert.deepEqual(await reader.eligibleForRetrieval(chapter.publicId), { ok: false, reason: 'retrieval_unapproved' });
+  const unavailable = new CatalogService(store, async () => { throw new Error('offline'); });
+  assert.deepEqual(await unavailable.eligibleForRetrieval(chapter.publicId), { ok: false, reason: 'authority_unavailable' });
+  await svc.updateMetadata(book.publicId, 'uid-pub', { authoredLanguage: 'bn' });
+  await releaseAndPublish(svc, [book]);
+  assert.equal((await svc.eligibleForRetrieval(chapter.publicId)).reason, 'retrieval_unapproved');
+});
+
+test('An unbound, expired or malformed source cannot enter retrieval', async () => {
+  for (const [evidence, reason] of [[undefined, 'source_evidence_missing'], [{ ...provenance, lastVerifiedOn: '2001-02-01' }, 'source_review_expired']]) {
+    const { svc } = setup();
+    const node = await svc.register({ kind: 'curriculum', parentId: null, ownerUid: 'uid-pub', name: 'Edition',
+      sourceNodeId: 'edition', ...editionFields, source: { ...PUB, provenance: evidence } });
+    await releaseAndPublish(svc, [node]);
+    assert.equal((await svc.eligibleForRetrieval(node.publicId)).reason, reason);
+  }
+  const { svc } = setup();
+  const { book } = await seed(svc);
+  for (const changed of [{ lastVerifiedOn: '2020-02-30' }, { sha256: 'invalid' }, { sourceUrl: 'relative' }]) {
+    await assert.rejects(svc.updateSourceVersion(book.publicId, 'uid-pub', { ...PUB, provenance: { ...provenance, ...changed } }),
+      error => error.code === 'invalid_provenance');
+  }
+  await svc.rejectSource(book.publicId, 'uid-pub');
+  await assert.rejects(svc.updateSourceVersion(book.publicId, 'uid-pub', { ...PUB, provenance: { ...provenance, sourceUrl: 'https://publisher.example/update' } }),
+    error => error.code === 'source_rejected');
+});
+
+test('A changed catalog revision requires a fresh publisher read and a fresh retrieval check', async () => {
+  const { svc, store } = setup();
+  const { curriculum, book, chapter } = await seed(svc);
+  await releaseAndPublish(svc, [curriculum, book, chapter]);
+  const original = await store.byPublicId(book.publicId);
+  const changes = await Promise.allSettled([
+    svc.updateMetadata(book.publicId, 'uid-pub', { name: 'Revised' }),
+    svc.withdraw(book.publicId, 'uid-pub'),
+  ]);
+  assert.equal(changes.filter(change => change.status === 'fulfilled').length, 1);
+  assert.equal(changes.find(change => change.status === 'rejected').reason.code, 'revision_conflict');
+  assert.equal((await store.byPublicId(book.publicId)).revision, original.revision + 1);
+  const after = await store.byPublicId(book.publicId);
+  if (after.source.approval === 'pending') await releaseAndPublish(svc, [after]);
+  else await svc.publish(book.publicId, 'uid-pub');
+  const reader = new CatalogService(store, async bindings => {
+    await svc.withdraw(curriculum.publicId, 'uid-pub');
+    return fixtureRights(bindings);
+  });
+  assert.deepEqual(await reader.eligibleForRetrieval(chapter.publicId), { ok: false, reason: 'revision_conflict' });
+  assert.equal((await svc.eligibleForRetrieval(chapter.publicId)).reason, 'not_published:curriculum');
 });

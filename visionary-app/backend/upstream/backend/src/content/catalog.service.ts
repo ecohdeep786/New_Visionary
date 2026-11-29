@@ -1,57 +1,6 @@
-// CONTENT-01 — content catalog service: stable IDs, source provider/version,
-// rights, owner/visibility, grade/category and authored-language metadata.
-//
-// Rules enforced (server-side):
-//   - register derives a STABLE public ID from the immutable identity
-//     (kind|parentId|NAME|provider|edition) — `content:<sha256>`. The title is
-//     part of the identity so distinct siblings (two chapters of the same book,
-//     two books of the same curriculum) can never collapse to one ID. The ID is
-//     NEVER recycled. Re-registering the same identity is IDEMPOTENT: the exact
-//     same node is returned (retries/replays cannot duplicate or drift a public
-//     ID). Registration is a COMPARE-AND-SET on the durable ID, so a racing
-//     different owner is refused (id_claimed) instead of overwriting the first
-//     registration, and concurrent same-owner duplicates converge to one row.
-//     A non-owner may NOT attach a node beneath an existing parent — the child
-//     inherits its owner from the parent (the whole lineage is one owner's).
-//   - source provider/version is first-class: `updateSourceVersion` advances
-//     the VERSION while keeping the stable public ID (provider/edition are part
-//     of the identity and are immutable on a registered node), and resets
-//     approval to pending (a new version is a new release candidate). Re-setting
-//     the CURRENT version is an idempotent no-op (a retried command does not
-//     reset an already-approved/released review). Approval is FORWARD-ONLY:
-//     pending → approved → released (or rejected, terminal); a rejected source
-//     can still be replaced by a new version.
-//   - publication lifecycle: register (draft/private) → publish → withdraw.
-//     Publish is owner-only, requires an APPROVED/RELEASED source version, and
-//     records publishedAt once (re-publication keeps the first publish time);
-//     withdraw makes the node private immediately and records withdrawnAt.
-//     Publication state and rights CANNOT be reached through a metadata update —
-//     only the dedicated lifecycle commands transition them, so a typed patch
-//     can never bypass the approval/publish gate or reassign an owner.
-//   - metadata update is strictly metadata: grade/category/authoredLanguage/
-//     license only. It cannot edit the title (identity), rights, source,
-//     publication or timestamps. A metadata change on an already
-//     approved/released node resets its source approval to pending (the
-//     released pointer must be re-reviewed before it is served again).
-//   - structural lineage is enforced (book under curriculum, chapter under
-//     book, topic under chapter, concept under topic); parent must exist, be the
-//     right kind, and be owned by the same uid as the child.
-//   - owner authority: only the owning uid may update metadata, advance source,
-//     approve/reject source, publish or withdraw; provenance kind/parent, the
-//     title and the public ID are immutable once registered (the store refuses
-//     identity patches at the type level AND defensively at write time).
-//   - retrieval eligibility: a node is eligible only when it AND every ancestor
-//     are published AND public AND EACH has its own approved/released source
-//     version. A private/draft/withdrawn node, any node under a private
-//     ancestor, or any node in the chain whose source is pending/rejected is
-//     never served.
-//
-// This mirrors the grade/subject/book/chapter/topic master tables (source
-// versions / publications / content_nodes) so the enabler maps 1:1 onto catalog
-// rows at integration. No syllabus promise: only concrete registered source
-// nodes exist; nothing is invented for missing coverage.
+// Publisher commands and retrieval prerequisites for the curriculum catalog.
 import { createHash } from 'node:crypto';
-import type { ContentNode, ContentKind, RegisterNodeInput, SourceApproval, SourceVersion, Visibility } from './content-types';
+import type { ContentNode, ContentKind, RegisterNodeInput, RetrievalSource, SourceApproval, SourceProvenance, SourceVersion, Visibility } from './content-types';
 import { PARENT_OF } from './content-types';
 import type { CatalogPatch, CatalogStore, CatalogWriteResult } from './content-store';
 
@@ -62,6 +11,9 @@ export class CatalogError extends Error {
       | 'missing_parent'
       | 'already_registered'
       | 'id_claimed'
+      | 'source_identity_required'
+      | 'invalid_provenance'
+      | 'revision_conflict'
       | 'unknown_node'
       | 'unauthorized'
       | 'not_approved'
@@ -82,30 +34,53 @@ const APPROVAL_RANK: Record<SourceApproval, number> = {
   rejected: 3,
 };
 
-/**
- * The only fields a metadata update may mutate — enforced inline in
- * `updateMetadata` (grade/category/authoredLanguage + license via rights).
- * Everything else is identity or lifecycle state that travels exclusively
- * through dedicated commands (publish/withdraw/setVisibility/
- * updateSourceVersion/approve/reject).
- */
+function nonempty(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+function optionalText(value: unknown): boolean {
+  return value == null || nonempty(value);
+}
+
+function identityPart(value: string): string {
+  if (typeof value !== 'string' || !value.trim()) throw new CatalogError('source_identity_required');
+  return value.normalize('NFC');
+}
+
+function sameProvenance(a?: SourceProvenance, b?: SourceProvenance): boolean {
+  return a?.sourceId === b?.sourceId && a?.sha256 === b?.sha256 && a?.sourceUrl === b?.sourceUrl
+    && a?.lastVerifiedOn === b?.lastVerifiedOn;
+}
+
+function checkedProvenance(value: SourceProvenance | undefined): SourceProvenance | undefined {
+  if (value === undefined) return undefined;
+  if (!value || typeof value.sourceUrl !== 'string' || typeof value.sourceId !== 'string' || !value.sourceId.trim() || typeof value.sha256 !== 'string'
+    || !/^[a-f0-9]{64}$/.test(value.sha256) || typeof value.lastVerifiedOn !== 'string'
+    || !/^\d{4}-\d\d-\d\d$/.test(value.lastVerifiedOn)) throw new CatalogError('invalid_provenance');
+  const date = new Date(value.lastVerifiedOn + 'T00:00:00Z');
+  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== value.lastVerifiedOn
+    || date.getTime() > Date.now()) throw new CatalogError('invalid_provenance');
+  let url: URL;
+  try { url = new URL(value.sourceUrl); } catch { throw new CatalogError('invalid_provenance'); }
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new CatalogError('invalid_provenance');
+  return { sourceId: value.sourceId, sha256: value.sha256, sourceUrl: value.sourceUrl, lastVerifiedOn: value.lastVerifiedOn };
+}
 
 export class CatalogService {
-  constructor(private readonly store: CatalogStore) {}
+  constructor(private readonly store: CatalogStore,
+    private readonly permitsRetrieval?: (sources: readonly RetrievalSource[]) => Promise<boolean>) {}
 
-  /**
-   * Stable ID: `content:<hex sha256 of "kind|parentId|name|provider|edition">`.
-   * The title is part of the identity because it is what distinguishes sibling
-   * nodes under the same parent/provider/edition. Never recycled: a metadata
-   * edit or source-version advance does not re-derive the ID.
-   */
+  /** Publisher keys are case-sensitive and scoped to the edition and parent. */
   static derivePublicId(
     kind: ContentKind,
     parentId: string | null,
     name: string,
     source: Pick<SourceVersion, 'provider' | 'edition'>,
+    sourceNodeId?: string,
   ): string {
-    const input = `${kind}|${parentId ?? ''}|${name}|${source.provider}|${source.edition}`;
+    // The old encoding is used only to find IDs already issued to unkeyed records.
+    const input = sourceNodeId === undefined ? `${kind}|${parentId ?? ''}|${name}|${source.provider}|${source.edition}`
+      : JSON.stringify(['publisher-node.v1', kind, parentId, identityPart(source.provider), identityPart(source.edition), identityPart(sourceNodeId)]);
     return `content:${createHash('sha256').update(input, 'utf8').digest('hex')}`;
   }
 
@@ -116,6 +91,12 @@ export class CatalogService {
    * different owner is refused instead of overwriting the first registration.
    */
   async register(input: RegisterNodeInput): Promise<ContentNode> {
+    if (!Object.hasOwn(PARENT_OF, input.kind)) throw new CatalogError('invalid_parent');
+    if (!input.source || ![input.ownerUid, input.name, input.source.version].every(nonempty)) {
+      throw new CatalogError('source_identity_required');
+    }
+    if (input.sourceNodeId !== undefined && !nonempty(input.authoredLanguage)) throw new CatalogError('invalid_metadata_patch');
+    if (![input.grade, input.category, input.license].every(optionalText)) throw new CatalogError('invalid_metadata_patch');
     const expectedParentKind = PARENT_OF[input.kind];
     if (input.kind === 'curriculum' && input.parentId !== null) throw new CatalogError('invalid_parent');
     if (input.kind !== 'curriculum') {
@@ -129,9 +110,16 @@ export class CatalogService {
       if (parent.rights.ownerUid !== input.ownerUid) throw new CatalogError('unauthorized');
     }
 
-    const publicId = CatalogService.derivePublicId(input.kind, input.parentId, input.name, input.source);
+    const publicId = CatalogService.derivePublicId(input.kind, input.parentId, input.name, input.source, input.sourceNodeId);
+    const keyed = input.sourceNodeId !== undefined;
+    const sourceNodeId = input.sourceNodeId === undefined ? undefined : identityPart(input.sourceNodeId);
+    const provider = keyed ? identityPart(input.source.provider) : input.source.provider;
+    const edition = keyed ? identityPart(input.source.edition) : input.source.edition;
+    const provenance = checkedProvenance(input.source.provenance);
     const now = new Date().toISOString();
     const registration = {
+      name: input.name,
+      ...(provenance && { provenance }),
       version: input.source.version,
       grade: input.grade ?? null,
       category: input.category ?? null,
@@ -140,12 +128,14 @@ export class CatalogService {
     };
     const node: ContentNode = {
       publicId,
+      revision: 1,
+      ...(sourceNodeId && { sourceNodeId }),
       registration,
       kind: input.kind,
       name: input.name,
       parentId: input.parentId,
       rights: { ownerUid: input.ownerUid, visibility: 'private', license: input.license ?? null },
-      source: { ...input.source, approval: 'pending', approvedAt: null, releasedAt: null },
+      source: { provider, edition, version: input.source.version, ...(provenance && { provenance }), approval: 'pending', approvedAt: null, releasedAt: null },
       publication: 'draft',
       grade: registration.grade,
       category: registration.category,
@@ -155,21 +145,31 @@ export class CatalogService {
       publishedAt: null,
       withdrawnAt: null,
     };
-    const { created, durable } = await this.store.insertIfAbsent(node);
-    if (!created) {
+    if (keyed) {
+      const historicalId = CatalogService.derivePublicId(input.kind, input.parentId, input.name, input.source);
+      const historical = await this.store.byPublicId(historicalId);
+      if (historical && !historical.sourceNodeId && historical.kind === input.kind && historical.parentId === input.parentId
+        && historical.name === input.name && historical.source.provider === input.source.provider
+        && historical.source.edition === input.source.edition) throw new CatalogError('identity_immutable');
+    }
+    const result = keyed ? await this.store.insertIfAbsent(node) : { created: false, durable: await this.store.byPublicId(publicId) };
+    const durable = result.durable;
+    if (!durable) throw new CatalogError('source_identity_required');
+    if (!result.created) {
       // The durable row already exists for this identity. Fence against it:
       // identical retry → same node; a different owner claiming the same public
       // ID is refused; a same-owner re-registration with a different version is
       // a distinct release attempt and is refused (use updateSourceVersion).
       if (durable.rights.ownerUid !== input.ownerUid) throw new CatalogError('id_claimed');
-      if (durable.kind !== input.kind || durable.parentId !== input.parentId || durable.name !== input.name
-        || durable.source.provider !== input.source.provider || durable.source.edition !== input.source.edition) {
+      if (durable.kind !== input.kind || durable.parentId !== input.parentId || durable.sourceNodeId !== sourceNodeId
+        || durable.source.provider !== provider || durable.source.edition !== edition || (!keyed && durable.name !== input.name)) {
         throw new CatalogError('id_claimed');
       }
       // Legacy records remain readable by ID. Only the owning publisher's
       // creation evidence can establish their original request.
       const original = durable.registration;
-      if (!original || original.version !== registration.version || original.grade !== registration.grade
+      if (!original || (original.name ?? durable.name).normalize('NFC') !== input.name.normalize('NFC')
+        || !sameProvenance(original.provenance, provenance) || original.version !== registration.version || original.grade !== registration.grade
         || original.category !== registration.category || original.authoredLanguage !== registration.authoredLanguage
         || original.license !== registration.license) {
         throw new CatalogError('already_registered');
@@ -179,30 +179,22 @@ export class CatalogService {
     return durable;
   }
 
-  /**
-   * Owner-only metadata update. Only grade/category/authoredLanguage/license are
-   * mutable; a patch attempting to touch name/rights/source/publication/
-   * timestamps is refused (invalid_metadata_patch). A metadata change on an
-   * already approved/released node resets its source approval to pending — the
-   * released pointer must be re-reviewed before the edited record is served.
-   */
+  /** A change to reviewed metadata, including a keyed title, requires a fresh review. */
   async updateMetadata(publicId: string, ownerUid: string, patch: CatalogPatch): Promise<ContentNode> {
     const cur = await this.store.byPublicId(publicId);
     if (!cur) throw new CatalogError('unknown_node');
     if (cur.rights.ownerUid !== ownerUid) throw new CatalogError('unauthorized');
 
-    // Only grade/category/authoredLanguage and the license (via rights) are
-    // metadata. Anything else — name (identity), source, publication, timestamps,
-    // a visibility/owner assertion — is refused: the dedicated commands own
-    // those transitions, so a typed patch can never bypass the approval/publish
-    // gate or reassign an owner.
+    if (!patch || typeof patch !== 'object' || ![patch.grade, patch.category].every(optionalText)
+      || (patch.authoredLanguage !== undefined && !nonempty(patch.authoredLanguage))) throw new CatalogError('invalid_metadata_patch');
     for (const k of Object.keys(patch)) {
-      if (k !== 'grade' && k !== 'category' && k !== 'authoredLanguage' && k !== 'rights') {
+      if (k !== 'grade' && k !== 'category' && k !== 'authoredLanguage' && k !== 'rights' && !(k === 'name' && cur.sourceNodeId)) {
         throw new CatalogError('invalid_metadata_patch');
       }
     }
     if (patch.rights !== undefined) {
       const r = patch.rights;
+      if (!r || typeof r !== 'object' || !optionalText(r.license)) throw new CatalogError('invalid_metadata_patch');
       if ('ownerUid' in r && r.ownerUid !== cur.rights.ownerUid) throw new CatalogError('invalid_metadata_patch');
       if ('visibility' in r && r.visibility !== cur.rights.visibility) throw new CatalogError('invalid_metadata_patch');
     }
@@ -210,6 +202,11 @@ export class CatalogService {
     const now = new Date().toISOString();
     const storePatch: CatalogPatch = { updatedAt: now };
     let changesContent = false;
+    if (patch.name !== undefined) {
+      if (typeof patch.name !== 'string' || !patch.name.trim()) throw new CatalogError('invalid_metadata_patch');
+      storePatch.name = patch.name;
+      changesContent = patch.name !== cur.name;
+    }
     if (patch.grade !== undefined) { storePatch.grade = patch.grade; changesContent = changesContent || patch.grade !== cur.grade; }
     if (patch.category !== undefined) { storePatch.category = patch.category; changesContent = changesContent || patch.category !== cur.category; }
     if (patch.authoredLanguage !== undefined) { storePatch.authoredLanguage = patch.authoredLanguage; changesContent = changesContent || patch.authoredLanguage !== cur.authoredLanguage; }
@@ -223,7 +220,7 @@ export class CatalogService {
     if (changesContent && (cur.source.approval === 'approved' || cur.source.approval === 'released')) {
       storePatch.source = { ...cur.source, approval: 'pending', approvedAt: null, releasedAt: null };
     }
-    const res = await this.store.update(publicId, ownerUid, storePatch);
+    const res = await this.store.updateIfCurrent(cur, storePatch);
     if (!res.ok) throw this.fromWriteResult(res);
     return res.node;
   }
@@ -233,7 +230,8 @@ export class CatalogService {
     const cur = await this.store.byPublicId(publicId);
     if (!cur) throw new CatalogError('unknown_node');
     if (cur.rights.ownerUid !== ownerUid) throw new CatalogError('unauthorized');
-    const res = await this.store.update(publicId, ownerUid, {
+    if (!['private', 'school', 'public'].includes(visibility)) throw new CatalogError('invalid_metadata_patch');
+    const res = await this.store.updateIfCurrent(cur, {
       rights: { ...cur.rights, visibility },
       updatedAt: new Date().toISOString(),
     });
@@ -248,16 +246,26 @@ export class CatalogService {
    * candidate: approval resets to pending so nothing is re-released without a
    * re-review. Re-setting the current version is an idempotent no-op.
    */
-  async updateSourceVersion(publicId: string, ownerUid: string, source: Pick<SourceVersion, 'provider' | 'edition' | 'version'>): Promise<ContentNode> {
+  async updateSourceVersion(publicId: string, ownerUid: string, source: RegisterNodeInput['source']): Promise<ContentNode> {
     const cur = await this.store.byPublicId(publicId);
     if (!cur) throw new CatalogError('unknown_node');
     if (cur.rights.ownerUid !== ownerUid) throw new CatalogError('unauthorized');
-    if (source.provider !== cur.source.provider || source.edition !== cur.source.edition) {
+    if (!source || !nonempty(source.version)) throw new CatalogError('source_identity_required');
+    const provider = cur.sourceNodeId ? identityPart(source.provider) : source.provider;
+    const edition = cur.sourceNodeId ? identityPart(source.edition) : source.edition;
+    if (provider !== cur.source.provider || edition !== cur.source.edition) {
       throw new CatalogError('identity_immutable');
     }
-    if (source.version === cur.source.version) return cur;
-    const res = await this.store.update(publicId, ownerUid, {
-      source: { ...source, approval: 'pending', approvedAt: null, releasedAt: null },
+    const provenance = checkedProvenance(source.provenance);
+    if (source.version === cur.source.version) {
+      if (!provenance || sameProvenance(provenance, cur.source.provenance)) return cur;
+      if (cur.source.approval === 'rejected') throw new CatalogError('source_rejected');
+      if (cur.source.provenance && (provenance.sourceId !== cur.source.provenance.sourceId || provenance.sha256 !== cur.source.provenance.sha256)) {
+        throw new CatalogError('invalid_provenance');
+      }
+    }
+    const res = await this.store.updateIfCurrent(cur, {
+      source: { provider, edition, version: source.version, provenance, approval: 'pending', approvedAt: null, releasedAt: null },
       updatedAt: new Date().toISOString(),
     });
     if (!res.ok) throw this.fromWriteResult(res);
@@ -269,6 +277,7 @@ export class CatalogService {
     const cur = await this.store.byPublicId(publicId);
     if (!cur) throw new CatalogError('unknown_node');
     if (cur.rights.ownerUid !== ownerUid) throw new CatalogError('unauthorized');
+    if (next !== 'approved' && next !== 'released') throw new CatalogError('invalid_approval_transition');
     const from = cur.source.approval;
     if (from === 'rejected') throw new CatalogError('source_rejected');
     // Strictly step-wise: you cannot jump pending → released or downgrade.
@@ -280,7 +289,7 @@ export class CatalogService {
       approvedAt: next === 'approved' ? now : cur.source.approvedAt ?? now,
       releasedAt: next === 'released' ? now : cur.source.releasedAt,
     };
-    const res = await this.store.update(publicId, ownerUid, { source, updatedAt: now });
+    const res = await this.store.updateIfCurrent(cur, { source, updatedAt: now });
     if (!res.ok) throw this.fromWriteResult(res);
     return res.node;
   }
@@ -291,7 +300,7 @@ export class CatalogService {
     if (!cur) throw new CatalogError('unknown_node');
     if (cur.rights.ownerUid !== ownerUid) throw new CatalogError('unauthorized');
     if (cur.source.approval === 'rejected') throw new CatalogError('invalid_approval_transition');
-    const res = await this.store.update(publicId, ownerUid, {
+    const res = await this.store.updateIfCurrent(cur, {
       source: { ...cur.source, approval: 'rejected' },
       updatedAt: new Date().toISOString(),
     });
@@ -299,16 +308,16 @@ export class CatalogService {
     return res.node;
   }
 
-  /** Owner-only publish — requires an approved/released source; records publishedAt (first publish preserved). */
+  /** Owner-only publish — requires a released source; records publishedAt (first publish preserved). */
   async publish(publicId: string, ownerUid: string): Promise<ContentNode> {
     const cur = await this.store.byPublicId(publicId);
     if (!cur) throw new CatalogError('unknown_node');
     if (cur.rights.ownerUid !== ownerUid) throw new CatalogError('unauthorized');
-    if (cur.source.approval !== 'approved' && cur.source.approval !== 'released') {
+    if (cur.source.approval !== 'released') {
       throw new CatalogError(cur.source.approval === 'rejected' ? 'source_rejected' : 'not_approved');
     }
     const now = new Date().toISOString();
-    const res = await this.store.update(publicId, ownerUid, {
+    const res = await this.store.updateIfCurrent(cur, {
       rights: { ...cur.rights, visibility: 'public' },
       publication: 'published',
       publishedAt: cur.publishedAt ?? now,
@@ -324,7 +333,7 @@ export class CatalogService {
     const cur = await this.store.byPublicId(publicId);
     if (!cur) throw new CatalogError('unknown_node');
     if (cur.rights.ownerUid !== ownerUid) throw new CatalogError('unauthorized');
-    const res = await this.store.update(publicId, ownerUid, {
+    const res = await this.store.updateIfCurrent(cur, {
       rights: { ...cur.rights, visibility: 'private' },
       publication: 'withdrawn',
       withdrawnAt: new Date().toISOString(),
@@ -353,12 +362,7 @@ export class CatalogService {
     }
   }
 
-  /**
-   * Retrieval eligibility: the node AND every ancestor must be published &
-   * public AND each carry its own APPROVED/RELEASED source version. This is the
-   * gate the API/render layer calls before serving any catalog content — a
-   * rejected (or still pending) ancestor is as blocking as a private one.
-   */
+  /** Check current release and retrieval rights for the complete lineage before serving. */
   async eligibleForRetrieval(publicId: string): Promise<{ ok: boolean; reason: string }> {
     let chain: ContentNode[];
     try {
@@ -369,11 +373,33 @@ export class CatalogService {
     for (const node of chain) {
       if (node.publication !== 'published') return { ok: false, reason: `not_published:${node.kind}` };
       if (node.rights.visibility !== 'public') return { ok: false, reason: `not_public:${node.kind}` };
-      if (node.source.approval !== 'approved' && node.source.approval !== 'released') {
+      if (node.source.approval !== 'released') {
         return { ok: false, reason: node.source.approval === 'rejected' ? `source_rejected:${node.kind}` : `source_not_approved:${node.kind}` };
       }
     }
-    return { ok: true, reason: 'ok' };
+    if (!this.permitsRetrieval) return { ok: false, reason: 'rights_unavailable' };
+    const sources: RetrievalSource[] = [];
+    const today = new Date();
+    const cutoff = new Date(Date.UTC(today.getUTCFullYear() - 1, today.getUTCMonth(), 1));
+    const lastDay = new Date(Date.UTC(cutoff.getUTCFullYear(), cutoff.getUTCMonth() + 1, 0)).getUTCDate();
+    cutoff.setUTCDate(Math.min(today.getUTCDate(), lastDay));
+    for (const node of chain) {
+      const { provider, edition, version, provenance } = node.source;
+      const { license } = node.rights;
+      if (!node.sourceNodeId || !provenance || !nonempty(license) || !nonempty(node.authoredLanguage) || ![provider, edition, version].every(nonempty)) {
+        return { ok: false, reason: 'source_evidence_missing' };
+      }
+      try { checkedProvenance(provenance); } catch { return { ok: false, reason: 'invalid_provenance' }; }
+      if (provenance.lastVerifiedOn < cutoff.toISOString().slice(0, 10)) return { ok: false, reason: 'source_review_expired' };
+      sources.push({ ...provenance, provider, edition, version, language: node.authoredLanguage, license });
+    }
+    try {
+      if (await this.permitsRetrieval(sources) !== true) return { ok: false, reason: 'retrieval_unapproved' };
+      if (!await this.store.stillCurrent(chain)) return { ok: false, reason: 'revision_conflict' };
+      return { ok: true, reason: 'ok' };
+    } catch {
+      return { ok: false, reason: 'authority_unavailable' };
+    }
   }
 
   /** Durable inventory per kind (e.g. catalog refetch). */
@@ -389,6 +415,7 @@ export class CatalogService {
   private fromWriteResult(r: CatalogWriteResult): CatalogError {
     if ('reason' in r && r.reason === 'unauthorized') return new CatalogError('unauthorized');
     if ('reason' in r && r.reason === 'not_found') return new CatalogError('unknown_node');
+    if ('reason' in r && r.reason === 'revision_conflict') return new CatalogError('revision_conflict');
     return new CatalogError('invalid_parent');
   }
 }
