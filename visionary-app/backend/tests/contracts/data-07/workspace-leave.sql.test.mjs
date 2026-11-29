@@ -8,6 +8,7 @@ const { MigrationRunner } = req('./dist/src/data/migration-runner.js');
 const { canonicalMigrations } = req('./dist/src/data/migration-registry.js');
 const { PostgresOverviewStore } = req('./dist/src/overview/postgres-overview.store.js');
 const { WorkspaceMembershipService } = req('./dist/src/workspaces/workspace-membership.service.js');
+const { WorkspaceRuntimeConnection } = req('./dist/src/overview/workspace-runtime-connection.js');
 const status = code => error => error.getStatus?.() === code;
 
 test('self-leave binds the current grant and commits one receipt, audit and outbox event', async t => {
@@ -22,7 +23,9 @@ test('self-leave binds the current grant and commits one receipt, audit and outb
     FIREBASE_PROJECT_ID: 'visionary-research', FIRESTORE_DATABASE_ID: 'default', DATA_WORKSPACE_DATABASE_MODE: 'synthetic',
     DATA_WORKSPACE_ENVIRONMENT_ID: 'leave-test', DATA_WORKSPACE_SCHEMA: f.schema, DATA_WORKSPACE_RUNTIME_ROLE: f.runtimeRole,
     DATA_WORKSPACE_RUNTIME_URL: String(url) };
-  const commands = new WorkspaceMembershipService({ rateLimit: async () => {} }, { get: key => settings[key] });
+  const config = { get: key => settings[key] };
+  const connection = new WorkspaceRuntimeConnection(config);
+  const commands = new WorkspaceMembershipService({ rateLimit: async () => {} }, config, connection);
   const rows = new PostgresOverviewStore(f.runtime, { role: f.runtimeRole, schema: f.schema, database: url.pathname.slice(1) },
     async () => { throw Error('unexpected account read'); }, undefined, () => true);
   try {
@@ -66,5 +69,5 @@ test('self-leave binds the current grant and commits one receipt, audit and outb
     await assert.rejects(commands.leave('member', { ...command, commandId: randomUUID() }), status(409));
     await assert.rejects(commands.leave('member', { ...command, expectedMembershipRevision: (await row('member')).membershipRevision }), status(409));
     assert.ok(await f.db.workspaceMembership.findUnique({ where }));
-  } finally { await commands.onModuleDestroy(); }
+  } finally { await connection.onModuleDestroy(); }
 });

@@ -10,7 +10,7 @@ The invitation disclosure reads `GET /api/auth/me?passive=1&workspaceFeatures=1`
 
 ## Leaving a shared workspace
 
-With `DATA_WORKSPACE_SELF_LEAVE_ENABLED=true`, the configured overview can return `canLeave: true` and an opaque `membershipRevision` for the account’s current non-owner shared memberships. The write service independently validates the overview’s identity realm and SQL target and opens its own bounded runtime connection. The flag defaults to off. Enabling the write requires a reviewed target and an appropriately privileged DML runtime role.
+With `DATA_WORKSPACE_SELF_LEAVE_ENABLED=true`, the configured overview can return `canLeave: true` and an opaque `membershipRevision` for the account’s current non-owner shared memberships. The overview and membership command share one bounded connection pool. Each operation revalidates the identity realm and SQL target. The read adapter exposes projections, and the separate membership service owns grant removal. The flag defaults to off. Enabling the write requires a reviewed target and an appropriately privileged DML runtime role.
 
 `POST /api/account/workspaces/leave` requires the current session, account-binding header, allowed origin and CSRF token. The body has three fields.
 

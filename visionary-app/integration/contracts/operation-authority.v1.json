@@ -1569,7 +1569,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sha256Lf": "5efc1c3070f1a160ab6bbf386353b89c585143bcbda5b73a0f327bbf08067f50"
+      "sha256Lf": "84be8fb81b15b159e42b081c7199655453299beac47736f488f095623b9bda77"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/request-authority.ts",
@@ -1645,7 +1645,7 @@
     },
     {
       "file": "backend/upstream/backend/src/overview/product-overview.store.ts",
-      "sha256Lf": "e7dc5c6e26abc8d3877fa1231e31c6f3b2bb81570e167c59c58efeaed4f689dc"
+      "sha256Lf": "28388b839517f8c1bed5c6ec95a6659cd5a30744373d7632e1de62f6c160537f"
     },
     {
       "file": "backend/upstream/backend/src/overview/postgres-overview.store.ts",
@@ -1693,7 +1693,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspaces/workspace-membership.service.ts",
-      "sha256Lf": "ec52fdab73b62613db00c598ad0f02cbb55639c045ea3e915fa55f026eb33103"
+      "sha256Lf": "5959b17ed95c41950566e819ea3e22b5c1291e1ba6f47a79fb73034765ad1548"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/membership-revision.ts",
@@ -1704,8 +1704,8 @@
       "sha256Lf": "f1a0c296df7519bba4c2d3833456cc0df5733249b36098bd12d93282004bf3ab"
     },
     {
-      "file": "backend/upstream/backend/src/overview/workspace-runtime-target.ts",
-      "sha256Lf": "14b5640617173411479fc9c1c62da50ad276572c29cea4caf67ce9f4c9aa93ef"
+      "file": "backend/upstream/backend/src/overview/workspace-runtime-connection.ts",
+      "sha256Lf": "180de9fb1bcf01379d3b6a6017deeae56e56aeb1cee2795fcfa9c99fb859a04a"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/workspace-provisioner.ts",

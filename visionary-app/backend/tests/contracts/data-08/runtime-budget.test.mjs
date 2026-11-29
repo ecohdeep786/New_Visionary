@@ -19,7 +19,7 @@ test('pool inventory follows the selected product graph and includes every actua
   }
   walk(join(source, 'auth/firebase-product/firebase-product.module.ts'));
   assert.deepEqual(pools.sort(), ['consent/product-consent.service.ts', 'invitations/product-invitation.service.ts',
-    'overview/product-overview.store.ts', 'workspaces/personal-workspace.service.ts']);
+    'overview/workspace-runtime-connection.ts', 'workspaces/personal-workspace.service.ts']);
   for (const file of pools) assert.match(readFileSync(join(source, file), 'utf8'), /\['connection_limit',\s*3\]/);
   assert.match(readFileSync(join(source, 'data/migration-identities.ts'), 'utf8'), /\['connection_limit',\s*3\]/);
 });

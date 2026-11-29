@@ -29,7 +29,7 @@ const provenanceFiles = [...controllerFiles, ...[
   'privacycore/privacy-policy.service.ts', 'privacycore/privacy-policy.ts', 'privacycore/privacy-preservation-policy.v1.json',
   'workspaces/provision-types.ts', 'workspaces/provision-store.ts', 'workspaces/firestore-provision-links.ts',
   'workspaces/workspace-membership.service.ts', 'workspaces/membership-revision.ts', 'workspaces/workspace-runtime-identity.ts',
-  'overview/workspace-runtime-target.ts', 'workspaces/workspace-provisioner.ts', 'main-auth.ts', 'platform/production-http.ts',
+  'overview/workspace-runtime-connection.ts', 'workspaces/workspace-provisioner.ts', 'main-auth.ts', 'platform/production-http.ts',
 ].map(file => backend + file), 'integration/contracts/product-surface-review.json',
   'integration/contracts/request-limits.v1.json', 'integration/contracts/v1/openapi.json'];
 

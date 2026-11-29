@@ -1,8 +1,7 @@
-import { BadRequestException, ConflictException, HttpException, Injectable, NotFoundException, OnModuleDestroy, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ConflictException, HttpException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PrismaClient } from '@prisma/client';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
-import { workspaceRuntimeTarget } from '../overview/workspace-runtime-target';
+import { WorkspaceRuntimeConnection } from '../overview/workspace-runtime-connection';
 import { assertWorkspaceRuntimeIdentity } from './workspace-runtime-identity';
 import { membershipRevision } from './membership-revision';
 import { hash } from './provision-types';
@@ -24,27 +23,21 @@ function parseCommand(input: unknown): LeaveCommand {
 }
 
 @Injectable()
-export class WorkspaceMembershipService implements OnModuleDestroy {
-  private client?: PrismaClient;
-  private binding?: string;
-  constructor(private readonly accounts: FirebaseProductService, private readonly config: ConfigService) {}
+export class WorkspaceMembershipService {
+  constructor(private readonly accounts: FirebaseProductService, private readonly config: ConfigService,
+    private readonly connection: WorkspaceRuntimeConnection) {}
 
   async leave(uid: string, input: unknown) {
     const { commandId, workspaceId, expectedMembershipRevision } = parseCommand(input);
     if (this.config.get('DATA_WORKSPACE_SELF_LEAVE_ENABLED') !== 'true') throw unavailable();
     await this.accounts.rateLimit('workspace-membership-leave', uid, 10);
     try {
-      const { binding, url, identity } = workspaceRuntimeTarget(this.config);
-      if (!this.client) {
-        this.client = new PrismaClient({ datasources: { db: { url } } });
-        this.binding = binding;
-      }
-      if (this.binding !== binding) throw unavailable();
+      const { client, identity } = this.connection.connect();
       const kind = 'workspace.membership.left';
       const key = 'leave-v1-' + hash([uid, commandId]);
       const payloadDigest = hash([kind, workspaceId, expectedMembershipRevision]);
       const result = { commandId, workspaceId, membershipRevision: expectedMembershipRevision, state: 'left' };
-      return await this.client.$transaction(async tx => {
+      return await client.$transaction(async tx => {
         await assertWorkspaceRuntimeIdentity(tx, identity);
         // Use the same account → workspace → grant lock order as invitation acceptance.
         const actors = await tx.$queryRaw<{ uid: string }[]>`SELECT uid FROM persons WHERE uid=${uid} FOR UPDATE`;
@@ -84,6 +77,4 @@ export class WorkspaceMembershipService implements OnModuleDestroy {
       throw unavailable();
     }
   }
-
-  async onModuleDestroy() { await this.client?.$disconnect(); }
 }

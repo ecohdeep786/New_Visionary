@@ -1,10 +1,12 @@
+import { Injectable, OnModuleDestroy } from '@nestjs/common';
+import { PrismaClient } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
 import { createHash } from 'node:crypto';
 import { firebaseAdminSettings } from '../auth/firebase/firebase-admin.service';
 import { assertCloudSqlUrl, assertSyntheticUrl, quoteIdentifier } from '../data/migration-identities';
 
 // Projection reads and membership commands must resolve the same account realm.
-export function workspaceRuntimeTarget(config: ConfigService) {
+function workspaceRuntimeTarget(config: ConfigService) {
   if (config.get('DATA_OVERVIEW_ENABLED') !== 'true') throw Error();
   const firebase = firebaseAdminSettings(config), environment = config.get('NODE_ENV');
   const firestore = config.get<string>('FIRESTORE_DATABASE_ID') || '(default)';
@@ -38,4 +40,24 @@ export function workspaceRuntimeTarget(config: ConfigService) {
   const binding = createHash('sha256').update(JSON.stringify([firebase.kind, firebase.projectId, firestore, environment,
     config.get('DATA_WORKSPACE_ENVIRONMENT_ID'), mode, test, schema, role, String(url)])).digest('hex');
   return { binding, url: String(url), identity: { role, schema, database: url.pathname.slice(1) } };
+}
+
+/** One lazy pool for the selected realm. Authorization stays in the owning service. */
+@Injectable()
+export class WorkspaceRuntimeConnection implements OnModuleDestroy {
+  private client?: PrismaClient;
+  private binding?: string;
+  constructor(private readonly config: ConfigService) {}
+
+  connect() {
+    const { binding, url, identity } = workspaceRuntimeTarget(this.config);
+    if (this.client && this.binding !== binding) throw Error('Workspace runtime binding changed.');
+    if (!this.client) {
+      this.client = new PrismaClient({ datasources: { db: { url } } });
+      this.binding = binding;
+    }
+    return { client: this.client, identity };
+  }
+
+  async onModuleDestroy() { await this.client?.$disconnect(); }
 }

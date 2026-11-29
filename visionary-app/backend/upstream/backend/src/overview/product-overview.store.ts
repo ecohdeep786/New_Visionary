@@ -1,30 +1,23 @@
-import { Injectable, OnModuleDestroy, ServiceUnavailableException } from '@nestjs/common';
+import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PrismaClient } from '@prisma/client';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { BillingService } from '../billing/billing.service';
-import { workspaceRuntimeTarget } from './workspace-runtime-target';
+import { WorkspaceRuntimeConnection } from './workspace-runtime-connection';
 import type { OverviewStore } from './overview-store';
 import { PostgresOverviewStore } from './postgres-overview.store';
 
 /** Lazy opt-in: disabled overview opens no SQL pool. The published runtime
  * never substitutes an in-memory store for unavailable authoritative records. */
 @Injectable()
-export class ProductOverviewStore implements OverviewStore, OnModuleDestroy {
-  private client?: PrismaClient;
+export class ProductOverviewStore implements OverviewStore {
   private adapter?: PostgresOverviewStore;
-  private binding?: string;
-  constructor(private readonly accounts: FirebaseProductService, private readonly billing: BillingService, private readonly config: ConfigService) {}
+  constructor(private readonly accounts: FirebaseProductService, private readonly billing: BillingService, private readonly config: ConfigService,
+    private readonly connection: WorkspaceRuntimeConnection) {}
   private store() {
     try {
-      const { binding, url, identity } = workspaceRuntimeTarget(this.config);
-      if (this.adapter) {
-        if (this.binding !== binding) throw Error();
-        return this.adapter;
-      }
-      this.client = new PrismaClient({ datasources: { db: { url: String(url) } } });
-      this.binding = binding;
-      return this.adapter = new PostgresOverviewStore(this.client, identity, async uid => {
+      const { client, identity } = this.connection.connect();
+      if (this.adapter) return this.adapter;
+      return this.adapter = new PostgresOverviewStore(client, identity, async uid => {
         const [details, billing] = await Promise.all([this.accounts.accountDetails(uid), this.billing.account(uid)]);
         const name = details.identity.displayName ?? details.profile?.full_name ?? null;
         const email = details.identity.email;
@@ -40,5 +33,4 @@ export class ProductOverviewStore implements OverviewStore, OnModuleDestroy {
   commandHistory(uid: string, after: string | null, size: number) { return this.store().commandHistory(uid, after, size); }
   auditRows(uid: string, after: string | null, size: number) { return this.store().auditRows(uid, after, size); }
   workspaceRole(uid: string, id: string) { return this.store().workspaceRole(uid, id); }
-  async onModuleDestroy() { await this.client?.$disconnect(); }
 }
