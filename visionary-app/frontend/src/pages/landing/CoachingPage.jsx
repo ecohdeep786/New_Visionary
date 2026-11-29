@@ -80,7 +80,7 @@ function LearningExample() {
     <section className="how-example" id="learning-loop" aria-labelledby="example-title" tabIndex={-1}>
       <div className="how-frame">
         <div className="how-introduction">
-          <h2 id="example-title" data-type="section">Will the desk fit?</h2>
+          <h2 id="example-title" tabIndex={-1} data-type="section">Will the desk fit?</h2>
           <p data-type="editorial-body">Imagine moving a desk into a small room. A scale drawing lets you try the layout on paper first.</p>
         </div>
         <fieldset className="how-stages">
