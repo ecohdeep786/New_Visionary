@@ -61,7 +61,45 @@ function setup() {
   return { store, svc };
 }
 
+test('KAN-60 registration retries compare the original publisher request after a version change', async () => {
+  const { svc, store } = setup();
+  const input = {
+    kind: 'curriculum', parentId: null, name: 'Fixture edition', ownerUid: 'fixture-publisher',
+    source: {provider: 'fixture', edition: '2026', version: '1'}, authoredLanguage: 'bn', license: 'fixture',
+  };
+  const created = await svc.register(input);
+  const next = await svc.updateSourceVersion(created.publicId, input.ownerUid, { ...input.source, version: '2' });
+  const replay = await svc.register(input);
+  assert.equal(replay.publicId, created.publicId);
+  assert.equal(replay.source.version, next.source.version);
+  for (const changed of [{authoredLanguage: 'hi'}, {license: null}, {grade: '8'}, {category: 'other'},
+    {source: {...input.source, version: '2'}}]) {
+    await assert.rejects(svc.register({...input, ...changed}), error => error.code === 'already_registered');
+  }
+  // A caller can discard or edit its response without changing the stored receipt.
+  created.registration.license = 'edited response';
+  assert.equal((await svc.register(input)).registration.license, 'fixture');
+  const legacy = {...next};
+  delete legacy.registration;
+  await store.insert(legacy);
+  assert.equal((await store.byPublicId(legacy.publicId)).source.version, '2');
+  await assert.rejects(svc.register(input), error => error.code === 'already_registered');
+});
+
 const PUB = { provider: 'cisce', edition: 'ed-2024', version: '1.0' };
+
+test('KAN-60 an incomplete import stays unavailable until its curriculum and book exist', async () => {
+  const source = setup();
+  const { curriculum, book, chapter } = await seed(source.svc);
+  const target = setup();
+  await target.store.insert(chapter);
+  assert.deepEqual(await target.svc.eligibleForRetrieval(chapter.publicId), {ok: false, reason: 'invalid_parent'});
+  await target.store.insert(book);
+  assert.deepEqual(await target.svc.eligibleForRetrieval(chapter.publicId), {ok: false, reason: 'invalid_parent'});
+  await target.store.insert(curriculum);
+  assert.deepEqual((await target.svc.lineage(chapter.publicId)).map(node => node.publicId),
+    [curriculum.publicId, book.publicId, chapter.publicId]);
+});
 
 async function seed(svc) {
   const curriculum = await svc.register({ kind: 'curriculum', name: 'ICSE', parentId: null, ownerUid: 'uid-pub', source: PUB, grade: '6-10', category: 'national', authoredLanguage: 'en' });
@@ -108,7 +146,7 @@ test('KAN-60 distinct siblings never collapse: same parent/provider/edition, dif
   assert.equal(matterAgain.publicId, matter.publicId, 'the same sibling identity stays idempotent');
   assert.equal((await svc.children(book.publicId)).length, 2, 'both sibling chapters are durable rows');
   // Books under one curriculum are distinguished by title the same way.
-  const s7 = await svc.register({ kind: 'book', name: 'Science 7', parentId: curriculum.publicId, ownerUid: 'uid-pub', source: PUB });
+  const s7 = await svc.register({ kind: 'book', name: 'Science 7', parentId: curriculum.publicId, ownerUid: 'uid-pub', source: PUB, grade: '7', category: 'science' });
   const s8 = await svc.register({ kind: 'book', name: 'Science 8', parentId: curriculum.publicId, ownerUid: 'uid-pub', source: PUB });
   assert.notEqual(s7.publicId, s8.publicId);
   assert.equal(s7.publicId, book.publicId, 're-registering the seed book identity stays idempotent');
@@ -118,8 +156,8 @@ test('KAN-60 distinct siblings never collapse: same parent/provider/edition, dif
 test('KAN-60 idempotent registration: same identity returns the same node; concurrent duplicates converge to one row', async () => {
   const { svc, store } = setup();
   const { curriculum } = await seed(svc);
-  const book = await svc.register({ kind: 'book', name: 'Science 7', parentId: curriculum.publicId, ownerUid: 'uid-pub', source: PUB });
-  const again = await svc.register({ kind: 'book', name: 'Science 7', parentId: curriculum.publicId, ownerUid: 'uid-pub', source: PUB });
+  const book = await svc.register({ kind: 'book', name: 'Science 7', parentId: curriculum.publicId, ownerUid: 'uid-pub', source: PUB, grade: '7', category: 'science' });
+  const again = await svc.register({ kind: 'book', name: 'Science 7', parentId: curriculum.publicId, ownerUid: 'uid-pub', source: PUB, grade: '7', category: 'science' });
   assert.equal(again.publicId, book.publicId, 'identical retry returns the same node, not a duplicate');
   assert.equal(store.nodes.size, 3, 'curriculum + book + chapter from seed; the retry added no duplicate identity');
 

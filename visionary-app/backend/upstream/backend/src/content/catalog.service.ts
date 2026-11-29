@@ -131,17 +131,25 @@ export class CatalogService {
 
     const publicId = CatalogService.derivePublicId(input.kind, input.parentId, input.name, input.source);
     const now = new Date().toISOString();
+    const registration = {
+      version: input.source.version,
+      grade: input.grade ?? null,
+      category: input.category ?? null,
+      authoredLanguage: input.authoredLanguage ?? 'en',
+      license: input.license ?? null,
+    };
     const node: ContentNode = {
       publicId,
+      registration,
       kind: input.kind,
       name: input.name,
       parentId: input.parentId,
       rights: { ownerUid: input.ownerUid, visibility: 'private', license: input.license ?? null },
       source: { ...input.source, approval: 'pending', approvedAt: null, releasedAt: null },
       publication: 'draft',
-      grade: input.grade ?? null,
-      category: input.category ?? null,
-      authoredLanguage: input.authoredLanguage ?? 'en',
+      grade: registration.grade,
+      category: registration.category,
+      authoredLanguage: registration.authoredLanguage,
       createdAt: now,
       updatedAt: now,
       publishedAt: null,
@@ -154,8 +162,19 @@ export class CatalogService {
       // ID is refused; a same-owner re-registration with a different version is
       // a distinct release attempt and is refused (use updateSourceVersion).
       if (durable.rights.ownerUid !== input.ownerUid) throw new CatalogError('id_claimed');
-      if (durable.source.version === input.source.version) return durable;
-      throw new CatalogError('already_registered');
+      if (durable.kind !== input.kind || durable.parentId !== input.parentId || durable.name !== input.name
+        || durable.source.provider !== input.source.provider || durable.source.edition !== input.source.edition) {
+        throw new CatalogError('id_claimed');
+      }
+      // Legacy records remain readable by ID. Only the owning publisher's
+      // creation evidence can establish their original request.
+      const original = durable.registration;
+      if (!original || original.version !== registration.version || original.grade !== registration.grade
+        || original.category !== registration.category || original.authoredLanguage !== registration.authoredLanguage
+        || original.license !== registration.license) {
+        throw new CatalogError('already_registered');
+      }
+      return durable;
     }
     return durable;
   }
@@ -318,13 +337,20 @@ export class CatalogService {
   /** Lineage chain from a node up to its curriculum. */
   async lineage(publicId: string): Promise<ContentNode[]> {
     const chain: ContentNode[] = [];
-    let cursor: ContentNode | null = await this.store.byPublicId(publicId);
+    let cursor = await this.store.byPublicId(publicId);
     if (!cursor) throw new CatalogError('unknown_node');
-    while (cursor) {
+    if (cursor.publicId !== publicId) throw new CatalogError('invalid_parent');
+    for (;;) {
       chain.unshift(cursor);
-      cursor = cursor.parentId ? await this.store.byPublicId(cursor.parentId) : null;
+      if (cursor.kind === 'curriculum' && cursor.parentId === null) return chain;
+      const expectedKind = PARENT_OF[cursor.kind];
+      if (!expectedKind || !cursor.parentId) throw new CatalogError('invalid_parent');
+      const parent: ContentNode | null = await this.store.byPublicId(cursor.parentId);
+      if (!parent || parent.publicId !== cursor.parentId || parent.kind !== expectedKind || parent.rights.ownerUid !== cursor.rights.ownerUid) {
+        throw new CatalogError('invalid_parent');
+      }
+      cursor = parent;
     }
-    return chain;
   }
 
   /**
@@ -337,8 +363,8 @@ export class CatalogService {
     let chain: ContentNode[];
     try {
       chain = await this.lineage(publicId);
-    } catch {
-      return { ok: false, reason: 'unknown_node' };
+    } catch (error) {
+      return { ok: false, reason: error instanceof CatalogError ? error.code : 'catalog_unavailable' };
     }
     for (const node of chain) {
       if (node.publication !== 'published') return { ok: false, reason: `not_published:${node.kind}` };

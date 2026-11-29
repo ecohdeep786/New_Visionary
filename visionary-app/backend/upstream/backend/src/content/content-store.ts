@@ -63,24 +63,24 @@ export interface CatalogStore {
 export class InMemoryCatalogStore implements CatalogStore {
   readonly nodes = new Map<string, ContentNode>();
 
-  async insert(node: ContentNode): Promise<void> { this.nodes.set(node.publicId, node); }
+  async insert(node: ContentNode): Promise<void> { this.nodes.set(node.publicId, structuredClone(node)); }
 
   async insertIfAbsent(node: ContentNode): Promise<{ created: boolean; durable: ContentNode }> {
     // No await between the check and the set: the decision is atomic within this
     // synchronous block, so two concurrent registrations of one identity cannot
     // both "succeed" and silently overwrite each other.
     const existing = this.nodes.get(node.publicId);
-    if (existing) return { created: false, durable: existing };
-    this.nodes.set(node.publicId, node);
+    if (existing) return { created: false, durable: structuredClone(existing) };
+    this.nodes.set(node.publicId, structuredClone(node));
     return { created: true, durable: node };
   }
 
-  async byPublicId(publicId: string): Promise<ContentNode | null> { return this.nodes.get(publicId) ?? null; }
+  async byPublicId(publicId: string): Promise<ContentNode | null> { return structuredClone(this.nodes.get(publicId) ?? null); }
   async byKind(kind: ContentKind): Promise<ContentNode[]> {
-    return [...this.nodes.values()].filter((n) => n.kind === kind);
+    return structuredClone([...this.nodes.values()].filter((n) => n.kind === kind));
   }
   async byParent(parentId: string): Promise<ContentNode[]> {
-    return [...this.nodes.values()].filter((n) => n.parentId === parentId);
+    return structuredClone([...this.nodes.values()].filter((n) => n.parentId === parentId));
   }
   async update(publicId: string, ownerUid: string, patch: CatalogPatch): Promise<CatalogWriteResult> {
     const cur = this.nodes.get(publicId);
@@ -98,7 +98,8 @@ export class InMemoryCatalogStore implements CatalogStore {
     next.name = cur.name;
     next.rights = { ...cur.rights, ...(patch.rights ?? {}), ownerUid: cur.rights.ownerUid };
     next.source = { ...cur.source, ...(patch.source ?? {}), provider: cur.source.provider, edition: cur.source.edition };
-    this.nodes.set(publicId, next);
+    next.registration = cur.registration;
+    this.nodes.set(publicId, structuredClone(next));
     return { ok: true, node: next };
   }
 }

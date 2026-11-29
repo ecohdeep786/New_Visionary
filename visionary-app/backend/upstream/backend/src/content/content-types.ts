@@ -67,6 +67,14 @@ export interface SourceVersion {
 export interface ContentNode {
   /** Stable public ID — derived once, never recycled, immutable. */
   publicId: string;
+  /** Creation metadata retained for publisher retries after updates. Older rows may omit it. */
+  registration?: Readonly<{
+    version: string;
+    grade: string | null;
+    category: string | null;
+    authoredLanguage: string;
+    license: string | null;
+  }>;
   kind: ContentKind;
   /** Human title — PART OF THE IMMUTABLE IDENTITY; not editable in place. */
   name: string;
