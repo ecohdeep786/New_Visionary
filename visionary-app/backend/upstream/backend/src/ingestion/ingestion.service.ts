@@ -22,6 +22,7 @@ import type { IngestionStore } from './ingestion-store';
 import type { EmbeddingAdapter } from './embedding-adapter';
 import type {
   ChunkRecord,EmbeddingModelDescriptor,EvaluationReceipt,IngestionEventPage,
+  IngestionAdmission, IngestionAuthority, IngestionDecision, IngestionSource,
   IngestionJob,IngestionResult,IngestionStage,ParsedDocument,SourceAuthorization,
   SourceObjectReceipt,SourceProvenance,StageReceipt,
 } from './ingestion-types';
@@ -54,6 +55,7 @@ interface RunContext {
 
 export class IngestionService {
   private readonly bounds:ResolvedBounds;
+  private readonly authority?: IngestionAuthority;
   private readonly now:()=>string;
   private readonly runContexts=new Map<string,RunContext>();
   private readonly parsedCache=new Map<string,ParsedDocument>();
@@ -63,9 +65,10 @@ export class IngestionService {
   constructor(
     private readonly store:IngestionStore,
     private readonly embedder:EmbeddingAdapter,
-    options:{ bounds?:Partial<IngestionBounds>; now?:()=>Date }={},
+    options:{ bounds?:Partial<IngestionBounds>; now?:()=>Date; authority?:IngestionAuthority }={},
   ){
     this.bounds=resolveBounds(options.bounds);
+    this.authority = options.authority;
     const clock = options.now ?? (() => new Date());
     this.now = () => clock().toISOString();
   }
@@ -83,12 +86,13 @@ export class IngestionService {
     const { requesterUid } = request;
     const authorization = { ...request.authorization };
     const object = { ...request.object };
-    const provenance = { ...request.provenance };
+    const { sourceId, language, provider, edition, version, contentPublicId } = request.provenance;
+    const provenance = { sourceId, language, provider, edition, version, contentPublicId };
     if(requesterUid!==authorization.ownerUid)throw new IngestionError('AUTHORITY_DENIED','requester '+requesterUid+' is not the source owner '+authorization.ownerUid);
     if(requesterUid!==object.ownerUid)throw new IngestionError('AUTHORITY_DENIED','object generation belongs to '+object.ownerUid+', not the requester');
     if(!authorization.rightsGrant||!authorization.rightsGrant.trim())throw new IngestionError('CONSENT_DENIED','ingestion requires a non-empty rights grant');
     if(!authorization.processingConsent)throw new IngestionError('CONSENT_DENIED','rights-holder processing consent is required for ingestion');
-    if(!provenance.provider||!provenance.edition||!provenance.version)throw new IngestionError('MALFORMED_PROVENANCE','provider, edition and version are required provenance');
+    if(![sourceId, language, provider, edition, version].every(value => typeof value === 'string' && value.trim()))throw new IngestionError('MALFORMED_PROVENANCE','provider, edition and version are required provenance');
 
     scanGate(object,this.bounds); // deny before any record is written
 
@@ -104,14 +108,19 @@ export class IngestionService {
     if (request.model) this.requireModel(request.model);
     if(!model.model||!Number.isSafeInteger(model.dimension)||model.dimension<1)throw new IngestionError('EMBEDDING_DIMENSION_MISMATCH','invalid embedding model descriptor');
 
+    if (typeof object.generation !== 'string' || !object.generation.trim() || !/^[a-f0-9]{64}$/.test(object.manifestDigest)) {
+      throw new IngestionError('OBJECT_UNVERIFIED', 'A verified file generation and v2 manifest digest are required.');
+    }
+    const binding: IngestionSource = {
+      contract: 'vmm-curriculum.v2', ownerUid: requesterUid, workspaceId: authorization.workspaceId,
+      source: provenance, grant: authorization.rightsGrant,
+      file: { objectRef: object.objectRef, generation: object.generation, digest: presentedDigest,
+        byteSize: bytes.length, contentType: object.contentType, manifestDigest: object.manifestDigest },
+    };
+    const admission = { binding, decision: await this.currentDecision(binding) };
     const inputDigest=digestOf({
       pipeline:TRANSFORMATION_VERSIONS.pipeline,
-      objectRef:object.objectRef,
-      digest:object.digest,
-      contentType:object.contentType,
-      provenance,
-      ownerUid:authorization.ownerUid,
-      workspaceId:authorization.workspaceId,
+      admission,
       bounds:this.bounds,
       model,
     });
@@ -126,6 +135,7 @@ export class IngestionService {
       jobId:'ing_'+randomUUID(),
       ownerUid:authorization.ownerUid,
       workspaceId:authorization.workspaceId,
+      admission,
       status:'pending',
       attempt:0,
       inputDigest,
@@ -168,6 +178,7 @@ export class IngestionService {
     if(current.status==='cancelled')throw new IngestionError('JOB_CANCELLED','job was cancelled',stage);
     if(current.status==='succeeded'||current.status==='failed')throw new IngestionError('ALREADY_COMPLETED','job is '+current.status,stage);
 
+    await this.confirmAdmission(current.admission);
     const claimed=await this.store.claimStage(jobId,stage,current.attempt);
     await this.store.appendEvent({at:this.now(),jobId,type:'stage.claimed',stage,detail:'attempt '+claimed.attempt});
 
@@ -212,6 +223,7 @@ export class IngestionService {
     if(job.status!=='succeeded')throw new IngestionError('ALREADY_COMPLETED','job '+job.status+' has no result; a succeeded evaluation is required',job.failure?.stage??null);
     const result=await this.store.getResult(jobId);
     if(!result)throw new IngestionError('ALREADY_COMPLETED','succeeded job is missing its result record');
+    await this.confirmAdmission(job.admission);
     return result;
   }
 
@@ -266,7 +278,11 @@ export class IngestionService {
         if (!context) throw new IngestionError('RUNNER_CONTEXT_LOST', 'Source context is unavailable.', 'embed');
         this.requireModel(context.model);
         const texts=plan.chunks.map((c)=>c.text);
-        const vectors=texts.length?await embedStage(texts,this.embedder,this.bounds):[];
+        const vectors=texts.length?await embedStage(texts,this.embedder,this.bounds, async () => {
+          const active = await this.mustGet(jobId);
+          if (active.status !== 'running') throw new IngestionError('JOB_CANCELLED', 'Embedding is no longer active.', 'embed');
+          await this.confirmAdmission(active.admission);
+        }):[];
         this.requireModel(context.model);
         this.vectorCache.set(jobId,vectors);
         return {
@@ -305,9 +321,11 @@ export class IngestionService {
         return await this.store.failJob(jobId,attempt,'evaluate','EVALUATION_FAILED',evaluation.failedReasons.join('; '));
       }
       const finishedAt=this.now();
+      const current = await this.mustGet(jobId);
+      await this.confirmAdmission(current.admission);
       const result:IngestionResult={
-        jobId,
-        inputDigest:(await this.mustGet(jobId)).inputDigest,
+        jobId, admission: current.admission,
+        inputDigest:current.inputDigest,
         provenance:context.provenance,
         model,
         transformationVersions:{
@@ -334,6 +352,26 @@ export class IngestionService {
       const failed=await this.store.failJob(jobId,attempt,'evaluate',code,message);
       await this.store.appendEvent({at:this.now(),jobId,type:'stage.failed',stage:'evaluate',detail:code+': '+message});
       return failed;
+    }
+  }
+
+  private async currentDecision(binding: IngestionSource): Promise<IngestionDecision> {
+    let decision: IngestionDecision | null | undefined;
+    try { decision = await this.authority?.(structuredClone(binding), ['reference', 'embedding']); }
+    catch { throw new IngestionError('CONSENT_DENIED', 'Could not verify current source permissions.'); }
+    if (!decision || ![decision.rightsRef, decision.signatureRef, decision.sealSignatureRef]
+      .every(value => typeof value === 'string' && value.trim().length > 0)) {
+      throw new IngestionError('CONSENT_DENIED', 'This source requires a current signed decision and verified source manifest.');
+    }
+    return { rightsRef: decision.rightsRef, signatureRef: decision.signatureRef, sealSignatureRef: decision.sealSignatureRef };
+  }
+
+  private async confirmAdmission(admission?: IngestionAdmission): Promise<void> {
+    if (!admission) throw new IngestionError('CONSENT_DENIED', 'Source admission evidence is unavailable.');
+    const decision = await this.currentDecision(admission.binding);
+    if (decision.rightsRef !== admission.decision.rightsRef || decision.signatureRef !== admission.decision.signatureRef
+      || decision.sealSignatureRef !== admission.decision.sealSignatureRef) {
+      throw new IngestionError('CONSENT_DENIED', 'The source permission or reviewed manifest has changed.');
     }
   }
 

@@ -171,6 +171,7 @@ export async function embedStage(
   texts: readonly string[],
   adapter: { readonly descriptor: EmbeddingModelDescriptor; embedBatch(texts: readonly string[]): Promise<readonly (readonly number[])[]> },
   bounds: ResolvedBounds,
+  verifyBatch?: () => Promise<void>,
 ): Promise<readonly (readonly number[])[]> {
   if (!adapter?.descriptor?.model) throw new IngestionError('EMBEDDER_UNAVAILABLE', 'An embedding adapter is required.', 'embed');
   const { model, dimension } = adapter.descriptor;
@@ -179,7 +180,9 @@ export async function embedStage(
   const result: number[][] = [];
   for (let start = 0; start < texts.length; start += bounds.embedBatchSize) {
     const batch = texts.slice(start, start + bounds.embedBatchSize);
+    await verifyBatch?.();
     const vectors = await adapter.embedBatch(batch);
+    await verifyBatch?.();
     if (adapter.descriptor.model !== model || adapter.descriptor.dimension !== dimension) {
       throw new IngestionError('EMBEDDER_UNAVAILABLE', 'Embedding model changed during this batch.', 'embed');
     }

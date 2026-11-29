@@ -30,6 +30,8 @@ export type TransformationVersions=Readonly<Record<IngestionStage,string>>;
  * integrate by shape, not by shared mutable code.
  */
 export interface SourceProvenance {
+  sourceId: string;
+  language: string;
   provider:string;
   edition:string;
   version:string;
@@ -57,6 +59,8 @@ export interface SourceAuthorization {
 export interface SourceObjectReceipt {
   /** Immutable object generation reference (FILE-02 manifest). */
   objectRef:string;
+  generation: string;
+  manifestDigest: string;
   /** Verified content digest (sha-256 hex) bound into job idempotency. */
   digest:string;
   byteSize:number;
@@ -67,6 +71,32 @@ export interface SourceObjectReceipt {
   /** Reference verified before database commit (FILE-02); false is a deny. */
   manifestVerified:boolean;
 }
+
+/** Exact input sent to the authenticated file, curriculum and permission owners for verification. */
+export interface IngestionSource {
+  contract: 'vmm-curriculum.v2';
+  ownerUid: string;
+  workspaceId: string | null;
+  source: SourceProvenance;
+  file: Pick<SourceObjectReceipt, 'objectRef' | 'generation' | 'digest' | 'byteSize' | 'contentType' | 'manifestDigest'>;
+  grant: string;
+}
+
+export interface IngestionDecision {
+  rightsRef: string;
+  signatureRef: string;
+  sealSignatureRef: string;
+}
+
+export interface IngestionAdmission {
+  binding: IngestionSource;
+  decision: IngestionDecision;
+}
+
+/** Read current file generation, scan, v2 founder seal, workspace and signed purpose grants from their owners. */
+export type IngestionAuthority = (
+  source: IngestionSource, purposes: readonly ['reference', 'embedding'],
+) => Promise<IngestionDecision | null>;
 
 /** Embedding model identity preserved verbatim on every chunk and result. */
 export interface EmbeddingModelDescriptor {
@@ -135,6 +165,8 @@ export interface IngestionCancellation {
 }
 
 export interface IngestionJob {
+  /** Historical jobs without admission evidence cannot run or expose source material. */
+  admission?: IngestionAdmission;
   jobId:string;
   ownerUid:string;
   workspaceId:string|null;
@@ -159,6 +191,7 @@ export interface EvaluationReceipt {
 }
 
 export interface IngestionResult {
+  admission?: IngestionAdmission;
   jobId:string;
   inputDigest:string;
   provenance:SourceProvenance;

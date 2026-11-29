@@ -45,7 +45,7 @@ const { TRANSFORMATION_VERSIONS } = req('./dist/src/ingestion/ingestion-bounds.j
 
 const OWNER = 'uid-owner';
 const OTHER = 'uid-other';
-const PROVENANCE = { provider: 'cisce', edition: 'ed-2024', version: '1.0.0', contentPublicId: null };
+const PROVENANCE = { sourceId: 'fixture-edition', language: 'bn', provider: 'cisce', edition: 'ed-2024', version: '1.0.0', contentPublicId: null };
 
 const DOC = [
   '# Matter',
@@ -62,10 +62,13 @@ const DOC = [
   'Forces change motion.',
 ].join('\n');
 
+const originalFiles = new Map();
+
 function receipt(content, overrides = {}) {
   const digest = createHash('sha256').update(content).digest('hex');
-  return {
+  const verified = {
     objectRef: 'obj_' + digest.slice(0, 16),
+    generation: '1', manifestDigest: 'c'.repeat(64),
     digest,
     byteSize: content.length,
     contentType: 'text/markdown',
@@ -73,8 +76,9 @@ function receipt(content, overrides = {}) {
     scanVerdict: 'clean',
     scannedAt: '2026-10-26T00:00:00.000Z',
     manifestVerified: true,
-    ...overrides,
   };
+  originalFiles.set(digest, verified);
+  return { ...verified, ...overrides };
 }
 
 const authorization = (overrides = {}) => ({
@@ -85,10 +89,19 @@ const authorization = (overrides = {}) => ({
   ...overrides,
 });
 
+async function fixtureAuthority(binding, purposes) {
+  const original = originalFiles.get(binding.file.digest);
+  if (!original || !Object.entries(binding.file).every(([key, value]) => original[key] === value)
+    || binding.contract !== 'vmm-curriculum.v2' || binding.ownerUid !== OWNER || binding.workspaceId !== null
+    || binding.grant !== 'owner' || !Object.entries(PROVENANCE).every(([key, value]) => binding.source[key] === value)
+    || purposes.join(',') !== 'reference,embedding') return null;
+  return { rightsRef: 'fixture-grant', signatureRef: 'fixture-review', sealSignatureRef: 'fixture-founder-seal' };
+}
+
 function setup(bounds) {
   const store = new InMemoryIngestionStore();
   const embedder = new LocalDeterministicEmbedder(64);
-  const service = new IngestionService(store, embedder, bounds ? { bounds } : {});
+  const service = new IngestionService(store, embedder, { bounds, authority: fixtureAuthority });
   return { store, embedder, service };
 }
 
@@ -243,7 +256,7 @@ test('stage completion is idempotent for identical output and conflicts on chang
 
 test('a runner without its working set raises RUNNER_CONTEXT_LOST and the job stays runnable', async () => {
   const { store, service } = setup();
-  const bystander = new IngestionService(store, new LocalDeterministicEmbedder(64));
+  const bystander = new IngestionService(store, new LocalDeterministicEmbedder(64), { authority: fixtureAuthority });
   const content = Buffer.from('Restart honesty body text for the context check.', 'utf8');
   const { job } = await service.startIngestion({
     requesterUid: OWNER, authorization: authorization(), object: receipt(content), content, provenance: PROVENANCE,
@@ -381,7 +394,7 @@ test('evaluation gates: empty extraction fails evaluation; dimension-changing ad
     descriptor: { model: 'stub-wrong-dimension', dimension: 8 },
     embedBatch: async (texts) => texts.map(() => new Array(16).fill(0.5)),
   };
-  const lying = new IngestionService(store, lyingAdapter);
+  const lying = new IngestionService(store, lyingAdapter, { authority: fixtureAuthority });
   const content = Buffer.from('Small body for the dimension mismatch check.', 'utf8');
   const { job } = await lying.startIngestion({
     requesterUid: OWNER, authorization: authorization(), object: receipt(content), content, provenance: PROVENANCE,
@@ -499,7 +512,7 @@ test('The embedding adapter receives bounded batches and its actual vectors dete
         return rows.map(() => reusable);
       },
     };
-    const svc = new IngestionService(new InMemoryIngestionStore(), adapter, { bounds: { embedBatchSize: 2 } });
+    const svc = new IngestionService(new InMemoryIngestionStore(), adapter, { bounds: { embedBatchSize: 2 }, authority: fixtureAuthority });
     const { final } = await startAndRun(svc, text);
     assert.equal(final.status, 'succeeded');
     assert.deepEqual(sizes, [2, 2, 1]);
@@ -517,4 +530,35 @@ test('Every repeat after the first counts toward the duplicate limit', async () 
   const repeated = await startAndRun(service, Buffer.from('Repeated.\fRepeated.\fRepeated.\fRepeated.'));
   assert.equal(repeated.final.failure.code, 'EVALUATION_FAILED');
   assert.match(repeated.final.failure.message, /75\.0% duplicate chunks/);
+});
+
+test('The source owner must currently permit the exact generation, manifest, edition and embedding use', async () => {
+  const content = Buffer.from('Fixture original.');
+  const object = receipt(content);
+  const request = { requesterUid: OWNER, authorization: authorization(), object, content, provenance: PROVENANCE };
+  const store = new InMemoryIngestionStore();
+  const embedder = new LocalDeterministicEmbedder(64);
+  const disconnected = new IngestionService(store, embedder);
+  await assert.rejects(disconnected.startIngestion(request), error => error.code === 'CONSENT_DENIED');
+  let allowed = true;
+  const service = new IngestionService(store, embedder, {
+    authority: async (binding, purposes) => allowed ? fixtureAuthority(binding, purposes) : null,
+  });
+  for (const file of [{ generation: '2' }, { manifestDigest: 'a'.repeat(64) }]) {
+    await assert.rejects(service.startIngestion({ ...request, object: { ...object, ...file } }), error => error.code === 'CONSENT_DENIED');
+  }
+  await assert.rejects(service.startIngestion({ ...request, provenance: { ...PROVENANCE, language: 'hi' } }),
+    error => error.code === 'CONSENT_DENIED');
+  const { job } = await service.startIngestion(request);
+  await service.runStage(job.jobId, 'scan');
+  allowed = false;
+  await assert.rejects(service.runStage(job.jobId, 'parse'), error => error.code === 'CONSENT_DENIED');
+  allowed = true;
+  assert.equal((await service.run(job.jobId)).status, 'succeeded');
+  const result = await service.getResult(job.jobId, OWNER);
+  assert.equal(result.admission.binding.file.digest, object.digest);
+  assert.equal(result.admission.binding.file.generation, '1');
+  assert.equal(result.admission.decision.sealSignatureRef, 'fixture-founder-seal');
+  allowed = false;
+  await assert.rejects(service.getResult(job.jobId, OWNER), error => error.code === 'CONSENT_DENIED');
 });
