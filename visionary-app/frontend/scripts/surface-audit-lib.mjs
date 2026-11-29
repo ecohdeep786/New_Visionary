@@ -101,8 +101,13 @@ export function extractRoutes(text) {
       for (let a = n.parent; a && !devGated; a = a.parent) {
         if (ts.isBinaryExpression(a) && a.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken && a.left.getText(sf) === 'import.meta.env.DEV') devGated = true;
       }
+      const to = component === 'Navigate' ? attr(element, 'to')?.initializer : null;
+      const call = to && ts.isJsxExpression(to) ? to.expression : null;
+      // authLink retains the literal route and appends the validated workspace handoff.
+      const redirect = call && ts.isCallExpression(call) && call.expression.getText(sf) === 'authLink'
+        ? literal(call.arguments[0]) : literal(to);
       routes.push({ id: `${route}${index ? '#index' : ''}`, path: route, index, component,
-        componentImport: imports.get(component) ?? null, redirect: component === 'Navigate' ? literal(attr(element, 'to')?.initializer) : null,
+        componentImport: imports.get(component) ?? null, redirect: component === 'Navigate' ? redirect : null,
         environment: devGated || component === 'DemoPreview' ? 'development-only' : 'production-source', ...position(sf, n) });
     }
   });

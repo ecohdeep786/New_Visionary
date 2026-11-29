@@ -1,215 +1,127 @@
-import React, { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { authDestination, authLink } from "@/lib/authReturnTo";
-import EmailVerification from '@/components/auth/EmailVerification';
-import { Mail, Phone } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
+import { AuthMethods } from "@/components/SocialAuthButtons";
 import BillingAuthNotice from "@/components/auth/BillingAuthNotice";
-import SocialAuthButtons from "@/components/SocialAuthButtons";
-import {
-  primaryBtnClass, primaryBtnAutoClass, outlineBtnClass,
-  Spinner, AuthDivider, BackButton, InputField, GooglePasswordField, ActionRow,
-} from "@/components/auth/AuthUI";
+import EmailVerification from "@/components/auth/EmailVerification";
+import PhoneAuth from "@/components/auth/PhoneAuth";
+import { BackButton, GooglePasswordField, InputField, Spinner, primaryBtnClass } from "@/components/auth/AuthUI";
+import { authDestination, authLink } from "@/lib/authReturnTo";
+import { authErrorMessage } from "@/lib/authErrors";
 import { useAuth } from "@/lib/AuthContext";
-import { authErrorMessage } from '@/lib/authErrors';
-import PhoneAuth from '@/components/auth/PhoneAuth';
-import useSignInMethods from '@/hooks/useSignInMethods';
+import useIdentityEntry from "@/hooks/useIdentityEntry";
+import useSignInMethods from "@/hooks/useSignInMethods";
 
-/**
- * Register — Firebase is the only identity source (FAP-93). Every registration
- * creates the account with the connected identity provider and continues to
- * the real email-verification step (EmailVerification). There is no simulated
- * OTP step: no local code entry, no "Code sent" resend, and no local account
- * store to pre-check existence — a duplicate address surfaces at the create
- * step as auth/email-already-in-use with its "Sign in instead" actions.
- */
+const titles = {
+  methods: "Create a Visionary account", email: "What’s your email?", password: "Create a password",
+  verification: "Confirm your email address", phone: "Continue with your phone",
+};
+
 export default function Register() {
   const { user, isAuthenticated, isLoadingAuth, authError } = useAuth();
   const navigate = useNavigate();
-  const submitting = useRef(false);
-  const [view, setView] = useState("methods");
-  const [email, setEmail] = useState("");
+  const { view, email, openStep, setEmail, entryKey, isCurrent } = useIdentityEntry();
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [deliveryMessage, setDeliveryMessage] = useState("");
+  const [invalidField, setInvalidField] = useState("");
   const [duplicate, setDuplicate] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [requirements, setRequirements] = useState(["Use at least 6 characters."]);
+  const lock = useRef(false);
+  const confirmation = useRef(null), firstPassword = useRef(null);
   const { phone: phoneEnabled } = useSignInMethods();
-  const [requirements, setRequirements] = useState(['Use at least 6 characters.']);
 
-  if (isLoadingAuth) {
-    return (
-      <div data-font-surface="product" role="status" aria-label="Loading your account" aria-busy="true" className="min-h-screen flex items-center justify-center bg-[#f5f5f7]">
-        <Spinner className="w-8 h-8 text-[#0066cc]" />
-      </div>
-    );
-  }
-
-  if (isAuthenticated) {
-    return <Navigate to={authDestination(user)} replace />;
-  }
-
-  const handleEmailContinue = (e) => {
-    e.preventDefault();
+  useEffect(() => {
     setError("");
-    setView("password");
-  };
+    setPassword("");
+    setConfirm("");
+    setDuplicate(false);
+    setInvalidField("");
+  }, [entryKey]);
 
-  const handleRegister = async (e) => {
-    e.preventDefault();
-    if (submitting.current) return;
+  if (isLoadingAuth) return <div data-font-surface="product" role="status" aria-label="Loading your account" className="min-h-screen grid place-items-center"><Spinner /></div>;
+  if (isAuthenticated) return <Navigate to={authDestination(user)} replace />;
+
+  function go(next) {
+    setDeliveryMessage("");
     setError("");
-    if (password !== confirmPassword) {
-      setError("Passwords don't match.");
-      return;
+    setInvalidField("");
+    setDuplicate(false);
+    setPassword("");
+    setConfirm("");
+    openStep(next);
+  }
+  async function register(event) {
+    event.preventDefault();
+    if (lock.current) return;
+    setDuplicate(false);
+    setInvalidField("");
+    setError("");
+    if (password.length < 6) {
+      setInvalidField("password"); setError("Use at least 6 characters for your password."); firstPassword.current?.focus(); return;
     }
-    if (password.length < 6) { setError('Choose a password with at least 6 characters.'); return; }
-    submitting.current = true; setDuplicate(false);
-    setLoading(true);
+    if (password !== confirm) {
+      setInvalidField("confirm"); setError("Passwords don’t match. Enter the same password in both fields."); confirmation.current?.focus(); return;
+    }
+    lock.current = true;
+    setBusy(true);
     try {
       await base44.auth.register({ email, password });
-      setPassword(''); setConfirmPassword('');
-      setView('verification');
-    } catch (err) {
-      if (err.registrationCreated) { setPassword(''); setConfirmPassword(''); setView('verification'); }
-      setDuplicate(err.code === 'auth/email-already-in-use');
-      if (Array.isArray(err.requirements)) setRequirements(err.requirements);
-      setError(authErrorMessage(err, 'Your account could not be created. Please try again.'));
-    } finally {
-      submitting.current = false;
-      setLoading(false);
-    }
-  };
-
-  const goToMethods = () => {
-    setError("");
-    setView("methods");
-  };
-
-  const layoutProps = view === "password"
-    ? {
-        title: "Create a Visionary account",
-        supportingText: null,
-        accountInfo: email,
-        footer: (
-          <>
-            I already have an account.{" "}
-            <Link to={authLink('/login')} className="text-[#0066cc] font-medium hover:underline">Sign in</Link>
-          </>
-        ),
+      go("verification");
+    } catch (cause) {
+      if (!isCurrent()) return;
+      if (cause.registrationCreated) {
+        go("verification");
+        setDeliveryMessage(authErrorMessage(cause, "Your account was created. Request a new verification email to continue."));
+        return;
       }
-    : {
-        title: "Create a Visionary account",
-        supportingText: "Start a learning journey shaped around you.",
-        accountInfo: null,
-        footer: (
-          <>
-            I already have an account.{" "}
-            <Link to={authLink('/login')} className="text-[#0066cc] font-medium hover:underline">Sign in</Link>
-          </>
-        ),
-      };
-
-  const renderContent = () => {
-    switch (view) {
-      case 'verification': return <EmailVerification email={email} initialMessage={error} initialCooldown={error ? 0 : 60} onVerified={profile => navigate(authDestination(profile), { replace: true })} />;
-      case 'phone': return <PhoneAuth onBack={() => setView('methods')} />;
-      case "methods":
-        return (
-          <div key="methods" className="animate-in fade-in-0 slide-in-from-bottom-2 duration-200 flex flex-col gap-4">
-            <button type="button" onClick={() => { setError(""); setView("email"); }} className={primaryBtnClass}>
-              <Mail className="w-4 h-4" /> Continue with Email
-            </button>
-            {phoneEnabled && <button type="button" onClick={() => setView('phone')} className={outlineBtnClass}><Phone className="w-4 h-4" /> Continue with phone</button>}
-            <AuthDivider />
-            <SocialAuthButtons />
-            {(error || authError) && <p role="alert" className="text-sm text-[#e30000]">{error || authError.message}</p>}
-            <p className="text-xs text-[#6e6e73] text-center leading-relaxed mt-2">
-              By continuing you agree to our{" "}
-              <Link to="/privacy" className="text-[#0066cc] hover:underline">Privacy Policy</Link>
-              {" "}and{" "}
-              <Link to="/terms" className="text-[#0066cc] hover:underline">Terms of Service</Link>.
-            </p>
-          </div>
-        );
-
-      case "email":
-        return (
-          <div key="email" className="animate-in fade-in-0 slide-in-from-bottom-2 duration-200 flex flex-col gap-6">
-            <BackButton onClick={goToMethods} />
-            <form onSubmit={handleEmailContinue} className="flex flex-col gap-6">
-              <InputField
-                label="Email"
-                type="email"
-                autoComplete="email"
-                autoFocus
-                placeholder="you@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-              <div className="flex justify-end">
-                <button type="submit" disabled={loading} className={primaryBtnAutoClass}>
-                  {loading ? <Spinner /> : "Continue"}
-                </button>
-              </div>
-            </form>
-          </div>
-        );
-
-      case "password":
-        return (
-          <div key="password" className="animate-in fade-in-0 slide-in-from-bottom-2 duration-200 flex flex-col gap-6">
-            <BackButton onClick={() => setView("email")} />
-            {error && <div id="registration-error" role="alert" className="p-3 rounded-lg bg-[#fce8e6] text-[#e30000] text-sm">{error}</div>}
-            <form onSubmit={handleRegister} className="flex flex-col gap-6">
-              <ul id="password-requirements" className="text-xs text-[#6e6e73] list-disc pl-4">{requirements.map(requirement => <li key={requirement}>{requirement}</li>)}</ul>
-              <GooglePasswordField
-                label="Create a password"
-                disabled={loading}
-                invalid={!!error}
-                describedBy="password-requirements"
-                autoComplete="new-password"
-                autoFocus
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-              <InputField
-                label="Confirm password"
-                disabled={loading}
-                type="password"
-                autoComplete="new-password"
-                placeholder="Confirm your password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                required
-              />
-              <ActionRow
-                left={
-                  duplicate ? (
-                    <div className="flex flex-col gap-2"><Link to={authLink('/login')} state={{ email }} className="text-sm text-[#0066cc] font-medium hover:underline">Sign in instead</Link><Link to={authLink("/forgot-password")} state={{ email }} className="text-sm text-[#0066cc] font-medium hover:underline">Reset password</Link></div>
-                  ) : null
-                }
-              >
-                <button type="submit" disabled={loading} className={primaryBtnAutoClass}>
-                  {loading ? <Spinner /> : "Create account"}
-                </button>
-              </ActionRow>
-            </form>
-          </div>
-        );
-
-      default:
-        return null;
+      if (Array.isArray(cause.requirements)) {
+        setRequirements(cause.requirements); setInvalidField("password");
+      }
+      setDuplicate(cause.code === "auth/email-already-in-use");
+      setError(authErrorMessage(cause, "Your account could not be created. Please try again."));
+    } finally {
+      lock.current = false;
+      setBusy(false);
     }
-  };
+  }
 
-  return (
-    <AuthLayout {...layoutProps}>
-      <BillingAuthNotice action={view === 'verification' ? 'Verify your email' : 'Create an account'} />
-      {renderContent()}
-    </AuthLayout>
-  );
+  const subtitle = view === "methods" ? "Choose how you’ll sign in to save your profile and learning history." : view === "email" ? "We’ll send a verification link to this address." : null;
+  return <AuthLayout title={titles[view === "phone" && !phoneEnabled ? "methods" : view]} supportingText={subtitle} step={view} agreement={view === "methods" || view === "password"}
+    accountInfo={["password", "verification"].includes(view) ? email : null}
+    footer={view === "methods" && <>Already have an account? <Link to={authLink("/login")}>Sign in</Link></>}>
+    <BillingAuthNotice action={view === "verification" ? "Verify your email" : "Create an account"} />
+    {(view === "methods" || (view === "phone" && !phoneEnabled)) && <div className="identity-stack"><AuthMethods phoneEnabled={phoneEnabled} onEmail={() => go("email")} onPhone={() => go("phone")} />
+      {authError && <p role="alert" className="identity-error">{authError.message}</p>}</div>}
+    {view === "email" && <div className="identity-stack">
+      <form className="identity-form" onSubmit={event => { event.preventDefault(); go("password"); }}>
+        <InputField label="Email address" type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} autoFocus required />
+        <button type="submit" className={primaryBtnClass + " identity-primary"}>Continue</button>
+      </form>
+      <BackButton onClick={() => go("methods")} label="Other sign-in methods" />
+    </div>}
+    {view === "password" && <div className="identity-stack">
+      <form className="identity-form" onSubmit={register}>
+        <input type="text" name="username" autoComplete="username" value={email} readOnly hidden />
+        <GooglePasswordField label="New password" autoComplete="new-password" autoFocus required value={password}
+          inputRef={firstPassword} disabled={busy} onChange={event => setPassword(event.target.value)} invalid={invalidField === "password"}
+          describedBy={invalidField === "password" ? "password-requirements registration-error" : "password-requirements"}>
+          <ul className="identity-hint" id="password-requirements">{requirements.map(item => <li key={item}>{item}</li>)}</ul>
+        </GooglePasswordField>
+        <InputField label="Confirm password" name="confirmPassword" type="password" autoComplete="new-password" value={confirm}
+          inputRef={confirmation} disabled={busy} onChange={event => setConfirm(event.target.value)} invalid={invalidField === "confirm"}
+          describedBy={invalidField === "confirm" ? "registration-error" : undefined} required />
+        {error && <p id="registration-error" role="alert" className="identity-error">{error}</p>}
+        {duplicate && <div className="identity-actions"><Link className="identity-link" to={authLink("/login")} state={{ email }}>Sign in instead</Link>
+          <Link className="identity-link" to={authLink("/forgot-password")} state={{ email }}>Reset password</Link></div>}
+        <button type="submit" disabled={busy} className={primaryBtnClass + " identity-primary"}>{busy && <Spinner />}{busy ? "Creating account…" : "Create account"}</button>
+      </form>
+      <BackButton disabled={busy} onClick={() => go("email")} label="Change email address" />
+    </div>}
+    {view === "verification" && <EmailVerification email={email} initialMessage={deliveryMessage} initialCooldown={deliveryMessage ? 0 : 60} onVerified={profile => navigate(authDestination(profile), { replace: true })} />}
+    {view === "phone" && phoneEnabled && <PhoneAuth onBack={() => go("methods")} />}
+  </AuthLayout>;
 }
