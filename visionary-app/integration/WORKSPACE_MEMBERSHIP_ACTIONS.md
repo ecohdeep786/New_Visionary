@@ -36,9 +36,9 @@ The proposed route is `POST /api/account/workspaces/leave`. Derive the actor fro
 | --- | --- |
 | 200 | The requested grant ended or the same command was confirmed previously |
 | 400 | Invalid command shape |
-| 401 | Sign-in expired or account changed |
+| 401 | The session expired or was revoked |
 | 403 or 404 | The caller cannot perform this operation. Apply the existing resource disclosure policy |
-| 409 | Membership revision changed, ownership prevents leaving, or the command conflicts |
+| 409 | A valid session belongs to a different account than the account-binding header, the membership revision changed, ownership prevents leaving, or the command conflicts |
 | 503 | The service cannot confirm the result yet |
 
 When the service lands, the page should ask for confirmation using the workspace name. Retain the command ID across an uncertain response. Show success after an authoritative overview read confirms that the specified grant ended. Return to the personal workspace if the ended grant was active. Test stale roles, retry after network interruption, re-admission, a second device and account change during the command. Billing family exits and invitation revocation have different effects and cannot satisfy this contract.
