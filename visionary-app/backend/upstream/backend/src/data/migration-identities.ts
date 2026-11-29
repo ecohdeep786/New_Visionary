@@ -1,6 +1,11 @@
+export const isolatedWorkspaceSql = {
+  environment: 'staging', project: 'visionary-product-dev-174851', region: 'asia-south1',
+  instance: 'visionary-staging-sql', database: 'visionary_data_staging_app',
+} as const;
+
 export interface CloudSqlTarget {
   environment:'staging'|'production';
-  project:'visionary-research';
+  project:'visionary-research' | typeof isolatedWorkspaceSql.project;
   region:'asia-south1';
   instance:string;
   database:string;
@@ -25,7 +30,9 @@ export function assertSyntheticUrl(raw:string):URL {
 }
 export function assertCloudSqlUrl(raw:string,target:CloudSqlTarget):URL {
   const u=new URL(raw);
-  if(!['staging','production'].includes(target.environment)||target.project!=='visionary-research'||target.region!=='asia-south1'
+  const isolated = target.project === isolatedWorkspaceSql.project && target.environment === isolatedWorkspaceSql.environment
+    && target.instance === isolatedWorkspaceSql.instance && target.database === isolatedWorkspaceSql.database;
+  if(!['staging','production'].includes(target.environment)||(!isolated && target.project!=='visionary-research')||target.region!=='asia-south1'
     ||!/^[-a-z][a-z0-9-]{0,61}[a-z0-9]$/.test(target.instance)||!/^[a-z][a-z0-9_]{0,62}$/.test(target.database))
     throw Error('CLOUD_SQL_TARGET_INVALID');
   const socket='/cloudsql/'+target.project+':'+target.region+':'+target.instance;

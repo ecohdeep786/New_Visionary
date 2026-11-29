@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { isolatedWorkspaceSql } from '../data/migration-identities';
 export interface ProvisionResult { personalWorkspaceId: string; name: string; slug: string; replay: boolean; recovered: boolean; }
 export interface ProvisionTarget {
   environment: 'local' | 'staging' | 'production'; environmentId: string;
@@ -21,6 +22,11 @@ export function canonicalProvisionTarget(target: ProvisionTarget): Readonly<Prov
   if (target.environment === 'production' && (target.environmentId !== 'production' || target.firebaseProject !== 'visionary-research' ||
     target.firestoreMode !== 'live' || target.sqlProject !== 'visionary-research' || target.region !== 'asia-south1' || /^visionary_data_(?:test|staging)(?:_|$)/.test(target.database))) throw new ProvisionError('INVALID_COMMAND', 400);
   if (target.environment !== 'production' && target.environmentId === 'production') throw new ProvisionError('INVALID_COMMAND', 400);
+  if ([target.firebaseProject, target.sqlProject, target.environmentId].includes(isolatedWorkspaceSql.project) &&
+      (target.environment !== 'staging' || target.environmentId !== isolatedWorkspaceSql.project ||
+       target.firebaseProject !== isolatedWorkspaceSql.project || target.firebaseDatabase !== 'default' || target.firestoreMode !== 'live' ||
+       target.sqlProject !== isolatedWorkspaceSql.project || target.region !== isolatedWorkspaceSql.region ||
+       target.instance !== isolatedWorkspaceSql.instance || target.database !== isolatedWorkspaceSql.database)) throw new ProvisionError('INVALID_COMMAND', 400);
   return Object.freeze({ environment: target.environment, environmentId: target.environmentId, firebaseProject: target.firebaseProject, firebaseDatabase: target.firebaseDatabase, firestoreMode: target.firestoreMode,
     sqlProject: target.sqlProject, region: target.region, instance: target.instance, database: target.database, schema: target.schema });
 }

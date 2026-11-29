@@ -18,3 +18,23 @@ test('production requires pinned staging evidence and environment-specific secre
 test('job target refuses unintended database, schema, source or SQL identity',()=>{
   for(const bad of [{database:'visionary_product'},{schema:'public;drop schema public'},{source:'main'},{runtimeRole:'postgres;SET ROLE owner'},{runtimeRole:'staging_migrator'},{instance:'a'.repeat(63)}])assert.throws(()=>migrationJobPlan({...input(),...bad}));
 });
+
+test('isolated workspace migrations use a private VPC, project-local image and scoped credentials', () => {
+  const project = 'visionary-product-dev-174851';
+  const dev = { ...input(), project, instance: 'visionary-staging-sql', database: 'visionary_data_staging_app',
+    image: input().image.replace('visionary-research/visionary-product', project + '/visionary-staging') };
+  const plan = migrationJobPlan(dev);
+  const proxy = plan.deploy.indexOf('--container=sql-proxy');
+  assert.ok(proxy > plan.deploy.indexOf('--container=migration'));
+  assert.equal(plan.identity, 'visionary-data-staging@' + project + '.iam.gserviceaccount.com');
+  assert.ok(plan.execute.includes('--project=' + project));
+  assert.ok(plan.deploy.includes('--subnet=visionary-staging-run'));
+  assert.ok(plan.deploy.includes('--depends-on=sql-proxy'));
+  assert.ok(plan.deploy.slice(proxy).some(arg => arg.includes('--private-ip') && arg.endsWith(plan.connection)));
+  assert.ok(plan.deploy.slice(proxy).every(arg => !arg.startsWith('--set-secrets')));
+  assert.ok(plan.deploy.every(arg => !arg.includes('visionary-research') && !arg.includes('--set-cloudsql-instances')));
+  for (const change of [{ environment: 'production' }, { project: 'unknown-project' }, { instance: 'wrong-instance' },
+    { database: 'visionary_data_staging_retrieval' }, { image: input().image }]) {
+    assert.throws(() => migrationJobPlan({ ...dev, ...change }));
+  }
+});

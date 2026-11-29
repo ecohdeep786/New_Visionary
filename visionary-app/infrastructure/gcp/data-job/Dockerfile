@@ -23,6 +23,7 @@ ARG VISIONARY_RELEASE_COMMIT
 ENV NODE_ENV=production VISIONARY_RELEASE_COMMIT=$VISIONARY_RELEASE_COMMIT
 LABEL org.opencontainers.image.revision=$VISIONARY_RELEASE_COMMIT
 WORKDIR /app/backend
+COPY infrastructure/gcp/data-job/private-sql-job.mjs ./
 COPY --from=build --chown=node:node /build/node_modules ./node_modules
 COPY --from=build --chown=node:node /build/dist ./dist
 COPY --from=build --chown=node:node /build/prisma/migrations/20261024000001_data_01_workspaces/ ./prisma/migrations/20261024000001_data_01_workspaces/
