@@ -24,7 +24,7 @@ export function libraryQuery(raw: Record<string, unknown>): Query {
 const pageSql = `
 WITH RECURSIVE releases AS (
   SELECT p.id, g.digest, p.record->>'ownerUid' AS owner, p.record->>'nodeKey' AS book,
-    p.record->'source' AS source
+    p.record->'source' AS source, p.record#>>'{pointer,releasedAt}' AS released_at
   FROM library_grants g JOIN library_publications p ON p.id=g.publication_id
   WHERE g.workspace_id=$1 AND $2=ANY(g.roles) AND g.revoked_at IS NULL
     AND (g.expires_at IS NULL OR g.expires_at > statement_timestamp())
@@ -34,10 +34,11 @@ WITH RECURSIVE releases AS (
     AND p.record#>'{pointer,source}'=p.record->'source'
     AND p.record#>'{pointer,revision}'=p.record->'revision'
     AND (p.record->>'revision') ~ '^[1-9][0-9]*$'
-    AND length(trim(p.record#>>'{pointer,releasedAt}'))>0
+    AND p.record#>>'{pointer,releasedAt}' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{3}Z$'
     AND length(trim(p.record#>>'{review,reviewerUid}'))>0
     AND p.record#>>'{review,reviewerUid}'<>p.record->>'ownerUid'
-    AND length(trim(p.record#>>'{review,decidedAt}'))>0 AND p.record->>'rejection' IS NULL
+    AND p.record#>>'{review,decidedAt}' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{3}Z$'
+    AND p.record#>>'{review,decidedAt}' <= p.record#>>'{pointer,releasedAt}' AND p.record->>'rejection' IS NULL
     AND g.digest = encode(sha256(convert_to(
       '{"nodeKey":'||to_json(p.record->>'nodeKey')::text||
       ',"source":{"provider":'||to_json(p.record#>>'{source,provider}')::text||
@@ -54,7 +55,8 @@ WITH RECURSIVE releases AS (
     JOIN library_content_nodes n ON n.id=e.content_id
   WHERE n.record->>'publication'='published' AND n.record#>>'{rights,visibility}'='public'
     AND n.record#>>'{rights,ownerUid}'=r.owner AND length(trim(n.record#>>'{rights,license}'))>0
-    AND n.record#>>'{source,approval}'='released' AND length(trim(n.record#>>'{source,releasedAt}'))>0
+    AND n.record#>>'{source,approval}'='released' AND n.record#>>'{source,releasedAt}' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{3}Z$'
+    AND n.record#>>'{source,releasedAt}' <= r.released_at
     AND CASE WHEN e.kind IN ('book','chapter','topic') THEN
       n.record->>'kind'=e.kind AND n.record->>'name'=e.title
       AND n.record#>>'{source,provider}'=r.source->>'provider'

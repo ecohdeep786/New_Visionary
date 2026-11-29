@@ -6,6 +6,7 @@ const { req, backend, stagingDatabase } = fixture;
 const { MigrationRunner } = req('./dist/src/data/migration-runner.js');
 const { canonicalMigrations } = req('./dist/src/data/migration-registry.js');
 const { withLibraryPublisher } = req('./dist/src/publication/sql-publisher.js');
+const { grantLibraryEdition, revokeLibraryGrant } = req('./dist/src/publication/library-grants.js');
 const { readLibrary, libraryQuery } = req('./dist/src/learning/library-read.js');
 const { PostgresOverviewStore } = req('./dist/src/overview/postgres-overview.store.js');
 
@@ -40,17 +41,16 @@ test('a licensed, reviewed SQL release is visible only through its live membersh
       return {nodes,release};
     });
     const id=release.publicationId, digest=release.pointer.targetDigest, book=nodes[1].publicId;
-    await f.db.$transaction(async tx => {
-      let parent=null;
-      for (const [index,kind] of ['stage','board','source','subject','book','chapter','topic'].entries()) {
-        const content=nodes[Math.max(0,index-3)];
-        const key=index<4 ? 'qa-'+kind : content.publicId;
-        await tx.$executeRawUnsafe('INSERT INTO library_entries(publication_id,digest,id,parent_id,kind,title,content_id) VALUES ($1,$2,$3,$4,$5,$6,$7)',
-          id,digest,key,parent,kind,index<4 ? 'QA '+kind : content.name,content.publicId);
-        parent=key;
-      }
-      await tx.$executeRawUnsafe("INSERT INTO library_grants(workspace_id,publication_id,digest,rights_ref,roles) VALUES ($1,$2,$3,'qa-only',ARRAY['OWNER'])",ws.id,id,digest);
-    });
+    const entries=[];
+    for (const [index,kind] of ['stage','board','source','subject','book','chapter','topic'].entries()) {
+      const content=nodes[Math.max(0,index-3)];
+      entries.push({ id:index<4?'qa-'+kind:content.publicId, parentId:entries.at(-1)?.id??null,
+        kind,title:index<4?'QA '+kind:content.name,contentId:content.publicId });
+    }
+    const grant={workspaceId:ws.id,publicationId:id,digest,rightsRef:'qa-only',roles:['OWNER'],expiresAt:null};
+    const enroll=(manifest=entries)=>withLibraryPublisher(f.db,(_c,_p,tx)=>grantLibraryEdition(tx,publisher,grant,manifest));
+    await enroll(); await enroll();
+    await assert.rejects(enroll(entries.map((row,i)=>i===0?{...row,title:'Replacement'}:row)),/Review a new release/);
     const store=new PostgresOverviewStore(f.runtime,{role:f.runtimeRole,schema:f.schema,database:new URL(f.config.runtimeUrl).pathname.slice(1)},async()=>{throw Error('unused');});
     const read=(query={})=>store.withWorkspace(uid,ws.id,(tx,role)=>readLibrary(tx,uid,role,libraryQuery({workspaceId:ws.id,locale:'hi',...query})));
     assert.deepEqual((await read()).items.map(row=>row.id),['qa-stage']);
@@ -63,11 +63,17 @@ test('a licensed, reviewed SQL release is visible only through its live membersh
     await corrupt(['ingestion','inputDigest'],'different');
     assert.deepEqual((await read()).items,[]);
     await corrupt(['ingestion','inputDigest'],'qa-snapshot');
+    await f.db.$executeRawUnsafe("UPDATE library_content_nodes SET record=jsonb_set(record,'{source,releasedAt}',to_jsonb($2::text)) WHERE id=$1", nodes[0].publicId, '2099-01-01T00:00:00.000Z');
+    assert.deepEqual((await read()).items,[]);
+    await f.db.$executeRawUnsafe("UPDATE library_content_nodes SET record=$2::jsonb WHERE id=$1", nodes[0].publicId, JSON.stringify(nodes[0]));
     await withLibraryPublisher(f.db,catalog=>catalog.withdraw(nodes[0].publicId,publisher));
     assert.deepEqual((await read()).items,[]);
     await assert.rejects(read({node:nodes[3].publicId,edition}),err=>err.getStatus()===404);
     await withLibraryPublisher(f.db,catalog=>catalog.publish(nodes[0].publicId,publisher));
     assert.equal((await read()).items.length,1);
+    await withLibraryPublisher(f.db,(_c,_p,tx)=>revokeLibraryGrant(tx,publisher,ws.id,id,digest));
+    await assert.rejects(enroll(),/revoked/);
+    assert.deepEqual((await read()).items,[]);
     await withLibraryPublisher(f.db,(_catalog,publications)=>publications.withdraw(id,publisher));
     assert.deepEqual((await read()).items,[]);
     assert.equal((await withLibraryPublisher(f.db,(_catalog,publications)=>publications.listEvents(id,publisher))).events.at(-1).type,'withdrawn');
