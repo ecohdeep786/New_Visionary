@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useLayoutEffect, useRef, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import LandingNav from "@/components/landing/LandingNav";
 import LandingFooter from "@/components/landing/LandingFooter";
 import Breadcrumb from "@/components/landing/Breadcrumb";
@@ -46,8 +46,7 @@ function MoreLink({ to, children }) {
   return <QuietLink to={to}>{children}<ChevronIcon className="h-4 w-4 shrink-0" aria-hidden="true" /></QuietLink>;
 }
 
-function DevelopmentNotes() {
-  const [topic, setTopic] = useState("all");
+function DevelopmentNotes({ topic, onTopicChange }) {
   const months = archive.map(month => ({
     ...month, notes: month.notes.filter(note => topic === "all" || note.topic === topic),
   })).filter(month => month.notes.length);
@@ -58,7 +57,7 @@ function DevelopmentNotes() {
         <div className="updates-index-head">
           <h2 id="latest" tabIndex={-1}><span id="latest-title">Development notes.</span></h2>
           <label className="updates-filter">Filter by topic
-            <select value={topic} onChange={event => setTopic(event.target.value)}>
+            <select value={topic} onChange={event => onTopicChange(event.target.value)}>
               <option value="all">All topics</option>
               {Object.entries(topics).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
             </select>
@@ -82,14 +81,10 @@ function DevelopmentNotes() {
   );
 }
 
-function EmailRequest() {
-  const [selected, setSelected] = useState(["product", "language"]);
+function EmailRequest({ selected, onToggle }) {
   const labels = Object.entries(topics).filter(([key]) => selected.includes(key)).map(([, label]) => label);
   const body = `Hello Visionary,\n\nPlease email me about these topics:\n${labels.map(label => "• " + label).join("\n")}\n\nThank you.`;
   const mail = `mailto:hello@visionary.org.in?subject=${encodeURIComponent("Visionary updates request")}&body=${encodeURIComponent(body)}`;
-  function toggle(id) {
-    setSelected(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]);
-  }
   return (
     <section className="updates-request" aria-labelledby="signup">
       <div className="updates-frame updates-request-grid">
@@ -102,7 +97,7 @@ function EmailRequest() {
           <fieldset>
             <legend>Topics to include</legend>
             {Object.entries(topics).map(([id, label]) => <label key={id}>
-              <input type="checkbox" checked={selected.includes(id)} onChange={() => toggle(id)} />
+              <input type="checkbox" checked={selected.includes(id)} onChange={() => onToggle(id)} />
               <span>{label}</span>
             </label>)}
           </fieldset>
@@ -115,7 +110,38 @@ function EmailRequest() {
   );
 }
 
+const defaultView = { topic: "all", selected: ["product", "language"] };
+
+function saveView(view) {
+  // React Router owns the remaining history fields. This entry holds only topic choices.
+  window.history.replaceState({ ...window.history.state, updatesView: view }, "");
+}
+
 export default function UpdatesPage() {
+  const { hash, key } = useLocation();
+  const [view, setView] = useState(() => window.history.state?.updatesView ?? defaultView);
+  const currentView = useRef(view);
+  useLayoutEffect(() => {
+    const saved = window.history.state?.updatesView ?? currentView.current;
+    const revealResearch = hash === "#research-band-title" && !["all", "research"].includes(saved.topic);
+    const restored = revealResearch ? { ...saved, topic: "research" } : saved;
+    currentView.current = restored;
+    setView(restored);
+    saveView(restored);
+  }, [hash, key]);
+
+  function changeView(change) {
+    const next = { ...currentView.current, ...change };
+    currentView.current = next;
+    setView(next);
+    saveView(next);
+  }
+
+  function toggleTopic(id) {
+    const { selected } = currentView.current;
+    changeView({ selected: selected.includes(id) ? selected.filter(topic => topic !== id) : [...selected, id] });
+  }
+
   return (
     <div className="page-updates min-h-screen bg-white" style={{ fontFamily: fontStack }}>
       <LandingNav />
@@ -138,8 +164,8 @@ export default function UpdatesPage() {
             <MoreLink to="/how-it-works">Explore the learning loop</MoreLink>
           </div>
         </section>
-        <DevelopmentNotes />
-        <EmailRequest />
+        <DevelopmentNotes topic={view.topic} onTopicChange={topic => changeView({ topic })} />
+        <EmailRequest selected={view.selected} onToggle={toggleTopic} />
       </main>
       <LandingFooter variant="quiet" />
     </div>

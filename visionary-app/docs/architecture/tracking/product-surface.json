@@ -3880,14 +3880,16 @@
         "frontend/src/components/landing/system/ui.jsx:309:9",
         "frontend/src/components/landing/system/ui.jsx:340:5",
         "frontend/src/pages/landing/UpdatesPage.jsx:46:10",
-        "frontend/src/pages/landing/UpdatesPage.jsx:61:13",
-        "frontend/src/pages/landing/UpdatesPage.jsx:75:29",
-        "frontend/src/pages/landing/UpdatesPage.jsx:99:11",
-        "frontend/src/pages/landing/UpdatesPage.jsx:105:15",
-        "frontend/src/pages/landing/UpdatesPage.jsx:109:34",
-        "frontend/src/pages/landing/UpdatesPage.jsx:129:15",
-        "frontend/src/pages/landing/UpdatesPage.jsx:130:15",
-        "frontend/src/pages/landing/UpdatesPage.jsx:138:13"
+        "frontend/src/pages/landing/UpdatesPage.jsx:60:13",
+        "frontend/src/pages/landing/UpdatesPage.jsx:74:29",
+        "frontend/src/pages/landing/UpdatesPage.jsx:94:11",
+        "frontend/src/pages/landing/UpdatesPage.jsx:100:15",
+        "frontend/src/pages/landing/UpdatesPage.jsx:104:34",
+        "frontend/src/pages/landing/UpdatesPage.jsx:155:15",
+        "frontend/src/pages/landing/UpdatesPage.jsx:156:15",
+        "frontend/src/pages/landing/UpdatesPage.jsx:164:13",
+        "frontend/src/pages/landing/UpdatesPage.jsx:167:9",
+        "frontend/src/pages/landing/UpdatesPage.jsx:168:9"
       ],
       "operations": [
         "public-updates-distribution",
@@ -78325,22 +78327,22 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/UpdatesPage.jsx:61:13",
+      "id": "frontend/src/pages/landing/UpdatesPage.jsx:60:13",
       "file": "frontend/src/pages/landing/UpdatesPage.jsx",
-      "line": 61,
+      "line": 60,
       "column": 13,
       "tag": "select",
       "events": [
         {
           "event": "onChange",
-          "expression": "{event => setTopic(event.target.value)}"
+          "expression": "{event => onTopicChange(event.target.value)}"
         }
       ],
       "calls": [
-        "setTopic"
+        "onTopicChange"
       ],
       "disabled": null,
-      "declarationSha256": "2ce871760dc10057b3826ee3ac4d2327d895a449c8fbc30ab6b99257a73515e3",
+      "declarationSha256": "cd6ddcbfdf6424af893d4a47ca42c6079ff74d9dd90465eff5a16c1c6c55d33f",
       "routeIds": [
         "/updates"
       ],
@@ -78356,9 +78358,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/UpdatesPage.jsx:75:29",
+      "id": "frontend/src/pages/landing/UpdatesPage.jsx:74:29",
       "file": "frontend/src/pages/landing/UpdatesPage.jsx",
-      "line": 75,
+      "line": 74,
       "column": 29,
       "tag": "MoreLink",
       "events": [],
@@ -78380,9 +78382,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/UpdatesPage.jsx:99:11",
+      "id": "frontend/src/pages/landing/UpdatesPage.jsx:94:11",
       "file": "frontend/src/pages/landing/UpdatesPage.jsx",
-      "line": 99,
+      "line": 94,
       "column": 11,
       "tag": "MoreLink",
       "events": [],
@@ -78405,22 +78407,22 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/UpdatesPage.jsx:105:15",
+      "id": "frontend/src/pages/landing/UpdatesPage.jsx:100:15",
       "file": "frontend/src/pages/landing/UpdatesPage.jsx",
-      "line": 105,
+      "line": 100,
       "column": 15,
       "tag": "input",
       "events": [
         {
           "event": "onChange",
-          "expression": "{() => toggle(id)}"
+          "expression": "{() => onToggle(id)}"
         }
       ],
       "calls": [
-        "toggle"
+        "onToggle"
       ],
       "disabled": null,
-      "declarationSha256": "35729ed61c496a0b53b735d2c401bba64bc7c5e305d217b972ec291bb53ed0b6",
+      "declarationSha256": "40680bd12e68047510b6c30b21a6251544b5bce321088ca449a5cdd9c98bdb12",
       "routeIds": [
         "/updates"
       ],
@@ -78436,9 +78438,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/UpdatesPage.jsx:109:34",
+      "id": "frontend/src/pages/landing/UpdatesPage.jsx:104:34",
       "file": "frontend/src/pages/landing/UpdatesPage.jsx",
-      "line": 109,
+      "line": 104,
       "column": 34,
       "tag": "a",
       "events": [],
@@ -78460,9 +78462,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/UpdatesPage.jsx:129:15",
+      "id": "frontend/src/pages/landing/UpdatesPage.jsx:155:15",
       "file": "frontend/src/pages/landing/UpdatesPage.jsx",
-      "line": 129,
+      "line": 155,
       "column": 15,
       "tag": "Link",
       "events": [],
@@ -78485,9 +78487,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/UpdatesPage.jsx:130:15",
+      "id": "frontend/src/pages/landing/UpdatesPage.jsx:156:15",
       "file": "frontend/src/pages/landing/UpdatesPage.jsx",
-      "line": 130,
+      "line": 156,
       "column": 15,
       "tag": "MoreLink",
       "events": [],
@@ -78510,9 +78512,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/UpdatesPage.jsx:138:13",
+      "id": "frontend/src/pages/landing/UpdatesPage.jsx:164:13",
       "file": "frontend/src/pages/landing/UpdatesPage.jsx",
-      "line": 138,
+      "line": 164,
       "column": 13,
       "tag": "MoreLink",
       "events": [],
@@ -78520,6 +78522,66 @@
       "destination": "/how-it-works",
       "disabled": null,
       "declarationSha256": "56f1f73f0242187f8803c387cb1e4988c651fe455f81e85546ad6d0b8df1f634",
+      "routeIds": [
+        "/updates"
+      ],
+      "reviewProfile": "public-action-delivery-gap",
+      "state": "missing",
+      "execution": "client-only-or-unavailable",
+      "classificationReason": "Public interaction/copy or device draft exists; the selected backend exposes no public enquiry/application/subscription delivery endpoint. Inspect operation gaps and literal link/event fields before promising delivery.",
+      "followUp": [
+        "PRIV-07",
+        "BILL-08"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/UpdatesPage.jsx:167:9",
+      "file": "frontend/src/pages/landing/UpdatesPage.jsx",
+      "line": 167,
+      "column": 9,
+      "tag": "DevelopmentNotes",
+      "events": [
+        {
+          "event": "onTopicChange",
+          "expression": "{topic => changeView({ topic })}"
+        }
+      ],
+      "calls": [
+        "changeView"
+      ],
+      "disabled": null,
+      "declarationSha256": "d9a6d202cb07c69fccd7ac25eab5e50d7f62356a8c2b3dcdad1e412002c9c064",
+      "routeIds": [
+        "/updates"
+      ],
+      "reviewProfile": "public-action-delivery-gap",
+      "state": "missing",
+      "execution": "client-only-or-unavailable",
+      "classificationReason": "Public interaction/copy or device draft exists; the selected backend exposes no public enquiry/application/subscription delivery endpoint. Inspect operation gaps and literal link/event fields before promising delivery.",
+      "followUp": [
+        "PRIV-07",
+        "BILL-08"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/UpdatesPage.jsx:168:9",
+      "file": "frontend/src/pages/landing/UpdatesPage.jsx",
+      "line": 168,
+      "column": 9,
+      "tag": "EmailRequest",
+      "events": [
+        {
+          "event": "onToggle",
+          "expression": "{toggleTopic}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "18a50638a61cb4ffdce81cbf5aba64f56eac92efb6e2cb5507dacea495d9f5cc",
       "routeIds": [
         "/updates"
       ],
@@ -81551,7 +81613,7 @@
     },
     {
       "file": "frontend/src/components/ScrollToTop.jsx",
-      "sourceSha256": "f7a4426f0c84e87131dbc65880e9318f44b65675dc6c4b71e600824d5af9db24"
+      "sourceSha256": "f8d4cd373f3c8dc72a6be43ede9ecc1bacccae46a82b63eee74ad2b0dd738bec"
     },
     {
       "file": "frontend/src/components/SocialAuthButtons.jsx",
@@ -82195,7 +82257,7 @@
     },
     {
       "file": "frontend/src/pages/landing/UpdatesPage.jsx",
-      "sourceSha256": "2f54e66371d71e7f5af5c8de9dd31652c3d310ae773806fcb98ad58fee44cbda"
+      "sourceSha256": "de47c0d314ffeb556424457572988e83f2dad3b0d2e6fcb73ed561abe27c6a9f"
     },
     {
       "file": "frontend/src/pages/Landing.jsx",
@@ -85478,13 +85540,13 @@
   "counts": {
     "routes": 67,
     "registeredEndpoints": 55,
-    "controlDeclarations": 1515,
-    "routeReachableDeclarations": 1512,
+    "controlDeclarations": 1517,
+    "routeReachableDeclarations": 1514,
     "controlFiles": 193,
     "states": {
       "connected": 525,
       "preview": 924,
-      "missing": 63,
+      "missing": 65,
       "intentionally-unreleased": 3
     }
   }
