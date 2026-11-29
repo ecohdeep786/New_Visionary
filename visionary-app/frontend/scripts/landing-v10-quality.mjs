@@ -216,7 +216,12 @@ async function journeys(width, height) {
       await page.locator('#organization-enquiries').waitFor();
       await page.goBack();
     }
-    await page.locator('main a[href="/register"]').first().click();
+    const register = role === 'organization'
+      ? page.locator('main').getByRole('link', { name: 'Get started', exact: true })
+      : hero.getByRole('link', { name: 'Create a free account', exact: true });
+    await register.click();
+    await page.waitForURL(url => url.pathname === '/register');
+    await page.getByRole('heading', { name: 'Create a Visionary account', exact: true }).waitFor();
     await page.getByRole('button', { name: 'Continue with Email' }).waitFor();
     await page.goBack();
     await hero.locator('.category-hero-statement').waitFor();
