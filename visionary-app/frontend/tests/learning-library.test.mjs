@@ -3,6 +3,13 @@ import test from 'node:test';
 import { createLearningLibrary } from '../src/services/learningLibrary.js';
 import { createLearningClosure, listSavedLearning } from '../src/services/connectedLearning.js';
 
+import { connectedSurfaceCopy } from '../src/lib/connectedSurfaceCopy.js';
+
+test('the saved-session refresh action follows the Student interface language', () => {
+  assert.equal(connectedSurfaceCopy('hi')('Refresh sessions'),'सत्रों की सूची फिर देखें');
+  assert.equal(connectedSurfaceCopy('bn')('Refresh sessions'),'সেশনের তালিকা আবার দেখুন');
+});
+
 const scope = { accountId: 'reader', workspaceId: 'personal', locale: 'hi' };
 const profile = { id: 'reader', workspace_features: { published_library: true } };
 const kinds = ['stage', 'board', 'grade', 'source', 'subject', 'book', 'chapter', 'topic'];

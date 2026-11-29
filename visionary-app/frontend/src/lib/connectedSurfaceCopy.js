@@ -4,6 +4,7 @@
  * host. Same pattern as privacyCopy: entries of [en, hi, bn], `{name}`
  * interpolation, English fallback for untranslated keys (never a blank UI). */
 const entries = [
+  ["Refresh sessions","सत्रों की सूची फिर देखें","সেশনের তালিকা আবার দেখুন"],
   ["Continue checking sources","और स्रोत जाँचें","আরও উৎস যাচাই করুন"],
   ["No more published sources on this page.","इस पृष्ठ पर और कोई प्रकाशित स्रोत नहीं है।","এই পাতায় আর কোনো প্রকাশিত উৎস নেই।"],
 	["Learn","सीखें","শিখুন"],

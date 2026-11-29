@@ -58911,7 +58911,7 @@
     },
     {
       "file": "frontend/src/lib/connectedSurfaceCopy.js",
-      "sourceSha256": "63dbcd303acd13673a8a494c01060f866436d1449fa933664cfe3cfbed018cd0"
+      "sourceSha256": "ffafd6154bbd509563b8803245f93caa67f12d952d46cea58e694c0e3432fbf7"
     },
     {
       "file": "frontend/src/lib/connectionAvailability.js",
