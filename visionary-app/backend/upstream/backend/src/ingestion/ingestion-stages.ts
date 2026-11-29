@@ -17,7 +17,14 @@ import type { IngestionBounds } from './ingestion-bounds';
 export type ResolvedBounds=IngestionBounds & typeof DEFAULT_INGESTION_BOUNDS;
 
 export function resolveBounds(bounds?:Partial<IngestionBounds>):ResolvedBounds{
-  return {...DEFAULT_INGESTION_BOUNDS,...bounds};
+  const resolved = { ...DEFAULT_INGESTION_BOUNDS, ...bounds };
+  const positiveLimits = [resolved.maxBytes, resolved.maxChars, resolved.maxChunks, resolved.maxChunkChars,
+    resolved.maxSections, resolved.embedBatchSize];
+  if (!positiveLimits.every(value => Number.isSafeInteger(value) && value > 0)
+    || !Number.isFinite(resolved.maxDuplicateRatio) || resolved.maxDuplicateRatio < 0 || resolved.maxDuplicateRatio > 1) {
+    throw new IngestionError('INPUT_TOO_LARGE', 'Invalid ingestion limits.');
+  }
+  return resolved;
 }
 
 export function digestOf(value:unknown):string{
@@ -56,7 +63,7 @@ export function scanGate(object:SourceObjectReceipt,bounds:ResolvedBounds):ScanG
 // page/section structure; everything else is refused or fails loudly.
 // ---------------------------------------------------------------------------
 
-const HEADING_RE=/(^|\n)(#{1,6})\s+([^\n]*)/g;
+const HEADING_RE=/(^|[\n\f])(#{1,6})[ \t]+([^\n\f]*)/g;
 
 export function parseStage(bytes:Buffer,contentType:string,bounds:ResolvedBounds):ParsedDocument{
   const warnings:string[]=[];
@@ -102,11 +109,9 @@ export function parseStage(bytes:Buffer,contentType:string,bounds:ResolvedBounds
   return {text:normalized,pages,sections,parseWarnings:warnings};
 }
 
-function decodeUtf8(bytes:Buffer):string{
-  const text=bytes.toString('utf8');
-  if(text.includes('\uFFFD'))throw new IngestionError('PARSE_DECODE_FAILED','document is not valid UTF-8 (replacement character present)','parse');
-  if(text.startsWith('\uFEFF'))return text.slice(1);
-  return text;
+function decodeUtf8(bytes: Buffer): string {
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+  catch { throw new IngestionError('PARSE_DECODE_FAILED', 'Source contains invalid UTF-8.', 'parse'); }
 }
 
 // ---------------------------------------------------------------------------
@@ -119,106 +124,74 @@ export interface ChunkPlan {
   warnings:string[];
 }
 
-export function chunkStage(parsed:ParsedDocument,bounds:ResolvedBounds):ChunkPlan{
-  const {text}=parsed;
-  const sections=[...parsed.sections].sort((a,b)=>a.charStart-b.charStart);
-  const pages=[...parsed.pages].sort((a,b)=>a.charStart-b.charStart);
-
-  function pageAt(charStart:number):number|null{
-    let page:number|null=null;
-    for(const p of pages){if(p.charStart<=charStart)page=p.page;else break;}
-    return page;
-  }
-  function sectionAt(charStart:number):string|null{
-    let path:string|null=null;
-    for(const s of sections){if(s.charStart<=charStart&&charStart<s.charEnd)path=s.path;}
-    return path;
-  }
-
-  // Paragraph offsets over the normalized text (blank-line separated).
-  const paragraphs:{start:number;end:number}[]=[];
-  let currentStart=-1;
-  for(let i=0;i<=text.length;i++){
-    const atEnd=i===text.length;
-    const ch=atEnd?'\n':text[i];
-    if(ch==='\n'){
-      const next=i+1<text.length?text[i+1]:'\n';
-      if(atEnd||next==='\n'){
-        if(currentStart>=0){paragraphs.push({start:currentStart,end:i});currentStart=-1;}
-        i++; // consume the blank-line pair
-      }else if(currentStart<0)currentStart=i;
-    }else if(currentStart<0)currentStart=i;
-  }
-  const nonEmpty=paragraphs.filter((p)=>text.slice(p.start,p.end).trim().length>0);
-  if(!nonEmpty.length)return {chunks:[],warnings:['document contains no extractable text']};
-
-  const chunks:ChunkPlan['chunks']=[];
-  const warnings:string[]=[];
-  let acc:{start:number;end:number}|null=null;
-  function flush(){
-    if(!acc)return;
-    const chunkText=text.slice(acc.start,acc.end);
-    if(chunkText.trim().length===0){acc=null;return;}
-    chunks.push({text:chunkText,charStart:acc.start,charEnd:acc.end,page:pageAt(acc.start),sectionPath:sectionAt(acc.start)});
-    acc=null;
-  }
-  for(const para of nonEmpty){
-    const paraLength=para.end-para.start;
-    if(paraLength>bounds.maxChunkChars){
-      flush();
-      let cursor=para.start;
-      while(cursor<para.end){
-        let hardEnd=Math.min(cursor+bounds.maxChunkChars,para.end);
-        if(hardEnd<para.end){
-          const slice=text.slice(cursor,hardEnd);
-          const breakAt=Math.max(slice.lastIndexOf(' '),slice.lastIndexOf('\n'));
-          if(breakAt>bounds.maxChunkChars/2)hardEnd=cursor+breakAt+1;
+export function chunkStage(parsed: ParsedDocument, bounds: ResolvedBounds): ChunkPlan {
+  const { text, pages, sections } = parsed;
+  const starts = [...new Set([0, ...pages.map(p => p.charStart), ...sections.map(s => s.charStart), text.length])]
+    .sort((a, b) => a - b);
+  const chunks: ChunkPlan['chunks'] = [];
+  let pageIndex = 0;
+  let sectionIndex = -1;
+  for (let i = 0; i + 1 < starts.length; i++) {
+    let cursor = starts[i];
+    const limit = starts[i + 1];
+    while (pageIndex + 1 < pages.length && pages[pageIndex + 1].charStart <= cursor) pageIndex++;
+    while (sectionIndex + 1 < sections.length && sections[sectionIndex + 1].charStart <= cursor) sectionIndex++;
+    const section = sections[sectionIndex];
+    const sectionPath = section && cursor < section.charEnd ? section.path : null;
+    while (cursor < limit) {
+      let end = Math.min(cursor + bounds.maxChunkChars, limit);
+      if (end < limit) {
+        const span = text.slice(cursor, end);
+        const boundary = Math.max(span.lastIndexOf(' '), span.lastIndexOf('\n'));
+        if (boundary >= span.length / 2) end = cursor + boundary + 1;
+        // Keep both code units of a supplementary character in one chunk.
+        if (/[\uD800-\uDBFF]/.test(text[end - 1]) && /[\uDC00-\uDFFF]/.test(text[end])) {
+          if (end - cursor === 1) throw new IngestionError('CHUNK_LIMIT', 'The character exceeds the configured chunk size.', 'chunk');
+          end--;
         }
-        const sliceText=text.slice(cursor,hardEnd);
-        if(sliceText.trim().length>0){
-          chunks.push({text:sliceText,charStart:cursor,charEnd:hardEnd,page:pageAt(cursor),sectionPath:sectionAt(cursor)});
-        }
-        cursor=hardEnd;
       }
-      warnings.push('oversize paragraph hard-split at bound '+bounds.maxChunkChars);
-      continue;
+      const span = text.slice(cursor, end);
+      const body = span.trim();
+      if (body) {
+        if (chunks.length >= bounds.maxChunks) throw new IngestionError('CHUNK_LIMIT', 'Document exceeds the configured chunk count.', 'chunk');
+        const charStart = cursor + span.length - span.trimStart().length;
+        chunks.push({ text: body, charStart, charEnd: charStart + body.length, page: pages[pageIndex]?.page ?? null, sectionPath });
+      }
+      cursor = end;
     }
-    // A chunk never spans a page or section boundary: its page/section offset
-    // would be ambiguous for citation and retrieval gating.
-    if(acc&&(pageAt(acc.start)!==pageAt(para.start)||sectionAt(acc.start)!==sectionAt(para.start)))flush();
-    if(acc&&para.end-acc.start>bounds.maxChunkChars)flush();
-    if(!acc)acc={start:para.start,end:para.end};
-    else acc.end=para.end;
   }
-  flush();
-  if(chunks.length>bounds.maxChunks)throw new IngestionError('CHUNK_LIMIT','document chunks '+chunks.length+' exceed bound '+bounds.maxChunks,'chunk');
-  return {chunks,warnings};
+  return { chunks, warnings: chunks.length ? [] : ['document contains no extractable text'] };
 }
 
 // ---------------------------------------------------------------------------
 // embed — adapter-driven, dimension-checked, batch-bounded.
 // ---------------------------------------------------------------------------
 
-export function embedStage(
-  texts:readonly string[],
-  adapter:{readonly descriptor:EmbeddingModelDescriptor;embedBatch(texts:readonly string[]):Promise<readonly (readonly number[])[]>},
-  bounds:ResolvedBounds,
-):Promise<readonly (readonly number[])[]>{
-  if(!adapter||!adapter.descriptor||!adapter.descriptor.model)throw new IngestionError('EMBEDDER_UNAVAILABLE','no embedding adapter attached','embed');
-  if(!Number.isSafeInteger(adapter.descriptor.dimension)||adapter.descriptor.dimension<1)throw new IngestionError('EMBEDDING_DIMENSION_MISMATCH','adapter declares an invalid dimension','embed');
-  if(texts.length>bounds.maxChunks)throw new IngestionError('CHUNK_LIMIT','embedding batch exceeds chunk bound','embed');
-  return adapter.embedBatch(texts).then((vectors)=>{
-    if(vectors.length!==texts.length)throw new IngestionError('EMBEDDING_DIMENSION_MISMATCH','adapter returned '+vectors.length+' vectors for '+texts.length+' texts','embed');
-    for(let i=0;i<vectors.length;i++){
-      if(!Array.isArray(vectors[i])||vectors[i].length!==adapter.descriptor.dimension){
-        throw new IngestionError('EMBEDDING_DIMENSION_MISMATCH','vector '+i+' has length '+(Array.isArray(vectors[i])?vectors[i].length:'non-array')+' but model declares '+adapter.descriptor.dimension,'embed');
-      }
-      for(const v of vectors[i]){
-        if(typeof v!=='number'||!Number.isFinite(v))throw new IngestionError('EMBEDDING_DIMENSION_MISMATCH','vector '+i+' contains a non-finite component','embed');
-      }
+export async function embedStage(
+  texts: readonly string[],
+  adapter: { readonly descriptor: EmbeddingModelDescriptor; embedBatch(texts: readonly string[]): Promise<readonly (readonly number[])[]> },
+  bounds: ResolvedBounds,
+): Promise<readonly (readonly number[])[]> {
+  if (!adapter?.descriptor?.model) throw new IngestionError('EMBEDDER_UNAVAILABLE', 'An embedding adapter is required.', 'embed');
+  const { model, dimension } = adapter.descriptor;
+  if (!Number.isSafeInteger(dimension) || dimension < 1) throw new IngestionError('EMBEDDING_DIMENSION_MISMATCH', 'Invalid embedding dimension.', 'embed');
+  if (texts.length > bounds.maxChunks) throw new IngestionError('CHUNK_LIMIT', 'Too many input chunks.', 'embed');
+  const result: number[][] = [];
+  for (let start = 0; start < texts.length; start += bounds.embedBatchSize) {
+    const batch = texts.slice(start, start + bounds.embedBatchSize);
+    const vectors = await adapter.embedBatch(batch);
+    if (adapter.descriptor.model !== model || adapter.descriptor.dimension !== dimension) {
+      throw new IngestionError('EMBEDDER_UNAVAILABLE', 'Embedding model changed during this batch.', 'embed');
     }
-    return vectors;
-  });
+    if (vectors.length !== batch.length) throw new IngestionError('EMBEDDING_DIMENSION_MISMATCH', 'Expected one vector per chunk.', 'embed');
+    for (const vector of vectors) {
+      if (!Array.isArray(vector) || vector.length !== dimension || !Array.from(vector).every(Number.isFinite)) {
+        throw new IngestionError('EMBEDDING_DIMENSION_MISMATCH', 'Invalid vector for this embedding model.', 'embed');
+      }
+      result.push([...vector]);
+    }
+  }
+  return result;
 }
 
 // ---------------------------------------------------------------------------
@@ -248,7 +221,7 @@ export function evaluateStage(input:{
   let offsetsOk=chunkCount>0;
   let previousEnd=-1;
   for(const c of chunks){
-    if(!(c.charStart>=0&&c.charEnd>c.charStart&&c.charEnd<=parsed.text.length&&c.charStart>=previousEnd)){offsetsOk=false;break;}
+    if(!(c.charStart>=0&&c.charEnd>c.charStart&&c.charEnd<=parsed.text.length&&c.charStart>=previousEnd&&parsed.text.slice(c.charStart,c.charEnd)===c.text)){offsetsOk=false;break;}
     previousEnd=c.charEnd;
   }
   check('offset-integrity',offsetsOk,'chunk offsets are ordered and inside the parsed document');
@@ -258,7 +231,7 @@ export function evaluateStage(input:{
   for(const c of chunks){
     const key=c.text.trim();
     const count=seen.get(key)??0;
-    if(count===1)duplicates+=1;
+    if(count>=1)duplicates+=1;
     seen.set(key,count+1);
   }
   const duplicateRatio=chunkCount>0?duplicates/chunkCount:1;

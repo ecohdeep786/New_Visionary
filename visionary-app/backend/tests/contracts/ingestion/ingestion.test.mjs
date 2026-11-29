@@ -470,3 +470,51 @@ test('The accepted source length and requested model must match their actual inp
   assert.equal(final.status, 'failed');
   assert.equal(final.failure.code, 'EMBEDDER_UNAVAILABLE');
 });
+
+test('Citations stay within a page and heading even without a blank line', async () => {
+  const { service } = setup();
+  const text = '# Ratios\nFirst paragraph.\fSecond page.\n## অনুপাত\nঅনুপাতের উদাহরণ।\f## Revision\nWorked example.';
+  const { final } = await startAndRun(service, Buffer.from(text));
+  assert.equal(final.status, 'succeeded');
+  const { chunks } = await service.getResult(final.jobId, OWNER);
+  assert.deepEqual(chunks.map(chunk => [chunk.page, chunk.sectionPath]), [
+    [1, 'Ratios'], [2, 'Ratios'], [2, 'Ratios > অনুপাত'], [3, 'Ratios > Revision'],
+  ]);
+  for (const chunk of chunks) {
+    assert.equal(text.slice(chunk.charStart, chunk.charEnd), chunk.text);
+    assert.ok(!chunk.text.includes('\f'));
+  }
+});
+
+test('The embedding adapter receives bounded batches and its actual vectors determine the receipt', async () => {
+  const text = Buffer.from('First.\fSecond.\fThird.\fFourth.\fFifth.');
+  const run = async value => {
+    const sizes = [];
+    const reusable = [0, 0];
+    const adapter = {
+      descriptor: { model: 'fixture', dimension: 2 },
+      async embedBatch(rows) {
+        sizes.push(rows.length);
+        reusable[0] = sizes.length * value;
+        return rows.map(() => reusable);
+      },
+    };
+    const svc = new IngestionService(new InMemoryIngestionStore(), adapter, { bounds: { embedBatchSize: 2 } });
+    const { final } = await startAndRun(svc, text);
+    assert.equal(final.status, 'succeeded');
+    assert.deepEqual(sizes, [2, 2, 1]);
+    const result = await svc.getResult(final.jobId, OWNER);
+    assert.deepEqual(result.chunks.map(chunk => chunk.embedding[0]), [value, value, value * 2, value * 2, value * 3]);
+    return final.stageReceipts.find(row => row.stage === 'embed').outputDigest;
+  };
+  assert.notEqual(await run(1), await run(2));
+});
+
+test('Every repeat after the first counts toward the duplicate limit', async () => {
+  const { service } = setup({ maxDuplicateRatio: 0.5 });
+  const { final } = await startAndRun(service, Buffer.from('Repeated.\fRepeated.\fRepeated.\fOther.'));
+  assert.equal(final.status, 'succeeded');
+  const repeated = await startAndRun(service, Buffer.from('Repeated.\fRepeated.\fRepeated.\fRepeated.'));
+  assert.equal(repeated.final.failure.code, 'EVALUATION_FAILED');
+  assert.match(repeated.final.failure.message, /75\.0% duplicate chunks/);
+});

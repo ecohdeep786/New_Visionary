@@ -271,7 +271,7 @@ export class IngestionService {
         this.vectorCache.set(jobId,vectors);
         return {
           stage,transformationVersion:TRANSFORMATION_VERSIONS.embed,startedAt,finishedAt:this.now(),
-          outputDigest:digestOf({stage,model:this.embedder.descriptor,vectors:vectors.map((v)=>v.length)}),
+          outputDigest:digestOf({stage,model:context.model,vectors}),
           notes:['embedded '+vectors.length+' chunk(s) with model '+this.embedder.descriptor.model+' dimension '+this.embedder.descriptor.dimension],
         };
       }

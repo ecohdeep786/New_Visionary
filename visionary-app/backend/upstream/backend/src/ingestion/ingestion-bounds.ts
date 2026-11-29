@@ -43,12 +43,12 @@ export const TRANSFORMATION_VERSIONS:{
   embed:string;
   evaluate:string;
 }={
-  pipeline:'content-ingest-v1',
+  pipeline:'content-ingest-v2',
   scan:'scan-gate-v1',
-  parse:'parse-v1',
-  chunk:'chunk-v1',
-  embed:'embed-v1',
-  evaluate:'evaluate-v1',
+  parse:'parse-v2',
+  chunk:'chunk-v2',
+  embed:'embed-v2',
+  evaluate:'evaluate-v2',
 };
 
 /** Content types this pipeline honestly parses; everything else is refused. */
