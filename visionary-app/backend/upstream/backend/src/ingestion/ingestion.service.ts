@@ -74,6 +74,15 @@ export class IngestionService {
    * attempt re-runs every stage over the same immutable bytes.
    */
   async startIngestion(request:StartIngestionRequest):Promise<StartIngestionOutcome>{
+    return this.start(request, {bytes: request.content});
+  }
+
+  /** Private workers start from the scanned generation. No caller-supplied page text is accepted. */
+  async startFromOriginal(request: Omit<StartIngestionRequest, 'content'>): Promise<StartIngestionOutcome> {
+    return this.start(request);
+  }
+
+  private async start(request: Omit<StartIngestionRequest, 'content'>, supplied?: {bytes: Buffer}): Promise<StartIngestionOutcome> {
     const { requesterUid } = request;
     const authorization = { ...request.authorization };
     const object = { ...request.object };
@@ -87,13 +96,7 @@ export class IngestionService {
 
     scanGate(object,this.bounds); // deny before any record is written
 
-    if (!Buffer.isBuffer(request.content) || request.content.byteLength !== object.byteSize) {
-      throw new IngestionError('OBJECT_UNVERIFIED', 'Source length differs from its verified object generation.', 'scan');
-    }
-    // Verify a snapshot of the incoming bytes before the asynchronous authority read.
-    const bytes = Buffer.from(request.content);
-    const presentedDigest=createHash('sha256').update(bytes).digest('hex');
-    if(presentedDigest!==object.digest)throw new IngestionError('OBJECT_UNVERIFIED','presented bytes do not match the verified generation digest');
+    if (supplied) this.verifiedBytes(supplied.bytes, object);
 
     const model = { model: this.embedder.descriptor.model, dimension: this.embedder.descriptor.dimension };
     if (request.model) this.requireModel(request.model);
@@ -105,10 +108,14 @@ export class IngestionService {
     const binding: IngestionSource = {
       contract: 'vmm-curriculum.v2', ownerUid: requesterUid, workspaceId: authorization.workspaceId,
       source: provenance, grant: authorization.rightsGrant,
-      file: { objectRef: object.objectRef, generation: object.generation, digest: presentedDigest,
-        byteSize: bytes.length, contentType: object.contentType, manifestDigest: object.manifestDigest },
+      file: { objectRef: object.objectRef, generation: object.generation, digest: object.digest,
+        byteSize: object.byteSize, contentType: object.contentType, manifestDigest: object.manifestDigest },
     };
     const admission = { binding, decision: await this.currentDecision(binding) };
+    if (!supplied) {
+      await this.verifiedOriginal(binding);
+      await this.confirmAdmission(admission);
+    }
     const inputDigest=digestOf({
       pipeline:TRANSFORMATION_VERSIONS.pipeline,
       admission,
@@ -238,18 +245,9 @@ export class IngestionService {
     });
     if (stage === 'scan') return finish(job.inputDigest, ['Verified source generation.']);
     if (stage === 'parse') {
-      if (!job.admission || !this.readOriginal) throw new IngestionError('RUNNER_CONTEXT_LOST', 'The verified file generation is unavailable.', stage);
+      if (!job.admission) throw new IngestionError('CONSENT_DENIED', 'Source admission evidence is unavailable.', stage);
       const { binding } = job.admission;
-      let original: Buffer;
-      try { original = await this.readOriginal(structuredClone(binding)); }
-      catch { throw new IngestionError('RUNNER_CONTEXT_LOST', 'Retry the immutable object read.', stage); }
-      if (!Buffer.isBuffer(original) || original.byteLength !== binding.file.byteSize || original.byteLength > this.bounds.maxBytes) {
-        throw new IngestionError('OBJECT_UNVERIFIED', 'The file owner returned a different generation size.', stage);
-      }
-      const bytes = Buffer.from(original);
-      if (createHash('sha256').update(bytes).digest('hex') !== binding.file.digest) {
-        throw new IngestionError('OBJECT_UNVERIFIED', 'The file owner returned a different source digest.', stage);
-      }
+      const bytes = await this.verifiedOriginal(binding);
       await this.confirmAdmission(job.admission);
       const parsed = parseStage(bytes, binding.file.contentType, this.bounds);
       return finish(parsed, parsed.parseWarnings, { parsed });
@@ -322,6 +320,28 @@ export class IngestionService {
       const failed=await this.store.failJob(jobId,attempt,'evaluate',code,message);
       return failed;
     }
+  }
+
+  private verifiedBytes(input: Buffer, file: Pick<SourceObjectReceipt, 'byteSize'|'digest'>): Buffer {
+    if (!Buffer.isBuffer(input) || input.byteLength !== file.byteSize || input.byteLength > this.bounds.maxBytes) {
+      throw new IngestionError('OBJECT_UNVERIFIED', 'Source length differs from its verified object generation.');
+    }
+    const bytes = Buffer.from(input);
+    if (createHash('sha256').update(bytes).digest('hex') !== file.digest) {
+      throw new IngestionError('OBJECT_UNVERIFIED', 'Source digest differs from its verified object generation.');
+    }
+    return bytes;
+  }
+
+  private async verifiedOriginal(binding: IngestionSource): Promise<Buffer> {
+    if (!this.readOriginal) throw new IngestionError('RUNNER_CONTEXT_LOST', 'The verified file generation is unavailable.');
+    let bytes: Buffer;
+    try { bytes = await this.readOriginal(structuredClone(binding)); }
+    catch (error) {
+      if (error instanceof IngestionError) throw error;
+      throw new IngestionError('RUNNER_CONTEXT_LOST', 'Retry the immutable object read.');
+    }
+    return this.verifiedBytes(bytes, binding.file);
   }
 
   private async currentDecision(binding: IngestionSource): Promise<IngestionDecision> {
