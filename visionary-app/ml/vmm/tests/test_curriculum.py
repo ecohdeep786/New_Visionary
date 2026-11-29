@@ -184,6 +184,36 @@ class InboxManifestContracts(unittest.TestCase):
         r = registry(read_rights)
         self.assertFalse(r.permits("src-icse-10-phy-2024", hashlib.sha256(PNG).hexdigest(), frozenset({"reference"})))
 
+    def test_withdrawal_of_an_earlier_file_invalidates_the_whole_review(self):
+        earlier = "src-cbse-10-sci-2024"
+        later = "src-icse-10-phy-2024"
+        for operation in ("seal", "eligibility"):
+            with self.subTest(operation=operation):
+                withdraw = False
+
+                def read_rights(source_id, digest):
+                    if withdraw and source_id == later:
+                        r.set_rights(earlier, "withdrawn")
+                    return reviewed_original(source_id, digest)
+
+                r = registry(read_rights)
+                r.set_rights(earlier, "approved")
+                inbox = FounderInboxManifest(r, reviewed_seal)
+                inbox.declare_file("a.pdf", PDF_MAGIC, earlier)
+                inbox.declare_file("b.png", PNG, later)
+                if operation == "eligibility":
+                    inbox.seal(FOUNDER)
+                withdraw = True
+                with self.assertRaisesRegex(CurriculumError, "catalog changed"):
+                    if operation == "seal":
+                        inbox.seal(FOUNDER)
+                    else:
+                        inbox.validate_ingest_eligibility(frozenset({"ocr"}))
+                if operation == "eligibility":
+                    result = inbox.validate_ingest_eligibility(frozenset({"ocr"}))
+                    self.assertFalse(result["readyForIngest"])
+                    self.assertEqual(result["unapprovedSourceIds"], [earlier])
+
     def test_same_filename_across_editions_does_not_overwrite_an_original(self):
         r = registry()
         r.set_rights("src-cbse-10-sci-2024", "approved")

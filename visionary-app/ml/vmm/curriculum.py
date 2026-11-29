@@ -321,6 +321,7 @@ class FounderInboxManifest:
         files = self.files()
         if not files:
             raise CurriculumError("Cannot seal an empty manifest")
+        catalog_version = self.registry.registry_version()
         if any(not self.registry.permits(row["sourceId"], row["sha256"], frozenset({"reference"})) for row in files):
             raise CurriculumError("Reference permission is no longer current")
         manifest_digest = _digest({"contract": CURR_CONTRACT, "files": files})
@@ -338,6 +339,8 @@ class FounderInboxManifest:
             # Declarations are append-only. A larger draft needs a fresh founder review.
             if len(self._files) != len(files):
                 raise CurriculumError("The manifest changed during review")
+            if self.registry.registry_version() != catalog_version:
+                raise CurriculumError("The catalog changed during review")
             if self._seal is None:
                 self._seal = seal
             elif self._seal["sealedBy"] != seal["sealedBy"] or self._seal["signatureRef"] != seal["signatureRef"]:
@@ -358,8 +361,11 @@ class FounderInboxManifest:
         if decision["signatureRef"] != seal["signatureRef"]:
             raise CurriculumError("The recorded founder decision has changed")
         required = _requested_uses(purposes) | {"reference"}
+        catalog_version = self.registry.registry_version()
         unapproved = sorted({row["sourceId"] for row in seal["files"]
                              if not self.registry.permits(row["sourceId"], row["sha256"], required)})
+        if self.registry.registry_version() != catalog_version:
+            raise CurriculumError("The catalog changed during review")
         return {
             "contract": CURR_CONTRACT,
             "fileCount": seal["fileCount"],
