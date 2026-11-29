@@ -45,6 +45,7 @@
     "rea": "node scripts/product.mjs rea cli",
     "privacycore:check": "node scripts/privacycore-check.mjs",
     "data:check": "node scripts/domain-check.mjs",
-    "ingestion:check": "node scripts/ingestion-check.mjs"
+    "ingestion:check": "node scripts/ingestion-check.mjs",
+    "publication:check": "node scripts/publication-check.mjs"
   }
 }

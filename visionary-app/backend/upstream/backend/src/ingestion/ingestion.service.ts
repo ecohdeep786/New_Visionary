@@ -200,6 +200,16 @@ export class IngestionService {
   }
 
   /** The committed ingestion result; only a succeeded job has one, owner-only. */
+  async getEvaluatedJob(jobId: string, ownerUid: string): Promise<IngestionJob> {
+    const job = await this.getStatus(jobId, ownerUid);
+    if (job.status !== 'succeeded' || !job.stageReceipts.some(receipt => receipt.stage === 'evaluate')) {
+      throw new IngestionError('ALREADY_COMPLETED', 'A committed evaluation is required.');
+    }
+    await this.confirmAdmission(job.admission);
+    return job;
+  }
+
+  /** Fetch the full result only for consumers that need the extracted chunks and embeddings. */
   async getResult(jobId:string,requesterUid:string):Promise<IngestionResult>{
     const job=await this.mustGet(jobId);
     if(requesterUid!==job.ownerUid)throw new IngestionError('AUTHORITY_DENIED','ingestion results are owner-scoped');
