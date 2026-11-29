@@ -46,7 +46,7 @@ const FOOTER_SECTIONS = [
       { label: "Help center", to: "/help" },
       { label: "Contact sales", to: "/contact" },
       { label: "Partner program", to: "/partners" },
-      { label: "Sign up for updates", to: "/updates" },
+      { label: "Request email updates", to: "/updates#signup" },
     ],
   },
   {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, parsePath, useLocation } from "react-router-dom";
 import { Menu, X, ChevronDown, CircleHelp } from "lucide-react";
 import VisionaryLogo from "@/components/VisionaryLogo";
 import { CATEGORIES } from "@/data/landingCategories";
@@ -142,7 +142,7 @@ export default function LandingNav() {
     `${navLink(openMega === key || pageActive)} justify-center gap-1.5`;
 
   /* the selected page marks its nav item black — menu triggers included */
-  const aboutPaths = ABOUT_GROUPS.flatMap((g) => g.items.map((i) => i.to));
+  const aboutPaths = ABOUT_GROUPS.flatMap((g) => g.items.map((i) => parsePath(i.to).pathname));
   const pageActive = {
     who: !!activeCategory,
     org: pathname === "/organization",
@@ -392,7 +392,7 @@ export default function LandingNav() {
                                 Icon={item.Icon}
                                 title={item.title}
                                 desc={item.desc}
-                                active={pathname === item.to}
+                                active={pathname === parsePath(item.to).pathname}
                                 compact
                               />
                             ))}

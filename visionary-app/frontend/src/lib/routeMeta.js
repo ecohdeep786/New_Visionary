@@ -127,7 +127,7 @@ export const ROUTE_META = {
   },
   "/updates": {
     title: "Updates | Visionary",
-    description: "Product news, releases, and improvements from the Visionary team.",
+    description: "Read dated development notes from Visionary and choose the topics to include in an email request.",
     image: "/og-image.jpg",
   },
   "/partners": {

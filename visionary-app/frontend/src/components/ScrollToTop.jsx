@@ -20,6 +20,7 @@ const focusTargets = {
   "/careers": Object.fromEntries(["overview", "why", "teams", "hiring", "roles", "contact"].map(id => [`#${id}`, id])),
   "/research": Object.fromEntries(["origin", "latest", "projects", "areas", "future"].map(id => [`#${id}`, id])),
   "/community": Object.fromEntries(["learners", "teachers", "families", "more", "faq"].map(id => [`#${id}`, id])),
+  "/updates": { "#latest": "latest", "#latest-title": "latest", "#signup": "signup", "#signup-title": "signup", "#featured-title": "featured-title", "#research-band-title": "research-band-title" },
   "/partners": Object.fromEntries(["what", "who", "includes", "depth", "journey", "support", "faq"].map(id => [`#${id}`, id])),
   "/contact": Object.fromEntries(["organization-enquiries", "routes", "grievance", "resources", "faq"].map(id => [`#${id}`, id])),
 };
@@ -41,16 +42,17 @@ export default function ScrollToTop() {
       pendingHashLanding.current = false;
       let observer;
       let timer;
+      let frame;
       let cancelled = false;
       const cancel = () => {
         cancelled = true;
         window.clearTimeout(timer);
+        window.cancelAnimationFrame(frame);
       };
-      const focusSection = () => {
+      const focusSection = (restore = navigationType === "POP") => {
         const section = document.getElementById(focusId);
-        if (!section) return false;
+        if (!section || !section.getClientRects().length) return false;
         section.focus({ preventScroll: true });
-        const restore = navigationType === "POP";
         section.scrollIntoView({ block: "start", behavior: restore || prefersReducedMotion() ? "instant" : "smooth" });
         if (restore) {
           // WebKit can restore the old offset after a fragment has received focus.
@@ -66,17 +68,26 @@ export default function ScrollToTop() {
         }
         return true;
       };
+      // Back can cancel a lazy route transition before React commits the destination.
+      // The original heading is still mounted, so the location effect may not rerun.
+      const onHistoryReturn = () => {
+        if (window.location.pathname === pathname && window.location.hash === hash) {
+          frame = window.requestAnimationFrame(() => focusSection(true));
+        }
+      };
+      window.addEventListener("popstate", onHistoryReturn);
       const interrupts = ["pointerdown", "wheel", "keydown"];
       interrupts.forEach(event => window.addEventListener(event, cancel, { passive: true, once: true }));
       if (!focusSection()) {
         observer = new MutationObserver(() => {
           if (focusSection()) observer.disconnect();
         });
-        observer.observe(document.getElementById("root"), { childList: true, subtree: true });
+        observer.observe(document.getElementById("root"), { childList: true, subtree: true, attributeFilter: ["hidden", "style"] });
       }
       return () => {
         cancel();
         observer?.disconnect();
+        window.removeEventListener("popstate", onHistoryReturn);
         interrupts.forEach(event => window.removeEventListener(event, cancel));
       };
     }
