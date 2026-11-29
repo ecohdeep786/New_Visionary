@@ -4448,18 +4448,17 @@
         "frontend/src/components/landing/system/ui.jsx:309:9",
         "frontend/src/components/landing/system/ui.jsx:340:5",
         "frontend/src/components/landing/ValuesStrip.jsx:62:19",
-        "frontend/src/pages/landing/PrivacyPage.jsx:57:10",
-        "frontend/src/pages/landing/PrivacyPage.jsx:75:11",
-        "frontend/src/pages/landing/PrivacyPage.jsx:98:46",
-        "frontend/src/pages/landing/PrivacyPage.jsx:99:15",
-        "frontend/src/pages/landing/PrivacyPage.jsx:121:46",
-        "frontend/src/pages/landing/PrivacyPage.jsx:121:111",
-        "frontend/src/pages/landing/PrivacyPage.jsx:123:13",
-        "frontend/src/pages/landing/PrivacyPage.jsx:127:13",
-        "frontend/src/pages/landing/PrivacyPage.jsx:131:13",
-        "frontend/src/pages/landing/PrivacyPage.jsx:140:13",
-        "frontend/src/pages/landing/PrivacyPage.jsx:146:15",
-        "frontend/src/pages/landing/PrivacyPage.jsx:148:13"
+        "frontend/src/pages/landing/PrivacyPage.jsx:73:11",
+        "frontend/src/pages/landing/PrivacyPage.jsx:96:46",
+        "frontend/src/pages/landing/PrivacyPage.jsx:97:15",
+        "frontend/src/pages/landing/PrivacyPage.jsx:119:46",
+        "frontend/src/pages/landing/PrivacyPage.jsx:119:120",
+        "frontend/src/pages/landing/PrivacyPage.jsx:121:13",
+        "frontend/src/pages/landing/PrivacyPage.jsx:125:13",
+        "frontend/src/pages/landing/PrivacyPage.jsx:129:13",
+        "frontend/src/pages/landing/PrivacyPage.jsx:138:13",
+        "frontend/src/pages/landing/PrivacyPage.jsx:144:15",
+        "frontend/src/pages/landing/PrivacyPage.jsx:146:13"
       ],
       "operations": [
         "auth-session-profile",
@@ -76032,33 +76031,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PrivacyPage.jsx:57:10",
+      "id": "frontend/src/pages/landing/PrivacyPage.jsx:73:11",
       "file": "frontend/src/pages/landing/PrivacyPage.jsx",
-      "line": 57,
-      "column": 10,
-      "tag": "QuietLink",
-      "events": [],
-      "calls": [],
-      "disabled": null,
-      "declarationSha256": "7c6f4ada729c64b9070c9d6241298dceb95d6e5b66b0d063db2903dd7239c1cd",
-      "routeIds": [
-        "/privacy"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/PrivacyPage.jsx:75:11",
-      "file": "frontend/src/pages/landing/PrivacyPage.jsx",
-      "line": 75,
+      "line": 73,
       "column": 11,
       "tag": "button",
       "events": [
@@ -76087,9 +76062,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PrivacyPage.jsx:98:46",
+      "id": "frontend/src/pages/landing/PrivacyPage.jsx:96:46",
       "file": "frontend/src/pages/landing/PrivacyPage.jsx",
-      "line": 98,
+      "line": 96,
       "column": 46,
       "tag": "a",
       "events": [],
@@ -76111,16 +76086,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PrivacyPage.jsx:99:15",
+      "id": "frontend/src/pages/landing/PrivacyPage.jsx:97:15",
       "file": "frontend/src/pages/landing/PrivacyPage.jsx",
-      "line": 99,
+      "line": 97,
       "column": 15,
-      "tag": "MoreLink",
+      "tag": "QuietLink",
       "events": [],
       "calls": [],
       "destination": "/privacy#your-controls",
       "disabled": null,
-      "declarationSha256": "990a6da4ca92e47dcbac61342c66a76d9fea91fb0831e87972a208fbf091b51c",
+      "declarationSha256": "8053e0aae96ea92fa4e8180ff331cfc3ae3bc22a94a1aeda5e8cdf620736fe58",
       "routeIds": [
         "/privacy"
       ],
@@ -76136,16 +76111,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PrivacyPage.jsx:121:46",
+      "id": "frontend/src/pages/landing/PrivacyPage.jsx:119:46",
       "file": "frontend/src/pages/landing/PrivacyPage.jsx",
-      "line": 121,
+      "line": 119,
       "column": 46,
-      "tag": "MoreLink",
+      "tag": "QuietLink",
       "events": [],
       "calls": [],
       "destination": "/dashboard/privacy",
       "disabled": null,
-      "declarationSha256": "7cb8bf7dee2e7085620ad26dc798bb72c5e73a7d6dedbb1a9995575264ad65ca",
+      "declarationSha256": "cec8a53713bd3402c84c7a90d6df65505ac44088fab4f2e0856506a07218c87a",
       "routeIds": [
         "/privacy"
       ],
@@ -76161,16 +76136,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PrivacyPage.jsx:121:111",
+      "id": "frontend/src/pages/landing/PrivacyPage.jsx:119:120",
       "file": "frontend/src/pages/landing/PrivacyPage.jsx",
-      "line": 121,
-      "column": 111,
-      "tag": "MoreLink",
+      "line": 119,
+      "column": 120,
+      "tag": "QuietLink",
       "events": [],
       "calls": [],
       "destination": "/dashboard/profile",
       "disabled": null,
-      "declarationSha256": "c29b82ce34baded9e5b2bb60b40cc5db09132f015c5f20cbd1bfa8e493f7372f",
+      "declarationSha256": "e258210b380d665a9f7703df2efdcf2965104c3d320673e4e7f30b8474166792",
       "routeIds": [
         "/privacy"
       ],
@@ -76186,16 +76161,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PrivacyPage.jsx:123:13",
+      "id": "frontend/src/pages/landing/PrivacyPage.jsx:121:13",
       "file": "frontend/src/pages/landing/PrivacyPage.jsx",
-      "line": 123,
+      "line": 121,
       "column": 13,
-      "tag": "MoreLink",
+      "tag": "QuietLink",
       "events": [],
       "calls": [],
       "destination": "/cookies",
       "disabled": null,
-      "declarationSha256": "5d93d120eeeed245078cb5d71972033a99bd038b5ab2de02316ae7f1873edcc4",
+      "declarationSha256": "4481e3dec13aec73b19ff37183cfb078ce048eea1b39d524a44d22c8e27780d7",
       "routeIds": [
         "/privacy"
       ],
@@ -76211,16 +76186,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PrivacyPage.jsx:127:13",
+      "id": "frontend/src/pages/landing/PrivacyPage.jsx:125:13",
       "file": "frontend/src/pages/landing/PrivacyPage.jsx",
-      "line": 127,
+      "line": 125,
       "column": 13,
-      "tag": "MoreLink",
+      "tag": "QuietLink",
       "events": [],
       "calls": [],
       "destination": "/security",
       "disabled": null,
-      "declarationSha256": "3b0b0bf662a830a1bf3987eb069ef62ee82b07eb7cd408f687da8ab0afa3847e",
+      "declarationSha256": "90cf5e1c242e42b74d0462ca711a0054208528da96d4d0991fcd222d7d8bff04",
       "routeIds": [
         "/privacy"
       ],
@@ -76236,9 +76211,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PrivacyPage.jsx:131:13",
+      "id": "frontend/src/pages/landing/PrivacyPage.jsx:129:13",
       "file": "frontend/src/pages/landing/PrivacyPage.jsx",
-      "line": 131,
+      "line": 129,
       "column": 13,
       "tag": "a",
       "events": [],
@@ -76260,16 +76235,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PrivacyPage.jsx:140:13",
+      "id": "frontend/src/pages/landing/PrivacyPage.jsx:138:13",
       "file": "frontend/src/pages/landing/PrivacyPage.jsx",
-      "line": 140,
+      "line": 138,
       "column": 13,
-      "tag": "MoreLink",
+      "tag": "QuietLink",
       "events": [],
       "calls": [],
       "destination": "/safety",
       "disabled": null,
-      "declarationSha256": "349b3dfa50e96d70eb12fda12bc0818ad46dffb4c17a1996c0db862c15ff1ca4",
+      "declarationSha256": "c9a261d86cf66effd96b503467b79a21b12842ebd2b899031bed4fb65389f0ca",
       "routeIds": [
         "/privacy"
       ],
@@ -76285,15 +76260,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PrivacyPage.jsx:146:15",
+      "id": "frontend/src/pages/landing/PrivacyPage.jsx:144:15",
       "file": "frontend/src/pages/landing/PrivacyPage.jsx",
-      "line": 146,
+      "line": 144,
       "column": 15,
-      "tag": "MoreLink",
+      "tag": "QuietLink",
       "events": [],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "51c45d49e80d6f4a7dced0b8138254900aef11a5ff46970e61d5f4c8ecdfab93",
+      "declarationSha256": "f48b493954faa1465189c3741425dd7cb8e0a033f9c89677bcd976362974d6bb",
       "routeIds": [
         "/privacy"
       ],
@@ -76309,16 +76284,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/PrivacyPage.jsx:148:13",
+      "id": "frontend/src/pages/landing/PrivacyPage.jsx:146:13",
       "file": "frontend/src/pages/landing/PrivacyPage.jsx",
-      "line": 148,
+      "line": 146,
       "column": 13,
-      "tag": "MoreLink",
+      "tag": "QuietLink",
       "events": [],
       "calls": [],
       "destination": "/contact",
       "disabled": null,
-      "declarationSha256": "78b45dc606eec833c217dff43e9b69d7289450ea15c7b51dd8908ea0a77fbde0",
+      "declarationSha256": "0bd5158fd954ab21aedcbf31f7bf93f900c42e4bfa539c28caf953e3013ea078",
       "routeIds": [
         "/privacy"
       ],
@@ -82116,7 +82091,7 @@
     },
     {
       "file": "frontend/src/pages/landing/PrivacyPage.jsx",
-      "sourceSha256": "40b75a683122162f781c7f4c9f9aea06aa9e564f6e4f188ddc6e2c3c65019e68"
+      "sourceSha256": "4c94644ca3eae552cecfb03b5bc85cfa2e4855c37669f7c3e92b84fa54c02204"
     },
     {
       "file": "frontend/src/pages/landing/ReferralPage.jsx",
@@ -85445,11 +85420,11 @@
   "counts": {
     "routes": 67,
     "registeredEndpoints": 55,
-    "controlDeclarations": 1513,
-    "routeReachableDeclarations": 1510,
+    "controlDeclarations": 1512,
+    "routeReachableDeclarations": 1509,
     "controlFiles": 194,
     "states": {
-      "connected": 521,
+      "connected": 520,
       "preview": 924,
       "missing": 65,
       "intentionally-unreleased": 3

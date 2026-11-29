@@ -53,9 +53,7 @@ const terms = [
   ["DPDP Act", "India’s Digital Personal Data Protection Act."],
 ];
 
-function MoreLink({ to, href, children }) {
-  return <QuietLink to={to} href={href}>{children}<ChevronIcon className="h-4 w-4 shrink-0" aria-hidden="true" /></QuietLink>;
-}
+const arrow = <ChevronIcon className="h-4 w-4 shrink-0" aria-hidden="true" />;
 
 function Chapter({ id, title, children }) {
   return <section className="privacy-chapter" aria-labelledby={id}>
@@ -96,7 +94,7 @@ export default function PrivacyPage() {
           <div className="privacy-overview-actions">
             <p>Read what Visionary uses, who can access it and how to make a request.</p>
             <div className="privacy-actions"><a href={request} className={CTA_LAW.inkPill}>Email a privacy request</a>
-              <MoreLink to="/privacy#your-controls">Review your choices</MoreLink></div>
+              <QuietLink to="/privacy#your-controls">Review your choices{arrow}</QuietLink></div>
           </div>
         </div>
       </section>
@@ -118,13 +116,13 @@ export default function PrivacyPage() {
           </Chapter>
           <Chapter id="your-controls" title="Your controls">
             <p>Sign in to see the data policy available to your account and review its sharing consents. The profile page lets you review your account details. Setup is required before entering a workspace.</p>
-            <div className="privacy-actions"><MoreLink to="/dashboard/privacy">Open account privacy</MoreLink><MoreLink to="/dashboard/profile">Open your profile</MoreLink></div>
+            <div className="privacy-actions"><QuietLink to="/dashboard/privacy">Open account privacy{arrow}</QuietLink><QuietLink to="/dashboard/profile">Open your profile{arrow}</QuietLink></div>
             <p>Browser-local records stay on the device that stores them. Clearing browser storage removes those local records. Self-service account export is unavailable. You can ask the Grievance Officer about access, correction or deletion.</p>
-            <MoreLink to="/cookies">Read about browser storage and cookies</MoreLink>
+            <QuietLink to="/cookies">Read about browser storage and cookies{arrow}</QuietLink>
           </Chapter>
           <Chapter id="security" title="How we protect it">
             <p>Visionary uses access controls, secure transport and appropriate storage safeguards to protect information. We review these protections as the service changes and limit access to people and providers who need it for their work.</p>
-            <MoreLink to="/security">Read about security</MoreLink>
+            <QuietLink to="/security">Read about security{arrow}</QuietLink>
           </Chapter>
           <Chapter id="data-requests" title="Access and deletion requests">
             <p>You can request access to personal information associated with your use of Visionary, ask for a correction or request deletion. Describe the account or record concerned. The Grievance Officer may need to verify your identity and confirm any applicable retention requirements before acting.</p>
@@ -137,15 +135,15 @@ export default function PrivacyPage() {
           <Chapter id="younger-learners" title="Younger learners">
             <p>Where a learner is a child under the DPDP Act, Visionary applies the relevant consent and safeguard requirements, including age-appropriate experiences and verified consent where required.</p>
             <p>Under-18 workspace activation is currently unavailable while the verified guardian setup is in development.</p>
-            <MoreLink to="/safety">Read the learner safety guidance</MoreLink>
+            <QuietLink to="/safety">Read the learner safety guidance{arrow}</QuietLink>
           </Chapter>
           <Chapter id="explainers" title="Common questions"><Questions /></Chapter>
           <Chapter id="grievance-officer" title="Contact and grievances">
             <p>For a question about this policy or a formal privacy grievance, email the officer below. Include enough detail to identify your request. Keep passwords, verification codes and private learning records out of the first message.</p>
             <div className="privacy-officer"><h3>{GRIEVANCE_OFFICER.name}</h3><p>{GRIEVANCE_OFFICER.role}</p>
-              <MoreLink href={`mailto:${GRIEVANCE_OFFICER.email}`}>{GRIEVANCE_OFFICER.email}</MoreLink>
+              <QuietLink href={`mailto:${GRIEVANCE_OFFICER.email}`}>{GRIEVANCE_OFFICER.email}{arrow}</QuietLink>
               <p>{GRIEVANCE_OFFICER.response}</p></div>
-            <MoreLink to="/contact">Other contact options</MoreLink>
+            <QuietLink to="/contact">Other contact options{arrow}</QuietLink>
           </Chapter>
           <Chapter id="key-terms-title" title="Key terms"><Definitions items={terms} /></Chapter>
         </article>
