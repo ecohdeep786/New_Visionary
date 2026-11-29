@@ -11,10 +11,18 @@ export interface LibraryGrant {
   roles: readonly ('OWNER' | 'ADMIN' | 'MEMBER' | 'GUEST')[]; expiresAt: Date | null;
 }
 
+export interface WorkspaceNavigationNode {
+  workspaceId: string; id: string; parentId: string | null;
+  kind: 'stage' | 'board' | 'grade' | 'source' | 'subject';
+  title: string; position: number; revision: number; available: boolean; approvalRef: string;
+}
+
 export interface LibrarySourceOwners {
   ingestion: Pick<IngestionService, 'getEvaluatedJob' | 'getResult'>;
   access: PublicationAccess;
   permitsRetrieval(sources: readonly RetrievalSource[]): Promise<boolean>;
+  /** Returns the curriculum authority's reviewed workspace taxonomy, independent of any proposing publisher. */
+  workspaceNavigation(workspaceId: string, ids: readonly string[]): Promise<readonly WorkspaceNavigationNode[]>;
   permitsWorkspaceGrant(ownerUid: string, grant: LibraryGrant): Promise<boolean>;
 }
 

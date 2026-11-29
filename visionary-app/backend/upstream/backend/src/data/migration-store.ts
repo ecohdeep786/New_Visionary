@@ -160,7 +160,7 @@ export class PostgresMigrationStore {
       JOIN pg_roles r ON pg_has_role($2::name,r.oid,'MEMBER')
       WHERE n.nspname=$1 AND c.relkind='r' AND c.relname IN
         ('library_content_nodes','library_publications','library_entries','library_grants','library_publication_events',
-         'library_catalog_releases','library_publication_heads','library_publication_commands')
+         'library_catalog_releases','library_publication_heads','library_publication_commands','library_navigation')
       AND (has_table_privilege(r.oid,c.oid,'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
         OR has_any_column_privilege(r.oid,c.oid,'INSERT,UPDATE,REFERENCES')
         OR (c.relname IN ('library_publication_events','library_publication_commands')

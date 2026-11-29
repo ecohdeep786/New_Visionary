@@ -8,6 +8,7 @@ const additiveLibraryMigrations = new Map([
   [11, '3b07b2150de2058a333474d58b3e7eead538623f99ad8b041d92074083acb861'],
   [12, 'd325d67a4e554c3996fb6a5096dae9d75b7ea808f814128508f3c2895eb64eb6'],
   [13, '90b5a9429bf4f897311466e1e75e9b159e2dea3f746a1b44b35664b80a73f830'],
+  [14, '3bd6bd42017aebd9572580f4b9cb8533fd0366a819fc177123ca335aa0ca6102'],
 ]);
 
 function reviewedLibraryDdl(migration: RegisteredMigration): boolean {

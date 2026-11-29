@@ -380,6 +380,22 @@
           "afterSha256": "5ffd6b0e715839eefde0f402c9f793a92d0e3afaa88ef5463dd0de814370e8bf"
         }
       ]
+    },
+    {
+      "id": "2026-11-30-library-navigation",
+      "date": "2026-11-30",
+      "decision": "Owner-authorized Learning library backend on the original FHE-07 draft.",
+      "reason": "Keep workspace-reviewed navigation titles and reading order independent of publisher grants.",
+      "diff": "integration/upstream-patches/2026-11-30-library-navigation.patch",
+      "diffSha256": "8324e400085b7b7a3efd798424d60a0be1bdf1a1af5d36ca3adcbb0b932e68bd",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "5ffd6b0e715839eefde0f402c9f793a92d0e3afaa88ef5463dd0de814370e8bf",
+          "afterSha256": "d551f14b6979ef06e2298658fe2e1dc9c088d0c47af87470cae25d1c69f562d8"
+        }
+      ]
     }
   ]
 }

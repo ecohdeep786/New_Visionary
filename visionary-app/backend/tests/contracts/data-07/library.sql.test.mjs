@@ -7,6 +7,7 @@ const { MigrationRunner } = req('./dist/src/data/migration-runner.js');
 const { canonicalMigrations } = req('./dist/src/data/migration-registry.js');
 const { withLibraryPublisher } = req('./dist/src/publication/sql-publisher.js');
 const { grantLibraryEdition, revokeLibraryGrant, retireLegacyPublication } = req('./dist/src/publication/library-grants.js');
+const { syncLibraryNavigation } = req('./dist/src/publication/library-navigation.js');
 const { readLibrary, libraryQuery } = req('./dist/src/learning/library-read.js');
 const { PostgresOverviewStore } = req('./dist/src/overview/postgres-overview.store.js');
 
@@ -22,7 +23,7 @@ test('a licensed, reviewed SQL release is visible only through its live membersh
   try {
     await new MigrationRunner(f.store(), canonicalMigrations(backend)).applyAll();
     await f.grantRuntime();
-    const tables = ['library_content_nodes','library_publications','library_entries','library_grants','library_catalog_releases','library_publication_heads'];
+    const tables = ['library_content_nodes','library_publications','library_entries','library_grants','library_catalog_releases','library_publication_heads','library_navigation'];
     const role = '"' + f.runtimeRole + '"';
     for (const table of tables) {
       await f.db.$executeRawUnsafe('REVOKE ALL ON ' + table + ' FROM ' + role);
@@ -45,14 +46,20 @@ test('a licensed, reviewed SQL release is visible only through its live membersh
       readOriginal:async ()=>bytes,
     });
     let workspaceLicensed=true, retrievalAllowed=true, learnerAllowed=true;
-    const owners={ingestion,permitsWorkspaceGrant:async (owner,g)=>workspaceLicensed && owner===publisher && g.workspaceId===ws.id && g.rightsRef==='qa-only',
+    const taxonomy=new Map();
+    for(const [index,kind] of ['stage','board','source','subject'].entries()) {
+      const row={workspaceId:ws.id,id:'qa-'+kind,parentId:index?Array.from(taxonomy.keys()).at(-1):null,
+        kind,title:'Reviewed '+kind,position:10,revision:1,available:true,approvalRef:'fixture-workspace-taxonomy'};
+      taxonomy.set(row.id,row);
+    }
+    const owners={ingestion,workspaceNavigation:async (workspace,ids)=>workspace===ws.id?ids.map(id=>taxonomy.get(id)).filter(Boolean):[],permitsWorkspaceGrant:async (owner,g)=>workspaceLicensed && owner===publisher && g.workspaceId===ws.id && g.rightsRef==='qa-only',
       permitsRetrieval:async ()=>retrievalAllowed,
       access:{publicationGrant:async (admission,original,purposes)=>admission.binding.file.digest===originalDigest &&
         original.sha256===originalDigest && purposes.join()==='retrieval,redistribution' ? decision : null,
         reviewerAssigned:async (actor,scope)=>actor===reviewer && scope.workspaceId===ws.id,
         learnerAllowed:async (actor,scope)=>learnerAllowed && actor===uid && scope.workspaceId===ws.id}};
     const write = action=>withLibraryPublisher(f.db,owners,action);
-    const {nodes,siblings}=await write(async catalog=>{
+    const {nodes,siblings,otherBook}=await write(async catalog=>{
       async function publishNode(kind,name,parentId) {
         let row=await catalog.register({kind,name,parentId,sourceNodeId:'fixture-'+name,ownerUid:publisher,
           source:{...source,provenance},license:'fixture license',authoredLanguage:'bn'});
@@ -65,16 +72,17 @@ test('a licensed, reviewed SQL release is visible only through its live membersh
       for(const kind of ['curriculum','book','chapter','topic']) nodes.push(await publishNode(kind,'QA '+kind,nodes.at(-1)?.publicId??null));
       const siblings=[];
       for(const name of ['Z introduction','A appendix']) siblings.push(await publishNode('chapter',name,nodes[1].publicId));
-      return {nodes,siblings};
+      const otherBook=await publishNode('book','Second fixture book',nodes[0].publicId);
+      return {nodes,siblings,otherBook};
     });
-    async function startEdition(identity) {
+    async function startEdition(identity,nodeKey=nodes[1].publicId) {
       const {job}=await ingestion.startIngestion({requesterUid:publisher,
       authorization:{ownerUid:publisher,workspaceId:ws.id,rightsGrant:'fixture-processing',processingConsent:true},
       object:{ownerUid:publisher,objectRef:'fixture/'+originalDigest,generation:'1',manifestDigest:sha('fixture manifest'),digest:originalDigest,
         byteSize:bytes.length,contentType:'text/markdown',scanVerdict:'clean',scannedAt:new Date().toISOString(),manifestVerified:true},
-      content:bytes,provenance:{...identity,language:'bn',sourceId:provenance.sourceId,contentPublicId:nodes[1].publicId}});
+      content:bytes,provenance:{...identity,language:'bn',sourceId:provenance.sourceId,contentPublicId:nodeKey}});
     assert.equal((await ingestion.run(job.jobId)).status,'succeeded');
-    return {ownerUid:publisher,workspaceId:ws.id,nodeKey:nodes[1].publicId,source:identity,jobId:job.jobId};
+    return {ownerUid:publisher,workspaceId:ws.id,nodeKey,source:identity,jobId:job.jobId};
     }
     const scope=await startEdition(source);
     const legacy={...scope,publicationId:'pub-legacy',state:'released',revision:1,ingestion:{evaluationPassed:true},pointer:null};
@@ -128,6 +136,7 @@ test('a licensed, reviewed SQL release is visible only through its live membersh
       FROM library_entries e CROSS JOIN generate_series(1,70) i WHERE e.publication_id=$1 AND e.kind NOT IN ('chapter','topic')`,id);
     await f.db.$executeRawUnsafe(`INSERT INTO library_grants(workspace_id,publication_id,digest,rights_ref,roles)
       SELECT $1,'denied-'||i,$2,'expired-external-rights',ARRAY['OWNER'] FROM generate_series(1,70) i`,ws.id,digest);
+    await f.db.$executeRawUnsafe("UPDATE library_entries SET title='Withdrawn display title',position=0 WHERE publication_id='denied-1' AND kind='stage'");
     for (const finalAllowed of [true,false]) {
       let calls=0,after=null,partialPages=0;
       const filtered={...owners,permitsWorkspaceGrant:async (_uid,g)=>{calls++;return finalAllowed && g.publicationId===id;}};
@@ -141,13 +150,40 @@ test('a licensed, reviewed SQL release is visible only through its live membersh
           assert.equal(response.publication,null); assert.match(response.nextCursor,/^p![0-9a-f]{64}$/);
           assert.equal(cursors.has(response.nextCursor),false);
           cursors.add(response.nextCursor); partialPages++;
-        } else assert.deepEqual(response.items.map(row=>row.id),finalAllowed?['qa-stage']:[]);
+        } else assert.deepEqual(response.items,finalAllowed?[{id:'qa-stage',kind:'stage',title:'Reviewed stage'}]:[]);
         after=response.nextCursor;
       } while(after && partialPages<12);
       assert.equal(after,null); assert.equal(partialPages,8);
       const [foreignCursor]=cursors;
       await assert.rejects(read({node:'qa-subject',after:foreignCursor},filtered),err=>err.getStatus()===404);
     }
+    const otherScope=await startEdition(source,otherBook.publicId);
+    const otherRelease=await write(async (_c,p)=>{
+      const d=await p.createDraft(publisher,randomUUID(),otherScope);
+      const submitted=await p.submitDraft(d.publicationId,publisher,command(d));
+      const reviewed=await p.approve(d.publicationId,reviewer,command(submitted),'Reviewed second book');
+      return p.release(d.publicationId,publisher,command(reviewed,0));
+    });
+    const otherEntries=entries.filter(e=>!['chapter','topic'].includes(e.kind)).map(e=>{
+      if(e.kind==='book') return {...e,id:otherBook.publicId,contentId:otherBook.publicId,contentRevision:otherBook.revision,title:otherBook.name,parentId:'second-subject'};
+      const prefix=taxonomy.get(e.id);
+      const id='second-'+e.kind, parentId=prefix.parentId?.replace('qa-','second-')??null;
+      taxonomy.set(id,{...prefix,id,parentId,position:5,title:'Another '+e.kind});
+      return {...e,id,parentId};
+    });
+    const otherGrant={...grant,publicationId:otherRelease.publicationId,digest:otherRelease.pointer.targetDigest};
+    await write((_c,_p,tx)=>grantLibraryEdition(tx,publisher,owners,otherGrant,otherEntries));
+    const ordered=await read({limit:'1'});
+    assert.deepEqual(ordered.items,[{id:'second-stage',kind:'stage',title:'Another stage'}]);
+    let rest=await read({limit:'1',after:ordered.nextCursor});
+    while(rest.checking) rest=await read({limit:'1',after:rest.nextCursor});
+    assert.deepEqual(rest.items,[{id:'qa-stage',kind:'stage',title:'Reviewed stage'}]);
+    assert.equal(rest.nextCursor,null);
+    const originalStage=taxonomy.get('second-stage');
+    taxonomy.set(originalStage.id,{...originalStage,revision:2,available:false});
+    await write((_c,_p,tx)=>syncLibraryNavigation(tx,owners,ws.id,[originalStage.id]));
+    taxonomy.set(originalStage.id,originalStage);
+    await assert.rejects(write((_c,_p,tx)=>syncLibraryNavigation(tx,owners,ws.id,[originalStage.id])),/current approval/);
     await f.db.$executeRawUnsafe("UPDATE library_grants SET revoked_at=statement_timestamp() WHERE workspace_id=$1 AND rights_ref='expired-external-rights'",ws.id);
     const listed=(await read({node:'qa-subject'})).items[0];
     assert.deepEqual(listed.publication,{sourceId:provenance.sourceId,revision:digest,provider:source.provider,edition:source.edition,language:'bn'});

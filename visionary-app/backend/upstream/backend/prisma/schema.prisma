@@ -385,6 +385,7 @@ model Workspace {
   auditEvents AuditEvent[]
   commandRevision WorkspaceCommandRevision?
   libraryGrants LibraryGrant[]
+  libraryNavigation LibraryNavigation[]
   libraryPublicationHeads LibraryPublicationHead[]
 
   @@index([uid])
@@ -960,4 +961,19 @@ model LibraryPublicationCommand {
   publication   LibraryPublication @relation(fields: [publicationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   @@id([actorUid, commandId])
   @@map("library_publication_commands")
+}
+
+model LibraryNavigation {
+  workspaceId String @map("workspace_id")
+  id          String
+  parentId    String? @map("parent_id")
+  kind        String
+  title       String
+  position    Int
+  revision    Int
+  available   Boolean
+  approvalRef String @map("approval_ref")
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  @@id([workspaceId, id])
+  @@map("library_navigation")
 }

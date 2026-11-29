@@ -50,9 +50,12 @@ WITH RECURSIVE releases AS (
     AND ($3::text IS NULL OR EXISTS(SELECT 1 FROM library_entries x WHERE x.publication_id=p.id AND x.digest=g.digest AND x.id=$3))
     AND p.record->>'state'='released' AND p.record#>>'{pointer,targetDigest}'=g.digest
 ), facts AS (
-  SELECT e.*, r.book, r.source, r.source_id, n.record->>'kind' AS content_kind, n.record->>'parentId' AS content_parent,
+  SELECT e.id,e.parent_id,e.publication_id,e.digest,e.content_id,e.kind,
+    CASE WHEN nav.id IS NULL THEN e.title ELSE nav.title END AS title,
+    CASE WHEN nav.id IS NULL THEN e.position ELSE nav.position END AS position, r.book, r.source, r.source_id, n.record->>'kind' AS content_kind, n.record->>'parentId' AS content_parent,
     n.record->>'authoredLanguage' AS language
   FROM releases r JOIN library_entries e ON e.publication_id=r.id AND e.digest=r.digest
+    LEFT JOIN library_navigation nav ON nav.workspace_id=$1 AND nav.id=e.id AND e.kind IN ('stage','board','grade','source','subject')
     JOIN library_content_nodes live ON live.id=e.content_id
     LEFT JOIN library_catalog_releases a ON a.content_id=live.id AND a.revision=e.content_revision
     CROSS JOIN LATERAL (SELECT CASE WHEN coalesce((live.record->>'revision')::int,0)=e.content_revision
@@ -71,7 +74,8 @@ WITH RECURSIVE releases AS (
       AND n.record#>>'{source,provider}'=r.source->>'provider'
       AND n.record#>>'{source,edition}'=r.source->>'edition'
       AND n.record#>>'{source,version}'=r.source->>'version'
-      ELSE n.record->>'kind'='curriculum' AND n.record->>'parentId' IS NULL
+      ELSE nav.available AND nav.kind=e.kind AND nav.parent_id IS NOT DISTINCT FROM e.parent_id
+        AND n.record->>'kind'='curriculum' AND n.record->>'parentId' IS NULL
         AND r.root->>'publicId'=e.content_id AND r.root->'revision'=to_jsonb(e.content_revision) END
 ), tree AS (
   SELECT f.*, ARRAY[f.id] AS ids, jsonb_build_array(jsonb_build_object('id',f.id,'kind',f.kind,'title',f.title)) AS trail,

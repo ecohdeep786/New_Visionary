@@ -2,6 +2,7 @@ import type { Prisma } from '@prisma/client';
 import type { PublicationRecord } from './publication-types';
 import type { ContentNode } from '../content/content-types';
 import { sqlPublicationAuthority, type LibraryGrant, type LibrarySourceOwners } from './sql-publication-authority';
+import { syncLibraryNavigation } from './library-navigation';
 import { isDeepStrictEqual } from 'node:util';
 
 type Tx = Prisma.TransactionClient;
@@ -38,6 +39,12 @@ export async function grantLibraryEdition(tx: Tx, publisherUid: string, owners: 
   for (const entry of entries) {
     const parent = entry.parentId === null ? null : nodes.get(entry.parentId);
     if (entry.kind === 'stage' ? entry.parentId !== null : !parent || !parents[entry.kind]?.includes(parent.kind)) throw Error('Invalid edition parent.');
+  }
+  const prefixes = entries.filter(entry=>!['book','chapter','topic'].includes(entry.kind));
+  const navigation = await syncLibraryNavigation(tx,owners,grant.workspaceId,prefixes.map(entry=>entry.id));
+  for (const entry of prefixes) {
+    const approved = navigation.get(entry.id);
+    if (!approved?.available || approved.kind!==entry.kind || approved.parentId!==entry.parentId) throw Error('This curriculum path is unavailable.');
   }
   const nextPosition = new Map<string | null, number>();
   const manifest = entries.map(entry => {
