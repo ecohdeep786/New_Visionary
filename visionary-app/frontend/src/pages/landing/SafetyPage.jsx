@@ -55,7 +55,7 @@ export default function SafetyPage() {
           <div className="safety-frame safety-columns">
             <div id="statement-title"><h2 id="protections" tabIndex={-1}><span id="protections-title">Age and account setup.</span></h2></div>
             <div className="safety-prose">
-              <p>Setup asks for an age range. Adults can finish setup after verifying their account. People under 18 can’t activate a workspace yet. The process for establishing a verified guardian connection is still in development.</p>
+              <p>Setup asks for an age range. Adults can finish setup after verifying their account. People under 18 need a verified guardian connection. Guardian setup is still in development, so they can’t activate a workspace yet.</p>
               <p>Choosing a parent, teacher or organization role alone gives someone no access to another learner’s account.</p>
               <MoreLink to="/help">Get help with an account</MoreLink>
             </div>

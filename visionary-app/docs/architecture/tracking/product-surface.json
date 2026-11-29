@@ -50493,7 +50493,7 @@
       "events": [],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "06894ba2e7961df658013e580dd9101dccf60df65a57fa412192c69aad132cb3",
+      "declarationSha256": "b0f819d0e3623ce9b14ce3de5cbe1a85ca1d9f91ed2701834dda278ad8eceab1",
       "routeIds": [
         "/safety",
         "/privacy",
@@ -81494,7 +81494,7 @@
     },
     {
       "file": "frontend/src/components/landing/ValuesStrip.jsx",
-      "sourceSha256": "8e2079cfa60eb40b482e11a1ec2e303a34bc57943f90bae5bbea5f4f60e67f4c"
+      "sourceSha256": "0959f5ab50136a02ff33fd2189c9957796b9f8886af0324d3b1e50cc7af28752"
     },
     {
       "file": "frontend/src/components/onboarding/ChipMultiSelect.jsx",
@@ -82182,7 +82182,7 @@
     },
     {
       "file": "frontend/src/pages/landing/SafetyPage.jsx",
-      "sourceSha256": "133dccf7aff338ae2be4e802b073e3064ae0ba6ae27381a4a04b79e9d9181580"
+      "sourceSha256": "88d86d1e19e61c2e11bd5b0b4518d37613edb197685f7f45222002a75290c05a"
     },
     {
       "file": "frontend/src/pages/landing/SchoolPage.jsx",
