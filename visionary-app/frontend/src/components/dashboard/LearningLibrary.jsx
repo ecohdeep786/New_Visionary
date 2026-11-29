@@ -106,13 +106,13 @@ function LibraryContents({ accountId, locale }) {
           <span>{item.title}{item.publication && <small>{item.publication.edition} · {languageName(locale, item.publication.language)}</small>}</span><ChevronRight size={18} aria-hidden="true" />
         </Link>
       </li>)}</ul></section>)}
-    {page && !groups.length && selected?.kind !== 'topic' && <div className="library-state">
+    {page && !page.checking && !groups.length && selected?.kind !== 'topic' && <div className="library-state">
       <LibraryBig size={32} strokeWidth={1.5} aria-hidden="true" />
-      <p role="status">{t(node ? 'No published material in this selection.' : 'No published sources are available in this workspace.')}</p>
+      <p role="status">{t(after ? 'No more published sources on this page.' : node ? 'No published material in this selection.' : 'No published sources are available in this workspace.')}</p>
     </div>}
     {(page?.next || (page && after)) && <nav className="library-pagination" aria-label={t('Library pages')}>
       {after && <Link to={address(node, null, edition)}>{t('First page')}</Link>}
-      {page.next && <Link to={address(node, page.next, edition)}>{t('Next page')}</Link>}
+      {page.next && <Link to={address(node, page.next, edition)}>{t(page.checking ? 'Continue checking sources' : 'Next page')}</Link>}
     </nav>}
     </>}
   </section>;

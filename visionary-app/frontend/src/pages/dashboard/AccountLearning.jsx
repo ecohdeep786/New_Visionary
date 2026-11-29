@@ -29,6 +29,7 @@ function StudentLibraryStatus({ accountId, workspaceId, locale }) {
   else if (query.error?.code === 'library_unavailable') message = t('Published sources are not available here yet.');
   else if (denied) message = t('This account cannot open this selection.');
   else if (query.isError) message = <>{t('The source catalogue is unavailable.')} <button type="button" className="underline" onClick={() => query.refetch()}>{t('Try again')}</button></>;
+  else if (query.data?.checking) message = <Link className="underline" to={'/dashboard/learn/sources?after='+encodeURIComponent(query.data.next)}>{t('Continue checking sources')}</Link>;
   else if (query.data?.items.length) message = <Link className="underline" to="/dashboard/learn/sources">{t('Browse library')}</Link>;
   else message = roomCopy(locale).curriculum;
   return <span id="outline-status" role="status">{message}</span>;

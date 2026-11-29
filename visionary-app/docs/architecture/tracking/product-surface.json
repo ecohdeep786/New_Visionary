@@ -5527,17 +5527,18 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/pages/dashboard/AccountLearning.jsx:31:83",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:32:48",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:81:9",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:86:9",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:87:13",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:92:9",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:95:13",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:96:41",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:98:67",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:100:49",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:101:13",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:106:76",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:32:44",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:33:48",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:82:9",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:87:9",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:88:13",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:93:9",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:96:13",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:97:41",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:99:67",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:101:49",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:102:13",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:107:76",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -6127,17 +6128,18 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/pages/dashboard/AccountLearning.jsx:31:83",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:32:48",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:81:9",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:86:9",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:87:13",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:92:9",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:95:13",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:96:41",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:98:67",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:100:49",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:101:13",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:106:76",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:32:44",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:33:48",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:82:9",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:87:9",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:88:13",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:93:9",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:96:13",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:97:41",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:99:67",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:101:49",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:102:13",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:107:76",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -35577,9 +35579,34 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:32:48",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:32:44",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
       "line": 32,
+      "column": 44,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "83a5fe5084328578ebd59eabc25a04c912acc6c5950ea08b6c19f2b44aa9d3ef",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Presents the account profile, authored examples and a separate server-owned learning history.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:33:48",
+      "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
+      "line": 33,
       "column": 48,
       "tag": "Link",
       "events": [],
@@ -35603,9 +35630,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:81:9",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:82:9",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 81,
+      "line": 82,
       "column": 9,
       "tag": "Link",
       "events": [],
@@ -35629,9 +35656,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:86:9",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:87:9",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 86,
+      "line": 87,
       "column": 9,
       "tag": "button",
       "events": [
@@ -35661,9 +35688,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:87:13",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:88:13",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 87,
+      "line": 88,
       "column": 13,
       "tag": "StudentExampleLesson",
       "events": [
@@ -35697,9 +35724,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:92:9",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:93:9",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 92,
+      "line": 93,
       "column": 9,
       "tag": "summary",
       "events": [],
@@ -35722,9 +35749,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:95:13",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:96:13",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 95,
+      "line": 96,
       "column": 13,
       "tag": "input",
       "events": [],
@@ -35747,9 +35774,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:96:41",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:97:41",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 96,
+      "line": 97,
       "column": 41,
       "tag": "summary",
       "events": [],
@@ -35772,9 +35799,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:98:67",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:99:67",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 98,
+      "line": 99,
       "column": 67,
       "tag": "input",
       "events": [],
@@ -35797,9 +35824,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:100:49",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:101:49",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 100,
+      "line": 101,
       "column": 49,
       "tag": "button",
       "events": [],
@@ -35822,9 +35849,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:101:13",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:102:13",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 101,
+      "line": 102,
       "column": 13,
       "tag": "button",
       "events": [
@@ -35854,9 +35881,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:106:76",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:107:76",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 106,
+      "line": 107,
       "column": 76,
       "tag": "button",
       "events": [
@@ -58260,7 +58287,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "sourceSha256": "4091c36e0dd010150d06f983fa7bf20cc4bb00627d5db82a75d713a0a8915b65"
+      "sourceSha256": "af8fe071d39bcea9c91e6a4bb5a42a06667fce559f1ee50e2434f11a463c8e8f"
     },
     {
       "file": "frontend/src/components/dashboard/LearningMilestone.jsx",
@@ -58884,7 +58911,7 @@
     },
     {
       "file": "frontend/src/lib/connectedSurfaceCopy.js",
-      "sourceSha256": "e0834bdf6c556d4c2a13c17128a578b50f61b7429dce96f269189830657b667f"
+      "sourceSha256": "63dbcd303acd13673a8a494c01060f866436d1449fa933664cfe3cfbed018cd0"
     },
     {
       "file": "frontend/src/lib/connectionAvailability.js",
@@ -59120,7 +59147,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "sourceSha256": "5f3ac8236b8c74d1b0721543e76f05cf65630d83a0132259da7315faa7cd344a"
+      "sourceSha256": "5d8792c20c2340aae53db830497dfec545fbffd45a6b3cc9047563433b752669"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountPlans.jsx",
@@ -59500,7 +59527,7 @@
     },
     {
       "file": "frontend/src/services/learningLibrary.js",
-      "sourceSha256": "a925cffd892c86bd2771863a966c7a21c33979c860500197f47b6871ddfe7c27"
+      "sourceSha256": "db1d188e7fae383fd2dda25c4b7e7b86546700d2d47b92ea101c37780840c5a0"
     },
     {
       "file": "frontend/src/services/learningPipelineService.ts",
@@ -62681,11 +62708,11 @@
   "counts": {
     "routes": 69,
     "registeredEndpoints": 56,
-    "controlDeclarations": 1457,
-    "routeReachableDeclarations": 728,
+    "controlDeclarations": 1458,
+    "routeReachableDeclarations": 729,
     "controlFiles": 196,
     "states": {
-      "connected": 564,
+      "connected": 565,
       "preview": 50,
       "missing": 65,
       "intentionally-unreleased": 778

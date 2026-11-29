@@ -112,6 +112,43 @@ test('a licensed, reviewed SQL release is visible only through its live membersh
     const store=new PostgresOverviewStore(f.runtime,{role:f.runtimeRole,schema:f.schema,database:new URL(f.config.runtimeUrl).pathname.slice(1)},async()=>{throw Error('unused');});
     const read=(query={},bindings=owners)=>store.withWorkspace(uid,ws.id,(tx,role)=>readLibrary(tx,uid,role,libraryQuery({workspaceId:ws.id,locale:'hi',...query}),bindings));
     assert.deepEqual((await read()).items.map(row=>row.id),['qa-stage']);
+    // Deny-only rows model previously distributed editions whose external rights were revoked.
+    // The final eligible edition still goes through the real review and ingestion services.
+    await f.db.$executeRawUnsafe(`INSERT INTO library_content_nodes(id,record)
+      SELECT 'denied-book-'||i,jsonb_set(n.record,'{publicId}',to_jsonb('denied-book-'||i))
+      FROM library_content_nodes n CROSS JOIN generate_series(1,70) i WHERE n.id=$1`,book);
+    await f.db.$executeRawUnsafe(`INSERT INTO library_publications(id,record)
+      SELECT 'denied-'||i,jsonb_set(jsonb_set(p.record,'{publicationId}',to_jsonb('denied-'||i)),'{nodeKey}',to_jsonb('denied-book-'||i))
+      FROM library_publications p CROSS JOIN generate_series(1,70) i WHERE p.id=$1`,id);
+    await f.db.$executeRawUnsafe(`INSERT INTO library_publication_heads(node_key,owner_uid,workspace_id,revision,publication_id)
+      SELECT 'denied-book-'||i,$1,$2,1,'denied-'||i FROM generate_series(1,70) i`,publisher,ws.id);
+    await f.db.$executeRawUnsafe(`INSERT INTO library_entries(publication_id,digest,id,parent_id,kind,title,content_id,content_revision,position)
+      SELECT 'denied-'||i,e.digest,CASE WHEN e.kind='book' THEN 'denied-book-'||i ELSE e.id END,e.parent_id,e.kind,e.title,
+        CASE WHEN e.kind='book' THEN 'denied-book-'||i ELSE e.content_id END,e.content_revision,e.position
+      FROM library_entries e CROSS JOIN generate_series(1,70) i WHERE e.publication_id=$1 AND e.kind NOT IN ('chapter','topic')`,id);
+    await f.db.$executeRawUnsafe(`INSERT INTO library_grants(workspace_id,publication_id,digest,rights_ref,roles)
+      SELECT $1,'denied-'||i,$2,'expired-external-rights',ARRAY['OWNER'] FROM generate_series(1,70) i`,ws.id,digest);
+    for (const finalAllowed of [true,false]) {
+      let calls=0,after=null,partialPages=0;
+      const filtered={...owners,permitsWorkspaceGrant:async (_uid,g)=>{calls++;return finalAllowed && g.publicationId===id;}};
+      const cursors=new Set();
+      do {
+        calls=0;
+        const response=await read({limit:'1',...(after?{after}:{})},filtered);
+        assert.ok(calls<=8);
+        if(response.nextCursor) {
+          assert.equal(response.checking,true); assert.deepEqual(response.items,[]); assert.deepEqual(response.trail,[]);
+          assert.equal(response.publication,null); assert.match(response.nextCursor,/^p![0-9a-f]{64}$/);
+          assert.equal(cursors.has(response.nextCursor),false);
+          cursors.add(response.nextCursor); partialPages++;
+        } else assert.deepEqual(response.items.map(row=>row.id),finalAllowed?['qa-stage']:[]);
+        after=response.nextCursor;
+      } while(after && partialPages<12);
+      assert.equal(after,null); assert.equal(partialPages,8);
+      const [foreignCursor]=cursors;
+      await assert.rejects(read({node:'qa-subject',after:foreignCursor},filtered),err=>err.getStatus()===404);
+    }
+    await f.db.$executeRawUnsafe("UPDATE library_grants SET revoked_at=statement_timestamp() WHERE workspace_id=$1 AND rights_ref='expired-external-rights'",ws.id);
     const listed=(await read({node:'qa-subject'})).items[0];
     assert.deepEqual(listed.publication,{sourceId:provenance.sourceId,revision:digest,provider:source.provider,edition:source.edition,language:'bn'});
     const edition=createHash('sha256').update(JSON.stringify([book,provenance.sourceId,digest,source.provider,source.edition,'bn'])).digest('hex');

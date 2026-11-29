@@ -3,6 +3,7 @@ import { createAuthTransport } from '../api/firebase/authTransport.js';
 const request = createAuthTransport({ basePath: '/api' });
 const kinds = ['stage', 'board', 'grade', 'source', 'subject', 'book', 'chapter', 'topic'];
 const reference = value => typeof value === 'string' && /^[A-Za-z0-9_:.~-]{1,180}$/.test(value);
+const cursor = value => reference(value) || typeof value === 'string' && /^[pn]![0-9a-f]{64}$/.test(value);
 const label = value => typeof value === 'string' && value.trim().length > 0 && value.length <= 256;
 const language = value => typeof value === 'string' && /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(value) && value.length <= 35;
 const invalid = () => new Error('The source library could not be verified.');
@@ -34,7 +35,7 @@ export function createLearningLibrary(getAccountId, transport = request) {
     }
     checkAccount();
     if (!reference(workspaceId) || !language(locale) || (node !== null && !reference(node)) ||
-        (after !== null && !reference(after)) || (edition !== null && !/^[a-f0-9]{64}$/.test(edition))) throw invalid();
+        (after !== null && !cursor(after)) || (edition !== null && !/^[a-f0-9]{64}$/.test(edition))) throw invalid();
     const options = { accountId, beforeSend: checkAccount };
     const profile = await transport('/auth/me?passive=1&libraryFeatures=1', options);
     checkAccount();
@@ -58,7 +59,11 @@ export function createLearningLibrary(getAccountId, transport = request) {
         result.locale !== locale || result.node !== node || result.after !== after ||
         !Array.isArray(result.trail) || result.trail.length > kinds.length ||
         !Array.isArray(result.items) || result.items.length > 30 ||
-        (result.nextCursor !== null && (!reference(result.nextCursor) || result.nextCursor === after || !result.items.length))) throw invalid();
+        (result.nextCursor !== null && (!cursor(result.nextCursor) || result.nextCursor === after || !result.items.length && result.checking !== true))) throw invalid();
+    if (result.checking === true) {
+      if (!/^p![0-9a-f]{64}$/.test(result.nextCursor) || result.items.length || result.trail.length || result.publication != null) throw invalid();
+      return {trail:[], items:[], next:result.nextCursor, publication:null, checking:true};
+    }
     const trail = result.trail.map(entry);
     const items = await Promise.all(result.items.map(async value => {
       const item = entry(value);

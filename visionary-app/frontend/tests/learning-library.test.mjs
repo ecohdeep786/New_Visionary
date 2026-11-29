@@ -98,3 +98,14 @@ test('saved source details and list reads reject a record from another workspace
     return { version: 1, uid: 'reader', items: [record], nextCursor: null };
   } }), /invalid/);
 });
+
+test('a bounded catalog search resumes without showing unverified sources', async () => {
+  const next='p!'+'a'.repeat(64);
+  const pending={...page(),trail:[],items:[],checking:true,nextCursor:next};
+  const partial=await read(pending)(scope);
+  assert.deepEqual(partial,{trail:[],items:[],checking:true,next,publication:null});
+  assert.deepEqual((await read({...page(),after:next})({...scope,after:next})).items,[path[0]]);
+  for(const invalid of [{trail:[path[0]]},{items:[path[0]]},{publication:pub},{nextCursor:'id-book'},{checking:false}]) {
+    await assert.rejects(read({...pending,...invalid})(scope),/verified/);
+  }
+});

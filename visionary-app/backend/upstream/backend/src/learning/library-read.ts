@@ -2,13 +2,20 @@ import { BadRequestException, HttpException, NotFoundException, ServiceUnavailab
 import type { Prisma } from '@prisma/client';
 import { createHash } from 'node:crypto';
 
-import { authorizedReleases } from './library-access';
+import { editionVerifier, verifyLibraryRole, type Candidate } from './library-access';
 import type { LibrarySourceOwners } from '../publication/sql-publication-authority';
 
 type Query = { workspaceId: string; locale: string; limit: number; node: string | null; after: string | null; edition: string | null };
 type Publication = { sourceId: string; revision: string; provider: string; edition: string; language: string };
 type Entry = { id: string; kind: string; title: string };
-type Row = { trail: Entry[] | null; publication: Publication | null; items: (Entry & { publication?: Publication })[]; cursorValid: boolean };
+type Proof = {
+  entry: Entry; trail: Entry[]; publication: Publication | null; self: boolean;
+  grant: Omit<Candidate,'expiresAt'> & {expiresAt: string | null};
+  groupCursor: string; proofCursor: string; laterChild: boolean;
+};
+type Row = {proofs: Proof[]; cursorValid: boolean};
+const proofBudget = 8;
+const continuation = /^[pn]![a-f0-9]{64}$/;
 const reference = /^[A-Za-z0-9_:.~-]{1,180}$/;
 
 export function libraryQuery(raw: Record<string, unknown>): Query {
@@ -16,7 +23,7 @@ export function libraryQuery(raw: Record<string, unknown>): Query {
   const optional = (value: unknown) => value === undefined || typeof value === 'string' && reference.test(value);
   if (Object.keys(raw).some(key => !['workspaceId','locale','node','after','edition','limit'].includes(key)) ||
       typeof workspaceId !== 'string' || !reference.test(workspaceId) || typeof locale !== 'string' || !['en','hi','bn'].includes(locale) ||
-      typeof limit !== 'string' || !/^(?:[1-9]|[12][0-9]|30)$/.test(limit) || !optional(node) || !optional(after) ||
+      typeof limit !== 'string' || !/^(?:[1-9]|[12][0-9]|30)$/.test(limit) || !optional(node) || !(optional(after) || typeof after === 'string' && continuation.test(after)) ||
       edition !== undefined && (typeof edition !== 'string' || !/^[0-9a-f]{64}$/.test(edition))) throw new BadRequestException('Invalid library selection.');
   return { workspaceId, locale, limit: Number(limit), node: node as string ?? null, after: after as string ?? null, edition: edition as string ?? null };
 }
@@ -31,11 +38,16 @@ WITH RECURSIVE releases AS (
     p.record#>>'{evidence,admission,binding,source,sourceId}' AS source_id,
     p.record#>>'{evidence,admission,binding,file,digest}' AS original_digest,
     p.record#>>'{evidence,admission,binding,source,language}' AS original_language,
+    jsonb_build_object('publicationId',p.id,'digest',g.digest,'workspaceId',g.workspace_id,'rightsRef',g.rights_ref,
+      'roles',g.roles,'expiresAt',g.expires_at,'ownerUid',h.owner_uid,'nodeKey',h.node_key) AS license_grant,
     p.record#>'{evidence,catalogLineage,0}' AS root, p.record#>'{evidence,catalogRevision}' AS book_revision
   FROM library_grants g JOIN library_publications p ON p.id=g.publication_id
     JOIN library_publication_heads h ON h.publication_id=p.id
   WHERE g.workspace_id=$1 AND $2=ANY(g.roles) AND g.revoked_at IS NULL
-    AND (g.expires_at IS NULL OR g.expires_at>clock_timestamp()) AND p.id=ANY($6::text[])
+    AND (g.expires_at IS NULL OR g.expires_at>clock_timestamp())
+    AND h.owner_uid=p.record->>'ownerUid' AND h.node_key=p.record->>'nodeKey' AND p.record ? 'workspaceId'
+    AND h.workspace_id IS NOT DISTINCT FROM (p.record->>'workspaceId') AND (h.workspace_id IS NULL OR h.workspace_id=g.workspace_id)
+    AND ($3::text IS NULL OR EXISTS(SELECT 1 FROM library_entries x WHERE x.publication_id=p.id AND x.digest=g.digest AND x.id=$3))
     AND p.record->>'state'='released' AND p.record#>>'{pointer,targetDigest}'=g.digest
 ), facts AS (
   SELECT e.*, r.book, r.source, r.source_id, n.record->>'kind' AS content_kind, n.record->>'parentId' AS content_parent,
@@ -46,6 +58,7 @@ WITH RECURSIVE releases AS (
     CROSS JOIN LATERAL (SELECT CASE WHEN coalesce((live.record->>'revision')::int,0)=e.content_revision
       THEN live.record ELSE a.record END AS record) n
   WHERE live.record->>'publication'='published' AND live.record#>>'{rights,visibility}'='public'
+    AND ($3::text IS NOT NULL OR e.kind NOT IN ('chapter','topic'))
     AND n.record->>'publication'='published' AND n.record#>>'{rights,visibility}'='public'
     AND n.record#>>'{rights,ownerUid}'=r.owner AND length(trim(n.record#>>'{rights,license}'))>0
     AND n.record#>>'{source,approval}'='released' AND n.record#>>'{source,releasedAt}' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{3}Z$'
@@ -80,35 +93,72 @@ WITH RECURSIVE releases AS (
     WHEN 'chapter' THEN t.kind='book' AND f.content_parent=t.content_id AND f.language=t.pub->>'language'
     WHEN 'topic' THEN t.kind='chapter' AND f.content_parent=t.content_id AND f.language=t.pub->>'language'
     ELSE false END
-), visible AS (
-  SELECT t.id,t.kind,t.title,t.parent_id,t.trail,t.pub,min(t.position) AS position
-  FROM tree t WHERE t.pub IS NOT NULL OR EXISTS (
-    SELECT 1 FROM tree b WHERE b.kind='book' AND b.publication_id=t.publication_id AND t.id=ANY(b.ids)
-  ) GROUP BY t.id,t.kind,t.title,t.parent_id,t.trail,t.pub
-), unique_nodes AS (
-  SELECT v.* FROM visible v WHERE NOT EXISTS (SELECT 1 FROM visible x WHERE x.id=v.id AND (x.trail<>v.trail OR x.pub IS DISTINCT FROM v.pub))
-), children AS (
-  SELECT id,position,title, jsonb_build_object('id',id,'title',title,'kind',kind) ||
-    CASE WHEN kind='book' THEN jsonb_build_object('publication',pub) ELSE '{}'::jsonb END AS item
-  FROM unique_nodes WHERE parent_id IS NOT DISTINCT FROM $3::text
+), candidates AS (
+  SELECT t.* FROM tree t WHERE (t.id=$3 OR t.parent_id IS NOT DISTINCT FROM $3::text) AND
+    (t.pub IS NOT NULL OR EXISTS(SELECT 1 FROM tree b WHERE b.publication_id=t.publication_id AND b.kind='book' AND t.id=ANY(b.ids)))
+), slots AS (
+  SELECT id, min(position) AS position FROM candidates GROUP BY id
+  HAVING count(DISTINCT trail)=1 AND count(DISTINCT coalesce(pub,'null'::jsonb))=1
+), ranked AS (
+  SELECT c.*, (c.id IS NOT DISTINCT FROM $3::text) AS self, r.license_grant,
+    dense_rank() OVER(ORDER BY (c.id IS NOT DISTINCT FROM $3::text),s.position,c.title COLLATE "C",c.id COLLATE "C") AS slot,
+    jsonb_build_array($6::text,$1::text,$2::text,$3::text,$7::text,$8::text,c.id,c.trail,s.position) AS scope
+  FROM slots s JOIN candidates c USING(id) JOIN releases r ON r.id=c.publication_id AND r.digest=c.digest
+), cursors AS (
+  SELECT r.*, 'n!'||encode(sha256(convert_to(scope::text,'UTF8')),'hex') AS group_cursor,
+    'p!'||encode(sha256(convert_to((scope||jsonb_build_array(publication_id,digest))::text,'UTF8')),'hex') AS proof_cursor,
+    coalesce(slot < max(slot) FILTER (WHERE NOT self) OVER(),false) AS later_child
+  FROM ranked r
+), anchor AS (
+  SELECT slot, CASE WHEN proof_cursor=$4 THEN publication_id END AS inside
+  FROM cursors WHERE $4::text IS NOT NULL AND ($4=proof_cursor OR $4=group_cursor OR ($4=id AND NOT self)) LIMIT 1
 ), page AS (
-  SELECT c.* FROM children c WHERE $4::text IS NULL OR (c.position,c.title COLLATE "C",c.id COLLATE "C") >
-    (SELECT a.position,a.title COLLATE "C",a.id COLLATE "C" FROM children a WHERE a.id=$4)
-  ORDER BY c.position,c.title COLLATE "C",c.id COLLATE "C" LIMIT $5
+  SELECT * FROM cursors c WHERE $4::text IS NULL OR EXISTS
+    (SELECT 1 FROM anchor a WHERE c.slot>a.slot OR (a.inside IS NOT NULL AND c.slot=a.slot AND c.publication_id COLLATE "C">a.inside COLLATE "C"))
+  ORDER BY slot,publication_id COLLATE "C" LIMIT $5
 )
-SELECT (SELECT trail FROM unique_nodes WHERE id=$3) AS trail, (SELECT pub FROM unique_nodes WHERE id=$3) AS publication,
-  COALESCE((SELECT jsonb_agg(item ORDER BY position,title COLLATE "C",id COLLATE "C") FROM page),'[]'::jsonb) AS items,
-  ($4::text IS NULL OR EXISTS(SELECT 1 FROM children WHERE id=$4)) AS "cursorValid"`;
+SELECT ($4::text IS NULL OR EXISTS(SELECT 1 FROM anchor)) AS "cursorValid",
+  coalesce(jsonb_agg(jsonb_build_object('entry',jsonb_build_object('id',id,'title',title,'kind',kind),
+    'trail',trail,'publication',pub,'self',self,'grant',license_grant,'groupCursor',group_cursor,'proofCursor',proof_cursor,
+    'laterChild',later_child) ORDER BY slot,publication_id COLLATE "C"),'[]'::jsonb) AS proofs FROM page`;
 
 export async function readLibrary(tx: Prisma.TransactionClient, uid: string, role: string, q: Query, owners?: LibrarySourceOwners) {
-  const allowed = await authorizedReleases(tx, uid, role, q.workspaceId, q.node, owners);
-  const [row] = await tx.$queryRawUnsafe<Row[]>(pageSql, q.workspaceId, role, q.node, q.after, q.limit + 1, allowed);
-  if (q.node && !row.trail || !row.cursorValid) throw new NotFoundException('This library selection is unavailable.');
-  const pub = row.publication;
-  const bookId = row.trail?.find(entry => entry.kind === 'book')?.id;
-  const pin = pub ? createHash('sha256').update(JSON.stringify([bookId, pub.sourceId, pub.revision, pub.provider, pub.edition, pub.language])).digest('hex') : null;
-  if (q.edition !== pin) throw new HttpException('The selected edition has changed.', 412);
-  const items = row.items.slice(0, q.limit);
-  return { version: 1, uid, workspaceId: q.workspaceId, locale: q.locale, node: q.node, after: q.after, trail: row.trail ?? [], items,
-    publication: pub, nextCursor: row.items.length > q.limit ? items[items.length-1].id : null };
+  await verifyLibraryRole(tx);
+  const [row] = await tx.$queryRawUnsafe<Row[]>(pageSql,q.workspaceId,role,q.node,q.after,proofBudget + 1,uid,q.edition,q.locale);
+  if (!row.cursorValid) throw new NotFoundException('This library selection is unavailable.');
+  const permitted = editionVerifier(tx,uid,owners);
+  const items: (Entry & {publication?: Publication})[] = [];
+  let trail: Entry[] = [], publication: Publication | null = null;
+  let nextCursor: string | null = null;
+  let acceptedGroup: string | null = null;
+  let validUntil = Infinity;
+  for (const [i,proof] of row.proofs.slice(0,proofBudget).entries()) {
+    // A single eligible edition proves a shared navigation row. A group
+    // cursor advances past all its other editions without authorizing them.
+    if (proof.self && trail.length) { nextCursor = null; break; }
+    if (acceptedGroup === proof.groupCursor) continue;
+    const {expiresAt,...grant} = proof.grant;
+    const expiry = expiresAt ? new Date(expiresAt) : null;
+    if (!await permitted({...grant,expiresAt:expiry})) {
+      nextCursor = i+1 < row.proofs.length ? proof.proofCursor : null;
+      continue;
+    }
+    if (expiry) validUntil = Math.min(validUntil,expiry.getTime());
+    trail = proof.self ? proof.trail : proof.trail.slice(0,-1);
+    const book = trail.find(entry=>entry.kind==='book');
+    publication = book ? proof.publication : null;
+    const pin = publication ? createHash('sha256').update(JSON.stringify([book!.id,publication.sourceId,publication.revision,
+      publication.provider,publication.edition,publication.language])).digest('hex') : null;
+    if (q.edition !== pin) throw new HttpException('The selected edition has changed.',412);
+    if (proof.self) { nextCursor = null; break; }
+    items.push(proof.entry.kind==='book' && proof.publication ? {...proof.entry,publication:proof.publication} : proof.entry);
+    acceptedGroup = proof.groupCursor;
+    nextCursor = proof.laterChild ? proof.groupCursor : null;
+    if (!nextCursor || items.length === q.limit) break;
+  }
+  if (Date.now() >= validUntil) throw new ServiceUnavailableException('Edition permissions have changed.');
+  if (q.node && !trail.length && !nextCursor) throw new NotFoundException('This library selection is unavailable.');
+  if (!q.node && q.edition !== null) throw new HttpException('The selected edition has changed.',412);
+  return {version:1,uid,workspaceId:q.workspaceId,locale:q.locale,node:q.node,after:q.after,
+    checking:!items.length && !!nextCursor,trail,items,publication,nextCursor};
 }
