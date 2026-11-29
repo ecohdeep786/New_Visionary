@@ -2169,6 +2169,14 @@
         "SCOPE-06"
       ]
     },
+    "frontend/src/components/dashboard/LearningLibrary.jsx": {
+      "profile": "authenticated-account",
+      "state": "missing",
+      "execution": "server",
+      "reason": "Workspace-scoped saved source records use the registered learning service. Published browsing awaits the rights-filtered catalogue endpoint.",
+      "followUp": ["CONTENT-04"],
+      "endpoints": ["GET /api/account/learning/sessions", "GET /api/account/learning/sessions/:sessionId"]
+    },
     "frontend/src/components/dashboard/ConnectedLearningHistory.jsx": {
       "profile": "authenticated-account",
       "state": "connected",

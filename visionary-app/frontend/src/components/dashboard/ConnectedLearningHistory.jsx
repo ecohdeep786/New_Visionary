@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { appClient } from '@/api/appClient';
 import { createLearningClosure, listSavedLearning } from '@/services/connectedLearning';
@@ -66,7 +67,8 @@ export default function ConnectedLearningHistory({ accountId }) {
   return <section aria-labelledby="saved-learning-heading" className="rounded-2xl border bg-white p-6" lang={locale}>
     <h1 id="saved-learning-heading" className="text-2xl font-semibold">{t('Saved learning')}</h1>
     <p className="mt-2 text-slate-700">{t('These sessions come from your account. They refresh while this page is open.')}</p>
-    <div className="mt-4 flex flex-wrap gap-3">
+    <div className="mt-4 flex flex-wrap items-center gap-3">
+      <Link className="v-button" to="/dashboard/learn/sources">{t('Learning library')}</Link>
       <button className="min-h-11 rounded-xl border px-4 disabled:opacity-60" type="button" disabled={working || query.isFetching} onClick={() => query.refetch()}>{query.isFetching ? t('Checking…') : t('Refresh sessions')}</button>
       {after && <button className="min-h-11 rounded-xl border px-4" type="button" disabled={working} onClick={() => { setConfirmation(null); setAfter(null); }}>{t('First page')}</button>}
     </div>

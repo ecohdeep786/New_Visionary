@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createLearningLibrary } from '../src/services/learningLibrary.js';
+import { createLearningClosure, listSavedLearning } from '../src/services/connectedLearning.js';
+
+const scope = { accountId: 'reader', workspaceId: 'personal', locale: 'hi' };
+const profile = { id: 'reader', workspace_features: { published_library: true } };
+const kinds = ['stage', 'board', 'grade', 'source', 'subject', 'book', 'chapter', 'topic'];
+const path = kinds.map(kind => ({ kind, id: 'id-' + kind, title: 'Test ' + kind }));
+const pub = { provider: 'Fixture publisher', sourceId: 'fixture', edition: 'Edition A', language: 'bn', revision: 'r1' };
+const page = (i = -1) => ({ version: 1, uid: scope.accountId, workspaceId: scope.workspaceId, locale: scope.locale,
+  node: path[i]?.id ?? null, after: null, trail: path.slice(0, i + 1), items: path.slice(i + 1, i + 2).map(item => item.kind === 'book' ? { ...item, publication: pub } : item), nextCursor: null,
+  publication: i >= 5 ? pub : null });
+const read = result => createLearningLibrary(() => scope.accountId, async url => url.startsWith('/auth/me') ? profile : result);
+
+test('older profiles and ineligible accounts never query the proposed catalogue', async () => {
+  for (const value of [undefined, false, 'true']) {
+    const calls = [];
+    const request = createLearningLibrary(() => scope.accountId, async (url, opts) => {
+      calls.push(url);
+      assert.equal(opts.accountId, scope.accountId);
+      return { id: scope.accountId, workspace_features: { published_library: value } };
+    });
+    await assert.rejects(request(scope), error => error.code === 'library_unavailable');
+    assert.deepEqual(calls, ['/auth/me?passive=1&libraryFeatures=1']);
+  }
+});
+
+test('a published selection preserves ordering, edition and original language through its topic', async () => {
+  for (let i = -1; i < path.length; i++) {
+    const result = page(i);
+    const resolved = await read(result)({ ...scope, node: result.node });
+    assert.deepEqual(resolved.trail, result.trail);
+    if (resolved.items[0]?.kind === 'book') assert.deepEqual(resolved.items[0].publication, pub);
+    assert.deepEqual(resolved.publication, result.publication);
+  }
+});
+
+test('an inconsistent page cannot show another account, book, language or unpublished detail', async () => {
+  for (const bad of [{ uid: 'other' }, { workspaceId: 'other' }, { locale: 'en' }, { after: 'wrong' },
+    { publication: null }, { trail: [path[0], path[5]] }, { items: [path[6], path[6]] }, { items: [path[7]] }]) {
+    await assert.rejects(read({ ...page(5), ...bad })({ ...scope, node: path[5].id }), /verified/);
+  }
+});
+
+test('denied or withdrawn selections and late replies cannot survive a change of account', async () => {
+  for (const status of [401, 403, 404, 409, 410, 503]) {
+    const request = createLearningLibrary(() => 'reader', async url => {
+      if (url.startsWith('/auth/me')) return profile;
+      throw Object.assign(new Error(), { status });
+    });
+    await assert.rejects(request(scope), e => e.status === status);
+  }
+  let uid = 'reader';
+  const request = createLearningLibrary(() => uid, async url => {
+    if (url.startsWith('/auth/me')) return profile;
+    uid = 'other'; return page();
+  });
+  await assert.rejects(request(scope), e => e.status === 401);
+});
+
+test('saved source details and list reads reject a record from another workspace', async () => {
+  const id = 'a75c9944-0c63-4422-96cd-7fa718929bce';
+  const record = { version: 1, uid: 'reader', workspaceId: 'personal', sessionId: id, status: 'active',
+    updatedAt: new Date().toISOString(), concept: { conceptId: 'geometry', provider: 'recorded', sourceVersion: '2', sourceId: 'geometry-book' } };
+  const history = createLearningClosure(() => 'reader', async () => record);
+  assert.equal((await history.source('reader', id, 'personal')).sourceVersion, '2');
+  await assert.rejects(history.source('reader', id, 'other'), e => e.status === 403);
+  await assert.rejects(listSavedLearning('reader', { workspaceId: 'other', request: async url => {
+    assert.ok(url.includes('workspaceId=other'));
+    return { version: 1, uid: 'reader', items: [record], nextCursor: null };
+  } }), /invalid/);
+});

@@ -222,6 +222,7 @@ const PublicApp = () => (
           <Route path="home" element={import.meta.env.DEV ? <DashboardHome /> : null} />
           <Route path="classes" element={import.meta.env.DEV ? <ClassesEntry /> : null} />
           <Route path="learn" element={import.meta.env.DEV ? <Learn /> : null} />
+          <Route path="learn/sources" element={import.meta.env.DEV ? <Learn /> : null} />
           <Route path="learn/:topicId" element={import.meta.env.DEV ? <TopicDetail /> : null} />
           <Route path="ask" element={import.meta.env.DEV ? <DashboardHome /> : null} />
           <Route path="practice" element={import.meta.env.DEV ? <Practice /> : null} />
