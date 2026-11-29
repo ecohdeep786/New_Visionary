@@ -42,6 +42,7 @@ function LibraryContents({ accountId, locale }) {
   const node = params.get('node'), after = params.get('after'), sessionId = params.get('session');
   const edition = params.get('edition');
   const savedAfter = params.get('savedAfter');
+  const savedList = savedAfter ? root + '?savedAfter=' + encodeURIComponent(savedAfter) : root;
   const t = connectedSurfaceCopy(locale);
   const workspaceId = active?.id;
   const heading = useRef(null);
@@ -84,13 +85,13 @@ function LibraryContents({ accountId, locale }) {
 
   return <section className="learning-library" lang={locale} aria-labelledby="library-title">
     <nav aria-label={t('Library navigation')} className="library-path">
-      <Link to={parent ? address(parent.id, null, ['book', 'chapter'].includes(parent.kind) ? edition : null) : sessionId && savedAfter ? root + '?savedAfter=' + encodeURIComponent(savedAfter) : node || sessionId ? root : '/dashboard/learn'}>
+      <Link to={parent ? address(parent.id, null, ['book', 'chapter'].includes(parent.kind) ? edition : null) : sessionId ? savedList : node ? root : '/dashboard/learn'}>
         <ArrowLeft size={16} aria-hidden="true" />{parent?.title || t(node || sessionId ? 'Learning library' : 'Learning history')}
       </Link>
       {parent && <Link to={root}>{t('Learning library')}</Link>}
     </nav>
     <h1 id="library-title" ref={heading} tabIndex={-1}>{title}</h1>
-    {sessionId ? <SavedSource key={locationKey} accountId={accountId} workspaceId={workspaceId} sessionId={sessionId} ready={ready} workspaceStatus={status} t={t} /> : <>
+    {sessionId ? <SavedSource key={locationKey} accountId={accountId} workspaceId={workspaceId} sessionId={sessionId} ready={ready} workspaceStatus={status} retryWorkspace={retry} listAddress={savedList} t={t} /> : <>
     {!node && ready && <SavedSessions key={workspaceId} accountId={accountId} workspaceId={workspaceId} after={savedAfter} locale={locale} t={t} />}
     {!node && <h2>{t('Published sources')}</h2>}
     {pub && <dl className="library-source">{[
@@ -154,17 +155,41 @@ function SavedSessions({ accountId, workspaceId, after, locale, t }) {
   </section>;
 }
 
-function SavedSource({ accountId, workspaceId, sessionId, ready, workspaceStatus, t }) {
+function SavedSource({ accountId, workspaceId, sessionId, ready, workspaceStatus, retryWorkspace, listAddress, t }) {
+  const focusAfterRetry = useRef(false);
+  const resultFocus = useRef(null);
   const query = useQuery({
     queryKey: ['account', accountId, 'saved-source', workspaceId, sessionId],
     queryFn: () => sessions.source(accountId, sessionId, workspaceId),
     enabled: ready, gcTime: 0, retry: false, refetchOnMount: 'always',
     refetchOnWindowFocus: 'always', refetchOnReconnect: 'always',
   });
-  if (workspaceStatus === 'unavailable' || query.isPaused || query.isError) return <p role="status">{t('This saved source could not be opened.')} <Link className="library-inline" to={root}>{t('Browse library')}</Link></p>;
-  if (!ready || query.isPending) return <p role="status">{t('Checking your workspaces…')}</p>;
+  const workspaceFailed = workspaceStatus === 'unavailable';
+  const error = query.error;
+  const canRetry = workspaceFailed || error?.status >= 500 || error?.status === 408 ||
+    error instanceof TypeError || error?.name === 'TimeoutError';
+
+  useEffect(() => {
+    if (!focusAfterRetry.current || !resultFocus.current || query.isFetching || workspaceStatus === 'loading') return;
+    focusAfterRetry.current = false;
+    if (document.activeElement === document.body) resultFocus.current.focus();
+  }, [query.fetchStatus, query.status, workspaceStatus]);
+
+  if (query.isPaused) return <p className="library-status" role="status">{t('Reconnect to open this saved source.')}</p>;
+  if (workspaceFailed || ready && query.isError) {
+    if (!canRetry) return <p role="status">{t('This saved source could not be opened.')} <Link ref={resultFocus} className="library-inline" to={listAddress}>{t('Browse library')}</Link></p>;
+    return <div className="library-state">
+      <p role="status">{t(workspaceFailed ? 'Your workspace could not be verified.' : 'The saved source is temporarily unavailable.')}</p>
+      <button type="button" ref={resultFocus} aria-disabled={query.isFetching} onClick={() => {
+        if (query.isFetching) return;
+        focusAfterRetry.current = true;
+        if (workspaceFailed) retryWorkspace(); else query.refetch();
+      }}>{t('Try again')}</button>
+    </div>;
+  }
+  if (!ready || query.isPending) return <p className="library-status" role="status">{t(ready ? 'Opening saved source…' : 'Checking your workspaces…')}</p>;
   const record = query.data;
-  return <section><h2>{record.conceptId}</h2><p className="library-status">{t('Source recorded with this session.')}</p>
+  return <section><h2 tabIndex={-1} ref={resultFocus}>{record.conceptId}</h2><p className="library-status">{t('Source recorded with this session.')}</p>
     <dl className="library-source">{[['Provider', record.provider], ['Source reference', record.sourceId], ['Version', record.sourceVersion]].map(([term, value]) =>
       <div key={term}><dt>{t(term)}</dt><dd>{value}</dd></div>)}</dl></section>;
 }
