@@ -5414,11 +5414,11 @@
         "frontend/src/components/onboarding/steps/student/StudyRoutine.jsx:58:9",
         "frontend/src/components/onboarding/steps/student/SubjectConfidence.jsx:19:11",
         "frontend/src/components/onboarding/SubjectContextInput.jsx:6:5",
-        "frontend/src/pages/Onboarding.jsx:88:36",
-        "frontend/src/pages/Onboarding.jsx:97:12",
-        "frontend/src/pages/Onboarding.jsx:100:50",
-        "frontend/src/pages/Onboarding.jsx:100:197",
-        "frontend/src/pages/Onboarding.jsx:106:10"
+        "frontend/src/pages/Onboarding.jsx:93:36",
+        "frontend/src/pages/Onboarding.jsx:102:12",
+        "frontend/src/pages/Onboarding.jsx:105:50",
+        "frontend/src/pages/Onboarding.jsx:105:197",
+        "frontend/src/pages/Onboarding.jsx:111:10"
       ],
       "operations": [
         "auth-session-profile",
@@ -79363,9 +79363,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Onboarding.jsx:88:36",
+      "id": "frontend/src/pages/Onboarding.jsx:93:36",
       "file": "frontend/src/pages/Onboarding.jsx",
-      "line": 88,
+      "line": 93,
       "column": 36,
       "tag": "IdentitySelection",
       "events": [
@@ -79400,9 +79400,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Onboarding.jsx:97:12",
+      "id": "frontend/src/pages/Onboarding.jsx:102:12",
       "file": "frontend/src/pages/Onboarding.jsx",
-      "line": 97,
+      "line": 102,
       "column": 12,
       "tag": "OnboardingLayout",
       "events": [
@@ -79444,9 +79444,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Onboarding.jsx:100:50",
+      "id": "frontend/src/pages/Onboarding.jsx:105:50",
       "file": "frontend/src/pages/Onboarding.jsx",
-      "line": 100,
+      "line": 105,
       "column": 50,
       "tag": "button",
       "events": [
@@ -79483,9 +79483,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Onboarding.jsx:100:197",
+      "id": "frontend/src/pages/Onboarding.jsx:105:197",
       "file": "frontend/src/pages/Onboarding.jsx",
-      "line": 100,
+      "line": 105,
       "column": 197,
       "tag": "button",
       "events": [
@@ -79522,9 +79522,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Onboarding.jsx:106:10",
+      "id": "frontend/src/pages/Onboarding.jsx:111:10",
       "file": "frontend/src/pages/Onboarding.jsx",
-      "line": 106,
+      "line": 111,
       "column": 10,
       "tag": "OnboardingLayout",
       "events": [
@@ -79538,12 +79538,12 @@
         },
         {
           "event": "onSkip",
-          "expression": "{next}"
+          "expression": "{skip}"
         }
       ],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "7466c1b4f69395126a70a806b6a69a79230d0a8c6b0e3a588ef72d0dee31f70f",
+      "declarationSha256": "e3bd5d3c2ab3a7ae112f242b4472bdabca1a3ccc24b6a8c4a1de3b08949de5bf",
       "routeIds": [
         "/onboarding"
       ],
@@ -81523,7 +81523,7 @@
     },
     {
       "file": "frontend/src/lib/onboardingDraft.js",
-      "sourceSha256": "661f13359542a0435d01d452dda34395846d0e8d5f32a4c557fe8e7cd28000d3"
+      "sourceSha256": "7d4915d772049b1e3fade0c5e65660a547938ece38cec67ba9f1d50e6c9b08f6"
     },
     {
       "file": "frontend/src/lib/onboardingLearningContext.js",
@@ -81907,7 +81907,7 @@
     },
     {
       "file": "frontend/src/pages/Onboarding.jsx",
-      "sourceSha256": "2dbcd50ad90a81521119ee2b734716d895b25c58600197a77d86ac0386f7970c"
+      "sourceSha256": "213419dee0fd489f68a5d32cb8622a8000dde79cfc7b956c89e0fa4e9af52c11"
     },
     {
       "file": "frontend/src/pages/Register.jsx",

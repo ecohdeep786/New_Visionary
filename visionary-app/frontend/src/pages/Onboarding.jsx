@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { authErrorMessage, authFlowError } from '@/lib/authErrors';
-import { changeOnboardingField, changeOnboardingRole } from '@/lib/onboardingDraft';
+import { changeOnboardingField, changeOnboardingRole, skipOnboardingStep } from '@/lib/onboardingDraft';
 import { productSetupSteps, setupPayload, setupRoles, setupStepReady } from '@/lib/productSetup';
 import OnboardingLayout from '@/components/onboarding/OnboardingLayout';
 import ProductSetupFields from '@/components/onboarding/ProductSetupFields';
@@ -54,6 +54,11 @@ function ProductSetup() {
     if (lock.current || !setupStepReady(current, data)) return;
     show(steps[index + 1]?.id || 'review');
   }
+  function skip() {
+    if (lock.current || !current.optional) return;
+    setData(previous => skipOnboardingStep(current.id, previous));
+    next();
+  }
   function back() {
     setError('');
     show(steps[index - 1]?.id || 'identity', true);
@@ -104,7 +109,7 @@ function ProductSetup() {
     </OnboardingLayout>;
   }
   return <OnboardingLayout step={index + 2} totalSteps={total} title={current.title} subtitle={current.subtitle} illustration={current.illustration} accountEmail={account?.email || account?.phone_number}
-    onBack={back} onContinue={next} canContinue={setupStepReady(current, data)} {...accountActions} optional={current.optional} onSkip={next}>
-    {alerts}<ProductSetupFields key={`${current.id}:${data.education_stage || ''}`} step={current} data={data} updateData={updateData} />
+    onBack={back} onContinue={next} canContinue={setupStepReady(current, data)} {...accountActions} optional={current.optional} onSkip={skip}>
+    {alerts}<ProductSetupFields key={current.id} step={current} data={data} updateData={updateData} />
   </OnboardingLayout>;
 }
