@@ -1,3 +1,8 @@
+import { Link } from 'react-router-dom';
+import { profileText } from '@/lib/profileCopy';
+import ConnectedPlanBadge from './ConnectedPlanBadge';
+import WorkspaceDetails from './WorkspaceDetails';
+import { workspacePresentationCopy } from '@/lib/workspacePresentationCopy';
 import { useRef, useState } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
@@ -61,11 +66,17 @@ export default function ConnectedProfile() {
 		 * interface locale follows the onboarding language selection. */
 		event.preventDefault();
 	}
-	return <section className="max-w-xl rounded-2xl border bg-white p-6" lang={locale}>
-		<h1 className="text-2xl font-semibold">{t('Your profile')}</h1>
-		<p className="mt-2 break-words text-slate-700">{account.email || account.phone_number}</p>
-		<p className="mt-2 text-slate-700">{t('Your display name follows your account across devices.')}</p>
-		<form onSubmit={save} className="mt-6 grid gap-3">
+	return <div className="v-page v-profile-page" lang={locale}>
+      <header><h1 className="v-title">{t('Your profile')}</h1>
+        <p className="v-muted mt-2">{profileText(locale, 'One account with separate workspaces and preferences.')}</p>
+        <div className="mt-4 flex flex-wrap items-center gap-3"><ConnectedPlanBadge key={account.id} />
+          <Link className="text-sm text-[#0071e3] underline" to="/dashboard/subscription">{t('Plans & usage')}</Link>
+        </div>
+      </header>
+      <section className="v-card"><h2 className="text-lg font-medium">{profileText(locale, 'Account display name')}</h2>
+        <p className="v-muted mt-2 break-all">{account.email || account.phone_number}</p>
+        <WorkspaceDetails title={workspacePresentationCopy(locale)('profile')}><p className="v-muted">{account.full_name}</p></WorkspaceDetails>
+        <form onSubmit={save} className="mt-6 grid gap-3">
 			<label htmlFor="connected-display-name" className="font-medium">{t('Display name')}</label>
 			<input id="connected-display-name" className="min-h-11 rounded-xl border px-3" value={value} required maxLength={80} disabled={busy}
 				onChange={event => { setDraft({ base: draft?.base ?? savedName, name: event.target.value }); setMessage(null); }} />
@@ -87,5 +98,11 @@ export default function ConnectedProfile() {
 			</fieldset>
 			{message && <p role={message.error ? 'alert' : 'status'}>{message.text}</p>}
 		</form>
-	</section>;
+	</section>
+      {['student', 'professional'].includes(account.identity) && <section className="v-card">
+        <h2 className="text-lg font-medium">{profileText(locale, 'Learning areas')}</h2>
+        {account.subjects?.length ? <ul>{account.subjects.map(subject => <li key={subject}>{subject}</li>)}</ul> : <p className="v-muted">{profileText(locale, 'No learning areas added yet.')}</p>}
+        <Link className="v-button mt-3" to="/dashboard/learn">{profileText(locale, 'Open Learn')}</Link>
+      </section>}
+    </div>;
 }

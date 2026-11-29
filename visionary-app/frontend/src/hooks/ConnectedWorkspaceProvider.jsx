@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { appClient } from '@/api/appClient';
+import { firebaseAuth } from '@/api/firebase/authAdapter';
+import { onboardingLearningContext } from '@/lib/onboardingLearningContext';
+import { presentationForPerson } from '@/lib/stageProfile';
 import { useAuth } from '@/lib/AuthContext';
 import { createConnectedWorkspaceContext } from '@/services/connectedWorkspaceContext';
 
@@ -38,7 +40,7 @@ function AccountWorkspaces({ children }) {
 	const [state, setState] = useState(initial);
 	const revision = useRef(0);
 	const context = useMemo(() => accountId
-		? createConnectedWorkspaceContext({ getAccountId: () => appClient.auth.currentProfile?.()?.id === accountId ? accountId : null })
+		? createConnectedWorkspaceContext({ getAccountId: () => firebaseAuth.currentProfile?.()?.id === accountId ? accountId : null })
 		: null, [accountId]);
 	const load = useCallback(async (requestedId, quiet = false) => {
 		if (!context) return false;
@@ -95,10 +97,10 @@ function AccountWorkspaces({ children }) {
 			// useWorkspace projection (same shape as the development preview)
 			ctx,
 			data: { preferences: { interfaceLocale: locale, locale } },
-			person: null,
+			presentation: ctx ? presentationForPerson(ctx.role, { ageBand: account.age_band, learningContext: onboardingLearningContext(account) }) : null,
 			workspace: active,
 		};
-	}, [state, active, accountId, account?.identity, locale, selectWorkspace, load, refresh]);
+	}, [state, active, accountId, account, locale, selectWorkspace, load, refresh]);
 	return <ConnectedWorkspaceContext.Provider value={value}>{children}</ConnectedWorkspaceContext.Provider>;
 }
 

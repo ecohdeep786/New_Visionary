@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { appClient } from '@/api/appClient';
+import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { createAuthTransport } from '@/api/firebase/authTransport';
 import { useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
@@ -10,7 +10,7 @@ const states = { active: 'Active', pending: 'Pending', expired: 'Expired', revok
 
 async function consentRequest(accountId, path, options) {
   const check = () => {
-    if (appClient.auth.currentProfile()?.id !== accountId) throw new Error('Account changed.');
+    if (firebaseAuth.currentProfile()?.id !== accountId) throw new Error('Account changed.');
   };
   check();
   const value = await request(path, { ...options, accountId, beforeSend: check });

@@ -41,7 +41,7 @@ body:has(.visionary-workspace) :is([role="dialog"],[role="menu"]) {
 .workspace-nav-group {display: flex;flex-direction: column;gap: 4px}
 .workspace-sidebar[data-expanded="true"] .workspace-nav-link {min-height: 44px;border-radius: 999px;padding: 8px 14px;gap: 12px}
 .workspace-sidebar[data-expanded="true"] .workspace-nav-link span:last-child {font-size: 0.875rem;line-height: 1.4}
-.workspace-nav-link[aria-current="page"] span:last-child {color: var(--v-text)}
+.workspace-nav-link[aria-current="page"] span:last-child {color: var(--v-action)!important}
 .workspace-nav-link:not([aria-current="page"]):hover {background: var(--v-raised)}
 .workspace-sidebar[data-expanded="false"] .workspace-nav-link {min-height: 68px;border-radius: 14px}
 .workspace-nav-section-label {padding: 16px 14px 8px;color: var(--v-muted);font-size: 0.75rem;font-weight: 500;line-height: 1.5}

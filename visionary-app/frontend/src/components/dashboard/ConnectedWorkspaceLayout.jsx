@@ -1,23 +1,18 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import QueryProvider from './QueryProvider';
 import WorkspaceOpening from './WorkspaceOpening';
 import DashboardSidebar from "./DashboardSidebar";
 import DashboardTopbar from "./DashboardTopbar";
-import ConnectedWorkspaces from './ConnectedWorkspaces';
-import ConnectedProfile from './ConnectedProfile';
-import ConnectedLearningHistory from './ConnectedLearningHistory';
-import ConnectedConsents from './ConnectedConsents';
-import ApprovedPrivacyPolicy from './ApprovedPrivacyPolicy';
-import ConnectedAccountSecurity from './ConnectedAccountSecurity';
-import ConnectedHome from './ConnectedHome';
+import RoleAreaUnavailable from '@/pages/dashboard/RoleAreaUnavailable';
+import { canAccessDashboardPath } from '@/lib/dashboardNavigation';
+import { organizationSectionKind } from '@/services/organizationPolicy';
 import { useAuth } from "@/lib/AuthContext";
 import { ThemeColorProvider } from "@/hooks/useThemeColor";
 import { ConnectedWorkspaceProvider, useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
-import { connectedNavigation } from '@/lib/connectedNavigation';
+import { navigationFor, secondaryNavigation } from "@/lib/dashboardNavigation";
 import { presentNavigation } from '@/lib/navigationPresentation';
 import { workspaceText } from '@/lib/workspaceStrings';
-import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { shellCopy } from './shellCopy';
 import { privacyCopy } from '@/lib/privacyCopy';
 import FeedbackPrompt from './FeedbackPrompt';
@@ -48,7 +43,6 @@ function ConnectedWorkspaceShell() {
   const locale = connected.data?.preferences.interfaceLocale || 'en';
   const t = key => workspaceText(locale, key);
   const shell = shellCopy(locale);
-  const connectedCopy = connectedSurfaceCopy(locale);
   const userName = user?.full_name || user?.email?.split("@")[0] || "Learner";
   const role = user?.identity;
   const location = useLocation();
@@ -95,25 +89,27 @@ function ConnectedWorkspaceShell() {
    * between workspace rooms, keyboard and screen-reader focus lands on the
    * main landmark (unless a dialog owns it). */
   useEffect(() => {
-    const previous = previousRoute.current;
-    const changed = previous && (previous.path !== location.pathname ||
-      (previous.workspaceId && active?.id && previous.workspaceId !== active.id));
-    previousRoute.current = { path: location.pathname, workspaceId: active?.id };
+    if (!active) return;
+    const route = active.id + ':' + location.pathname;
+    const changed = previousRoute.current && previousRoute.current !== route;
+    previousRoute.current = route;
     if (!changed) return;
     const frame = requestAnimationFrame(() => { if (!document.querySelector('[role="dialog"][data-state="open"]')) document.getElementById('main')?.focus({ preventScroll: true }); });
     return () => cancelAnimationFrame(frame);
   }, [location.pathname, active?.id]);
-  const { primary: navigation, secondary } = connectedNavigation(role, locale);
+  const navigation = navigationFor(role, locale);
+  const secondary = secondaryNavigation(role, locale);
   /* The connected shell presents the account's own navigation at the default
    * tier with no workspace policy filter (KAN-210 degraded-state law): every
    * destination lands on its service-backed surface or an honest room. */
-  const presented = presentNavigation(role, 'higher', navigation, secondary, location.pathname, mobileLimit);
+  const tier = connected.presentation?.tier || 'higher';
+  const presented = presentNavigation(role, tier, navigation, secondary, location.pathname, mobileLimit);
   function shellFor(mainNode) {
     return <ThemeColorProvider>
-      <div lang={locale} data-role={role} data-area={location.pathname.split('/')[2] || 'home'} className="visionary-workspace workspace-shell connected-shell stage-higher flex h-dvh flex-col overflow-hidden text-[#1d1d1f]">
+      <div lang={locale} data-role={role} data-area={location.pathname.split('/')[2] || 'home'} className={`visionary-workspace workspace-shell stage-${tier} flex h-dvh flex-col overflow-hidden text-[#1d1d1f]`}>
         <a className="workspace-skip-link" href="#main" onClick={event => { event.preventDefault(); document.getElementById('main')?.focus(); }}>{shell.skip}</a>
         <DashboardTopbar userName={userName} sidebarExpanded={sidebarExpanded || mobileOpen} onToggleSidebar={() => window.matchMedia("(min-width: 768px)").matches ? setSidebarExpanded(v => !v) : setMobileOpen(v => !v)} />
-        <div role="status" aria-live="polite" aria-atomic="true" className={offline ? 'workspace-connectivity' : 'sr-only'}>{offline ? connectedCopy('You’re offline. Reconnect to update your workspace.') : connectionChanged ? shell.online : ''}</div>
+        <div role="status" aria-live="polite" aria-atomic="true" className={offline ? 'workspace-connectivity' : 'sr-only'}>{offline ? shell.offline : connectionChanged ? shell.online : ''}</div>
         <div className="flex min-h-0 flex-1 overflow-hidden">
           <div className="hidden h-full md:block"><DashboardSidebar expanded={sidebarExpanded} onExpand={() => setSidebarExpanded(true)} /></div>
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -139,49 +135,26 @@ function ConnectedWorkspaceShell() {
       <section className="w-full max-w-md rounded-[var(--v-radius-panel)] border border-[var(--v-border)] bg-[var(--v-surface)] p-8 text-center">
         <div className="mx-auto grid h-14 w-14 place-items-center rounded-full" style={{background:'var(--v-soft)'}}><CloudOff size={24} aria-hidden="true" style={{color:'var(--v-action)'}}/></div>
         <h1 className="mt-5 text-xl font-medium">{recoveryCopy('Workspace unavailable')}</h1>
-        <p className="mt-2 text-sm leading-6 text-[#6e6e73]" role="alert">{connectedCopy(message)}</p>
-        {onRetry && <div className="mt-6 flex flex-wrap items-center justify-center gap-4"><button className="v-button primary" onClick={onRetry}>{recoveryCopy('Retry workspace')}</button><Link className="min-h-11 inline-flex items-center underline" to="/dashboard/profile">{connectedCopy('View profile')}</Link></div>}
+        <p className="mt-2 text-sm leading-6 text-[#6e6e73]" role="alert" lang="en">{message}</p>
+        {onRetry && <div className="mt-6 flex justify-center"><button className="v-button primary" onClick={onRetry}>{recoveryCopy('Retry workspace')}</button></div>}
       </section>
     </div>);
   }
-  const page = location.pathname.toLowerCase().replace(/\/+$/, '');
-  const accountRoute = ['/dashboard/profile', '/dashboard/settings', '/dashboard/connections', '/dashboard/privacy', '/dashboard/subscription', '/dashboard/learn'].includes(page) || page.startsWith('/dashboard/learn/');
-  if (status === 'loading' && !accountRoute) {
+  if (status === 'loading') {
     return shellFor(<div className="workspace-surface min-h-full overflow-hidden"><WorkspaceOpening locale={locale} title="Visionary" note={t("openingWorkspace")} /></div>);
   }
-  if (status === 'unavailable' && !accountRoute) {
+  if (status === 'unavailable') {
     /* Server-owned truth: records live on Visionary's servers; the shell could
      * not confirm the account's workspaces on this attempt. */
     return unavailable(error, connected.retry);
   }
+  if (!['student', 'teacher', 'parent', 'professional', 'organization'].includes(role)) {
+    return unavailable('Your account role could not be confirmed.', connected.retry);
+  }
+  const permitted = canAccessDashboardPath(role, location.pathname) &&
+    (role !== 'organization' || organizationSectionKind(location.pathname) !== 'personal');
   return shellFor(<div className="workspace-surface min-h-full overflow-hidden">
-    {connected.selectionLost && <p role="status" className="connected-notice">{connectedCopy('That membership changed. Your personal workspace is open.')}</p>}
-    <ConnectedWorkspaceContent accountId={user?.id} identity={role} locale={locale} />
-    <FeedbackPrompt key={active?.id + ':' + user?.id} accountId={user?.id} locale={locale} surface={feedbackSurface(location.pathname)} />
+    {permitted ? <Outlet key={active.id} /> : <RoleAreaUnavailable />}
+    {permitted && <FeedbackPrompt key={active.id + ':' + user.id} accountId={user.id} locale={locale} surface={feedbackSurface(location.pathname)} />}
   </div>);
-}
-
-function ConnectedWorkspaceContent({ accountId, identity, locale }) {
-  const { pathname } = useLocation();
-  const page = pathname.toLowerCase().replace(/\/+$/, '');
-  if (!accountId) return <UnavailableArea identity={identity} locale={locale} />;
-  if (page === '/dashboard/subscription') return <Outlet />;
-  if (page === '/dashboard/profile') return <ConnectedProfile key={accountId} />;
-  if (page === '/dashboard/connections') return <ConnectedWorkspaces key={accountId} accountId={accountId} />;
-  if (page === '/dashboard/privacy') return <div key={accountId}><ApprovedPrivacyPolicy accountId={accountId} /><ConnectedConsents accountId={accountId} /></div>;
-  if (page === '/dashboard/settings') return <ConnectedAccountSecurity key={accountId} accountId={accountId} />;
-  if (page === '/dashboard/learn' || page.startsWith('/dashboard/learn/')) return <ConnectedLearningHistory key={accountId} accountId={accountId} />;
-  if (page === '/dashboard' || page === '/dashboard/home') return <ConnectedHome identity={identity} locale={locale} />;
-  return <UnavailableArea identity={identity} locale={locale} />;
-}
-
-function UnavailableArea({ locale }) {
-  const t = connectedSurfaceCopy(locale);
-  return <div className="mx-auto max-w-3xl px-1 py-6 sm:py-10" lang={locale}>
-    <section className="max-w-xl rounded-2xl border bg-white p-6 sm:p-8">
-      <h1 className="text-2xl font-semibold">{t('This workspace area is not available yet')}</h1>
-      <p className="mt-4 text-slate-700">{t('Choose an available page from Home.')}</p>
-      <Link className="mt-4 inline-flex min-h-11 items-center underline" to="/dashboard/home">{t('Return to account home')}</Link>
-    </section>
-  </div>;
 }

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { appClient } from '@/api/appClient';
+import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { useAuth } from '@/lib/AuthContext';
 import { authDestination } from '@/lib/authReturnTo';
 import { authErrorMessage } from '@/lib/authErrors';
@@ -18,7 +18,7 @@ export default function PhoneAuth({ onBack }) {
   useEffect(() => {
     mounted.current = true;
     const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => { mounted.current = false; clearInterval(timer); appClient.auth.cancelPhoneSignIn?.(); };
+    return () => { mounted.current = false; clearInterval(timer); firebaseAuth.cancelPhoneSignIn?.(); };
   }, []);
   const requestCode = async event => {
     event?.preventDefault();
@@ -27,7 +27,7 @@ export default function PhoneAuth({ onBack }) {
     if (!/^\+91[6-9]\d{9}$/.test(number)) { setError('Enter an Indian mobile number with +91 and 10 digits.'); return; }
     lock.current = true; setBusy(true); setError('');
     try {
-      const result = await appClient.auth.requestPhoneSignIn(number, verifierId);
+      const result = await firebaseAuth.requestPhoneSignIn(number, verifierId);
       if (!mounted.current) return;
       if (!result?.confirmation) throw { code: 'auth/phone-sign-in-unavailable' };
       setPhone(number); setConfirmation(result.confirmation); setCode('');

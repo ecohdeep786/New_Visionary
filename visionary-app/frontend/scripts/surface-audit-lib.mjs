@@ -182,7 +182,7 @@ export function collectSurface(root) {
   const backendFiles = [...new Set([entrypoint, modulePath, ...endpoints.map(e => e.file)])].sort();
   const dimensions = { roles: typeValues(read('frontend/src/domain/workspace.ts'), 'Role'),
     interfaceLocales: typeValues(read('frontend/src/domain/workspace.ts'), 'Locale'),
-    presentationStages: typeValues(read('frontend/src/services/stagePresentation.ts'), 'LearningStage') };
+    presentationStages: typeValues(read('frontend/src/lib/stageProfile.ts'), 'LearningStage') };
   const languageConfig = parse('languages.jsx', read('frontend/src/components/onboarding/stepConfigs.jsx'));
   walk(languageConfig, n => {
     if (!ts.isVariableDeclaration(n) || n.name.getText(languageConfig) !== 'LANGUAGES') return;

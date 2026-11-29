@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Check, CreditCard, FileText, RefreshCw, ShieldCheck, Users } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
-import { appClient } from '@/api/appClient';
+import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { createBillingClient, loadRazorpay, openRazorpay } from '@/services/billingClient';
 import { billingSelection } from '@/lib/billingIntent';
 import BillingInvoice from './BillingInvoice';
@@ -33,10 +33,10 @@ export default function ConnectedBilling({ profile }) {
   const mounted = useRef(true), active = useRef(false), popup = useRef(null), sequence = useRef(0), command = useRef(null);
   const invoiceTrigger = useRef(null);
   const uid = profile?.id;
-  const client = useMemo(() => createBillingClient({ getAccountId: () => appClient.auth.currentProfile?.()?.id }), []);
-  const check = useCallback(() => { if (!mounted.current || appClient.auth.currentProfile?.()?.id !== uid) throw new Error(t('Your account changed. Return to Plans before continuing.')); }, [uid, t]);
+  const client = useMemo(() => createBillingClient({ getAccountId: () => firebaseAuth.currentProfile?.()?.id }), []);
+  const check = useCallback(() => { if (!mounted.current || firebaseAuth.currentProfile?.()?.id !== uid) throw new Error(t('Your account changed. Return to Plans before continuing.')); }, [uid, t]);
   const reportFailure = useCallback(failure => {
-    if (!mounted.current || appClient.auth.currentProfile?.()?.id !== uid) return;
+    if (!mounted.current || firebaseAuth.currentProfile?.()?.id !== uid) return;
     setError(failure.status === 401 ? t('Your session ended. Sign in again; your saved payments are kept.') : failure.message || t('Payment status is unavailable. Refresh before trying again.'));
     if (failure.status === 401) void checkUserAuth({ quiet: true });
   }, [uid, checkUserAuth, t]);
