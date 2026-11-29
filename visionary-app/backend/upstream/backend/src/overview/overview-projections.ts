@@ -17,6 +17,8 @@ export const accountProjection = (row: Omit<AccountOverviewDto, 'uid' | 'asOf'>)
 });
 export const workspaceProjection = (r: WorkspaceProjection): WorkspaceProjection => scalarFields({
   id: r.id, name: r.name, slug: r.slug, isPersonal: r.isPersonal, role: r.role,
+  ...(r.canLeave === true && !r.isPersonal && r.role !== 'OWNER' && typeof r.membershipRevision === 'string' && /^[a-f0-9]{64}$/.test(r.membershipRevision)
+    ? { canLeave: true, membershipRevision: r.membershipRevision } : {}),
   source: r.source, sourceVersion: r.sourceVersion, createdByUid: r.createdByUid,
   createdAt: r.createdAt, updatedAt: r.updatedAt,
 });

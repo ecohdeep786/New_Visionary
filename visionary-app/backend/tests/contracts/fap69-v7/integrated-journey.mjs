@@ -590,9 +590,7 @@ try {
   assert.match(issue.json.token, /^[A-Za-z0-9_-]{43}$/, 'issue returned the one-time bearer token');
   results.push({ leg: 'owner-issued-invitation', passed: true, invitationId: issue.json.invitationId, at: stamp() });
 
-  // Realm-boundary receipt (through the REAL UI on the test realm): the accept
-  // affordance performs the real POST and reports the development-realm fence
-  // honestly — no fabricated success message.
+  // The fenced test realm reports availability before asking for a code.
   const deviceForm = await newPage();
   await deviceForm.page.goto(`${origin}/login`, { waitUntil: 'networkidle' });
   await click(deviceForm.page, 'Continue with Email');
@@ -602,13 +600,21 @@ try {
   await click(deviceForm.page, 'Sign in');
   await deviceForm.page.waitForFunction(() => location.pathname.startsWith('/dashboard'), { timeout: 60000 });
   await deviceForm.page.goto(`${origin}/dashboard/connections`, { waitUntil: 'networkidle' });
-  await deviceForm.page.click('.membership-invite summary');
-  await deviceForm.page.$eval('#workspace-invitation', element => {
-    element.value = ''; element.dispatchEvent(new Event('input', { bubbles: true }));
+  let acceptPosts = 0;
+  deviceForm.page.on('request', request => {
+    if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/account/invitations/accept') acceptPosts++;
   });
-  await deviceForm.page.type('#workspace-invitation', issue.json.token);
-  await click(deviceForm.page, 'Accept invitation');
-  await see(deviceForm.page, 'The invitation service is unavailable.');
+  const capability = deviceForm.page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.pathname === '/api/auth/me' && url.searchParams.get('workspaceFeatures') === '1';
+  });
+  await deviceForm.page.click('.membership-invite summary');
+  const available = await capability;
+  assert.equal(available.status(), 200);
+  assert.equal((await available.json()).workspace_features.accept_invitation, false);
+  await see(deviceForm.page, 'Workspace invitations are not available here yet.');
+  assert.equal(await deviceForm.page.$('#workspace-invitation'), null);
+  assert.equal(acceptPosts, 0);
   assert.equal((await text(deviceForm.page)).includes('Your workspace membership is confirmed'), false,
     'the fenced realm never claims a membership it did not commit');
   results.push({ leg: 'invitation-accept-ui-honest-fence', passed: true, at: stamp() });

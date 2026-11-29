@@ -73,7 +73,8 @@
     "POST /api/account/invitations/membership": "existing-json",
     "POST /api/account/invitations/institution/approve": "existing-json",
     "POST /api/account/invitations/institution/revoke": "existing-json",
-    "POST /api/account/workspace/provision": "existing-json"
+    "POST /api/account/workspace/provision": "existing-json",
+    "POST /api/account/workspaces/leave": "existing-json"
   },
   "infrastructureSurfaces": [
     "GET /healthz",

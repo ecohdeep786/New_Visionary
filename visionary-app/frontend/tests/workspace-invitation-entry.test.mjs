@@ -1,21 +1,20 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createConnectedWorkspaces, invitationEntryAvailable } from '../src/services/connectedWorkspaces.js';
+import { createConnectedWorkspaces } from '../src/services/connectedWorkspaces.js';
 
-const realm = {
-  VITE_FIREBASE_PROJECT_ID: 'demo-workspaces',
-  VITE_FIREBASE_AUTH_DOMAIN: 'demo-workspaces.firebaseapp.com',
-  VITE_FIREBASE_APP_ID: '1:123:web:abc',
-  VITE_FIREBASE_API_KEY: 'local-example-key',
-  VITE_FIREBASE_EMULATOR_TEST_ENABLED: 'true',
-  VITE_FIREBASE_AUTH_EMULATOR_URL: 'http://127.0.0.1:9099',
-};
-
-test('invitation entry requires the configured local identity realm', () => {
-  assert.equal(invitationEntryAvailable(realm), true);
-  assert.equal(invitationEntryAvailable({}), false);
-  assert.equal(invitationEntryAvailable({ ...realm, VITE_FIREBASE_EMULATOR_TEST_ENABLED: 'false' }), false);
-  assert.equal(invitationEntryAvailable({ ...realm, VITE_FIREBASE_PROJECT_ID: 'workspaces-live' }), false);
+test('invitation entry requires an explicit server capability for this account', async () => {
+  let profile = { id: 'reader' };
+  const service = createConnectedWorkspaces(() => 'reader', async path => {
+    assert.equal(path, '/auth/me?passive=1&workspaceFeatures=1');
+    return profile;
+  });
+  assert.equal(await service.invitationAvailable('reader'), false);
+  profile.workspace_features = { accept_invitation: 'true' };
+  assert.equal(await service.invitationAvailable('reader'), false);
+  profile.workspace_features.accept_invitation = true;
+  assert.equal(await service.invitationAvailable('reader'), true);
+  profile.id = 'other';
+  await assert.rejects(service.invitationAvailable('reader'), error => error.status === 401);
 });
 
 test('an invitation receipt cannot be used after the signed-in account changes', async () => {
@@ -32,4 +31,23 @@ test('a malformed invitation never submits a request', async () => {
   const service = createConnectedWorkspaces(() => 'first-account', async () => { requests++; });
   await assert.rejects(service.acceptInvitation('first-account', 'short'), /valid invitation code/);
   assert.equal(requests, 0);
+});
+
+test('leave accepts only a receipt for the requested grant and signed-in account', async () => {
+  const command = { commandId: 'one', workspaceId: 'w', expectedMembershipRevision: 'a'.repeat(64) };
+  const receipt = { commandId: 'one', workspaceId: 'w', membershipRevision: command.expectedMembershipRevision, state: 'left', replay: false };
+  let account = 'member';
+  let response = receipt;
+  const api = createConnectedWorkspaces(() => account, async (path, options) => {
+    assert.equal(path, '/account/workspaces/leave');
+    assert.deepEqual(options.body, command);
+    return response;
+  });
+  await api.leave(account, command);
+  for (const invalid of [{ workspaceId: 'other' }, { commandId: 'old' }, { membershipRevision: 'old' }, { replay: 'yes' }]) {
+    response = { ...receipt, ...invalid };
+    await assert.rejects(api.leave(account, command), /could not be confirmed/);
+  }
+  const switched = createConnectedWorkspaces(() => account, async () => { account = 'other'; return receipt; });
+  await assert.rejects(switched.leave('member', command), e => e.status === 401);
 });

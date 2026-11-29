@@ -3,13 +3,13 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { Check, ChevronDown, ChevronRight, Mail, RefreshCw, UserRound, Users } from 'lucide-react';
 import { appClient } from '@/api/appClient';
-import { createConnectedWorkspaces, invitationEntryAvailable } from '@/services/connectedWorkspaces';
+import { createConnectedWorkspaces } from '@/services/connectedWorkspaces';
 import { useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import './connected-workspaces.css';
 
 const workspaces = createConnectedWorkspaces(() => appClient.auth.currentProfile()?.id);
-const canEnterInvitation = invitationEntryAvailable(import.meta.env);
 const roleLabels = { OWNER: 'Owner', ADMIN: 'Administrator', MEMBER: 'Member', GUEST: 'Guest' };
 const validCode = /^[A-Za-z0-9_-]{43}$/;
 const inviteErrors = {
@@ -29,10 +29,19 @@ export default function ConnectedWorkspaces({ accountId }) {
   const navigate = useNavigate();
   const [after, setAfter] = useState(null);
   const [invitation, setInvitation] = useState('');
+  const [availability, setAvailability] = useState('idle');
+  const availabilityRequest = useRef(0);
   const [invalid, setInvalid] = useState(false);
   const [operation, setOperation] = useState('');
   const [message, setMessage] = useState(null);
   const [unconfirmed, setUnconfirmed] = useState(null);
+  const [leaveTarget, setLeaveTarget] = useState(null);
+  const [leaveError, setLeaveError] = useState('');
+  const leaveCommands = useRef(new Map());
+  const leaveTrigger = useRef(null);
+  const cancelLeave = useRef(null);
+  const pageHeading = useRef(null);
+  const invitationSummary = useRef(null);
   const input = useRef(null);
   const command = useRef(null);
   const pending = useRef(false);
@@ -112,6 +121,52 @@ export default function ConnectedWorkspaces({ accountId }) {
     } finally { finish(); }
   }
 
+  function showLeave(row, trigger) {
+    if (pending.current || !current()) return;
+    leaveTrigger.current = trigger;
+    setLeaveError('');
+    setLeaveTarget(row);
+  }
+
+  async function leaveWorkspace() {
+    if (!leaveTarget || !start('leave')) return;
+    const { id, membershipRevision: revision } = leaveTarget;
+    const key = id + ':' + revision;
+    let attempt = leaveCommands.current.get(key);
+    try {
+      if (!attempt) {
+        attempt = { command: { commandId: crypto.randomUUID(), workspaceId: id, expectedMembershipRevision: revision }, received: false };
+        leaveCommands.current.set(key, attempt);
+      }
+      setLeaveError('');
+      if (!attempt.received) {
+        await workspaces.leave(accountId, attempt.command);
+        if (!current()) return;
+        attempt.received = true;
+      }
+      const remaining = await workspaces.find(accountId, id);
+      if (!current()) return;
+      if (remaining && (!remaining.membershipRevision || remaining.membershipRevision === revision)) throw new Error('Readback pending');
+      if (!await refresh() || !current()) throw new Error('Context readback pending');
+      const listed = await query.refetch();
+      if (!current()) return;
+      if (!listed.isSuccess) throw new Error('List readback pending');
+      if (after) setAfter(null);
+      leaveCommands.current.delete(key);
+      setLeaveTarget(null);
+      setMessage({ text: remaining ? 'Your membership has changed. Review your current access.' : 'You left {name}.', name: leaveTarget.name });
+    } catch (error) {
+      if (!current()) return;
+      if ([403, 404, 409].includes(error.status)) {
+        leaveCommands.current.delete(key);
+        setLeaveTarget(null);
+        setMessage({ error: true, text: 'Your membership has changed. Review your current access.' });
+        await Promise.allSettled([query.refetch(), refresh()]);
+      } else setLeaveError(error.status === 401 ? 'Your session has ended. Sign in again to continue.'
+        : 'Could not confirm whether you left. Try again to check.');
+    } finally { finish(); }
+  }
+
   async function provision() {
     if (!canProvision || unconfirmed || !start('setup')) return;
     let receipt;
@@ -129,9 +184,31 @@ export default function ConnectedWorkspaces({ accountId }) {
     } finally { finish(); }
   }
 
+  async function checkInvitations() {
+    const request = ++availabilityRequest.current;
+    setAvailability('loading');
+    try {
+      const allowed = await workspaces.invitationAvailable(accountId);
+      if (current() && request === availabilityRequest.current) setAvailability(allowed ? 'available' : 'unavailable');
+    } catch {
+      if (current() && request === availabilityRequest.current) setAvailability('error');
+    }
+  }
+
+  function toggleInvitation(event) {
+    if (event.currentTarget.open) {
+      checkInvitations();
+    } else {
+      availabilityRequest.current++;
+      setAvailability('idle');
+      setInvitation('');
+      setInvalid(false);
+    }
+  }
+
   async function acceptInvitation(event) {
     event.preventDefault();
-    if (!canEnterInvitation || unconfirmed || pending.current) return;
+    if (availability !== 'available' || unconfirmed || pending.current) return;
     const code = invitation.trim();
     if (!validCode.test(code)) { setInvalid(true); input.current?.focus(); return; }
     if (!start('join')) return;
@@ -152,7 +229,7 @@ export default function ConnectedWorkspaces({ accountId }) {
 
   return <section className="membership-page" lang={locale} aria-labelledby="membership-heading">
     <header className="membership-header">
-      <div><h1 id="membership-heading">{t('Workspaces')}</h1><p>{t('Choose a workspace to open.')}</p></div>
+      <div><h1 id="membership-heading" tabIndex={-1} ref={pageHeading}>{t('Workspaces')}</h1><p>{t('Choose a workspace to open.')}</p></div>
       <button type="button" className="membership-refresh" onClick={refreshWorkspaces}
         aria-disabled={Boolean(operation) || query.isFetching} aria-label={t('Refresh workspaces')} title={t('Refresh workspaces')}>
         <RefreshCw size={18} aria-hidden="true" /><span>{t('Refresh workspaces')}</span>
@@ -181,6 +258,8 @@ export default function ConnectedWorkspaces({ accountId }) {
             {isCurrent && <span className="membership-current"><Check aria-hidden="true" size={15} />{t('Current')}</span>}
             <ChevronRight className="membership-chevron" aria-hidden="true" size={18} />
           </button>
+          {row.canLeave && <button type="button" className="membership-leave" disabled={Boolean(operation)}
+            aria-label={t('Leave {name}', { name })} onClick={event => showLeave(row, event.currentTarget)}>{t('Leave')}</button>}
         </li>;
       })}
     </ul>}
@@ -189,9 +268,11 @@ export default function ConnectedWorkspaces({ accountId }) {
       {page?.next && <button type="button" onClick={() => setAfter(page.next)} disabled={Boolean(operation)}>{t('Next page')}</button>}
       {canProvision && !unconfirmed && <button type="button" onClick={provision} disabled={Boolean(operation) || query.isFetching}>{t(operation === 'setup' ? 'Setting up…' : 'Set up personal workspace')}</button>}
     </div>}
-    {(page || mayNeedSetup || unconfirmed) && <details className="membership-invite">
-      <summary><Mail size={20} strokeWidth={1.6} aria-hidden="true" />{t('Have an invitation?')}<ChevronDown size={17} aria-hidden="true" /></summary>
-      {canEnterInvitation ? <form noValidate onSubmit={acceptInvitation}>
+    {(page || mayNeedSetup || unconfirmed) && <details className="membership-invite" onToggle={toggleInvitation}>
+      <summary ref={invitationSummary}><Mail size={20} strokeWidth={1.6} aria-hidden="true" />{t('Have an invitation?')}<ChevronDown size={17} aria-hidden="true" /></summary>
+      {availability === 'loading' && <p role="status" className="membership-invite-status">{t('Checking invitation availability…')}</p>}
+      {availability === 'error' && <div className="membership-invite-status"><p role="alert">{t('Invitation availability could not be checked.')}</p><button type="button" className="membership-refresh" onClick={() => { invitationSummary.current?.focus(); checkInvitations(); }}>{t('Try again')}</button></div>}
+      {availability === 'available' && <form noValidate onSubmit={acceptInvitation}>
         <label htmlFor="workspace-invitation">{t('Invitation code')}</label>
         <div className="membership-entry">
           <input ref={input} id="workspace-invitation" autoComplete="off" autoCapitalize="none" spellCheck={false}
@@ -200,8 +281,24 @@ export default function ConnectedWorkspaces({ accountId }) {
           <button type="submit" aria-disabled={Boolean(operation) || Boolean(unconfirmed)}>{t(operation === 'join' ? 'Accepting…' : 'Accept invitation')}</button>
         </div>
         {invalid && <p id="invitation-format" role="alert">{t('Enter the 43-character code from your invitation.')}</p>}
-      </form> : <p className="membership-invite-status">{t('Workspace invitations are not available here yet.')}</p>}
+      </form>}
+      {availability === 'unavailable' && <p className="membership-invite-status">{t('Workspace invitations are not available here yet.')}</p>}
     </details>}
-    {message && <p className="membership-notice" role={message.error ? 'alert' : 'status'}>{t(message.text)}</p>}
+    <Dialog open={Boolean(leaveTarget)} onOpenChange={open => { if (!open && !pending.current) setLeaveTarget(null); }}>
+      {leaveTarget && <DialogContent lang={locale} className="membership-leave-dialog"
+        onOpenAutoFocus={event => { event.preventDefault(); cancelLeave.current?.focus(); }}
+        onCloseAutoFocus={event => { event.preventDefault(); (leaveTrigger.current?.isConnected ? leaveTrigger.current : pageHeading.current)?.focus(); }}>
+        <DialogTitle>{t('Leave {name}?', { name: leaveTarget.name })}</DialogTitle>
+        <DialogDescription>{t('You’ll lose access to this workspace. To return, you’ll need to be added again.')}</DialogDescription>
+        {leaveError && <p role="alert">{t(leaveError)}</p>}
+        <div className="membership-dialog-actions">
+          <button ref={cancelLeave} type="button" className="v-button" aria-disabled={Boolean(operation)} onClick={() => { if (!pending.current) setLeaveTarget(null); }}>{t('Cancel')}</button>
+          <button type="button" className="v-button membership-destructive" aria-disabled={Boolean(operation)} onClick={leaveWorkspace}>
+            {t(operation === 'leave' ? 'Checking…' : leaveError ? 'Try again' : 'Leave workspace')}
+          </button>
+        </div>
+      </DialogContent>}
+    </Dialog>
+    {message && <p className="membership-notice" role={message.error ? 'alert' : 'status'}>{t(message.text, { name: message.name })}</p>}
   </section>;
 }

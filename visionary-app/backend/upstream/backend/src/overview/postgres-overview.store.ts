@@ -1,4 +1,6 @@
+import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-identity';
 import type { Prisma, PrismaClient } from '@prisma/client';
+import { membershipRevision } from '../workspaces/membership-revision';
 import type { OverviewStore } from './overview-store';
 import { OverviewPolicyError } from './overview.service';
 import type { ProjectionRole } from './overview-types';
@@ -18,23 +20,13 @@ const workspaceJoin = `FROM workspaces w LEFT JOIN workspace_memberships m ON m.
 export class PostgresOverviewStore implements OverviewStore {
   private readonly target: Target;
   constructor(private readonly db: PrismaClient, target: Target, private readonly account: AccountReader,
-    private readonly now: () => Date = () => new Date()) { this.target = Object.freeze({ ...target }); }
+    private readonly now: () => Date = () => new Date(), private readonly leaveEnabled = () => false) { this.target = Object.freeze({ ...target }); }
 
   private async read<T>(uid: string, operation: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
     if (typeof uid !== 'string' || !uid.trim() || uid.length > 128) throw new OverviewPolicyError('unauthorized');
     return this.db.$transaction(async tx => {
       await tx.$queryRawUnsafe("SELECT set_config('statement_timeout','4000',true)");
-      const [identity] = await tx.$queryRawUnsafe<Array<{ role: string; schema: string; database: string; privileged: boolean; controls: boolean }>>(`
-        SELECT current_user AS role,current_schema() AS schema,current_database() AS database,
-          EXISTS(SELECT 1 FROM pg_roles d WHERE pg_has_role(current_user,d.oid,'MEMBER') AND
-            (d.rolsuper OR d.rolcreatedb OR d.rolcreaterole OR d.rolbypassrls OR
-             has_schema_privilege(d.oid,current_schema(),'CREATE') OR has_database_privilege(d.oid,current_database(),'CREATE'))) AS privileged,
-          EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
-            WHERE n.nspname=current_schema() AND (pg_has_role(current_user,c.relowner,'MEMBER') OR
-              (left(c.relname,11)='_visionary_' AND EXISTS(SELECT 1 FROM pg_roles d WHERE pg_has_role(current_user,d.oid,'MEMBER') AND CASE
-                WHEN c.relkind IN ('r','p') THEN has_table_privilege(d.oid,c.oid,'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
-                WHEN c.relkind='S' THEN has_sequence_privilege(d.oid,c.oid,'USAGE,UPDATE') ELSE FALSE END)))) AS controls`);
-      if (!identity || identity.role !== this.target.role || identity.schema !== this.target.schema || identity.database !== this.target.database || identity.privileged || identity.controls) throw Error('overview_runtime_unavailable');
+      await assertWorkspaceRuntimeIdentity(tx, this.target);
       const [actor] = await tx.$queryRawUnsafe<Array<{ uid: string }>>(`SELECT uid FROM persons p WHERE p.uid=$1
         AND NOT EXISTS(SELECT 1 FROM deletion_tombstones d WHERE d.uid=p.uid AND d."resourceType"='person')`, uid);
       if (!actor) throw new OverviewPolicyError('unauthorized');
@@ -66,8 +58,14 @@ export class PostgresOverviewStore implements OverviewStore {
   }
   workspaceRows(uid: string, after: string | null, size: number) {
     return this.page(uid, after, size, `SELECT w.id,w.name,w.slug,w."isPersonal",${viewerRole} AS role,
+      m.id AS "grantId", m.xmin::text AS "grantVersion", m."updatedAt" AS "grantUpdatedAt",
       CASE WHEN w.uid=$1 THEN 'owner' ELSE m.source END AS source,m."sourceVersion",w.uid AS "createdByUid",w."createdAt",w."updatedAt"
-      ${workspaceJoin} WHERE ${member} AND ${visibleWorkspace}`, r => ({ ...r, createdAt: r.createdAt.toISOString(), updatedAt: r.updatedAt.toISOString() }));
+      ${workspaceJoin} WHERE ${member} AND ${visibleWorkspace}`, r => {
+      const { grantId, grantVersion, grantUpdatedAt, ...workspace } = r;
+      const eligible = this.leaveEnabled() && grantId && !r.isPersonal && r.createdByUid !== uid && ['ADMIN', 'MEMBER', 'GUEST'].includes(r.role);
+      return { ...workspace, createdAt: r.createdAt.toISOString(), updatedAt: r.updatedAt.toISOString(),
+        ...(eligible ? { canLeave: true, membershipRevision: membershipRevision(grantId, grantVersion, grantUpdatedAt, r.role) } : {}) };
+    });
   }
   membershipRows(uid: string, after: string | null, size: number) {
     return this.page(uid, after, size, `SELECT m.id,m.uid,m."workspaceId",${viewerRole} AS role,m."sourceVersion",m.purpose,m."consentVersion",m."joinedAt"

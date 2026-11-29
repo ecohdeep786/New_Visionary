@@ -37,6 +37,11 @@ try {
     page.on('request', request => {
       const url = new URL(request.url());
       if (url.origin !== origin) return request.abort();
+      if (url.pathname === '/api/auth/me' && url.searchParams.get('workspaceFeatures') === '1' && profile) {
+        assert.equal(request.headers()['x-visionary-account'], profile.id);
+        return request.respond({ status: 200, contentType: 'application/json',
+          body: JSON.stringify({ ...profile, workspace_features: { accept_invitation: true } }) });
+      }
       if (url.pathname === '/api/auth/me') return request.respond({
         status: profile ? 200 : 401, contentType: 'application/json',
         body: JSON.stringify(profile || { message: 'Sign in to continue.' }),

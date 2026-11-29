@@ -134,3 +134,28 @@
 @media (forced-colors: active) {
   .membership-list, .membership-entry button { border: 1px solid ButtonText; }
 }
+
+.membership-list li:has(.membership-leave) { display: flex; align-items: center; }
+.membership-list li:has(.membership-leave) .membership-row { flex: 1; min-width: 0; }
+.membership-leave { color: var(--v-muted); min-height: 2.75rem; padding-inline: .75rem; border-radius: .65rem; }
+.membership-leave:hover { color: var(--v-text); text-decoration: underline; }
+.membership-leave-dialog { border-radius: 1.25rem; width: min(calc(100% - 2rem), 26rem); max-height: 90dvh; overflow: auto; overflow-wrap: anywhere; }
+.membership-leave-dialog h2 { padding-inline-end: 1rem; line-height: 1.25; }
+.membership-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
+.membership-dialog-actions button { min-height: 2.75rem; }
+body:has(.visionary-workspace) .membership-leave-dialog .v-button.membership-destructive {
+  background: var(--v-error);
+  border-color: var(--v-error);
+  color: var(--v-surface);
+}
+.membership-destructive:hover { text-decoration: underline; text-underline-offset: .15em; }
+@container (max-width: 24rem) {
+  .membership-list li:has(.membership-leave) { display: block; }
+  .membership-leave { margin-block: -.35rem .35rem; margin-inline-start: 3.2rem; }
+}
+@container (max-width: 19rem) {
+  .membership-leave { margin-inline-start: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .membership-leave-dialog[data-state] { animation: none; }
+}

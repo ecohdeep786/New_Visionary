@@ -1,18 +1,5 @@
 import { createAuthTransport } from '../api/firebase/authTransport.js';
 
-import { firebaseConfigFromEnvironment, firebaseEmulatorFromEnvironment } from '../api/firebase/config.js';
-
-// The registered invitation service currently runs only with emulator identity.
-// This controls form visibility. The server decides every grant.
-export function invitationEntryAvailable(environment) {
-  if (!environment.VITE_FIREBASE_AUTH_EMULATOR_URL) return false;
-  try {
-    return Boolean(firebaseEmulatorFromEnvironment(environment, firebaseConfigFromEnvironment(environment)));
-  } catch {
-    return false;
-  }
-}
-
 const workspaceId = /^[A-Za-z0-9_-]{1,128}$/;
 const request = createAuthTransport({ basePath: '/api' });
 const roles = ['OWNER', 'ADMIN', 'MEMBER', 'GUEST'];
@@ -60,7 +47,11 @@ export function createConnectedWorkspaces(getAccountId, transport = request) {
     }
     return {
       next: page.hasMore ? next : null,
-      items: page.items.map(({ id, name, isPersonal, role }) => ({ id, name, isPersonal, role })),
+      items: page.items.map(({ id, name, isPersonal, role, canLeave, membershipRevision }) => ({
+        id, name, isPersonal, role,
+        ...(canLeave === true && !isPersonal && role !== 'OWNER' && typeof membershipRevision === 'string' && /^[a-f0-9]{64}$/.test(membershipRevision)
+          ? { canLeave: true, membershipRevision } : {}),
+      })),
     };
   }
 
@@ -76,6 +67,12 @@ export function createConnectedWorkspaces(getAccountId, transport = request) {
     list,
     find,
 
+    async invitationAvailable(accountId) {
+      const profile = await call(accountId, '/auth/me?passive=1&workspaceFeatures=1');
+      if (profile?.id !== accountId) throw Object.assign(new Error('Your signed-in account changed.'), { status: 401 });
+      return profile.workspace_features?.accept_invitation === true;
+    },
+
     async acceptInvitation(accountId, token) {
       if (!/^[A-Za-z0-9_-]{43}$/.test(token)) throw new Error('Enter a valid invitation code.');
       const result = await call(accountId, '/account/invitations/accept', {
@@ -87,6 +84,16 @@ export function createConnectedWorkspaces(getAccountId, transport = request) {
         throw new Error('The invitation outcome could not be confirmed.');
       }
       return result.workspaceId;
+    },
+
+    async leave(accountId, command) {
+      const { commandId, workspaceId: id, expectedMembershipRevision } = command;
+      const receipt = await call(accountId, '/account/workspaces/leave', { method: 'POST',
+        body: { commandId, workspaceId: id, expectedMembershipRevision } });
+      if (receipt?.state !== 'left' || receipt.commandId !== commandId || receipt.workspaceId !== id ||
+        receipt.membershipRevision !== expectedMembershipRevision || typeof receipt.replay !== 'boolean') {
+        throw new Error('Workspace membership could not be confirmed.');
+      }
     },
 
     async provision(accountId, commandId) {

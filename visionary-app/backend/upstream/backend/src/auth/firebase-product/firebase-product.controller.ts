@@ -1,13 +1,15 @@
-import { Controller, Get, Post, Patch, Req, Res, Body, Query, BadRequestException } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Header, Optional, Req, Res, Body, Query, BadRequestException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomBytes } from 'node:crypto';
 import { Request, Response } from 'express';
 import { FirebaseProductService } from './firebase-product.service';
+import { ProductInvitationService } from '../../invitations/product-invitation.service';
 import { ProductRequestAuthority } from './request-authority';
 
 @Controller('auth')
 export class FirebaseProductController extends ProductRequestAuthority {
-  constructor(service: FirebaseProductService, config: ConfigService) { super(service, config); }
+  constructor(service: FirebaseProductService, config: ConfigService,
+    @Optional() private readonly invitations?: ProductInvitationService) { super(service, config); }
   @Get('methods')
   methods() { return this.service.signInMethods(); }
   @Get('csrf')
@@ -26,9 +28,16 @@ export class FirebaseProductController extends ProductRequestAuthority {
     res.cookie(settings.device, result.device, { ...this.options(), maxAge: result.expiresIn });
     return result.profile;
   }
-  @Get('me') async me(@Req() req: Request, @Query('passive') passive?: string) {
+  @Get('me')
+  @Header('Cache-Control', 'no-store')
+  async me(@Req() req: Request, @Query('passive') passive?: string, @Query('workspaceFeatures') features?: string) {
     if (passive !== undefined && passive !== '1') throw new BadRequestException('Use passive=1 for session observation.');
-    return this.service.me((await this.current(req, passive !== '1')).uid);
+    if (features !== undefined && features !== '1') throw new BadRequestException('Unsupported workspace feature request.');
+    if (!features) return this.service.me((await this.current(req, passive !== '1')).uid);
+    const { uid } = await this.commandAccount(req, passive !== '1');
+    const profile = await this.service.me(uid);
+    const accept = this.invitations ? await this.invitations.canAccept(uid) : false;
+    return { ...profile, workspace_features: { accept_invitation: accept } };
   }
   @Post('onboarding') async onboarding(@Req() req: Request, @Body() body: unknown) {
     this.csrf(req); const { uid, authSessionVersion } = await this.commandAccount(req); await this.service.rateLimit('profile', uid, 20); return this.service.completeOnboarding(uid, body, authSessionVersion);
