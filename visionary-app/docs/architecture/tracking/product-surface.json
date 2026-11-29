@@ -51120,7 +51120,7 @@
         "title.current?.focus"
       ],
       "disabled": null,
-      "declarationSha256": "8af1fd257c2d5884f9ce915bb48d4ca4d6de489ccb511e318b8ca9825a2d5970",
+      "declarationSha256": "9b7c42ab86f09428084bfcb25e6b06a32a3ef3824d9cb5497c7b978d5ff68a0e",
       "routeIds": [
         "/dashboard",
         "/dashboard#index",
@@ -80714,7 +80714,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/DashboardSidebar.jsx",
-      "sourceSha256": "9bdcb511213bad386cc5174164da975ae8863fb01a3bb0021a4fc44e4424989e"
+      "sourceSha256": "ccfbddbd08c4f1c02eb8276e90d97058dc83b5a14c4bd17b068f8657c2da8f53"
     },
     {
       "file": "frontend/src/components/dashboard/DashboardTopbar.jsx",
@@ -81194,7 +81194,7 @@
     },
     {
       "file": "frontend/src/components/onboarding/GettingStarted.jsx",
-      "sourceSha256": "20bf0682671e11d0a69291d0cfb0adb0165c31d9fe2dbb6833473f33f4b84256"
+      "sourceSha256": "581ec41fa7d9b37f72ebf6cdc9fefda29e56953fd8ada36776503d7bd916adcd"
     },
     {
       "file": "frontend/src/components/onboarding/OnboardingLayout.jsx",

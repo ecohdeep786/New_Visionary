@@ -66,7 +66,7 @@ function ProductIntroduction() {
     <Dialog.Trigger asChild><button type="button" className="mb-5 inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-medium text-[#0066cc] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0066cc]"><Compass size={17} aria-hidden="true" />{t('Show getting started')}</button></Dialog.Trigger>
     <Dialog.Portal>
       <Dialog.Overlay className="fixed inset-0 z-50 bg-[#1d1d1f]/45 backdrop-blur-[2px]" />
-      <Dialog.Content data-font-surface="product" onOpenAutoFocus={event => { event.preventDefault(); title.current?.focus(); }}
+      <Dialog.Content data-font-surface="product" lang={locale} onOpenAutoFocus={event => { event.preventDefault(); title.current?.focus(); }}
         className="fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] max-w-[32rem] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[28px] border border-[#d2d2d7]/30 bg-white shadow-[0_1px_2px_rgba(60,64,67,0.08),0_2px_6px_2px_rgba(60,64,67,0.06)] outline-none">
         <div className="flex shrink-0 items-center justify-between px-5 py-4 sm:px-8"><p className="text-xs text-[#6e6e73]">{t('Getting started · {page} of 3', { page: page + 1 })}</p><Dialog.Close asChild><button type="button" disabled={busy} aria-label={t('Close introduction')} className="flex h-11 w-11 items-center justify-center rounded-full text-[#6e6e73] hover:bg-[#f5f5f7] focus-visible:outline focus-visible:outline-2"><X size={20} /></button></Dialog.Close></div>
         <div className="min-h-0 overflow-y-auto px-5 pb-6 sm:px-10 sm:pb-8">
