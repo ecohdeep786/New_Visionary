@@ -46,6 +46,7 @@
     "privacycore:check": "node scripts/privacycore-check.mjs",
     "data:check": "node scripts/domain-check.mjs",
     "ingestion:check": "node scripts/ingestion-check.mjs",
-    "publication:check": "node scripts/publication-check.mjs"
+    "publication:check": "node scripts/publication-check.mjs",
+    "catalogadapter:check": "node scripts/catalogadapter-check.mjs"
   }
 }

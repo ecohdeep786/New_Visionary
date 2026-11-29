@@ -22,6 +22,7 @@ run([join(backend, 'node_modules/typescript/bin/tsc'), '-p', 'tsconfig.invitatio
 run(['--test', '--test-reporter=tap', join(root, 'backend/tests/contracts/data-content/content.test.mjs')]);
 run(['--test', '--test-reporter=tap', join(root, 'backend/tests/contracts/ingestion/ingestion.test.mjs')]);
 run([join(root, 'scripts/publication-check.mjs')]);
+run([join(root, 'scripts/catalogadapter-check.mjs')]);
 run([join(root, 'scripts/domain-ddl.mjs')]);
 const tests = readdirSync(join(root, 'backend/tests/contracts/data-01')).filter((f) => f.endsWith('.test.mjs'));
 run(['--test', '--test-reporter=tap', ...tests.map((f) => join(root, 'backend/tests/contracts/data-01', f))]);
