@@ -77,8 +77,34 @@ async function review(role, width) {
     await dialog.getByText('Your account setup is saved online.').waitFor();
     await dialog.getByRole('button', { name: 'Start exploring' }).click();
     if (role === 'student') {
-      await open('learn', 'Your learning outline');
-      await page.getByRole('button', {name:'Try an example lesson'}).click();
+      for (const [language, locale, title, action, back, subject] of [
+        ['English', 'en', 'Make sense of fractions', 'Try an example lesson', 'Back to learning outline', 'Mathematics'],
+        ['Hindi', 'hi', 'भिन्न को समझें', 'उदाहरण पाठ आज़माएँ', 'अध्ययन रूपरेखा पर लौटें', 'गणित'],
+        ['Bengali', 'bn', 'ভগ্নাংশ বুঝুন', 'উদাহরণ পাঠ চেষ্টা করুন', 'শেখার রূপরেখায় ফিরুন', 'গণিত'],
+      ]) {
+        holder.preferred_language = language;
+        await page.goto(origin + '/dashboard/learn');
+        const learn = page.locator('.v-learn-page[lang="' + locale + '"]');
+        const start = learn.getByRole('button', {name: action, exact: true});
+        await start.waitFor();
+        assert.equal(await learn.locator('input:disabled,button:disabled').count(), 0);
+        assert.equal(await start.evaluate(el => el.classList.contains('primary')), true);
+        await learn.getByText(subject, {exact: false}).first().waitFor();
+        await start.focus();
+        await start.press('Enter');
+        await page.waitForFunction(expected => document.activeElement?.tagName === 'H2'
+          && document.activeElement.textContent === expected, title);
+        assert.equal(await learn.getByRole('heading', {name: title, exact: true}).count(), 1);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+        const close = learn.getByRole('button', {name: back, exact: true});
+        await close.press('Enter');
+        await page.waitForFunction(expected => document.activeElement?.textContent === expected, action);
+        await start.click();
+        await page.reload();
+        await start.waitFor();
+        assert.equal(await close.count(), 0);
+      }
+      holder.preferred_language = 'English';
       await open('practice', 'Your next practice');
       await open('build', 'Build something of your own');
       await page.getByRole('button', {name:'View project editor'}).click();
