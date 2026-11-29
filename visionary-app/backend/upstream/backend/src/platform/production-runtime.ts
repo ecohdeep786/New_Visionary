@@ -2,20 +2,25 @@ import { isAbsolute } from 'node:path';
 import type { Server } from 'node:http';
 
 type Settings = { get(key: string): unknown };
-type WebRealm = { projectId: string; authDomain: string };
 const hostedRealms = {
-  production: { projectId: 'visionary-research', origin: 'https://visionary.org.in' },
-  staging: { projectId: 'visionary-product-dev-174851', origin: 'https://visionary-staging-911732943361.asia-south1.run.app' },
+  production: {
+    projectId: 'visionary-research', origin: 'https://visionary.org.in',
+    webDigest: '8109af28fae42dc8d7ddc7d241e6d2fcb5c6d5b9ce497b05cc49390b3cbb72e4',
+  },
+  staging: {
+    projectId: 'visionary-product-dev-174851', origin: 'https://visionary-staging-911732943361.asia-south1.run.app',
+    webDigest: '8b6ae842e1ff8b1b2e17cd7e16cc088ca73581e13ba8e2652874c87e825bcd17',
+  },
 };
 /** Validate the server and the Firebase configuration compiled into the web image. */
-export function productionRuntimeSettings(config: Settings, webRealm?: WebRealm) {
+export function productionRuntimeSettings(config: Settings, webRealm?: string) {
   const key = config.get('AUTH_RATE_LIMIT_KEY'), port = config.get('PORT') ?? '8080';
   const credential = config.get('GOOGLE_APPLICATION_CREDENTIALS');
   const kind = config.get('FIREBASE_PROJECT_KIND') ?? 'production';
   if (kind !== 'production' && kind !== 'staging') throw Error('Unknown hosted account realm.');
   const realm = hostedRealms[kind];
   const authDomain = realm.projectId + '.firebaseapp.com';
-  if ((webRealm !== undefined && (webRealm?.projectId !== realm.projectId || webRealm?.authDomain !== authDomain)) ||
+  if ((webRealm !== undefined && webRealm !== realm.webDigest) ||
       (kind === 'staging' && (!webRealm || credential || config.get('AUTH_TRUST_PROXY_HOPS') !== '1'))) {
     throw Error('Hosted web and server configuration do not match.');
   }

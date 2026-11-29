@@ -11,8 +11,8 @@ import { productionRuntimeSettings, boundProductionHttp, installProductionShutdo
 export async function bootstrapProduct() {
   const app = await NestFactory.create(FirebaseProductModule, { bodyParser: false });
   const config = app.get(ConfigService);
-  const marker = join(__dirname, '../../web-realm.json');
-  const webRealm = existsSync(marker) ? JSON.parse(readFileSync(marker, 'utf8')) : undefined;
+  const marker = join(__dirname, '../../web-realm.sha256');
+  const webRealm = existsSync(marker) ? readFileSync(marker, 'utf8').trim() : undefined;
   const runtime = productionRuntimeSettings(config, webRealm);
   configureProductionHttp(app, {
     publicRoot: config.get('PUBLIC_ROOT') || '/app/public', origin: config.get('AUTH_PUBLIC_ORIGIN'), trustedProxyHops: Number(config.get('AUTH_TRUST_PROXY_HOPS')), firebaseAuthDomain: config.get('FIREBASE_AUTH_DOMAIN'), releaseCommit: config.get('VISIONARY_RELEASE_COMMIT'), globalLogoutEnabled: globalLogoutEnabled(config.get('AUTH_GLOBAL_LOGOUT_ENABLED')),

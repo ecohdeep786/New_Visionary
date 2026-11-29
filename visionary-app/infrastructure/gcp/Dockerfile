@@ -11,7 +11,8 @@ ARG VITE_FIREBASE_STORAGE_BUCKET
 ARG VITE_FIREBASE_MESSAGING_SENDER_ID
 ENV VITE_AUTH_MODE=firebase
 RUN npm run build
-RUN node -e "require('node:fs').writeFileSync('web-realm.json', JSON.stringify({projectId:process.env.VITE_FIREBASE_PROJECT_ID,authDomain:process.env.VITE_FIREBASE_AUTH_DOMAIN}))"
+COPY infrastructure/gcp/web-realm.mjs ./
+RUN node web-realm.mjs > web-realm.sha256
 
 FROM node:24-bookworm-slim@sha256:a5f4366e834695d5f363b920c104953a535d3a9864d1bdf74566a0ebe01daee5 AS api
 RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
@@ -38,7 +39,7 @@ WORKDIR /app/backend
 COPY --from=api --chown=0:0 /build/backend/node_modules ./node_modules
 COPY --from=api --chown=0:0 /build/backend/dist ./dist
 COPY --from=web --chown=0:0 /build/frontend/dist /app/public
-COPY --from=web --chown=0:0 /build/frontend/web-realm.json ./web-realm.json
+COPY --from=web --chown=0:0 /build/frontend/web-realm.sha256 ./web-realm.sha256
 USER node
 EXPOSE 8080
 CMD ["node", "dist/src/main-product.js"]
