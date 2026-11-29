@@ -1,102 +1,107 @@
-// CONTENT-03 — durable publication storage. The interface is the seam the SQL
-// domain store implements next; InMemoryPublicationStore is contract-true and
-// keeps the atomic pointer semantics a real single-statement conditional
-// UPDATE would provide: one compare-and-swap per nodeKey, no read-modify-write
-// races, and event sequences for durable observation.
-import type {
-  PublicationEvent,PublicationEventPage,PublicationRecord,PublicationPointer,
-} from './publication-types';
 import { PublicationError } from './publication-errors';
+import type { PublicationEvent, PublicationEventPage, PublicationHead, PublicationRecord } from './publication-types';
+
+export interface OperationKey { actorUid: string; commandId: string; digest: string }
+export interface PublicationWrite {
+  key: OperationKey;
+  next: PublicationRecord;
+  expectedRevision: number | null;
+  event: Omit<PublicationEvent, 'seq'>;
+  head?: { expectedRevision: number; action: 'replace' | 'withdraw' };
+}
 
 export interface PublicationStore {
-  createPublication(record:PublicationRecord):Promise<void>;
-  getPublication(publicationId:string):Promise<PublicationRecord|null>;
-  getPublicationByNode(nodeKey:string,sourceVersion:string):Promise<PublicationRecord|null>;
-  getPointer(nodeKey:string):Promise<PublicationRecord|null>;
-  /**
-   * Atomic compare-and-swap on the released pointer revision. Applies `swap`
-   * only when the stored revision still equals expectedRevision; otherwise
-   * refuses with CONCURRENT_REVISION_CONFLICT. Idempotent replay of a release
-   * command is the SERVICE's call: it re-reads and matches the committed
-   * targetDigest, so a same-payload retry deduplicates while any other lost
-   * race (e.g. a concurrent withdraw) fails loudly instead of being swallowed.
-   */
-  swapPointer(publicationId:string,expectedRevision:number,swap:(record:PublicationRecord)=>PublicationRecord):Promise<PublicationRecord>;
-  appendEvent(publicationId:string,event:Omit<PublicationEvent,'seq'>):Promise<PublicationEvent>;
-  listEvents(publicationId:string,cursor?:number,limit?:number):Promise<PublicationEventPage>;
+  getPublication(id: string): Promise<PublicationRecord | null>;
+  getHead(nodeKey: string): Promise<PublicationHead>;
+  replay(key: OperationKey): Promise<PublicationRecord | null>;
+  /** Commit the record, node head, displaced record, audit and immutable replay response together. */
+  commit(write: PublicationWrite): Promise<PublicationRecord>;
+  listEvents(id: string, cursor?: number, limit?: number): Promise<PublicationEventPage>;
 }
 
-const ACTIVE_STATES=new Set(['draft','in_review','released']);
-
-function clone<T>(value:T):T{
-  return JSON.parse(JSON.stringify(value)) as T;
+function conflict(): never {
+  throw new PublicationError('CONCURRENT_REVISION_CONFLICT', 'This edition changed. Read the current revision.');
 }
 
+type NodeHead = PublicationHead & { ownerUid: string; workspaceId: string | null };
+type Receipt = { digest: string; response: PublicationRecord };
+
+/** Reference transaction implementation used by contract tests. */
 export class InMemoryPublicationStore implements PublicationStore {
-  private readonly records=new Map<string,PublicationRecord>();
-  private readonly byNode=new Map<string,string[]>();
-  private readonly events=new Map<string,PublicationEvent[]>();
-  private seq=0;
+  private readonly records = new Map<string, PublicationRecord>();
+  private readonly active = new Map<string, string>();
+  private readonly heads = new Map<string, NodeHead>();
+  private readonly receipts = new Map<string, Receipt>();
+  private readonly events = new Map<string, PublicationEvent[]>();
 
-  async createPublication(record:PublicationRecord):Promise<void>{
-    const key = JSON.stringify([record.nodeKey, record.source.version]);
-    const ids = this.byNode.get(key) ?? [];
-    if (ids.some(id => ACTIVE_STATES.has(this.records.get(id)!.state))) {
-      throw new PublicationError('DUPLICATE_PUBLICATION','an active publication already exists for '+record.nodeKey+'@'+record.source.version);
+  async getPublication(id: string): Promise<PublicationRecord | null> {
+    return structuredClone(this.records.get(id) ?? null);
+  }
+
+  async getHead(nodeKey: string): Promise<PublicationHead> {
+    const head = this.heads.get(nodeKey);
+    return { revision: head?.revision ?? 0, publicationId: head?.publicationId ?? null };
+  }
+
+  private response(key: OperationKey): PublicationRecord | null {
+    const receipt = this.receipts.get(JSON.stringify([key.actorUid, key.commandId]));
+    if (!receipt) return null;
+    if (receipt.digest !== key.digest) conflict();
+    return structuredClone(receipt.response);
+  }
+
+  async replay(key: OperationKey): Promise<PublicationRecord | null> { return this.response(key); }
+
+  async commit({ key, next, expectedRevision, event, head }: PublicationWrite): Promise<PublicationRecord> {
+    const seen = this.response(key);
+    if (seen) return seen;
+    const old = this.records.get(next.publicationId);
+    if ((old?.revision ?? null) !== expectedRevision || next.revision !== (expectedRevision ?? -1) + 1) conflict();
+    const current = this.heads.get(next.nodeKey);
+    if (current && (current.ownerUid !== next.ownerUid || current.workspaceId !== next.workspaceId)) {
+      throw new PublicationError('AUTHORITY_DENIED', 'This node belongs to another publisher or workspace.');
     }
-    if(this.records.has(record.publicationId))throw new PublicationError('DUPLICATE_PUBLICATION','publication id collision');
-    this.records.set(record.publicationId,clone(record));
-    this.byNode.set(key, [...ids, record.publicationId]);
-  }
-
-  async getPublication(publicationId:string):Promise<PublicationRecord|null>{
-    const record=this.records.get(publicationId);
-    return record?clone(record):null;
-  }
-
-  async getPublicationByNode(nodeKey:string,sourceVersion:string):Promise<PublicationRecord|null>{
-    const list=this.byNode.get(JSON.stringify([nodeKey, sourceVersion]))??[];
-    for(let i=list.length-1;i>=0;i--){
-      const record=this.records.get(list[i]);
-      if(record)return clone(record);
+    const identity = (record: PublicationRecord) => JSON.stringify([record.nodeKey, record.source.provider, record.source.edition, record.source.version]);
+    const versionKey = identity(next);
+    const activeId = this.active.get(versionKey);
+    if (next.state !== 'withdrawn' && activeId && activeId !== next.publicationId) {
+      throw new PublicationError('DUPLICATE_PUBLICATION', 'An active review or release already exists for this edition.');
     }
-    return null;
-  }
+    const generation = current?.revision ?? 0;
+    if (head && head.expectedRevision !== generation) conflict();
+    if (head?.action === 'withdraw' && current?.publicationId !== next.publicationId) conflict();
+    if (head?.action === 'replace' && next.pointer?.revision !== generation + 1) conflict();
 
-  async getPointer(nodeKey:string):Promise<PublicationRecord|null>{
-    // The released pointer for a node is the highest-revision released record.
-    let best:PublicationRecord|null=null;
-    for(const record of this.records.values()){
-      if(record.nodeKey!==nodeKey||record.state!=='released'||!record.pointer)continue;
-      if(!best||(record.pointer.revision>best.pointer!.revision))best=clone(record);
+    const saved = structuredClone(next);
+    const previous = current?.publicationId ? this.records.get(current.publicationId) : null;
+    if (head?.action === 'replace' && previous && previous.publicationId !== next.publicationId) {
+      this.records.set(previous.publicationId, { ...previous, state: 'withdrawn', revision: previous.revision + 1,
+        pointer: null, review: null, updatedAt: event.at });
+      this.recordEvent(previous.publicationId, { ...event, type: 'superseded', detail: next.publicationId });
+      this.active.delete(identity(previous));
     }
-    return best;
+    const publicationId = head ? (head.action === 'replace' ? next.publicationId : null) : current?.publicationId ?? null;
+    this.heads.set(next.nodeKey, { ownerUid: next.ownerUid, workspaceId: next.workspaceId, publicationId,
+      revision: head ? generation + 1 : generation });
+    if (saved.state !== 'withdrawn') this.active.set(versionKey, saved.publicationId);
+    else if (activeId === saved.publicationId) this.active.delete(versionKey);
+    this.records.set(saved.publicationId, saved);
+    this.recordEvent(saved.publicationId, event);
+    this.receipts.set(JSON.stringify([key.actorUid, key.commandId]), { digest: key.digest, response: saved });
+    return structuredClone(saved);
   }
 
-  async swapPointer(publicationId:string,expectedRevision:number,swap:(record:PublicationRecord)=>PublicationRecord):Promise<PublicationRecord>{
-    const record=this.records.get(publicationId);
-    if(!record)throw new PublicationError('PUBLICATION_NOT_FOUND',publicationId);
-    if(record.revision!==expectedRevision){
-      throw new PublicationError('CONCURRENT_REVISION_CONFLICT','expected revision '+expectedRevision+' but pointer holds '+record.revision);
-    }
-    const next=swap(clone(record));
-    this.records.set(publicationId,clone(next));
-    return clone(next);
+  async listEvents(id: string, cursor = 0, limit = 50): Promise<PublicationEventPage> {
+    const events = this.events.get(id) ?? [];
+    const offset = Number.isSafeInteger(cursor) ? Math.max(0, cursor) : 0;
+    const size = Number.isSafeInteger(limit) ? Math.min(250, Math.max(1, limit)) : 50;
+    const page = events.slice(offset, offset + size);
+    return { events: structuredClone(page), nextCursor: offset + size < events.length ? offset + size : null };
   }
 
-  async appendEvent(publicationId:string,event:Omit<PublicationEvent,'seq'>):Promise<PublicationEvent>{
-    this.seq+=1;
-    const full:PublicationEvent={...event,seq:this.seq};
-    const list=this.events.get(publicationId)??[];
-    list.push(full);
-    this.events.set(publicationId,list);
-    return {...full};
-  }
-
-  async listEvents(publicationId:string,cursor?:number,limit=50):Promise<PublicationEventPage>{
-    const filtered=(this.events.get(publicationId)??[]).filter((e)=>cursor===undefined||e.seq>cursor);
-    const page=filtered.slice(0,Math.max(1,limit));
-    const last=page.length?page[page.length-1].seq:cursor??0;
-    return {events:page.map((e)=>({...e})),nextCursor:filtered.length>page.length?last:null};
+  private recordEvent(id: string, event: Omit<PublicationEvent, 'seq'>) {
+    const entries = this.events.get(id) ?? [];
+    entries.push({ ...event, seq: entries.length + 1 });
+    this.events.set(id, entries);
   }
 }

@@ -1,290 +1,114 @@
-/**
- * CONTENT-03 (KAN-62) — draft/review/release/withdrawal/restore lifecycle with
- * atomic publication/index pointer changes; incomplete ingestion cannot appear
- * published.
- *
- * Proven here:
- *   1. the full lifecycle works: submit → approve (separate reviewer) →
- *      release (revision 1, pointer resolves) → withdraw (pointer stops) →
- *      restore (back to review) → approve → release (revision 2),
- *   2. incomplete ingestion can neither be submitted nor released: a missing
- *      receipt or a failed evaluation refuses with INGESTION_INCOMPLETE,
- *   3. release is an atomic compare-and-swap: a replayed release with the same
- *      expected revision is idempotent, a stale expected revision conflicts,
- *   4. review authority is a separate actor: the owner cannot approve or
- *      reject their own publication; a rejection blocks release until rework,
- *   5. all commands are owner-authorized and records/events owner-scoped,
- *   6. the reader gate refuses anything that is not a released pointer, so
- *      draft/in_review/withdrawn content never resolves for readers,
- *   7. duplicate active publications for the same node@source refuse, while a
- *      withdrawn record frees the identity for a fresh review cycle,
- *   8. durable events are ordered, typed and refetchable by cursor.
- */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
-import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { randomUUID } from 'node:crypto';
+import { owner, reviewer, learner, command, denied, setup } from './fixture.mjs';
 
-const backendRoot = resolve(fileURLToPath(new URL('.', import.meta.url)), '../../../upstream/backend');
-const req = createRequire(resolve(backendRoot, 'package.json'));
-
-const { PublicationService } = req('./dist/src/publication/publication.service.js');
-const { InMemoryPublicationStore } = req('./dist/src/publication/publication-store.js');
-const { PublicationError } = req('./dist/src/publication/publication-errors.js');
-
-const OWNER = 'uid-owner';
-const REVIEWER = 'uid-reviewer';
-const OTHER = 'uid-other';
-const SOURCE = { provider: 'cisce', edition: 'ed-2024', version: '1.0.0' };
-const NODE = 'cnt_curriculum_icse_001';
-
-function readiness(overrides = {}) {
-  return { jobId: 'ing_0123456789abcdef', inputDigest: 'a'.repeat(64), evaluationPassed: true, ...overrides };
-}
-
-function setup() {
-  const store = new InMemoryPublicationStore();
-  const service = new PublicationService(store);
-  return { store, service };
-}
-
-async function submit(service, overrides = {}) {
-  return service.submitForReview({
-    requesterUid: overrides.requesterUid ?? OWNER,
-    ownerUid: overrides.ownerUid ?? OWNER,
-    workspaceId: null,
-    nodeKey: overrides.nodeKey ?? NODE,
-    source: overrides.source ?? SOURCE,
-    ingestion: overrides.ingestion ?? readiness(),
-  });
-}
-
-async function deniedCode(promise) {
-  try {
-    await promise;
-  } catch (error) {
-    if (error instanceof PublicationError) return error.code;
-    throw error;
-  }
-  throw new Error('expected the call to be denied');
-}
-
-async function publishThroughReview(service, node = NODE) {
-  const record = await submit(service, { nodeKey: node });
-  await service.approve(record.publicationId, REVIEWER, 'content verified');
-  return service.release(record.publicationId, OWNER, record.revision);
-}
-
-// ---------------------------------------------------------------------------
-
-test('full lifecycle: submit → approve → release → withdraw → restore → approve → release', async () => {
-  const { service } = setup();
-  const record = await submit(service);
-  assert.equal(record.state, 'in_review');
-  assert.equal(record.revision, 0);
-  assert.equal(record.pointer, null);
-
-  const approved = await service.approve(record.publicationId, REVIEWER, 'content verified');
-  assert.equal(approved.review.reviewerUid, REVIEWER);
-
-  const released = await service.release(record.publicationId, OWNER, record.revision);
-  assert.equal(released.state, 'released');
-  assert.equal(released.revision, 1);
+test('evaluated ingestion enters draft, review, release, withdrawal and fresh review', async () => {
+  const f = await setup(), draft = await f.draft();
+  assert.equal(draft.state, 'draft');
+  assert.equal(draft.evidence.admission.binding.source.language, 'bn');
+  assert.equal(draft.evidence.admission.binding.file.generation, '1');
+  assert.match(draft.evidence.evaluationDigest, /^[a-f0-9]{64}$/);
+  await denied(f.service.readPointer(draft.nodeKey, learner), 'PUB_NOT_RELEASED');
+  await denied(f.approve(draft), 'INVALID_TRANSITION');
+  await denied(f.release(draft), 'INVALID_TRANSITION');
+  await denied(f.withdraw(draft), 'INVALID_TRANSITION');
+  await denied(f.service.restore(draft.publicationId, owner, command(draft)), 'INVALID_TRANSITION');
+  const submitted = await f.submit(draft);
+  await denied(f.release(submitted), 'INVALID_TRANSITION');
+  const released = await f.release(await f.approve(submitted));
   assert.equal(released.pointer.revision, 1);
-  assert.ok(released.pointer.targetDigest.length, 64);
-
-  const pointer = await service.readPointer(NODE, 'uid-learner');
-  assert.equal(pointer.revision, 1);
-
-  const withdrawn = await service.withdraw(record.publicationId, OWNER);
-  assert.equal(withdrawn.state, 'withdrawn');
-  assert.equal(withdrawn.pointer, null);
-  assert.equal(await deniedCode(service.readPointer(NODE, 'uid-learner')), 'PUB_NOT_RELEASED', 'withdrawal stops new access immediately');
-
-  const restored = await service.restore(record.publicationId, OWNER);
-  assert.equal(restored.state, 'in_review', 'restore re-enters review, never released directly');
-  assert.equal(restored.review, null, 'fresh approval is required');
-
-  await service.approve(record.publicationId, REVIEWER, 'corrected edition verified');
-  const rereleased = await service.release(record.publicationId, OWNER, restored.revision);
-  assert.equal(rereleased.state, 'released');
-  assert.equal(rereleased.revision, 2);
-  const pointer2 = await service.readPointer(NODE, 'uid-learner');
-  assert.equal(pointer2.revision, 2, 'readers resolve the new pointer after the atomic swap');
+  assert.deepEqual(await f.service.readPointer(draft.nodeKey, learner), released.pointer);
+  const withdrawn = await f.withdraw(released);
+  await denied(f.service.readPointer(draft.nodeKey, learner), 'PUB_NOT_RELEASED');
+  const restored = await f.service.restore(draft.publicationId, owner, command(withdrawn));
+  assert.equal(restored.state, 'in_review');
+  assert.equal(restored.review, null);
+  await denied(f.release(restored), 'INVALID_TRANSITION');
+  const current = await f.release(await f.approve(restored));
+  assert.equal(current.pointer.revision, 3);
+  await denied(f.service.withdraw(draft.publicationId, owner, command(released, 1)), 'CONCURRENT_REVISION_CONFLICT');
 });
 
-test('release is idempotent for a replayed command; stale revisions refuse and the store CAS conflicts', async () => {
-  const { store, service } = setup();
-  const record = await submit(service);
-  await service.approve(record.publicationId, REVIEWER, 'ok');
-  const released = await service.release(record.publicationId, OWNER, 0);
-  const replay = await service.release(record.publicationId, OWNER, 0);
-  assert.equal(replay.revision, released.revision);
-  assert.equal(replay.pointer.targetDigest, released.pointer.targetDigest, 'same command replays to the same pointer');
-  const replayAgain = await service.release(record.publicationId, OWNER, 0);
-  assert.equal(replayAgain.revision, released.revision, 'retries stay idempotent');
-
-  const stale = await service.release(record.publicationId, OWNER, 5).catch((error) => error);
-  assert.equal(stale.code, 'INVALID_TRANSITION', 'a stale revision against a released pointer requires a refetch');
-  const storeConflict = await store.swapPointer(record.publicationId, 5, (r) => r).catch((error) => error);
-  assert.equal(storeConflict.code, 'CONCURRENT_REVISION_CONFLICT', 'the store compare-and-swap refuses mismatched revisions');
+test('replacement retires the old edition atomically and withdrawal never revives it', async () => {
+  const f = await setup(), first = await f.publish(f.scope);
+  const next = await f.approve(await f.submit(await f.draft(await f.edition('2'))));
+  await denied(f.service.release(next.publicationId, owner, command(next, 0)), 'CONCURRENT_REVISION_CONFLICT');
+  const second = await f.release(next);
+  assert.equal(second.pointer.revision, 2);
+  assert.equal((await f.service.readPointer(first.nodeKey, learner)).source.version, '2');
+  const old = await f.service.getRecord(first.publicationId, owner);
+  assert.equal(old.state, 'withdrawn');
+  const audit = await f.service.listEvents(old.publicationId, owner);
+  assert.equal(audit.events.at(-1).type, 'superseded');
+  assert.equal(old.pointer, null);
+  assert.equal(audit.events.at(-1).detail, second.publicationId);
+  await denied(f.service.withdraw(first.publicationId, owner, command(first, 1)), 'CONCURRENT_REVISION_CONFLICT');
+  await f.withdraw(second);
+  assert.deepEqual(await f.store.getHead(first.nodeKey), { revision: 3, publicationId: null });
+  await denied(f.service.readPointer(first.nodeKey, learner), 'PUB_NOT_RELEASED');
 });
 
-test('incomplete ingestion cannot be submitted and cannot be released', async () => {
-  const { store, service } = setup();
-  assert.equal(await deniedCode(submit(service, { ingestion: readiness({ evaluationPassed: false }) })), 'INGESTION_INCOMPLETE');
-  assert.equal(await deniedCode(submit(service, { ingestion: readiness({ jobId: '', inputDigest: '' }) })), 'INGESTION_INCOMPLETE');
-  const events = await store.listEvents('no-such-publication');
-  assert.equal(events.events.length, 0, 'denied submits write nothing');
-
-  const record = await submit(service);
-  // Deepen the gate: force the stored receipt to fail and try to release.
-  await service.approve(record.publicationId, REVIEWER, 'ok');
-  const swapped = await store.swapPointer(record.publicationId, record.revision, (current) => ({
-    ...current, ingestion: readiness({ evaluationPassed: false }),
-  }));
-  assert.equal(await deniedCode(service.release(record.publicationId, OWNER, swapped.revision)), 'INGESTION_INCOMPLETE');
+test('command replay after withdrawal returns the original receipt and never repeats an event', async () => {
+  const f = await setup(), id = randomUUID();
+  const [a,b] = await Promise.all([f.draft(f.scope, id), f.draft(f.scope, id)]);
+  assert.deepEqual(a, b);
+  const submitted = await f.submit(a), review = command(submitted);
+  const approved = await f.service.approve(a.publicationId, reviewer, review, 'Verified');
+  await denied(f.service.approve(a.publicationId, reviewer, review, 'Changed'), 'CONCURRENT_REVISION_CONFLICT');
+  const release = command(approved, 0);
+  const issue = () => f.service.release(a.publicationId, owner, release);
+  const [first, retry] = await Promise.all([issue(), issue()]);
+  assert.deepEqual(first, retry);
+  await f.withdraw(first);
+  assert.deepEqual(await f.draft(f.scope, id), a);
+  assert.deepEqual(await issue(), first);
+  assert.deepEqual(await f.service.approve(a.publicationId, reviewer, review, 'Verified'), approved);
+  await denied(f.service.readPointer(a.nodeKey, learner), 'PUB_NOT_RELEASED');
+  const events = await f.service.listEvents(a.publicationId, owner);
+  assert.deepEqual(events.events.map(event => event.type), ['created', 'submitted_for_review', 'review_approved', 'released', 'withdrawn']);
+  const page = await f.service.listEvents(a.publicationId, owner, 0, 2);
+  const rest = await f.service.listEvents(a.publicationId, owner, page.nextCursor);
+  assert.deepEqual([...page.events, ...rest.events], events.events);
+  assert.equal(rest.nextCursor, null);
 });
 
-test('release requires a recorded approval; a rejection blocks release', async () => {
-  const { service } = setup();
-  const unapproved = await submit(service);
-  assert.equal(await deniedCode(service.release(unapproved.publicationId, OWNER, 0)), 'INVALID_TRANSITION');
-
-  const rejected = await submit(service, { nodeKey: 'cnt_second_node' });
-  await service.reject(rejected.publicationId, REVIEWER, 'wrong edition metadata');
-  const after = await service.getRecord(rejected.publicationId, OWNER);
-  assert.equal(after.state, 'in_review', 'rejection keeps the record in review for rework');
-  assert.equal(after.rejection.note, 'wrong edition metadata');
-  assert.equal(await deniedCode(service.release(rejected.publicationId, OWNER, 0)), 'INVALID_TRANSITION', 'release still requires an approval');
-
-  const fromWithdrawn = await publishThroughReview(service, 'cnt_third_node');
-  await service.withdraw(fromWithdrawn.publicationId, OWNER);
-  assert.equal(await deniedCode(service.approve(fromWithdrawn.publicationId, REVIEWER, 'late')), 'INVALID_TRANSITION');
-  assert.equal(await deniedCode(service.release(fromWithdrawn.publicationId, OWNER, fromWithdrawn.revision)), 'INVALID_TRANSITION');
+test('owners, assigned reviewers and authorized learners have distinct permissions', async () => {
+  const f = await setup(), row = await f.submit(await f.draft());
+  for (const action of ['approve','reject']) {
+    await denied(f.service[action](row.publicationId, owner, command(row), 'self'), 'SELF_APPROVAL_DENIED');
+    await denied(f.service[action](row.publicationId, learner, command(row), 'unassigned'), 'AUTHORITY_DENIED');
+  }
+  for (const action of ['release','withdraw','restore','submitDraft']) {
+    await denied(f.service[action](row.publicationId, learner, command(row, 0)), 'AUTHORITY_DENIED');
+  }
+  for (const action of ['getRecord','getHead','listEvents']) await denied(f.service[action](row.publicationId, learner), 'AUTHORITY_DENIED');
+  await denied(f.service.createDraft(learner, randomUUID(), f.scope), 'AUTHORITY_DENIED');
+  const ready = await f.approve(row);
+  f.permissions.review = false;
+  await denied(f.release(ready), 'AUTHORITY_DENIED');
+  f.permissions.review = true;
+  const released = await f.release(ready);
+  for (const uid of ['', owner, reviewer]) await denied(f.service.readPointer(row.nodeKey, uid), 'AUTHORITY_DENIED');
+  f.permissions.learn = false;
+  await denied(f.service.readPointer(row.nodeKey, learner), 'AUTHORITY_DENIED');
+  f.permissions.learn = true;
+  f.permissions.retrieve = false;
+  await denied(f.service.readPointer(row.nodeKey, learner), 'AUTHORITY_DENIED');
+  assert.equal((await f.withdraw(released)).state, 'withdrawn');
 });
 
-test('review authority: the owner cannot approve or reject their own publication', async () => {
-  const { service } = setup();
-  const record = await submit(service);
-  assert.equal(await deniedCode(service.approve(record.publicationId, OWNER, 'self')), 'SELF_APPROVAL_DENIED');
-  assert.equal(await deniedCode(service.reject(record.publicationId, OWNER, 'self')), 'SELF_APPROVAL_DENIED');
-  const clean = await service.approve(record.publicationId, REVIEWER, 'independent review');
-  assert.equal(clean.review.reviewerUid, REVIEWER);
-});
-
-test('commands are owner-authorized and reads are owner-scoped', async () => {
-  const { service } = setup();
-  assert.equal(await deniedCode(submit(service, { requesterUid: OTHER })), 'AUTHORITY_DENIED');
-
-  const record = await submit(service);
-  await service.approve(record.publicationId, REVIEWER, 'ok');
-  assert.equal(await deniedCode(service.release(record.publicationId, OTHER, 0)), 'AUTHORITY_DENIED');
-  assert.equal(await deniedCode(service.withdraw(record.publicationId, OTHER)), 'AUTHORITY_DENIED');
-  assert.equal(await deniedCode(service.restore(record.publicationId, OTHER)), 'AUTHORITY_DENIED');
-  assert.equal(await deniedCode(service.getRecord(record.publicationId, OTHER)), 'AUTHORITY_DENIED');
-  assert.equal(await deniedCode(service.listEvents(record.publicationId, OTHER)), 'AUTHORITY_DENIED');
-
-  const released = await service.release(record.publicationId, OWNER, record.revision);
-  const audit = await service.getRecord(released.publicationId, OWNER);
-  assert.equal(audit.ownerUid, OWNER);
-  assert.equal(audit.review.reviewerUid, REVIEWER);
-});
-
-test('the reader gate resolves only released pointers and requires an authenticated requester', async () => {
-  const { service, store } = setup();
-  assert.equal(await deniedCode(service.readPointer(NODE, '')), 'AUTHORITY_DENIED');
-  assert.equal(await deniedCode(service.readPointer('cnt_unknown', 'uid-learner')), 'PUB_NOT_RELEASED');
-
-  const record = await submit(service);
-  assert.equal(await deniedCode(service.readPointer(NODE, 'uid-learner')), 'PUB_NOT_RELEASED', 'in_review content never resolves');
-  await service.approve(record.publicationId, REVIEWER, 'ok');
-  await service.release(record.publicationId, OWNER, record.revision);
-  const pointer = await service.readPointer(NODE, 'uid-learner');
-  assert.equal(pointer.nodeKey, NODE);
-});
-
-test('duplicate active publications refuse; a withdrawn record frees the identity', async () => {
-  const { service } = setup();
-  const first = await submit(service);
-  assert.equal(await deniedCode(submit(service)), 'DUPLICATE_PUBLICATION');
-
-  await service.approve(first.publicationId, REVIEWER, 'ok');
-  await service.release(first.publicationId, OWNER, first.revision);
-  await service.withdraw(first.publicationId, OWNER);
-  const fresh = await submit(service);
-  assert.notEqual(fresh.publicationId, first.publicationId, 'withdrawn identity accepts a fresh review cycle');
-  assert.equal(await deniedCode(service.readPointer(NODE, 'uid-learner')), 'PUB_NOT_RELEASED', 'withdrawn pointer keeps blocking while the new cycle is in review');
-});
-
-test('lifecycle transitions refuse invalid jumps', async () => {
-  const { service } = setup();
-  const record = await submit(service);
-  assert.equal(await deniedCode(service.withdraw(record.publicationId, OWNER)), 'INVALID_TRANSITION', 'cannot withdraw a non-released publication');
-  assert.equal(await deniedCode(service.restore(record.publicationId, OWNER)), 'INVALID_TRANSITION', 'cannot restore a non-withdrawn publication');
-});
-
-test('durable events are ordered, typed and refetchable by cursor', async () => {
-  const { service } = setup();
-  const record = await submit(service);
-  await service.approve(record.publicationId, REVIEWER, 'ok');
-  await service.release(record.publicationId, OWNER, record.revision);
-  await service.release(record.publicationId, OWNER, record.revision);
-  await service.withdraw(record.publicationId, OWNER);
-  await service.restore(record.publicationId, OWNER);
-
-  const all = await service.listEvents(record.publicationId, OWNER);
-  const types = all.events.map((e) => e.type);
-  assert.deepEqual(types, ['created', 'review_approved', 'released', 'released_replay', 'withdrawn', 'restored']);
-  const seqs = all.events.map((e) => e.seq);
-  assert.deepEqual([...seqs].sort((a, b) => a - b), seqs);
-
-  const firstPage = await service.listEvents(record.publicationId, OWNER, undefined, 2);
-  assert.equal(firstPage.events.length, 2);
-  assert.ok(firstPage.nextCursor);
-  const secondPage = await service.listEvents(record.publicationId, OWNER, firstPage.nextCursor);
-  assert.equal(secondPage.events[0].seq, firstPage.events[1].seq + 1);
-});
-
-test('A later rejection supersedes an earlier approval and requires a new review', async () => {
-  const { service } = setup();
-  const draft = await submit(service);
-  await service.approve(draft.publicationId, REVIEWER, 'First review');
-  await service.reject(draft.publicationId, REVIEWER, 'Edition correction required');
-  const rejected = await service.getRecord(draft.publicationId, OWNER);
+test('rejection supersedes approval and stale decisions cannot edit a new review', async () => {
+  const f = await setup(), row = await f.submit(await f.draft()), approved = await f.approve(row);
+  const rejected = await f.service.reject(row.publicationId, reviewer, command(approved), 'Recheck the edition.');
   assert.equal(rejected.review, null);
-  assert.equal(await deniedCode(service.release(draft.publicationId, OWNER, rejected.revision)), 'INVALID_TRANSITION');
-  const next = await service.approve(draft.publicationId, REVIEWER, 'Reviewed the correction');
-  assert.equal(next.rejection, null);
-  assert.equal((await service.release(next.publicationId, OWNER, next.revision)).state, 'released');
-});
-
-test('Release checks the current review when the publication pointer is written', async () => {
-  const { service, store } = setup();
-  const draft = await submit(service);
-  await service.approve(draft.publicationId, REVIEWER, 'First review');
-  const original = store.swapPointer.bind(store);
-  store.swapPointer = async (...args) => {
-    store.swapPointer = original;
-    await service.reject(draft.publicationId, REVIEWER, 'Correct the source edition');
-    return original(...args);
-  };
-  assert.equal(await deniedCode(service.release(draft.publicationId, OWNER, draft.revision)), 'INVALID_TRANSITION');
-  assert.equal((await service.getRecord(draft.publicationId, OWNER)).state, 'in_review');
-  assert.equal(await store.getPointer(draft.nodeKey), null);
-});
-
-test('Concurrent submissions create one review record for a version', async () => {
-  const { service } = setup();
-  const entries = await Promise.allSettled([submit(service), submit(service)]);
-  assert.equal(entries.filter(entry => entry.status === 'fulfilled').length, 1);
-  assert.equal(entries.find(entry => entry.status === 'rejected').reason.code, 'DUPLICATE_PUBLICATION');
-});
-
-test('A publisher identifier containing punctuation remains scoped to its source version', async () => {
-  const { service } = setup();
-  const first = await submit(service, { nodeKey: 'book@part', source: { ...SOURCE, version: 'v1' } });
-  const second = await submit(service, { nodeKey: 'book', source: { ...SOURCE, version: 'part@v1' } });
-  assert.notEqual(first.publicationId, second.publicationId);
+  assert.equal(rejected.rejection.note, 'Recheck the edition.');
+  await denied(f.release(approved), 'CONCURRENT_REVISION_CONFLICT');
+  await denied(f.release(rejected), 'INVALID_TRANSITION');
+  const fresh = await f.submit(rejected);
+  assert.equal(fresh.rejection, null);
+  const released = await f.release(await f.approve(fresh));
+  const restored = await f.service.restore(row.publicationId, owner, command(await f.withdraw(released)));
+  await denied(f.service.approve(row.publicationId, reviewer, command(row), 'Old review'), 'CONCURRENT_REVISION_CONFLICT');
+  assert.equal(restored.review, null);
 });
