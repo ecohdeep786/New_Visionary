@@ -28,7 +28,8 @@
 .privacy-questions [aria-expanded=true] svg { transform:rotate(180deg); }
 .privacy-questions [role=region] p { margin:0 0 1rem; }
 .page-privacy main :is(h1,h2,h3,p,a,button,dt,dd) { overflow-wrap:anywhere; }
-.page-privacy main [tabindex="-1"] { scroll-margin-top:3rem; }
+html:has(.page-privacy) { scroll-padding-top:7rem; }
+.page-privacy main [tabindex="-1"] { scroll-margin-top:1rem; }
 .page-privacy main :is(a,button,[tabindex="-1"]):focus-visible { outline:2px solid #0066cc; outline-offset:3px; }
 @media(max-width:54rem),(max-height:36rem) {
   .privacy-reader,.privacy-intro-grid { grid-template-columns:minmax(0,1fr); gap:1.35rem; }

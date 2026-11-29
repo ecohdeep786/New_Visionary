@@ -11,7 +11,7 @@ import { fontStack } from "@/components/landing/system/tokens";
  * system: white bar, ink title, grey items, ink active item.
  *
  * Anatomy law (one source; pages compose title/items, never re-declare):
- *   - Sticky at top:56px (LandingNav is fixed 56px tall) with a white
+ *   - Sticky at 3.5rem (the fixed LandingNav height) with a white
  *     surface; z-30 stays under the nav's z-50 and flyouts.
  *   - Title 21px/600 ink — Apple's measured local-nav wordmark size.
  *   - Items 12px/400 quiet grey, hover→ink, active→ink + 500 weight with
@@ -38,8 +38,8 @@ export default function LocalNav({ title, items = DEFAULT_ITEMS, className = "" 
   return (
     <nav
       aria-label={`${title} local bar`}
-      className={`sticky z-30 bg-white ${className}`}
-      style={{ top: 56, fontFamily: fontStack }}
+      className={`sticky top-14 z-30 bg-white ${className}`}
+      style={{ fontFamily: fontStack }}
     >
       {/* public-frame — the SAME container the LandingNav composes, so the
          bar's title, items and hairline align exactly with the main nav's
