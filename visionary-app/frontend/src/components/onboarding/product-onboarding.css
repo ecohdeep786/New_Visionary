@@ -35,3 +35,5 @@
 #onboarding-title:focus,#getting-started-title:focus { outline:none; }
 @media (max-width:36rem),(max-height:43rem) { .setup-art { width:3rem; height:3rem; margin-bottom:.65rem; } }
 @media (forced-colors:active) { .setup-choice[aria-pressed="true"] { border:2px solid Highlight; } .setup-actions button[type="submit"] { border:1px solid ButtonText; } }
+.setup-first-action { display:flex; width:fit-content; max-width:100%; min-height:44px; margin:.65rem auto 0; align-items:center; gap:.4rem; color:#0066cc; font-size:1rem; font-weight:500; }
+.setup-first-action:focus-visible { outline:2px solid #0066cc; outline-offset:3px; }
