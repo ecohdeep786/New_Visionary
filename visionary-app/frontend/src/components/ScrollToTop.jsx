@@ -21,6 +21,7 @@ const focusTargets = {
   "/research": Object.fromEntries(["origin", "latest", "projects", "areas", "future"].map(id => [`#${id}`, id])),
   "/community": Object.fromEntries(["learners", "teachers", "families", "more", "faq"].map(id => [`#${id}`, id])),
   "/updates": { "#latest": "latest", "#latest-title": "latest", "#signup": "signup", "#signup-title": "signup", "#featured-title": "featured-title", "#research-band-title": "research-band-title" },
+  "/referral": { "#share": "share", "#share-title": "share", "#point-title": "share", "#how": "how", "#how-title": "how", "#faq": "faq", "#faq-title": "faq", "#honest-title": "faq", "#closing-title": "closing-title" },
   "/partners": Object.fromEntries(["what", "who", "includes", "depth", "journey", "support", "faq"].map(id => [`#${id}`, id])),
   "/contact": Object.fromEntries(["organization-enquiries", "routes", "grievance", "resources", "faq"].map(id => [`#${id}`, id])),
 };

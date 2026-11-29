@@ -4071,19 +4071,18 @@
         "frontend/src/components/landing/system/ui.jsx:276:9",
         "frontend/src/components/landing/system/ui.jsx:309:9",
         "frontend/src/components/landing/system/ui.jsx:340:5",
-        "frontend/src/pages/landing/ReferralPage.jsx:112:15",
-        "frontend/src/pages/landing/ReferralPage.jsx:115:15",
-        "frontend/src/pages/landing/ReferralPage.jsx:164:15",
-        "frontend/src/pages/landing/ReferralPage.jsx:195:21",
-        "frontend/src/pages/landing/ReferralPage.jsx:199:21",
-        "frontend/src/pages/landing/ReferralPage.jsx:228:15",
-        "frontend/src/pages/landing/ReferralPage.jsx:238:17",
-        "frontend/src/pages/landing/ReferralPage.jsx:241:17",
-        "frontend/src/pages/landing/ReferralPage.jsx:244:17",
-        "frontend/src/pages/landing/ReferralPage.jsx:276:15",
-        "frontend/src/pages/landing/ReferralPage.jsx:311:17",
-        "frontend/src/pages/landing/ReferralPage.jsx:343:17",
-        "frontend/src/pages/landing/ReferralPage.jsx:346:17"
+        "frontend/src/pages/landing/ReferralPage.jsx:26:10",
+        "frontend/src/pages/landing/ReferralPage.jsx:64:7",
+        "frontend/src/pages/landing/ReferralPage.jsx:66:9",
+        "frontend/src/pages/landing/ReferralPage.jsx:67:51",
+        "frontend/src/pages/landing/ReferralPage.jsx:68:9",
+        "frontend/src/pages/landing/ReferralPage.jsx:97:7",
+        "frontend/src/pages/landing/ReferralPage.jsx:116:13",
+        "frontend/src/pages/landing/ReferralPage.jsx:128:15",
+        "frontend/src/pages/landing/ReferralPage.jsx:142:15",
+        "frontend/src/pages/landing/ReferralPage.jsx:143:15",
+        "frontend/src/pages/landing/ReferralPage.jsx:144:15",
+        "frontend/src/pages/landing/ReferralPage.jsx:145:15"
       ],
       "operations": [
         "referral-sharing",
@@ -76394,94 +76393,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/ReferralPage.jsx:112:15",
+      "id": "frontend/src/pages/landing/ReferralPage.jsx:26:10",
       "file": "frontend/src/pages/landing/ReferralPage.jsx",
-      "line": 112,
-      "column": 15,
-      "tag": "button",
-      "events": [
-        {
-          "event": "onClick",
-          "expression": "{copySignupLink}"
-        }
-      ],
-      "calls": [],
-      "disabled": null,
-      "declarationSha256": "bd6a64313981f35f233d0015dfe745fcd62572e8facb63f0221361eac8f23b45",
-      "routeIds": [
-        "/referral"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/ReferralPage.jsx:115:15",
-      "file": "frontend/src/pages/landing/ReferralPage.jsx",
-      "line": 115,
-      "column": 15,
-      "tag": "a",
-      "events": [],
-      "calls": [],
-      "destination": "#how",
-      "disabled": null,
-      "declarationSha256": "8ceb76561bbfe9fed7c3e05fa4fb5222dc977dfd1841aa43372da9dbaf9cad1b",
-      "routeIds": [
-        "/referral"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/ReferralPage.jsx:164:15",
-      "file": "frontend/src/pages/landing/ReferralPage.jsx",
-      "line": 164,
-      "column": 15,
-      "tag": "a",
-      "events": [],
-      "calls": [],
-      "destination": "#share",
-      "disabled": null,
-      "declarationSha256": "cf492c5494e00042946e597dea3f1afda5813e3b914aa58cb4054a0937266130",
-      "routeIds": [
-        "/referral"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/ReferralPage.jsx:195:21",
-      "file": "frontend/src/pages/landing/ReferralPage.jsx",
-      "line": 195,
-      "column": 21,
-      "tag": "Link",
+      "line": 26,
+      "column": 10,
+      "tag": "QuietLink",
       "events": [],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "d02cf9260442e2b806509f11bd2ed4ba0757d253a627b78d8915930150077b0d",
+      "declarationSha256": "7c6f4ada729c64b9070c9d6241298dceb95d6e5b66b0d063db2903dd7239c1cd",
       "routeIds": [
         "/referral"
       ],
@@ -76497,46 +76417,22 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/ReferralPage.jsx:199:21",
+      "id": "frontend/src/pages/landing/ReferralPage.jsx:64:7",
       "file": "frontend/src/pages/landing/ReferralPage.jsx",
-      "line": 199,
-      "column": 21,
-      "tag": "Link",
-      "events": [],
-      "calls": [],
-      "disabled": null,
-      "declarationSha256": "1e472f257dbbd3d03412869115939b81190c56b3053df5e7cc4dfe219f976261",
-      "routeIds": [
-        "/referral"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/ReferralPage.jsx:228:15",
-      "file": "frontend/src/pages/landing/ReferralPage.jsx",
-      "line": 228,
-      "column": 15,
+      "line": 64,
+      "column": 7,
       "tag": "input",
       "events": [
         {
           "event": "onFocus",
-          "expression": "{(event) => event.currentTarget.select()}"
+          "expression": "{event => event.currentTarget.select()}"
         }
       ],
       "calls": [
         "event.currentTarget.select"
       ],
       "disabled": null,
-      "declarationSha256": "332bfc3ad6cf49f7ccb3697900a9aba663ac1a96383e5ed74cf8ec5f33d7e378",
+      "declarationSha256": "e531825c7cc7c74b4af44adc2d456fede78fa3da7098df67558c0d7be0e64567",
       "routeIds": [
         "/referral"
       ],
@@ -76552,20 +76448,20 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/ReferralPage.jsx:238:17",
+      "id": "frontend/src/pages/landing/ReferralPage.jsx:66:9",
       "file": "frontend/src/pages/landing/ReferralPage.jsx",
-      "line": 238,
-      "column": 17,
+      "line": 66,
+      "column": 9,
       "tag": "button",
       "events": [
         {
           "event": "onClick",
-          "expression": "{copySignupLink}"
+          "expression": "{copyLink}"
         }
       ],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "bd6a64313981f35f233d0015dfe745fcd62572e8facb63f0221361eac8f23b45",
+      "declarationSha256": "0f6869a4f23caee09f1357cdad6b47079508ee3a89bc3eaa5028a5bbc8a900d6",
       "routeIds": [
         "/referral"
       ],
@@ -76581,20 +76477,20 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/ReferralPage.jsx:241:17",
+      "id": "frontend/src/pages/landing/ReferralPage.jsx:67:51",
       "file": "frontend/src/pages/landing/ReferralPage.jsx",
-      "line": 241,
-      "column": 17,
+      "line": 67,
+      "column": 51,
       "tag": "button",
       "events": [
         {
           "event": "onClick",
-          "expression": "{shareSignupLink}"
+          "expression": "{shareLink}"
         }
       ],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "be2e3d728e8f1d69eb49628913d096810e979ae30556f58f69efaf479cc84969",
+      "declarationSha256": "853e0eff7c7cb7f3b39f627559b2c81201f6a4c6f51f6258c86f5e38140fcc1a",
       "routeIds": [
         "/referral"
       ],
@@ -76610,16 +76506,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/ReferralPage.jsx:244:17",
+      "id": "frontend/src/pages/landing/ReferralPage.jsx:68:9",
       "file": "frontend/src/pages/landing/ReferralPage.jsx",
-      "line": 244,
-      "column": 17,
-      "tag": "Link",
+      "line": 68,
+      "column": 9,
+      "tag": "MoreLink",
       "events": [],
       "calls": [],
-      "destination": "/register",
       "disabled": null,
-      "declarationSha256": "641db8a07d7eccffe4c304327fa2f0816de55f9bedb51d54e2fb038d856fba45",
+      "declarationSha256": "d309620f8dc1cfdc472930a71d6259e62ffa17caf172a9be65851e562fe071c3",
       "routeIds": [
         "/referral"
       ],
@@ -76635,16 +76530,70 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/ReferralPage.jsx:276:15",
+      "id": "frontend/src/pages/landing/ReferralPage.jsx:97:7",
       "file": "frontend/src/pages/landing/ReferralPage.jsx",
-      "line": 276,
+      "line": 97,
+      "column": 7,
+      "tag": "select",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{choosePath}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "f3d432cc8e10f7180c445220d76ff8a43f9d7731221960894406bb600376ba83",
+      "routeIds": [
+        "/referral"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/ReferralPage.jsx:116:13",
+      "file": "frontend/src/pages/landing/ReferralPage.jsx",
+      "line": 116,
+      "column": 13,
+      "tag": "MoreLink",
+      "events": [],
+      "calls": [],
+      "destination": "/referral#how",
+      "disabled": null,
+      "declarationSha256": "cfb4dbfb5442aac0f1e1e6f964b4c3046da51de826bebcd22c3237fe2940240f",
+      "routeIds": [
+        "/referral"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/ReferralPage.jsx:128:15",
+      "file": "frontend/src/pages/landing/ReferralPage.jsx",
+      "line": 128,
       "column": 15,
-      "tag": "QuietLink",
+      "tag": "MoreLink",
       "events": [],
       "calls": [],
-      "destination": "mailto:hello@visionary.org.in?subject=Referral%20question",
+      "destination": "/how-it-works",
       "disabled": null,
-      "declarationSha256": "d81bca624430d393296f434c12f024bbf19c2dccde640407eedfa5684f96c667",
+      "declarationSha256": "56f1f73f0242187f8803c387cb1e4988c651fe455f81e85546ad6d0b8df1f634",
       "routeIds": [
         "/referral"
       ],
@@ -76660,16 +76609,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/ReferralPage.jsx:311:17",
+      "id": "frontend/src/pages/landing/ReferralPage.jsx:142:15",
       "file": "frontend/src/pages/landing/ReferralPage.jsx",
-      "line": 311,
-      "column": 17,
-      "tag": "a",
+      "line": 142,
+      "column": 15,
+      "tag": "MoreLink",
       "events": [],
       "calls": [],
       "destination": "mailto:hello@visionary.org.in?subject=Referral%20question",
       "disabled": null,
-      "declarationSha256": "f8213f91de69469e65e04e3b918da8d9633ba8fe6e99e839524298e3bb3a15a0",
+      "declarationSha256": "be007f10ec6eee039ec694261fb872cfe3c7f71d533c14b18cd811fb1e3cc8a6",
       "routeIds": [
         "/referral"
       ],
@@ -76685,16 +76634,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/ReferralPage.jsx:343:17",
+      "id": "frontend/src/pages/landing/ReferralPage.jsx:143:15",
       "file": "frontend/src/pages/landing/ReferralPage.jsx",
-      "line": 343,
-      "column": 17,
-      "tag": "Link",
+      "line": 143,
+      "column": 15,
+      "tag": "MoreLink",
       "events": [],
       "calls": [],
       "destination": "/updates",
       "disabled": null,
-      "declarationSha256": "fe8a5f941167cc3923bd4846e064abb4323ed6f243c64d5bac1da5f55bff08d0",
+      "declarationSha256": "e649a5ff2ca82249f4a8ef693e9d35ce26c7ed424f1dba3c4b34901a4b812495",
       "routeIds": [
         "/referral"
       ],
@@ -76710,16 +76659,41 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/ReferralPage.jsx:346:17",
+      "id": "frontend/src/pages/landing/ReferralPage.jsx:144:15",
       "file": "frontend/src/pages/landing/ReferralPage.jsx",
-      "line": 346,
-      "column": 17,
-      "tag": "Link",
+      "line": 144,
+      "column": 15,
+      "tag": "MoreLink",
       "events": [],
       "calls": [],
       "destination": "/community",
       "disabled": null,
-      "declarationSha256": "56c9e2efbcc6998d71237717f0da642586a717302e757d42b06ee5e25468ed63",
+      "declarationSha256": "7bf2d08390dfb199340a8908c7cb025ffca0a6aa305b9d99e73228c282d5c73c",
+      "routeIds": [
+        "/referral"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/ReferralPage.jsx:145:15",
+      "file": "frontend/src/pages/landing/ReferralPage.jsx",
+      "line": 145,
+      "column": 15,
+      "tag": "MoreLink",
+      "events": [],
+      "calls": [],
+      "destination": "/partners",
+      "disabled": null,
+      "declarationSha256": "6428a717aade85096e594c446d7ab10f353313d723e5b19062f7ba0fa03b1567",
       "routeIds": [
         "/referral"
       ],
@@ -81365,7 +81339,7 @@
     },
     {
       "file": "frontend/src/components/landing/LandingNav/nav-data.js",
-      "sourceSha256": "49f7bc73313ba53dbfd203f56aa4e679052883b5d7530b5adc9f2c62b452a9c2"
+      "sourceSha256": "dd968b3459e3c8f81fc5b9a5264cffeb09f2f0f81dace071c6bc7f2a04ccc749"
     },
     {
       "file": "frontend/src/components/landing/LandingNav/nav-shared.jsx",
@@ -81613,7 +81587,7 @@
     },
     {
       "file": "frontend/src/components/ScrollToTop.jsx",
-      "sourceSha256": "f8d4cd373f3c8dc72a6be43ede9ecc1bacccae46a82b63eee74ad2b0dd738bec"
+      "sourceSha256": "0da82d9720b95d8f9330e399c0256e581c6de00b4abfe7f71043519139f29aca"
     },
     {
       "file": "frontend/src/components/SocialAuthButtons.jsx",
@@ -81961,7 +81935,7 @@
     },
     {
       "file": "frontend/src/lib/routeMeta.js",
-      "sourceSha256": "3e4bfd9f3388c2dbc5a51dafba47cfc8bd187f3f4018d71eb078a4cd9f5a8eae"
+      "sourceSha256": "3976ac27cb802037574982716d5d91b7bc3078a7b4944addf12da8e324292c06"
     },
     {
       "file": "frontend/src/lib/RoutePrefetcher.jsx",
@@ -82225,7 +82199,7 @@
     },
     {
       "file": "frontend/src/pages/landing/ReferralPage.jsx",
-      "sourceSha256": "7bdc26c73f90501e65f5ee67827c984e6650b0ef015029ca71eb388cf42f79dc"
+      "sourceSha256": "5de6f6d663d6162d33858c05fde91309107fcb47d840c5bb9e0598829153e78c"
     },
     {
       "file": "frontend/src/pages/landing/ResearchNewsPage.jsx",
@@ -85540,11 +85514,11 @@
   "counts": {
     "routes": 67,
     "registeredEndpoints": 55,
-    "controlDeclarations": 1517,
-    "routeReachableDeclarations": 1514,
+    "controlDeclarations": 1516,
+    "routeReachableDeclarations": 1513,
     "controlFiles": 193,
     "states": {
-      "connected": 525,
+      "connected": 524,
       "preview": 924,
       "missing": 65,
       "intentionally-unreleased": 3

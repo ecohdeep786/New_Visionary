@@ -48,7 +48,7 @@ const ABOUT_GROUPS = [
       { id: "contact", Icon: Mail, title: "Contact and sales", desc: "Talk to us about schools, teams, and partnerships.", to: "/contact" },
       { id: "partners", Icon: Handshake, title: "Find a partner", desc: "Bring Visionary closer to your region or institution.", to: "/partners" },
       { id: "updates", Icon: Bell, title: "Request email updates", desc: "Choose the topics you want to hear about.", to: "/updates#signup" },
-      { id: "referral", Icon: Gift, title: "Referral program", desc: "Invite people and grow with Visionary.", to: "/referral" },
+      { id: "referral", Icon: Gift, title: "Refer a friend", desc: "Choose a public page to share with someone.", to: "/referral" },
     ],
   },
   {
