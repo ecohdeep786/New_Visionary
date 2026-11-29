@@ -4072,17 +4072,17 @@
         "frontend/src/components/landing/system/ui.jsx:309:9",
         "frontend/src/components/landing/system/ui.jsx:340:5",
         "frontend/src/pages/landing/ReferralPage.jsx:26:10",
-        "frontend/src/pages/landing/ReferralPage.jsx:64:7",
-        "frontend/src/pages/landing/ReferralPage.jsx:66:9",
-        "frontend/src/pages/landing/ReferralPage.jsx:67:51",
-        "frontend/src/pages/landing/ReferralPage.jsx:68:9",
-        "frontend/src/pages/landing/ReferralPage.jsx:97:7",
-        "frontend/src/pages/landing/ReferralPage.jsx:116:13",
-        "frontend/src/pages/landing/ReferralPage.jsx:128:15",
+        "frontend/src/pages/landing/ReferralPage.jsx:63:7",
+        "frontend/src/pages/landing/ReferralPage.jsx:65:9",
+        "frontend/src/pages/landing/ReferralPage.jsx:66:51",
+        "frontend/src/pages/landing/ReferralPage.jsx:67:9",
+        "frontend/src/pages/landing/ReferralPage.jsx:96:7",
+        "frontend/src/pages/landing/ReferralPage.jsx:115:13",
+        "frontend/src/pages/landing/ReferralPage.jsx:127:15",
+        "frontend/src/pages/landing/ReferralPage.jsx:141:15",
         "frontend/src/pages/landing/ReferralPage.jsx:142:15",
         "frontend/src/pages/landing/ReferralPage.jsx:143:15",
-        "frontend/src/pages/landing/ReferralPage.jsx:144:15",
-        "frontend/src/pages/landing/ReferralPage.jsx:145:15"
+        "frontend/src/pages/landing/ReferralPage.jsx:144:15"
       ],
       "operations": [
         "referral-sharing",
@@ -76417,9 +76417,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/ReferralPage.jsx:64:7",
+      "id": "frontend/src/pages/landing/ReferralPage.jsx:63:7",
       "file": "frontend/src/pages/landing/ReferralPage.jsx",
-      "line": 64,
+      "line": 63,
       "column": 7,
       "tag": "input",
       "events": [
@@ -76448,9 +76448,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/ReferralPage.jsx:66:9",
+      "id": "frontend/src/pages/landing/ReferralPage.jsx:65:9",
       "file": "frontend/src/pages/landing/ReferralPage.jsx",
-      "line": 66,
+      "line": 65,
       "column": 9,
       "tag": "button",
       "events": [
@@ -76477,9 +76477,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/ReferralPage.jsx:67:51",
+      "id": "frontend/src/pages/landing/ReferralPage.jsx:66:51",
       "file": "frontend/src/pages/landing/ReferralPage.jsx",
-      "line": 67,
+      "line": 66,
       "column": 51,
       "tag": "button",
       "events": [
@@ -76506,9 +76506,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/ReferralPage.jsx:68:9",
+      "id": "frontend/src/pages/landing/ReferralPage.jsx:67:9",
       "file": "frontend/src/pages/landing/ReferralPage.jsx",
-      "line": 68,
+      "line": 67,
       "column": 9,
       "tag": "MoreLink",
       "events": [],
@@ -76530,9 +76530,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/ReferralPage.jsx:97:7",
+      "id": "frontend/src/pages/landing/ReferralPage.jsx:96:7",
       "file": "frontend/src/pages/landing/ReferralPage.jsx",
-      "line": 97,
+      "line": 96,
       "column": 7,
       "tag": "select",
       "events": [
@@ -76559,9 +76559,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/ReferralPage.jsx:116:13",
+      "id": "frontend/src/pages/landing/ReferralPage.jsx:115:13",
       "file": "frontend/src/pages/landing/ReferralPage.jsx",
-      "line": 116,
+      "line": 115,
       "column": 13,
       "tag": "MoreLink",
       "events": [],
@@ -76584,9 +76584,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/ReferralPage.jsx:128:15",
+      "id": "frontend/src/pages/landing/ReferralPage.jsx:127:15",
       "file": "frontend/src/pages/landing/ReferralPage.jsx",
-      "line": 128,
+      "line": 127,
       "column": 15,
       "tag": "MoreLink",
       "events": [],
@@ -76609,9 +76609,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/ReferralPage.jsx:142:15",
+      "id": "frontend/src/pages/landing/ReferralPage.jsx:141:15",
       "file": "frontend/src/pages/landing/ReferralPage.jsx",
-      "line": 142,
+      "line": 141,
       "column": 15,
       "tag": "MoreLink",
       "events": [],
@@ -76634,9 +76634,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/ReferralPage.jsx:143:15",
+      "id": "frontend/src/pages/landing/ReferralPage.jsx:142:15",
       "file": "frontend/src/pages/landing/ReferralPage.jsx",
-      "line": 143,
+      "line": 142,
       "column": 15,
       "tag": "MoreLink",
       "events": [],
@@ -76659,9 +76659,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/ReferralPage.jsx:144:15",
+      "id": "frontend/src/pages/landing/ReferralPage.jsx:143:15",
       "file": "frontend/src/pages/landing/ReferralPage.jsx",
-      "line": 144,
+      "line": 143,
       "column": 15,
       "tag": "MoreLink",
       "events": [],
@@ -76684,9 +76684,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/ReferralPage.jsx:145:15",
+      "id": "frontend/src/pages/landing/ReferralPage.jsx:144:15",
       "file": "frontend/src/pages/landing/ReferralPage.jsx",
-      "line": 145,
+      "line": 144,
       "column": 15,
       "tag": "MoreLink",
       "events": [],
@@ -82199,7 +82199,7 @@
     },
     {
       "file": "frontend/src/pages/landing/ReferralPage.jsx",
-      "sourceSha256": "5de6f6d663d6162d33858c05fde91309107fcb47d840c5bb9e0598829153e78c"
+      "sourceSha256": "715dbdb55d29c6cdbde30e5b89870f9e00d0d623a5473c8f97c877c68208bac6"
     },
     {
       "file": "frontend/src/pages/landing/ResearchNewsPage.jsx",

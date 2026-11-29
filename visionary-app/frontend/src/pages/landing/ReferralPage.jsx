@@ -12,9 +12,9 @@ import { CATEGORIES } from "@/data/landingCategories";
 import "./referral.css";
 
 const pageChoices = [
-  { path: "/register", label: "Registration" },
-  { path: "/how-it-works", label: "How Visionary works" },
-  ...CATEGORIES.map(({ path, label }) => ({ path, label })),
+  { path: "/register", label: "Registration", action: "Open registration" },
+  { path: "/how-it-works", label: "How it works", action: "Open the learning guide" },
+  ...CATEGORIES.map(({ path, label }) => ({ path, label, action: `Open the ${label.toLowerCase()} page` })),
 ];
 const questions = [
   { q: "Does sharing a link earn a reward?", a: "Visionary currently offers no referral rewards, discounts or account credits." },
@@ -57,7 +57,6 @@ function ShareActions({ choice }) {
       }
     }
   }
-  const openLabel = choice.path === "/register" ? "Open registration" : `Open ${choice.label}`;
   return (
     <>
       <label htmlFor="referral-signup-link" className="referral-label">Page address</label>
@@ -65,7 +64,7 @@ function ShareActions({ choice }) {
       <div className="referral-actions">
         <button type="button" className={CTA_LAW.inkPill} onClick={copyLink}>Copy link</button>
         {typeof navigator.share === "function" && <button type="button" className={CTA_LAW.greyPill} onClick={shareLink}>Share…</button>}
-        <MoreLink to={choice.path}>{openLabel}</MoreLink>
+        <MoreLink to={choice.path}>{choice.action}</MoreLink>
       </div>
       <p role="status" className="referral-status">{status}</p>
     </>
@@ -122,7 +121,7 @@ export default function ReferralPage() {
             <div aria-hidden="true"><SpotIllustration subject="teamwork" className="referral-art" /></div>
             <div>
               <h2 id="how" tabIndex={-1}><span id="how-title">On the other end of the link.</span></h2>
-              <p>A student can read about learning in a familiar language. A teacher can explore the plans for classwork. Anyone can read these public pages before deciding whether to join.</p>
+              <p>Your friend can explore how Visionary is being designed for them before deciding whether to join.</p>
               <h3>When someone is ready to join</h3>
               <p>The registration link opens account creation for a new visitor. They choose whether to create an account and set it up themselves.</p>
               <MoreLink to="/how-it-works">Explore how Visionary works</MoreLink>
