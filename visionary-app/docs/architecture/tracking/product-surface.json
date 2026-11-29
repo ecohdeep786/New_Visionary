@@ -5050,7 +5050,9 @@
         "frontend/src/components/landing/LandingNav/nav-shared.jsx",
         "frontend/src/components/landing/LazyImage.jsx",
         "frontend/src/components/landing/LocalNav.jsx",
+        "frontend/src/components/landing/PolicyContents.jsx",
         "frontend/src/components/landing/QuietLink.jsx",
+        "frontend/src/components/landing/ValuesStrip.jsx",
         "frontend/src/components/landing/persona/PersonaSections.jsx",
         "frontend/src/components/landing/persona/sections/AchievementAccordion.jsx",
         "frontend/src/components/landing/persona/sections/CarouselDots.jsx",
@@ -5175,6 +5177,8 @@
         "frontend/src/components/landing/persona/sections/StageDropdown.jsx:42:15",
         "frontend/src/components/landing/persona/sections/StruggleChapter.jsx:98:9",
         "frontend/src/components/landing/persona/sections/TrustCard.jsx:23:11",
+        "frontend/src/components/landing/PolicyContents.jsx:42:7",
+        "frontend/src/components/landing/PolicyContents.jsx:46:22",
         "frontend/src/components/landing/QuietLink.jsx:10:18",
         "frontend/src/components/landing/QuietLink.jsx:11:10",
         "frontend/src/components/landing/system/ui.jsx:166:7",
@@ -5184,16 +5188,13 @@
         "frontend/src/components/landing/system/ui.jsx:276:9",
         "frontend/src/components/landing/system/ui.jsx:309:9",
         "frontend/src/components/landing/system/ui.jsx:340:5",
-        "frontend/src/pages/landing/CookiesPage.jsx:130:7",
-        "frontend/src/pages/landing/CookiesPage.jsx:225:25",
-        "frontend/src/pages/landing/CookiesPage.jsx:274:23",
-        "frontend/src/pages/landing/CookiesPage.jsx:288:19",
-        "frontend/src/pages/landing/CookiesPage.jsx:307:29",
-        "frontend/src/pages/landing/CookiesPage.jsx:330:23",
-        "frontend/src/pages/landing/CookiesPage.jsx:411:27",
-        "frontend/src/pages/landing/CookiesPage.jsx:460:23",
-        "frontend/src/pages/landing/CookiesPage.jsx:509:17",
-        "frontend/src/pages/landing/CookiesPage.jsx:529:13"
+        "frontend/src/components/landing/ValuesStrip.jsx:62:19",
+        "frontend/src/pages/landing/CookiesPage.jsx:57:45",
+        "frontend/src/pages/landing/CookiesPage.jsx:58:15",
+        "frontend/src/pages/landing/CookiesPage.jsx:77:13",
+        "frontend/src/pages/landing/CookiesPage.jsx:84:30",
+        "frontend/src/pages/landing/CookiesPage.jsx:89:45",
+        "frontend/src/pages/landing/CookiesPage.jsx:90:15"
       ],
       "operations": [
         "auth-session-profile",
@@ -50074,7 +50075,8 @@
       "routeIds": [
         "/privacy",
         "/terms",
-        "/security"
+        "/security",
+        "/cookies"
       ],
       "reviewProfile": "client-presentation",
       "state": "connected",
@@ -50107,7 +50109,8 @@
       "routeIds": [
         "/privacy",
         "/terms",
-        "/security"
+        "/security",
+        "/cookies"
       ],
       "reviewProfile": "client-presentation",
       "state": "connected",
@@ -50568,7 +50571,8 @@
         "/privacy",
         "/terms",
         "/security",
-        "/accessibility"
+        "/accessibility",
+        "/cookies"
       ],
       "reviewProfile": "client-presentation",
       "state": "connected",
@@ -75159,15 +75163,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/CookiesPage.jsx:130:7",
+      "id": "frontend/src/pages/landing/CookiesPage.jsx:57:45",
       "file": "frontend/src/pages/landing/CookiesPage.jsx",
-      "line": 130,
-      "column": 7,
+      "line": 57,
+      "column": 45,
       "tag": "Link",
       "events": [],
       "calls": [],
+      "destination": "/cookies#preferences",
       "disabled": null,
-      "declarationSha256": "d02cf9260442e2b806509f11bd2ed4ba0757d253a627b78d8915930150077b0d",
+      "declarationSha256": "988a2169bcfb8330699f4077a9753135e4d16d4f89b5bfbed336eb8ca5ecc611",
       "routeIds": [
         "/cookies"
       ],
@@ -75183,141 +75188,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/CookiesPage.jsx:225:25",
+      "id": "frontend/src/pages/landing/CookiesPage.jsx:58:15",
       "file": "frontend/src/pages/landing/CookiesPage.jsx",
-      "line": 225,
-      "column": 25,
-      "tag": "button",
-      "events": [
-        {
-          "event": "onClick",
-          "expression": "{() => scrollToSection(section.id)}"
-        }
-      ],
-      "calls": [
-        "scrollToSection"
-      ],
-      "disabled": null,
-      "declarationSha256": "16dce18f158b29a99fc5f10931ec2a24dab750bea56fba320901291c886e8230",
-      "routeIds": [
-        "/cookies"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/CookiesPage.jsx:274:23",
-      "file": "frontend/src/pages/landing/CookiesPage.jsx",
-      "line": 274,
-      "column": 23,
-      "tag": "button",
-      "events": [
-        {
-          "event": "onClick",
-          "expression": "{() => scrollToSection(\"preferences\")}"
-        }
-      ],
-      "calls": [
-        "scrollToSection"
-      ],
-      "disabled": null,
-      "declarationSha256": "f89e49f42c7226001c9d34acaaf5d4a47a2267f2522c4b9277023b6c8edcc9aa",
-      "routeIds": [
-        "/cookies"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/CookiesPage.jsx:288:19",
-      "file": "frontend/src/pages/landing/CookiesPage.jsx",
-      "line": 288,
-      "column": 19,
-      "tag": "button",
-      "events": [
-        {
-          "event": "onClick",
-          "expression": "{() => setShowMobileContents((value) => !value)}"
-        }
-      ],
-      "calls": [
-        "setShowMobileContents"
-      ],
-      "disabled": null,
-      "declarationSha256": "ab91d84e315c0b770c0f88a02aa0d8b83c9472da528286b24b40ed75678f1dc0",
-      "routeIds": [
-        "/cookies"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/CookiesPage.jsx:307:29",
-      "file": "frontend/src/pages/landing/CookiesPage.jsx",
-      "line": 307,
-      "column": 29,
-      "tag": "button",
-      "events": [
-        {
-          "event": "onClick",
-          "expression": "{() => { scrollToSection(section.id); setActiveId(section.id); setShowMobileContents(false); }}"
-        }
-      ],
-      "calls": [
-        "scrollToSection",
-        "setActiveId",
-        "setShowMobileContents"
-      ],
-      "disabled": null,
-      "declarationSha256": "36d2634c250183131874368a15dfacfd6c18078d603ba92615f98993e8b65ceb",
-      "routeIds": [
-        "/cookies"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/CookiesPage.jsx:330:23",
-      "file": "frontend/src/pages/landing/CookiesPage.jsx",
-      "line": 330,
-      "column": 23,
-      "tag": "a",
+      "line": 58,
+      "column": 15,
+      "tag": "QuietLink",
       "events": [],
       "calls": [],
+      "destination": "/cookies#managing",
       "disabled": null,
-      "declarationSha256": "1403fe2cfaf203580c3e082f56790f1101dc0d44c486c1d3de5b7eb320577b98",
+      "declarationSha256": "26b04f815716442870a36fbb5952ce492843792f9cdfb4d8a2ffc90724664499",
       "routeIds": [
         "/cookies"
       ],
@@ -75333,94 +75213,90 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/CookiesPage.jsx:411:27",
+      "id": "frontend/src/pages/landing/CookiesPage.jsx:77:13",
       "file": "frontend/src/pages/landing/CookiesPage.jsx",
-      "line": 411,
-      "column": 27,
-      "tag": "button",
-      "events": [
-        {
-          "event": "onClick",
-          "expression": "{row.onChange}"
-        }
-      ],
-      "calls": [],
-      "disabled": "disabled={row.disabled}",
-      "declarationSha256": "327f462f5e86ebf12e71bf754224aa9c8bb57c166360551d1f601feb119b56fa",
-      "routeIds": [
-        "/cookies"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/CookiesPage.jsx:460:23",
-      "file": "frontend/src/pages/landing/CookiesPage.jsx",
-      "line": 460,
-      "column": 23,
-      "tag": "a",
-      "events": [],
-      "calls": [],
-      "destination": "mailto:hello@visionary.org.in?subject=Cookie%20question",
-      "disabled": null,
-      "declarationSha256": "994811b9c5ddd8ca914e3d0f4e5631a87001559e14e1f57f2b812f6347034396",
-      "routeIds": [
-        "/cookies"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/CookiesPage.jsx:509:17",
-      "file": "frontend/src/pages/landing/CookiesPage.jsx",
-      "line": 509,
-      "column": 17,
-      "tag": "Link",
-      "events": [],
-      "calls": [],
-      "disabled": null,
-      "declarationSha256": "067ac365fb3c2779a939c0bae7edaacd368658b2421bd9a211774a000e4d84e1",
-      "routeIds": [
-        "/cookies"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/CookiesPage.jsx:529:13",
-      "file": "frontend/src/pages/landing/CookiesPage.jsx",
-      "line": 529,
+      "line": 77,
       "column": 13,
       "tag": "QuietLink",
       "events": [],
       "calls": [],
-      "destination": "/contact",
+      "destination": "/privacy",
       "disabled": null,
-      "declarationSha256": "52bb827d4611c5d8b14fbe49bad36d6bba9927f311597a5bcbd350098c01091f",
+      "declarationSha256": "be67699e7f9e93cb765c0ecbd846b2e8cfd8e27f3ebade11dc2971e03e2ce4a9",
+      "routeIds": [
+        "/cookies"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/CookiesPage.jsx:84:30",
+      "file": "frontend/src/pages/landing/CookiesPage.jsx",
+      "line": 84,
+      "column": 30,
+      "tag": "QuietLink",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "7b92c265495ff6198dc2544dfce5b2288f11ed09d315c66910f67a8596bffe90",
+      "routeIds": [
+        "/cookies"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/CookiesPage.jsx:89:45",
+      "file": "frontend/src/pages/landing/CookiesPage.jsx",
+      "line": 89,
+      "column": 45,
+      "tag": "QuietLink",
+      "events": [],
+      "calls": [],
+      "destination": "mailto:hello@visionary.org.in?subject=Cookie%20question",
+      "disabled": null,
+      "declarationSha256": "ab81ad962b0943ab68658a8822a4a9e8c0db4e2f60c06274a94a1ebe78968229",
+      "routeIds": [
+        "/cookies"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/CookiesPage.jsx:90:15",
+      "file": "frontend/src/pages/landing/CookiesPage.jsx",
+      "line": 90,
+      "column": 15,
+      "tag": "QuietLink",
+      "events": [],
+      "calls": [],
+      "destination": "/security#sync-devices",
+      "disabled": null,
+      "declarationSha256": "4e353d41094fee9339f447d8fb938c2a53aa22392bd0ae8b2609e98c5434092a",
       "routeIds": [
         "/cookies"
       ],
@@ -81382,7 +81258,7 @@
     },
     {
       "file": "frontend/src/components/ScrollToTop.jsx",
-      "sourceSha256": "7a96581713b0f2b8823482cdc2771e080f62190ca43aae5ba6463d8ebabe5f4c"
+      "sourceSha256": "24ce647e9b316ba360cc0b63af0a6572ce6c7343df65737b19e8274b7fe78570"
     },
     {
       "file": "frontend/src/components/SocialAuthButtons.jsx",
@@ -81970,7 +81846,7 @@
     },
     {
       "file": "frontend/src/pages/landing/CookiesPage.jsx",
-      "sourceSha256": "59c2c4bab8ea28eea9fd99566af815b1dda818738abe08475714883953d25217"
+      "sourceSha256": "7c2160dc49f8e54a378b2302cda51cf83930b8d4b15e279279e538d7a48b4a89"
     },
     {
       "file": "frontend/src/pages/landing/DownloadPage.jsx",
@@ -85319,11 +85195,11 @@
   "counts": {
     "routes": 67,
     "registeredEndpoints": 55,
-    "controlDeclarations": 1509,
-    "routeReachableDeclarations": 1506,
+    "controlDeclarations": 1505,
+    "routeReachableDeclarations": 1502,
     "controlFiles": 194,
     "states": {
-      "connected": 517,
+      "connected": 513,
       "preview": 924,
       "missing": 65,
       "intentionally-unreleased": 3
