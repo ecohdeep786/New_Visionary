@@ -73,7 +73,7 @@ export default function DashboardTopbar({ userName, onToggleSidebar, sidebarExpa
     <WorkspaceSwitcher />
     <div className="flex flex-1 justify-center sm:px-6">
       <button ref={searchTrigger} onClick={openSearch} aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" className="workspace-search-trigger flex h-11 w-11 items-center justify-center gap-3 rounded-full bg-[#f1f5fb] text-[#6e6e73] hover:bg-[#eef5ff] sm:w-full sm:max-w-xl sm:justify-start sm:px-4">
-        <Search aria-hidden="true" className="h-5 w-5 shrink-0" /><span className="sr-only min-w-0 flex-1 truncate text-left text-sm sm:not-sr-only">{searchPrompt}</span><kbd aria-hidden="true" className="workspace-search-shortcut hidden text-xs sm:inline">Ctrl K</kbd>
+        <Search aria-hidden="true" className="h-5 w-5 shrink-0" /><span className="sr-only min-w-0 flex-1 truncate text-left text-sm md:not-sr-only">{searchPrompt}</span><kbd aria-hidden="true" className="workspace-search-shortcut hidden text-xs sm:inline">Ctrl K</kbd>
       </button>
     </div>
     {import.meta.env.DEV && allowed(connect.to)&&<Link to={connect.to} aria-label={connect.label} title={connect.label} className="workspace-connect-action hidden h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full px-2 text-[var(--v-action)] hover:bg-[#eef5ff] md:flex xl:px-3"><Plus aria-hidden="true" className="h-5 w-5" /><span className="hidden text-sm font-medium xl:inline">{connect.label}</span></Link>}

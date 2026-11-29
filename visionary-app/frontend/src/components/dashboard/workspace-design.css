@@ -619,7 +619,7 @@ body:has(.visionary-workspace) .workspace-voice-preview-glow {display: none}
   .visionary-workspace {padding-bottom: calc(4.75rem + env(safe-area-inset-bottom))}
   .visionary-workspace .v-page {padding-inline: clamp(1rem,4vw,1.5rem)}
   .workspace-topbar .workspace-search-trigger {width: 48px;flex-shrink: 0}
-  .workspace-topbar .workspace-search-trigger :is(span,kbd) {display: none}
+  .workspace-topbar .workspace-search-trigger kbd {display: none}
   .workspace-topbar .workspace-search-trigger {padding-inline: 0;justify-content: center}
   .workspace-topbar .workspace-presence-anchor {position: static;flex-shrink: 0;min-height: 48px;width: 48px;height: auto}
 }

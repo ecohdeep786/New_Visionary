@@ -337,7 +337,7 @@ try {
   assert.ok(setupReady, 'fresh account shows the personal workspace setup action');
   await click(deviceA.page, 'Set up personal workspace');
   await see(deviceA.page, 'Your personal workspace is ready.');
-  await see(deviceA.page, 'Personal workspace · Owner');
+  await deviceA.page.waitForFunction(() => [...document.querySelectorAll('.membership-row')].some(row => row.innerText.includes('Personal workspace') && row.innerText.includes('Owner')));
   results.push({ leg: 'personal-workspace-provisioned-confirmed-via-server-readback', passed: true, at: stamp() });
   await shot(deviceA.page, 'leg2-workspaces-provisioned');
 
@@ -351,7 +351,7 @@ try {
   await click(deviceB.page, 'Sign in');
   await deviceB.page.waitForFunction(() => location.pathname.startsWith('/dashboard'), { timeout: 60000 });
   await deviceB.page.goto(`${origin}/dashboard/connections`, { waitUntil: 'networkidle' });
-  await see(deviceB.page, 'Personal workspace · Owner');
+  await deviceB.page.waitForFunction(() => [...document.querySelectorAll('.membership-row')].some(row => row.innerText.includes('Personal workspace') && row.innerText.includes('Owner')));
   results.push({ leg: 'second-device-sees-server-persisted-workspace', passed: true, at: stamp() });
   await shot(deviceB.page, 'leg3-second-device');
 
@@ -602,13 +602,13 @@ try {
   await click(deviceForm.page, 'Sign in');
   await deviceForm.page.waitForFunction(() => location.pathname.startsWith('/dashboard'), { timeout: 60000 });
   await deviceForm.page.goto(`${origin}/dashboard/connections`, { waitUntil: 'networkidle' });
-  await see(deviceForm.page, 'Join a workspace');
+  await deviceForm.page.click('.membership-invite summary');
   await deviceForm.page.$eval('#workspace-invitation', element => {
     element.value = ''; element.dispatchEvent(new Event('input', { bubbles: true }));
   });
   await deviceForm.page.type('#workspace-invitation', issue.json.token);
   await click(deviceForm.page, 'Accept invitation');
-  await see(deviceForm.page, 'Could not confirm acceptance');
+  await see(deviceForm.page, 'The invitation service is unavailable.');
   assert.equal((await text(deviceForm.page)).includes('Your workspace membership is confirmed'), false,
     'the fenced realm never claims a membership it did not commit');
   results.push({ leg: 'invitation-accept-ui-honest-fence', passed: true, at: stamp() });

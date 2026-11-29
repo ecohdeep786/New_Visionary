@@ -1,5 +1,18 @@
 import { createAuthTransport } from '../api/firebase/authTransport.js';
 
+import { firebaseConfigFromEnvironment, firebaseEmulatorFromEnvironment } from '../api/firebase/config.js';
+
+// The registered invitation service currently runs only with emulator identity.
+// This controls form visibility. The server decides every grant.
+export function invitationEntryAvailable(environment) {
+  if (!environment.VITE_FIREBASE_AUTH_EMULATOR_URL) return false;
+  try {
+    return Boolean(firebaseEmulatorFromEnvironment(environment, firebaseConfigFromEnvironment(environment)));
+  } catch {
+    return false;
+  }
+}
+
 const workspaceId = /^[A-Za-z0-9_-]{1,128}$/;
 const request = createAuthTransport({ basePath: '/api' });
 const roles = ['OWNER', 'ADMIN', 'MEMBER', 'GUEST'];
