@@ -23,6 +23,8 @@ const focusTargets = {
   "/updates": { "#latest": "latest", "#latest-title": "latest", "#signup": "signup", "#signup-title": "signup", "#featured-title": "featured-title", "#research-band-title": "research-band-title" },
   "/referral": { "#share": "share", "#share-title": "share", "#point-title": "share", "#how": "how", "#how-title": "how", "#faq": "faq", "#faq-title": "faq", "#honest-title": "faq", "#closing-title": "closing-title" },
   "/safety": { "#reporting": "reporting", "#reporting-title": "reporting", "#share": "share", "#protections": "protections", "#protections-title": "protections", "#statement-title": "protections", "#family": "family", "#family-title": "family", "#closing-title": "closing-title" },
+  "/how-it-works": { "#example-title": "example-title" },
+  "/accessibility": { ...Object.fromEntries(["ways", "vision", "motor", "voice", "language", "sync", "resources"].flatMap(id => [[`#${id}`, `${id}-title`], [`#${id}-title`, `${id}-title`]])), "#feedback": "closing-title", "#closing-title": "closing-title", "#commitment-title": "commitment-title" },
   "/cookies": Object.fromEntries(["preferences", "what-cookies-are", "types", "principles", "managing", "contact", "key-terms-title", "cookies-summary-title"].map(id => [`#${id}`, id])),
   "/terms": Object.fromEntries(["who-can-use", "what-you-can-do", "what-you-cannot-do", "what-we-provide", "your-content", "your-account", "plans-payments", "changes", "restriction", "responsibility", "disputes", "contact", "terms-summary-title", "key-terms-title"].map(id => [`#${id}`, id])),
   "/security": Object.fromEntries(["security-summary-title", "sync-devices", "your-control", "your-information", "protected-in-transit", "protected-when-stored", "access-controlled", "security-over-time", "commitments", "report-security", "contact", "key-terms-title"].map(id => [`#${id}`, id])),
@@ -61,8 +63,8 @@ export default function ScrollToTop() {
         section.focus({ preventScroll: true });
         section.scrollIntoView({ block: "start", behavior: restore || prefersReducedMotion() ? "instant" : "smooth" });
         const policyBar = document.querySelector("[data-policy-local-nav]");
-        if (restore || (policyBar && prefersReducedMotion())) {
-          // WebKit may restore an earlier offset after the target receives focus.
+        if (restore || (policyBar && prefersReducedMotion()) || (pathname === "/how-it-works" && focusId === "example-title")) {
+          // History restoration and lazy route layout can both move a focused heading.
           document.fonts.ready.then(() => {
             if (cancelled) return;
             timer = window.setTimeout(() => {

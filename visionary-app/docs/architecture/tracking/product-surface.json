@@ -4416,7 +4416,7 @@
         "frontend/src/components/landing/LandingNav/MobileNavigation.jsx:189:13",
         "frontend/src/components/landing/LandingNav/nav-shared.jsx:32:5",
         "frontend/src/components/landing/LazyImage.jsx:80:5",
-        "frontend/src/components/landing/LocalNav.jsx:59:17",
+        "frontend/src/components/landing/LocalNav.jsx:60:17",
         "frontend/src/components/landing/persona/sections/AchievementAccordion.jsx:13:13",
         "frontend/src/components/landing/persona/sections/CarouselDots.jsx:17:9",
         "frontend/src/components/landing/persona/sections/ExploreCard.jsx:12:5",
@@ -4602,7 +4602,7 @@
         "frontend/src/components/landing/LandingNav/MobileNavigation.jsx:189:13",
         "frontend/src/components/landing/LandingNav/nav-shared.jsx:32:5",
         "frontend/src/components/landing/LazyImage.jsx:80:5",
-        "frontend/src/components/landing/LocalNav.jsx:59:17",
+        "frontend/src/components/landing/LocalNav.jsx:60:17",
         "frontend/src/components/landing/persona/sections/AchievementAccordion.jsx:13:13",
         "frontend/src/components/landing/persona/sections/CarouselDots.jsx:17:9",
         "frontend/src/components/landing/persona/sections/ExploreCard.jsx:12:5",
@@ -4786,7 +4786,7 @@
         "frontend/src/components/landing/LandingNav/MobileNavigation.jsx:189:13",
         "frontend/src/components/landing/LandingNav/nav-shared.jsx:32:5",
         "frontend/src/components/landing/LazyImage.jsx:80:5",
-        "frontend/src/components/landing/LocalNav.jsx:59:17",
+        "frontend/src/components/landing/LocalNav.jsx:60:17",
         "frontend/src/components/landing/persona/sections/AchievementAccordion.jsx:13:13",
         "frontend/src/components/landing/persona/sections/CarouselDots.jsx:17:9",
         "frontend/src/components/landing/persona/sections/ExploreCard.jsx:12:5",
@@ -4974,7 +4974,7 @@
         "frontend/src/components/landing/LandingNav/MobileNavigation.jsx:189:13",
         "frontend/src/components/landing/LandingNav/nav-shared.jsx:32:5",
         "frontend/src/components/landing/LazyImage.jsx:80:5",
-        "frontend/src/components/landing/LocalNav.jsx:59:17",
+        "frontend/src/components/landing/LocalNav.jsx:60:17",
         "frontend/src/components/landing/persona/sections/AchievementAccordion.jsx:13:13",
         "frontend/src/components/landing/persona/sections/CarouselDots.jsx:17:9",
         "frontend/src/components/landing/persona/sections/ExploreCard.jsx:12:5",
@@ -5004,16 +5004,19 @@
         "frontend/src/components/landing/system/ui.jsx:309:9",
         "frontend/src/components/landing/system/ui.jsx:340:5",
         "frontend/src/components/landing/ValuesStrip.jsx:62:19",
-        "frontend/src/pages/landing/AccessibilityPage.jsx:36:5",
-        "frontend/src/pages/landing/AccessibilityPage.jsx:176:17",
-        "frontend/src/pages/landing/AccessibilityPage.jsx:214:19",
-        "frontend/src/pages/landing/AccessibilityPage.jsx:240:19",
-        "frontend/src/pages/landing/AccessibilityPage.jsx:243:19",
-        "frontend/src/pages/landing/AccessibilityPage.jsx:289:17",
-        "frontend/src/pages/landing/AccessibilityPage.jsx:301:15",
-        "frontend/src/pages/landing/AccessibilityPage.jsx:338:15",
-        "frontend/src/pages/landing/AccessibilityPage.jsx:356:17",
-        "frontend/src/pages/landing/AccessibilityPage.jsx:359:17"
+        "frontend/src/pages/landing/AccessibilityPage.jsx:39:5",
+        "frontend/src/pages/landing/AccessibilityPage.jsx:55:13",
+        "frontend/src/pages/landing/AccessibilityPage.jsx:59:40",
+        "frontend/src/pages/landing/AccessibilityPage.jsx:81:11",
+        "frontend/src/pages/landing/AccessibilityPage.jsx:85:11",
+        "frontend/src/pages/landing/AccessibilityPage.jsx:89:41",
+        "frontend/src/pages/landing/AccessibilityPage.jsx:90:13",
+        "frontend/src/pages/landing/AccessibilityPage.jsx:98:43",
+        "frontend/src/pages/landing/AccessibilityPage.jsx:99:15",
+        "frontend/src/pages/landing/AccessibilityPage.jsx:106:39",
+        "frontend/src/pages/landing/AccessibilityPage.jsx:106:92",
+        "frontend/src/pages/landing/AccessibilityPage.jsx:107:11",
+        "frontend/src/pages/landing/AccessibilityPage.jsx:107:73"
       ],
       "operations": [
         "auth-session-profile",
@@ -5157,7 +5160,7 @@
         "frontend/src/components/landing/LandingNav/MobileNavigation.jsx:189:13",
         "frontend/src/components/landing/LandingNav/nav-shared.jsx:32:5",
         "frontend/src/components/landing/LazyImage.jsx:80:5",
-        "frontend/src/components/landing/LocalNav.jsx:59:17",
+        "frontend/src/components/landing/LocalNav.jsx:60:17",
         "frontend/src/components/landing/persona/sections/AchievementAccordion.jsx:13:13",
         "frontend/src/components/landing/persona/sections/CarouselDots.jsx:17:9",
         "frontend/src/components/landing/persona/sections/ExploreCard.jsx:12:5",
@@ -47522,15 +47525,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/landing/LocalNav.jsx:59:17",
+      "id": "frontend/src/components/landing/LocalNav.jsx:60:17",
       "file": "frontend/src/components/landing/LocalNav.jsx",
-      "line": 59,
+      "line": 60,
       "column": 17,
       "tag": "Link",
       "events": [],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "a1df0d2064d078298216d4792f1f451801384c66af0d8a4f16603c18fd012645",
+      "declarationSha256": "8d90384576286ee01a0f50d66595935312e691daf08869bd62d917bdc2aa39fd",
       "routeIds": [
         "/privacy",
         "/terms",
@@ -73364,15 +73367,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/AccessibilityPage.jsx:36:5",
+      "id": "frontend/src/pages/landing/AccessibilityPage.jsx:39:5",
       "file": "frontend/src/pages/landing/AccessibilityPage.jsx",
-      "line": 36,
+      "line": 39,
       "column": 5,
-      "tag": "a",
+      "tag": "summary",
       "events": [],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "26541739be78fe51ed2856ac46524e81aaf3380dda5142c7670352af80d1897f",
+      "declarationSha256": "ffbaafa6f1041afb53cd7ad0681c841898649a4ed452cca7c0406b9fe8b5ffd2",
       "routeIds": [
         "/accessibility"
       ],
@@ -73388,16 +73391,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/AccessibilityPage.jsx:176:17",
+      "id": "frontend/src/pages/landing/AccessibilityPage.jsx:55:13",
       "file": "frontend/src/pages/landing/AccessibilityPage.jsx",
-      "line": 176,
-      "column": 17,
+      "line": 55,
+      "column": 13,
       "tag": "QuietLink",
       "events": [],
       "calls": [],
-      "destination": "#sync",
+      "destination": "/accessibility#feedback",
       "disabled": null,
-      "declarationSha256": "4633d448ec528e8ae8bb858e14914bbfdb75a42c455d4f123bc3e15096cdf694",
+      "declarationSha256": "e06c4cb0da035d31aa3b9e6e5310dd6ea7f3c4a1c600559a7c145b228d398f27",
       "routeIds": [
         "/accessibility"
       ],
@@ -73413,15 +73416,40 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/AccessibilityPage.jsx:214:19",
+      "id": "frontend/src/pages/landing/AccessibilityPage.jsx:59:40",
       "file": "frontend/src/pages/landing/AccessibilityPage.jsx",
-      "line": 214,
-      "column": 19,
+      "line": 59,
+      "column": 40,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "a0163da48adad7a7fe9b5e102fcb1ccfc3257050d9941c09f4e3feb832065078",
+      "routeIds": [
+        "/accessibility"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/AccessibilityPage.jsx:81:11",
+      "file": "frontend/src/pages/landing/AccessibilityPage.jsx",
+      "line": 81,
+      "column": 11,
       "tag": "QuietLink",
       "events": [],
       "calls": [],
+      "destination": "/how-it-works#example-title",
       "disabled": null,
-      "declarationSha256": "7ab526ca22e32c3c89519c07356cc19440f7edde46327b211cacef4cc7e7e1f0",
+      "declarationSha256": "0cce6bd9223c80fc220685911f5f6347e2718c5ec8a0b02cb4862b2c65e46261",
       "routeIds": [
         "/accessibility"
       ],
@@ -73437,16 +73465,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/AccessibilityPage.jsx:240:19",
+      "id": "frontend/src/pages/landing/AccessibilityPage.jsx:85:11",
       "file": "frontend/src/pages/landing/AccessibilityPage.jsx",
-      "line": 240,
-      "column": 19,
-      "tag": "Link",
+      "line": 85,
+      "column": 11,
+      "tag": "QuietLink",
       "events": [],
       "calls": [],
-      "destination": "/security",
+      "destination": "/dashboard/profile",
       "disabled": null,
-      "declarationSha256": "e27a3942b95efd9aef23c9c63f68753b2f3d4e8b7ff06bb4471ca20fb1f52471",
+      "declarationSha256": "e258210b380d665a9f7703df2efdcf2965104c3d320673e4e7f30b8474166792",
       "routeIds": [
         "/accessibility"
       ],
@@ -73462,16 +73490,41 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/AccessibilityPage.jsx:243:19",
+      "id": "frontend/src/pages/landing/AccessibilityPage.jsx:89:41",
       "file": "frontend/src/pages/landing/AccessibilityPage.jsx",
-      "line": 243,
-      "column": 19,
-      "tag": "Link",
+      "line": 89,
+      "column": 41,
+      "tag": "QuietLink",
+      "events": [],
+      "calls": [],
+      "destination": "/dashboard/learn",
+      "disabled": null,
+      "declarationSha256": "ba19618a5e8f123f8b4337f4f428b4a909cef33ca5bf44647db4c4f0178732e5",
+      "routeIds": [
+        "/accessibility"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/AccessibilityPage.jsx:90:13",
+      "file": "frontend/src/pages/landing/AccessibilityPage.jsx",
+      "line": 90,
+      "column": 13,
+      "tag": "QuietLink",
       "events": [],
       "calls": [],
       "destination": "/dashboard/settings",
       "disabled": null,
-      "declarationSha256": "c87da624bd9e29d217c733968120fe213b6f4886fc7cabff70ad83ef8bbbf5d6",
+      "declarationSha256": "6f536b6a10384e271a02d70316545fd71054a49dad759e38233d1fcba5634c1a",
       "routeIds": [
         "/accessibility"
       ],
@@ -73487,40 +73540,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/AccessibilityPage.jsx:289:17",
+      "id": "frontend/src/pages/landing/AccessibilityPage.jsx:98:43",
       "file": "frontend/src/pages/landing/AccessibilityPage.jsx",
-      "line": 289,
-      "column": 17,
-      "tag": "Link",
-      "events": [],
-      "calls": [],
-      "disabled": null,
-      "declarationSha256": "42891514c377e7e664d6c72a3de2574c3320cdcfaa53bf0612fd2e826a4cff8c",
-      "routeIds": [
-        "/accessibility"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/AccessibilityPage.jsx:301:15",
-      "file": "frontend/src/pages/landing/AccessibilityPage.jsx",
-      "line": 301,
-      "column": 15,
+      "line": 98,
+      "column": 43,
       "tag": "a",
       "events": [],
       "calls": [],
-      "destination": "mailto:accessibility@visionary.org.in",
+      "destination": "mailto:accessibility@visionary.org.in?subject=Accessibility%20barrier",
       "disabled": null,
-      "declarationSha256": "a27e5f39f6abfb4387ed3c678ce8d78bd6a53cce45caabbdd0a942029f89a76d",
+      "declarationSha256": "a9b0d83c55dad56c45dece3422e143046617519f30cc13925f34832728bde486",
       "routeIds": [
         "/accessibility"
       ],
@@ -73536,9 +73565,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/AccessibilityPage.jsx:338:15",
+      "id": "frontend/src/pages/landing/AccessibilityPage.jsx:99:15",
       "file": "frontend/src/pages/landing/AccessibilityPage.jsx",
-      "line": 338,
+      "line": 99,
       "column": 15,
       "tag": "QuietLink",
       "events": [],
@@ -73561,16 +73590,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/AccessibilityPage.jsx:356:17",
+      "id": "frontend/src/pages/landing/AccessibilityPage.jsx:106:39",
       "file": "frontend/src/pages/landing/AccessibilityPage.jsx",
-      "line": 356,
-      "column": 17,
-      "tag": "a",
+      "line": 106,
+      "column": 39,
+      "tag": "QuietLink",
       "events": [],
       "calls": [],
-      "destination": "mailto:accessibility@visionary.org.in",
+      "destination": "/help",
       "disabled": null,
-      "declarationSha256": "e175a229bab1cd9d1168efb66908a648919f7aff42cfc5dd5bdf6e30083d54c7",
+      "declarationSha256": "91326f52eefa7ecf7feb7e5e8c7b3e63386acd1c63e8cff970fa0642eeabc7ec",
       "routeIds": [
         "/accessibility"
       ],
@@ -73586,16 +73615,66 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/AccessibilityPage.jsx:359:17",
+      "id": "frontend/src/pages/landing/AccessibilityPage.jsx:106:92",
       "file": "frontend/src/pages/landing/AccessibilityPage.jsx",
-      "line": 359,
-      "column": 17,
-      "tag": "Link",
+      "line": 106,
+      "column": 92,
+      "tag": "QuietLink",
       "events": [],
       "calls": [],
-      "destination": "/how-it-works",
+      "destination": "/download",
       "disabled": null,
-      "declarationSha256": "b27e42a5f0bf213d055738a923a3a8797298b197dfc7a908cbfb79bf188185d6",
+      "declarationSha256": "197844b95c128037dd086410c6cc47f99ad1c6e252d06abe48779a71f78db1a3",
+      "routeIds": [
+        "/accessibility"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/AccessibilityPage.jsx:107:11",
+      "file": "frontend/src/pages/landing/AccessibilityPage.jsx",
+      "line": 107,
+      "column": 11,
+      "tag": "QuietLink",
+      "events": [],
+      "calls": [],
+      "destination": "/security",
+      "disabled": null,
+      "declarationSha256": "90cf5e1c242e42b74d0462ca711a0054208528da96d4d0991fcd222d7d8bff04",
+      "routeIds": [
+        "/accessibility"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/AccessibilityPage.jsx:107:73",
+      "file": "frontend/src/pages/landing/AccessibilityPage.jsx",
+      "line": 107,
+      "column": 73,
+      "tag": "QuietLink",
+      "events": [],
+      "calls": [],
+      "destination": "/privacy",
+      "disabled": null,
+      "declarationSha256": "be67699e7f9e93cb765c0ecbd846b2e8cfd8e27f3ebade11dc2971e03e2ce4a9",
       "routeIds": [
         "/accessibility"
       ],
@@ -81018,7 +81097,7 @@
     },
     {
       "file": "frontend/src/components/landing/LocalNav.jsx",
-      "sourceSha256": "89d88fde1003a97b872deff76b53e2a74c453b1801d92212fce8fb2405054635"
+      "sourceSha256": "c404686116be89de25aaf4372997c01232280cc01eca220ce4107087e22adcfc"
     },
     {
       "file": "frontend/src/components/landing/NewPersona.jsx",
@@ -81258,7 +81337,7 @@
     },
     {
       "file": "frontend/src/components/ScrollToTop.jsx",
-      "sourceSha256": "24ce647e9b316ba360cc0b63af0a6572ce6c7343df65737b19e8274b7fe78570"
+      "sourceSha256": "0b7af57210d1a50f8bc99d574971274d8846a8407e0f015344dfcea02caf84fa"
     },
     {
       "file": "frontend/src/components/SocialAuthButtons.jsx",
@@ -81818,7 +81897,7 @@
     },
     {
       "file": "frontend/src/pages/landing/AccessibilityPage.jsx",
-      "sourceSha256": "74d82342adcc4ea8d50d6d43f45806777d0375283a5ab16fe7964dad0d346773"
+      "sourceSha256": "97bd5caeba4f5637e162be53664ec7d7780426638f881690ddd4363195afd698"
     },
     {
       "file": "frontend/src/pages/landing/AILearningPage.jsx",
@@ -81830,7 +81909,7 @@
     },
     {
       "file": "frontend/src/pages/landing/CoachingPage.jsx",
-      "sourceSha256": "bff33ab7a684bce01229d24369ff8e24fdbadf3ec31231d4f1f3fb1b97dbb445"
+      "sourceSha256": "e86899cf4675255cf08351358d3c5afc94ce2fb66a026773fffbd16b23dfbc40"
     },
     {
       "file": "frontend/src/pages/landing/CollegePage.jsx",
@@ -85195,11 +85274,11 @@
   "counts": {
     "routes": 67,
     "registeredEndpoints": 55,
-    "controlDeclarations": 1505,
-    "routeReachableDeclarations": 1502,
+    "controlDeclarations": 1508,
+    "routeReachableDeclarations": 1505,
     "controlFiles": 194,
     "states": {
-      "connected": 513,
+      "connected": 516,
       "preview": 924,
       "missing": 65,
       "intentionally-unreleased": 3

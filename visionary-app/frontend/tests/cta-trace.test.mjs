@@ -71,7 +71,13 @@ test('the conversion doors stay wired: the shared default serves landing and per
 
 test('trust surfaces keep their truthful contact scheme', () => {
   const contactRows = rows.filter(r => r.class === 'contact-scheme');
-  assert.ok(contactRows.length >= 10, `trust/contact surfaces expose ${contactRows.length} contact schemes — expected the recorded set to stay`);
-  const mailto = contactRows.filter(r => r.destination.startsWith('mailto:') && r.destination.includes('@visionary.org.in'));
-  assert.ok(mailto.length >= 3, 'contact schemes must use the live visionary.org.in identity');
+  const addresses = new Set(contactRows.map(row => row.destination.split('?')[0]));
+  for (const team of ['accessibility', 'hello', 'legal', 'research', 'safety']) {
+    assert.ok(addresses.has(`mailto:${team}@visionary.org.in`), `missing public contact for ${team}`);
+  }
+  const accessibility = contactRows.filter(row => row.source.includes('/AccessibilityPage.jsx:'));
+  assert.deepEqual(accessibility.map(row => row.destination).sort(), [
+    'mailto:accessibility@visionary.org.in',
+    'mailto:accessibility@visionary.org.in?subject=Accessibility%20barrier',
+  ]);
 });
