@@ -9,7 +9,8 @@ const workspaces = createConnectedWorkspaces(() => appClient.auth.currentProfile
 const roleLabels = { OWNER: 'Owner', ADMIN: 'Administrator', MEMBER: 'Member', GUEST: 'Guest' };
 
 export default function ConnectedWorkspaces({ accountId }) {
-  const { data, refresh } = useConnectedWorkspace();
+  const { data, refresh, workspaces: memberships } = useConnectedWorkspace();
+  const personalId = memberships?.find(row => row.isPersonal && row.role === 'OWNER')?.id || null;
   const locale = data?.preferences?.interfaceLocale || 'en';
   const t = connectedSurfaceCopy(locale);
   const role = key => t(roleLabels[key]);
@@ -22,7 +23,9 @@ export default function ConnectedWorkspaces({ accountId }) {
   const command = useRef(null);
   const pending = useRef(false);
   const query = useQuery({
-    queryKey: ['account', accountId, 'workspaces', after],
+    // A first visit can reach the overview before the shell provisions the
+    // personal workspace. Read the list again when that membership is confirmed.
+    queryKey: ['account', accountId, 'workspaces', after, personalId],
     queryFn: () => workspaces.list(accountId, after),
     refetchOnMount: 'always', refetchOnWindowFocus: 'always', refetchOnReconnect: 'always',
     retry: false, gcTime: 0,
@@ -32,7 +35,7 @@ export default function ConnectedWorkspaces({ accountId }) {
   // The overview may refuse a new account until provisioning creates its SQL person.
   // Only the provisioning endpoint decides whether this account may be set up.
   const mayNeedSetup = query.error?.status === 403;
-  const canProvision = after === null && (mayNeedSetup ||
+  const canProvision = !personalId && after === null && (mayNeedSetup ||
     (page && !page.items.some(row => row.isPersonal && row.role === 'OWNER')));
 
   async function confirmWorkspace(receipt) {
