@@ -4674,6 +4674,7 @@
         "frontend/src/components/landing/LandingNav/nav-shared.jsx",
         "frontend/src/components/landing/LazyImage.jsx",
         "frontend/src/components/landing/LocalNav.jsx",
+        "frontend/src/components/landing/PolicyContents.jsx",
         "frontend/src/components/landing/QuietLink.jsx",
         "frontend/src/components/landing/ValuesStrip.jsx",
         "frontend/src/components/landing/persona/PersonaSections.jsx",
@@ -4800,6 +4801,8 @@
         "frontend/src/components/landing/persona/sections/StageDropdown.jsx:42:15",
         "frontend/src/components/landing/persona/sections/StruggleChapter.jsx:98:9",
         "frontend/src/components/landing/persona/sections/TrustCard.jsx:23:11",
+        "frontend/src/components/landing/PolicyContents.jsx:42:7",
+        "frontend/src/components/landing/PolicyContents.jsx:46:22",
         "frontend/src/components/landing/QuietLink.jsx:10:18",
         "frontend/src/components/landing/QuietLink.jsx:11:10",
         "frontend/src/components/landing/system/ui.jsx:166:7",
@@ -4810,18 +4813,15 @@
         "frontend/src/components/landing/system/ui.jsx:309:9",
         "frontend/src/components/landing/system/ui.jsx:340:5",
         "frontend/src/components/landing/ValuesStrip.jsx:62:19",
-        "frontend/src/pages/landing/SecurityPage.jsx:155:7",
-        "frontend/src/pages/landing/SecurityPage.jsx:244:25",
-        "frontend/src/pages/landing/SecurityPage.jsx:293:23",
-        "frontend/src/pages/landing/SecurityPage.jsx:307:19",
-        "frontend/src/pages/landing/SecurityPage.jsx:326:29",
-        "frontend/src/pages/landing/SecurityPage.jsx:349:23",
-        "frontend/src/pages/landing/SecurityPage.jsx:434:21",
-        "frontend/src/pages/landing/SecurityPage.jsx:522:21",
-        "frontend/src/pages/landing/SecurityPage.jsx:523:21",
-        "frontend/src/pages/landing/SecurityPage.jsx:532:21",
-        "frontend/src/pages/landing/SecurityPage.jsx:580:17",
-        "frontend/src/pages/landing/SecurityPage.jsx:600:13"
+        "frontend/src/pages/landing/SecurityPage.jsx:46:45",
+        "frontend/src/pages/landing/SecurityPage.jsx:47:15",
+        "frontend/src/pages/landing/SecurityPage.jsx:58:13",
+        "frontend/src/pages/landing/SecurityPage.jsx:63:45",
+        "frontend/src/pages/landing/SecurityPage.jsx:64:15",
+        "frontend/src/pages/landing/SecurityPage.jsx:80:37",
+        "frontend/src/pages/landing/SecurityPage.jsx:81:20",
+        "frontend/src/pages/landing/SecurityPage.jsx:83:45",
+        "frontend/src/pages/landing/SecurityPage.jsx:84:15"
       ],
       "operations": [
         "auth-session-profile",
@@ -50067,7 +50067,8 @@
       "disabled": null,
       "declarationSha256": "bff34f12d76dcee5a721f23d0d7c90ac7770f40acd36ba63ab849db0e3f095e4",
       "routeIds": [
-        "/privacy"
+        "/privacy",
+        "/security"
       ],
       "reviewProfile": "client-presentation",
       "state": "connected",
@@ -50098,7 +50099,8 @@
       "disabled": null,
       "declarationSha256": "21b6e2904f567dc4fa3150aeb5be72bf9b8d73b296a94f28e1dc5d407efcc362",
       "routeIds": [
-        "/privacy"
+        "/privacy",
+        "/security"
       ],
       "reviewProfile": "client-presentation",
       "state": "connected",
@@ -77490,234 +77492,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/SecurityPage.jsx:155:7",
+      "id": "frontend/src/pages/landing/SecurityPage.jsx:46:45",
       "file": "frontend/src/pages/landing/SecurityPage.jsx",
-      "line": 155,
-      "column": 7,
-      "tag": "Link",
-      "events": [],
-      "calls": [],
-      "disabled": null,
-      "declarationSha256": "d02cf9260442e2b806509f11bd2ed4ba0757d253a627b78d8915930150077b0d",
-      "routeIds": [
-        "/security"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/SecurityPage.jsx:244:25",
-      "file": "frontend/src/pages/landing/SecurityPage.jsx",
-      "line": 244,
-      "column": 25,
-      "tag": "button",
-      "events": [
-        {
-          "event": "onClick",
-          "expression": "{() => scrollToSection(section.id)}"
-        }
-      ],
-      "calls": [
-        "scrollToSection"
-      ],
-      "disabled": null,
-      "declarationSha256": "16dce18f158b29a99fc5f10931ec2a24dab750bea56fba320901291c886e8230",
-      "routeIds": [
-        "/security"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/SecurityPage.jsx:293:23",
-      "file": "frontend/src/pages/landing/SecurityPage.jsx",
-      "line": 293,
-      "column": 23,
-      "tag": "a",
-      "events": [],
-      "calls": [],
-      "destination": "mailto:security@visionary.org.in",
-      "disabled": null,
-      "declarationSha256": "0c65f528a8efa4eb7f051c2873fe478babd2df5b7ea640df5e39c59c240570c4",
-      "routeIds": [
-        "/security"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/SecurityPage.jsx:307:19",
-      "file": "frontend/src/pages/landing/SecurityPage.jsx",
-      "line": 307,
-      "column": 19,
-      "tag": "button",
-      "events": [
-        {
-          "event": "onClick",
-          "expression": "{() => setShowMobileContents((value) => !value)}"
-        }
-      ],
-      "calls": [
-        "setShowMobileContents"
-      ],
-      "disabled": null,
-      "declarationSha256": "ed61af95544a094230aecd20529d4c726edf8de7a5237332521db7ad208e132c",
-      "routeIds": [
-        "/security"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/SecurityPage.jsx:326:29",
-      "file": "frontend/src/pages/landing/SecurityPage.jsx",
-      "line": 326,
-      "column": 29,
-      "tag": "button",
-      "events": [
-        {
-          "event": "onClick",
-          "expression": "{() => { scrollToSection(section.id); setActiveId(section.id); setShowMobileContents(false); }}"
-        }
-      ],
-      "calls": [
-        "scrollToSection",
-        "setActiveId",
-        "setShowMobileContents"
-      ],
-      "disabled": null,
-      "declarationSha256": "36d2634c250183131874368a15dfacfd6c18078d603ba92615f98993e8b65ceb",
-      "routeIds": [
-        "/security"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/SecurityPage.jsx:349:23",
-      "file": "frontend/src/pages/landing/SecurityPage.jsx",
-      "line": 349,
-      "column": 23,
-      "tag": "a",
-      "events": [],
-      "calls": [],
-      "disabled": null,
-      "declarationSha256": "1403fe2cfaf203580c3e082f56790f1101dc0d44c486c1d3de5b7eb320577b98",
-      "routeIds": [
-        "/security"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/SecurityPage.jsx:434:21",
-      "file": "frontend/src/pages/landing/SecurityPage.jsx",
-      "line": 434,
-      "column": 21,
-      "tag": "a",
-      "events": [],
-      "calls": [],
-      "destination": "mailto:security@visionary.org.in",
-      "disabled": null,
-      "declarationSha256": "8bf3892868b92d0e2bbcdac06f6d10b9886c85047cff17e12c27799252b2f4ea",
-      "routeIds": [
-        "/security"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/SecurityPage.jsx:522:21",
-      "file": "frontend/src/pages/landing/SecurityPage.jsx",
-      "line": 522,
-      "column": 21,
-      "tag": "Link",
-      "events": [],
-      "calls": [],
-      "destination": "/login",
-      "disabled": null,
-      "declarationSha256": "50ca2bd346b79c8bcb1e101351b133cc8e35c5a83a0b91f764a47c2a8ba72781",
-      "routeIds": [
-        "/security"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "connected",
-      "execution": "client",
-      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/landing/SecurityPage.jsx:523:21",
-      "file": "frontend/src/pages/landing/SecurityPage.jsx",
-      "line": 523,
-      "column": 21,
+      "line": 46,
+      "column": 45,
       "tag": "Link",
       "events": [],
       "calls": [],
       "destination": "/dashboard/settings",
       "disabled": null,
-      "declarationSha256": "c87da624bd9e29d217c733968120fe213b6f4886fc7cabff70ad83ef8bbbf5d6",
+      "declarationSha256": "70051c37213876e9c73f2734bddc34ac4c2b68fcc1e98bc73bb6f7a189fe328a",
       "routeIds": [
         "/security"
       ],
@@ -77733,16 +77517,139 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/SecurityPage.jsx:532:21",
+      "id": "frontend/src/pages/landing/SecurityPage.jsx:47:15",
       "file": "frontend/src/pages/landing/SecurityPage.jsx",
-      "line": 532,
-      "column": 21,
+      "line": 47,
+      "column": 15,
+      "tag": "QuietLink",
+      "events": [],
+      "calls": [],
+      "destination": "/security#report-security",
+      "disabled": null,
+      "declarationSha256": "f41ae9d9cb1cf936806241418c2d281cd7cc07f3ba842b640eedd9121fa4c0f2",
+      "routeIds": [
+        "/security"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/SecurityPage.jsx:58:13",
+      "file": "frontend/src/pages/landing/SecurityPage.jsx",
+      "line": 58,
+      "column": 13,
+      "tag": "QuietLink",
+      "events": [],
+      "calls": [],
+      "destination": "/dashboard/settings",
+      "disabled": null,
+      "declarationSha256": "6f536b6a10384e271a02d70316545fd71054a49dad759e38233d1fcba5634c1a",
+      "routeIds": [
+        "/security"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/SecurityPage.jsx:63:45",
+      "file": "frontend/src/pages/landing/SecurityPage.jsx",
+      "line": 63,
+      "column": 45,
+      "tag": "QuietLink",
+      "events": [],
+      "calls": [],
+      "destination": "/dashboard/learn",
+      "disabled": null,
+      "declarationSha256": "ba19618a5e8f123f8b4337f4f428b4a909cef33ca5bf44647db4c4f0178732e5",
+      "routeIds": [
+        "/security"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/SecurityPage.jsx:64:15",
+      "file": "frontend/src/pages/landing/SecurityPage.jsx",
+      "line": 64,
+      "column": 15,
+      "tag": "QuietLink",
+      "events": [],
+      "calls": [],
+      "destination": "/privacy",
+      "disabled": null,
+      "declarationSha256": "be67699e7f9e93cb765c0ecbd846b2e8cfd8e27f3ebade11dc2971e03e2ce4a9",
+      "routeIds": [
+        "/security"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/SecurityPage.jsx:80:37",
+      "file": "frontend/src/pages/landing/SecurityPage.jsx",
+      "line": 80,
+      "column": 37,
+      "tag": "QuietLink",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "68deac56fa7fd894792c47471d62deb01347f76bada7ffe9015a810e821b7c1e",
+      "routeIds": [
+        "/security"
+      ],
+      "reviewProfile": "client-presentation",
+      "state": "connected",
+      "execution": "client",
+      "classificationReason": "Client presentation/navigation/input control; callbacks delegate domain work to the caller. This does not establish a server connection or educational coverage.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/landing/SecurityPage.jsx:81:20",
+      "file": "frontend/src/pages/landing/SecurityPage.jsx",
+      "line": 81,
+      "column": 20,
       "tag": "a",
       "events": [],
       "calls": [],
-      "destination": "mailto:security@visionary.org.in",
       "disabled": null,
-      "declarationSha256": "8bf3892868b92d0e2bbcdac06f6d10b9886c85047cff17e12c27799252b2f4ea",
+      "declarationSha256": "b77c9c0aa7c8aa9f15f5e0bca0ac1d320b5f0b06d0a75e309ef25ee09da06ab6",
       "routeIds": [
         "/security"
       ],
@@ -77758,15 +77665,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/SecurityPage.jsx:580:17",
+      "id": "frontend/src/pages/landing/SecurityPage.jsx:83:45",
       "file": "frontend/src/pages/landing/SecurityPage.jsx",
-      "line": 580,
-      "column": 17,
-      "tag": "Link",
+      "line": 83,
+      "column": 45,
+      "tag": "QuietLink",
       "events": [],
       "calls": [],
+      "destination": "/help",
       "disabled": null,
-      "declarationSha256": "067ac365fb3c2779a939c0bae7edaacd368658b2421bd9a211774a000e4d84e1",
+      "declarationSha256": "91326f52eefa7ecf7feb7e5e8c7b3e63386acd1c63e8cff970fa0642eeabc7ec",
       "routeIds": [
         "/security"
       ],
@@ -77782,16 +77690,16 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/landing/SecurityPage.jsx:600:13",
+      "id": "frontend/src/pages/landing/SecurityPage.jsx:84:15",
       "file": "frontend/src/pages/landing/SecurityPage.jsx",
-      "line": 600,
-      "column": 13,
+      "line": 84,
+      "column": 15,
       "tag": "QuietLink",
       "events": [],
       "calls": [],
       "destination": "/contact",
       "disabled": null,
-      "declarationSha256": "52bb827d4611c5d8b14fbe49bad36d6bba9927f311597a5bcbd350098c01091f",
+      "declarationSha256": "0bd5158fd954ab21aedcbf31f7bf93f900c42e4bfa539c28caf953e3013ea078",
       "routeIds": [
         "/security"
       ],
@@ -81483,7 +81391,7 @@
     },
     {
       "file": "frontend/src/components/ScrollToTop.jsx",
-      "sourceSha256": "1ae5543728d0197cc904ea88c2ff49c4a126e2e581cf03f2c5e18c829542e773"
+      "sourceSha256": "e41cd6fcdb49e6375f842e9fed2cd138bd9b2a2180a22949dbfd149428c49a4a"
     },
     {
       "file": "frontend/src/components/SocialAuthButtons.jsx",
@@ -82111,7 +82019,7 @@
     },
     {
       "file": "frontend/src/pages/landing/SecurityPage.jsx",
-      "sourceSha256": "68e6fa850c7f5b2bcefe793397f5eb3db1d0bf7a725ccf124e79fad72bcbc765"
+      "sourceSha256": "448a9644041b64d05fcbb06e78db95e3651db8d79e13f06131fda456c25052e9"
     },
     {
       "file": "frontend/src/pages/landing/StudentPage.jsx",
@@ -85420,11 +85328,11 @@
   "counts": {
     "routes": 67,
     "registeredEndpoints": 55,
-    "controlDeclarations": 1512,
-    "routeReachableDeclarations": 1509,
+    "controlDeclarations": 1509,
+    "routeReachableDeclarations": 1506,
     "controlFiles": 194,
     "states": {
-      "connected": 520,
+      "connected": 517,
       "preview": 924,
       "missing": 65,
       "intentionally-unreleased": 3
