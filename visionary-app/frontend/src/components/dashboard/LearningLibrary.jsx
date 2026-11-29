@@ -1,5 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
-import ReactMarkdown from 'react-markdown';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, BookOpen, ChevronRight, LibraryBig } from 'lucide-react';
@@ -12,6 +11,7 @@ import { useLearningLibrary } from '@/hooks/useLearningLibrary';
 import './learning-library.css';
 
 const sessions = createLearningClosure(() => firebaseAuth.currentProfile()?.id);
+const ReactMarkdown = lazy(() => import('react-markdown'));
 const root = '/dashboard/learn/sources';
 const headings = { stage: 'Stages', board: 'Boards', grade: 'Grades', source: 'Sources',
   subject: 'Subjects', book: 'Books', chapter: 'Chapters', topic: 'Topics' };
@@ -138,7 +138,7 @@ function LibraryContents({ accountId, locale }) {
           </small>}</span><ChevronRight size={18} aria-hidden="true" />
         </Link>
       </li>)}</ul></section>)}
-    {selected?.kind === 'topic' && <TopicReading reading={page.reading} node={node} edition={edition} t={t} />}
+    {selected?.kind === 'topic' && <TopicReading reading={page.reading} node={node} edition={edition} locale={locale} t={t} />}
     {page && !page.checking && !groups.length && selected?.kind !== 'topic' && <div className="library-state">
       <LibraryBig size={32} strokeWidth={1.5} aria-hidden="true" />
       <p role="status">{t(after ? 'No more published sources on this page.' : node ? 'No published material in this selection.' : 'No published sources are available in this workspace.')}</p>
@@ -157,13 +157,15 @@ const sectionHeading = ({children}) => <h3>{children}</h3>;
 const markdownElements = {h1:sectionHeading,h2:sectionHeading,h3:sectionHeading,h4:sectionHeading,h5:sectionHeading,h6:sectionHeading,
   a:({children}) => <span>{children}</span>, img:({alt}) => alt || null};
 
-function TopicReading({ reading, node, edition, t }) {
+function TopicReading({ reading, node, edition, locale, t }) {
   const passage = reading?.passage;
   return <>
     {passage ? <article className="library-passage" lang={passage.language}>
       <h2>{passage.title}</h2>
       {passage.contentType === 'text/markdown'
-        ? <div className="library-markdown"><ReactMarkdown components={markdownElements}>{passage.text}</ReactMarkdown></div>
+        ? <div className="library-markdown"><Suspense fallback={<p lang={locale} role="status">{t('Opening passage…')}</p>}>
+          <ReactMarkdown components={markdownElements}>{passage.text}</ReactMarkdown>
+        </Suspense></div>
         : <p>{passage.text}</p>}
       {passage.section && <footer>{passage.section}</footer>}
     </article> : <p className="library-status" role="status">{t(!reading ? 'Reading is unavailable.' :
