@@ -1,10 +1,11 @@
+import { ManifestError } from '../file/manifest-types';
 import type { QuarantineStorage } from '../file/file-store';
 import { randomUUID } from 'node:crypto';
 import { Prisma, type PrismaClient } from '@prisma/client';
 import { insertUploadIntent, lockWorkspaceWriteScope, PostgresFileStore, uploadClock } from '../file/file-store.sql';
 import { FilePolicyError, prepareUploadIntent, UploadService, type UploadIntentInput } from '../file/upload.service';
 import { projectUploadPage, projectUploadReceipt, type ProjectUploadReceipt } from './project-upload-receipt';
-import { filesDigest, readRevisionFiles, resolveRevisionFiles, retainRevisionFiles, selectedFileIds, verifyStoredFiles,
+import { filesDigest, readRevisionFiles, savedFileForDownload, resolveRevisionFiles, retainRevisionFiles, selectedFileIds, verifyStoredFiles,
   type GenerationReader, type RevisionFile } from './revision-files';
 import { commandKey, contentDigest, encodePayload } from './project-lookups';
 import {
@@ -231,6 +232,35 @@ export class PrivateProjectService {
   async cancelUpload(id: string, owner: ProjectOwner, uploadId: string) {
     await this.transfers(id, owner).cancel(uploadId, owner.uid);
     return this.uploadProgress(id, owner, uploadId);
+  }
+
+  async downloadFile(id: string, actor: ProjectOwner, version: number, uploadId: string, confirmSession: () => Promise<void>, signal?: AbortSignal) {
+    projectId(id);
+    selectedFileIds([uploadId]);
+    if (!Number.isSafeInteger(version) || version < 1 || version >= 2147483647)
+      throw new ProjectError('invalid_project');
+    if (!this.originals?.read) throw Error('Private original read unavailable.');
+    const pin = () => this.scoped(actor, (tx, owner) => savedFileForDownload(tx, owner, id, version, uploadId));
+    signal?.throwIfAborted();
+    const before = await pin();
+    let bytes: Uint8Array;
+    try {
+      bytes = await this.originals.read(before, before.storageGeneration, signal);
+    } catch (error) {
+      if (error instanceof ManifestError) throw new ProjectError('unavailable');
+      throw error;
+    }
+    // The object read happens outside SQL. Recheck the session and current membership before delivering bytes.
+    signal?.throwIfAborted();
+    await confirmSession();
+    const after = await pin();
+    signal?.throwIfAborted();
+    if (before.objectId !== after.objectId || before.generation !== after.generation ||
+        before.storageGeneration !== after.storageGeneration || before.digest !== after.digest ||
+        before.size !== after.size || before.type !== after.type || before.bucket !== after.bucket ||
+        before.objectName !== after.objectName || bytes.byteLength !== after.size)
+      throw new ProjectError('unavailable');
+    return bytes;
   }
 
   async current(id: string, actor: ProjectOwner) {

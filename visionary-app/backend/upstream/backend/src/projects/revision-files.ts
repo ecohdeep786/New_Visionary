@@ -6,7 +6,7 @@ import { contentDigest } from './project-lookups';
 import { ProjectError, UnavailableRevisionFile, type ProjectOwner } from './project-types';
 
 type Tx = Prisma.TransactionClient;
-export type GenerationReader = Pick<OriginalStorage, 'generation'>;
+export type GenerationReader = Pick<OriginalStorage, 'generation'> & Partial<Pick<OriginalStorage, 'read'>>;
 export interface RevisionFile {
   uploadId: string;
   name: string;
@@ -70,6 +70,27 @@ export async function resolveRevisionFiles(tx: Tx, owner: ProjectOwner, projectI
   if (rows.length !== ids.length || rows.some(row => !recognizedUploadScanner(row.scanner)))
     throw new ProjectError('file_unavailable');
   return rows;
+}
+
+/** The version owns this pin even after its working upload is detached. */
+export async function savedFileForDownload(tx: Tx, owner: ProjectOwner, projectId: string, version: number, uploadId: string) {
+  const [file] = await tx.$queryRaw<Candidate[]>`
+    SELECT rf.file_name AS name,${columns},m.bucket,m.object_name AS "objectName",m.scanner_id AS scanner
+    FROM build_revision_files rf
+    JOIN build_projects p ON p.id=rf.project_id
+    JOIN file_original_manifests m ON
+      (m.object_id,m.generation,m.storage_generation)=(rf.object_id,rf.generation,rf.storage_generation)
+    JOIN file_original_objects o ON o.id=m.object_id
+    JOIN file_uploads f ON f.id=m.upload_id
+    WHERE rf.project_id=${projectId} AND rf.revision_no=${version} AND m.upload_id=${uploadId}
+      AND p.owner_uid=${owner.uid} AND p.workspace_id=${owner.workspaceId}
+      AND o.uid=p.owner_uid AND o.workspace_id=p.workspace_id
+      AND f.uid=p.owner_uid AND f."workspaceId"=p.workspace_id
+      AND m.state='ready' AND m.scanned_at IS NOT NULL AND f.state='READY' AND f."scanResult"='clean'
+      AND m.upload_revision=f.revision AND m.digest=f.digest AND m.size=f."declaredSize"
+      AND m.content_type=f."sniffedType"`;
+  if (!file || !recognizedUploadScanner(file.scanner)) throw new ProjectError('unavailable');
+  return file;
 }
 
 export async function retainRevisionFiles(tx: Tx, projectId: string, version: number, files: readonly Candidate[]) {

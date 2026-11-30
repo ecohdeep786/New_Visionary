@@ -86,7 +86,8 @@
     "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads": "existing-json",
     "PUT /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/parts/:offset": "project-upload-part",
     "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/complete": "existing-json",
-    "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/cancel": "existing-json"
+    "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/cancel": "existing-json",
+    "GET /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId": "saved-file-download"
   },
   "infrastructureSurfaces": [
     "GET /healthz",

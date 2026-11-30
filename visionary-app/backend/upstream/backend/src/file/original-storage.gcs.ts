@@ -120,10 +120,10 @@ export class OriginalStorage {
     return generation;
   }
 
-  async read(t: Target, generation: string): Promise<Uint8Array> {
+  async read(t: Target, generation: string, signal?: AbortSignal): Promise<Uint8Array> {
     const url = this.url(t, generation);
     url.searchParams.set('alt', 'media');
-    const reply = await this.call(url);
+    const reply = await this.call(url, { signal });
     if (reply.status !== 200 || !reply.body) {
       await reply.body?.cancel();
       if (reply.status === 404) throw new ManifestError('missing_original');

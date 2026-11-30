@@ -28,7 +28,7 @@ const provenanceFiles = [...controllerFiles, ...[
   'consent/product-consent.service.ts', 'workspaces/workspace.repository.ts',
   'projects/project-upload-authority.ts', 'projects/read-project-part.ts', 'projects/inspection-wakeup.ts', 'file/project-inspection-queue.ts', 'file/quarantine-storage.gcs.ts', 'projects/project-upload-receipt.ts', 'file/upload.service.ts', 'file/cloud-run-inspection.ts',
   'projects/project-service.ts', 'projects/product-projects.ts', 'projects/project-types.ts', 'file/file-store.sql.ts',
-  'projects/revision-files.ts', 'file/original-storage.gcs.ts', 'file/manifest-store.ts',
+  'projects/saved-file-delivery.ts', 'projects/revision-files.ts', 'file/original-storage.gcs.ts', 'file/manifest-store.ts',
   'overview/overview.service.ts', 'overview/overview-projections.ts', 'overview/overview-types.ts',
   'overview/product-overview.store.ts', 'overview/postgres-overview.store.ts',
   'invitations/product-invitation.service.ts', 'invitations/invitation.service.ts', 'invitations/invitation-store.ts', 'invitations/institution-approval.ts',
@@ -55,6 +55,7 @@ export const profiles = {
   billingWebhook: profile('HMAC over exact raw bytes, bounded event ID/digest; test merchant mapping; no browser CSRF requirement', 'No caller-selected workspace/UID', 'Server subscription/payment mapping, deduplicated provider event and due queue; unmapped event grants nothing', 'No educational source access', 'Provider event is not guardian/learning consent', ['billing']),
   feedbackRead: profile('Current session/device and expected-account match', 'Account-level only', 'Only UID-owned feedback page; bounded UUID cursor; no operator listing', 'No source/private lesson disclosure grant', 'Feedback is not training consent or an emergency/support case', ['feedback']),
   feedbackWrite: profile('Current session/device/account, exact Origin/CSRF; service admission and command identity', 'Account-level only', 'Only UID-owned optional feedback, command receipt and counters', 'No source grant', 'No automatic Jira export, model training or staff/guardian read', ['feedback']),
+  projectDownload: profile('Verified expected account, session, eligible adult and explicit download capability; session and profile rechecked after object read', 'Current SQL membership and deletion state before and after reading private bytes', 'Project owner and selected revision must retain the same scanned original generation, size, type and digest through delivery', 'Only the owner’s version-pinned project file; no catalog or publication authority', 'No onward sharing grant; device downloads remain with the recipient', ['projects','projectFiles','auth']),
   projectUploadRead: profile('Verified current session, account and eligible adult profile; private upload gate and read budget', 'Current workspace membership and project ownership in SQL', 'Only the project binding exposes upload progress; original status requires an eligible worker receipt', 'Private file metadata confers no curriculum rights', 'No learning or sharing permission granted', ['projects','projectFiles','auth']),
   projectUploadWrite: profile('Verified account, exact Origin and CSRF; eligible adult profile and per-account budget', 'Every transfer is bound to the current project, owner and workspace', 'Idempotent intent; bounded uncompressed parts, generation checks and server offsets; worker owns original promotion', 'Quarantined project bytes have no curriculum authority', 'No sharing or model use inferred', ['projects','projectFiles','auth']),
   projectRead: profile('Verified session, active device, expected account, onboarded adult and per-account read budget', 'Current SQL workspace authority and deletion checks within the read transaction', 'Only the current account and workspace can read project metadata and saved revisions', 'Private authored documents require no curriculum publication', 'Reading personal work grants no downstream sharing or model permission', ['projects','auth']),
@@ -97,6 +98,7 @@ const storeDefinitions = {
 };
 
 const assignments = {
+  projectDownload: ['GET /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId'],
   projectUploadRead: ['GET /api/workspaces/:workspaceId/projects/:id/assets/uploads', 'GET /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId'],
   projectUploadWrite: ['POST /api/workspaces/:workspaceId/projects/:id/assets/uploads', 'PUT /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/parts/:offset', 'POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/complete', 'POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/cancel'],
   projectRead: ['GET /api/workspaces/:workspaceId/projects', 'GET /api/workspaces/:workspaceId/projects/:id', 'GET /api/workspaces/:workspaceId/projects/:id/revisions'],
@@ -128,7 +130,7 @@ const groupProfiles = {
   'account-records-devices': 'ownerRead', 'subscription-test-checkout': 'billingWrite', 'test-invoice-and-family': 'billingRead',
   'published-learning-library': 'libraryRead', 'feedback-receipt': 'feedbackWrite', 'workspace-role-switching': 'domain', 'content-catalog-source-choice': 'domain',
   'learning-check-practice-progress': 'learningWrite', 'durable-teaching-loop-sessions': 'learningWrite',
-  'ask-guide-model-turn': 'domain', 'voice-and-visual-learning': 'domain', 'learn-to-build-private-project': 'projectWrite', 'private-project-file-transfer': 'projectUploadWrite',
+  'ask-guide-model-turn': 'domain', 'voice-and-visual-learning': 'domain', 'learn-to-build-private-project': 'projectWrite', 'private-project-file-transfer': 'projectUploadWrite', 'private-project-saved-file-download': 'projectDownload',
   'build-execution-public-apps': 'domain', 'stage-change-bridge-continuity': 'profileStage', 'teacher-private-growth': 'privateCoaching',
   'classroom-assignment-submission': 'institution', 'parent-support-and-summary': 'guardian',
   'professional-career-and-portfolio': 'domain', 'organization-governance': 'institution',
