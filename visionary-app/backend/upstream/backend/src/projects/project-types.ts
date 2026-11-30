@@ -1,3 +1,5 @@
+import type { RevisionFile } from './revision-files';
+
 export interface ProjectOwner {
   uid: string;
   workspaceId: string;
@@ -15,6 +17,7 @@ export interface BuildProject {
 export interface RevisionManifest {
   contentDigest: string;
   byteSize: number;
+  filesDigest?: string;
   restoredFrom: number | null;
 }
 
@@ -23,6 +26,7 @@ export interface ProjectRevision {
   revisionNo: number;
   payload: unknown;
   manifest: RevisionManifest;
+  files?: RevisionFile[];
   savedBy: ProjectOwner;
   saveId: string;
   savedAt: string;
@@ -44,7 +48,7 @@ export interface SaveRefusal {
 
 export class ProjectError extends Error {
   constructor(
-    readonly code: 'unavailable' | 'invalid_project' | 'command_conflict' | 'unknown_revision' | 'integrity',
+    readonly code: 'unavailable' | 'invalid_project' | 'command_conflict' | 'unknown_revision' | 'file_unavailable' | 'integrity',
   ) {
     super(code);
   }

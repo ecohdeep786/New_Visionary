@@ -1080,6 +1080,8 @@ model FileOriginalManifest {
   cleanupAfter      DateTime? @map("cleanup_after") @db.Timestamptz(6)
   object            FileOriginalObject @relation(fields: [objectId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   references        FileOriginalReference[]
+  revisionFiles     BuildRevisionFile[]
+  @@unique([objectId, generation, storageGeneration], map: "file_original_physical_generation")
 
   @@id([objectId,generation])
   @@index([state,cleanupAfter,touchedAt], map: "file_original_collection")
@@ -1131,9 +1133,25 @@ model BuildRevision {
   project       BuildProject @relation(fields: [projectId], references:[id], onDelete: Cascade, onUpdate: NoAction)
   source        BuildRevision? @relation("BuildRestore",fields:[projectId,restoredFrom],references:[projectId,revisionNo],onDelete: NoAction,onUpdate: NoAction)
   restorations  BuildRevision[] @relation("BuildRestore")
+  filesDigest   String? @map("files_digest")
+  files         BuildRevisionFile[]
   @@id([projectId, revisionNo])
   @@unique([projectId, saveKey])
   @@map("build_revisions")
+}
+
+model BuildRevisionFile {
+  projectId         String @map("project_id")
+  revisionNo        Int @map("revision_no")
+  objectId          String @map("object_id")
+  generation        Int
+  storageGeneration String @map("storage_generation")
+  fileName          String @map("file_name")
+  revision          BuildRevision @relation(fields:[projectId,revisionNo],references:[projectId,revisionNo],onDelete:Cascade,onUpdate:NoAction)
+  original          FileOriginalManifest @relation(fields:[objectId,generation,storageGeneration],references:[objectId,generation,storageGeneration],onDelete:NoAction,onUpdate:NoAction)
+  @@id([projectId,revisionNo,objectId,generation])
+  @@index([objectId,generation],map:"build_revision_files_retention")
+  @@map("build_revision_files")
 }
 
 model ProjectFileUpload {

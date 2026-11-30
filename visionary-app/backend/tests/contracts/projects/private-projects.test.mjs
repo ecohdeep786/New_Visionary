@@ -791,7 +791,7 @@ test('v20 preserves populated v19 project file bindings and refuses unsafe defau
   const before=await ledger();
   const defaults='ALTER DEFAULT PRIVILEGES IN SCHEMA "'+env.schema+'" ';
   await env.db.$executeRawUnsafe(defaults+'GRANT SELECT ON TABLES TO "'+env.runtimeRole+'"');
-  const runner=new MigrationRunner(env.store(),all);
+  const runner=new MigrationRunner(env.store(),all.filter(m => m.version <= 20));
   await assert.rejects(runner.applyAll(),/PRIVATE_INSPECTION_QUEUE_GRANTS_DENIED/);
   await env.db.$executeRawUnsafe(defaults+'REVOKE SELECT ON TABLES FROM "'+env.runtimeRole+'"');
   assert.equal((await runner.applyAll()).applied,1);
@@ -819,4 +819,117 @@ test('cancellation during an in-flight part prevents a late storage write from r
   const row = await transfer.uploadProgress(project.projectId,OWNER,uploadId);
   assert.equal(row.state,'cancelled');
   assert.equal(row.bytesReceived,0);
+});
+
+test('saved versions retain the selected physical generation, survive restore and fence failed writes', async t => {
+  const env = await transferFixture(t);
+  const {db, runtime, transfer, project, storage} = env;
+  const id = project.projectId;
+  const { ProjectInspectionQueue, PostgresFileStore, UploadService, ManifestService, PostgresManifestStore } = fixture.req('./dist/src/file');
+  const originals = fakePrivateBucket();
+  const editor = new PrivateProjectService(runtime, undefined, undefined, originals.originals);
+  const payload = {title:'My notes',body:'Look again.',milestones:[false,false,false],status:'draft'};
+  const save = (saveId, expectedBaseRevision, fileIds) => editor.saveDraft({projectId:id,owner:OWNER,saveId,expectedBaseRevision,payload,fileIds});
+  const {uploadId} = await transfer.beginUpload(id,OWNER,'file',uploadMetadata);
+  await assert.rejects(save('early',0,[uploadId]),{code:'file_unavailable'});
+  await transfer.appendUpload(id,OWNER,uploadId,0,Buffer.from('hello'));
+  await transfer.completeUpload(id,OWNER,uploadId);
+  await withInspectionWorker(env, async worker => {
+    const queue = new ProjectInspectionQueue(worker);
+    const claim = await queue.claim();
+    assert.equal(claim.uploadId,uploadId);
+    const scanner = {identity:'ClamAV/1.5.5/28196',scan:async () => 'clean'};
+    const uploads = new UploadService(new PostgresFileStore(worker,claim),storage.store,scanner);
+    await uploads.scan(uploadId,OWNER.uid);
+    const manifests = new ManifestService(new PostgresManifestStore(worker,claim),uploads,originals.originals);
+    const file = await manifests.promote(OWNER.uid,uploadId,claim.objectId);
+    await queue.settle(claim,true);
+    const second = await editor.createProject(OWNER,'Second project','another');
+    await assert.rejects(editor.saveDraft({projectId:second.projectId,owner:OWNER,saveId:'foreign',expectedBaseRevision:0,payload,fileIds:[uploadId]}),{code:'file_unavailable'});
+    assert.equal((await editor.current(second.projectId,OWNER)).head,null);
+    assert.equal((await save('selected',0,[uploadId])).outcome,'committed');
+    assert.equal((await save('selected',0,[uploadId])).outcome,'duplicate');
+    await assert.rejects(save('selected',0,[]),{code:'command_conflict'});
+    await assert.rejects(save('selected',0,undefined),{code:'command_conflict'});
+    const initial = (await editor.current(id,OWNER)).head;
+    assert.equal(initial.files[0].name,uploadMetadata.name);
+    assert.equal(initial.files[0].storageGeneration,file.storageGeneration);
+    assert.ok(BigInt(file.storageGeneration)>BigInt(Number.MAX_SAFE_INTEGER));
+    assert.ok(PrivateProjectService.verifyManifest(initial));
+    assert.equal(PrivateProjectService.verifyManifest({...initial,files:[]}),false);
+    assert.equal((await save('legacy-client',1,undefined)).manifest.filesDigest,initial.manifest.filesDigest);
+    assert.equal((await save('remove',2,[])).outcome,'committed');
+    assert.equal((await editor.current(id,OWNER)).head.files,undefined);
+    const stale = await save('stale',2,[uploadId]);
+    assert.equal(stale.reason,'revision_conflict');
+    const restore = {projectId:id,owner:OWNER,saveId:'restore',expectedBaseRevision:3,fromRevisionNo:1};
+    const unavailable = new PrivateProjectService(runtime,undefined,undefined,{generation:async () => null});
+    await assert.rejects(unavailable.restore(restore),{code:'file_unavailable'});
+    assert.equal((await editor.current(id,OWNER)).project.currentRevision,3);
+    const count = await db.$queryRaw`SELECT count(*)::int AS n FROM build_revision_files WHERE project_id=${id} AND revision_no=4`;
+    assert.equal(count[0].n,0);
+    assert.equal((await editor.restore(restore)).outcome,'committed');
+    assert.equal((await editor.restore(restore)).outcome,'duplicate');
+    const history = await editor.history(id,OWNER);
+    assert.deepEqual(history.map(r=>r.files?.map(f=>f.storageGeneration)??[]),[[file.storageGeneration],[file.storageGeneration],[],[file.storageGeneration]]);
+    assert.equal((await editor.history(id,OTHER)).ok,false);
+    await assert.rejects(runtime.$executeRaw`UPDATE build_revision_files SET file_name='new' WHERE project_id=${id}`,/permission denied/i);
+    await assert.rejects(runtime.$executeRaw`DELETE FROM build_revision_files WHERE project_id=${id}`,/permission denied/i);
+    // The historical version retains its physical original even after the live project upload binding disappears.
+    await db.$executeRaw`DELETE FROM project_file_uploads WHERE upload_id=${uploadId}`;
+    const gc = new PostgresManifestStore(db);
+    assert.equal(await gc.claimCollection('originals-qa',new Date(Date.now()+1000)),null);
+    assert.equal((await editor.current(id,OWNER)).head.files[0].storageGeneration,file.storageGeneration);
+    assert.equal((await editor.restore({...restore,saveId:'retained',expectedBaseRevision:4})).outcome,'committed');
+    await db.$executeRaw`DELETE FROM build_projects WHERE id=${id}`;
+    assert.equal((await gc.claimCollection('originals-qa',new Date(Date.now()+1000))).storageGeneration,file.storageGeneration);
+  });
+});
+
+test('v21 preserves a populated v20 text revision and rejects broad reader access to file history', async t => {
+  const env = await fixture.stagingDatabase();
+  t.after(() => env.close());
+  const all = canonicalMigrations(fixture.backend);
+  await new MigrationRunner(env.store(),all.filter(m=>m.version<=20)).applyAll();
+  await env.db.person.create({data:{uid:OWNER.uid}});
+  await env.db.workspace.create({data:{id:OWNER.workspaceId,uid:OWNER.uid,slug:'existing',name:'Existing'}});
+  const service = new PrivateProjectService(env.db);
+  const {projectId} = await service.createProject(OWNER,'Existing','original');
+  const text = JSON.stringify({body:'Original writing',title:'Existing'});
+  const hash = createHash('sha256').update(text).digest('hex');
+  await env.db.$executeRaw`INSERT INTO build_revisions(project_id,revision_no,base_revision,save_key,payload_text,content_digest)
+    VALUES(${projectId},1,0,'first',${text},${hash})`;
+  await env.db.$executeRaw`UPDATE build_projects SET current_revision=1 WHERE id=${projectId}`;
+  const priorLedger=()=>env.db.$queryRaw`SELECT * FROM "_visionary_migrations" WHERE version<=20 ORDER BY sequence`;
+  const before=await priorLedger();
+  const defaults='ALTER DEFAULT PRIVILEGES IN SCHEMA "'+env.schema+'" ';
+  await env.db.$executeRawUnsafe(defaults+'GRANT SELECT ON TABLES TO "'+env.runtimeRole+'"');
+  const runner = new MigrationRunner(env.store(),all);
+  await assert.rejects(runner.applyAll(),/PRIVATE_REVISION_FILE_GRANTS_DENIED/);
+  await env.db.$executeRawUnsafe(defaults+'REVOKE SELECT ON TABLES FROM "'+env.runtimeRole+'"');
+  assert.equal((await runner.applyAll()).applied,1);
+  assert.equal((await runner.applyAll()).applied,0);
+  assert.deepEqual(await priorLedger(),before);
+  const {head}=await service.current(projectId,OWNER);
+  assert.equal(head.payload.body,'Original writing');
+  assert.equal(head.manifest.contentDigest,hash);
+  assert.equal(head.files,undefined);
+  assert.ok(PrivateProjectService.verifyManifest(head));
+});
+
+test('large private history pages fit their byte budget and resume with the last returned revision', () => {
+  const {projectHistoryPage} = fixture.req('./dist/src/projects/project-lookups.js');
+  const {selectedFileIds} = fixture.req('./dist/src/projects/revision-files.js');
+  const ids=Array.from({length:101},(_,i)=>'file_'+String(i).padStart(8,'0')+'-0000-0000-0000-000000000000');
+  assert.equal(selectedFileIds(ids.slice(0,100)).length,100);
+  assert.throws(()=>selectedFileIds(ids),{code:'invalid_project'});
+  assert.throws(()=>selectedFileIds([ids[0],ids[0]]),{code:'invalid_project'});
+  const rows=Array.from({length:31},(_,i)=>({revisionNo:i+1,payload:{body:'x'.repeat(16384)},
+    files:ids.slice(0,100).map(uploadId=>({uploadId,name:'ন'.repeat(180)}))}));
+  const first=projectHistoryPage(rows);
+  assert.ok(first.items.length>1 && first.items.length<30);
+  assert.ok(Buffer.byteLength(JSON.stringify(first))<=1048576);
+  assert.equal(first.next,first.items.at(-1).revisionNo);
+  const second=projectHistoryPage(rows.filter(row=>row.revisionNo>first.next));
+  assert.equal(second.items[0].revisionNo,first.next+1);
 });

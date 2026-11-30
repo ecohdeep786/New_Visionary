@@ -12,12 +12,22 @@ const milestones = [
 const empty = (title) => ({ title, body: '', milestones: [false, false, false], status: 'draft' });
 const fromRecord = (r) => r.head?.payload ?? empty(r.project.title);
 
-function SavedDetails({ draft, t }) {
+const savedFileIds = record => (record?.head?.files ?? []).map(file => file.uploadId);
+
+function SavedDetails({ draft, files, t }) {
   return (
     <>
       <p className="mt-3 text-sm">
         {t('Project status')} · {t(draft.status)}
       </p>
+      {files?.length > 0 && (
+        <div className="mt-3">
+          <h4 className="text-sm font-medium">{t('Files in this version')}</h4>
+          <ul className="mt-1 space-y-1">
+            {files.map(file => <li key={file.uploadId} className="text-sm [overflow-wrap:anywhere]">{file.name}</li>)}
+          </ul>
+        </div>
+      )}
       <h4 className="mt-3 text-sm font-medium">{t('Milestones')}</h4>
       <ul className="space-y-1">
         {milestones.map((label, index) => (
@@ -34,6 +44,7 @@ export default function PrivateProjectEditor({ client, id, locale, onBack }) {
   const t = projectCopy(locale);
   const [record, setRecord] = useState(null),
     [draft, setDraft] = useState(null);
+  const [fileIds, setFileIds] = useState([]);
   const [message, setMessage] = useState(''),
     [busy, setBusy] = useState(false),
     [pending, setPending] = useState(null);
@@ -41,7 +52,8 @@ export default function PrivateProjectEditor({ client, id, locale, onBack }) {
     [history, setHistory] = useState(null);
   const [reload, setReload] = useState(0),
     lock = useRef(false);
-  const dirty = record && JSON.stringify(draft) !== JSON.stringify(fromRecord(record));
+  const dirty = record && (JSON.stringify(draft) !== JSON.stringify(fromRecord(record)) ||
+    JSON.stringify(fileIds) !== JSON.stringify(savedFileIds(record)));
   useEffect(() => {
     let active = true;
     client
@@ -49,6 +61,7 @@ export default function PrivateProjectEditor({ client, id, locale, onBack }) {
       .then((r) => {
         if (active) {
           setRecord(r);
+          setFileIds(savedFileIds(r));
           setDraft(fromRecord(r));
           setMessage('');
         }
@@ -89,6 +102,7 @@ export default function PrivateProjectEditor({ client, id, locale, onBack }) {
       await client[action.kind](id, action.command);
       const next = await client.current(id);
       setRecord(next);
+      setFileIds(savedFileIds(next));
       setDraft(fromRecord(next));
       setHistory(null);
       setNewer(null);
@@ -103,6 +117,10 @@ export default function PrivateProjectEditor({ client, id, locale, onBack }) {
         } catch {
           setMessage('The save could not be confirmed. Retry to check it.');
         }
+      } else if (e.code === 'file_unavailable') {
+        setPending(null);
+        setMessage(action.kind === 'restore' ? 'A file in this version is unavailable.' :
+          'A selected file is unavailable. Remove it to save this version.');
       } else if (e.status === 413) {
         setPending(null);
         setMessage('This document has reached its size limit.');
@@ -172,6 +190,7 @@ export default function PrivateProjectEditor({ client, id, locale, onBack }) {
                     commandId: crypto.randomUUID(),
                     baseRevision: record.project.currentRevision,
                     draft,
+                    ...(client.revisionFilesEnabled && { fileIds }),
                   },
                 },
               )
@@ -199,13 +218,14 @@ export default function PrivateProjectEditor({ client, id, locale, onBack }) {
           <h2>{t('Saved version')}</h2>
           <strong>{newer.project.title}</strong>
           <p className="whitespace-pre-wrap break-words">{fromRecord(newer).body}</p>
-          <SavedDetails draft={fromRecord(newer)} t={t} />
+          <SavedDetails draft={fromRecord(newer)} files={newer.head?.files} t={t} />
           <div className="flex flex-wrap gap-3">
             <button
               className="v-button"
               onClick={() => {
                 setRecord(newer);
                 setDraft(fromRecord(newer));
+                setFileIds(savedFileIds(newer));
                 setNewer(null);
                 setMessage('');
               }}
@@ -215,6 +235,7 @@ export default function PrivateProjectEditor({ client, id, locale, onBack }) {
             <button
               className="v-button"
               onClick={() => {
+                if (JSON.stringify(fileIds) === JSON.stringify(savedFileIds(record))) setFileIds(savedFileIds(newer));
                 setRecord(newer);
                 setNewer(null);
                 setMessage('');
@@ -259,7 +280,20 @@ export default function PrivateProjectEditor({ client, id, locale, onBack }) {
               <p className="whitespace-pre-wrap break-words">{draft.body}</p>
             </section>
           </div>
-          {client.filesEnabled && <PrivateProjectFiles key={id} files={client.files} id={id} locale={locale} />}
+          {client.filesEnabled && (
+            <PrivateProjectFiles key={id} files={client.files} id={id} locale={locale}
+              selection={client.revisionFilesEnabled ? fileIds : undefined}
+              savedFiles={record.head?.files}
+              selectionDisabled={blocked}
+              onSelect={(fileId, include) => {
+                if (include && fileIds.length >= 100) {
+                  setMessage('A version can include up to 100 files.');
+                  return;
+                }
+                setFileIds(ids => include ? [...new Set([...ids, fileId])].sort() : ids.filter(selected => selected !== fileId));
+              }}
+            />
+          )}
           <ProjectCriteria locale={locale} />
           <section className="v-card">
             <h2 className="mb-4 text-lg font-medium">{t('Milestones')}</h2>
@@ -319,7 +353,7 @@ export default function PrivateProjectEditor({ client, id, locale, onBack }) {
                         </summary>
                         <h3 className="break-words">{r.payload.title}</h3>
                         <p className="whitespace-pre-wrap break-words">{r.payload.body}</p>
-                        <SavedDetails draft={r.payload} t={t} />
+                        <SavedDetails draft={r.payload} files={r.files} t={t} />
                         {r.revisionNo !== record.project.currentRevision && (
                           <button
                             className="v-button"

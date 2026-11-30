@@ -12,7 +12,7 @@ const labels = {
 };
 const accept = '.pdf,.zip,.txt,.png,.jpg,.jpeg';
 
-export default function PrivateProjectFiles({ files, id, locale }) {
+export default function PrivateProjectFiles({ files, id, locale, selection, savedFiles = [], selectionDisabled, onSelect }) {
   const t = projectCopy(locale);
   const [rows, setRows] = useState([]);
   const [page, setPage] = useState({ loaded: false, next: null });
@@ -215,6 +215,13 @@ export default function PrivateProjectFiles({ files, id, locale }) {
           if (file) void upload({ file, commandId: crypto.randomUUID(), resumeId: resume.current });
         }}
       />
+      {selection && savedFiles.filter(file => selection.includes(file.uploadId) && !rows.some(row => row.uploadId === file.uploadId)).map(file => (
+        <label key={file.uploadId} className="mt-3 flex min-h-12 items-center gap-2 text-sm">
+          <input type="checkbox" checked disabled={selectionDisabled} onChange={() => onSelect(file.uploadId, false)} />
+          <span className="min-w-0 [overflow-wrap:anywhere]">{file.name}</span>
+          <span className="sr-only">{t('Include in version')}</span>
+        </label>
+      ))}
       {rows.length > 0 && (
         <ul className="mt-4 divide-y divide-current/10">
           {rows.map((row) => (
@@ -231,6 +238,15 @@ export default function PrivateProjectFiles({ files, id, locale }) {
                     : t(labels[row.state])}
                 </p>
               </div>
+              {selection && (row.state === 'ready' || selection.includes(row.uploadId)) && (
+                <label className="flex min-h-12 max-w-full items-center gap-2 text-sm">
+                  <input type="checkbox" aria-describedby={row.uploadId + '-name'}
+                    disabled={selectionDisabled}
+                    checked={selection.includes(row.uploadId)}
+                    onChange={event => onSelect(row.uploadId, event.target.checked)} />
+                  {t('Include in version')}
+                </label>
+              )}
               {row.state === 'uploading' && (
                 <div className="flex max-w-full flex-wrap gap-2">
                   <button

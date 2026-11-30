@@ -11,6 +11,7 @@ export function privateProjects(scope, currentAccount, active, request = transpo
       throw Object.assign(new Error('The workspace changed.'), { status: 409 });
   }
   let uploadsEnabled = false;
+  let revisionFilesEnabled = false;
   async function scopedRequest(path, options) {
     guard();
     const reply = await request(path, {
@@ -40,8 +41,22 @@ export function privateProjects(scope, currentAccount, active, request = transpo
       throw Error('Unverified project.');
     return p;
   }
+  function verifiedFiles(revision) {
+    const files = revision?.files;
+    if (files === undefined) return revision?.manifest?.filesDigest === undefined;
+    if (!Array.isArray(files) || !files.length || files.length > 100 ||
+      !/^[a-f0-9]{64}$/.test(revision.manifest?.filesDigest ?? '')) return false;
+    return new Set(files.map(f => f?.uploadId)).size === files.length && files.every(f =>
+      /^file_[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(f?.uploadId ?? '') &&
+      typeof f.name === 'string' && f.name.length > 0 && f.name.length <= 180 &&
+      /^[a-f0-9]{64}$/.test(f.digest ?? '') && typeof f.type === 'string' &&
+      Number.isSafeInteger(f.size) && f.size > 0 && f.size <= 25 * 1024 * 1024 &&
+      typeof f.storageGeneration === 'string' && /^[1-9][0-9]{0,18}$/.test(f.storageGeneration) &&
+      Number.isSafeInteger(f.generation) && f.generation > 0 && typeof f.objectId === 'string');
+  }
   function revision(r, id) {
     if (
+      !verifiedFiles(r) ||
       r?.projectId !== id ||
       r.savedBy?.uid !== personId ||
       r.savedBy?.workspaceId !== workspaceId ||
@@ -73,11 +88,13 @@ export function privateProjects(scope, currentAccount, active, request = transpo
   }
   return {
     files: privateProjectUploads(path, scopedRequest),
+    get revisionFilesEnabled() { return revisionFilesEnabled; },
     get filesEnabled() { return uploadsEnabled; },
     async available() {
       const profile = await send('/auth/me?passive=1&projectFeatures=1');
       if (profile?.id !== personId) throw Error('Unverified account.');
       uploadsEnabled = profile.workspace_features?.private_project_uploads === true;
+      revisionFilesEnabled = uploadsEnabled && profile.workspace_features?.private_project_revision_files === true;
       return profile.workspace_features?.private_projects === true;
     },
     async list({ search = '', status = 'all', after = null } = {}) {

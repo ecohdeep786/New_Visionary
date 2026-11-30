@@ -16,6 +16,7 @@ async function example(t) {
   const f = await setup(t);
   for (const [rights, table] of [
     ['SELECT(upload_id)', 'project_file_uploads'],
+    ['SELECT(object_id,generation)', 'build_revision_files'],
     ['SELECT, INSERT, UPDATE (id)', 'file_original_objects'],
     [
       'SELECT, INSERT, UPDATE (storage_generation,scanned_at,scanner_id,state,touched_at,cleanup_after)',
