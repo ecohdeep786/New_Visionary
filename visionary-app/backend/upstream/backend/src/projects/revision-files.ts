@@ -3,7 +3,7 @@ import { recognizedUploadScanner } from '../file/cloud-run-inspection';
 import { ManifestError } from '../file/manifest-types';
 import type { OriginalStorage } from '../file/original-storage.gcs';
 import { contentDigest } from './project-lookups';
-import { ProjectError, type ProjectOwner } from './project-types';
+import { ProjectError, UnavailableRevisionFile, type ProjectOwner } from './project-types';
 
 type Tx = Prisma.TransactionClient;
 export type GenerationReader = Pick<OriginalStorage, 'generation'>;
@@ -85,11 +85,12 @@ export async function verifyStoredFiles(files: readonly Candidate[], originals?:
   const deadline = AbortSignal.timeout(15_000);
   for (let start = 0; start < files.length; start += 8) {
     await Promise.all(files.slice(start, start + 8).map(async file => {
+      const selection = { uploadId: file.uploadId, name: file.name };
       try {
         if (await originals.generation(file, file.storageGeneration, deadline) !== file.storageGeneration)
-          throw new ProjectError('file_unavailable');
+          throw new UnavailableRevisionFile(selection);
       } catch (error) {
-        if (error instanceof ManifestError) throw new ProjectError('file_unavailable');
+        if (error instanceof ManifestError) throw new UnavailableRevisionFile(selection);
         throw error;
       }
     }));

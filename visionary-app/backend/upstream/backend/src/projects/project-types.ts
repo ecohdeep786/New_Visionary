@@ -54,6 +54,13 @@ export class ProjectError extends Error {
   }
 }
 
+/** Construct only after confirming the file belongs to the authorized project. */
+export class UnavailableRevisionFile extends ProjectError {
+  constructor(readonly file: Pick<RevisionFile, 'uploadId' | 'name'>) {
+    super('file_unavailable');
+  }
+}
+
 /** Matches the current server onboarding policy until guardian-mediated activation ships. */
 export function activeProjectAccount(profile: { onboarding_complete?: boolean; age_band?: string }) {
   return profile?.onboarding_complete === true && profile.age_band === 'adult';

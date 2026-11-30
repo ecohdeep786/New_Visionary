@@ -845,7 +845,7 @@ test('saved versions retain the selected physical generation, survive restore an
     const file = await manifests.promote(OWNER.uid,uploadId,claim.objectId);
     await queue.settle(claim,true);
     const second = await editor.createProject(OWNER,'Second project','another');
-    await assert.rejects(editor.saveDraft({projectId:second.projectId,owner:OWNER,saveId:'foreign',expectedBaseRevision:0,payload,fileIds:[uploadId]}),{code:'file_unavailable'});
+    await assert.rejects(editor.saveDraft({projectId:second.projectId,owner:OWNER,saveId:'foreign',expectedBaseRevision:0,payload,fileIds:[uploadId]}),e => e.code === 'file_unavailable' && !e.file);
     assert.equal((await editor.current(second.projectId,OWNER)).head,null);
     assert.equal((await save('selected',0,[uploadId])).outcome,'committed');
     assert.equal((await save('selected',0,[uploadId])).outcome,'duplicate');
@@ -864,7 +864,7 @@ test('saved versions retain the selected physical generation, survive restore an
     assert.equal(stale.reason,'revision_conflict');
     const restore = {projectId:id,owner:OWNER,saveId:'restore',expectedBaseRevision:3,fromRevisionNo:1};
     const unavailable = new PrivateProjectService(runtime,undefined,undefined,{generation:async () => null});
-    await assert.rejects(unavailable.restore(restore),{code:'file_unavailable'});
+    await assert.rejects(unavailable.restore(restore),{code:'file_unavailable',file:{uploadId,name:uploadMetadata.name}});
     assert.equal((await editor.current(id,OWNER)).project.currentRevision,3);
     const count = await db.$queryRaw`SELECT count(*)::int AS n FROM build_revision_files WHERE project_id=${id} AND revision_no=4`;
     assert.equal(count[0].n,0);
@@ -932,4 +932,19 @@ test('large private history pages fit their byte budget and resume with the last
   assert.equal(first.next,first.items.at(-1).revisionNo);
   const second=projectHistoryPage(rows.filter(row=>row.revisionNo>first.next));
   assert.equal(second.items[0].revisionNo,first.next+1);
+});
+
+test('a text-only workspace can replay a lost save acknowledgement beyond the first version', async t => {
+  const {project,svc,runtime} = await makeService(t);
+  const [privileges] = await runtime.$queryRaw`SELECT has_any_column_privilege(current_user,'file_original_manifests','SELECT') AS originals`;
+  assert.equal(privileges.originals,false);
+  const command = (base,body) => ({projectId:project.projectId,owner:OWNER,expectedBaseRevision:base,saveId:'text-'+base,payload:{body}});
+  await svc.saveDraft(command(0,'First'));
+  const second = command(1,'Second');
+  const committed = await svc.saveDraft(second);
+  assert.equal(committed.outcome,'committed');
+  const replayed = await svc.saveDraft(second);
+  assert.equal(replayed.outcome,'duplicate');
+  assert.equal(replayed.revisionNo,2);
+  assert.deepEqual(replayed.manifest,committed.manifest);
 });

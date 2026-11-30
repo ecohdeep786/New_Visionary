@@ -267,6 +267,13 @@ export class PrivateProjectService {
     const files = row.files_digest ? (await readRevisionFiles(tx, row.project_id, [row.revision_no])).get(row.revision_no) : [];
     return revision(row, owner, files);
   }
+  private async versionAt(tx: Tx, owner: ProjectOwner, id: string, no: number) {
+    const [row] = await tx.$queryRaw<RevisionRow[]>`SELECT ${revisionColumns} FROM build_revisions
+      WHERE project_id=${id} AND revision_no=${no}`;
+    if (!row) throw new ProjectError('unknown_revision');
+    return this.readRevision(tx, owner, row);
+  }
+
   saveDraft(input: Edit & { payload: unknown; fileIds?: unknown }) {
     const fileIds = input.fileIds === undefined ? undefined : selectedFileIds(input.fileIds);
     return this.commit(input, { text: encodePayload(input.payload), fileIds });
@@ -303,9 +310,9 @@ export class PrivateProjectService {
           throw new ProjectError('command_conflict');
         if ('text' in action) {
           // Older clients omit fileIds. Their command means inherit the base version's files.
-          const inherited = action.fileIds === undefined && base > 0
-            ? (await readRevisionFiles(tx, id, [base])).get(base) : [];
-          const ids = action.fileIds ?? (inherited ?? []).map(f => f.uploadId);
+          const baseVersion = action.fileIds === undefined && base > 0
+            ? await this.versionAt(tx, owner, id, base) : undefined;
+          const ids = action.fileIds ?? (baseVersion?.files ?? []).map(f => f.uploadId);
           if (JSON.stringify(ids) !== JSON.stringify((original.files ?? []).map(f => f.uploadId)))
             throw new ProjectError('command_conflict');
         }
@@ -324,13 +331,7 @@ export class PrivateProjectService {
           currentRevision: row.current_revision,
         };
       const sourceNo = 'from' in action ? action.from : action.fileIds === undefined ? base : 0;
-      let source: ProjectRevision | undefined;
-      if (sourceNo) {
-        const [row] = await tx.$queryRaw<RevisionRow[]>`SELECT ${revisionColumns} FROM build_revisions
-          WHERE project_id=${id} AND revision_no=${sourceNo}`;
-        if (!row) throw new ProjectError('unknown_revision');
-        source = await this.readRevision(tx, owner, row);
-      }
+      const source = sourceNo ? await this.versionAt(tx, owner, id, sourceNo) : undefined;
       const text = 'text' in action ? action.text : encodePayload(source!.payload);
       const ids = ('text' in action ? action.fileIds : undefined) ?? (source?.files ?? []).map(f => f.uploadId);
       const files = await resolveRevisionFiles(tx, owner, id, ids);

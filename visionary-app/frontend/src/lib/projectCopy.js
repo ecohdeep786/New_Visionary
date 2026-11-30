@@ -1,5 +1,7 @@
 import {professionalCopy} from './professionalCopy.js';
 const entries=[
+ ["“{name}” is unavailable.", "“{name}” उपलब्ध नहीं है।", "“{name}” ফাইলটি পাওয়া যাচ্ছে না।"],
+ ["Remove “{name}” to save this version.", "यह संस्करण सहेजने के लिए “{name}” को चयन से हटाएँ।", "এই সংস্করণ সংরক্ষণ করতে “{name}” ফাইলটির নির্বাচন সরান।"],
  ["A version can include up to 100 files.", "एक संस्करण में अधिकतम 100 फ़ाइलें शामिल की जा सकती हैं।", "একটি সংস্করণে সর্বোচ্চ ১০০টি ফাইল রাখা যায়।"],
  ["A file in this version is unavailable.", "इस संस्करण की एक फ़ाइल उपलब्ध नहीं है।", "এই সংস্করণের একটি ফাইল পাওয়া যাচ্ছে না।"],
  ["Files in this version", "इस संस्करण की फ़ाइलें", "এই সংস্করণের ফাইল"],

@@ -26,6 +26,7 @@ import { ProductProjects } from './product-projects';
 import { PrivateProjectService } from './project-service';
 import {
   activeProjectAccount,
+  UnavailableRevisionFile,
   ProjectError,
   type ProjectOwner,
   type SaveResult,
@@ -127,7 +128,10 @@ export class ProjectsController extends ProductRequestAuthority {
           throw new ConflictException('Check the current upload progress.');
       }
       if (error instanceof ProjectError) {
-        if (error.code === 'file_unavailable') throw new ConflictException({ code: 'file_unavailable', message: 'A selected file is unavailable.' });
+        if (error.code === 'file_unavailable') throw new ConflictException({
+          code: 'file_unavailable', message: 'A selected file is unavailable.',
+          ...(error instanceof UnavailableRevisionFile && { file: error.file }),
+        });
         if (error.code === 'invalid_project') throw new BadRequestException('Invalid project command.');
         if (error.code === 'unknown_revision' || error.code === 'unavailable')
           throw new NotFoundException('Project unavailable.');

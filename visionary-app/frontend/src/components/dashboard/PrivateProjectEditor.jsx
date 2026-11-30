@@ -45,6 +45,7 @@ export default function PrivateProjectEditor({ client, id, locale, onBack }) {
   const [record, setRecord] = useState(null),
     [draft, setDraft] = useState(null);
   const [fileIds, setFileIds] = useState([]);
+  const [unavailableFile, setUnavailableFile] = useState(null);
   const [message, setMessage] = useState(''),
     [busy, setBusy] = useState(false),
     [pending, setPending] = useState(null);
@@ -101,6 +102,7 @@ export default function PrivateProjectEditor({ client, id, locale, onBack }) {
     try {
       await client[action.kind](id, action.command);
       const next = await client.current(id);
+      if (next.head?.files?.some(f => f.uploadId === unavailableFile?.uploadId)) setUnavailableFile(null);
       setRecord(next);
       setFileIds(savedFileIds(next));
       setDraft(fromRecord(next));
@@ -119,8 +121,18 @@ export default function PrivateProjectEditor({ client, id, locale, onBack }) {
         }
       } else if (e.code === 'file_unavailable') {
         setPending(null);
-        setMessage(action.kind === 'restore' ? 'A file in this version is unavailable.' :
-          'A selected file is unavailable. Remove it to save this version.');
+        const ids = action.kind === 'restore'
+          ? history?.items.find(r => r.revisionNo === action.command.fromRevision)?.files?.map(f => f.uploadId)
+          : action.command.fileIds ?? savedFileIds(record);
+        const file = e.file;
+        if (file && ids?.includes(file.uploadId) && typeof file.name === 'string' && file.name.length > 0 && file.name.length <= 180) {
+          setUnavailableFile({ uploadId: file.uploadId, name: file.name });
+          setMessage(action.kind === 'restore' ? '“{name}” is unavailable.' : 'Remove “{name}” to save this version.');
+        } else {
+          setUnavailableFile(null);
+          setMessage(action.kind === 'restore' ? 'A file in this version is unavailable.' :
+            'A selected file is unavailable. Remove it to save this version.');
+        }
       } else if (e.status === 413) {
         setPending(null);
         setMessage('This document has reached its size limit.');
@@ -201,8 +213,8 @@ export default function PrivateProjectEditor({ client, id, locale, onBack }) {
         )}
       </header>
       {message && (
-        <p role="status" className="v-notice">
-          {t(message)}
+        <p role="status" className="v-notice [overflow-wrap:anywhere]">
+          {t(message, { name: unavailableFile?.name ?? '' })}
         </p>
       )}
       {!record &&
@@ -283,6 +295,7 @@ export default function PrivateProjectEditor({ client, id, locale, onBack }) {
           {client.filesEnabled && (
             <PrivateProjectFiles key={id} files={client.files} id={id} locale={locale}
               selection={client.revisionFilesEnabled ? fileIds : undefined}
+              unavailableId={unavailableFile?.uploadId}
               savedFiles={record.head?.files}
               selectionDisabled={blocked}
               onSelect={(fileId, include) => {
@@ -290,6 +303,7 @@ export default function PrivateProjectEditor({ client, id, locale, onBack }) {
                   setMessage('A version can include up to 100 files.');
                   return;
                 }
+                if (!include && fileId === unavailableFile?.uploadId) setMessage('');
                 setFileIds(ids => include ? [...new Set([...ids, fileId])].sort() : ids.filter(selected => selected !== fileId));
               }}
             />
