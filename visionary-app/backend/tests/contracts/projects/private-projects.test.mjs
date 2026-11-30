@@ -839,9 +839,18 @@ test('saved versions retain the selected physical generation, survive restore an
   const readerSql = readFileSync(new URL('../../../../infrastructure/gcp/project-api/download-grants.sql', import.meta.url), 'utf8');
   const { verifyDownloadReader } = fixture.req('./dist/src/projects/product-projects.js');
   await assert.rejects(verifyDownloadReader(runtime), /Download permission binding unavailable/);
-  for (const grant of readerSql.split('\n').filter(line => line.startsWith('GRANT '))) {
-    await db.$executeRawUnsafe(grant.replaceAll('product','"'+env.schema+'"').replace('PROJECT_ROLE','"'+env.runtimeRole+'"'));
-  }
+  const applyReaderGrant = async () => {
+    for (const grant of readerSql.split('\n').filter(line => line.startsWith('GRANT '))) {
+      await db.$executeRawUnsafe(grant.replaceAll('product','"'+env.schema+'"').replace('PROJECT_ROLE','"'+env.runtimeRole+'"'));
+    }
+  };
+  await applyReaderGrant();
+  await verifyDownloadReader(runtime);
+  // Compare a routine reporting grant with the narrower saved-file reader.
+  await db.$executeRawUnsafe('GRANT SELECT ON consent_grants TO "' + env.runtimeRole + '"');
+  await assert.rejects(verifyDownloadReader(runtime), /Download permission binding unavailable/);
+  await db.$executeRawUnsafe('REVOKE SELECT ON consent_grants FROM "' + env.runtimeRole + '"');
+  await applyReaderGrant();
   await verifyDownloadReader(runtime);
   const editor = new PrivateProjectService(runtime, undefined, undefined, originals.originals, policy);
   const payload = {title:'My notes',body:'Look again.',milestones:[false,false,false],status:'draft'};

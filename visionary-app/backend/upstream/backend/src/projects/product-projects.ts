@@ -92,11 +92,31 @@ export class ProductProjects implements OnModuleDestroy {
 }
 
 export async function verifyDownloadReader(db: PrismaClient) {
-  const [grant] = await db.$queryRaw<Array<{ safe: boolean }>>`SELECT
-    (SELECT bool_and(has_column_privilege(current_user,'consent_grants',col,'SELECT'))
-       FROM unnest(ARRAY['id','uid','purpose','resourceId','consentVersion','grantedAt','expiresAt','revokedAt']) AS col)
-    AND NOT has_any_column_privilege(current_user,'consent_grants','INSERT,UPDATE')
-    AND NOT has_table_privilege(current_user,'consent_grants','DELETE,TRUNCATE,TRIGGER') AS safe`;
+  const [grant] = await db.$queryRaw<Array<{ safe: boolean }>>`
+    WITH permitted(column_name) AS (
+      VALUES ('id'), ('uid'), ('purpose'), ('resourceId'), ('consentVersion'),
+             ('grantedAt'), ('expiresAt'), ('revokedAt')
+    ), target AS (
+      SELECT c.oid, c.relowner, n.oid AS schema_id
+      FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+      WHERE c.relname='consent_grants' AND n.nspname=current_schema() AND c.relkind='r'
+    ), accessible_roles AS (
+      SELECT r.* FROM pg_roles r WHERE pg_has_role(current_user,r.oid,'MEMBER')
+    )
+    SELECT (SELECT bool_and(has_column_privilege(current_user,t.oid,p.column_name,'SELECT'))
+              FROM target t CROSS JOIN permitted p)
+      AND NOT EXISTS (
+        SELECT 1 FROM target t CROSS JOIN accessible_roles r
+        WHERE r.rolsuper OR r.rolcreaterole OR r.rolbypassrls OR r.rolreplication
+          OR r.oid=t.relowner OR has_schema_privilege(r.oid,t.schema_id,'CREATE')
+          OR has_table_privilege(r.oid,t.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+          OR has_any_column_privilege(r.oid,t.oid,'INSERT,UPDATE,REFERENCES,SELECT WITH GRANT OPTION')
+          OR EXISTS (
+            SELECT 1 FROM pg_attribute a WHERE a.attrelid=t.oid AND a.attnum>0 AND NOT a.attisdropped
+              AND NOT EXISTS (SELECT 1 FROM permitted p WHERE p.column_name=a.attname)
+              AND has_column_privilege(r.oid,t.oid,a.attnum,'SELECT')
+          )
+      ) AS safe`;
   if (!grant?.safe) throw Error('Download permission binding unavailable.');
 }
 
