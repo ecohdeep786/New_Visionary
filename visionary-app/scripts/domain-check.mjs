@@ -20,7 +20,7 @@ run([join(backend, 'node_modules/typescript/bin/tsc'), '-p', 'tsconfig.workspace
 run([join(backend, 'node_modules/typescript/bin/tsc'), '-p', 'tsconfig.data.json'], backend);
 run([join(backend, 'node_modules/typescript/bin/tsc'), '-p', 'tsconfig.invitations.json'], backend);
 run(['--test', '--test-reporter=tap', join(root, 'backend/tests/contracts/data-content/content.test.mjs')]);
-run(['--test', '--test-reporter=tap', join(root, 'backend/tests/contracts/ingestion/ingestion.test.mjs')]);
+run([join(root, 'scripts/ingestion-check.mjs')]);
 run([join(root, 'scripts/publication-check.mjs')]);
 run([join(root, 'scripts/catalogadapter-check.mjs')]);
 run([join(root, 'scripts/domain-ddl.mjs')]);

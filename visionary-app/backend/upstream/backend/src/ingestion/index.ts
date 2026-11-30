@@ -6,3 +6,5 @@ export * from './ingestion-store';
 export * from './ingestion-stages';
 export * from './embedding-adapter';
 export * from './ingestion.service';
+export * from './curriculum-inbox';
+export type { CurriculumInboxOwners } from './curriculum-authority';
