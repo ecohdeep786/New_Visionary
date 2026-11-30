@@ -2,11 +2,12 @@ import { Link } from 'react-router-dom';
 import { BookOpen } from 'lucide-react';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { primaryWorkspaceCopy } from '@/lib/primaryWorkspaceCopy';
+import { projectCopy } from '@/lib/projectCopy';
 import { roomCopy } from '@/lib/roomCopy';
 
 export default function UnavailableRecord({ area }) {
   const { ctx: { locale } } = useWorkspace();
-  const t = primaryWorkspaceCopy(locale);
+  const t = area === 'project' ? projectCopy(locale) : primaryWorkspaceCopy(locale);
   const classroom = area === 'class';
   return <div className="flex flex-col items-center gap-4 p-8 py-20 text-center" lang={locale}>
     <BookOpen className="h-10 w-10 text-[#6e6e73]" aria-hidden="true" />
