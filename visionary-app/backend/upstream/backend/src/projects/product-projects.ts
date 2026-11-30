@@ -1,3 +1,4 @@
+import { OriginalStorage } from '../file/original-storage.gcs';
 import { inspectionWakeup } from './inspection-wakeup';
 import { GoogleAuth } from 'google-auth-library';
 import { GcsQuarantineStorage } from '../file/quarantine-storage.gcs';
@@ -63,7 +64,12 @@ export class ProductProjects implements OnModuleDestroy {
     }
     const db = (this.client = new PrismaClient({ datasources: { db: { url: url.toString() } } }));
     await verifyProjectAuthority(db, user, target.database, 'product');
-    return new PrivateProjectService(db);
+    if (this.config.get('DATA_PROJECT_UPLOADS_ENABLED') !== 'true') return new PrivateProjectService(db);
+    // Existing versions still verify their original files when new file selection is switched off.
+    await verifyProjectUploadAuthority(db);
+    const auth = new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/devstorage.read_only'] });
+    const originals = new OriginalStorage(target.project + '-file-originals', () => auth.getAccessToken());
+    return new PrivateProjectService(db, undefined, undefined, originals);
   }
   async onModuleDestroy() {
     await this.client?.$disconnect();
@@ -80,6 +86,8 @@ export async function verifyProjectAuthority(
     SELECT current_user AS name, current_database() AS database, current_schema() AS schema,
       NOT has_any_column_privilege(current_user,'build_revisions','UPDATE')
       AND NOT has_table_privilege(current_user,'build_revisions','DELETE,TRUNCATE,TRIGGER')
+      AND NOT has_any_column_privilege(current_user,'build_revision_files','UPDATE')
+      AND NOT has_table_privilege(current_user,'build_revision_files','DELETE,TRUNCATE,TRIGGER')
       AND NOT has_table_privilege(current_user,'build_projects','DELETE,TRUNCATE,TRIGGER')
       AND NOT EXISTS (SELECT 1 FROM pg_attribute a
         WHERE a.attrelid='build_projects'::regclass AND a.attnum>0 AND NOT a.attisdropped

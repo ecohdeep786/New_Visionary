@@ -37,6 +37,8 @@ export class FirebaseProductController extends ProductRequestAuthority {
       const privateProjects = this.config.get('DATA_BUILD_PROJECTS_ENABLED') === 'true' && activeProjectAccount(profile);
       return { ...profile, workspace_features: {
         private_projects: privateProjects,
+        private_project_revision_files: privateProjects && this.config.get('DATA_PROJECT_UPLOADS_ENABLED') === 'true' &&
+          this.config.get('DATA_PROJECT_REVISION_FILES_ENABLED') === 'true',
         private_project_uploads: privateProjects && this.config.get('DATA_PROJECT_UPLOADS_ENABLED') === 'true',
       } };
     }

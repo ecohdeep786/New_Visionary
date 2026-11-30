@@ -24,6 +24,7 @@ COPY backend/upstream/backend/prisma/migrations/20261130000017_file_02_originals
 COPY backend/upstream/backend/prisma/migrations/20261130000018_build_private_projects/ ./prisma/migrations/20261130000018_build_private_projects/
 COPY backend/upstream/backend/prisma/migrations/20261130000019_project_file_uploads/ ./prisma/migrations/20261130000019_project_file_uploads/
 COPY backend/upstream/backend/prisma/migrations/20261130000020_project_upload_inspections/ ./prisma/migrations/20261130000020_project_upload_inspections/
+COPY backend/upstream/backend/prisma/migrations/20261130000021_build_revision_files/ ./prisma/migrations/20261130000021_build_revision_files/
 COPY backend/upstream/backend/src/data/ ./src/data/
 COPY infrastructure/gcp/data-job/tsconfig.json ./tsconfig.json
 RUN ./node_modules/.bin/prisma generate && ./node_modules/.bin/tsc -p tsconfig.json && npm prune --omit=dev --ignore-scripts --no-audit --no-fund
@@ -57,6 +58,7 @@ COPY --from=build --chown=node:node /build/prisma/migrations/20261130000017_file
 COPY --from=build --chown=node:node /build/prisma/migrations/20261130000018_build_private_projects/ ./prisma/migrations/20261130000018_build_private_projects/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261130000019_project_file_uploads/ ./prisma/migrations/20261130000019_project_file_uploads/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261130000020_project_upload_inspections/ ./prisma/migrations/20261130000020_project_upload_inspections/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261130000021_build_revision_files/ ./prisma/migrations/20261130000021_build_revision_files/
 USER node
 ENTRYPOINT ["node", "dist/src/data/migration-command.js"]
 CMD ["plan"]

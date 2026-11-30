@@ -28,6 +28,7 @@ const provenanceFiles = [...controllerFiles, ...[
   'consent/product-consent.service.ts', 'workspaces/workspace.repository.ts',
   'projects/project-upload-authority.ts', 'projects/read-project-part.ts', 'projects/inspection-wakeup.ts', 'file/project-inspection-queue.ts', 'file/quarantine-storage.gcs.ts', 'projects/project-upload-receipt.ts', 'file/upload.service.ts', 'file/cloud-run-inspection.ts',
   'projects/project-service.ts', 'projects/product-projects.ts', 'projects/project-types.ts', 'file/file-store.sql.ts',
+  'projects/revision-files.ts', 'file/original-storage.gcs.ts', 'file/manifest-store.ts',
   'overview/overview.service.ts', 'overview/overview-projections.ts', 'overview/overview-types.ts',
   'overview/product-overview.store.ts', 'overview/postgres-overview.store.ts',
   'invitations/product-invitation.service.ts', 'invitations/invitation.service.ts', 'invitations/invitation-store.ts', 'invitations/institution-approval.ts',

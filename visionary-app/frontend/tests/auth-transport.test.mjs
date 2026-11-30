@@ -42,3 +42,11 @@ test('queued writes that expire never issue a request after the prior mutation f
   const second=request('/profile',{method:'PATCH',body:{}}); const checked=assert.rejects(second,error=>error.name==='TimeoutError');
   await new Promise(resolve=>setTimeout(resolve,45)); finish(); await firstChecked; await checked; assert.equal(posts,1);
 });
+
+test('a failed project save preserves its scoped file details for editor recovery', async () => {
+  const file = { uploadId: 'file_00000000-0000-0000-0000-000000000057', name: 'Reading notes.txt' };
+  const request = createAuthTransport({fetchImpl:async url => url.endsWith('/csrf')
+    ? response(200,{token:'synthetic'}) : response(409,{code:'file_unavailable',file})});
+  await assert.rejects(request('/revisions',{method:'POST',body:{}}), e =>
+    e.status === 409 && e.code === 'file_unavailable' && e.file.name === file.name && e.file.uploadId === file.uploadId);
+});

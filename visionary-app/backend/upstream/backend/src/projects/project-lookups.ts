@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { ProjectError } from './project-types';
+import { ProjectError, type ProjectRevision } from './project-types';
 
 export const payloadLimit = 65536;
 export function contentDigest(text: string): string {
@@ -37,4 +37,18 @@ export function commandKey(value: string): string {
   if (typeof value !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(value))
     throw new ProjectError('invalid_project');
   return value;
+}
+
+/** Keep the encoded response inside the private-project-history contract. */
+export function projectHistoryPage(rows: ProjectRevision[]) {
+  let bytes = Buffer.byteLength(JSON.stringify({ items: [], next: 2147483647 }));
+  const items: ProjectRevision[] = [];
+  for (const row of rows) {
+    const size = Buffer.byteLength(JSON.stringify(row)) + (items.length ? 1 : 0);
+    if (items.length === 30 || bytes + size > 1024 * 1024) break;
+    bytes += size;
+    items.push(row);
+  }
+  if (rows.length && !items.length) throw new ProjectError('integrity');
+  return { items, next: items.length < rows.length ? items[items.length - 1].revisionNo : null };
 }

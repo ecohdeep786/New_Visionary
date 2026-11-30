@@ -42,7 +42,9 @@ export class OriginalStorage {
   }
 
   private async call(url: URL, init: RequestInit = {}) {
-    const signal = AbortSignal.timeout(30000);
+    const timeout = AbortSignal.timeout(30000);
+    const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
+    signal.throwIfAborted();
     let expired!: () => void;
     const deadline = new Promise<never>((_, reject) => {
       expired = () => reject(signal.reason);
@@ -84,8 +86,8 @@ export class OriginalStorage {
     return row.generation;
   }
 
-  async generation(t: Target, expected?: string): Promise<string | null> {
-    const reply = await this.call(this.url(t, expected));
+  async generation(t: Target, expected?: string, signal?: AbortSignal): Promise<string | null> {
+    const reply = await this.call(this.url(t, expected), { signal });
     if (reply.status === 404) {
       await reply.body?.cancel();
       return null;

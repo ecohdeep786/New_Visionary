@@ -20,11 +20,13 @@ import { Request } from 'express';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
 import { FilePolicyError } from '../file/upload.service';
+import { projectHistoryPage } from './project-lookups';
 import { readProjectPart } from './read-project-part';
 import { ProductProjects } from './product-projects';
 import { PrivateProjectService } from './project-service';
 import {
   activeProjectAccount,
+  UnavailableRevisionFile,
   ProjectError,
   type ProjectOwner,
   type SaveResult,
@@ -126,6 +128,10 @@ export class ProjectsController extends ProductRequestAuthority {
           throw new ConflictException('Check the current upload progress.');
       }
       if (error instanceof ProjectError) {
+        if (error.code === 'file_unavailable') throw new ConflictException({
+          code: 'file_unavailable', message: 'A selected file is unavailable.',
+          ...(error instanceof UnavailableRevisionFile && { file: error.file }),
+        });
         if (error.code === 'invalid_project') throw new BadRequestException('Invalid project command.');
         if (error.code === 'unknown_revision' || error.code === 'unavailable')
           throw new NotFoundException('Project unavailable.');
@@ -298,7 +304,7 @@ export class ProjectsController extends ProductRequestAuthority {
         throw new BadRequestException('Invalid history cursor.');
       const rows = await s.history(id, o, Number(after ?? 0), 31);
       if (!Array.isArray(rows)) throw new NotFoundException('Project unavailable.');
-      return { items: rows.slice(0, 30), next: rows.length > 30 ? rows[29].revisionNo : null };
+      return projectHistoryPage(rows);
     });
   }
   @Post(':id/revisions')
@@ -310,7 +316,10 @@ export class ProjectsController extends ProductRequestAuthority {
     @Body() input: unknown,
   ) {
     return this.access(req, workspace, true, async (s, o) => {
-      const v = body(input, ['commandId', 'baseRevision', 'draft']);
+      const hasFiles = input !== null && typeof input === 'object' && Object.prototype.hasOwnProperty.call(input, 'fileIds');
+      const v = body(input, hasFiles ? ['commandId', 'baseRevision', 'draft', 'fileIds'] : ['commandId', 'baseRevision', 'draft']);
+      if (hasFiles && this.config.get('DATA_PROJECT_REVISION_FILES_ENABLED') !== 'true')
+        throw new BadRequestException('File selection unavailable.');
       return receipt(
         await s.saveDraft({
           owner: o,
@@ -318,6 +327,7 @@ export class ProjectsController extends ProductRequestAuthority {
           saveId: value(v.commandId),
           expectedBaseRevision: integer(v.baseRevision),
           payload: draft(v.draft),
+          fileIds: v.fileIds,
         }),
       );
     });

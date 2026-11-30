@@ -4,6 +4,8 @@ import { Prisma, type PrismaClient } from '@prisma/client';
 import { insertUploadIntent, lockWorkspaceWriteScope, PostgresFileStore, uploadClock } from '../file/file-store.sql';
 import { FilePolicyError, prepareUploadIntent, UploadService, type UploadIntentInput } from '../file/upload.service';
 import { projectUploadPage, projectUploadReceipt, type ProjectUploadReceipt } from './project-upload-receipt';
+import { filesDigest, readRevisionFiles, resolveRevisionFiles, retainRevisionFiles, selectedFileIds, verifyStoredFiles,
+  type GenerationReader, type RevisionFile } from './revision-files';
 import { commandKey, contentDigest, encodePayload } from './project-lookups';
 import {
   ProjectError,
@@ -29,14 +31,15 @@ type RevisionRow = {
   base_revision: number;
   payload_text: string;
   content_digest: string;
+  files_digest: string | null;
   restored_from: number | null;
   save_key: string;
   saved_at: Date;
 };
 type Edit = { projectId: string; owner: ProjectOwner; saveId: string; expectedBaseRevision: number };
-type Action = { text: string } | { from: number };
+type Action = { text: string; fileIds?: string[] } | { from: number };
 const projectColumns = Prisma.sql`id, initial_title, title, status, current_revision, created_at`;
-const revisionColumns = Prisma.sql`project_id, revision_no, base_revision, payload_text, content_digest, restored_from, save_key, saved_at`;
+const revisionColumns = Prisma.sql`project_id, revision_no, base_revision, payload_text, content_digest, files_digest, restored_from, save_key, saved_at`;
 const unavailable = (): SaveRefusal => ({ ok: false, reason: 'not_owner', preservedLocal: true });
 
 function project(row: ProjectRow, owner: ProjectOwner): BuildProject {
@@ -49,10 +52,12 @@ function project(row: ProjectRow, owner: ProjectOwner): BuildProject {
     owner: { ...owner },
   };
 }
-function revision(row: RevisionRow, owner: ProjectOwner): ProjectRevision {
+function revision(row: RevisionRow, owner: ProjectOwner, files: RevisionFile[] = []): ProjectRevision {
+  if (filesDigest(files) !== row.files_digest) throw new ProjectError('integrity');
   if (contentDigest(row.payload_text) !== row.content_digest) throw new ProjectError('integrity');
   const manifest = {
     contentDigest: row.content_digest,
+    ...(row.files_digest && { filesDigest: row.files_digest }),
     byteSize: Buffer.byteLength(row.payload_text),
     restoredFrom: row.restored_from,
   };
@@ -60,6 +65,7 @@ function revision(row: RevisionRow, owner: ProjectOwner): ProjectRevision {
     projectId: row.project_id,
     revisionNo: row.revision_no,
     payload: JSON.parse(row.payload_text),
+    ...(files.length && { files }),
     manifest,
     savedBy: { ...owner },
     saveId: row.save_key,
@@ -79,9 +85,9 @@ function projectId(id: string) {
 /** A verified server session supplies the UID. Every command and read checks current workspace authority. */
 export class PrivateProjectService {
   constructor(private readonly db: PrismaClient, private readonly quarantine?: QuarantineStorage,
-    private readonly wakeInspection?: () => Promise<void>) {}
+    private readonly wakeInspection?: () => Promise<void>, private readonly originals?: GenerationReader) {}
 
-  private scoped<T>(actor: ProjectOwner, run: (tx: Tx, owner: ProjectOwner) => Promise<T>) {
+  private scoped<T>(actor: ProjectOwner, run: (tx: Tx, owner: ProjectOwner) => Promise<T>, timeout?: number) {
     const owner = { ...actor };
     if (
       [owner.uid, owner.workspaceId].some(
@@ -93,7 +99,7 @@ export class PrivateProjectService {
       if (!(await lockWorkspaceWriteScope(tx, owner.uid, owner.workspaceId)))
         throw new ProjectError('unavailable');
       return run(tx, owner);
-    });
+    }, timeout ? { timeout } : undefined);
   }
   async createProject(actor: ProjectOwner, title: string, key: string) {
     commandKey(key);
@@ -232,10 +238,11 @@ export class PrivateProjectService {
     return this.scoped(actor, async (tx, owner) => {
       const row = await this.find(tx, owner, id);
       if (!row) throw new ProjectError('unavailable');
+      if (!row.current_revision) return { project: project(row, owner), head: null };
       const [head] = await tx.$queryRaw<RevisionRow[]>`SELECT ${revisionColumns} FROM build_revisions
         WHERE project_id=${id} AND revision_no=${row.current_revision}`;
-      if (!head && row.current_revision !== 0) throw new ProjectError('integrity');
-      return { project: project(row, owner), head: head ? revision(head, owner) : null };
+      if (!head) throw new ProjectError('integrity');
+      return { project: project(row, owner), head: await this.readRevision(tx, owner, head) };
     });
   }
   async history(
@@ -252,11 +259,24 @@ export class PrivateProjectService {
       if (!(await this.find(tx, owner, id))) return unavailable();
       const rows = await tx.$queryRaw<RevisionRow[]>`SELECT ${revisionColumns} FROM build_revisions
         WHERE project_id=${id} AND revision_no>${after} ORDER BY revision_no LIMIT ${limit}`;
-      return rows.map((row) => revision(row, owner));
+      const files = await readRevisionFiles(tx, id, rows.filter(r => r.files_digest).map(r => r.revision_no));
+      return rows.map(row => revision(row, owner, files.get(row.revision_no)));
     });
   }
-  saveDraft(input: Edit & { payload: unknown }) {
-    return this.commit(input, { text: encodePayload(input.payload) });
+  private async readRevision(tx: Tx, owner: ProjectOwner, row: RevisionRow) {
+    const files = row.files_digest ? (await readRevisionFiles(tx, row.project_id, [row.revision_no])).get(row.revision_no) : [];
+    return revision(row, owner, files);
+  }
+  private async versionAt(tx: Tx, owner: ProjectOwner, id: string, no: number) {
+    const [row] = await tx.$queryRaw<RevisionRow[]>`SELECT ${revisionColumns} FROM build_revisions
+      WHERE project_id=${id} AND revision_no=${no}`;
+    if (!row) throw new ProjectError('unknown_revision');
+    return this.readRevision(tx, owner, row);
+  }
+
+  saveDraft(input: Edit & { payload: unknown; fileIds?: unknown }) {
+    const fileIds = input.fileIds === undefined ? undefined : selectedFileIds(input.fileIds);
+    return this.commit(input, { text: encodePayload(input.payload), fileIds });
   }
   restore(input: Edit & { fromRevisionNo: number }) {
     if (
@@ -281,17 +301,26 @@ export class PrivateProjectService {
         RevisionRow[]
       >`SELECT ${revisionColumns} FROM build_revisions WHERE project_id=${id} AND save_key=${saveId}`;
       if (prior) {
+        const original = await this.readRevision(tx, owner, prior);
         if (
           prior.base_revision !== base ||
           prior.restored_from !== from ||
           ('text' in action && prior.payload_text !== action.text)
         )
           throw new ProjectError('command_conflict');
+        if ('text' in action) {
+          // Older clients omit fileIds. Their command means inherit the base version's files.
+          const baseVersion = action.fileIds === undefined && base > 0
+            ? await this.versionAt(tx, owner, id, base) : undefined;
+          const ids = action.fileIds ?? (baseVersion?.files ?? []).map(f => f.uploadId);
+          if (JSON.stringify(ids) !== JSON.stringify((original.files ?? []).map(f => f.uploadId)))
+            throw new ProjectError('command_conflict');
+        }
         return {
           outcome: 'duplicate',
           projectId: id,
           revisionNo: prior.revision_no,
-          manifest: revision(prior, owner).manifest,
+          manifest: original.manifest,
         };
       }
       if (row.current_revision !== base)
@@ -301,20 +330,18 @@ export class PrivateProjectService {
           preservedLocal: true,
           currentRevision: row.current_revision,
         };
-      let text: string;
-      if ('text' in action) text = action.text;
-      else {
-        const [source] = await tx.$queryRaw<
-          RevisionRow[]
-        >`SELECT ${revisionColumns} FROM build_revisions WHERE project_id=${id} AND revision_no=${action.from}`;
-        if (!source) throw new ProjectError('unknown_revision');
-        revision(source, owner);
-        text = source.payload_text;
-      }
+      const sourceNo = 'from' in action ? action.from : action.fileIds === undefined ? base : 0;
+      const source = sourceNo ? await this.versionAt(tx, owner, id, sourceNo) : undefined;
+      const text = 'text' in action ? action.text : encodePayload(source!.payload);
+      const ids = ('text' in action ? action.fileIds : undefined) ?? (source?.files ?? []).map(f => f.uploadId);
+      const files = await resolveRevisionFiles(tx, owner, id, ids);
+      const digest = filesDigest(files);
+      if (source && digest !== (source.manifest.filesDigest ?? null)) throw new ProjectError('file_unavailable');
       const no = base + 1;
       const [saved] = await tx.$queryRaw<RevisionRow[]>`INSERT INTO build_revisions
-        (project_id,revision_no,base_revision,save_key,payload_text,content_digest,restored_from)
-        VALUES (${id},${no},${base},${saveId},${text},${contentDigest(text)},${from}::int) RETURNING ${revisionColumns}`;
+        (project_id,revision_no,base_revision,save_key,payload_text,content_digest,restored_from,files_digest)
+        VALUES (${id},${no},${base},${saveId},${text},${contentDigest(text)},${from}::int,${digest}) RETURNING ${revisionColumns}`;
+      await retainRevisionFiles(tx, id, no, files);
       const data = JSON.parse(text);
       const title =
         data && typeof data.title === 'string' && data.title.trim() && data.title.length <= 180
@@ -326,17 +353,19 @@ export class PrivateProjectService {
         await tx.$executeRaw`UPDATE build_projects SET current_revision=${no},title=${title},status=${status} WHERE id=${id} AND owner_uid=${owner.uid}
         AND workspace_id=${owner.workspaceId} AND current_revision=${base}`;
       if (updated !== 1) throw new ProjectError('integrity');
+      await verifyStoredFiles(files, this.originals);
       return {
         outcome: 'committed',
         projectId: id,
         revisionNo: no,
-        manifest: revision(saved, owner).manifest,
+        manifest: revision(saved, owner, files).manifest,
       };
-    });
+    }, 18_000);
   }
   static verifyManifest(value: ProjectRevision): boolean {
     const text = encodePayload(value.payload);
     return (
+      filesDigest(value.files ?? []) === (value.manifest.filesDigest ?? null) &&
       contentDigest(text) === value.manifest.contentDigest &&
       Buffer.byteLength(text) === value.manifest.byteSize
     );

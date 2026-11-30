@@ -185,6 +185,10 @@ export class PostgresMigrationStore {
     return this.verifyPrivateRuntimeGrants(tx, ['project_upload_inspections'], 'PRIVATE_INSPECTION_QUEUE_GRANTS_DENIED');
   }
 
+  async verifyRevisionFileRuntimeGrants(tx: DataTransaction): Promise<void> {
+    return this.verifyPrivateRuntimeGrants(tx, ['build_revision_files'], 'PRIVATE_REVISION_FILE_GRANTS_DENIED');
+  }
+
   private async verifyPrivateRuntimeGrants(tx: DataTransaction, tables: string[], denial: string): Promise<void> {
     const [result] = await tx.$queryRawUnsafe<{unsafe: boolean}[]>(`SELECT EXISTS (
       SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace

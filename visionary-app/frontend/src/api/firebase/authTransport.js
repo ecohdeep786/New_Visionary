@@ -19,7 +19,11 @@ export function createAuthTransport({ fetchImpl = (...args) => fetch(...args), t
     try { result = await response.json(); }
     catch { signal.throwIfAborted(); throw Object.assign(new Error('Account service returned an unreadable response.'), { status: response.ok ? 503 : response.status }); }
     signal.throwIfAborted();
-    if (!response.ok) throw Object.assign(new Error(typeof result?.message === 'string' ? result.message : 'Account service is unavailable.'), { status: response.status });
+    if (!response.ok) throw Object.assign(new Error(typeof result?.message === 'string' ? result.message : 'Account service is unavailable.'), {
+      status: response.status,
+      ...(typeof result?.code === 'string' && { code: result.code }),
+      ...(result?.code === 'file_unavailable' && result.file && { file: result.file }),
+    });
     return result;
   }
   return function request(path, options = {}) {

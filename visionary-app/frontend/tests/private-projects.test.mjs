@@ -63,3 +63,29 @@ test('navigation and recovery actions use the selected project language', () => 
     }
   }
 });
+
+test('version file selection uses the scoped save command and verifies generation strings on history reads', async () => {
+  const uploadId='file_01234567-0123-4567-89ab-0123456789ab';
+  const file={uploadId,name:'Project notes.txt',size:5,type:'text/plain',objectId:'obj-1',generation:1,
+    storageGeneration:'9007199254740993',digest:'1'.repeat(64)};
+  const version={projectId:id,revisionNo:1,savedBy:{uid:'owner',workspaceId:'work'},
+    payload:{title:'My work',body:'A paragraph.',milestones:[false,false,false],status:'draft'},
+    manifest:{contentDigest:'2'.repeat(64),filesDigest:'3'.repeat(64)},files:[file]};
+  let posted;
+  const client=privateProjects(scope,()=>scope.personId,()=>true,async(path,options)=>{
+    if(path.startsWith('/auth/me')) return {id:'owner',workspace_features:{private_projects:true,private_project_uploads:true,private_project_revision_files:true}};
+    if(options.method==='POST') {posted=options.body;return {projectId:id,revisionNo:1,outcome:'committed',manifest:version.manifest};}
+    return {items:[version],next:null};
+  });
+  assert.equal(await client.available(),true);
+  assert.equal(client.revisionFilesEnabled,true);
+  await client.save(id,{commandId:'first',baseRevision:0,draft:version.payload,fileIds:[uploadId]});
+  assert.deepEqual(posted.fileIds,[uploadId]);
+  assert.equal((await client.history(id)).items[0].files[0].storageGeneration,'9007199254740993');
+  file.storageGeneration=Number(file.storageGeneration);
+  await assert.rejects(client.history(id),/Unverified project revision/);
+  for(const key of ['Files in this version','Include in version']) {
+    assert.match(projectCopy('bn')(key),/\p{Script=Bengali}/u);
+    assert.match(projectCopy('hi')(key),/\p{Script=Devanagari}/u);
+  }
+});

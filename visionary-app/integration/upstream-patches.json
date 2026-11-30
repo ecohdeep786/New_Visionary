@@ -492,6 +492,22 @@
           "afterSha256": "54cff277fddfa59d431c86086e4d53ecece99e4364da5556babf8f4be9ba4a61"
         }
       ]
+    },
+    {
+      "id": "2026-11-30-build-revision-files",
+      "date": "2026-11-30",
+      "decision": "KAN-57 immutable saved project files.",
+      "reason": "Bind a saved version to its exact private file generations and retain them while the version exists.",
+      "diff": "integration/upstream-patches/2026-11-30-build-revision-files.patch",
+      "diffSha256": "c9c82b5753a469f62b07776202ffb25452b996361a4ab3a3507224019e6c344a",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "54cff277fddfa59d431c86086e4d53ecece99e4364da5556babf8f4be9ba4a61",
+          "afterSha256": "ed94dc60cbdf06748fb43a272687446ab0d2f49d89cf1b0e5fc736d7e1d9cc92"
+        }
+      ]
     }
   ]
 }

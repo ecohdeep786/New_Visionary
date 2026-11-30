@@ -61,3 +61,13 @@ Store immutable object generations/manifests and verify references before databa
 - Dev integration commit and checks: (after review)
 - Jira transition/comment receipt: KAN-57 → Testing (transition 41)
 - Next dependent tasks: FILE-03 (KAN-58) downloads/exports/revocation; FILE-04 (KAN-59) unauthorized-read proofs.
+
+## Saved files in Student Build
+
+Migration 21 adds `build_revision_files`. Each row belongs to a saved project revision and references the exact physical generation of a private original. A separate digest covers the ordered file identities, names, hashes, sizes and generations. Existing text revisions keep their original document digest and history.
+
+A student selects a ready file with **Include in version** and presses **Save**. An explicit empty selection removes files from the next version. Older clients that omit the selection inherit the base version's files. Restore revalidates the saved file set and creates a new version. Opening history only reads the saved record. The published private-project request contract allows 100 entries in an array and a 1 MiB history response. Large histories continue from the last version actually returned.
+
+The signed-in API checks current person, workspace, project, scan result and storage generation before committing the head. Deploy migration 21 before the updated API. Apply the project and upload SQL column grants. The collector needs SELECT on `build_revision_files(object_id,generation)`. Its existing grants control actual collection. For storage verification, scope the runtime's `storage.objects.get` permission to the dedicated private original bucket's `file-02/originals/` prefix. The application requests metadata for the pinned generation. This IAM permission can also read bytes and belongs only to the authorized server identity.
+
+Enable `DATA_PROJECT_REVISION_FILES_ENABLED` after verifying those bindings with the existing private project and upload capabilities. Switch off the selection flag to hide new attachment controls while retaining the compatible API for history and existing files. Once revisions contain files, keep project writes on a revision-aware backend during rollback. Deployment and signed-in acceptance receipts belong to the Jira review.

@@ -1698,7 +1698,7 @@
   "sourceEvidence": [
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "sha256Lf": "ad5ac3c3ab75040ce604e41926b8e60d653f94a4fa0d33625b4737179a8354d8"
+      "sha256Lf": "7eda18b2df7b4ce999e05be11b0792196366c0c6ca4bdb998e3c3b7b157f1e70"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/account.controller.ts",
@@ -1742,7 +1742,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "sha256Lf": "752ae4a7517de8428ec2c8dd09246c5aed31a9d18e92d18dba2be74be392154f"
+      "sha256Lf": "8f5bd6dfb4a3a753363b3634cbd44334d20ec03ef17b4309727ed44fdd9f8430"
     },
     {
       "file": "backend/upstream/backend/src/overview/overview.controller.ts",
@@ -1870,19 +1870,31 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/project-service.ts",
-      "sha256Lf": "92e2cdf70dc7835db7cefa188b5dfa380998407a583b5500781af18166b90fbf"
+      "sha256Lf": "80aaabf8a7c26668e3b1ce3a999f0ada5265aeec252a7cb04f5fd40b66011c6f"
     },
     {
       "file": "backend/upstream/backend/src/projects/product-projects.ts",
-      "sha256Lf": "47891ca96cbbdf36068ffcf95f3644b3cea97b8edf212f3b63f123bb92d2681c"
+      "sha256Lf": "557c04c7d9bfa18a330dd163e96aaa97fe55353a11b96f4ce5241652e95bf471"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-types.ts",
-      "sha256Lf": "d7282bab52912e08cec1564aa580362fc6428a3259af38ab315a2d06d8c6be30"
+      "sha256Lf": "b6486e4233cfdbad65eb2295da2082f5f1fb6eecf6edbba9ea87c4e06c38377d"
     },
     {
       "file": "backend/upstream/backend/src/file/file-store.sql.ts",
       "sha256Lf": "9acc6b71f919e27a048b0766dc19b4fd02fa00c6b7db2f996af9cac0616c106c"
+    },
+    {
+      "file": "backend/upstream/backend/src/projects/revision-files.ts",
+      "sha256Lf": "b5809ea78b5ad03bd9ec0963c3455d4ada946a28219a64db7b2b48258aacb19e"
+    },
+    {
+      "file": "backend/upstream/backend/src/file/original-storage.gcs.ts",
+      "sha256Lf": "a6202d98df5e9e44ec102c946e3e75bc05453523807d692eb356a01d4c17863c"
+    },
+    {
+      "file": "backend/upstream/backend/src/file/manifest-store.ts",
+      "sha256Lf": "8ec4e2c771894d14127bf2b2ac285a25f3a2f22c899b525d187eb17e0555f740"
     },
     {
       "file": "backend/upstream/backend/src/overview/overview.service.ts",
