@@ -38,6 +38,38 @@ function sniff(bytes: Uint8Array): string | null {
   }
 }
 
+export interface UploadIntentInput {
+  uid: string;
+  workspaceId?: string | null;
+  name: string;
+  declaredType: string;
+  declaredSize: number;
+  expectedDigest: string;
+}
+
+export async function prepareUploadIntent(
+  input: UploadIntentInput,
+  clock: () => Promise<Date>,
+  policy: FilePolicy = DEFAULT_FILE_POLICY,
+): Promise<FileRecord> {
+  const { uid, name, declaredType, declaredSize, expectedDigest } = input;
+  if (typeof name !== 'string' || name.length === 0 || name.length > 180 || /[\u0000-\u001f\u007f\\/]/.test(name) ||
+      !policy.allowedTypes.includes(declaredType) || typeof expectedDigest !== 'string' || !digestPattern.test(expectedDigest) ||
+      !Number.isSafeInteger(declaredSize) || declaredSize < 1) throw new FilePolicyError('invalid_intent');
+  if (declaredSize > policy.maxFileBytes || Math.ceil(declaredSize / policy.chunkBytes) > 128) {
+    throw new FilePolicyError('bounds_exceeded');
+  }
+  const now = await clock();
+  return {
+    id: 'file_' + randomUUID(), uid, workspaceId: input.workspaceId ?? null, name,
+    declaredType, declaredSize, expectedDigest, state: 'INTENT', revision: 0,
+    createdAt: now.toISOString(), expiresAt: new Date(now.getTime() + policy.intentLifetimeMs).toISOString(),
+    bytesReceived: 0, chunkBytes: policy.chunkBytes, digest: null, sniffedType: null,
+    scanResult: null, rejectionReason: null, parserOutputBytes: 0, archiveEntries: 0,
+    maxParserOutputBytes: policy.maxParserOutputBytes, maxArchiveEntries: policy.maxArchiveEntries,
+  };
+}
+
 export class UploadService {
   constructor(
     private readonly store: FileStore,
@@ -47,30 +79,8 @@ export class UploadService {
   ) {}
 
   /** The caller supplies the UID from a verified server session. */
-  async createIntent(input: {
-    uid: string;
-    workspaceId?: string | null;
-    name: string;
-    declaredType: string;
-    declaredSize: number;
-    expectedDigest: string;
-  }): Promise<FileRecord> {
-    const { uid, name, declaredType, declaredSize, expectedDigest } = input;
-    if (typeof name !== 'string' || name.length === 0 || name.length > 180 || /[\u0000-\u001f\u007f\\/]/.test(name) ||
-        !this.policy.allowedTypes.includes(declaredType) || !digestPattern.test(expectedDigest) ||
-        !Number.isSafeInteger(declaredSize) || declaredSize < 1) throw new FilePolicyError('invalid_intent');
-    if (declaredSize > this.policy.maxFileBytes || Math.ceil(declaredSize / this.policy.chunkBytes) > 128) {
-      throw new FilePolicyError('bounds_exceeded');
-    }
-    const now = await this.store.clock();
-    const record: FileRecord = {
-      id: 'file_' + randomUUID(), uid, workspaceId: input.workspaceId ?? null, name,
-      declaredType, declaredSize, expectedDigest, state: 'INTENT', revision: 0,
-      createdAt: now.toISOString(), expiresAt: new Date(now.getTime() + this.policy.intentLifetimeMs).toISOString(),
-      bytesReceived: 0, chunkBytes: this.policy.chunkBytes, digest: null, sniffedType: null,
-      scanResult: null, rejectionReason: null, parserOutputBytes: 0, archiveEntries: 0,
-      maxParserOutputBytes: this.policy.maxParserOutputBytes, maxArchiveEntries: this.policy.maxArchiveEntries,
-    };
+  async createIntent(input: UploadIntentInput): Promise<FileRecord> {
+    const record = await prepareUploadIntent(input, () => this.store.clock(), this.policy);
     if (!await this.store.create(record)) throw new FilePolicyError('scope_denied');
     return record;
   }

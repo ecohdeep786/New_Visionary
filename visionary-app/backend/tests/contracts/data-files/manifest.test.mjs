@@ -507,3 +507,37 @@ test('v17 upgrades a retained v16 upload; broad runtime defaults must not expose
   assert.deepEqual(await ledger(), before);
   assert.equal((await env.db.$queryRaw`SELECT state FROM file_uploads WHERE id='existing'`)[0].state, 'INTENT');
 });
+
+test('project progress follows the original returned by promotion and its recorded scanner', async (t) => {
+  const f = await example(t);
+  const { PrivateProjectService } = fixture.req('./dist/src/projects/project-service.js');
+  const { sha256Hex } = fixture.req('./dist/src/file/file-types.js');
+  const projects = new PrivateProjectService(f.db);
+  const owner = { uid: 'member', workspaceId: f.workspaceId };
+  const project = await projects.createProject(owner, 'Study notes', 'create');
+  const metadata = {
+    name: 'Notes.txt', declaredType: 'text/plain', declaredSize: f.bytes.length, expectedDigest: sha256Hex(f.bytes),
+  };
+  for (const [key, scannerId, expectedState] of [
+    ['primary', 'ClamAV/1.5.5/28196', 'ready'],
+    ['legacy', scanner.identity, 'unavailable'],
+  ]) {
+    const { uploadId } = await projects.beginUpload(project.projectId, owner, key, metadata);
+    const worker = f.worker({ identity: scannerId, scan: async () => 'clean' });
+    await worker.appendChunk(uploadId, owner.uid, 0, f.bytes);
+    await worker.verify(uploadId, owner.uid);
+    await worker.scan(uploadId, owner.uid);
+    const before = await projects.uploadProgress(project.projectId, owner, uploadId);
+    assert.equal(before.state, 'checking');
+    const originals = new ManifestService(new PostgresManifestStore(f.peer), worker, f.originals);
+    const objectId = 'retained-notes-' + key;
+    const manifest = await originals.promote(owner.uid, uploadId, objectId);
+    assert.equal(manifest.state, 'ready');
+    assert.equal(manifest.objectId, objectId);
+    assert.equal(manifest.uploadId, uploadId);
+    assert.equal(manifest.scannerId, scannerId);
+    const progress = await projects.uploadProgress(project.projectId, owner, uploadId);
+    assert.equal(progress.state, expectedState);
+    assert.equal(Object.hasOwn(progress, 'scannerId'), false);
+  }
+});

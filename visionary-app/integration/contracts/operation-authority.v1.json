@@ -1746,8 +1746,20 @@
       "sha256Lf": "8f6cd0d5a9afefde8946fce9cf2507dfe059d2b0b03097cc268b0eef7f8c8919"
     },
     {
+      "file": "backend/upstream/backend/src/projects/project-upload-receipt.ts",
+      "sha256Lf": "91c400873c8c896b662ae3a2d52900fe29dc9932d3ec1f21128016497b5a4544"
+    },
+    {
+      "file": "backend/upstream/backend/src/file/upload.service.ts",
+      "sha256Lf": "ce7edb9959f7c09f0d880b0c1b44c361c05edd5aea3acdbbc2b4c51ad206ebfe"
+    },
+    {
+      "file": "backend/upstream/backend/src/file/cloud-run-inspection.ts",
+      "sha256Lf": "4c763cb3815d6b38eed42e33c3fec160a27cbee1be188b4e8cf5acd7088cf8bd"
+    },
+    {
       "file": "backend/upstream/backend/src/projects/project-service.ts",
-      "sha256Lf": "c1940d01055177aab8188c4a6665826a5a2a54bfbacbeb4135774743aad9f251"
+      "sha256Lf": "fd7cb59ee931d74114bafae52355987c7ec2fc866906a8de2505d5a8418f777d"
     },
     {
       "file": "backend/upstream/backend/src/projects/product-projects.ts",
@@ -1759,7 +1771,7 @@
     },
     {
       "file": "backend/upstream/backend/src/file/file-store.sql.ts",
-      "sha256Lf": "56feafd55761c4826028711361183177d0efa1affbee7a084126696fabc7f80b"
+      "sha256Lf": "8052e1565a2d0479c09d2921a71f7151f184990422ec49a63ba5bfe6a98aada7"
     },
     {
       "file": "backend/upstream/backend/src/overview/overview.service.ts",

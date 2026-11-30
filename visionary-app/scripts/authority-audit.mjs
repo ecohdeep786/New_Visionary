@@ -26,6 +26,7 @@ const provenanceFiles = [...controllerFiles, ...[
   'learning/knowledge-projection.service.ts', 'workspaces/personal-workspace.service.ts',
   'workspaces/workspace-sql-target.ts', 'data/migration-identities.ts',
   'consent/product-consent.service.ts', 'workspaces/workspace.repository.ts',
+  'projects/project-upload-receipt.ts', 'file/upload.service.ts', 'file/cloud-run-inspection.ts',
   'projects/project-service.ts', 'projects/product-projects.ts', 'projects/project-types.ts', 'file/file-store.sql.ts',
   'overview/overview.service.ts', 'overview/overview-projections.ts', 'overview/overview-types.ts',
   'overview/product-overview.store.ts', 'overview/postgres-overview.store.ts',

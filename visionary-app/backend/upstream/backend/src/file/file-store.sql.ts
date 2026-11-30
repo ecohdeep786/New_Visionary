@@ -61,24 +61,32 @@ export async function lockUpload(tx: Prisma.TransactionClient, uid: string, id: 
   return true;
 }
 
+export async function uploadClock(db: Pick<Prisma.TransactionClient, '$queryRaw'>): Promise<Date> {
+  const [row] = await db.$queryRaw<Array<{ now: Date }>>`SELECT clock_timestamp() AS now`;
+  return row.now;
+}
+
+export async function insertUploadIntent(tx: Prisma.TransactionClient, upload: FileRecord) {
+  await tx.$executeRaw`
+    INSERT INTO file_uploads (id, uid, "workspaceId", name, "declaredType", "declaredSize", "expectedDigest",
+      "createdAt", "expiresAt", "chunkBytes", "maxParserOutputBytes", "maxArchiveEntries")
+    VALUES (${upload.id}, ${upload.uid}, ${upload.workspaceId}, ${upload.name}, ${upload.declaredType}, ${upload.declaredSize},
+      ${upload.expectedDigest}, ${new Date(upload.createdAt)}, ${new Date(upload.expiresAt)}, ${upload.chunkBytes},
+      ${upload.maxParserOutputBytes}, ${upload.maxArchiveEntries})
+  `;
+}
+
 export class PostgresFileStore implements FileStore {
   constructor(private readonly db: PrismaClient) {}
 
   async clock(): Promise<Date> {
-    const [row] = await this.db.$queryRaw<Array<{ now: Date }>>`SELECT clock_timestamp() AS now`;
-    return row.now;
+    return uploadClock(this.db);
   }
 
   async create(upload: FileRecord): Promise<boolean> {
     return this.db.$transaction(async tx => {
       if (!await lockWorkspaceWriteScope(tx, upload.uid, upload.workspaceId)) return false;
-      await tx.$executeRaw`
-        INSERT INTO file_uploads (id, uid, "workspaceId", name, "declaredType", "declaredSize", "expectedDigest",
-          "createdAt", "expiresAt", "chunkBytes", "maxParserOutputBytes", "maxArchiveEntries")
-        VALUES (${upload.id}, ${upload.uid}, ${upload.workspaceId}, ${upload.name}, ${upload.declaredType}, ${upload.declaredSize},
-          ${upload.expectedDigest}, ${new Date(upload.createdAt)}, ${new Date(upload.expiresAt)}, ${upload.chunkBytes},
-          ${upload.maxParserOutputBytes}, ${upload.maxArchiveEntries})
-      `;
+      await insertUploadIntent(tx, upload);
       return true;
     });
   }
