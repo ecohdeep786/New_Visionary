@@ -261,8 +261,8 @@ async function startStack({ runDir, providerMode = 'fixture', razorpay = {}, pro
     BILLING_MODE: 'test',
     RAZORPAY_KEY_ID: realProvider ? razorpay.keyId : 'rzp_test_ingressfixture',
     RAZORPAY_KEY_SECRET: realProvider ? razorpay.secret : FIXTURE_SECRETS.razorpay,
-    RAZORPAY_WEBHOOK_SECRET: realProvider ? (razorpay.webhookSecret || '') : FIXTURE_SECRETS.webhook,
-    BILLING_RECONCILE_TOKEN: realProvider ? (razorpay.reconcileToken || '') : FIXTURE_SECRETS.reconcile,
+    RAZORPAY_WEBHOOK_SECRET: razorpay.webhookSecret || (realProvider ? '' : FIXTURE_SECRETS.webhook),
+    BILLING_RECONCILE_TOKEN: razorpay.reconcileToken || (realProvider ? '' : FIXTURE_SECRETS.reconcile),
     RAZORPAY_PLAN_PERSONAL_MONTHLY: realProvider ? razorpay.planPersonalMonthly : 'plan_personalmonth',
     RAZORPAY_PLAN_PERSONAL_ANNUAL: realProvider ? razorpay.planPersonalAnnual : 'plan_personalyear',
     RAZORPAY_PLAN_FAMILY_MONTHLY: realProvider ? razorpay.planFamilyMonthly : 'plan_familymonth',
@@ -407,6 +407,19 @@ async function controlPlane(request, response, context) {
       const events = uid ? (await db.collection('visionary_billing_test_events').get()).docs.map(d => ({ id: d.id, event: d.data().event, state: d.data().state, uid: d.data().uid })) : [];
       const queue = uid ? (await db.collection('visionary_billing_test_queue').doc(uid).get()).data() : null;
       send(200, { account: account || null, events: events.map(e => ({ id: e.id ?? null, event: e.event, state: e.state, uid: e.uid })), queue: queue || null });
+      return;
+    }
+    if (url.pathname === '/fixture/damage-billing' && request.method === 'POST') {
+      // RELEASE-05 drill-only mutation: destroy the durable billing record to
+      // simulate logical damage AFTER the recovery point. Never a product path.
+      let raw = '';
+      request.on('data', chunk => { raw += chunk; if (raw.length > 1024) request.destroy(); });
+      request.on('end', async () => {
+        const body = JSON.parse(raw || '{}');
+        const db = auth.getDatabase();
+        await db.collection('visionary_accounts').doc(body.uid).collection('billing').doc('test').delete();
+        send(200, { damaged: true });
+      });
       return;
     }
     send(404, { error: 'Fixture control plane: fixture-only endpoints under /fixture.' });
