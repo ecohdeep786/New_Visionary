@@ -67,7 +67,7 @@ Current connected admission is adult-only; minor personas are fictional test sce
 | knowledge-projection-calibration | connected / server | An authenticated owner projects immutable server-assessed learning receipts into one account-scoped knowledge estimate with server-selected calibrated parameters, a single receipt/projection/outbox transaction and rebuild-on-model-change. No mastery claim, UI binding, hosted run or two-device browser acceptance is claimed. | LEARN-10, DATA-01, SYNC-02 |
 | published-learning-library | connected / server | Opt-in workspace-scoped publication metadata read. Each SQL snapshot checks the grant, source lineage, release pointer and edition. The migration supplies no curriculum. | CONTENT-04 |
 | private-project-file-transfer | connected / server | A separately enabled project file service checks current access for upload, recovery and cancellation. Private files become ready after scan and original promotion. Revision attachment and downloads have separate gates. | FILE-01, BUILD-04 |
-| private-project-saved-file-download | connected / server | The signed-in project owner explicitly downloads the file retained by a chosen version. The service confirms current access before and after reading the scanned original. The browser verifies the file digest before saving the copy. | FILE-03, BUILD-05 |
+| private-project-saved-file-download | connected / server | The signed-in project owner explicitly downloads the file retained by a chosen version. The service checks the same active download permission, policy edition and project access before and after reading the scanned original. The browser verifies the file digest before saving the copy. | FILE-03, BUILD-05 |
 
 ## Declared routes
 
@@ -346,7 +346,7 @@ Current connected admission is adult-only; minor personas are fictional test sce
 | [components/dashboard/PrivateProjectList.jsx](../../frontend/src/components/dashboard/PrivateProjectList.jsx) | 11 | connected | The workspace authorizes listing, searching and creating private projects. |
 | [components/dashboard/PrivateProjectEditor.jsx](../../frontend/src/components/dashboard/PrivateProjectEditor.jsx) | 17 | connected | Current membership authorizes each read, conditional save and restore. The document in progress stays in memory until its owner saves it. |
 | [components/dashboard/PrivateProjectFiles.jsx](../../frontend/src/components/dashboard/PrivateProjectFiles.jsx) | 9 | connected | A separately enabled project file service checks current access for upload, recovery and cancellation. Private files become ready after scan and original promotion. Revision attachment and downloads have separate gates. |
-| [components/dashboard/SavedFileDownload.jsx](../../frontend/src/components/dashboard/SavedFileDownload.jsx) | 1 | connected | The signed-in project owner explicitly downloads the file retained by a chosen version. The service confirms current access before and after reading the scanned original. The browser verifies the file digest before saving the copy. |
+| [components/dashboard/SavedFileDownload.jsx](../../frontend/src/components/dashboard/SavedFileDownload.jsx) | 1 | connected | The signed-in project owner explicitly downloads the file retained by a chosen version. The service checks the same active download permission, policy edition and project access before and after reading the scanned original. The browser verifies the file digest before saving the copy. |
 
 ## Selected backend endpoints
 

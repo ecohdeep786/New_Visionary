@@ -249,7 +249,7 @@
       "workspace": "Current SQL membership and deletion state before and after reading private bytes",
       "object": "Project owner and selected revision must retain the same scanned original generation, size, type and digest through delivery",
       "source": "Only the owner’s version-pinned project file; no catalog or publication authority",
-      "consent": "No onward sharing grant; device downloads remain with the recipient",
+      "consent": "The same active SQL downloads-purpose grant and policy edition must cover the subject and exact file before and after storage I/O. A downloaded copy remains with the recipient",
       "stores": [
         "projects",
         "projectFiles",
@@ -1732,7 +1732,7 @@
   "sourceEvidence": [
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "sha256Lf": "20d5f3a663cd3d01c626e742604de1d6969446d90342754a5bc2787c9355c11d"
+      "sha256Lf": "eeac83e33e827a3ec425c190fa653c887d685170771a0fa1af35dfd3c958b7a7"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/account.controller.ts",
@@ -1776,7 +1776,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "sha256Lf": "e877b32df8e62eeda7b8dbb68c1516e4daca94847e0bbb42503c4d210ddb2328"
+      "sha256Lf": "c0dae766797572b41d01f20bfa21182d593958aa5da94df0925ca2c689f8a23b"
     },
     {
       "file": "backend/upstream/backend/src/overview/overview.controller.ts",
@@ -1868,7 +1868,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspaces/workspace.repository.ts",
-      "sha256Lf": "8f6cd0d5a9afefde8946fce9cf2507dfe059d2b0b03097cc268b0eef7f8c8919"
+      "sha256Lf": "f9923c3ad09b36c40ae166ed76cc0edaf8a25f2213ca39df67b364ea73ef652c"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-upload-authority.ts",
@@ -1904,19 +1904,23 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/project-service.ts",
-      "sha256Lf": "dbab7ae8866eef10737f807213f161dfeb955bcdf59abf6cdc0642f2c0852dcf"
+      "sha256Lf": "567c273dfde19df887ec20b5d6b9522f9b4f17630762c8e2515d508d43f8c0b2"
     },
     {
       "file": "backend/upstream/backend/src/projects/product-projects.ts",
-      "sha256Lf": "557c04c7d9bfa18a330dd163e96aaa97fe55353a11b96f4ce5241652e95bf471"
+      "sha256Lf": "d32f03f02378677e80d3823ea72605b916bee860789bece01f850b235b4a93ad"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-types.ts",
-      "sha256Lf": "b6486e4233cfdbad65eb2295da2082f5f1fb6eecf6edbba9ea87c4e06c38377d"
+      "sha256Lf": "b7d73fed45d81227cb669bd598824125faed2bd179204151423f4b0b2f684ae7"
     },
     {
       "file": "backend/upstream/backend/src/file/file-store.sql.ts",
       "sha256Lf": "9acc6b71f919e27a048b0766dc19b4fd02fa00c6b7db2f996af9cac0616c106c"
+    },
+    {
+      "file": "backend/upstream/backend/src/consent/delivery-grant.ts",
+      "sha256Lf": "49e22aa2d54c802e3a4f2b17c3fd19917bd6c4b5f3bf54766068606a43e6f45d"
     },
     {
       "file": "backend/upstream/backend/src/projects/saved-file-delivery.ts",
@@ -2008,7 +2012,7 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "3b8b906649b17cff11673179355e4c0d94c7f9c9a92497f9fb52570ce2638837"
+      "sha256Lf": "d632b0e405b37b07794dc8fdd95b367f58bd131c2678c50f3da20f7e9cebc186"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",

@@ -6360,7 +6360,7 @@
         "frontend/src/components/dashboard/PrivateProjectList.jsx:197:17",
         "frontend/src/components/dashboard/PrivateProjectList.jsx:209:11",
         "frontend/src/components/dashboard/ProjectCriteria.jsx:6:852",
-        "frontend/src/components/dashboard/SavedFileDownload.jsx:25:5",
+        "frontend/src/components/dashboard/SavedFileDownload.jsx:28:5",
         "frontend/src/components/dashboard/UnavailableRecord.jsx:16:5",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
@@ -11212,7 +11212,7 @@
       "controller": "FirebaseProductController",
       "handler": "getCsrf",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 14,
+      "line": 15,
       "column": 3
     },
     {
@@ -11221,7 +11221,7 @@
       "controller": "FirebaseProductController",
       "handler": "logout",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 70,
+      "line": 72,
       "column": 3
     },
     {
@@ -11230,7 +11230,7 @@
       "controller": "FirebaseProductController",
       "handler": "logoutAll",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 65,
+      "line": 67,
       "column": 3
     },
     {
@@ -11239,7 +11239,7 @@
       "controller": "FirebaseProductController",
       "handler": "me",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 30,
+      "line": 31,
       "column": 3
     },
     {
@@ -11248,7 +11248,7 @@
       "controller": "FirebaseProductController",
       "handler": "methods",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 12,
+      "line": 13,
       "column": 3
     },
     {
@@ -11257,7 +11257,7 @@
       "controller": "FirebaseProductController",
       "handler": "onboarding",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 56,
+      "line": 58,
       "column": 3
     },
     {
@@ -11266,7 +11266,7 @@
       "controller": "FirebaseProductController",
       "handler": "introduction",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 62,
+      "line": 64,
       "column": 3
     },
     {
@@ -11275,7 +11275,7 @@
       "controller": "FirebaseProductController",
       "handler": "profile",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 59,
+      "line": 61,
       "column": 3
     },
     {
@@ -11284,7 +11284,7 @@
       "controller": "FirebaseProductController",
       "handler": "login",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 19,
+      "line": 20,
       "column": 3
     },
     {
@@ -11473,7 +11473,7 @@
       "controller": "ProjectsController",
       "handler": "list",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 150,
+      "line": 157,
       "column": 3
     },
     {
@@ -11482,7 +11482,7 @@
       "controller": "ProjectsController",
       "handler": "create",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 161,
+      "line": 168,
       "column": 3
     },
     {
@@ -11491,7 +11491,7 @@
       "controller": "ProjectsController",
       "handler": "getProject",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 169,
+      "line": 176,
       "column": 3
     },
     {
@@ -11500,7 +11500,7 @@
       "controller": "ProjectsController",
       "handler": "listUploads",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 199,
+      "line": 206,
       "column": 3
     },
     {
@@ -11509,7 +11509,7 @@
       "controller": "ProjectsController",
       "handler": "beginUpload",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 174,
+      "line": 181,
       "column": 3
     },
     {
@@ -11518,7 +11518,7 @@
       "controller": "ProjectsController",
       "handler": "uploadProgress",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 210,
+      "line": 217,
       "column": 3
     },
     {
@@ -11527,7 +11527,7 @@
       "controller": "ProjectsController",
       "handler": "cancelUpload",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 276,
+      "line": 283,
       "column": 3
     },
     {
@@ -11536,7 +11536,7 @@
       "controller": "ProjectsController",
       "handler": "completeUpload",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 255,
+      "line": 262,
       "column": 3
     },
     {
@@ -11545,7 +11545,7 @@
       "controller": "ProjectsController",
       "handler": "appendUpload",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 221,
+      "line": 228,
       "column": 3
     },
     {
@@ -11554,7 +11554,7 @@
       "controller": "ProjectsController",
       "handler": "restore",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 365,
+      "line": 369,
       "column": 3
     },
     {
@@ -11563,7 +11563,7 @@
       "controller": "ProjectsController",
       "handler": "history",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 324,
+      "line": 328,
       "column": 3
     },
     {
@@ -11572,7 +11572,7 @@
       "controller": "ProjectsController",
       "handler": "save",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 340,
+      "line": 344,
       "column": 3
     },
     {
@@ -11581,7 +11581,7 @@
       "controller": "ProjectsController",
       "handler": "downloadFile",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 297,
+      "line": 304,
       "column": 3
     }
   ],
@@ -27857,9 +27857,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/SavedFileDownload.jsx:25:5",
+      "id": "frontend/src/components/dashboard/SavedFileDownload.jsx:28:5",
       "file": "frontend/src/components/dashboard/SavedFileDownload.jsx",
-      "line": 25,
+      "line": 28,
       "column": 5,
       "tag": "button",
       "events": [
@@ -27877,7 +27877,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "The signed-in project owner explicitly downloads the file retained by a chosen version. The service confirms current access before and after reading the scanned original. The browser verifies the file digest before saving the copy.",
+      "classificationReason": "The signed-in project owner explicitly downloads the file retained by a chosen version. The service checks the same active download permission, policy edition and project access before and after reading the scanned original. The browser verifies the file digest before saving the copy.",
       "followUp": [
         "FILE-03",
         "BUILD-05"
@@ -60072,7 +60072,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/SavedFileDownload.jsx",
-      "sourceSha256": "f2894a0eb7bb83dfac66146335075af515d12fabd4d7a28fb9a6be2dcdaa013c"
+      "sourceSha256": "78f66589999968901aa9289678d0b97a13ff61742a56f4d9d171312cd29c7629"
     },
     {
       "file": "frontend/src/components/dashboard/shellCopy.js",
@@ -60760,7 +60760,7 @@
     },
     {
       "file": "frontend/src/lib/projectCopy.js",
-      "sourceSha256": "5f2571c8d50a8f7cd46bb64c8da64567a8ed390705dcc13c5e9b382b2d935fcb"
+      "sourceSha256": "ec1a16184d21fad5dd4d0ef058b12c598f56b67e5ebe25c5ab1a30581c996c34"
     },
     {
       "file": "frontend/src/lib/query-client.js",
@@ -61362,7 +61362,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "sourceSha256": "20d5f3a663cd3d01c626e742604de1d6969446d90342754a5bc2787c9355c11d"
+      "sourceSha256": "eeac83e33e827a3ec425c190fa653c887d685170771a0fa1af35dfd3c958b7a7"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
@@ -61410,7 +61410,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "sourceSha256": "e877b32df8e62eeda7b8dbb68c1516e4daca94847e0bbb42503c4d210ddb2328"
+      "sourceSha256": "c0dae766797572b41d01f20bfa21182d593958aa5da94df0925ca2c689f8a23b"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/personal-workspace.controller.ts",
@@ -63721,7 +63721,7 @@
         "profile": "authenticated-account",
         "state": "connected",
         "execution": "server",
-        "reason": "The signed-in project owner explicitly downloads the file retained by a chosen version. The service confirms current access before and after reading the scanned original. The browser verifies the file digest before saving the copy.",
+        "reason": "The signed-in project owner explicitly downloads the file retained by a chosen version. The service checks the same active download permission, policy edition and project access before and after reading the scanned original. The browser verifies the file digest before saving the copy.",
         "followUp": [
           "FILE-03",
           "BUILD-05"
@@ -64452,7 +64452,7 @@
           "frontend/src/components/dashboard/SavedFileDownload.jsx",
           "frontend/src/services/readSavedFile.js"
         ],
-        "reason": "The signed-in project owner explicitly downloads the file retained by a chosen version. The service confirms current access before and after reading the scanned original. The browser verifies the file digest before saving the copy.",
+        "reason": "The signed-in project owner explicitly downloads the file retained by a chosen version. The service checks the same active download permission, policy edition and project access before and after reading the scanned original. The browser verifies the file digest before saving the copy.",
         "followUp": [
           "FILE-03",
           "BUILD-05"

@@ -48,7 +48,7 @@ export interface SaveRefusal {
 
 export class ProjectError extends Error {
   constructor(
-    readonly code: 'unavailable' | 'invalid_project' | 'command_conflict' | 'unknown_revision' | 'file_unavailable' | 'integrity',
+    readonly code: 'unavailable' | 'invalid_project' | 'command_conflict' | 'unknown_revision' | 'file_unavailable' | 'download_permission' | 'integrity',
   ) {
     super(code);
   }

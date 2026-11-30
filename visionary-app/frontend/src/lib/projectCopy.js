@@ -1,5 +1,6 @@
 import {professionalCopy} from './professionalCopy.js';
 const entries=[
+ ["Download permission is inactive.", "डाउनलोड की अनुमति सक्रिय नहीं है।", "ডাউনলোডের অনুমতি সক্রিয় নেই।"],
  ["Download", "डाउनलोड करें", "ডাউনলোড করুন"],
  ["Download {name}", "{name} डाउनलोड करें", "{name} ডাউনলোড করুন"],
  ["Downloading…", "डाउनलोड हो रहा है…", "ডাউনলোড হচ্ছে…"],

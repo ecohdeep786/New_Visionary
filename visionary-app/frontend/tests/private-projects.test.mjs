@@ -108,7 +108,7 @@ test('private downloads check the exact bytes and account before handing a file 
     assert.equal(init.redirect, 'error');
     if (switchAfter) uid = 'another';
     return status === 200 ? new Response(value, {headers:{'Content-Type':type, ...(length && {'Content-Length':length})}}) :
-      Response.json({message:'File unavailable.'},{status});
+      Response.json({message:'File unavailable.', ...(status === 403 && {code:'download_permission'})},{status});
   }});
   const client = privateProjects(scope, () => uid, () => true, transport);
   const fetchSaved = (overrides = {}) => client.downloadFile(id, 8, {...file,...overrides}, new AbortController().signal);
@@ -118,6 +118,7 @@ test('private downloads check the exact bytes and account before handing a file 
   assert.equal(download.name, file.name);
   assert.equal(await download.blob.text(), 'hello');
   assert.equal((await fetchSaved({name:'notes.exe'})).name, 'notes.exe.txt');
+  status = 403; await assert.rejects(fetchSaved(), {status:403,code:'download_permission'});
   status = 404; await assert.rejects(fetchSaved(), {status:404});
   status = 200; value = 'world'; await assert.rejects(fetchSaved(), /Unverified file/);
   value = 'hell'; await assert.rejects(fetchSaved(), /Unverified file/);
@@ -128,7 +129,7 @@ test('private downloads check the exact bytes and account before handing a file 
   await assert.rejects(fetchSaved(), {status:409});
   uid = scope.personId; available = false; await client.available();
   await assert.rejects(fetchSaved(), /File unavailable/);
-  for (const action of ['Download', 'Download {name}', 'Downloading…', 'Couldn’t download the file. Try again.']) {
+  for (const action of ['Download', 'Download {name}', 'Downloading…', 'Download permission is inactive.', 'Couldn’t download the file. Try again.']) {
     assert.match(projectCopy('bn')(action), /\p{Script=Bengali}/u);
     assert.match(projectCopy('hi')(action), /\p{Script=Devanagari}/u);
   }

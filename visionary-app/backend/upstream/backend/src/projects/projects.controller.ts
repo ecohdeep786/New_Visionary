@@ -22,6 +22,7 @@ import { FirebaseProductService } from '../auth/firebase-product/firebase-produc
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
 import { FilePolicyError } from '../file/upload.service';
 import { projectHistoryPage } from './project-lookups';
+import { isConsentVersion } from '../consent/consent-types';
 import { SavedFileDelivery } from './saved-file-delivery';
 import { readProjectPart } from './read-project-part';
 import { ProductProjects } from './product-projects';
@@ -101,13 +102,15 @@ export class ProjectsController extends ProductRequestAuthority {
     workspaceId: string,
     write: boolean,
     perform: (store: PrivateProjectService, owner: ProjectOwner) => Promise<T>,
-    upload?: 'metadata' | 'part',
+    upload?: 'metadata' | 'part' | 'download',
   ) {
     if (write) this.csrf(req);
     const { uid } = await this.commandAccount(req, write);
     if (
       this.config.get('DATA_BUILD_PROJECTS_ENABLED') !== 'true' ||
-      (upload && this.config.get('DATA_PROJECT_UPLOADS_ENABLED') !== 'true')
+      (upload && this.config.get('DATA_PROJECT_UPLOADS_ENABLED') !== 'true') ||
+      (upload === 'download' && (this.config.get('DATA_PROJECT_DOWNLOADS_ENABLED') !== 'true' ||
+        !isConsentVersion(this.config.get('DATA_PROJECT_DOWNLOAD_CONSENT_VERSION'))))
     )
       throw new NotFoundException('Projects unavailable.');
     if (!/^[a-zA-Z0-9_:~-]{1,160}$/.test(workspaceId)) throw new BadRequestException('Invalid workspace.');
@@ -116,7 +119,8 @@ export class ProjectsController extends ProductRequestAuthority {
     if (upload === 'part') await this.service.rateLimit('project-upload-part', uid, 120);
     else await this.service.rateLimit(write ? 'project-command' : 'project-read', uid, write ? 45 : 120);
     try {
-      const service = upload ? await this.projects.openUploads() : await this.projects.open();
+      const service = upload === 'download' ? await this.projects.openDownloads() :
+        upload ? await this.projects.openUploads() : await this.projects.open();
       return await perform(service, { uid, workspaceId });
     } catch (error) {
       if (error instanceof HttpException) throw error;
@@ -131,6 +135,9 @@ export class ProjectsController extends ProductRequestAuthority {
           throw new ConflictException('Check the current upload progress.');
       }
       if (error instanceof ProjectError) {
+        if (error.code === 'download_permission') throw new HttpException({
+          code: 'download_permission', message: 'Download permission is inactive.'
+        }, 403);
         if (error.code === 'file_unavailable') throw new ConflictException({
           code: 'file_unavailable', message: 'A selected file is unavailable.',
           ...(error instanceof UnavailableRevisionFile && { file: error.file }),
@@ -305,9 +312,6 @@ export class ProjectsController extends ProductRequestAuthority {
       throw new MethodNotAllowedException('Use GET to download a file.');
     }
     return this.access(req, workspace, false, async (store, owner) => {
-      if (this.config.get('DATA_PROJECT_DOWNLOADS_ENABLED') !== 'true' ||
-          this.config.get('DATA_PROJECT_UPLOADS_ENABLED') !== 'true')
-        throw new NotFoundException('File unavailable.');
       if (!/^[1-9]\d{0,9}$/.test(version)) throw new BadRequestException('Invalid project revision.');
       if (req.headers['transfer-encoding'] || (req.headers['content-length'] && req.headers['content-length'] !== '0'))
         throw new BadRequestException('A file download has no request body.');
@@ -318,7 +322,7 @@ export class ProjectsController extends ProductRequestAuthority {
         if (uid !== owner.uid || !activeProjectAccount(await this.service.me(uid)))
           throw new NotFoundException('File unavailable.');
       }, signal));
-    });
+    }, 'download');
   }
 
   @Get(':id/revisions')
