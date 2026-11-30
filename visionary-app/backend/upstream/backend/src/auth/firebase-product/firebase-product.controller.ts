@@ -1,3 +1,4 @@
+import { isConsentVersion } from '../../consent/consent-types';
 import { activeProjectAccount } from '../../projects/project-types';
 import { Controller, Get, Header, Post, Patch, Req, Res, Body, Query, BadRequestException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -40,7 +41,8 @@ export class FirebaseProductController extends ProductRequestAuthority {
         private_project_revision_files: privateProjects && this.config.get('DATA_PROJECT_UPLOADS_ENABLED') === 'true' &&
           this.config.get('DATA_PROJECT_REVISION_FILES_ENABLED') === 'true',
         private_project_downloads: privateProjects && this.config.get('DATA_PROJECT_UPLOADS_ENABLED') === 'true' &&
-          this.config.get('DATA_PROJECT_DOWNLOADS_ENABLED') === 'true',
+          this.config.get('DATA_PROJECT_DOWNLOADS_ENABLED') === 'true' &&
+          isConsentVersion(this.config.get('DATA_PROJECT_DOWNLOAD_CONSENT_VERSION')),
         private_project_uploads: privateProjects && this.config.get('DATA_PROJECT_UPLOADS_ENABLED') === 'true',
       } };
     }

@@ -835,7 +835,15 @@ test('saved versions retain the selected physical generation, survive restore an
   const id = project.projectId;
   const { ProjectInspectionQueue, PostgresFileStore, UploadService, ManifestService, PostgresManifestStore } = fixture.req('./dist/src/file');
   const originals = fakePrivateBucket();
-  const editor = new PrivateProjectService(runtime, undefined, undefined, originals.originals);
+  const policy = 'qa-dl-v1';
+  const readerSql = readFileSync(new URL('../../../../infrastructure/gcp/project-api/download-grants.sql', import.meta.url), 'utf8');
+  const { verifyDownloadReader } = fixture.req('./dist/src/projects/product-projects.js');
+  await assert.rejects(verifyDownloadReader(runtime), /Download permission binding unavailable/);
+  for (const grant of readerSql.split('\n').filter(line => line.startsWith('GRANT '))) {
+    await db.$executeRawUnsafe(grant.replaceAll('product','"'+env.schema+'"').replace('PROJECT_ROLE','"'+env.runtimeRole+'"'));
+  }
+  await verifyDownloadReader(runtime);
+  const editor = new PrivateProjectService(runtime, undefined, undefined, originals.originals, policy);
   const payload = {title:'My notes',body:'Look again.',milestones:[false,false,false],status:'draft'};
   const save = (saveId, expectedBaseRevision, fileIds) => editor.saveDraft({projectId:id,owner:OWNER,saveId,expectedBaseRevision,payload,fileIds});
   const {uploadId} = await transfer.beginUpload(id,OWNER,'file',uploadMetadata);
@@ -890,7 +898,18 @@ test('saved versions retain the selected physical generation, survive restore an
     assert.equal((await editor.current(id,OWNER)).head.files[0].storageGeneration,file.storageGeneration);
     assert.equal((await editor.restore({...restore,saveId:'retained',expectedBaseRevision:4})).outcome,'committed');
     const allowed = async () => {};
-    const fetchSaved = (version, actor = OWNER, confirm = allowed) => editor.downloadFile(id, actor, version, uploadId, confirm);
+    let downloadEditor = editor;
+    const fetchSaved = (version, actor = OWNER, confirm = allowed) => downloadEditor.downloadFile(id, actor, version, uploadId, confirm);
+    await assert.rejects(fetchSaved(1), {code:'download_permission'});
+    const grant = (key, resourceId, extra={}) => db.consentGrant.create({data:{id:key,uid:OWNER.uid,purpose:'downloads',
+      resourceId, version:policy, consentVersion:policy, ...extra}});
+    await grant('other-file','other');
+    await grant('wrong-version',uploadId,{consentVersion:'obsolete'});
+    await grant('expired',null,{expiresAt:new Date(0)});
+    await grant('another-purpose',uploadId,{purpose:'document_sharing'});
+    await grant('other-person',uploadId,{uid:OTHER.uid});
+    await assert.rejects(fetchSaved(1), {code:'download_permission'});
+    await grant('specific',uploadId);
     assert.equal(Buffer.from(await fetchSaved(1)).toString(), 'hello');
     assert.equal(Buffer.from(await fetchSaved(5)).toString(), 'hello');
     await assert.rejects(fetchSaved(3), {code:'unavailable'});
@@ -898,10 +917,26 @@ test('saved versions retain the selected physical generation, survive restore an
     await assert.rejects(fetchSaved(1, {...OWNER, workspaceId:'ws_other'}), {code:'unavailable'});
     await assert.rejects(editor.downloadFile(second.projectId,OWNER,1,uploadId,allowed), {code:'unavailable'});
     await assert.rejects(fetchSaved(1, OWNER, async () => { throw Error('Session revoked'); }), /Session revoked/);
+    const {WorkspaceRepository} = fixture.req('./dist/src/workspaces/workspace.repository.js');
+    const consent = new WorkspaceRepository(db);
+    await db.consentGrant.delete({where:{id:'expired'}}); // Replace only the disposable account-level setup.
+    await grant('account',null);
+    // An account-level permission cannot substitute for a revoked file-scoped delivery.
+    await assert.rejects(fetchSaved(1, OWNER, () => consent.revokeConsent(OWNER.uid,'specific')), {code:'download_permission'});
+    await assert.rejects(fetchSaved(1), {code:'download_permission'});
+    const nextPolicy = 'qa-dl-v2';
+    downloadEditor = new PrivateProjectService(runtime,undefined,undefined,originals.originals,nextPolicy);
+    await grant('new-edition',uploadId,{version:nextPolicy,consentVersion:nextPolicy});
+    await assert.rejects(fetchSaved(1, OWNER, async () => {
+      await db.consentGrant.update({where:{id:'new-edition'},data:{expiresAt:new Date(0)}});
+    }), {code:'download_permission'});
+    const objectTestPolicy = 'qa-dl-v3';
+    await grant('object-test',uploadId,{version:objectTestPolicy,consentVersion:objectTestPolicy});
+    downloadEditor = new PrivateProjectService(runtime,undefined,undefined,originals.originals,objectTestPolicy);
     const invalidOriginal = new PrivateProjectService(runtime,undefined,undefined,{
       generation: async () => file.storageGeneration,
       read: async () => { const {ManifestError} = fixture.req('./dist/src/file/manifest-types.js'); throw new ManifestError('missing_original'); },
-    });
+    }, objectTestPolicy);
     await assert.rejects(invalidOriginal.downloadFile(id,OWNER,1,uploadId,allowed),{code:'unavailable'});
 
     // Withdraw the project after storage returns but before delivery. A fresh SQL check must refuse the bytes.

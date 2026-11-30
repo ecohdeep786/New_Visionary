@@ -1,3 +1,4 @@
+import { isConsentVersion } from '../consent/consent-types';
 import { OriginalStorage } from '../file/original-storage.gcs';
 import { inspectionWakeup } from './inspection-wakeup';
 import { GoogleAuth } from 'google-auth-library';
@@ -14,6 +15,7 @@ import { PrivateProjectService } from './project-service';
 export class ProductProjects implements OnModuleDestroy {
   private client?: PrismaClient;
   private uploads?: Promise<PrivateProjectService>;
+  private downloads?: Promise<PrivateProjectService>;
   private service?: Promise<PrivateProjectService>;
   constructor(private readonly config: ConfigService) {}
   open(): Promise<PrivateProjectService> {
@@ -38,6 +40,18 @@ export class ProductProjects implements OnModuleDestroy {
       });
     }
     return this.uploads;
+  }
+  async openDownloads() {
+    if (this.config.get('DATA_PROJECT_DOWNLOADS_ENABLED') !== 'true' ||
+        !isConsentVersion(this.config.get('DATA_PROJECT_DOWNLOAD_CONSENT_VERSION'))) throw Error('Downloads unavailable.');
+    const service = await this.open();
+    if (!this.downloads) {
+      this.downloads = verifyDownloadReader(this.client!).then(() => service).catch(error => {
+        this.downloads = undefined;
+        throw error;
+      });
+    }
+    return this.downloads;
   }
   private async connectUploads(db: PrismaClient) {
     const target = workspaceCloudSqlTarget(this.config);
@@ -69,11 +83,21 @@ export class ProductProjects implements OnModuleDestroy {
     await verifyProjectUploadAuthority(db);
     const auth = new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/devstorage.read_only'] });
     const originals = new OriginalStorage(target.project + '-file-originals', () => auth.getAccessToken());
-    return new PrivateProjectService(db, undefined, undefined, originals);
+    const policy = this.config.get<string>('DATA_PROJECT_DOWNLOAD_CONSENT_VERSION');
+    return new PrivateProjectService(db, undefined, undefined, originals, policy);
   }
   async onModuleDestroy() {
     await this.client?.$disconnect();
   }
+}
+
+export async function verifyDownloadReader(db: PrismaClient) {
+  const [grant] = await db.$queryRaw<Array<{ safe: boolean }>>`SELECT
+    (SELECT bool_and(has_column_privilege(current_user,'consent_grants',col,'SELECT'))
+       FROM unnest(ARRAY['id','uid','purpose','resourceId','consentVersion','grantedAt','expiresAt','revokedAt']) AS col)
+    AND NOT has_any_column_privilege(current_user,'consent_grants','INSERT,UPDATE')
+    AND NOT has_table_privilege(current_user,'consent_grants','DELETE,TRUNCATE,TRIGGER') AS safe`;
+  if (!grant?.safe) throw Error('Download permission binding unavailable.');
 }
 
 export async function verifyProjectAuthority(

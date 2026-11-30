@@ -1,5 +1,6 @@
 import { Injectable, ConflictException, NotFoundException, ForbiddenException, BadRequestException, ServiceUnavailableException } from '@nestjs/common';
 import { Prisma, PrismaClient } from '@prisma/client';
+import { activeDeliveryGrant } from '../consent/delivery-grant';
 import { PrismaService } from '../prisma/prisma.service';
 import { createHash } from 'node:crypto';
 import { CONSENT_PURPOSES, MAX_CONSENT_EXPIRY_SECONDS, isConsentVersion, type ConsentPurpose } from '../consent/consent-types';
@@ -105,24 +106,9 @@ export class WorkspaceRepository {
       const accounts = await tx.$queryRaw<Array<{ uid: string }>>`SELECT "uid" FROM "persons" WHERE "uid" = ${uid} FOR UPDATE`;
       if (!accounts.length) throw new ForbiddenException('Consent subject is unavailable.');
       const authorized = async () => {
-        const grants = await tx.$queryRaw<Array<{ id: string }>>`
-      SELECT grant_row.id
-      FROM consent_grants AS grant_row
-      WHERE grant_row.uid = ${uid}
-        AND grant_row.purpose = ${purpose}
-        AND grant_row."resourceId" IS NOT DISTINCT FROM ${resourceId ?? null}::text
-        AND grant_row."consentVersion" = ${consentVersion}
-        AND grant_row."revokedAt" IS NULL
-        AND grant_row."grantedAt" <= timezone('UTC', clock_timestamp())
-        AND (grant_row."expiresAt" IS NULL OR grant_row."expiresAt" > timezone('UTC', clock_timestamp()))
-        AND NOT EXISTS (
-          SELECT 1 FROM deletion_tombstones AS tombstone
-          WHERE tombstone.uid = grant_row.uid AND tombstone."resourceType" = 'person'
-        )
-      LIMIT 1
-    `;
-        if (!grants.length) throw new ForbiddenException('Required consent is unavailable or revoked.');
-        return grants[0].id;
+        const grant = await activeDeliveryGrant(tx, uid, purpose, resourceId ?? null, consentVersion);
+        if (!grant) throw new ForbiddenException('Required consent is unavailable or revoked.');
+        return grant;
       };
       const grantId = await authorized();
       const result = await commit(tx, grantId);

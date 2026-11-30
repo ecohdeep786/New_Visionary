@@ -1,3 +1,5 @@
+import { activeDeliveryGrant } from '../consent/delivery-grant';
+import { isConsentVersion } from '../consent/consent-types';
 import { ManifestError } from '../file/manifest-types';
 import type { QuarantineStorage } from '../file/file-store';
 import { randomUUID } from 'node:crypto';
@@ -86,7 +88,8 @@ function projectId(id: string) {
 /** A verified server session supplies the UID. Every command and read checks current workspace authority. */
 export class PrivateProjectService {
   constructor(private readonly db: PrismaClient, private readonly quarantine?: QuarantineStorage,
-    private readonly wakeInspection?: () => Promise<void>, private readonly originals?: GenerationReader) {}
+    private readonly wakeInspection?: () => Promise<void>, private readonly originals?: GenerationReader,
+    private readonly downloadPolicyVersion?: string) {}
 
   private scoped<T>(actor: ProjectOwner, run: (tx: Tx, owner: ProjectOwner) => Promise<T>, timeout?: number) {
     const owner = { ...actor };
@@ -240,9 +243,18 @@ export class PrivateProjectService {
     if (!Number.isSafeInteger(version) || version < 1 || version >= 2147483647)
       throw new ProjectError('invalid_project');
     if (!this.originals?.read) throw Error('Private original read unavailable.');
-    const pin = () => this.scoped(actor, (tx, owner) => savedFileForDownload(tx, owner, id, version, uploadId));
+    const policy = this.downloadPolicyVersion;
+    if (!isConsentVersion(policy)) throw new ProjectError('download_permission');
+    // Like other file-scoped consumers, use the exact resource, purpose and policy.
+    // Both the workspace check and consent revocation serialize on the subject's person row.
+    const pin = () => this.scoped(actor, async (tx, owner) => {
+      const file = await savedFileForDownload(tx, owner, id, version, uploadId);
+      const consent = await activeDeliveryGrant(tx, owner.uid, 'downloads', uploadId, policy);
+      if (!consent) throw new ProjectError('download_permission');
+      return { file, consent };
+    });
     signal?.throwIfAborted();
-    const before = await pin();
+    const { file: before, consent } = await pin();
     let bytes: Uint8Array;
     try {
       bytes = await this.originals.read(before, before.storageGeneration, signal);
@@ -253,7 +265,8 @@ export class PrivateProjectService {
     // The object read happens outside SQL. Recheck the session and current membership before delivering bytes.
     signal?.throwIfAborted();
     await confirmSession();
-    const after = await pin();
+    const { file: after, consent: confirmed } = await pin();
+    if (consent !== confirmed) throw new ProjectError('download_permission');
     signal?.throwIfAborted();
     if (before.objectId !== after.objectId || before.generation !== after.generation ||
         before.storageGeneration !== after.storageGeneration || before.digest !== after.digest ||

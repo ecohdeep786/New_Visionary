@@ -2302,7 +2302,7 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "The signed-in project owner explicitly downloads the file retained by a chosen version. The service confirms current access before and after reading the scanned original. The browser verifies the file digest before saving the copy.",
+      "reason": "The signed-in project owner explicitly downloads the file retained by a chosen version. The service checks the same active download permission, policy edition and project access before and after reading the scanned original. The browser verifies the file digest before saving the copy.",
       "followUp": [
         "FILE-03",
         "BUILD-05"
@@ -3033,7 +3033,7 @@
         "frontend/src/components/dashboard/SavedFileDownload.jsx",
         "frontend/src/services/readSavedFile.js"
       ],
-      "reason": "The signed-in project owner explicitly downloads the file retained by a chosen version. The service confirms current access before and after reading the scanned original. The browser verifies the file digest before saving the copy.",
+      "reason": "The signed-in project owner explicitly downloads the file retained by a chosen version. The service checks the same active download permission, policy edition and project access before and after reading the scanned original. The browser verifies the file digest before saving the copy.",
       "followUp": [
         "FILE-03",
         "BUILD-05"

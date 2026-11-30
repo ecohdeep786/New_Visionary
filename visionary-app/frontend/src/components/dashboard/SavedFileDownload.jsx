@@ -16,7 +16,10 @@ export default function SavedFileDownload({ client, projectId, version, file, t 
       downloadBlob(name, blob);
       setState('');
     } catch (error) {
-      if (!controller.signal.aborted) setState([401, 403, 404, 409].includes(error.status) ? 'unavailable' : 'retry');
+      if (!controller.signal.aborted) {
+        if (error.code === 'download_permission') setState('permission');
+        else setState([401, 403, 404, 409].includes(error.status) ? 'unavailable' : 'retry');
+      }
     } finally {
       if (request.current === controller) request.current = null;
     }
@@ -27,6 +30,7 @@ export default function SavedFileDownload({ client, projectId, version, file, t 
       {file.name}
       <span aria-hidden="true" className="shrink-0">{t(state === 'downloading' ? 'Downloading…' : 'Download')}</span>
     </button>
+    {state === 'permission' && <p role="status" className="v-muted mt-1">{t('Download permission is inactive.')}</p>}
     {state === 'unavailable' && <p role="status" className="v-muted mt-1">{t('“{name}” is unavailable.', { name: file.name })}</p>}
     {state === 'retry' && <p role="status" className="v-muted mt-1">{t('Couldn’t download the file. Try again.')}</p>}
   </>;
