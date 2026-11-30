@@ -6375,6 +6375,7 @@
         "frontend/src/pages/dashboard/AccountProjects.jsx:41:15",
         "frontend/src/pages/dashboard/AccountProjects.jsx:54:7",
         "frontend/src/pages/dashboard/AccountProjects.jsx:55:7",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:56:53",
         "frontend/src/pages/dashboard/AccountProjects.jsx:57:52",
         "frontend/src/pages/dashboard/AccountProjects.jsx:59:109",
         "frontend/src/pages/dashboard/AccountProjects.jsx:65:77",
@@ -37794,6 +37795,32 @@
       "hostedVerified": false
     },
     {
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:56:53",
+      "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
+      "line": 56,
+      "column": 53,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "destination": "/dashboard/learn",
+      "disabled": null,
+      "declarationSha256": "d237010418394882605a365f792ad90b5fd3ecbf6c000d12168c55f4bbca120f",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "The account capability selects the private editor or the existing read-only preview.",
+      "followUp": [
+        "BUILD-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/me"
+      ],
+      "hostedVerified": false
+    },
+    {
       "id": "frontend/src/pages/dashboard/AccountProjects.jsx:57:52",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
       "line": 57,
@@ -60860,7 +60887,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "sourceSha256": "fccd932339f5a85407b201d4f51b81f43473a68a575de21dbb7ee43cc1c10a05"
+      "sourceSha256": "7a89084748ccb16749e46a3430fa050a62c0c1afa11c583d210a39207badbb05"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountRelationships.jsx",
@@ -64541,11 +64568,11 @@
   "counts": {
     "routes": 69,
     "registeredEndpoints": 69,
-    "controlDeclarations": 1501,
-    "routeReachableDeclarations": 772,
+    "controlDeclarations": 1502,
+    "routeReachableDeclarations": 773,
     "controlFiles": 200,
     "states": {
-      "connected": 620,
+      "connected": 621,
       "preview": 50,
       "missing": 65,
       "intentionally-unreleased": 766
