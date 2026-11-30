@@ -1,68 +1,31 @@
-import { Injectable, OnModuleDestroy, ServiceUnavailableException } from '@nestjs/common';
+import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PrismaClient, type Prisma } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 import type { ProjectionRole } from './overview-types';
-import { createHash } from 'node:crypto';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { BillingService } from '../billing/billing.service';
-import { firebaseAdminSettings } from '../auth/firebase/firebase-admin.service';
-import { assertCloudSqlUrl, assertSyntheticUrl, quoteIdentifier } from '../data/migration-identities';
+import { WorkspaceRuntimeConnection } from './workspace-runtime-connection';
 import type { OverviewStore } from './overview-store';
 import { PostgresOverviewStore } from './postgres-overview.store';
-import { workspaceCloudSqlTarget } from '../workspaces/workspace-sql-target';
 
 /** Lazy opt-in: disabled overview opens no SQL pool. The published runtime
  * never substitutes an in-memory store for unavailable authoritative records. */
 @Injectable()
-export class ProductOverviewStore implements OverviewStore, OnModuleDestroy {
-  private client?: PrismaClient;
+export class ProductOverviewStore implements OverviewStore {
   private adapter?: PostgresOverviewStore;
-  private binding?: string;
-  constructor(private readonly accounts: FirebaseProductService, private readonly billing: BillingService, private readonly config: ConfigService) {}
+  constructor(private readonly accounts: FirebaseProductService, private readonly billing: BillingService, private readonly config: ConfigService,
+    private readonly connection: WorkspaceRuntimeConnection) {}
   private store() {
     try {
-      if (this.config.get('DATA_OVERVIEW_ENABLED') !== 'true') throw Error();
-      const firebase = firebaseAdminSettings(this.config), environment = this.config.get('NODE_ENV');
-      const firestore = this.config.get<string>('FIRESTORE_DATABASE_ID') || '(default)';
-      const synthetic = this.config.get('DATA_WORKSPACE_DATABASE_MODE') === 'synthetic';
-      const test = this.config.get('DATA_OVERVIEW_TEST_ENABLED') === 'true';
-      const schema = this.config.get<string>('DATA_WORKSPACE_SCHEMA') || '';
-      const role = this.config.get<string>('DATA_WORKSPACE_RUNTIME_ROLE') || '';
-      quoteIdentifier(schema); quoteIdentifier(role);
-      if (!['test', 'development', 'production'].includes(environment)) throw Error();
-      if (test) {
-        // No emulator realm may reuse the live bare-UID schema. This exception
-        // is fenced to this task's disposable database + generated test schema.
-        if (environment !== 'test' || !synthetic || firebase.kind !== 'emulator' || firebase.projectId !== 'demo-visionary-kan42' ||
-            firestore !== '(default)' || !/^data02_[a-f0-9]{32}$/.test(schema) ||
-            !/^127\.0\.0\.1:[0-9]{1,5}$/.test(process.env.FIRESTORE_EMULATOR_HOST || '')) throw Error();
-      } else if (firebase.kind === 'emulator' || (synthetic && (firebase.kind !== 'production' || firebase.projectId !== 'visionary-research')) || firestore !== 'default' ||
-          process.env.FIRESTORE_EMULATOR_HOST) throw Error();
-      const mode = this.config.get('DATA_WORKSPACE_DATABASE_MODE');
-      if (!['synthetic', 'cloud-sql'].includes(mode) || synthetic && environment === 'production') throw Error();
-      if (!this.config.get<string>('DATA_WORKSPACE_ENVIRONMENT_ID') && environment !== 'production') throw Error();
-      const raw = this.config.get<string>('DATA_WORKSPACE_RUNTIME_URL') || '';
-      const url = synthetic ? assertSyntheticUrl(raw) : assertCloudSqlUrl(raw, workspaceCloudSqlTarget(this.config));
-      if (test && url.pathname !== '/visionary_data_test_kan42') throw Error();
-      for (const [key, maximum] of [['connection_limit', 3], ['pool_timeout', 15], ['connect_timeout', 15]] as const) {
-        const value = Number(url.searchParams.get(key)); if (!Number.isInteger(value) || value < 1 || value > maximum) throw Error();
-      }
-      if (url.hash || decodeURIComponent(url.username) !== role || url.searchParams.get('schema') !== schema) throw Error();
-      const binding = createHash('sha256').update(JSON.stringify([firebase.kind, firebase.projectId, firestore, environment,
-        this.config.get('DATA_WORKSPACE_ENVIRONMENT_ID'), mode, test, schema, role, String(url)])).digest('hex');
-      if (this.adapter) {
-        if (this.binding !== binding) throw Error();
-        return this.adapter;
-      }
-      this.client = new PrismaClient({ datasources: { db: { url: String(url) } } });
-      this.binding = binding;
-      return this.adapter = new PostgresOverviewStore(this.client, { role, schema, database: url.pathname.slice(1) }, async uid => {
+      const { client, identity } = this.connection.connect();
+      if (this.adapter) return this.adapter;
+      return this.adapter = new PostgresOverviewStore(client, identity, async uid => {
         const [details, billing] = await Promise.all([this.accounts.accountDetails(uid), this.billing.account(uid)]);
         const name = details.identity.displayName ?? details.profile?.full_name ?? null;
         const email = details.identity.email;
         return { profile: { displayName: name, emailHint: email ? email.slice(0, 1) + '***@' + email.split('@')[1] : null },
           billing: { plan: billing.plan ?? null, currency: 'INR', status: billing.subscription?.status ?? null }, redacted: [] };
-      });
+      }, undefined, () => this.config.get('DATA_WORKSPACE_SELF_LEAVE_ENABLED') === 'true');
     } catch { throw new ServiceUnavailableException('Account overview is unavailable. Your saved records are retained.'); }
   }
   accountOverview(uid: string) { return this.store().accountOverview(uid); }
@@ -75,5 +38,4 @@ export class ProductOverviewStore implements OverviewStore, OnModuleDestroy {
     return this.store().withWorkspace(uid, id, run);
   }
   workspaceRole(uid: string, id: string) { return this.store().workspaceRole(uid, id); }
-  async onModuleDestroy() { await this.client?.$disconnect(); }
 }

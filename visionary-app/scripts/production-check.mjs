@@ -86,7 +86,7 @@ try {
     cpSync(join(root, 'backend/upstream/backend/prisma/migrations/20261130000020_project_upload_inspections'), join(backend, 'prisma/migrations/20261130000020_project_upload_inspections'), { recursive: true });
     cpSync(join(root, 'backend/upstream/backend/prisma/migrations/20261130000021_build_revision_files'), join(backend, 'prisma/migrations/20261130000021_build_revision_files'), { recursive: true });
     cpSync(join(root, 'backend/upstream/backend/prisma/migrations/20261130000022_curriculum_ingestion'), join(backend, 'prisma/migrations/20261130000022_curriculum_ingestion'), { recursive: true });
-    for (const file of ['data-01/postgres-fixture.cjs', 'data-02/postgres-fixture.cjs', 'data-03/provisioning.test.mjs']) {
+    for (const file of ['data-01/postgres-fixture.cjs', 'data-02/postgres-fixture.cjs', 'data-03/provisioning.test.mjs', 'data-07/workspace-leave.sql.test.mjs']) {
       const destination = join(testRoot, 'contracts', file); mkdirSync(dirname(destination), { recursive: true });
       cpSync(join(root, 'backend/tests/contracts', file), destination);
     }
@@ -100,6 +100,7 @@ try {
   run([join(runtime, 'node_modules/typescript/bin/tsc'), '-p', 'tsconfig.tests.json'], backend);
   run(['--test', '--test-reporter=tap', ...tests.map(name => join(testRoot, `${name}.test.cjs`))], root);
   if (hasProvisioning) run([join(root, 'scripts/provision-check.mjs'), '--root', temporary], root);
+  if (hasProvisioning) run(['--test', join(testRoot, 'contracts/data-07/workspace-leave.sql.test.mjs')], root);
   if (hasInvitations) run(['--test', '--test-reporter=tap', ...invitationTests.map(name => join(testRoot, 'contracts/data-04', name))], root);
   if (hasPrivacy) run([join(root, 'scripts/provision-check.mjs'), '--suite', 'privacycore', '--root', temporary], root);
 } finally {
