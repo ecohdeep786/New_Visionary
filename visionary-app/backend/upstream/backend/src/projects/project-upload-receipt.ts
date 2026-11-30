@@ -1,4 +1,5 @@
 import type { Prisma } from '@prisma/client';
+import { recognizedUploadScanner } from '../file/cloud-run-inspection';
 import { ProjectError, type ProjectOwner } from './project-types';
 
 export interface ProjectUploadReceipt {
@@ -19,15 +20,16 @@ export async function projectUploadReceipt(
   projectId: string,
   uploadId: string,
 ): Promise<ProjectUploadReceipt> {
-  const [row] = await tx.$queryRaw<Array<Omit<ProjectUploadReceipt, 'expiresAt'> & { expiresAt: Date }>>`
+  type ReceiptRow = Omit<ProjectUploadReceipt, 'expiresAt'> & { expiresAt: Date; scannerId: string | null };
+  const [row] = await tx.$queryRaw<ReceiptRow[]>`
     SELECT f.id AS "uploadId", f.name, f."declaredType", f."declaredSize", f."expectedDigest",
-      f."bytesReceived", f."chunkBytes", f."expiresAt",
+      f."bytesReceived", f."chunkBytes", f."expiresAt", m.scanner_id AS "scannerId",
       CASE
         WHEN f.state = 'CANCELLED' THEN 'cancelled'
         WHEN f.state = 'REJECTED' THEN 'rejected'
         WHEN m.state IN ('collecting','collected') THEN 'unavailable'
         WHEN f.state = 'READY' AND f."scanResult" = 'clean' AND m.state = 'ready'
-          AND m.object_id = f.id AND o.uid = a.owner_uid AND o.workspace_id = a.workspace_id
+          AND o.uid = a.owner_uid AND o.workspace_id = a.workspace_id
           AND m.digest = f.digest AND m.size = f."declaredSize" AND m.content_type = f."sniffedType"
           AND m.upload_revision = f.revision AND m.storage_generation IS NOT NULL
           AND m.scanned_at IS NOT NULL AND m.scanner_id IS NOT NULL THEN 'ready'
@@ -43,5 +45,7 @@ export async function projectUploadReceipt(
     WHERE a.project_id = ${projectId} AND a.upload_id = ${uploadId}
       AND a.owner_uid = ${owner.uid} AND a.workspace_id = ${owner.workspaceId}`;
   if (!row) throw new ProjectError('unavailable');
-  return { ...row, expiresAt: row.expiresAt.toISOString() };
+  const { scannerId, expiresAt, ...receipt } = row;
+  if (receipt.state === 'ready' && !recognizedUploadScanner(scannerId)) receipt.state = 'unavailable';
+  return { ...receipt, expiresAt: expiresAt.toISOString() };
 }

@@ -1747,11 +1747,15 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/project-upload-receipt.ts",
-      "sha256Lf": "92848e79813ed14c91dd43977ace697336a70b2068f6e5257d84db14d0d5da29"
+      "sha256Lf": "91c400873c8c896b662ae3a2d52900fe29dc9932d3ec1f21128016497b5a4544"
     },
     {
       "file": "backend/upstream/backend/src/file/upload.service.ts",
       "sha256Lf": "ce7edb9959f7c09f0d880b0c1b44c361c05edd5aea3acdbbc2b4c51ad206ebfe"
+    },
+    {
+      "file": "backend/upstream/backend/src/file/cloud-run-inspection.ts",
+      "sha256Lf": "4c763cb3815d6b38eed42e33c3fec160a27cbee1be188b4e8cf5acd7088cf8bd"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-service.ts",

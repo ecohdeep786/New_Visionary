@@ -14,6 +14,10 @@ export interface InspectionReceipt {
   archiveEntries: number;
 }
 
+export function recognizedUploadScanner(value: string | null): boolean {
+  return typeof value === 'string' && /^ClamAV\/\d+\.\d+\.\d+\/[1-9]\d*$/.test(value);
+}
+
 const maxAgeMs = 48 * 60 * 60 * 1000;
 const verdicts = new Set([
   'clean',
@@ -89,7 +93,7 @@ export class CloudRunUploadInspection {
   // A format check alone cannot authenticate historical evidence. Promotion also
   // reinspects the pinned original through this adapter before accepting a replay.
   acceptsPreviousScanner(value: string | null): boolean {
-    return typeof value === 'string' && /^ClamAV\/\d+\.\d+\.\d+\/[1-9]\d*$/.test(value);
+    return recognizedUploadScanner(value);
   }
 
   async waitUntilReady(signal = AbortSignal.timeout(270_000)): Promise<void> {

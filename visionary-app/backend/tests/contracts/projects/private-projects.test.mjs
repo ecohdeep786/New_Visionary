@@ -508,6 +508,8 @@ test('the student receipt distinguishes scanned bytes from an owner-matched prom
     ${'file-02/originals/' + uploadId + '/' + uploadMetadata.expectedDigest},'ready','1','fixture',clock_timestamp())`;
   assert.equal((await progress()).state, 'unavailable');
   await db.$executeRaw`UPDATE file_original_objects SET uid=${OWNER.uid} WHERE id=${uploadId}`;
+  assert.equal((await progress()).state, 'unavailable');
+  await db.$executeRaw`UPDATE file_original_manifests SET scanner_id='ClamAV/1.5.5/28196' WHERE upload_id=${uploadId}`;
   assert.equal((await progress()).state, 'ready');
   await db.$executeRaw`UPDATE file_original_manifests SET state='collecting' WHERE upload_id=${uploadId}`;
   assert.equal((await progress()).state, 'unavailable');
