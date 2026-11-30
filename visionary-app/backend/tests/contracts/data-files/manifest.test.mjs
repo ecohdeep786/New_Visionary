@@ -13,6 +13,8 @@ const nothing = async () => {};
 
 function fakePrivateBucket() {
   const bucket = 'originals-qa';
+  const markers = new Map(),
+    versions = new Map();
   const files = new Map(),
     deleted = [];
   let serial = 9007199254740992n;
@@ -23,8 +25,12 @@ function fakePrivateBucket() {
     const name = url.searchParams.get('name') ?? decodeURIComponent(url.pathname.split('/').at(-1));
     assert.match(name, /^file-02\/originals\/file_[a-f0-9-]{36}\/[a-f0-9]{64}$/);
     if (opts.method === 'POST') {
-      assert.equal(url.searchParams.get('ifGenerationMatch'), '0');
-      if (files.has(name)) return new Response(null, { status: 412 });
+      const marker = opts.headers['Content-Type'] === 'application/vnd.visionary.retired';
+      const current = files.get(name) ?? markers.get(name);
+      const condition = url.searchParams.get('ifGenerationMatch');
+      if (!marker) assert.equal(condition, '0');
+      if ((condition === '0' && current) || (condition !== '0' && current?.meta.generation !== condition))
+        return new Response(null, { status: 412 });
       const file = {
         bytes: Buffer.from(opts.body),
         meta: {
@@ -35,18 +41,25 @@ function fakePrivateBucket() {
           contentType: opts.headers['Content-Type'],
         },
       };
+      if (marker) {
+        assert.equal(file.bytes.length, 0);
+        if (current) versions.set(current.meta.generation, current);
+        files.delete(name);
+        markers.set(name, file);
+        return Response.json(file.meta);
+      }
       files.set(name, file);
       if (state.afterPut) await state.afterPut();
       return Response.json(file.meta);
     }
-    const file = files.get(name);
     const pin = url.searchParams.get('generation');
+    const file = (pin && versions.get(pin)) || files.get(name) || markers.get(name);
     if (pin) assert.equal(url.searchParams.get('ifGenerationMatch'), pin);
     if (!file || (pin && pin !== file.meta.generation)) return new Response(null, { status: 404 });
     if (opts.method === 'DELETE') {
       assert.ok(pin);
       deleted.push(pin);
-      files.delete(name);
+      if (!versions.delete(pin)) files.delete(name);
       if (state.loseDelete) {
         state.loseDelete = false;
         throw Error('response lost');
@@ -63,6 +76,8 @@ function fakePrivateBucket() {
     files,
     deleted,
     state,
+    markers,
+    transport,
     originals: new OriginalStorage(bucket, async () => 'fixture-access', transport),
   };
 }
@@ -144,6 +159,32 @@ test('a replay verifies the checksum of an existing immutable generation', async
   stored.bytes[0] ^= 1;
   await assert.rejects(f.service.promote('member', id, 'fixture'), { code: 'conflict' });
   assert.deepEqual(await f.service.generations('member', 'fixture'), []);
+});
+
+test('an older create-only request cannot recreate private content after a completed collection', async (t) => {
+  const f = await example(t),
+    id = await f.upload();
+  const m = await f.service.promote('member', id, 'late-retry');
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  const late = new OriginalStorage(
+    f.originals.bucket,
+    async () => {
+      await gate;
+      return 'fixture-access';
+    },
+    f.transport,
+  );
+  const inflight = late.put(m, f.bytes);
+  assert.equal((await f.service.collectUnattached(cutoff(), 1)).collected, 1);
+  release();
+  await assert.rejects(inflight, { code: 'conflict' });
+  assert.equal(f.files.size, 0);
+  assert.equal(f.markers.get(m.objectName).bytes.length, 0);
+  assert.equal(await f.originals.generation(m, m.storageGeneration), null);
+  assert.deepEqual(await f.make().collectUnattached(cutoff(), 1), { collected: 0, pending: 0 });
 });
 
 test('concurrent scans and logical versions keep independent immutable receipts', async (t) => {
@@ -346,7 +387,7 @@ test('lost or changed storage generations cannot authorize consumption or delete
     { code: 'missing_original' },
   );
   assert.equal(wrote, false);
-  assert.equal((await f.service.collectUnattached(cutoff(), 8)).collected, 1);
+  assert.deepEqual(await f.service.collectUnattached(cutoff(), 8), { collected: 0, pending: 1 });
   assert.ok(f.files.has(m.objectName));
   assert.deepEqual(f.deleted, []);
 });

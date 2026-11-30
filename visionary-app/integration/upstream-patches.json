@@ -428,6 +428,22 @@
           "afterSha256": "5f245f5ea81d591c0b5ce4facf55de3fe26c9f8d4ab3272df13e962aea0d5be6"
         }
       ]
+    },
+    {
+      "id": "2026-11-30-file-02-originals",
+      "date": "2026-11-30",
+      "decision": "KAN-57 private original retention and delivery review.",
+      "reason": "Record immutable private file versions, scoped reference receipts, and their retirement.",
+      "diff": "integration/upstream-patches/2026-11-30-file-02-originals.patch",
+      "diffSha256": "eab72096845206dd1c7768b137fb374c26dfad856dfc377000c3926d3a5c2bcf",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "5f245f5ea81d591c0b5ce4facf55de3fe26c9f8d4ab3272df13e962aea0d5be6",
+          "afterSha256": "ea935dcf80c826c84cb199e941f19e9cc853e8a0c0910eec423ea606ceec5854"
+        }
+      ]
     }
   ]
 }

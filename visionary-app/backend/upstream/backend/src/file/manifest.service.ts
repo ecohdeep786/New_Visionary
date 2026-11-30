@@ -163,7 +163,10 @@ export class ManifestService implements ObjectResolver {
           await this.store.pinForCollection(m, generation);
         }
       }
-      if (generation) await this.originals.remove(m, generation);
+      if (generation && !(await this.originals.retire(m, generation))) {
+        pending++;
+        continue;
+      }
       const finished = await this.store.finishCollection(m, generation);
       if (finished) collected++;
       else if (!generation) pending++;

@@ -3,6 +3,7 @@ import { ManifestError, originalObjectName, type ObjectManifest } from './manife
 
 const validGeneration = (value: unknown): value is string =>
   typeof value === 'string' && /^[1-9][0-9]{0,18}$/.test(value) && BigInt(value) <= 9223372036854775807n;
+const retiredType = 'application/vnd.visionary.retired';
 type Target = Pick<ObjectManifest, 'bucket' | 'objectName' | 'uploadId' | 'digest' | 'size' | 'type'>;
 
 /** A dedicated private original namespace. Curriculum rights and inbox ownership are separate. */
@@ -41,14 +42,26 @@ export class OriginalStorage {
   }
 
   private async call(url: URL, init: RequestInit = {}) {
-    const token = await this.accessToken();
+    const signal = AbortSignal.timeout(30000);
+    let expired!: () => void;
+    const deadline = new Promise<never>((_, reject) => {
+      expired = () => reject(signal.reason);
+      signal.addEventListener('abort', expired, { once: true });
+    });
+    let token: string | null;
+    try {
+      token = await Promise.race([this.accessToken(), deadline]);
+    } finally {
+      signal.removeEventListener('abort', expired);
+    }
+    signal.throwIfAborted();
     if (!token?.trim()) throw Error('Private storage identity unavailable.');
     return this.request(url, {
       ...init,
       headers: { ...init.headers, Authorization: 'Bearer ' + token },
       cache: 'no-store',
       redirect: 'error',
-      signal: AbortSignal.timeout(30000),
+      signal,
     });
   }
 
@@ -131,6 +144,56 @@ export class OriginalStorage {
     }
     if (offset !== t.size || sha256Hex(bytes) !== t.digest) throw new ManifestError('conflict');
     return bytes;
+  }
+
+  /** A zero-byte live marker permanently closes the create-only name to delayed writes.
+   * The original generation is also removed explicitly for versioned buckets.
+   * Keep this private prefix outside lifecycle rules that delete live markers.
+   */
+  async retire(t: Target, generation: string): Promise<boolean> {
+    this.url(t, generation);
+    const url = new URL('https://storage.googleapis.com/upload/storage/v1/b/' + this.bucket + '/o');
+    url.search = new URLSearchParams({
+      uploadType: 'media',
+      name: t.objectName,
+      ifGenerationMatch: generation,
+    }).toString();
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const response = await this.call(url, {
+        method: 'POST',
+        headers: { 'Content-Type': retiredType },
+        body: Buffer.alloc(0),
+      });
+      if (response.ok) {
+        await this.metadata(response, { ...t, type: retiredType, size: 0 });
+        await this.remove(t, generation);
+        return true;
+      }
+      await response.body?.cancel();
+      if (response.status !== 412) throw Error('Private original retirement unavailable.');
+      const current = await this.call(this.url(t));
+      if (current.status === 404) {
+        await current.body?.cancel();
+        url.searchParams.set('ifGenerationMatch', '0');
+        continue;
+      }
+      if (!current.ok) {
+        await current.body?.cancel();
+        throw Error('Private original retirement unavailable.');
+      }
+      const row = await current.json();
+      if (row.bucket !== t.bucket || row.name !== t.objectName || !validGeneration(row.generation))
+        throw new ManifestError('conflict');
+      if (row.generation === generation) {
+        url.searchParams.set('ifGenerationMatch', generation);
+        continue;
+      }
+      const fenced = row.size === '0' && row.contentType === retiredType;
+      await this.remove(t, generation);
+      // Another writer's replacement is private. Leave it intact and revisit the reservation.
+      return fenced;
+    }
+    throw Error('Private original retirement changed concurrently.');
   }
 
   async remove(t: Target, generation: string) {
