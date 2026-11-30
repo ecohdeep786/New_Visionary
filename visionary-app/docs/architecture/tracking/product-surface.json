@@ -6195,6 +6195,7 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
         "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
+        "frontend/src/components/dashboard/PrivateProjectFiles.jsx",
         "frontend/src/components/dashboard/PrivateProjectList.jsx",
         "frontend/src/components/dashboard/ProjectCriteria.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
@@ -6261,6 +6262,7 @@
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/organizationPolicy.js",
+        "frontend/src/services/privateProjectUploads.js",
         "frontend/src/services/privateProjects.js"
       ],
       "roles": [
@@ -6317,22 +6319,28 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:135:9",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:148:13",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:151:13",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:159:9",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:163:11",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:190:11",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:203:13",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:214:13",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:231:13",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:243:17",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:266:17",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:282:15",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:298:15",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:311:25",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:322:27",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:346:17",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:136:9",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:149:13",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:152:13",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:160:9",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:164:11",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:191:11",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:204:13",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:215:13",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:232:13",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:244:17",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:268:17",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:284:15",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:300:15",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:313:25",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:324:27",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:348:17",
+        "frontend/src/components/dashboard/PrivateProjectFiles.jsx:175:9",
+        "frontend/src/components/dashboard/PrivateProjectFiles.jsx:181:7",
+        "frontend/src/components/dashboard/PrivateProjectFiles.jsx:213:19",
+        "frontend/src/components/dashboard/PrivateProjectFiles.jsx:229:19",
+        "frontend/src/components/dashboard/PrivateProjectFiles.jsx:262:9",
+        "frontend/src/components/dashboard/PrivateProjectFiles.jsx:267:9",
         "frontend/src/components/dashboard/PrivateProjectList.jsx:88:9",
         "frontend/src/components/dashboard/PrivateProjectList.jsx:101:9",
         "frontend/src/components/dashboard/PrivateProjectList.jsx:104:13",
@@ -6381,7 +6389,8 @@
         "learn-to-build-private-project",
         "build-execution-public-apps",
         "professional-career-and-portfolio",
-        "offline-and-two-device-learning"
+        "offline-and-two-device-learning",
+        "private-project-file-transfer"
       ]
     },
     {
@@ -11203,7 +11212,7 @@
       "controller": "FirebaseProductController",
       "handler": "logout",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 62,
+      "line": 66,
       "column": 3
     },
     {
@@ -11212,7 +11221,7 @@
       "controller": "FirebaseProductController",
       "handler": "logoutAll",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 57,
+      "line": 61,
       "column": 3
     },
     {
@@ -11239,7 +11248,7 @@
       "controller": "FirebaseProductController",
       "handler": "onboarding",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 48,
+      "line": 52,
       "column": 3
     },
     {
@@ -11248,7 +11257,7 @@
       "controller": "FirebaseProductController",
       "handler": "introduction",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 54,
+      "line": 58,
       "column": 3
     },
     {
@@ -11257,7 +11266,7 @@
       "controller": "FirebaseProductController",
       "handler": "profile",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 51,
+      "line": 55,
       "column": 3
     },
     {
@@ -11455,7 +11464,7 @@
       "controller": "ProjectsController",
       "handler": "list",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 121,
+      "line": 141,
       "column": 3
     },
     {
@@ -11464,7 +11473,7 @@
       "controller": "ProjectsController",
       "handler": "create",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 132,
+      "line": 152,
       "column": 3
     },
     {
@@ -11473,7 +11482,61 @@
       "controller": "ProjectsController",
       "handler": "getProject",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 140,
+      "line": 160,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspaces/:workspaceId/projects/:id/assets/uploads",
+      "controller": "ProjectsController",
+      "handler": "listUploads",
+      "file": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "line": 190,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/:workspaceId/projects/:id/assets/uploads",
+      "controller": "ProjectsController",
+      "handler": "beginUpload",
+      "file": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "line": 165,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId",
+      "controller": "ProjectsController",
+      "handler": "uploadProgress",
+      "file": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "line": 201,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/cancel",
+      "controller": "ProjectsController",
+      "handler": "cancelUpload",
+      "file": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "line": 267,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/complete",
+      "controller": "ProjectsController",
+      "handler": "completeUpload",
+      "file": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "line": 246,
+      "column": 3
+    },
+    {
+      "method": "PUT",
+      "path": "/api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/parts/:offset",
+      "controller": "ProjectsController",
+      "handler": "appendUpload",
+      "file": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "line": 212,
       "column": 3
     },
     {
@@ -11482,7 +11545,7 @@
       "controller": "ProjectsController",
       "handler": "restore",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 182,
+      "line": 325,
       "column": 3
     },
     {
@@ -11491,7 +11554,7 @@
       "controller": "ProjectsController",
       "handler": "history",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 145,
+      "line": 288,
       "column": 3
     },
     {
@@ -11500,7 +11563,7 @@
       "controller": "ProjectsController",
       "handler": "save",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 161,
+      "line": 304,
       "column": 3
     }
   ],
@@ -25169,9 +25232,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:135:9",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:136:9",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 135,
+      "line": 136,
       "column": 9,
       "tag": "dialog",
       "events": [
@@ -25205,9 +25268,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:148:13",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:149:13",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 148,
+      "line": 149,
       "column": 13,
       "tag": "button",
       "events": [
@@ -25240,9 +25303,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:151:13",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:152:13",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 151,
+      "line": 152,
       "column": 13,
       "tag": "button",
       "events": [
@@ -25275,9 +25338,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:159:9",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:160:9",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 159,
+      "line": 160,
       "column": 9,
       "tag": "button",
       "events": [
@@ -25308,9 +25371,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:163:11",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:164:11",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 163,
+      "line": 164,
       "column": 11,
       "tag": "button",
       "events": [
@@ -25344,9 +25407,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:190:11",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:191:11",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 190,
+      "line": 191,
       "column": 11,
       "tag": "button",
       "events": [
@@ -25379,9 +25442,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:203:13",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:204:13",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 203,
+      "line": 204,
       "column": 13,
       "tag": "button",
       "events": [
@@ -25418,9 +25481,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:214:13",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:215:13",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 214,
+      "line": 215,
       "column": 13,
       "tag": "button",
       "events": [
@@ -25455,9 +25518,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:231:13",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:232:13",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 231,
+      "line": 232,
       "column": 13,
       "tag": "input",
       "events": [
@@ -25490,9 +25553,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:243:17",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:244:17",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 243,
+      "line": 244,
       "column": 17,
       "tag": "textarea",
       "events": [
@@ -25527,9 +25590,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:266:17",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:268:17",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 266,
+      "line": 268,
       "column": 17,
       "tag": "input",
       "events": [
@@ -25563,9 +25626,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:282:15",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:284:15",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 282,
+      "line": 284,
       "column": 15,
       "tag": "select",
       "events": [
@@ -25598,9 +25661,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:298:15",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:300:15",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 298,
+      "line": 300,
       "column": 15,
       "tag": "button",
       "events": [
@@ -25634,9 +25697,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:311:25",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:313:25",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 311,
+      "line": 313,
       "column": 25,
       "tag": "summary",
       "events": [],
@@ -25662,9 +25725,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:322:27",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:324:27",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 322,
+      "line": 324,
       "column": 27,
       "tag": "button",
       "events": [
@@ -25700,9 +25763,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:346:17",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:348:17",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 346,
+      "line": 348,
       "column": 17,
       "tag": "button",
       "events": [
@@ -25731,6 +25794,242 @@
         "GET /api/workspaces/:workspaceId/projects/:id/revisions",
         "POST /api/workspaces/:workspaceId/projects/:id/revisions",
         "POST /api/workspaces/:workspaceId/projects/:id/restore"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/PrivateProjectFiles.jsx:175:9",
+      "file": "frontend/src/components/dashboard/PrivateProjectFiles.jsx",
+      "line": 175,
+      "column": 9,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => pick()}"
+        }
+      ],
+      "calls": [
+        "pick"
+      ],
+      "disabled": "disabled={busy || !page.loaded}",
+      "declarationSha256": "81fdb31109510a93af9ab02d9a2eeaef451b8547914c6b390678f80821ad38f2",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "A separately enabled project file service checks current access for upload, recovery and cancellation. Private files become ready after scan and original promotion. Revision attachment and downloads have separate gates.",
+      "followUp": [
+        "FILE-01",
+        "BUILD-04"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id/assets/uploads",
+        "GET /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId",
+        "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads",
+        "PUT /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/parts/:offset",
+        "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/complete",
+        "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/cancel"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/PrivateProjectFiles.jsx:181:7",
+      "file": "frontend/src/components/dashboard/PrivateProjectFiles.jsx",
+      "line": 181,
+      "column": 7,
+      "tag": "input",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{(event) => {\n          const file = event.currentTarget.files?.[0];\n          event.currentTarget.value = '';\n          if (file) void upload({ file, commandId: crypto.randomUUID(), resumeId: resume.current });\n        }}"
+        }
+      ],
+      "calls": [
+        "crypto.randomUUID",
+        "upload"
+      ],
+      "disabled": null,
+      "declarationSha256": "a3fc458890614bc3a7232b31d4aad1cf7133010605036852dec55d4023c6f110",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "A separately enabled project file service checks current access for upload, recovery and cancellation. Private files become ready after scan and original promotion. Revision attachment and downloads have separate gates.",
+      "followUp": [
+        "FILE-01",
+        "BUILD-04"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id/assets/uploads",
+        "GET /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId",
+        "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads",
+        "PUT /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/parts/:offset",
+        "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/complete",
+        "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/cancel"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/PrivateProjectFiles.jsx:213:19",
+      "file": "frontend/src/components/dashboard/PrivateProjectFiles.jsx",
+      "line": 213,
+      "column": 19,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => {\n                      if (row.bytesReceived < row.declaredSize) pick(row.uploadId);\n                      else\n                        void run(async (signal) => {\n                          const next = await files.complete(id, row.uploadId, signal);\n                          if (!signal.aborted) remember(next);\n                        }, 'File status could not be refreshed.');\n                    }}"
+        }
+      ],
+      "calls": [
+        "files.complete",
+        "pick",
+        "remember",
+        "run"
+      ],
+      "disabled": "disabled={busy}",
+      "declarationSha256": "c7c4a0033295bfcf99621c80a1b8da983797b11dae58b75253b3c493d214a7b8",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "A separately enabled project file service checks current access for upload, recovery and cancellation. Private files become ready after scan and original promotion. Revision attachment and downloads have separate gates.",
+      "followUp": [
+        "FILE-01",
+        "BUILD-04"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id/assets/uploads",
+        "GET /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId",
+        "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads",
+        "PUT /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/parts/:offset",
+        "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/complete",
+        "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/cancel"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/PrivateProjectFiles.jsx:229:19",
+      "file": "frontend/src/components/dashboard/PrivateProjectFiles.jsx",
+      "line": 229,
+      "column": 19,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => {\n                      void run(\n                        async (signal) => {\n                          const next = await files.cancel(id, row.uploadId, signal);\n                          if (!signal.aborted) {\n                            remember(next);\n                            setRetry(null);\n                          }\n                        },\n                        'File status could not be refreshed.',\n                        row.uploadId,\n                      );\n                    }}"
+        }
+      ],
+      "calls": [
+        "files.cancel",
+        "remember",
+        "run",
+        "setRetry"
+      ],
+      "disabled": "disabled={busy && transferring.current !== row.uploadId}",
+      "declarationSha256": "22e18c2beece1c70a04d8e0ad786f3606aefc6c7178f6888872616c27ba2bf85",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "A separately enabled project file service checks current access for upload, recovery and cancellation. Private files become ready after scan and original promotion. Revision attachment and downloads have separate gates.",
+      "followUp": [
+        "FILE-01",
+        "BUILD-04"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id/assets/uploads",
+        "GET /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId",
+        "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads",
+        "PUT /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/parts/:offset",
+        "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/complete",
+        "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/cancel"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/PrivateProjectFiles.jsx:262:9",
+      "file": "frontend/src/components/dashboard/PrivateProjectFiles.jsx",
+      "line": 262,
+      "column": 9,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => upload(retry)}"
+        }
+      ],
+      "calls": [
+        "upload"
+      ],
+      "disabled": "disabled={busy}",
+      "declarationSha256": "99050e9c4489194ff284db4fc36f38f1b8461e82bc60188715ad2f11996b2be8",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "A separately enabled project file service checks current access for upload, recovery and cancellation. Private files become ready after scan and original promotion. Revision attachment and downloads have separate gates.",
+      "followUp": [
+        "FILE-01",
+        "BUILD-04"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id/assets/uploads",
+        "GET /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId",
+        "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads",
+        "PUT /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/parts/:offset",
+        "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/complete",
+        "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/cancel"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/PrivateProjectFiles.jsx:267:9",
+      "file": "frontend/src/components/dashboard/PrivateProjectFiles.jsx",
+      "line": 267,
+      "column": 9,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => run((signal) => load(page.next, signal), 'Files could not be loaded.')}"
+        }
+      ],
+      "calls": [
+        "load",
+        "run"
+      ],
+      "disabled": "disabled={busy}",
+      "declarationSha256": "2f2f4fdd3f8f28587879ef8357598ba57848053db3b7be87fa6ebe1b87dd3a57",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "A separately enabled project file service checks current access for upload, recovery and cancellation. Private files become ready after scan and original promotion. Revision attachment and downloads have separate gates.",
+      "followUp": [
+        "FILE-01",
+        "BUILD-04"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id/assets/uploads",
+        "GET /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId",
+        "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads",
+        "PUT /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/parts/:offset",
+        "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/complete",
+        "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/cancel"
       ],
       "hostedVerified": false
     },
@@ -59245,7 +59544,7 @@
     },
     {
       "file": "frontend/src/api/firebase/authTransport.js",
-      "sourceSha256": "eaa335716a20d2bd67392a53c0f127eaf9bb694f776099939492d34d3c903294"
+      "sourceSha256": "2a9f9ca24ef4edec9244244cd66558a19d5925a24482cf47ff581512f9960fe9"
     },
     {
       "file": "frontend/src/api/firebase/client.js",
@@ -59533,7 +59832,11 @@
     },
     {
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "sourceSha256": "ffae6e48a59a7fb6d0e5046b3ae6b897cf68884e3012c1f40247c3ad280cc62f"
+      "sourceSha256": "bd3e893e317d886673b761227204f155645f3fe9463dc90bfc0727f9cc2969d2"
+    },
+    {
+      "file": "frontend/src/components/dashboard/PrivateProjectFiles.jsx",
+      "sourceSha256": "21ecff0851518d822d7b92371613bd1f0d0f22800ef639c3625ff6987b895cf9"
     },
     {
       "file": "frontend/src/components/dashboard/PrivateProjectList.jsx",
@@ -60245,7 +60548,7 @@
     },
     {
       "file": "frontend/src/lib/projectCopy.js",
-      "sourceSha256": "06e9c7f16830444649dc8389977ff8442010767b5719d174f3d4b89b2537d8f5"
+      "sourceSha256": "c95c69a08f3d872469f6fae314bef26c964d85c6634aa4986dba545f081c998f"
     },
     {
       "file": "frontend/src/lib/query-client.js",
@@ -60793,7 +61096,11 @@
     },
     {
       "file": "frontend/src/services/privateProjects.js",
-      "sourceSha256": "2c50a3cfaa03beaf3bc686e8c0df5935a8df300106f37a292023032866cd721a"
+      "sourceSha256": "0a1038568e51da53d3dcab1fca912598a3c2bc0863e02b6ab49a0a920c395759"
+    },
+    {
+      "file": "frontend/src/services/privateProjectUploads.js",
+      "sourceSha256": "92306787c05f41a1d3d3ffc77b6dae19542ec69f26fb9a536ac3e8e7659ba737"
     },
     {
       "file": "frontend/src/services/resourceEditorDraft.ts",
@@ -60839,7 +61146,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "sourceSha256": "ab9e617450a781129f91575ea113c4649feee9f56455d1aaacd3df0f51af4995"
+      "sourceSha256": "ad5ac3c3ab75040ce604e41926b8e60d653f94a4fa0d33625b4737179a8354d8"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
@@ -60887,7 +61194,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "sourceSha256": "1cd43fdb12e4992a41d10dc880ecebcf07cd9912d87d8ae68bcec8310c6dbf1f"
+      "sourceSha256": "752ae4a7517de8428ec2c8dd09246c5aed31a9d18e92d18dba2be74be392154f"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/personal-workspace.controller.ts",
@@ -63175,6 +63482,24 @@
           "POST /api/workspaces/:workspaceId/projects/:id/revisions",
           "POST /api/workspaces/:workspaceId/projects/:id/restore"
         ]
+      },
+      "frontend/src/components/dashboard/PrivateProjectFiles.jsx": {
+        "profile": "authenticated-account",
+        "state": "connected",
+        "execution": "server",
+        "reason": "A separately enabled project file service checks current access for upload, recovery and cancellation. Private files become ready after scan and original promotion. Revision attachment and downloads have separate gates.",
+        "followUp": [
+          "FILE-01",
+          "BUILD-04"
+        ],
+        "endpoints": [
+          "GET /api/workspaces/:workspaceId/projects/:id/assets/uploads",
+          "GET /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId",
+          "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads",
+          "PUT /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/parts/:offset",
+          "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/complete",
+          "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/cancel"
+        ]
       }
     },
     "operations": [
@@ -63861,6 +64186,31 @@
         "endpoints": [
           "GET /api/account/learning/library"
         ]
+      },
+      {
+        "id": "private-project-file-transfer",
+        "state": "connected",
+        "execution": "server",
+        "routes": [
+          "/dashboard/build"
+        ],
+        "files": [
+          "frontend/src/components/dashboard/PrivateProjectFiles.jsx",
+          "frontend/src/services/privateProjectUploads.js"
+        ],
+        "reason": "A separately enabled project file service checks current access for upload, recovery and cancellation. Private files become ready after scan and original promotion. Revision attachment and downloads have separate gates.",
+        "followUp": [
+          "FILE-01",
+          "BUILD-04"
+        ],
+        "endpoints": [
+          "GET /api/workspaces/:workspaceId/projects/:id/assets/uploads",
+          "GET /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId",
+          "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads",
+          "PUT /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/parts/:offset",
+          "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/complete",
+          "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/cancel"
+        ]
       }
     ],
     "gaps": [
@@ -63941,12 +64291,12 @@
   },
   "counts": {
     "routes": 69,
-    "registeredEndpoints": 62,
-    "controlDeclarations": 1490,
-    "routeReachableDeclarations": 761,
-    "controlFiles": 198,
+    "registeredEndpoints": 68,
+    "controlDeclarations": 1496,
+    "routeReachableDeclarations": 767,
+    "controlFiles": 199,
     "states": {
-      "connected": 609,
+      "connected": 615,
       "preview": 50,
       "missing": 65,
       "intentionally-unreleased": 766

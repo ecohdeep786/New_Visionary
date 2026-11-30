@@ -81,8 +81,10 @@ test('the checked inventory includes every current declaration without granting 
   const build = surface.review.operations.find(o => o.id === 'learn-to-build-private-project');
   assert.equal(build.state, 'connected');
   assert.equal(build.execution, 'server');
-  assert.deepEqual(projectRoutes.map(e => e.method + ' ' + e.path).sort(), [...build.endpoints].sort());
-  assert.equal(projectRoutes.length, 6);
+  const files = surface.review.operations.find(o => o.id === 'private-project-file-transfer');
+  assert.deepEqual(projectRoutes.map(e => e.method + ' ' + e.path).sort(), [...build.endpoints, ...files.endpoints].sort());
+  assert.equal(build.endpoints.length, 6);
+  assert.equal(files.endpoints.length, 6);
   assert.ok(surface.endpoints.every(e => projectRoutes.includes(e) || e.path.startsWith('/api/account/learning/') || !/learn|model|project|classroom/.test(e.path)));
   // Learning endpoints are permitted only inside separately reviewed, connected learning operations.
   const learning = surface.endpoints.filter(e => e.path.startsWith('/api/account/learning/'));

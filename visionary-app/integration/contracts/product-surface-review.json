@@ -2279,6 +2279,24 @@
         "POST /api/workspaces/:workspaceId/projects/:id/revisions",
         "POST /api/workspaces/:workspaceId/projects/:id/restore"
       ]
+    },
+    "frontend/src/components/dashboard/PrivateProjectFiles.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "A separately enabled project file service checks current access for upload, recovery and cancellation. Private files become ready after scan and original promotion. Revision attachment and downloads have separate gates.",
+      "followUp": [
+        "FILE-01",
+        "BUILD-04"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/projects/:id/assets/uploads",
+        "GET /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId",
+        "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads",
+        "PUT /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/parts/:offset",
+        "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/complete",
+        "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/cancel"
+      ]
     }
   },
   "operations": [
@@ -2964,6 +2982,31 @@
       ],
       "endpoints": [
         "GET /api/account/learning/library"
+      ]
+    },
+    {
+      "id": "private-project-file-transfer",
+      "state": "connected",
+      "execution": "server",
+      "routes": [
+        "/dashboard/build"
+      ],
+      "files": [
+        "frontend/src/components/dashboard/PrivateProjectFiles.jsx",
+        "frontend/src/services/privateProjectUploads.js"
+      ],
+      "reason": "A separately enabled project file service checks current access for upload, recovery and cancellation. Private files become ready after scan and original promotion. Revision attachment and downloads have separate gates.",
+      "followUp": [
+        "FILE-01",
+        "BUILD-04"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/projects/:id/assets/uploads",
+        "GET /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId",
+        "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads",
+        "PUT /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/parts/:offset",
+        "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/complete",
+        "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/cancel"
       ]
     }
   ],

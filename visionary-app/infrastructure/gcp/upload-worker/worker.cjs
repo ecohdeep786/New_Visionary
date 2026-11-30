@@ -4,6 +4,7 @@ const { PrismaClient } = require('@prisma/client');
 const {
   UploadService,
   PostgresFileStore,
+  ProjectInspectionQueue,
   GcsQuarantineStorage,
   CloudRunUploadInspection,
   ManifestService,
@@ -30,7 +31,6 @@ async function accessToken() {
 }
 
 async function main() {
-  // Only the private dispatcher may execute a job with overrides. It supplies an existing upload, never bytes or a verdict.
   const {
     FILE_UPLOAD_ID: uploadId,
     FILE_OWNER_UID: uid,
@@ -40,11 +40,13 @@ async function main() {
     FILE_ORIGINALS_BUCKET: originalsBucket,
     DATABASE_URL,
   } = process.env;
+  const manual = [uploadId, uid, objectId].some((value) => value !== undefined);
   if (
-    !/^file_[a-f0-9-]{36}$/.test(uploadId || '') ||
-    !uid ||
-    uid.length > 128 ||
-    !/^[a-zA-Z0-9_:~-][a-zA-Z0-9_.:~-]{0,159}$/.test(objectId || '') ||
+    (manual &&
+      (!/^file_[a-f0-9-]{36}$/.test(uploadId || '') ||
+        !uid ||
+        uid.length > 128 ||
+        !/^[a-zA-Z0-9_:~-][a-zA-Z0-9_.:~-]{0,159}$/.test(objectId || ''))) ||
     !quarantineBucket ||
     !originalsBucket ||
     quarantineBucket === originalsBucket ||
@@ -57,34 +59,48 @@ async function main() {
   const db = new PrismaClient({ datasources: { db: { url: DATABASE_URL } } });
   try {
     const inspector = new CloudRunUploadInspection(origin);
-    const upload = new UploadService(
-      new PostgresFileStore(db),
-      new GcsQuarantineStorage(quarantineBucket, accessToken),
-      inspector,
-    );
-    // Readiness may cold-start the service. No learner bytes are sent in this phase.
-    await inspector.waitUntilReady();
-    const file = await upload.scan(uploadId, uid);
-    if (file.state === 'REJECTED') {
+    const quarantine = new GcsQuarantineStorage(quarantineBucket, accessToken);
+    const storage = new OriginalStorage(originalsBucket, accessToken);
+    let warm = false;
+    async function inspect(fileId, owner, destination, scope) {
+      if (!warm) {
+        await inspector.waitUntilReady();
+        warm = true;
+      }
+      const uploads = new UploadService(new PostgresFileStore(db, scope), quarantine, inspector);
+      const file = await uploads.scan(fileId, owner);
+      if (file.state === 'REJECTED') {
+        console.log(
+          JSON.stringify({ event: 'upload_inspected', state: 'REJECTED', reason: file.rejectionReason }),
+        );
+        return;
+      }
+      const originals = new ManifestService(new PostgresManifestStore(db, scope), uploads, storage);
+      const result = await originals.promote(owner, fileId, destination);
       console.log(
-        JSON.stringify({ event: 'upload_inspected', state: 'REJECTED', reason: file.rejectionReason }),
+        JSON.stringify({
+          event: 'upload_inspected',
+          state: 'READY',
+          revision: result.generation,
+          promotionScanner: result.scannerId,
+        }),
       );
-      return;
     }
-    const originals = new ManifestService(
-      new PostgresManifestStore(db),
-      upload,
-      new OriginalStorage(originalsBucket, accessToken),
-    );
-    const result = await originals.promote(uid, uploadId, objectId);
-    console.log(
-      JSON.stringify({
-        event: 'upload_inspected',
-        state: 'READY',
-        revision: result.generation,
-        promotionScanner: result.scannerId,
-      }),
-    );
+    if (manual) return await inspect(uploadId, uid, objectId);
+    const queue = new ProjectInspectionQueue(db);
+    const started = Date.now();
+    for (let count = 0; count < 3 && Date.now() - started < 180_000; count++) {
+      const claim = await queue.claim();
+      if (!claim) break;
+      try {
+        await inspect(claim.uploadId, claim.uid, claim.objectId, claim);
+        await queue.settle(claim, true);
+      } catch (error) {
+        // Preserve the database retry if the Cloud Run execution itself also retries.
+        await queue.settle(claim, false);
+        throw error;
+      }
+    }
   } finally {
     await db.$disconnect();
   }

@@ -1,8 +1,9 @@
+import type { QuarantineStorage } from '../file/file-store';
 import { randomUUID } from 'node:crypto';
 import { Prisma, type PrismaClient } from '@prisma/client';
-import { insertUploadIntent, lockWorkspaceWriteScope, uploadClock } from '../file/file-store.sql';
-import { prepareUploadIntent, type UploadIntentInput } from '../file/upload.service';
-import { projectUploadReceipt, type ProjectUploadReceipt } from './project-upload-receipt';
+import { insertUploadIntent, lockWorkspaceWriteScope, PostgresFileStore, uploadClock } from '../file/file-store.sql';
+import { FilePolicyError, prepareUploadIntent, UploadService, type UploadIntentInput } from '../file/upload.service';
+import { projectUploadPage, projectUploadReceipt, type ProjectUploadReceipt } from './project-upload-receipt';
 import { commandKey, contentDigest, encodePayload } from './project-lookups';
 import {
   ProjectError,
@@ -77,7 +78,8 @@ function projectId(id: string) {
 
 /** A verified server session supplies the UID. Every command and read checks current workspace authority. */
 export class PrivateProjectService {
-  constructor(private readonly db: PrismaClient) {}
+  constructor(private readonly db: PrismaClient, private readonly quarantine?: QuarantineStorage,
+    private readonly wakeInspection?: () => Promise<void>) {}
 
   private scoped<T>(actor: ProjectOwner, run: (tx: Tx, owner: ProjectOwner) => Promise<T>) {
     const owner = { ...actor };
@@ -176,9 +178,53 @@ export class PrivateProjectService {
     });
   }
 
+  async listUploads(id: string, actor: ProjectOwner, after = '') {
+    projectId(id);
+    if (typeof after !== 'string' || (after !== '' && !/^file_[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(after)))
+      throw new ProjectError('invalid_project');
+    return this.scoped(actor, async (tx, owner) => {
+      if (!(await this.find(tx, owner, id))) throw new ProjectError('unavailable');
+      return projectUploadPage(tx, owner, id, after);
+    });
+  }
+
   async uploadProgress(id: string, owner: ProjectOwner, uploadId: string): Promise<ProjectUploadReceipt> {
     projectId(id);
     return this.scoped(owner, (tx, scope) => projectUploadReceipt(tx, scope, id, uploadId));
+  }
+
+  private transfers(id: string, owner: ProjectOwner) {
+    projectId(id);
+    if (!this.quarantine) throw new Error('Project upload storage unavailable.');
+    return new UploadService(new PostgresFileStore(this.db, {
+      projectId: id, workspaceId: owner.workspaceId,
+    }), this.quarantine);
+  }
+
+  async appendUpload(id: string, owner: ProjectOwner, uploadId: string, offset: number, bytes: Uint8Array) {
+    await this.transfers(id, owner).appendChunk(uploadId, owner.uid, offset, bytes);
+    return this.uploadProgress(id, owner, uploadId);
+  }
+
+  async completeUpload(id: string, owner: ProjectOwner, uploadId: string) {
+    try {
+      const { queued } = await this.transfers(id, owner).verifyForInspection(uploadId, owner.uid);
+      if (queued && this.wakeInspection) {
+        try { await this.wakeInspection(); }
+        catch { console.warn(JSON.stringify({event:'project_inspection_wakeup_deferred'})); }
+      }
+    } catch (error) {
+      if (!(error instanceof FilePolicyError) || error.code !== 'state_conflict') throw error;
+      const current = await this.uploadProgress(id, owner, uploadId);
+      if (['checking', 'ready', 'rejected'].includes(current.state)) return current;
+      throw error;
+    }
+    return this.uploadProgress(id, owner, uploadId);
+  }
+
+  async cancelUpload(id: string, owner: ProjectOwner, uploadId: string) {
+    await this.transfers(id, owner).cancel(uploadId, owner.uid);
+    return this.uploadProgress(id, owner, uploadId);
   }
 
   async current(id: string, actor: ProjectOwner) {

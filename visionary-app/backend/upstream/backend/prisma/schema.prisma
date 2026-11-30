@@ -1137,6 +1137,7 @@ model BuildRevision {
 }
 
 model ProjectFileUpload {
+  inspection  ProjectUploadInspection?
   uploadId    String @id @map("upload_id")
   projectId   String @map("project_id")
   ownerUid    String @map("owner_uid")
@@ -1146,4 +1147,14 @@ model ProjectFileUpload {
   upload      FileUpload @relation(fields: [uploadId, ownerUid, workspaceId], references: [id, uid, workspaceId], onDelete: Cascade, onUpdate: NoAction)
   @@unique([projectId, commandId])
   @@map("project_file_uploads")
+}
+
+model ProjectUploadInspection {
+  uploadId    String @id @map("upload_id")
+  state       String
+  attempt     Int
+  leaseToken  String? @db.Uuid @map("lease_token")
+  availableAt DateTime? @db.Timestamptz(6) @map("available_at")
+  upload      ProjectFileUpload @relation(fields:[uploadId],references:[uploadId],onDelete:Cascade,onUpdate:NoAction)
+  @@map("project_upload_inspections")
 }

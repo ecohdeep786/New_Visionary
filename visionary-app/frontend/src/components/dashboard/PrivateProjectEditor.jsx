@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useBlocker } from 'react-router-dom';
+import PrivateProjectFiles from './PrivateProjectFiles';
 import ProjectCriteria from './ProjectCriteria';
 import { projectCopy } from '@/lib/projectCopy';
 
@@ -258,6 +259,7 @@ export default function PrivateProjectEditor({ client, id, locale, onBack }) {
               <p className="whitespace-pre-wrap break-words">{draft.body}</p>
             </section>
           </div>
+          {client.filesEnabled && <PrivateProjectFiles key={id} files={client.files} id={id} locale={locale} />}
           <ProjectCriteria locale={locale} />
           <section className="v-card">
             <h2 className="mb-4 text-lg font-medium">{t('Milestones')}</h2>

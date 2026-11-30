@@ -1,3 +1,7 @@
+import { inspectionWakeup } from './inspection-wakeup';
+import { GoogleAuth } from 'google-auth-library';
+import { GcsQuarantineStorage } from '../file/quarantine-storage.gcs';
+import { verifyProjectUploadAuthority } from './project-upload-authority';
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaClient } from '@prisma/client';
@@ -8,6 +12,7 @@ import { PrivateProjectService } from './project-service';
 @Injectable()
 export class ProductProjects implements OnModuleDestroy {
   private client?: PrismaClient;
+  private uploads?: Promise<PrivateProjectService>;
   private service?: Promise<PrivateProjectService>;
   constructor(private readonly config: ConfigService) {}
   open(): Promise<PrivateProjectService> {
@@ -21,6 +26,26 @@ export class ProductProjects implements OnModuleDestroy {
         throw error;
       });
     return this.service;
+  }
+  async openUploads(): Promise<PrivateProjectService> {
+    if (this.config.get('DATA_PROJECT_UPLOADS_ENABLED') !== 'true') throw Error('Project uploads unavailable.');
+    await this.open();
+    if (!this.uploads) {
+      this.uploads = this.connectUploads(this.client!).catch((error) => {
+        this.uploads = undefined;
+        throw error;
+      });
+    }
+    return this.uploads;
+  }
+  private async connectUploads(db: PrismaClient) {
+    const target = workspaceCloudSqlTarget(this.config);
+    const bucket = this.config.get<string>('DATA_PROJECT_UPLOAD_BUCKET');
+    if (bucket !== target.project + '-file-quarantine') throw Error('Invalid project quarantine binding.');
+    await verifyProjectUploadAuthority(db);
+    const auth = new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/devstorage.read_write'] });
+    return new PrivateProjectService(db, new GcsQuarantineStorage(bucket, () => auth.getAccessToken()),
+      inspectionWakeup(target, this.config.get<string>('DATA_PROJECT_UPLOAD_WORKER')));
   }
   private async connect() {
     const target = workspaceCloudSqlTarget(this.config);

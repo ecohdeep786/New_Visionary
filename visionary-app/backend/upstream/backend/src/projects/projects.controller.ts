@@ -8,6 +8,8 @@ import {
   HttpException,
   NotFoundException,
   Param,
+  Put,
+  PayloadTooLargeException,
   Post,
   Query,
   Req,
@@ -17,6 +19,8 @@ import { ConfigService } from '@nestjs/config';
 import { Request } from 'express';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
+import { FilePolicyError } from '../file/upload.service';
+import { readProjectPart } from './read-project-part';
 import { ProductProjects } from './product-projects';
 import { PrivateProjectService } from './project-service';
 import {
@@ -92,19 +96,35 @@ export class ProjectsController extends ProductRequestAuthority {
     workspaceId: string,
     write: boolean,
     perform: (store: PrivateProjectService, owner: ProjectOwner) => Promise<T>,
+    upload?: 'metadata' | 'part',
   ) {
     if (write) this.csrf(req);
     const { uid } = await this.commandAccount(req, write);
-    if (this.config.get('DATA_BUILD_PROJECTS_ENABLED') !== 'true')
+    if (
+      this.config.get('DATA_BUILD_PROJECTS_ENABLED') !== 'true' ||
+      (upload && this.config.get('DATA_PROJECT_UPLOADS_ENABLED') !== 'true')
+    )
       throw new NotFoundException('Projects unavailable.');
     if (!/^[a-zA-Z0-9_:~-]{1,160}$/.test(workspaceId)) throw new BadRequestException('Invalid workspace.');
     if (!activeProjectAccount(await this.service.me(uid)))
       throw new NotFoundException('Projects unavailable.');
-    await this.service.rateLimit(write ? 'project-command' : 'project-read', uid, write ? 45 : 120);
+    if (upload === 'part') await this.service.rateLimit('project-upload-part', uid, 120);
+    else await this.service.rateLimit(write ? 'project-command' : 'project-read', uid, write ? 45 : 120);
     try {
-      return await perform(await this.projects.open(), { uid, workspaceId });
+      const service = upload ? await this.projects.openUploads() : await this.projects.open();
+      return await perform(service, { uid, workspaceId });
     } catch (error) {
       if (error instanceof HttpException) throw error;
+      if (error instanceof FilePolicyError) {
+        if (error.code === 'not_found' || error.code === 'scope_denied')
+          throw new NotFoundException('File unavailable.');
+        if (error.code === 'bounds_exceeded')
+          throw new PayloadTooLargeException('File exceeds the upload limit.');
+        if (error.code === 'size_mismatch' || error.code === 'invalid_intent')
+          throw new BadRequestException('Invalid file or part.');
+        if (error.code === 'state_conflict' || error.code === 'part_mismatch')
+          throw new ConflictException('Check the current upload progress.');
+      }
       if (error instanceof ProjectError) {
         if (error.code === 'invalid_project') throw new BadRequestException('Invalid project command.');
         if (error.code === 'unknown_revision' || error.code === 'unavailable')
@@ -142,6 +162,129 @@ export class ProjectsController extends ProductRequestAuthority {
   getProject(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('id') id: string) {
     return this.access(req, workspace, false, (s, o) => s.current(id, o));
   }
+  @Post(':id/assets/uploads')
+  @Header('Cache-Control', 'no-store')
+  beginUpload(
+    @Req() req: Request,
+    @Param('workspaceId') workspace: string,
+    @Param('id') id: string,
+    @Body() input: unknown,
+  ) {
+    return this.access(
+      req,
+      workspace,
+      true,
+      (s, o) => {
+        const v = body(input, ['commandId', 'name', 'declaredType', 'declaredSize', 'expectedDigest']);
+        return s.beginUpload(id, o, value(v.commandId), {
+          name: value(v.name),
+          declaredType: value(v.declaredType),
+          declaredSize: integer(v.declaredSize),
+          expectedDigest: value(v.expectedDigest),
+        });
+      },
+      'metadata',
+    );
+  }
+
+  @Get(':id/assets/uploads')
+  @Header('Cache-Control', 'no-store')
+  listUploads(
+    @Req() req: Request,
+    @Param('workspaceId') workspace: string,
+    @Param('id') id: string,
+    @Query('after') after?: string,
+  ) {
+    return this.access(req, workspace, false, (s, o) => s.listUploads(id, o, after), 'metadata');
+  }
+
+  @Get(':id/assets/uploads/:uploadId')
+  @Header('Cache-Control', 'no-store')
+  uploadProgress(
+    @Req() req: Request,
+    @Param('workspaceId') workspace: string,
+    @Param('id') id: string,
+    @Param('uploadId') file: string,
+  ) {
+    return this.access(req, workspace, false, (s, o) => s.uploadProgress(id, o, file), 'metadata');
+  }
+
+  @Put(':id/assets/uploads/:uploadId/parts/:offset')
+  @Header('Cache-Control', 'no-store')
+  appendUpload(
+    @Req() req: Request,
+    @Param('workspaceId') workspace: string,
+    @Param('id') id: string,
+    @Param('uploadId') file: string,
+    @Param('offset') position: string,
+  ) {
+    return this.access(
+      req,
+      workspace,
+      true,
+      async (s, o) => {
+        if (!/^(0|[1-9][0-9]{0,7})$/.test(position)) throw new BadRequestException('Invalid part offset.');
+        const progress = await s.uploadProgress(id, o, file);
+        const offset = Number(position);
+        if (
+          progress.state !== 'uploading' ||
+          offset > progress.bytesReceived ||
+          offset >= progress.declaredSize ||
+          offset % progress.chunkBytes !== 0
+        )
+          throw new ConflictException('Check the current upload progress.');
+        const bytes = await readProjectPart(
+          req,
+          Math.min(progress.chunkBytes, progress.declaredSize - offset),
+        );
+        return s.appendUpload(id, o, file, offset, bytes);
+      },
+      'part',
+    );
+  }
+
+  @Post(':id/assets/uploads/:uploadId/complete')
+  @Header('Cache-Control', 'no-store')
+  completeUpload(
+    @Req() req: Request,
+    @Param('workspaceId') workspace: string,
+    @Param('id') id: string,
+    @Param('uploadId') file: string,
+    @Body() input: unknown,
+  ) {
+    return this.access(
+      req,
+      workspace,
+      true,
+      (s, o) => {
+        body(input, []);
+        return s.completeUpload(id, o, file);
+      },
+      'metadata',
+    );
+  }
+
+  @Post(':id/assets/uploads/:uploadId/cancel')
+  @Header('Cache-Control', 'no-store')
+  cancelUpload(
+    @Req() req: Request,
+    @Param('workspaceId') workspace: string,
+    @Param('id') id: string,
+    @Param('uploadId') file: string,
+    @Body() input: unknown,
+  ) {
+    return this.access(
+      req,
+      workspace,
+      true,
+      (s, o) => {
+        body(input, []);
+        return s.cancelUpload(id, o, file);
+      },
+      'metadata',
+    );
+  }
+
   @Get(':id/revisions')
   @Header('Cache-Control', 'no-store')
   history(
