@@ -368,6 +368,8 @@ class FounderInboxManifest:
             raise CurriculumError("The catalog changed during review")
         return {
             "contract": CURR_CONTRACT,
+            "manifestDigest": seal["manifestDigest"],
+            "registryVersion": catalog_version,
             "fileCount": seal["fileCount"],
             "requiredUses": sorted(required),
             "allSourcesApproved": not unapproved,

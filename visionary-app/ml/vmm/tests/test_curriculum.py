@@ -135,13 +135,26 @@ class InboxManifestContracts(unittest.TestCase):
     def test_backend_intake_fixture_is_an_exact_registry_envelope(self):
         fixture = Path(__file__).resolve().parents[3] / "backend/tests/contracts/ingestion/registry-seal.fixture.json"
         expected = json.loads(fixture.read_text(encoding="utf-8"))
-        sources = registry()
+        def current_review(source_id, digest):
+            decision = reviewed_original(source_id, digest)
+            decision["permissions"]["embedding"] = source_id in embeddable
+            return decision
+
+        embeddable = {row["sourceId"] for row in expected["files"]}
+        sources = registry(current_review)
         sources.set_rights("src-cbse-10-sci-2024", "approved")
         inbox = FounderInboxManifest(sources, reviewed_seal)
         with patch("vmm.curriculum._now", return_value="2026-11-29T12:00:00+00:00"):
             for source, name in (("src-icse-10-phy-2024", "অনুশীলন.md"), ("src-cbse-10-sci-2024", "অধ্যায়.md")):
                 inbox.declare_file(name, b"Disposable measure of a page.\n", source)
             self.assertEqual(inbox.seal(FOUNDER), expected)
+        uses = frozenset({"reference", "embedding"})
+        eligibility = json.loads(fixture.with_name("registry-eligibility.fixture.json").read_text(encoding="utf-8"))
+        self.assertEqual(inbox.validate_ingest_eligibility(uses), eligibility)
+        embeddable.remove("src-icse-10-phy-2024")
+        changed = inbox.validate_ingest_eligibility(uses)
+        self.assertFalse(changed["readyForIngest"])
+        self.assertEqual(changed["unapprovedSourceIds"], ["src-icse-10-phy-2024"])
 
     def test_declaration_waiting_on_rights_cannot_change_a_signed_manifest(self):
         source_id = "src-icse-10-phy-2024"

@@ -6,6 +6,7 @@ import {createRequire} from 'node:module';
 const require = createRequire(new URL('../../../upstream/backend/package.json', import.meta.url));
 const {createCurriculumIngestion, InMemoryIngestionStore, LocalDeterministicEmbedder} = require('./dist/src/ingestion/index.js');
 const seal = JSON.parse(readFileSync(new URL('./registry-seal.fixture.json', import.meta.url), 'utf8'));
+const eligibility = JSON.parse(readFileSync(new URL('./registry-eligibility.fixture.json', import.meta.url), 'utf8'));
 const bytes = Buffer.from('Disposable measure of a page.\n');
 
 function fixture() {
@@ -20,7 +21,7 @@ function fixture() {
     provenance: source, object: {objectRef: `gs://${bucket}/${row.objectName}`, generation, ownerUid,
       digest: row.sha256, byteSize: row.sizeBytes, contentType: 'text/markdown', manifestDigest: seal.manifestDigest,
       manifestVerified: true, scanVerdict: 'clean', scannedAt: seal.sealedAt}};
-  const evidence = {manifest: structuredClone(seal), founder: {manifestDigest: seal.manifestDigest,
+  const evidence = {manifest: structuredClone(seal), eligibility: structuredClone(eligibility), registryVersion: eligibility.registryVersion, founder: {manifestDigest: seal.manifestDigest,
     reviewerUid: seal.sealedBy, reviewerRole: 'founder', status: 'approved', signatureRef: seal.signatureRef},
     original: {...request.object, workspaceId}, permission: {ownerUid, workspaceId, grant: 'fixture-license', source: {...source},
       sha256: row.sha256, rightsRef: 'disposable-rights', signatureRef: 'disposable-review', reviewerUid: 'fixture-reviewer',
@@ -65,6 +66,14 @@ test('Python v2 envelope enters the canonical job store, resumes from the same o
 const mismatches = {
   'legacy manifest': e => { e.manifest.contract = 'vmm-curriculum.v1'; },
   'edited sibling file': e => { e.manifest.files[1].filename = 'edited.md'; },
+  'sibling without embedding rights': e => {
+    e.eligibility.readyForIngest = false;
+    e.eligibility.allSourcesApproved = false;
+    e.eligibility.unapprovedSourceIds = [e.manifest.files[1].sourceId];
+  },
+  'another envelope eligibility receipt': e => { e.eligibility.manifestDigest = '0'.repeat(64); },
+  'stale catalog eligibility': e => { e.registryVersion++; },
+  'eligibility for different uses': e => { e.eligibility.requiredUses = ['reference','ocr']; },
   'extra unsigned file field': e => { e.manifest.files[0].extra = true; },
   'signature from another founder': e => { e.founder.reviewerUid = 'different-founder'; },
   'changed signature': e => { e.founder.signatureRef = 'replaced'; },
@@ -114,6 +123,15 @@ test('a source withdrawn while the object streams cannot enter the job store', a
   state.result = () => { evidence.permission.status = 'withdrawn'; return new Response(bytes); };
   await assert.rejects(worker().startFromOriginal(request), {code:'CONSENT_DENIED'});
   evidence.permission.status = 'approved';
+  state.result = () => new Response(bytes);
+  assert.equal((await worker().startFromOriginal(request)).idempotentReplay, false);
+});
+
+test('a catalog change during a generation read requires a fresh whole-manifest decision', async () => {
+  const {worker, request, evidence, state} = fixture();
+  state.result = () => { evidence.registryVersion++; return new Response(bytes); };
+  await assert.rejects(worker().startFromOriginal(request), {code:'CONSENT_DENIED'});
+  evidence.eligibility.registryVersion = evidence.registryVersion;
   state.result = () => new Response(bytes);
   assert.equal((await worker().startFromOriginal(request)).idempotentReplay, false);
 });

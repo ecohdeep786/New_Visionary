@@ -22,6 +22,12 @@ export function verifiedLocation(bucket: string, binding: IngestionSource): bool
 
 interface CurrentInboxEvidence {
   manifest: unknown;
+  // Fresh KAN-208 validate_ingest_eligibility result from the same current owner snapshot.
+  registryVersion: number;
+  eligibility: {
+    contract: string; manifestDigest: string; registryVersion: number; fileCount: number;
+    requiredUses: readonly string[]; allSourcesApproved: boolean; readyForIngest: boolean; unapprovedSourceIds: readonly string[];
+  };
   founder: {
     manifestDigest: string; reviewerUid: string; reviewerRole: string; status: string; signatureRef: string;
   };
@@ -74,8 +80,15 @@ export function curriculumAuthority(bucket: string, owners: CurriculumInboxOwner
     const digest = binding.file.manifestDigest;
     const evidence = await owners.currentEvidence(structuredClone(binding), [...purposes]);
     if (!evidence) return null;
-    const {manifest, founder, original, permission} = evidence;
-    if (!record(manifest) || !manifestContains(manifest, binding) || !founder || founder.status !== 'approved'
+    const {manifest, eligibility, founder, original, permission} = evidence;
+    if (!record(manifest) || !manifestContains(manifest, binding) || !eligibility || eligibility.contract !== CONTRACT
+      || eligibility.manifestDigest !== digest || eligibility.fileCount !== manifest.fileCount
+      || !Number.isSafeInteger(evidence.registryVersion) || evidence.registryVersion < 1
+      || eligibility.registryVersion !== evidence.registryVersion || eligibility.readyForIngest !== true
+      || eligibility.allSourcesApproved !== true || !Array.isArray(eligibility.unapprovedSourceIds) || eligibility.unapprovedSourceIds.length !== 0
+      || !Array.isArray(eligibility.requiredUses) || eligibility.requiredUses.length !== purposes.length
+      || !purposes.every(use => eligibility.requiredUses.includes(use))
+      || !founder || founder.status !== 'approved'
       || founder.reviewerRole !== 'founder' || founder.manifestDigest !== digest || founder.reviewerUid !== manifest.sealedBy
       || founder.signatureRef !== manifest.signatureRef || !original || original.manifestVerified !== true
       || original.scanVerdict !== 'clean' || !text(original.scannedAt) || original.ownerUid !== binding.ownerUid
