@@ -2034,7 +2034,7 @@
     },
     {
       "file": "backend/upstream/backend/src/overview/workspace-runtime-connection.ts",
-      "sha256Lf": "180de9fb1bcf01379d3b6a6017deeae56e56aeb1cee2795fcfa9c99fb859a04a"
+      "sha256Lf": "8cb55da2f302acd72b9dc8b9deb18fd5a4722468e53f0421e4e8debf8024dee2"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/workspace-provisioner.ts",
