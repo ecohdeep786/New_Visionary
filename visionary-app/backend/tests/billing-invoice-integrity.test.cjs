@@ -124,6 +124,20 @@ test('a partial refund keeps the original and the projection shows partially_ref
   assert.equal(f.storedAdjustments('adult', inv.id)[0].value.amountRefunded, 500);
 });
 
+test('the invoice read projects display state without mutating the immutable document', async () => {
+  const f = fixture(); const c = await f.create(); const inv = f.pay(c.subscriptionId); await f.service.sync('adult', true);
+  f.payments.get(inv.payment_id).amount_refunded = 500;
+  await f.refundNotice(inv.payment_id);
+  await f.service.sync('adult', true);
+  const read = await f.service.invoice('adult', inv.id);
+  assert.equal(read.status, 'partially_refunded');
+  assert.equal(read.amountRefunded, 500);
+  const stored = f.storedInvoice('adult', inv.id);
+  assert.ok(!('status' in stored), 'display status is never stored on the charge document');
+  assert.ok(!('amountRefunded' in stored), 'display refund is never stored on the charge document');
+  assert.equal(stored.amount, 29900);
+});
+
 test('repeated refund notifications are idempotent: one adjustment record per payment', async () => {
   const f = fixture(); const c = await f.create(); const inv = f.pay(c.subscriptionId); await f.service.sync('adult', true);
   f.payments.get(inv.payment_id).amount_refunded = 29900;
