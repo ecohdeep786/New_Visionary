@@ -30,7 +30,7 @@ const writable = {
   parserOutputBytes: Prisma.sql`"parserOutputBytes"`, archiveEntries: Prisma.sql`"archiveEntries"`,
 } satisfies Record<keyof FilePatch, Prisma.Sql>;
 
-async function lockScope(tx: Prisma.TransactionClient, uid: string, workspaceId: string | null) {
+export async function lockWorkspaceWriteScope(tx: Prisma.TransactionClient, uid: string, workspaceId: string | null) {
   // Deletion tombstones reference persons. Lock both people in UID order so a
   // concurrent deletion and an upload commit observe a single ordering.
   const people = await tx.$queryRaw<Array<{uid: string}>>`
@@ -56,7 +56,7 @@ export async function lockUpload(tx: Prisma.TransactionClient, uid: string, id: 
   const [upload] = await tx.$queryRaw<Array<{ workspaceId: string | null }>>`
     SELECT "workspaceId" FROM file_uploads WHERE id = ${id} AND uid = ${uid}
   `;
-  if (!upload || !await lockScope(tx, uid, upload.workspaceId)) return false;
+  if (!upload || !await lockWorkspaceWriteScope(tx, uid, upload.workspaceId)) return false;
   await tx.$queryRaw`SELECT id FROM file_uploads WHERE id = ${id} AND uid = ${uid} FOR UPDATE`;
   return true;
 }
@@ -71,7 +71,7 @@ export class PostgresFileStore implements FileStore {
 
   async create(upload: FileRecord): Promise<boolean> {
     return this.db.$transaction(async tx => {
-      if (!await lockScope(tx, upload.uid, upload.workspaceId)) return false;
+      if (!await lockWorkspaceWriteScope(tx, upload.uid, upload.workspaceId)) return false;
       await tx.$executeRaw`
         INSERT INTO file_uploads (id, uid, "workspaceId", name, "declaredType", "declaredSize", "expectedDigest",
           "createdAt", "expiresAt", "chunkBytes", "maxParserOutputBytes", "maxArchiveEntries")

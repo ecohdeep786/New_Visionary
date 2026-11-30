@@ -1,0 +1,118 @@
+import { createAuthTransport } from '../api/firebase/authTransport.js';
+
+const transport = createAuthTransport({ basePath: '/api' });
+const projectId = (id) =>
+  typeof id === 'string' && /^prj_[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id);
+export function privateProjects(scope, currentAccount, active, request = transport) {
+  const { personId, workspaceId } = scope;
+  function guard() {
+    if (!active() || !personId || !workspaceId || currentAccount() !== personId)
+      throw Object.assign(new Error('The workspace changed.'), { status: 409 });
+  }
+  async function send(path, body) {
+    guard();
+    const reply = await request(path, {
+      method: body ? 'POST' : 'GET',
+      body,
+      accountId: personId,
+      beforeSend: guard,
+    });
+    guard();
+    return reply;
+  }
+  const root = '/workspaces/' + encodeURIComponent(workspaceId) + '/projects';
+  const path = (id) => {
+    if (!projectId(id)) throw Error('Invalid project.');
+    return root + '/' + id;
+  };
+  function owned(p) {
+    if (
+      !projectId(p?.projectId) ||
+      p.owner?.uid !== personId ||
+      p.owner?.workspaceId !== workspaceId ||
+      typeof p.title !== 'string' ||
+      !['draft', 'in-progress', 'completed'].includes(p.status) ||
+      !Number.isSafeInteger(p.currentRevision) ||
+      p.currentRevision < 0
+    )
+      throw Error('Unverified project.');
+    return p;
+  }
+  function revision(r, id) {
+    if (
+      r?.projectId !== id ||
+      r.savedBy?.uid !== personId ||
+      r.savedBy?.workspaceId !== workspaceId ||
+      !Number.isSafeInteger(r.revisionNo) ||
+      r.revisionNo < 1 ||
+      !/^[a-f0-9]{64}$/.test(r.manifest?.contentDigest ?? '') ||
+      typeof r.payload?.body !== 'string' ||
+      typeof r.payload?.title !== 'string' ||
+      !Array.isArray(r.payload?.milestones) ||
+      r.payload.milestones.length !== 3 ||
+      !r.payload.milestones.every((x) => typeof x === 'boolean') ||
+      !['draft', 'in-progress', 'completed'].includes(r.payload.status)
+    )
+      throw Error('Unverified project revision.');
+    return r;
+  }
+  async function write(id, suffix, command) {
+    if (new TextEncoder().encode(JSON.stringify(command)).length > 24 * 1024)
+      throw Object.assign(new Error('The document exceeds the request limit.'), { status: 413 });
+    const r = await send(path(id) + suffix, command);
+    if (
+      r?.projectId !== id ||
+      !['committed', 'duplicate'].includes(r.outcome) ||
+      r.revisionNo !== command.baseRevision + 1 ||
+      !/^[a-f0-9]{64}$/.test(r.manifest?.contentDigest ?? '')
+    )
+      throw Error('Unverified save receipt.');
+    return r;
+  }
+  return {
+    async available() {
+      const profile = await send('/auth/me?passive=1&projectFeatures=1');
+      if (profile?.id !== personId) throw Error('Unverified account.');
+      return profile.workspace_features?.private_projects === true;
+    },
+    async list({ search = '', status = 'all', after = null } = {}) {
+      const q = new URLSearchParams({ search, status });
+      if (after) q.set('after', after);
+      const reply = await send(root + '?' + q);
+      if (
+        !Array.isArray(reply?.items) ||
+        reply.items.length > 30 ||
+        !(reply.next === null || projectId(reply.next))
+      )
+        throw Error('Unverified project list.');
+      return { items: reply.items.map(owned), next: reply.next };
+    },
+    async create(commandId, title) {
+      return owned(await send(root, { commandId, title }));
+    },
+    async current(id) {
+      const reply = await send(path(id));
+      const project = owned(reply.project);
+      if (
+        project.projectId !== id ||
+        (project.currentRevision === 0
+          ? reply.head !== null
+          : reply.head?.revisionNo !== project.currentRevision)
+      )
+        throw Error('Unverified project head.');
+      return { project, head: reply.head ? revision(reply.head, id) : null };
+    },
+    async history(id, after = 0) {
+      const reply = await send(path(id) + '/revisions?after=' + after);
+      if (
+        !Array.isArray(reply?.items) ||
+        reply.items.length > 30 ||
+        !(reply.next === null || Number.isSafeInteger(reply.next))
+      )
+        throw Error('Unverified project history.');
+      return { items: reply.items.map((r) => revision(r, id)), next: reply.next };
+    },
+    save: (id, command) => write(id, '/revisions', command),
+    restore: (id, command) => write(id, '/restore', command),
+  };
+}

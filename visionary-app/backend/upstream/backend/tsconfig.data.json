@@ -18,6 +18,7 @@
     "src/consent/**/*.ts",
     "src/content/**/*.ts",
     "src/file/**/*.ts",
+    "src/projects/**/*.ts",
     "src/commands/**/*.ts",
     "src/overview/**/*.ts",
     "src/ingestion/*.ts",

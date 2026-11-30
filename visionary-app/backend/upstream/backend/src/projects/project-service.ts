@@ -1,146 +1,255 @@
 import { randomUUID } from 'node:crypto';
-// BUILD-01 (KAN-75) — private projects with immutable revisions/manifests.
-//
-// Core responsibilities (server-owned; private; append-only):
-//   1. createProject: owner-scoped; identity is stable; a retried creation
-//      converges; a conflicting duplicate is refused.
-//   2. saveDraft: CONDITIONAL — applies only against the expected base
-//      revision; stale bases are refused with visible local preservation and
-//      the current revision for rebase. Idempotent by client save id. Each
-//      accepted save appends an IMMUTABLE revision with a SHA-256 manifest.
-//   3. history: the full append-only revision list — byte-stable forever.
-//   4. restore: RESTORE-AS-NEW-REVISION — restoring an earlier revision
-//      appends a new revision recording `restoredFrom`; history never rewrites.
-import { createHash } from 'node:crypto';
-import type {
-  BuildProject,
-  ProjectError as ProjectErrorType,
-  ProjectOwner,
-  ProjectRevision,
-  RevisionManifest,
-  SaveRefusal,
-  SaveResult,
+import { Prisma, type PrismaClient } from '@prisma/client';
+import { lockWorkspaceWriteScope } from '../file/file-store.sql';
+import { commandKey, contentDigest, encodePayload } from './project-lookups';
+import {
+  ProjectError,
+  type ProjectOwner,
+  type BuildProject,
+  type ProjectRevision,
+  type SaveRefusal,
+  type SaveResult,
 } from './project-types';
-import { ProjectError } from './project-types';
-import type { ProjectStore } from './project-lookups';
 
-function digest(payload: unknown): { contentDigest: string; byteSize: number } {
-  const bytes = Buffer.from(JSON.stringify(payload ?? null), 'utf8');
-  return { contentDigest: createHash('sha256').update(bytes).digest('hex'), byteSize: bytes.byteLength };
+type Tx = Prisma.TransactionClient;
+type ProjectRow = {
+  id: string;
+  initial_title: string;
+  title: string;
+  status: BuildProject['status'];
+  current_revision: number;
+  created_at: Date;
+};
+type RevisionRow = {
+  project_id: string;
+  revision_no: number;
+  base_revision: number;
+  payload_text: string;
+  content_digest: string;
+  restored_from: number | null;
+  save_key: string;
+  saved_at: Date;
+};
+type Edit = { projectId: string; owner: ProjectOwner; saveId: string; expectedBaseRevision: number };
+type Action = { text: string } | { from: number };
+const projectColumns = Prisma.sql`id, initial_title, title, status, current_revision, created_at`;
+const revisionColumns = Prisma.sql`project_id, revision_no, base_revision, payload_text, content_digest, restored_from, save_key, saved_at`;
+const unavailable = (): SaveRefusal => ({ ok: false, reason: 'not_owner', preservedLocal: true });
+
+function project(row: ProjectRow, owner: ProjectOwner): BuildProject {
+  return {
+    projectId: row.id,
+    title: row.title,
+    status: row.status,
+    currentRevision: row.current_revision,
+    createdAt: row.created_at.toISOString(),
+    owner: { ...owner },
+  };
+}
+function revision(row: RevisionRow, owner: ProjectOwner): ProjectRevision {
+  if (contentDigest(row.payload_text) !== row.content_digest) throw new ProjectError('integrity');
+  const manifest = {
+    contentDigest: row.content_digest,
+    byteSize: Buffer.byteLength(row.payload_text),
+    restoredFrom: row.restored_from,
+  };
+  return {
+    projectId: row.project_id,
+    revisionNo: row.revision_no,
+    payload: JSON.parse(row.payload_text),
+    manifest,
+    savedBy: { ...owner },
+    saveId: row.save_key,
+    savedAt: row.saved_at.toISOString(),
+  };
+}
+function pageSize(size: number) {
+  if (!Number.isSafeInteger(size) || size < 1 || size > 50) throw new ProjectError('invalid_project');
+  return size;
+}
+function projectId(id: string) {
+  if (typeof id !== 'string' || !/^prj_[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id))
+    throw new ProjectError('invalid_project');
+  return id;
 }
 
+/** A verified server session supplies the UID. Every command and read checks current workspace authority. */
 export class PrivateProjectService {
-  constructor(
-    private readonly store: ProjectStore,
-    private readonly now: () => Date = () => new Date(),
-  ) {}
+  constructor(private readonly db: PrismaClient) {}
 
-  /** Create a private project (owner-scoped; retried creation converges). */
-  async createProject(owner: ProjectOwner, title: string): Promise<BuildProject> {
-    const project: BuildProject = {
-      projectId: `prj_${randomUUID()}`,
-      owner: { ...owner },
-      title,
-      currentRevision: 0,
-      createdAt: this.now().toISOString(),
-    };
-    await this.store.insertProject(project);
-    return project;
-  }
-
-  /** Conditional draft save: revision-fenced, idempotent, immutable append. */
-  async saveDraft(input: {
-    projectId: string;
-    owner: ProjectOwner;
-    saveId: string;
-    payload: unknown;
-    expectedBaseRevision: number;
-  }): Promise<SaveResult | SaveRefusal> {
-    const project = await this.store.byProjectId(input.projectId);
-    if (!project) return this.refusal('unknown_project');
-    if (project.owner.uid !== input.owner.uid || project.owner.workspaceId !== input.owner.workspaceId) {
-      return this.refusal('not_owner');
-    }
-
-    // Idempotent replay: a retried save converges to the committed revision.
-    const existing = await this.store.bySaveId(input.projectId, input.saveId);
-    if (existing) {
-      return { outcome: 'duplicate', projectId: input.projectId, revisionNo: existing.revisionNo, manifest: { ...existing.manifest } };
-    }
-    if (project.currentRevision !== input.expectedBaseRevision) {
-      return { ok: false, reason: 'revision_conflict', preservedLocal: true, currentRevision: project.currentRevision };
-    }
-
-    // The revision fence is enforced ATOMICALLY by the store: two concurrent
-    // saves with the same expectedBaseRevision can never both commit.
-    const committed = await this.store.commitSave({
-      projectId: input.projectId,
-      ownerUid: input.owner.uid,
-      saveId: input.saveId,
-      payload: input.payload,
-      expectedBaseRevision: input.expectedBaseRevision,
-      savedAt: this.now().toISOString(),
+  private scoped<T>(actor: ProjectOwner, run: (tx: Tx, owner: ProjectOwner) => Promise<T>) {
+    const owner = { ...actor };
+    if (
+      [owner.uid, owner.workspaceId].some(
+        (v) => typeof v !== 'string' || !v.length || v.length > 160 || /[\u0000-\u001f]/u.test(v),
+      )
+    )
+      throw new ProjectError('unavailable');
+    return this.db.$transaction(async (tx) => {
+      if (!(await lockWorkspaceWriteScope(tx, owner.uid, owner.workspaceId)))
+        throw new ProjectError('unavailable');
+      return run(tx, owner);
     });
-    if (committed.ok === false) {
-      if (committed.reason === 'duplicate') {
-        const dup = await this.store.bySaveId(input.projectId, input.saveId);
-        return { outcome: 'duplicate', projectId: input.projectId, revisionNo: dup!.revisionNo, manifest: { ...dup!.manifest } };
+  }
+  async createProject(actor: ProjectOwner, title: string, key: string) {
+    commandKey(key);
+    if (
+      typeof title !== 'string' ||
+      !title.trim() ||
+      title.length > 180 ||
+      /[\u0000-\u001f\u007f]/u.test(title)
+    )
+      throw new ProjectError('invalid_project');
+    const cleanTitle = title.trim();
+    return this.scoped(actor, async (tx, owner) => {
+      await tx.$executeRaw`INSERT INTO build_projects(id,owner_uid,workspace_id,create_key,initial_title,title)
+        VALUES (${'prj_' + randomUUID()},${owner.uid},${owner.workspaceId},${key},${cleanTitle},${cleanTitle}) ON CONFLICT(owner_uid,workspace_id,create_key) DO NOTHING`;
+      const [row] = await tx.$queryRaw<ProjectRow[]>`SELECT ${projectColumns} FROM build_projects
+        WHERE owner_uid=${owner.uid} AND workspace_id=${owner.workspaceId} AND create_key=${key}`;
+      if (row.initial_title !== cleanTitle) throw new ProjectError('command_conflict');
+      return {
+        ...project(row, owner),
+        title: row.initial_title,
+        currentRevision: 0,
+        status: 'draft' as const,
+      };
+    });
+  }
+  async list(actor: ProjectOwner, after: string | null = null, limit = 30, search = '', status = 'all') {
+    if (
+      typeof search !== 'string' ||
+      search.length > 180 ||
+      !['all', 'draft', 'in-progress', 'completed'].includes(status)
+    )
+      throw new ProjectError('invalid_project');
+    pageSize(limit);
+    if (after !== null) projectId(after);
+    return this.scoped(actor, async (tx, owner) => {
+      const rows = await tx.$queryRaw<ProjectRow[]>`SELECT ${projectColumns} FROM build_projects
+        WHERE owner_uid=${owner.uid} AND workspace_id=${owner.workspaceId} AND id COLLATE "C" > ${after ?? ''}
+        AND (${status}='all' OR status=${status}) AND strpos(lower(title), lower(${search})) > 0
+        ORDER BY id COLLATE "C" LIMIT ${limit + 1}`;
+      const items = rows.slice(0, limit).map((r) => project(r, owner));
+      return { items, next: rows.length > limit ? items[items.length - 1].projectId : null };
+    });
+  }
+  private async find(tx: Tx, owner: ProjectOwner, id: string) {
+    const [row] = await tx.$queryRaw<ProjectRow[]>`SELECT ${projectColumns} FROM build_projects
+      WHERE id=${id} AND owner_uid=${owner.uid} AND workspace_id=${owner.workspaceId} FOR UPDATE`;
+    return row;
+  }
+  async current(id: string, actor: ProjectOwner) {
+    projectId(id);
+    return this.scoped(actor, async (tx, owner) => {
+      const row = await this.find(tx, owner, id);
+      if (!row) throw new ProjectError('unavailable');
+      const [head] = await tx.$queryRaw<RevisionRow[]>`SELECT ${revisionColumns} FROM build_revisions
+        WHERE project_id=${id} AND revision_no=${row.current_revision}`;
+      if (!head && row.current_revision !== 0) throw new ProjectError('integrity');
+      return { project: project(row, owner), head: head ? revision(head, owner) : null };
+    });
+  }
+  async history(
+    id: string,
+    actor: ProjectOwner,
+    after = 0,
+    limit = 30,
+  ): Promise<ProjectRevision[] | SaveRefusal> {
+    projectId(id);
+    pageSize(limit);
+    if (!Number.isSafeInteger(after) || after < 0 || after > 2147483647)
+      throw new ProjectError('invalid_project');
+    return this.scoped(actor, async (tx, owner) => {
+      if (!(await this.find(tx, owner, id))) return unavailable();
+      const rows = await tx.$queryRaw<RevisionRow[]>`SELECT ${revisionColumns} FROM build_revisions
+        WHERE project_id=${id} AND revision_no>${after} ORDER BY revision_no LIMIT ${limit}`;
+      return rows.map((row) => revision(row, owner));
+    });
+  }
+  saveDraft(input: Edit & { payload: unknown }) {
+    return this.commit(input, { text: encodePayload(input.payload) });
+  }
+  restore(input: Edit & { fromRevisionNo: number }) {
+    if (
+      !Number.isSafeInteger(input.fromRevisionNo) ||
+      input.fromRevisionNo < 1 ||
+      input.fromRevisionNo > 2147483647
+    )
+      throw new ProjectError('invalid_project');
+    return this.commit(input, { from: input.fromRevisionNo });
+  }
+  private commit(input: Edit, action: Action): Promise<SaveResult | SaveRefusal> {
+    const { projectId: id, saveId, expectedBaseRevision: base } = input;
+    projectId(id);
+    commandKey(saveId);
+    if (!Number.isSafeInteger(base) || base < 0 || base >= 2147483647)
+      throw new ProjectError('invalid_project');
+    return this.scoped(input.owner, async (tx, owner) => {
+      const row = await this.find(tx, owner, id);
+      if (!row) return unavailable();
+      const from = 'from' in action ? action.from : null;
+      const [prior] = await tx.$queryRaw<
+        RevisionRow[]
+      >`SELECT ${revisionColumns} FROM build_revisions WHERE project_id=${id} AND save_key=${saveId}`;
+      if (prior) {
+        if (
+          prior.base_revision !== base ||
+          prior.restored_from !== from ||
+          ('text' in action && prior.payload_text !== action.text)
+        )
+          throw new ProjectError('command_conflict');
+        return {
+          outcome: 'duplicate',
+          projectId: id,
+          revisionNo: prior.revision_no,
+          manifest: revision(prior, owner).manifest,
+        };
       }
-      return { ok: false as const, reason: 'revision_conflict', preservedLocal: true as const, currentRevision: project.currentRevision };
-    }
-    const manifest: RevisionManifest = { ...digest(input.payload), restoredFrom: null };
-    return { outcome: 'committed', projectId: input.projectId, revisionNo: committed.revisionNo, manifest };
-  }
-
-  /** The append-only revision history (byte-stable; oldest first). */
-  async history(projectId: string, owner: ProjectOwner): Promise<ProjectRevision[] | SaveRefusal> {
-    const project = await this.store.byProjectId(projectId);
-    if (!project) return this.refusal('unknown_project');
-    if (project.owner.uid !== owner.uid || project.owner.workspaceId !== owner.workspaceId) return this.refusal('not_owner');
-    return this.store.revisionsFor(projectId);
-  }
-
-  /** RESTORE-AS-NEW-REVISION: append a new revision from an earlier one. */
-  async restore(input: {
-    projectId: string;
-    owner: ProjectOwner;
-    saveId: string;
-    fromRevisionNo: number;
-    expectedBaseRevision: number;
-  }): Promise<SaveResult | SaveRefusal> {
-    const project = await this.store.byProjectId(input.projectId);
-    if (!project) return this.refusal('unknown_project');
-    if (project.owner.uid !== input.owner.uid || project.owner.workspaceId !== input.owner.workspaceId) return this.refusal('not_owner');
-    if (project.currentRevision !== input.expectedBaseRevision) {
-      return { ok: false, reason: 'revision_conflict', preservedLocal: true, currentRevision: project.currentRevision };
-    }
-
-    // RESTORE-AS-NEW-REVISION under the same atomic fence.
-    const restored = await this.store.commitRestore({
-      projectId: input.projectId,
-      ownerUid: input.owner.uid,
-      saveId: input.saveId,
-      fromRevisionNo: input.fromRevisionNo,
-      expectedBaseRevision: input.expectedBaseRevision,
-      savedAt: this.now().toISOString(),
+      if (row.current_revision !== base)
+        return {
+          ok: false,
+          reason: 'revision_conflict',
+          preservedLocal: true,
+          currentRevision: row.current_revision,
+        };
+      let text: string;
+      if ('text' in action) text = action.text;
+      else {
+        const [source] = await tx.$queryRaw<
+          RevisionRow[]
+        >`SELECT ${revisionColumns} FROM build_revisions WHERE project_id=${id} AND revision_no=${action.from}`;
+        if (!source) throw new ProjectError('unknown_revision');
+        revision(source, owner);
+        text = source.payload_text;
+      }
+      const no = base + 1;
+      const [saved] = await tx.$queryRaw<RevisionRow[]>`INSERT INTO build_revisions
+        (project_id,revision_no,base_revision,save_key,payload_text,content_digest,restored_from)
+        VALUES (${id},${no},${base},${saveId},${text},${contentDigest(text)},${from}::int) RETURNING ${revisionColumns}`;
+      const data = JSON.parse(text);
+      const title =
+        data && typeof data.title === 'string' && data.title.trim() && data.title.length <= 180
+          ? data.title.trim()
+          : row.title;
+      const status =
+        data && ['draft', 'in-progress', 'completed'].includes(data.status) ? data.status : row.status;
+      const updated =
+        await tx.$executeRaw`UPDATE build_projects SET current_revision=${no},title=${title},status=${status} WHERE id=${id} AND owner_uid=${owner.uid}
+        AND workspace_id=${owner.workspaceId} AND current_revision=${base}`;
+      if (updated !== 1) throw new ProjectError('integrity');
+      return {
+        outcome: 'committed',
+        projectId: id,
+        revisionNo: no,
+        manifest: revision(saved, owner).manifest,
+      };
     });
-    if (restored.ok === false) {
-      if (restored.reason === 'unknown_revision') throw new ProjectError('unknown_revision');
-      return { ok: false as const, reason: 'revision_conflict', preservedLocal: true as const, currentRevision: project.currentRevision };
-    }
-    const source = (await this.store.revisionsFor(input.projectId)).find((r) => r.revisionNo === input.fromRevisionNo)!;
-    const manifest: RevisionManifest = { ...source.manifest, restoredFrom: source.revisionNo };
-    return { outcome: 'committed', projectId: input.projectId, revisionNo: restored.revisionNo, manifest };
   }
-
-  /** Verify a revision's manifest integrity by re-digesting its payload. */
-  static verifyManifest(revision: ProjectRevision): boolean {
-    return digest(revision.payload).contentDigest === revision.manifest.contentDigest;
-  }
-
-  private refusal(reason: SaveRefusal['reason']): SaveRefusal {
-    return { ok: false, reason, preservedLocal: true };
+  static verifyManifest(value: ProjectRevision): boolean {
+    const text = encodePayload(value.payload);
+    return (
+      contentDigest(text) === value.manifest.contentDigest &&
+      Buffer.byteLength(text) === value.manifest.byteSize
+    );
   }
 }
-
-export type { ProjectErrorType };

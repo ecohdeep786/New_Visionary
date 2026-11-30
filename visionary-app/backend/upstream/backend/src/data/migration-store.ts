@@ -170,14 +170,22 @@ export class PostgresMigrationStore {
   }
 
   async verifyOriginalRuntimeGrants(tx: DataTransaction): Promise<void> {
+    return this.verifyPrivateRuntimeGrants(tx, ['file_original_objects','file_original_manifests','file_original_references'], 'PRIVATE_ORIGINAL_RUNTIME_GRANTS_DENIED');
+  }
+
+  async verifyProjectRuntimeGrants(tx: DataTransaction): Promise<void> {
+    return this.verifyPrivateRuntimeGrants(tx, ['build_projects','build_revisions'], 'PRIVATE_PROJECT_RUNTIME_GRANTS_DENIED');
+  }
+
+  private async verifyPrivateRuntimeGrants(tx: DataTransaction, tables: string[], denial: string): Promise<void> {
     const [result] = await tx.$queryRawUnsafe<{unsafe: boolean}[]>(`SELECT EXISTS (
       SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
       JOIN pg_roles r ON pg_has_role($2::name,r.oid,'MEMBER')
-      WHERE n.nspname=$1 AND c.relname IN ('file_original_objects','file_original_manifests','file_original_references')
+      WHERE n.nspname=$1 AND c.relname::text=ANY($3::text[])
         AND (has_table_privilege(r.oid,c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
           OR has_any_column_privilege(r.oid,c.oid,'SELECT,INSERT,UPDATE,REFERENCES'))
-    ) AS unsafe`, this.config.schema, this.config.runtimeRole);
-    if (result.unsafe) throw Error('PRIVATE_ORIGINAL_RUNTIME_GRANTS_DENIED');
+    ) AS unsafe`, this.config.schema, this.config.runtimeRole, tables);
+    if (result.unsafe) throw Error(denial);
   }
 
   async isDomainEmpty(tx:DataTransaction):Promise<boolean>{
