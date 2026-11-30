@@ -17,7 +17,7 @@
     "src/publication/library-grants.ts",
     "src/consent/**/*.ts",
     "src/content/**/*.ts",
-    "src/file/download*.ts",
+    "src/file/**/*.ts",
     "src/commands/**/*.ts",
     "src/overview/**/*.ts",
     "src/ingestion/*.ts",
