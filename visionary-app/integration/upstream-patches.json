@@ -476,6 +476,22 @@
           "afterSha256": "2015a4b3ab2fbc9aeddee1374f4f4e50ec7f60f53d242f1e939cbc36af6b8665"
         }
       ]
+    },
+    {
+      "id": "2026-11-30-project-upload-inspections",
+      "date": "2026-11-30",
+      "decision": "KAN-56 durable private project inspection.",
+      "reason": "Record bounded scanner attempts and recover abandoned leases after verified uploads.",
+      "diff": "integration/upstream-patches/2026-11-30-project-upload-inspections.patch",
+      "diffSha256": "17dfd999b20b574c15f4cf6f03ebefe89a535a49da9216050632cc4aeaa41060",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "2015a4b3ab2fbc9aeddee1374f4f4e50ec7f60f53d242f1e939cbc36af6b8665",
+          "afterSha256": "54cff277fddfa59d431c86086e4d53ecece99e4364da5556babf8f4be9ba4a61"
+        }
+      ]
     }
   ]
 }

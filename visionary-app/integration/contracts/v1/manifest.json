@@ -80,7 +80,13 @@
     "GET /api/workspaces/:workspaceId/projects/:id/revisions": "private-project-history",
     "POST /api/workspaces/:workspaceId/projects": "existing-json",
     "POST /api/workspaces/:workspaceId/projects/:id/revisions": "existing-json",
-    "POST /api/workspaces/:workspaceId/projects/:id/restore": "existing-json"
+    "POST /api/workspaces/:workspaceId/projects/:id/restore": "existing-json",
+    "GET /api/workspaces/:workspaceId/projects/:id/assets/uploads": "existing-json",
+    "GET /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId": "existing-json",
+    "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads": "existing-json",
+    "PUT /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/parts/:offset": "project-upload-part",
+    "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/complete": "existing-json",
+    "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/cancel": "existing-json"
   },
   "infrastructureSurfaces": [
     "GET /healthz",

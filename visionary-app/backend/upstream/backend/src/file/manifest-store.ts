@@ -1,5 +1,5 @@
 import { Prisma, type PrismaClient } from '@prisma/client';
-import { fileScope, lockUpload } from './file-store.sql';
+import { fileScope, lockUpload, projectUploadAccess, type ProjectScope } from './file-store.sql';
 import type { FileRecord } from './file-types';
 import {
   ManifestError,
@@ -31,22 +31,22 @@ type ReceiptRow = { attachedAt: Date; retiredAt: Date | null };
 const receiptColumns = Prisma.sql`attached_at AS "attachedAt", retired_at AS "retiredAt"`;
 const transactionOptions = { timeout: 120000 };
 
-async function readyUpload(tx: Tx, uid: string, uploadId: string, revision: number) {
-  if (!(await lockUpload(tx, uid, uploadId))) throw new ManifestError('not_found');
-  const [row] = await tx.$queryRaw<FileRecord[]>`SELECT * FROM file_uploads WHERE id=${uploadId} AND uid=${uid}
+async function readyUpload(tx: Tx, uid: string, uploadId: string, revision: number, project?: ProjectScope) {
+  if (!(await lockUpload(tx, uid, uploadId, project))) throw new ManifestError('not_found');
+  const [row] = await tx.$queryRaw<FileRecord[]>`SELECT u.* FROM file_uploads u WHERE ${projectUploadAccess(project)} AND id=${uploadId} AND uid=${uid}
     AND revision=${revision} AND state='READY' AND "scanResult"='clean'`;
   if (!row) throw new ManifestError('not_ready');
   return row;
 }
 
 export class PostgresManifestStore {
-  constructor(private readonly db: PrismaClient) {}
+  constructor(private readonly db: PrismaClient, private readonly project?: ProjectScope) {}
 
   async reserve(uid: string, objectId: string, record: FileRecord, bucket: string): Promise<ObjectManifest> {
     if (typeof objectId !== 'string' || !/^[a-zA-Z0-9_:~-][a-zA-Z0-9_.:~-]{0,159}$/.test(objectId))
       throw new ManifestError('invalid_reference');
     return this.db.$transaction(async (tx) => {
-      const source = await readyUpload(tx, uid, record.id, record.revision);
+      const source = await readyUpload(tx, uid, record.id, record.revision, this.project);
       if (!source.digest || !source.sniffedType) throw new ManifestError('not_ready');
       await tx.$executeRaw`INSERT INTO file_original_objects (id,uid,workspace_id) VALUES (${objectId},${uid},${source.workspaceId})
         ON CONFLICT (id) DO NOTHING`;
@@ -96,10 +96,10 @@ export class PostgresManifestStore {
       const [allowed] =
         (await tx.$queryRaw`SELECT id FROM file_uploads u WHERE u.id=${manifest.uploadId} AND u.uid=${uid}
         AND u."workspaceId" IS NOT DISTINCT FROM ${manifest.workspaceId} AND u.digest=${manifest.digest}
-        AND u.state='READY' AND u.revision=${manifest.uploadRevision} AND ${fileScope(Prisma.sql`u.uid`, Prisma.sql`u."workspaceId"`)}`) as unknown[];
+        AND u.state='READY' AND u.revision=${manifest.uploadRevision} AND ${projectUploadAccess(this.project)} AND ${fileScope(Prisma.sql`u.uid`, Prisma.sql`u."workspaceId"`)}`) as unknown[];
       if (!allowed) throw new ManifestError('not_found');
       const result = await operation(tx, manifest);
-      const current = await readyUpload(tx, uid, manifest.uploadId, manifest.uploadRevision);
+      const current = await readyUpload(tx, uid, manifest.uploadId, manifest.uploadRevision, this.project);
       if (current.workspaceId !== manifest.workspaceId || current.digest !== manifest.digest)
         throw new ManifestError('not_found');
       return result;
@@ -118,7 +118,7 @@ export class PostgresManifestStore {
   ): Promise<ObjectManifest> {
     const {scannedAt, scanner, archiveEntries, parserOutputBytes} = evidence;
     // Keep the immutable promotion receipt and its final parser counts in the same commit.
-    await readyUpload(tx, m.ownerUid, m.uploadId, m.uploadRevision);
+    await readyUpload(tx, m.ownerUid, m.uploadId, m.uploadRevision, this.project);
     const count = await tx.$executeRaw`UPDATE file_uploads SET "archiveEntries"=${archiveEntries}, "parserOutputBytes"=${parserOutputBytes}
       WHERE id=${m.uploadId} AND uid=${m.ownerUid} AND revision=${m.uploadRevision} AND state='READY' AND "scanResult"='clean'`;
     if (count !== 1) throw new ManifestError('conflict');

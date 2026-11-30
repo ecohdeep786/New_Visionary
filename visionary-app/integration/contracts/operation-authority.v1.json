@@ -56,6 +56,10 @@
       "state": "proposed",
       "authority": "Selected reviewed owning domain store pending DATA-01 and authority/policy acceptance; legacy imported Prisma schema is not deployed authority"
     },
+    "projectFiles": {
+      "state": "observed",
+      "authority": "Feature-gated private project associations, upload offsets, quarantine generations and recorded original receipts. Download and revision attachment require separate authority."
+    },
     "privateObjects": {
       "state": "proposed",
       "authority": "Private object bytes plus owning-domain metadata; no upload/download service installed by this inventory"
@@ -237,6 +241,32 @@
       "consent": "No automatic Jira export, model training or staff/guardian read",
       "stores": [
         "feedback"
+      ],
+      "state": "observed"
+    },
+    "projectUploadRead": {
+      "actor": "Verified current session, account and eligible adult profile; private upload gate and read budget",
+      "workspace": "Current workspace membership and project ownership in SQL",
+      "object": "Only the project binding exposes upload progress; original status requires an eligible worker receipt",
+      "source": "Private file metadata confers no curriculum rights",
+      "consent": "No learning or sharing permission granted",
+      "stores": [
+        "projects",
+        "projectFiles",
+        "auth"
+      ],
+      "state": "observed"
+    },
+    "projectUploadWrite": {
+      "actor": "Verified account, exact Origin and CSRF; eligible adult profile and per-account budget",
+      "workspace": "Every transfer is bound to the current project, owner and workspace",
+      "object": "Idempotent intent; bounded uncompressed parts, generation checks and server offsets; worker owns original promotion",
+      "source": "Quarantined project bytes have no curriculum authority",
+      "consent": "No sharing or model use inferred",
+      "stores": [
+        "projects",
+        "projectFiles",
+        "auth"
       ],
       "state": "observed"
     },
@@ -641,6 +671,20 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "GET /api/workspaces/:workspaceId/projects/:id/assets/uploads",
+      "profile": "projectUploadRead",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId",
+      "profile": "projectUploadRead",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "GET /api/workspaces/:workspaceId/projects/:id/revisions",
       "profile": "projectRead",
       "controller": "ProjectsController",
@@ -879,6 +923,27 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads",
+      "profile": "projectUploadWrite",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/cancel",
+      "profile": "projectUploadWrite",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/complete",
+      "profile": "projectUploadWrite",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "POST /api/workspaces/:workspaceId/projects/:id/restore",
       "profile": "projectWrite",
       "controller": "ProjectsController",
@@ -888,6 +953,13 @@
     {
       "route": "POST /api/workspaces/:workspaceId/projects/:id/revisions",
       "profile": "projectWrite",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "PUT /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/parts/:offset",
+      "profile": "projectUploadWrite",
       "controller": "ProjectsController",
       "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
       "exposure": "registered-controller"
@@ -1564,6 +1636,25 @@
       "followUpSourceIds": [
         "CONTENT-04"
       ]
+    },
+    {
+      "id": "private-project-file-transfer",
+      "profile": "projectUploadWrite",
+      "datedCheckpointClassification": "connected",
+      "currentAuthorityNotEstablishedByCheckpoint": true,
+      "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
+      "registeredRoutes": [
+        "GET /api/workspaces/:workspaceId/projects/:id/assets/uploads",
+        "GET /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId",
+        "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads",
+        "PUT /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/parts/:offset",
+        "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/complete",
+        "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/cancel"
+      ],
+      "followUpSourceIds": [
+        "FILE-01",
+        "BUILD-04"
+      ]
     }
   ],
   "gaps": [
@@ -1607,7 +1698,7 @@
   "sourceEvidence": [
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "sha256Lf": "ab9e617450a781129f91575ea113c4649feee9f56455d1aaacd3df0f51af4995"
+      "sha256Lf": "ad5ac3c3ab75040ce604e41926b8e60d653f94a4fa0d33625b4737179a8354d8"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/account.controller.ts",
@@ -1651,7 +1742,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "sha256Lf": "1cd43fdb12e4992a41d10dc880ecebcf07cd9912d87d8ae68bcec8310c6dbf1f"
+      "sha256Lf": "752ae4a7517de8428ec2c8dd09246c5aed31a9d18e92d18dba2be74be392154f"
     },
     {
       "file": "backend/upstream/backend/src/overview/overview.controller.ts",
@@ -1746,12 +1837,32 @@
       "sha256Lf": "8f6cd0d5a9afefde8946fce9cf2507dfe059d2b0b03097cc268b0eef7f8c8919"
     },
     {
+      "file": "backend/upstream/backend/src/projects/project-upload-authority.ts",
+      "sha256Lf": "a1aefa142d1ceacd72562390f31a19e29def197995d629fc59d74bd5db2dd61b"
+    },
+    {
+      "file": "backend/upstream/backend/src/projects/read-project-part.ts",
+      "sha256Lf": "c304bf0549f999730890e9d785003ef8903f57e3c8d9e39228f09949efff4742"
+    },
+    {
+      "file": "backend/upstream/backend/src/projects/inspection-wakeup.ts",
+      "sha256Lf": "355cdff8356ea07605217f6bc1e9a9b12f90ad5b91ac4f50a6f0d79141e269b3"
+    },
+    {
+      "file": "backend/upstream/backend/src/file/project-inspection-queue.ts",
+      "sha256Lf": "28f0c4b7fc61f277e4094534cc942f717e763ebe27145ae277bd1fba232d2c07"
+    },
+    {
+      "file": "backend/upstream/backend/src/file/quarantine-storage.gcs.ts",
+      "sha256Lf": "4bbfbc1c4aba4244219f51d6a77b9956488b084a45940035d59da44acb33a0ec"
+    },
+    {
       "file": "backend/upstream/backend/src/projects/project-upload-receipt.ts",
-      "sha256Lf": "91c400873c8c896b662ae3a2d52900fe29dc9932d3ec1f21128016497b5a4544"
+      "sha256Lf": "d33c70cf3a22d89acab3615b02efbfc1526939728b023de1499d0185edce86d4"
     },
     {
       "file": "backend/upstream/backend/src/file/upload.service.ts",
-      "sha256Lf": "ce7edb9959f7c09f0d880b0c1b44c361c05edd5aea3acdbbc2b4c51ad206ebfe"
+      "sha256Lf": "d2ba102ac1a751771ad305e22c6c1aee6180de8bad896e4b16ba6bdaa4eaaf5b"
     },
     {
       "file": "backend/upstream/backend/src/file/cloud-run-inspection.ts",
@@ -1759,11 +1870,11 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/project-service.ts",
-      "sha256Lf": "fd7cb59ee931d74114bafae52355987c7ec2fc866906a8de2505d5a8418f777d"
+      "sha256Lf": "92e2cdf70dc7835db7cefa188b5dfa380998407a583b5500781af18166b90fbf"
     },
     {
       "file": "backend/upstream/backend/src/projects/product-projects.ts",
-      "sha256Lf": "c5e3e6007cd22b8ed9d8612bd0acd55b46d71f3c8184e64243722d5daf6b7c5c"
+      "sha256Lf": "47891ca96cbbdf36068ffcf95f3644b3cea97b8edf212f3b63f123bb92d2681c"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-types.ts",
@@ -1771,7 +1882,7 @@
     },
     {
       "file": "backend/upstream/backend/src/file/file-store.sql.ts",
-      "sha256Lf": "8052e1565a2d0479c09d2921a71f7151f184990422ec49a63ba5bfe6a98aada7"
+      "sha256Lf": "9acc6b71f919e27a048b0766dc19b4fd02fa00c6b7db2f996af9cac0616c106c"
     },
     {
       "file": "backend/upstream/backend/src/overview/overview.service.ts",
@@ -1847,11 +1958,11 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "a64037b1a34ba3d3be39772be294187ab64b7f89e270ccab0c1db0b7df9f637d"
+      "sha256Lf": "3b665c052da17fb466a911d3244b57ccae50f5315ae6ca0c8916c958dbde4694"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "bd2c5969ef098308d20c2f4a231f0a12b62919cac97b4a06ce3b83389d56e66f"
+      "sha256Lf": "6be99f159a100349cc5f9cf59d38efacd1523a1f6de13cfd83525451672d8142"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

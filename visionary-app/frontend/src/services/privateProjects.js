@@ -1,3 +1,4 @@
+import { privateProjectUploads } from './privateProjectUploads.js';
 import { createAuthTransport } from '../api/firebase/authTransport.js';
 
 const transport = createAuthTransport({ basePath: '/api' });
@@ -9,17 +10,18 @@ export function privateProjects(scope, currentAccount, active, request = transpo
     if (!active() || !personId || !workspaceId || currentAccount() !== personId)
       throw Object.assign(new Error('The workspace changed.'), { status: 409 });
   }
-  async function send(path, body) {
+  let uploadsEnabled = false;
+  async function scopedRequest(path, options) {
     guard();
     const reply = await request(path, {
-      method: body ? 'POST' : 'GET',
-      body,
+      ...options,
       accountId: personId,
       beforeSend: guard,
     });
     guard();
     return reply;
   }
+  const send = (path, body) => scopedRequest(path, {method: body ? 'POST' : 'GET', body});
   const root = '/workspaces/' + encodeURIComponent(workspaceId) + '/projects';
   const path = (id) => {
     if (!projectId(id)) throw Error('Invalid project.');
@@ -70,9 +72,12 @@ export function privateProjects(scope, currentAccount, active, request = transpo
     return r;
   }
   return {
+    files: privateProjectUploads(path, scopedRequest),
+    get filesEnabled() { return uploadsEnabled; },
     async available() {
       const profile = await send('/auth/me?passive=1&projectFeatures=1');
       if (profile?.id !== personId) throw Error('Unverified account.');
+      uploadsEnabled = profile.workspace_features?.private_project_uploads === true;
       return profile.workspace_features?.private_projects === true;
     },
     async list({ search = '', status = 'all', after = null } = {}) {

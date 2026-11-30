@@ -1,6 +1,6 @@
 # Private upload inspection
 
-The trusted worker accepts a verified upload ID, its owning UID and the destination object ID. It reads the existing quarantine parts, checks the current workspace membership, and sends the verified bytes to the private inspector. A clean result lets the manifest service preserve the reviewed generation. The database records the scanner version and signature revision. A temporary outage leaves the command retryable.
+The worker claims a verified project upload in PostgreSQL. The database supplies the owner, workspace and destination object. It reads the existing quarantine parts, checks the current workspace membership, and sends the verified bytes to the private inspector. A clean result lets the manifest service preserve the reviewed generation. The database records the scanner version and signature revision. A temporary outage leaves the command retryable.
 
 ## Development deployment
 
@@ -10,7 +10,13 @@ The worker uses the private VPC subnet and the Cloud SQL Auth Proxy with IAM dat
 
 The process checks its effective database, buckets and scanner against the same settings used to deploy the job. It waits for authenticated scanner readiness before starting a file scan. On replay it reads the pinned original and reinspects it. The original promotion time, scanner identity and generation remain immutable. The worker refuses historical manifests from an unrecognized scanner. A new rejection clears earlier clean evidence. The parser counts stored at promotion come from the same inspection as its scanner identity.
 
-The dispatcher supplies `FILE_UPLOAD_ID`, `FILE_OWNER_UID` and `FILE_OBJECT_ID` as execution overrides from a trusted server record. Job invocation with overrides is a privileged operation. Founder curriculum admission and publication use their own rights decisions.
+Apply migration 20 before deploying the worker and enabling project uploads. Apply the project intent and transfer grants to the project API role and the worker grants to its dedicated database role. The API identity needs object create and get on the quarantine prefix. It needs no access to private originals.
+
+A verified transfer commits a durable inspection request and wakes the worker with an empty Cloud Run v2 run request. The fallback in `dev-schedule.mjs` invokes the same job every five minutes. Grant the API identity and the dedicated OAuth scheduler identity `roles/run.invoker` on that job. Each execution claims up to three files. A seven-minute lease fences a delayed worker, and retry delays are bounded. A sixth failed or abandoned claim makes the file unavailable. Readiness requires a clean result and a matching promoted original.
+
+The trusted operator path accepts the existing three execution overrides `FILE_UPLOAD_ID`, `FILE_OWNER_UID` and `FILE_OBJECT_ID`. The application and scheduler use the ordinary invoker permission. For rollback, disable the project upload feature before rolling back its API revision. Retain the database and private objects so transfers can resume. Pause the recovery schedule if rolling back the worker.
+
+[Running a Cloud Run job on a schedule](https://docs.cloud.google.com/run/docs/execute/jobs-on-schedule)
 
 ## Scanning and document limits
 

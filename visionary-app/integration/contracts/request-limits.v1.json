@@ -7,7 +7,8 @@
   "units": {
     "bytes": "UTF-8 bytes of the entire serialized JSON body, including keys, escapes and punctuation; KiB = 1024 bytes. Enforce decompressed and wire budgets at ingress.",
     "text": "Existing utf16 limits preserve JavaScript string.length semantics. Proposed codepoints count Unicode scalar values before trimming; grapheme clusters may contain multiple codepoints. Field and whole-body limits both apply.",
-    "depth": "Root value depth is zero; every property value or array member adds one. Keys and array lengths are limited separately at every container."
+    "depth": "Root value depth is zero; every property value or array member adds one. Keys and array lengths are limited separately at every container.",
+    "binary": "For project file parts the limit applies to raw uncompressed bytes. The server also enforces the exact part size recorded by the upload intent."
   },
   "observed": {
     "normalJsonBytes": 24576,
@@ -26,7 +27,11 @@
     "projectSubmissionEndpointRegistered": false,
     "privateProjectRoutesRegistered": true,
     "privateProjectBodyUtf8Bytes": 16384,
-    "privateProjectHistoryPageSize": 30
+    "privateProjectHistoryPageSize": 30,
+    "projectUploadPartBytes": 524288,
+    "projectUploadFileBytes": 26214400,
+    "projectUploadPageSize": 20,
+    "projectUploadPartContentType": "application/octet-stream"
   },
   "profiles": {
     "existing-json": {
@@ -162,6 +167,16 @@
       "objectKeys": 100,
       "clientDeadlineMs": 20000,
       "serverDeadlineMs": 18000
+    },
+    "project-upload-part": {
+      "requestBytes": 524288,
+      "responseBytes": 8192,
+      "depth": 1,
+      "arrayItems": 1,
+      "objectKeys": 1,
+      "clientDeadlineMs": 20000,
+      "serverDeadlineMs": 18000,
+      "wireFormat": "uncompressed binary"
     }
   },
   "currentRoutes": {
@@ -226,7 +241,13 @@
     "GET /api/workspaces/:workspaceId/projects/:id/revisions": "private-project-history",
     "POST /api/workspaces/:workspaceId/projects": "existing-json",
     "POST /api/workspaces/:workspaceId/projects/:id/revisions": "existing-json",
-    "POST /api/workspaces/:workspaceId/projects/:id/restore": "existing-json"
+    "POST /api/workspaces/:workspaceId/projects/:id/restore": "existing-json",
+    "GET /api/workspaces/:workspaceId/projects/:id/assets/uploads": "existing-json",
+    "GET /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId": "existing-json",
+    "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads": "existing-json",
+    "PUT /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/parts/:offset": "project-upload-part",
+    "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/complete": "existing-json",
+    "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/cancel": "existing-json"
   },
   "proposedOperations": {
     "project.revision.save": "project-revision",

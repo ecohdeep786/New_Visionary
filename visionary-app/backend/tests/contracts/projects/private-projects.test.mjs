@@ -14,6 +14,10 @@
  *      restoredFrom; history never rewrites.
  */
 import test from 'node:test';
+import { createHash } from 'node:crypto';
+import { quarantine } from '../data-files/upload-fixture.mjs';
+import { fakePrivateBucket } from '../data-files/original-fixture.mjs';
+import roleFixture from '../data-01/postgres-fixture.cjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import fixture from '../data-02/postgres-fixture.cjs';
@@ -520,7 +524,7 @@ test('the student receipt distinguishes scanned bytes from an owner-matched prom
 test('project upload associations migrate on a populated v18 database without giving general runtime access', async (t) => {
   const env = await fixture.stagingDatabase();
   t.after(() => env.close());
-  const all = canonicalMigrations(fixture.backend);
+  const all = canonicalMigrations(fixture.backend).filter((m) => m.version <= 19);
   await new MigrationRunner(env.store(), all.filter((m) => m.version <= 18)).applyAll();
   await env.db.person.create({ data: { uid: OWNER.uid } });
   await env.db.workspace.create({ data: { id: OWNER.workspaceId, uid: OWNER.uid, name: 'Existing', slug: 'existing' } });
@@ -537,4 +541,248 @@ test('project upload associations migrate on a populated v18 database without gi
   assert.deepEqual(await receipts(), before);
   assert.equal((await new PrivateProjectService(env.db).current(project.projectId, OWNER)).project.title, 'Existing project');
   assert.equal((await env.db.$queryRaw`SELECT COUNT(*)::int AS n FROM project_file_uploads`)[0].n, 0);
+});
+
+async function transferFixture(t) {
+  const env = await makeService(t);
+  await grantProjectUploads(env);
+  const sql = readFileSync(new URL('../../../../infrastructure/gcp/project-api/upload-transfer-grants.sql', import.meta.url), 'utf8');
+  for (const grant of sql.split('\n').filter((line) => line.startsWith('GRANT '))) {
+    await env.db.$executeRawUnsafe(grant.replaceAll('product', '"' + env.schema + '"').replace('PROJECT_ROLE', '"' + env.runtimeRole + '"'));
+  }
+  const { verifyProjectUploadAuthority } = fixture.req('./dist/src/projects/project-upload-authority.js');
+  await verifyProjectUploadAuthority(env.runtime);
+  const storage = quarantine();
+  return { ...env, storage, transfer: new PrivateProjectService(env.runtime, storage.store), verifyProjectUploadAuthority };
+}
+
+test('project parts survive a lost storage response, resume on a new service and verify the whole file', async (t) => {
+  const { project, runtime, storage, transfer, db, runtimeRole, verifyProjectUploadAuthority } = await transferFixture(t);
+  const id = project.projectId;
+  const bytes = Buffer.alloc(524293, 65);
+  const meta = { ...uploadMetadata, declaredSize: bytes.length, expectedDigest: createHash('sha256').update(bytes).digest('hex') };
+  const file = await transfer.beginUpload(id, OWNER, 'resumable', meta);
+  const restarted = new PrivateProjectService(runtime, storage.store);
+  const part = bytes.subarray(0, file.chunkBytes);
+  storage.dropResponse();
+  await assert.rejects(transfer.appendUpload(id, OWNER, file.uploadId, 0, part));
+  assert.equal((await restarted.listUploads(id, OWNER)).items[0].bytesReceived, 0);
+  const committed = await restarted.appendUpload(id, OWNER, file.uploadId, 0, part);
+  assert.equal(committed.bytesReceived, part.length);
+  assert.deepEqual(await restarted.appendUpload(id, OWNER, file.uploadId, 0, part), committed);
+  assert.equal(storage.objects.size, 1);
+  const another = await transfer.createProject(OWNER, 'Other private work', 'other');
+  const tail = bytes.subarray(part.length);
+  await assert.rejects(restarted.appendUpload(another.projectId, OWNER, file.uploadId, part.length, tail), {code:'not_found'});
+  await assert.rejects(restarted.cancelUpload(id, OTHER, file.uploadId), {code:'not_found'});
+  await assert.rejects(restarted.appendUpload(id, OWNER, file.uploadId, 0, Buffer.alloc(part.length, 66)), {code:'part_mismatch'});
+  await restarted.appendUpload(id, OWNER, file.uploadId, part.length, tail);
+  assert.equal((await restarted.completeUpload(id, OWNER, file.uploadId)).state, 'checking');
+  assert.equal((await restarted.completeUpload(id, OWNER, file.uploadId)).state, 'checking');
+  assert.equal((await db.fileUpload.findUniqueOrThrow({where:{id:file.uploadId}})).state, 'SCANNING');
+  const { uploadId } = await transfer.beginUpload(id, OWNER, 'bad-digest', { ...uploadMetadata, expectedDigest: '0'.repeat(64) });
+  await transfer.appendUpload(id, OWNER, uploadId, 0, Buffer.from('hello'));
+  assert.equal((await transfer.completeUpload(id, OWNER, uploadId)).state, 'rejected');
+  await db.$executeRawUnsafe('GRANT UPDATE("scanResult") ON file_uploads TO "' + runtimeRole + '"');
+  await assert.rejects(verifyProjectUploadAuthority(runtime), /Invalid project upload database authority/);
+});
+
+test('revoking membership during a private object write prevents a committed part and blocks recovery', async (t) => {
+  const { runtime, db, storage, transfer } = await transferFixture(t);
+  const project = await transfer.createProject(OTHER, 'Member-owned', 'member');
+  const id = project.projectId;
+  const { uploadId } = await transfer.beginUpload(id, OTHER, 'notes', uploadMetadata);
+  const late = new PrivateProjectService(runtime, {
+    ...storage.store,
+    put: async (...args) => {
+      const stored = await storage.store.put(...args);
+      await db.workspaceMembership.deleteMany({ where: { uid: OTHER.uid, workspaceId: OTHER.workspaceId } });
+      return stored;
+    },
+    read: (...args) => storage.store.read(...args),
+  });
+  await assert.rejects(late.appendUpload(id, OTHER, uploadId, 0, Buffer.from('hello')));
+  assert.equal((await db.fileUpload.findUniqueOrThrow({where:{id:uploadId}})).bytesReceived, 0);
+  await assert.rejects(transfer.listUploads(id, OTHER), {code:'unavailable'});
+  await assert.rejects(transfer.completeUpload(id, OTHER, uploadId), {code:'not_found'});
+});
+
+test('registered project upload routes enforce current identity, CSRF, binary bounds and private resumable offsets', async (t) => {
+  const { transfer, project, storage } = await transferFixture(t);
+  const { Module, UnauthorizedException } = fixture.req('@nestjs/common');
+  const { NestFactory } = fixture.req('@nestjs/core');
+  const { ConfigService } = fixture.req('@nestjs/config');
+  const { ProjectsController } = fixture.req('./dist/src/projects/projects.controller.js');
+  const { ProductProjects } = fixture.req('./dist/src/projects/product-projects.js');
+  const { FirebaseProductService } = fixture.req('./dist/src/auth/firebase-product/firebase-product.service.js');
+  const host = 'https://fixture.visionary.example', token = '3'.repeat(64);
+  let enabled = true;
+  const accounts = {
+    authenticate: async (session, device) => { if (session !== 'current' || device !== 'bound') throw new UnauthorizedException(); return {uid:OWNER.uid}; },
+    me: async () => ({onboarding_complete:true, age_band:'adult'}), rateLimit: async () => {},
+  };
+  const config = {get: (key) => ({ AUTH_PUBLIC_ORIGIN:host, DATA_BUILD_PROJECTS_ENABLED:'true', DATA_PROJECT_UPLOADS_ENABLED:String(enabled) })[key]};
+  class UploadModule {}
+  Module({controllers:[ProjectsController], providers:[
+    {provide:FirebaseProductService,useValue:accounts}, {provide:ConfigService,useValue:config},
+    {provide:ProductProjects,useValue:{open:async()=>transfer, openUploads:async()=>transfer}},
+  ]})(UploadModule);
+  const app = await NestFactory.create(UploadModule,{logger:false,bodyParser:false});
+  app.use(fixture.req('express').json({limit:'24kb'}));
+  app.use(fixture.req('cookie-parser')()); app.setGlobalPrefix('api'); await app.listen(0,'127.0.0.1');
+  t.after(() => app.close());
+  const root = (await app.getUrl()) + '/api/workspaces/' + OWNER.workspaceId + '/projects/' + project.projectId + '/assets/uploads';
+  const headers = { Origin:host, Cookie:'__Host-visionary-session=current; __Host-visionary-device=bound; __Host-visionary-csrf='+token,
+    'X-CSRF-Token':token, 'X-Visionary-Account':OWNER.uid };
+  const json = (suffix, value, extra={}) => fetch(root+suffix,{method:'POST',headers:{...headers,'Content-Type':'application/json',...extra},body:JSON.stringify(value)});
+  const created = await json('', {commandId:'browser',...uploadMetadata});
+  assert.equal(created.status,201); assert.equal(created.headers.get('cache-control'),'no-store');
+  const file = await created.json(), item='/'+file.uploadId;
+  const part = (body, extra={}, offset='0') => fetch(root+item+'/parts/'+offset,{method:'PUT',headers:{...headers,'Content-Type':'application/octet-stream',...extra},body});
+  assert.equal((await part('hello',{Cookie:''})).status,403);
+  assert.equal((await part('hello',{'X-Visionary-Account':OTHER.uid})).status,409);
+  assert.equal((await part('hello',{Origin:'https://wrong.example'})).status,403);
+  assert.equal((await part('hello',{'Content-Type':'text/plain'})).status,415);
+  assert.equal((await part('hello',{'Content-Encoding':'gzip'})).status,415);
+  assert.equal((await part('helloo')).status,413);
+  assert.equal((await part('hi')).status,400);
+  for (const [body,status] of [['excess',413],['hi',400]]) {
+    const bodyStream = new Blob([body]).stream();
+    const response = await fetch(root+item+'/parts/0',{method:'PUT',headers:{...headers,'Content-Type':'application/octet-stream'},body:bodyStream,duplex:'half'});
+    assert.equal(response.status,status);
+  }
+  assert.equal((await part('hello',{},'1')).status,409);
+  assert.equal(storage.objects.size,0);
+  assert.equal((await part('hello')).status,200);
+  assert.equal((await part('hello')).status,200);
+  assert.equal((await (await json(item+'/complete',{})).json()).state,'checking');
+  assert.equal((await (await fetch(root+item,{headers})).json()).bytesReceived,5);
+  assert.equal((await (await fetch(root,{headers})).json()).items.length,1);
+  assert.equal((await (await json(item+'/cancel',{})).json()).state,'cancelled');
+  assert.equal((await json(item+'/complete',{})).status,409);
+  assert.equal((await json('',{commandId:'bad',...uploadMetadata,uid:OTHER.uid})).status,400);
+  enabled=false;
+  assert.equal((await fetch(root,{headers})).status,404);
+});
+
+async function withInspectionWorker(env, fn) {
+  const name = env.schema.replace(/^data02_/, 'inspector_');
+  assert.match(name, /^inspector_[a-f0-9]{32}$/);
+  const role = '"' + name + '"';
+  const url = new URL(env.config.runtimeUrl);
+  url.username = name;
+  const worker = roleFixture.client(url.href);
+  await env.admin.$executeRawUnsafe('CREATE ROLE ' + role + " LOGIN PASSWORD 'synthetic-local-only'");
+  try {
+    const grants = readFileSync(new URL('../../../../infrastructure/gcp/upload-worker/grants.sql', import.meta.url), 'utf8');
+    for (const g of grants.split('\n').filter((s) => s.startsWith('GRANT '))) {
+      await env.db.$executeRawUnsafe(g.replaceAll('product', '"' + env.schema + '"').replace('WORKER_ROLE', role));
+    }
+    await fn(worker);
+  } finally {
+    await worker.$disconnect();
+    await env.admin.$executeRawUnsafe('DROP OWNED BY ' + role);
+    await env.admin.$executeRawUnsafe('DROP ROLE ' + role);
+  }
+}
+
+test('a missed wake recovers under the worker role, fences older leases, and promotes one original', async (t) => {
+  const env = await transferFixture(t);
+  const { ProjectInspectionQueue, PostgresFileStore, UploadService, ManifestService, PostgresManifestStore } = fixture.req('./dist/src/file');
+  const { db, project, runtime, storage } = env;
+  let wakes = 0;
+  const svc = new PrivateProjectService(runtime, storage.store, async () => { wakes++; throw Error('offline'); });
+  const {uploadId} = await svc.beginUpload(project.projectId,OWNER,'notes',uploadMetadata);
+  await svc.appendUpload(project.projectId,OWNER,uploadId,0,Buffer.from('hello'));
+  for(let i=0;i<2;i++) assert.equal((await svc.completeUpload(project.projectId,OWNER,uploadId)).state,'checking');
+  assert.equal(wakes, 1);
+  await withInspectionWorker(env, async (worker) => {
+    const queue = new ProjectInspectionQueue(worker);
+    const claims = (await Promise.all([queue.claim(), queue.claim()])).filter(Boolean);
+    assert.equal(claims.length,1);
+    const first = claims[0];
+    assert.equal(first.uploadId,uploadId);
+    const scanner = {identity:'ClamAV/1.5.5/28196',scan:async () => 'clean'};
+    const uploads = (claim) => new UploadService(new PostgresFileStore(worker,claim), storage.store, scanner);
+    await uploads(first).scan(uploadId,OWNER.uid);
+    assert.equal((await svc.uploadProgress(project.projectId,OWNER,uploadId)).state,'checking');
+    const original = fakePrivateBucket();
+    const promote = (claim) => new ManifestService(new PostgresManifestStore(worker,claim),uploads(claim),original.originals)
+      .promote(OWNER.uid,uploadId,claim.objectId);
+    // Lose the worker after the original was written and before its SQL receipt committed.
+    original.state.afterPut = async () => { throw Error('response lost'); };
+    await assert.rejects(promote(first), /response lost/);
+    original.state.afterPut = undefined;
+    await db.$executeRaw`UPDATE project_upload_inspections SET available_at=clock_timestamp()-interval '1 second' WHERE upload_id=${uploadId}`;
+    const next = await queue.claim();
+    assert.equal(next.objectId,first.objectId);
+    assert.notEqual(next.leaseToken,first.leaseToken);
+    assert.equal(await queue.settle(first,true),false);
+    await assert.rejects(promote(first),{code:'not_found'});
+    const manifest = await promote(next);
+    assert.equal(manifest.state,'ready');
+    assert.equal(original.files.size,1);
+    assert.equal(await queue.settle(next,true),true);
+    assert.equal(await queue.claim(),null);
+    assert.equal((await svc.uploadProgress(project.projectId,OWNER,uploadId)).state,'ready');
+    await assert.rejects(worker.$executeRaw`UPDATE project_file_uploads SET owner_uid=owner_uid WHERE upload_id=${uploadId}`,/permission denied/);
+    await assert.rejects(runtime.$executeRaw`UPDATE project_upload_inspections SET attempt=1 WHERE upload_id=${uploadId}`,/permission denied/);
+  });
+});
+
+test('inspection retries stop at the sixth attempt and withdrawn workspace membership prevents dispatch', async (t) => {
+  const env = await transferFixture(t);
+  const { ProjectInspectionQueue } = fixture.req('./dist/src/file');
+  const { db, transfer, project } = env;
+  async function submit(id,owner) {
+    const {uploadId} = await transfer.beginUpload(id,owner,'notes',uploadMetadata);
+    await transfer.appendUpload(id,owner,uploadId,0,Buffer.from('hello'));
+    await transfer.completeUpload(id,owner,uploadId);
+    return uploadId;
+  }
+  const memberProject = await transfer.createProject(OTHER,'My notes','other');
+  await submit(memberProject.projectId,OTHER);
+  await db.workspaceMembership.deleteMany({where:{uid:OTHER.uid,workspaceId:OTHER.workspaceId}});
+  await withInspectionWorker(env, async (worker) => {
+    const queue = new ProjectInspectionQueue(worker);
+    assert.equal(await queue.claim(),null);
+    const id = await submit(project.projectId,OWNER);
+    for(let n=1;n<=6;n++) {
+      const claim = await queue.claim();
+      assert.equal(claim.uploadId,id);
+      assert.equal(await queue.settle(claim,false),true);
+      assert.equal(await queue.claim(),null);
+      if(n<6) await db.$executeRaw`UPDATE project_upload_inspections SET available_at=clock_timestamp()-interval '1 second' WHERE upload_id=${id}`;
+    }
+    assert.equal((await transfer.uploadProgress(project.projectId,OWNER,id)).state,'unavailable');
+  });
+});
+
+test('v20 preserves populated v19 project file bindings and refuses unsafe default grants', async (t) => {
+  const env=await fixture.stagingDatabase();
+  t.after(() => env.close());
+  const all=canonicalMigrations(fixture.backend);
+  await new MigrationRunner(env.store(),all.filter(m=>m.version<=19)).applyAll();
+  await env.db.person.create({data:{uid:OWNER.uid}});
+  await env.db.workspace.create({data:{id:OWNER.workspaceId,uid:OWNER.uid,slug:'old',name:'Existing workspace'}});
+  const svc=new PrivateProjectService(env.db);
+  const project=await svc.createProject(OWNER,'Existing draft','draft');
+  const {UploadService,PostgresFileStore}=fixture.req('./dist/src/file');
+  const oldUploads = new UploadService(new PostgresFileStore(env.db),quarantine().store);
+  const {id}=await oldUploads.createIntent({...OWNER,...uploadMetadata});
+  await oldUploads.appendChunk(id,OWNER.uid,0,Buffer.from('hello'));
+  await oldUploads.verify(id,OWNER.uid);
+  await env.db.$executeRaw`INSERT INTO project_file_uploads(upload_id,project_id,owner_uid,workspace_id,command_id) VALUES(${id},${project.projectId},${OWNER.uid},${OWNER.workspaceId},'existing')`;
+  const ledger=()=>env.db.$queryRaw`SELECT * FROM "_visionary_migrations" WHERE version<=19 ORDER BY sequence`;
+  const before=await ledger();
+  const defaults='ALTER DEFAULT PRIVILEGES IN SCHEMA "'+env.schema+'" ';
+  await env.db.$executeRawUnsafe(defaults+'GRANT SELECT ON TABLES TO "'+env.runtimeRole+'"');
+  const runner=new MigrationRunner(env.store(),all);
+  await assert.rejects(runner.applyAll(),/PRIVATE_INSPECTION_QUEUE_GRANTS_DENIED/);
+  await env.db.$executeRawUnsafe(defaults+'REVOKE SELECT ON TABLES FROM "'+env.runtimeRole+'"');
+  assert.equal((await runner.applyAll()).applied,1);
+  assert.equal((await runner.applyAll()).applied,0);
+  assert.deepEqual(await ledger(),before);
+  const {ProjectInspectionQueue}=fixture.req('./dist/src/file');
+  await withInspectionWorker(env,async worker=>assert.equal((await new ProjectInspectionQueue(worker).claim()).uploadId,id));
 });

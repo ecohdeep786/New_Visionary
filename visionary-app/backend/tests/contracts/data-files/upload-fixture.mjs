@@ -11,7 +11,7 @@ const { GcsQuarantineStorage } = fixture.req('./dist/src/file/quarantine-storage
 
 export const clean = { scan: async () => 'clean' };
 
-function quarantine() {
+export function quarantine() {
   const bucket = 'visionary-kan56-quarantine-fixture';
   const objects = new Map();
   const requests = [];

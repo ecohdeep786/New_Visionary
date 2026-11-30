@@ -34,7 +34,11 @@ export class FirebaseProductController extends ProductRequestAuthority {
       if (projectFeatures !== '1' || passive !== '1' || libraryFeatures !== undefined) throw new BadRequestException('Invalid project capability request.');
       const { uid } = await this.commandAccount(req, false);
       const profile = await this.service.me(uid);
-      return { ...profile, workspace_features: { private_projects: this.config.get('DATA_BUILD_PROJECTS_ENABLED') === 'true' && activeProjectAccount(profile) } };
+      const privateProjects = this.config.get('DATA_BUILD_PROJECTS_ENABLED') === 'true' && activeProjectAccount(profile);
+      return { ...profile, workspace_features: {
+        private_projects: privateProjects,
+        private_project_uploads: privateProjects && this.config.get('DATA_PROJECT_UPLOADS_ENABLED') === 'true',
+      } };
     }
     if (passive !== undefined && passive !== '1') throw new BadRequestException('Use passive=1 for session observation.');
     if (libraryFeatures !== undefined) {
