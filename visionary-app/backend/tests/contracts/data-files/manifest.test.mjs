@@ -1,136 +1,332 @@
-/**
- * FILE-02 (KAN-57) — immutable object generations/manifests, reference
- * verification before database commit, and safe collection of unattached
- * objects without deleting retained revisions/submissions.
- *
- * Proven here:
- *   1. publish mints a new immutable generation (digest/size/type fixed once),
- *   2. a generation is immutable — publishing again for the same logical object
- *      creates a NEW generation, never mutates the old manifest,
- *   3. verifyReference passes only for the exact (objectId, generation) owned
- *      by the acting uid and not yet collected; a wrong owner/generation or a
- *      collected manifest refuses (reference-verified before DB commit),
- *   4. commitReference marks a verified generation referenced,
- *   5. collectUnattached detaches ONLY unreferenced, unreferenced+unretained
- *      generations: a manifest referenced by a retained revision/submission is
- *      never deleted,
- *   6. retain/release control retention; releasing an unreferenced object makes
- *      it collectable,
- *   7. authorization: a non-owner cannot verify/commit/retain another uid's
- *      manifest.
- */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
-import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import fixture from '../data-01/postgres-fixture.cjs';
+import roles from '../data-02/postgres-fixture.cjs';
+import { setup, intent, send } from './upload-fixture.mjs';
 
-const backendRoot = resolve(fileURLToPath(new URL('.', import.meta.url)), '../../../upstream/backend');
-const req = createRequire(resolve(backendRoot, 'package.json'));
+const { ManifestService, PostgresManifestStore, OriginalStorage } = fixture.req('./dist/src/file/index.js');
+const { canonicalMigrations } = fixture.req('./dist/src/data/migration-registry.js');
+const { MigrationRunner } = fixture.req('./dist/src/data/migration-runner.js');
+const scanner = { identity: 'fixture-inspector/edition-1', scan: async () => 'clean' };
+const cutoff = () => new Date(Date.now() + 1000);
+const nothing = async () => {};
 
-const { ManifestService, ManifestError } = req('./dist/src/file/manifest.service.js');
-const { InMemoryManifestStore } = req('./dist/src/file/manifest-store.js');
-
-function setup() {
-  const s = new InMemoryManifestStore();
-  const m = new ManifestService(s);
-  return { s, m };
+function fakePrivateBucket() {
+  const bucket = 'originals-qa';
+  const files = new Map(),
+    deleted = [];
+  let serial = 9007199254740992n;
+  const state = { afterPut: undefined, loseDelete: false };
+  const transport = async (url, opts) => {
+    assert.equal(url.origin, 'https://storage.googleapis.com');
+    assert.equal(opts.redirect, 'error');
+    const name = url.searchParams.get('name') ?? decodeURIComponent(url.pathname.split('/').at(-1));
+    assert.match(name, /^file-02\/originals\/file_[a-f0-9-]{36}\/[a-f0-9]{64}$/);
+    if (opts.method === 'POST') {
+      assert.equal(url.searchParams.get('ifGenerationMatch'), '0');
+      if (files.has(name)) return new Response(null, { status: 412 });
+      const file = {
+        bytes: Buffer.from(opts.body),
+        meta: {
+          bucket,
+          name,
+          generation: String(++serial),
+          size: String(opts.body.length),
+          contentType: opts.headers['Content-Type'],
+        },
+      };
+      files.set(name, file);
+      if (state.afterPut) await state.afterPut();
+      return Response.json(file.meta);
+    }
+    const file = files.get(name);
+    const pin = url.searchParams.get('generation');
+    if (pin) assert.equal(url.searchParams.get('ifGenerationMatch'), pin);
+    if (!file || (pin && pin !== file.meta.generation)) return new Response(null, { status: 404 });
+    if (opts.method === 'DELETE') {
+      assert.ok(pin);
+      deleted.push(pin);
+      files.delete(name);
+      if (state.loseDelete) {
+        state.loseDelete = false;
+        throw Error('response lost');
+      }
+      return new Response(null, { status: 204 });
+    }
+    if (url.searchParams.get('alt') === 'media') {
+      assert.ok(pin);
+      return new Response(file.bytes);
+    }
+    return Response.json(file.meta);
+  };
+  return {
+    files,
+    deleted,
+    state,
+    originals: new OriginalStorage(bucket, async () => 'fixture-access', transport),
+  };
 }
 
-test('FILE-02 publish: a new immutable generation records digest/size/type and is unreferenced', async () => {
-  const { s, m } = setup();
-  const manifest = await m.publish({ objectId: 'obj-1', ownerUid: 'uid-1', digest: 'a'.repeat(64), size: 1024, type: 'application/pdf' });
-  assert.equal(manifest.generation, 1);
-  assert.equal(manifest.digest, 'a'.repeat(64));
-  assert.equal(manifest.size, 1024);
-  assert.equal(manifest.referenced, false);
-  assert.equal(manifest.retainedBy.length, 0);
+async function example(t) {
+  const f = await setup(t);
+  for (const [rights, table] of [
+    ['SELECT, INSERT, UPDATE (id)', 'file_original_objects'],
+    [
+      'SELECT, INSERT, UPDATE (storage_generation,scanned_at,scanner_id,state,touched_at,cleanup_after)',
+      'file_original_manifests',
+    ],
+    ['SELECT, INSERT, DELETE', 'file_original_references'],
+  ])
+    await f.db.$executeRawUnsafe(
+      'GRANT ' + rights + ' ON "' + f.schema + '".' + table + ' TO "' + f.runtimeRole + '"',
+    );
+  const storage = fakePrivateBucket();
+  const make = (inspection = scanner) =>
+    new ManifestService(new PostgresManifestStore(f.peer), f.worker(inspection), storage.originals);
+  const service = make();
+  const bytes = Buffer.from('Private fixture.');
+  async function upload(uid = 'member', data = bytes) {
+    const row = await f.upload.createIntent(intent(data, { uid, workspaceId: f.workspaceId }));
+    await send(f.upload, row, data);
+    await f.upload.verify(row.id, uid);
+    await f.upload.scan(row.id, uid);
+    return row.id;
+  }
+  return { ...f, ...storage, make, service, bytes, upload };
+}
+
+test('verified promotion survives a lost create reply and reads through the existing download resolver', async (t) => {
+  const f = await example(t),
+    id = await f.upload();
+  f.state.afterPut = async () => {
+    throw Error('lost creation response');
+  };
+  await assert.rejects(f.service.promote('member', id, 'project-note'), /lost creation/);
+  f.state.afterPut = undefined;
+  const m = await f.make().promote('member', id, 'project-note');
+  assert.equal(m.generation, 1);
+  assert.equal(m.storageGeneration, '9007199254740993');
+  assert.equal(m.scannerId, scanner.identity);
+  assert.ok(m.scannedAt instanceof Date);
+  assert.equal((await f.make().promote('member', id, 'project-note')).storageGeneration, m.storageGeneration);
+  assert.deepEqual(Buffer.from((await f.make().requireReady('member', 'project-note', 1)).bytes), f.bytes);
+  const { DownloadGateway } = fixture.req('./dist/src/file/download.service.js');
+  const { PostgresDownloadStore } = fixture.req('./dist/src/file/download-store.sql.js');
+  const gateway = new DownloadGateway(new PostgresDownloadStore(f.db), f.make());
+  const grant = await gateway.issueGrant({
+    ownerUid: 'member',
+    objectId: m.objectId,
+    generation: m.generation,
+    channel: 'gateway',
+  });
+  assert.deepEqual(Buffer.from((await gateway.read(grant.id, 'member')).bytes), f.bytes);
+  await gateway.revoke(grant.id, 'member');
+  await assert.rejects(gateway.read(grant.id, 'member'), { code: 'revoked' });
+  await assert.rejects(f.service.verifyReference('peer', m), { code: 'not_found' });
+  assert.deepEqual(await f.service.generations('peer', 'project-note'), []);
+  await assert.rejects(f.service.promote('member', id, 'different-logical-object'), { code: 'conflict' });
+  const other = await f.upload('owner');
+  await assert.rejects(f.service.promote('owner', other, 'project-note'), { code: 'not_found' });
+  assert.equal(f.files.size, 1);
 });
 
-test('FILE-02 immutability: re-publish mints a NEW generation, never mutates the old manifest', async () => {
-  const { s, m } = setup();
-  const first = await m.publish({ objectId: 'obj-1', ownerUid: 'uid-1', digest: 'a'.repeat(64), size: 1024, type: 'application/pdf' });
-  const second = await m.publish({ objectId: 'obj-1', ownerUid: 'uid-1', digest: 'b'.repeat(64), size: 2048, type: 'application/pdf' });
-  assert.equal(second.generation, 2);
-  assert.notEqual(second.digest, first.digest);
-  const gens = await m.generations('obj-1');
-  assert.deepEqual(gens.map((g) => g.generation), [1, 2]);
-  const original = await s.get('obj-1', 1);
-  assert.equal(original.digest, 'a'.repeat(64), 'generation 1 immutable digest preserved');
-  // Direct mutation of immutable fields is refused at the store.
-  const mut = await s.transition('obj-1', 1, 'uid-1', { digest: 'f'.repeat(64) });
-  assert.equal(mut.ok, false);
-  assert.equal(mut.reason, 'immutable');
+test('a replay verifies the checksum of an existing immutable generation', async (t) => {
+  const f = await example(t),
+    id = await f.upload();
+  f.state.afterPut = async () => {
+    throw Error('reply lost');
+  };
+  await assert.rejects(f.service.promote('member', id, 'fixture'), /reply lost/);
+  f.state.afterPut = undefined;
+  const [stored] = f.files.values();
+  stored.bytes[0] ^= 1;
+  await assert.rejects(f.service.promote('member', id, 'fixture'), { code: 'conflict' });
+  assert.deepEqual(await f.service.generations('member', 'fixture'), []);
 });
 
-test('FILE-02 verifyReference: exact ownership and generation, not collected — before DB commit', async () => {
-  const { s, m } = setup();
-  const manifest = await m.publish({ objectId: 'obj-1', ownerUid: 'uid-1', digest: 'a'.repeat(64), size: 1024, type: 'application/pdf' });
-  const verified = await m.verifyReference({ objectId: 'obj-1', generation: 1, ownerUid: 'uid-1' });
-  assert.equal(verified.generation, 1);
-  await assert.rejects(m.verifyReference({ objectId: 'obj-1', generation: 99, ownerUid: 'uid-1' }), (e) => e.code === 'not_found');
-  await assert.rejects(m.verifyReference({ objectId: 'obj-1', generation: 1, ownerUid: 'uid-9' }), (e) => e.code === 'unauthorized');
+test('concurrent scans and logical versions keep independent immutable receipts', async (t) => {
+  const f = await example(t);
+  const first = await f.upload(),
+    second = await f.upload();
+  const rows = await Promise.all([first, second].map((id) => f.service.promote('member', id, 'same-object')));
+  assert.deepEqual(rows.map((x) => x.generation).sort(), [1, 2]);
+  assert.notEqual(rows[0].objectName, rows[1].objectName);
+  assert.equal(rows[0].digest, rows[1].digest);
+  const list = await f.service.generations('member', 'same-object', 1, 1);
+  assert.equal(list[0].generation, 2);
+  const duplicate = await Promise.all([
+    f.make().promote('member', first, 'same-object'),
+    f.make().promote('member', first, 'same-object'),
+  ]);
+  assert.equal(duplicate[0].storageGeneration, duplicate[1].storageGeneration);
 });
 
-test('FILE-02 commitReference: a verified reference becomes referenced; collect skips it', async () => {
-  const { s, m } = setup();
-  const manifest = await m.publish({ objectId: 'obj-1', ownerUid: 'uid-1', digest: 'a'.repeat(64), size: 1024, type: 'application/pdf' });
-  await m.verifyReference({ objectId: 'obj-1', generation: 1, ownerUid: 'uid-1' });
-  const committed = await m.commitReference({ objectId: 'obj-1', generation: 1, ownerUid: 'uid-1' });
-  assert.equal(committed.referenced, true);
-  const result = await m.collectUnattached();
-  assert.equal(result.collected.length, 0, 'referenced generation is not collected');
-  assert.equal(result.skipped.length, 1, 'referenced generation listed as skipped');
+test('original scans use named inspection and verified bytes, and cannot be supplied by the upload caller', async (t) => {
+  const f = await example(t),
+    id = await f.upload();
+  await assert.rejects(f.make({ scan: async () => 'clean' }).promote('member', id, 'source'), {
+    code: 'inspection_unavailable',
+  });
+  await assert.rejects(
+    f.make({ identity: 'fixture-check', scan: async () => 'infected' }).promote('member', id, 'source'),
+    { code: 'not_ready' },
+  );
+  await assert.rejects(f.restart.requireReady(id, 'member'), { code: 'not_ready' });
+  assert.equal(f.files.size, 0);
 });
 
-test('FILE-02 collection: an unreferenced, unretained generation is safely detached and cannot verify afterwards', async () => {
-  const { s, m } = setup();
-  const manifest = await m.publish({ objectId: 'obj-1', ownerUid: 'uid-1', digest: 'a'.repeat(64), size: 1024, type: 'application/pdf' });
-  const result = await m.collectUnattached();
-  assert.equal(result.collected.length, 1);
-  const collected = result.collected[0];
-  assert.ok(collected.collectedAt, 'collection time recorded');
-  await assert.rejects(m.verifyReference({ objectId: 'obj-1', generation: 1, ownerUid: 'uid-1' }), (e) => e.code === 'collected');
+test('the owning row and individual references share one commit, and protect against concurrent collection', async (t) => {
+  const f = await example(t),
+    m = await f.service.promote('member', await f.upload(), 'book');
+  await f.db.$executeRawUnsafe(
+    'CREATE TABLE consumer_fixtures(id text PRIMARY KEY, object_id text, generation integer)',
+  );
+  await f.db.$executeRawUnsafe(
+    'GRANT SELECT,INSERT,DELETE ON "' + f.schema + '".consumer_fixtures TO "' + f.runtimeRole + '"',
+  );
+  const rev = { kind: 'revision', id: 'r1' },
+    submission = { kind: 'submission', id: 's1' };
+  let entered, release;
+  const started = new Promise((r) => {
+      entered = r;
+    }),
+    gate = new Promise((r) => {
+      release = r;
+    });
+  const delay = f.service.commitReference('member', m, rev, async (tx, confirmed) => {
+    await tx.$executeRaw`INSERT INTO consumer_fixtures VALUES ('r1',${confirmed.objectId},${confirmed.generation})`;
+    entered();
+    await gate;
+  });
+  await started;
+  try {
+    assert.equal((await f.make().collectUnattached(cutoff(), 10)).collected, 0);
+  } finally {
+    release();
+  }
+  await delay;
+  await Promise.all([
+    f.service.commitReference('member', m, submission, nothing),
+    f.service.commitReference('member', m, { kind: 'hold', id: 'review' }, nothing),
+  ]);
+  await assert.rejects(
+    f.service.releaseReference('member', m, rev, async (tx) => {
+      await tx.$executeRaw`DELETE FROM consumer_fixtures WHERE id='r1'`;
+      throw Error('owning transaction failed');
+    }),
+    /owning transaction failed/,
+  );
+  assert.equal((await f.db.$queryRaw`SELECT * FROM consumer_fixtures`).length, 1);
+  await f.service.releaseReference(
+    'member',
+    m,
+    rev,
+    (tx) => tx.$executeRaw`DELETE FROM consumer_fixtures WHERE id='r1'`,
+  );
+  await f.service.releaseReference('member', m, submission, nothing);
+  assert.equal((await f.service.collectUnattached(cutoff(), 10)).collected, 0);
+  await f.service.releaseReference('member', m, { kind: 'hold', id: 'review' }, nothing);
+  assert.equal((await f.make().collectUnattached(cutoff(), 10)).collected, 1);
+  assert.deepEqual(f.deleted, [m.storageGeneration]);
+  await assert.rejects(f.service.requireReady('member', m.objectId, m.generation), { code: 'not_ready' });
 });
 
-test('FILE-02 retention: a retain(revision) generation is never deleted even though unreferenced', async () => {
-  const { s, m } = setup();
-  const manifest = await m.publish({ objectId: 'obj-1', ownerUid: 'uid-1', digest: 'a'.repeat(64), size: 1024, type: 'application/pdf' });
-  await m.retain({ objectId: 'obj-1', generation: 1, ownerUid: 'uid-1', reason: 'revision:r-42' });
-  const result = await m.collectUnattached();
-  assert.equal(result.collected.length, 0, 'retained revision is not deleted');
-  assert.equal(result.skipped.length, 1);
-  assert.ok(result.skipped[0].includes('obj-1#1'));
-  // Releasing the retention makes it collectable on the next sweep.
-  await m.release({ objectId: 'obj-1', generation: 1, ownerUid: 'uid-1', reason: 'revision:r-42' });
-  const second = await m.collectUnattached();
-  assert.equal(second.collected.length, 1);
+test('lost or changed storage generations cannot authorize consumption or delete a replacement', async (t) => {
+  const f = await example(t),
+    m = await f.service.promote('member', await f.upload(), 'note');
+  const file = f.files.get(m.objectName);
+  await assert.rejects(
+    f.service.commitReference('member', m, { kind: 'source', id: 'disappeared' }, async () => {
+      file.meta.generation = '9007199254740999';
+    }),
+    { code: 'missing_original' },
+  );
+  assert.equal((await f.db.$queryRaw`SELECT count(*)::int AS n FROM file_original_references`)[0].n, 0);
+  let wrote = false;
+  await assert.rejects(
+    f.service.commitReference('member', m, { kind: 'source', id: 'r' }, async () => {
+      wrote = true;
+    }),
+    { code: 'missing_original' },
+  );
+  assert.equal(wrote, false);
+  assert.equal((await f.service.collectUnattached(cutoff(), 8)).collected, 1);
+  assert.ok(f.files.has(m.objectName));
+  assert.deepEqual(f.deleted, []);
 });
 
-test('FILE-02 authorization: a non-owner cannot verify/commit/retain another uid manifest', async () => {
-  const { s, m } = setup();
-  const manifest = await m.publish({ objectId: 'obj-1', ownerUid: 'uid-1', digest: 'a'.repeat(64), size: 1024, type: 'application/pdf' });
-  await assert.rejects(m.verifyReference({ objectId: 'obj-1', generation: 1, ownerUid: 'uid-9' }), (e) => e.code === 'unauthorized');
-  await assert.rejects(m.commitReference({ objectId: 'obj-1', generation: 1, ownerUid: 'uid-9' }), (e) => e.code === 'unauthorized');
-  await assert.rejects(m.retain({ objectId: 'obj-1', generation: 1, ownerUid: 'uid-9', reason: 'revision:r-1' }), (e) => e.code === 'unauthorized');
+test('an access change during GCS upload rolls back admission; maintenance recovers only the reserved bytes', async (t) => {
+  const f = await example(t),
+    id = await f.upload();
+  f.state.afterPut = () =>
+    f.db.deletionTombstone.create({ data: { uid: 'owner', resourceType: 'person', resourceId: 'owner' } });
+  await assert.rejects(f.service.promote('member', id, 'withdrawn'), { code: 'not_found' });
+  assert.equal(f.files.size, 1);
+  assert.deepEqual(await f.service.generations('member', 'withdrawn'), []);
+  f.state.loseDelete = true;
+  await assert.rejects(f.service.collectUnattached(cutoff(), 8), /response lost/);
+  await f.db
+    .$executeRaw`UPDATE file_original_manifests SET cleanup_after=clock_timestamp()-interval '1 second' WHERE upload_id=${id}`;
+  assert.equal((await f.make().collectUnattached(cutoff(), 8)).collected, 1);
+  assert.equal(f.files.size, 0);
 });
 
-test('FILE-02 before-DB-commit contract: an unreferenced published generation is never committed without a verified reference', async () => {
-  const { s, m } = setup();
-  const manifest = await m.publish({ objectId: 'obj-1', ownerUid: 'uid-1', digest: 'a'.repeat(64), size: 1024, type: 'application/pdf' });
-  // A DB row can only commit after verifyReference; without it the manifest is
-  // unattached and the collector may detach it — no row may point at it later.
-  await m.collectUnattached();
-  await assert.rejects(m.commitReference({ objectId: 'obj-1', generation: 1, ownerUid: 'uid-1' }), (e) => e.code === 'collected');
+test('an interrupted pending creation remains fenced and is revisited when GCS materializes the object', async (t) => {
+  const f = await example(t),
+    id = await f.upload();
+  await assert.rejects(f.make({ scan: async () => 'clean' }).promote('member', id, 'late'), {
+    code: 'inspection_unavailable',
+  });
+  assert.deepEqual(await f.service.collectUnattached(cutoff(), 2), { collected: 0, pending: 1 });
+  await assert.rejects(f.service.promote('member', id, 'late'), { code: 'not_ready' });
+  const [row] = await f.db.$queryRaw`SELECT object_name FROM file_original_manifests WHERE upload_id=${id}`;
+  f.files.set(row.object_name, {
+    bytes: f.bytes,
+    meta: {
+      name: row.object_name,
+      bucket: f.originals.bucket,
+      size: String(f.bytes.length),
+      contentType: 'text/plain',
+      generation: '999',
+    },
+  });
+  await f.db
+    .$executeRaw`UPDATE file_original_manifests SET cleanup_after=clock_timestamp()-interval '1 second' WHERE upload_id=${id}`;
+  assert.equal((await f.make().collectUnattached(cutoff(), 1)).collected, 1);
+  assert.deepEqual(f.deleted, ['999']);
 });
 
-test('FILE-02 collected generations are immutable at the store: no retain/release/reference after collection', async () => {
-  const { m } = setup();
-  const manifest = await m.publish({ objectId: 'obj-2', ownerUid: 'uid-1', digest: 'b'.repeat(64), size: 512, type: 'text/markdown' });
-  await m.collectUnattached(); // detaches the unattached generation
-  // the store itself refuses every further mutation of a detached generation
-  // (defense in depth behind the service-level collected checks)
-  await assert.rejects(m.retain({ objectId: 'obj-2', generation: 1, ownerUid: 'uid-1', reason: 'rev-1' }), (e) => e.code === 'collected'); // service-level verifyReference refusal
-  await assert.rejects(m.release({ objectId: 'obj-2', generation: 1, ownerUid: 'uid-1', reason: 'rev-1' }), (e) => e.code === 'immutable'); // store-level guard (release bypasses verifyReference)
-  await assert.rejects(m.commitReference({ objectId: 'obj-2', generation: 1, ownerUid: 'uid-1' }), (e) => e.code === 'collected');
+test('v17 upgrades a retained v16 upload; broad runtime defaults must not expose originals', async (t) => {
+  const env = await roles.stagingDatabase();
+  t.after(() => env.close());
+  const all = canonicalMigrations(fixture.backend),
+    old = all.filter((m) => m.version <= 16);
+  await new MigrationRunner(env.store(), old).applyAll();
+  await env.db.person.create({ data: { uid: 'preexisting' } });
+  await env.db
+    .$executeRaw`INSERT INTO file_uploads(id,uid,name,"declaredType","declaredSize","expectedDigest","expiresAt","chunkBytes","maxParserOutputBytes","maxArchiveEntries")
+    VALUES('existing','preexisting','note','text/plain',1,${'0'.repeat(64)},clock_timestamp()+interval '1 hour',1,10,1)`;
+  const ledger = () =>
+    env.db.$queryRaw`SELECT * FROM "_visionary_migrations" WHERE version<=16 ORDER BY sequence`;
+  const before = await ledger(),
+    runner = new MigrationRunner(env.store(), all);
+  await env.db.$executeRawUnsafe(
+    'ALTER DEFAULT PRIVILEGES IN SCHEMA "' +
+      env.schema +
+      '" GRANT SELECT ON TABLES TO "' +
+      env.runtimeRole +
+      '"',
+  );
+  await assert.rejects(runner.applyAll(), /PRIVATE_ORIGINAL_RUNTIME_GRANTS_DENIED/);
+  await env.db.$executeRawUnsafe(
+    'ALTER DEFAULT PRIVILEGES IN SCHEMA "' +
+      env.schema +
+      '" REVOKE SELECT ON TABLES FROM "' +
+      env.runtimeRole +
+      '"',
+  );
+  assert.equal((await runner.applyAll()).applied, 1);
+  assert.equal((await runner.applyAll()).applied, 0);
+  assert.deepEqual(await ledger(), before);
+  assert.equal((await env.db.$queryRaw`SELECT state FROM file_uploads WHERE id='existing'`)[0].state, 'INTENT');
 });

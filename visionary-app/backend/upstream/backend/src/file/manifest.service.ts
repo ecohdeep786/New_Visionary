@@ -1,123 +1,121 @@
-// FILE-02 — immutable object generations/manifests service: reference
-// verification before database commit and safe collection of unattached
-// objects.
-//
-// Rules enforced (server-side):
-//   - publish records a new immutable generation (digest/size/type fixed once).
-//   - a database row may only be committed if `verifyReference` confirms the
-//     exact (objectId, generation) exists, is owned by the acting uid, is not
-//     yet collected and is immutable; then `commitReference` marks it referenced.
-//   - collectUnattached detaches only generations that are NOT referenced AND
-//     have NO retention reasons; a generation still referenced by a retained
-//     revision/submission is never deleted.
-//   - a re-publish for the same logical object always mints a NEW generation,
-//     never mutating an older manifest (older generations stay collectable only
-//     after their references drop).
-import type { CollectResult, ObjectManifest } from './manifest-types';
-import type { ManifestStore, ManifestWriteResult } from './manifest-store';
+import type { Prisma } from '@prisma/client';
+import { ManifestError, type FileReference, type ManifestKey, type ObjectManifest } from './manifest-types';
+import { PostgresManifestStore } from './manifest-store';
+import { OriginalStorage } from './original-storage.gcs';
+import { UploadService } from './upload.service';
+import type { ObjectResolver } from './download.service';
 
-export class ManifestError extends Error {
-  constructor(public readonly code: 'not_found' | 'unauthorized' | 'collected' | 'immutable' | 'conflict' | 'referenced' | 'retained') {
-    super(code);
-  }
-}
+/** Private worker and owning-domain API. Uploads never confer curriculum rights. */
+export class ManifestService implements ObjectResolver {
+  constructor(
+    private readonly store: PostgresManifestStore,
+    private readonly uploads: UploadService,
+    private readonly originals: OriginalStorage,
+  ) {}
 
-export class ManifestService {
-  constructor(private readonly store: ManifestStore) {}
-
-  /** Publish a new immutable generation for a logical object. */
-  async publish(opts: { objectId: string; ownerUid: string; digest: string; size: number; type: string }): Promise<ObjectManifest> {
-    const generation = await this.store.nextGeneration(opts.objectId);
-    const manifest: ObjectManifest = {
-      objectId: opts.objectId,
-      generation,
-      digest: opts.digest,
-      size: opts.size,
-      type: opts.type,
-      ownerUid: opts.ownerUid,
-      createdAt: new Date().toISOString(),
-      retainedBy: [],
-      referenced: false,
-      collectedAt: null,
-    };
-    await this.store.insert(manifest);
-    return manifest;
+  async promote(ownerUid: string, uploadId: string, objectId: string): Promise<ObjectManifest> {
+    const file = await this.uploads.requireReady(uploadId, ownerUid);
+    const reservation = await this.store.reserve(ownerUid, objectId, file, this.originals.bucket);
+    if (reservation.state === 'ready') return this.verifyReference(ownerUid, reservation);
+    if (reservation.state !== 'reserved') throw new ManifestError('not_ready');
+    // Inspection and parser work do not hold database locks.
+    const checked = await this.uploads.inspectReadyOriginal(uploadId, ownerUid);
+    return this.store.locked(ownerUid, reservation, async (tx, m) => {
+      if (m.state === 'ready') return this.verifyGeneration(m);
+      if (m.uploadRevision !== checked.record.revision || m.digest !== checked.record.digest)
+        throw new ManifestError('conflict');
+      // The manifest lock fences publication and collection across workers. Lost writes replay create-only.
+      const generation = await this.originals.put(m, checked.bytes);
+      return this.store.activate(tx, m, generation, checked.scannedAt, checked.scanner);
+    });
   }
 
-  /**
-   * Verify a reference BEFORE a database commit. Returns the manifest only when
-   * the exact generation exists, owned by `ownerUid`, not collected and
-   * immutable; otherwise throws. The caller must hold this result until the row
-   * is committed, then call `commitReference`.
-   */
-  async verifyReference(opts: { objectId: string; generation: number; ownerUid: string }): Promise<ObjectManifest> {
-    const manifest = await this.store.get(opts.objectId, opts.generation);
-    if (!manifest) throw new ManifestError('not_found');
-    if (manifest.ownerUid !== opts.ownerUid) throw new ManifestError('unauthorized');
-    if (manifest.collectedAt) throw new ManifestError('collected');
-    return manifest;
+  private async verifyGeneration(m: ObjectManifest) {
+    if (m.state !== 'ready' || !m.storageGeneration || !m.scannedAt || !m.scannerId)
+      throw new ManifestError('not_ready');
+    if (!(await this.originals.generation(m, m.storageGeneration))) throw new ManifestError('missing_original');
+    return m;
   }
 
-  /** Mark a verified generation as referenced by a committed database row. */
-  async commitReference(opts: { objectId: string; generation: number; ownerUid: string }): Promise<ObjectManifest> {
-    // Defense in depth: a collected/detached object must never be attached to a
-    // row after the fact, even if the earlier verifyReference raced a sweep.
-    const current = await this.store.get(opts.objectId, opts.generation);
-    if (!current) throw new ManifestError('not_found');
-    if (current.ownerUid !== opts.ownerUid) throw new ManifestError('unauthorized');
-    if (current.collectedAt) throw new ManifestError('collected');
-    const res = await this.store.transition(opts.objectId, opts.generation, opts.ownerUid, { referenced: true });
-    if (!res.ok) throw this.fromWriteResult(res);
-    return res.manifest;
+  async verifyReference(ownerUid: string, key: ManifestKey) {
+    return this.store.locked(ownerUid, key, (_tx, m) => this.verifyGeneration(m));
   }
 
-  /** Add a retention reason (e.g. a retained revision or submission references this generation). */
-  async retain(opts: { objectId: string; generation: number; ownerUid: string; reason: string }): Promise<ObjectManifest> {
-    const cur = await this.verifyReference({ objectId: opts.objectId, generation: opts.generation, ownerUid: opts.ownerUid });
-    const retainedBy = [...new Set([...cur.retainedBy, opts.reason])];
-    const res = await this.store.transition(opts.objectId, opts.generation, opts.ownerUid, { retainedBy });
-    if (!res.ok) throw this.fromWriteResult(res);
-    return res.manifest;
+  /** The consuming row and its retention reference commit or roll back in the same transaction. */
+  async commitReference<T>(
+    ownerUid: string,
+    key: ManifestKey,
+    ref: FileReference,
+    write: (tx: Prisma.TransactionClient, manifest: Readonly<ObjectManifest>) => Promise<T>,
+  ): Promise<T> {
+    const reference = { ...ref };
+    return this.store.locked(ownerUid, key, async (tx, m) => {
+      await this.verifyGeneration(m);
+      await this.store.references(tx, m, reference, true);
+      const result = await write(tx, structuredClone(m));
+      await this.verifyGeneration(m);
+      return result;
+    });
   }
 
-  /** Remove a retention reason; the object becomes collectable only when unreferenced and retentions are empty. */
-  async release(opts: { objectId: string; generation: number; ownerUid: string; reason: string }): Promise<ObjectManifest> {
-    const cur = await this.store.get(opts.objectId, opts.generation);
-    if (!cur) throw new ManifestError('not_found');
-    if (cur.ownerUid !== opts.ownerUid) throw new ManifestError('unauthorized');
-    const retainedBy = cur.retainedBy.filter((r) => r !== opts.reason);
-    const res = await this.store.transition(opts.objectId, opts.generation, opts.ownerUid, { retainedBy });
-    if (!res.ok) throw this.fromWriteResult(res);
-    return res.manifest;
+  /** The owning service removes its row or hold in this transaction, including after storage loss. */
+  async releaseReference<T>(
+    ownerUid: string,
+    key: ManifestKey,
+    ref: FileReference,
+    remove: (tx: Prisma.TransactionClient, manifest: Readonly<ObjectManifest>) => Promise<T>,
+  ): Promise<T> {
+    const reference = { ...ref };
+    return this.store.locked(ownerUid, key, async (tx, m) => {
+      if (m.state !== 'ready') throw new ManifestError('not_ready');
+      const result = await remove(tx, structuredClone(m));
+      await this.store.references(tx, m, reference, false);
+      return result;
+    });
   }
 
-  /**
-   * Collect unattached objects safely: a generation is detached only when it is
-   * NOT referenced AND has no retention reasons. Retained revisions/submissions
-   * (referenced or retainedBy non-empty) are never deleted.
-   */
-  async collectUnattached(now = new Date().toISOString()): Promise<CollectResult> {
-    const collected: ObjectManifest[] = [];
-    const skipped: string[] = [];
-    for (const manifest of await this.store.all()) {
-      if (manifest.referenced) { skipped.push(`${manifest.objectId}#${manifest.generation}`); continue; }
-      if (manifest.retainedBy.length > 0) { skipped.push(`${manifest.objectId}#${manifest.generation}`); continue; }
-      if (manifest.collectedAt) continue; // already detached
-      const res = await this.store.transition(manifest.objectId, manifest.generation, manifest.ownerUid, { collectedAt: now });
-      if (res.ok) collected.push(res.manifest);
+  generations(ownerUid: string, objectId: string, after = 0, limit = 50) {
+    return this.store.generations(ownerUid, objectId, after, limit);
+  }
+
+  /** FILE-03 addresses logical revisions. GCS receives only the unrounded physical generation. */
+  async requireReady(ownerUid: string, objectId: string, generation: number) {
+    return this.store.locked(ownerUid, { objectId, generation }, async (_tx, m) => {
+      if (m.state !== 'ready' || !m.storageGeneration) throw new ManifestError('not_ready');
+      const bytes = await this.originals.read(m, m.storageGeneration);
+      return { ownerUid, objectId, generation, digest: m.digest, size: m.size, type: m.type, bytes };
+    });
+  }
+
+  async collectUnattached(before: Date, limit: number) {
+    if (
+      !(before instanceof Date) ||
+      !Number.isFinite(before.getTime()) ||
+      !Number.isSafeInteger(limit) ||
+      limit < 1 ||
+      limit > 100
+    ) {
+      throw new ManifestError('invalid_reference');
     }
-    return { collected, skipped };
-  }
-
-  /** Retrieve generations of a logical object (for manifest inventory/refetch). */
-  async generations(objectId: string): Promise<ObjectManifest[]> {
-    return this.store.generations(objectId);
-  }
-
-  private fromWriteResult(r: ManifestWriteResult): ManifestError {
-    if ('reason' in r && r.reason === 'unauthorized') return new ManifestError('unauthorized');
-    if ('reason' in r && r.reason === 'immutable') return new ManifestError('immutable');
-    if ('reason' in r && r.reason === 'conflict') return new ManifestError('conflict');
-    return new ManifestError('not_found');
+    let collected = 0,
+      pending = 0;
+    for (let index = 0; index < limit; index++) {
+      const m = await this.store.claimCollection(this.originals.bucket, before);
+      if (!m) break;
+      let generation = m.storageGeneration;
+      if (!generation) {
+        generation = await this.originals.generation(m);
+        if (generation) {
+          // A receipt-less, interrupted promotion must prove ownership of the bytes before cleanup.
+          await this.originals.read(m, generation);
+          await this.store.pinForCollection(m, generation);
+        }
+      }
+      if (generation) await this.originals.remove(m, generation);
+      await this.store.finishCollection(m, generation);
+      if (generation) collected++;
+      else pending++;
+    }
+    return { collected, pending };
   }
 }
