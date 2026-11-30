@@ -114,8 +114,12 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
       return this.checkoutView(await this.repo.read(uid));
     }
     let created: any;
+    // The subscription commit is the spend being admitted: the plan amount
+    // times its billing cycles. With BILLING_SPEND_ADMISSION=enabled the gate
+    // refuses a commit that would exceed the enforced cap with a typed 503.
+    const cycles = selected.interval === 'annual' ? 10 : 120;
     try {
-      created = await this.provider.request('POST', 'subscriptions', { plan_id: providerPlan, quantity: 1, total_count: selected.interval === 'annual' ? 10 : 120, customer_notify: false, notes: { visionary_attempt: id, visionary_catalog: this.paths.catalogVersion }, expire_by: seconds() + 86400 });
+      created = await this.provider.request('POST', 'subscriptions', { plan_id: providerPlan, quantity: 1, total_count: cycles, customer_notify: false, notes: { visionary_attempt: id, visionary_catalog: this.paths.catalogVersion }, expire_by: seconds() + 86400 }, selected.amount * cycles);
       externalId(created.id, 'sub');
       if (created.plan_id !== providerPlan) throw new PaymentProviderError(true);
     } catch (error) {
