@@ -100,7 +100,7 @@ test('FILE-01 installs after a populated version 15 and preserves earlier migrat
   const space = await env.db.workspace.create({data: {uid:'prior-owner', name:'Prior workspace', slug:'prior-workspace'}});
   await env.db.$executeRaw`INSERT INTO library_navigation (workspace_id,id,kind,title,position,revision,available,approval_ref)
     VALUES (${space.id},'stage_qa','stage','Existing stage',0,1,true,'private-fixture')`;
-  const earlier = () => env.db.$queryRaw`SELECT version, name, checksum FROM "_visionary_migrations" WHERE version <= 15 ORDER BY version`;
+  const earlier = () => env.db.$queryRaw`SELECT * FROM "_visionary_migrations" WHERE version <= 15 ORDER BY version`;
   const before = await earlier();
   assert.equal(before.length, 15);
   const runner = new MigrationRunner(env.store(), migrations);
