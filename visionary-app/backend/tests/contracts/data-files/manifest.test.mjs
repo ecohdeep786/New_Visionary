@@ -8,15 +8,16 @@ import { setup, intent, send } from './upload-fixture.mjs';
 const { ManifestService, PostgresManifestStore, OriginalStorage } = fixture.req('./dist/src/file/index.js');
 const { canonicalMigrations } = fixture.req('./dist/src/data/migration-registry.js');
 const { MigrationRunner } = fixture.req('./dist/src/data/migration-runner.js');
-const scanner = { identity: 'ClamAV/1.5.5/28196', scan: async () => 'clean' };
+const scanner = { identity: 'fixture-inspector/edition-1', scan: async () => 'clean' };
 const cutoff = () => new Date(Date.now() + 1000);
 const nothing = async () => {};
 const policy = 'test-export-v1';
+const exportScanner = { ...scanner, identity: 'ClamAV/1.5.5/28196' };
 const permitFile = (f, m) => f.db.consentGrant.create({ data: {
   uid: 'member', purpose: 'downloads', resourceId: m.uploadId, version: policy, consentVersion: policy,
 } });
 
-async function example(t) {
+async function example(t, initialScanner = scanner) {
   const f = await setup(t);
   for (const [rights, table] of [
     ['SELECT(upload_id)', 'project_file_uploads'],
@@ -35,7 +36,7 @@ async function example(t) {
       'GRANT ' + rights + ' ON "' + f.schema + '".' + table + ' TO "' + f.runtimeRole + '"',
     );
   const storage = fakePrivateBucket();
-  const make = (inspection = scanner) =>
+  const make = (inspection = initialScanner) =>
     new ManifestService(new PostgresManifestStore(f.peer), f.worker(inspection), storage.originals, policy);
   const service = make();
   const bytes = Buffer.from('Private fixture.');
@@ -262,7 +263,7 @@ test('the owning row and individual references share one commit, and protect aga
 });
 
 test('active downloads and exports retain all generations until delivery ends', async (t) => {
-  const f = await example(t);
+  const f = await example(t, exportScanner);
   const a = await f.service.promote('member', await f.upload(), 'file-a');
   const b = await f.service.promote('member', await f.upload(), 'file-b');
   const { DownloadGateway, ExportService } = fixture.req('./dist/src/file/download.service.js');
@@ -287,7 +288,7 @@ test('active downloads and exports retain all generations until delivery ends', 
 });
 
 test('private exports bind every source permission before reads and at final delivery accounting', async t => {
-  const f = await example(t);
+  const f = await example(t, exportScanner);
   const first = await f.service.promote('member', await f.upload(), 'export-first');
   const last = await f.service.promote('member', await f.upload(), 'export-last');
   const { ExportService } = fixture.req('./dist/src/file/download.service.js');
@@ -308,6 +309,8 @@ test('private exports bind every source permission before reads and at final del
   const permissions = new WorkspaceRepository(f.db);
   const command = { ownerUid: 'member', objects: [first, last] };
   const grant = await permitFile(f, first);
+  const incomplete = {requireReady:resolver.requireReady, withExportAccess:resolver.withExportAccess.bind(resolver)};
+  await assert.rejects(new ExportService(store, incomplete).createExport(command), {code:'state_conflict'});
   await assert.rejects(service.createExport(command), {code:'unauthorized'});
   assert.equal(reads, 0);
   assert.equal(await f.db.downloadExport.count(), 0);
@@ -316,11 +319,13 @@ test('private exports bind every source permission before reads and at final del
   const output = await service.createExport(command);
   assert.equal(output.objects[0].consentId, grant.id);
   afterRead = async file => {
-    if (file.objectId === last.objectId) {
+    if (file.objectId === first.objectId) {
       await permissions.revokeConsent('member', grant.id);
     }
   };
+  reads = 0;
   await assert.rejects(service.readExport(output.id, 'member'), {code:'unauthorized'});
+  assert.equal(reads, 1);
   assert.equal((await store.exportById(output.id)).deliveredBytes, 0);
   reads = 0;
   await assert.rejects(service.readExport(output.id, 'member'), {code:'unauthorized'});
@@ -350,7 +355,7 @@ test('private exports bind every source permission before reads and at final del
 });
 
 test('permission expiry while accounting rolls back a buffered export delivery', async t => {
-  const f = await example(t);
+  const f = await example(t, exportScanner);
   const file = await f.service.promote('member', await f.upload(), 'expiring-export');
   const grant = await permitFile(f, file);
   const { ExportService } = fixture.req('./dist/src/file/download.service.js');
@@ -378,7 +383,7 @@ test('permission expiry while accounting rolls back a buffered export delivery',
 });
 
 test('a workspace change while issuing an export rolls back its delivery row and every hold', async (t) => {
-  const f = await example(t),
+  const f = await example(t, exportScanner),
     m = await f.service.promote('member', await f.upload(), 'withdrawn-export');
   const { ExportService } = fixture.req('./dist/src/file/download.service.js');
   const { PostgresDownloadStore } = fixture.req('./dist/src/file/download-store.sql.js');

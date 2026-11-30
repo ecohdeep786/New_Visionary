@@ -64,6 +64,7 @@ async function persistDelivery(store:DownloadStore,resolver:ObjectResolver,uid:s
   ref:{kind:'download'|'export';id:string},write:(writer:Pick<DownloadStore,'insert'|'insertExport'>)=>Promise<void>,
   confirm?:(tx?:Prisma.TransactionClient)=>Promise<void>) {
   if (!resolver.commitDelivery) {
+    if (ref.kind === 'export' && store.deliveryWriter) throw new DownloadPolicyError('state_conflict');
     await confirm?.();
     return write(store);
   }
@@ -265,13 +266,15 @@ export class ExportService {
   async createExport(opts: { ownerUid: string; objects: Array<{ objectId: string; generation: number }> }): Promise<ExportRecord> {
     if (opts.objects.length === 0) throw new DownloadPolicyError('out_of_bounds');
     if (opts.objects.length > this.policy.maxExportObjects) throw new DownloadPolicyError('out_of_bounds');
+    if (this.store.deliveryWriter && !this.resolver.commitDelivery) throw new DownloadPolicyError('state_conflict');
     const { ownerUid } = opts;
     const files = opts.objects.map(({ objectId, generation }) => ({ objectId, generation }));
     const consentIds = await this.resolver.withExportAccess(ownerUid, files, async ids => ids);
     const pinned: ExportRecord['objects'] = [];
     for (const [index, o] of files.entries()) {
-      if (index) await this.resolver.withExportAccess(ownerUid, [o], async ([current]) => {
-        if (!current || current !== consentIds[index]) throw new DownloadPolicyError('unauthorized');
+      if (index) await this.resolver.withExportAccess(ownerUid, files, async current => {
+        if (current.length !== consentIds.length || current.some((id, i) => id !== consentIds[i]))
+          throw new DownloadPolicyError('unauthorized');
       });
       const obj = await this.resolver.requireReady(ownerUid, o.objectId, o.generation);
       assertPinned(obj,{...obj,objectId:o.objectId,generation:o.generation});
@@ -321,7 +324,7 @@ export class ExportService {
     for (const o of record.objects) {
       if (members.length) {
         await this.requireActiveExport(exportId, ownerUid);
-        await this.withPinnedAccess(ownerUid, [o], async () => {});
+        await this.withPinnedAccess(ownerUid, record.objects, async () => {});
       }
       const obj = await this.resolver.requireReady(ownerUid, o.objectId, o.generation);
       assertPinned(obj, o);
