@@ -380,6 +380,22 @@ test('the registered controller derives ownership from the session and fences co
     project.projectId,
   );
   assert.equal((await controller.history(req, ws, project.projectId)).items.length, 1);
+  for (let baseRevision = 1; baseRevision < 30; baseRevision++) {
+    await controller.save(req, ws, project.projectId, {
+      ...cmd,
+      commandId: 'page-' + baseRevision,
+      baseRevision,
+    });
+  }
+  const fullPage = await controller.history(req, ws, project.projectId);
+  assert.equal(fullPage.items.length, 30);
+  assert.equal(fullPage.next, null);
+  await controller.save(req, ws, project.projectId, { ...cmd, commandId: 'page-30', baseRevision: 30 });
+  assert.equal((await controller.history(req, ws, project.projectId)).next, 30);
+  assert.deepEqual(
+    (await controller.history(req, ws, project.projectId, '30')).items.map((r) => r.revisionNo),
+    [31],
+  );
   const originalReceipt = await controller.create(req, ws, { commandId: 'editor-create', title: 'My draft' });
   assert.equal(originalReceipt.currentRevision, 0);
   assert.equal(originalReceipt.title, 'My draft');
@@ -403,4 +419,20 @@ test('the registered controller derives ownership from the session and fences co
   headers.Origin = host;
   await assert.rejects(controller.getProject(req, ws, project.projectId), (e) => e.status === 404);
   assert.ok(authCount > 5);
+});
+
+test('project credentials with update access to creation receipts cannot open the service', async (t) => {
+  const { db, runtime, schema, runtimeRole } = await makeService(t);
+  const { verifyProjectAuthority } = fixture.req('./dist/src/projects/product-projects.js');
+  const [{ database }] = await runtime.$queryRaw`SELECT current_database() AS database`;
+  const check = () => verifyProjectAuthority(runtime, runtimeRole, database, schema);
+  await check();
+  for (const immutable of ['initial_title', 'create_key']) {
+    await db.$executeRawUnsafe('GRANT UPDATE(' + immutable + ') ON build_projects TO "' + runtimeRole + '"');
+    await assert.rejects(check(), /Invalid project database authority/);
+    await db.$executeRawUnsafe(
+      'REVOKE UPDATE(' + immutable + ') ON build_projects FROM "' + runtimeRole + '"',
+    );
+    await check();
+  }
 });

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useBlocker } from 'react-router-dom';
 import ProjectCriteria from './ProjectCriteria';
 import { projectCopy } from '@/lib/projectCopy';
 
@@ -9,6 +10,24 @@ const milestones = [
 ];
 const empty = (title) => ({ title, body: '', milestones: [false, false, false], status: 'draft' });
 const fromRecord = (r) => r.head?.payload ?? empty(r.project.title);
+
+function SavedDetails({ draft, t }) {
+  return (
+    <>
+      <p className="mt-3 text-sm">
+        {t('Project status')} · {t(draft.status)}
+      </p>
+      <h4 className="mt-3 text-sm font-medium">{t('Milestones')}</h4>
+      <ul className="space-y-1">
+        {milestones.map((label, index) => (
+          <li key={label} className="text-sm">
+            {t(label)} · {t(draft.milestones[index] ? 'Complete' : 'Incomplete')}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
 
 export default function PrivateProjectEditor({ client, id, locale, onBack }) {
   const t = projectCopy(locale);
@@ -40,33 +59,25 @@ export default function PrivateProjectEditor({ client, id, locale, onBack }) {
       active = false;
     };
   }, [client, id, reload]);
+  const unsaved = Boolean(dirty || pending);
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      unsaved &&
+      (currentLocation.pathname !== nextLocation.pathname || currentLocation.search !== nextLocation.search),
+  );
+  const leaveDialog = useRef(null);
   useEffect(() => {
-    if (!dirty && !pending) return;
+    if (blocker.state === 'blocked' && !leaveDialog.current?.open) leaveDialog.current?.showModal();
+  }, [blocker.state]);
+  useEffect(() => {
+    if (!unsaved) return;
     function before(event) {
       event.preventDefault();
       event.returnValue = '';
     }
-    function leave(event) {
-      const link = event.target.closest?.('a[href]');
-      if (
-        link &&
-        !event.defaultPrevented &&
-        !event.ctrlKey &&
-        !event.metaKey &&
-        link.href !== window.location.href &&
-        !window.confirm(t('Leave without saving your edits?'))
-      ) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
-    }
     window.addEventListener('beforeunload', before);
-    document.addEventListener('click', leave, true);
-    return () => {
-      window.removeEventListener('beforeunload', before);
-      document.removeEventListener('click', leave, true);
-    };
-  }, [dirty, pending, locale]);
+    return () => window.removeEventListener('beforeunload', before);
+  }, [unsaved]);
   async function commit(action) {
     if (lock.current) return;
     lock.current = true;
@@ -117,15 +128,35 @@ export default function PrivateProjectEditor({ client, id, locale, onBack }) {
       setBusy(false);
     }
   }
-  function back() {
-    if ((!dirty && !pending) || window.confirm(t('Leave without saving your edits?'))) onBack();
-  }
   const blocked = busy || Boolean(pending) || Boolean(newer);
   return (
     <div className="v-page" lang={locale}>
+      {blocker.state === 'blocked' && (
+        <dialog
+          ref={leaveDialog}
+          aria-labelledby="project-leave-title"
+          className="v-card m-auto max-w-sm backdrop:bg-black/30"
+          onCancel={(event) => {
+            event.preventDefault();
+            blocker.reset();
+          }}
+        >
+          <h2 id="project-leave-title" className="text-lg font-medium">
+            {t('Leave without saving your edits?')}
+          </h2>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <button className="v-button primary" autoFocus onClick={() => blocker.reset()}>
+              {t('Keep editing')}
+            </button>
+            <button className="v-button" onClick={() => blocker.proceed()}>
+              {t('Leave project')}
+            </button>
+          </div>
+        </dialog>
+      )}
       <h1 className="v-title">{t('Your project')}</h1>
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <button className="v-button" onClick={back}>
+        <button className="v-button" onClick={onBack}>
           {t('Back to projects')}
         </button>
         {record && (
@@ -167,6 +198,7 @@ export default function PrivateProjectEditor({ client, id, locale, onBack }) {
           <h2>{t('Saved version')}</h2>
           <strong>{newer.project.title}</strong>
           <p className="whitespace-pre-wrap break-words">{fromRecord(newer).body}</p>
+          <SavedDetails draft={fromRecord(newer)} t={t} />
           <div className="flex flex-wrap gap-3">
             <button
               className="v-button"
@@ -285,6 +317,7 @@ export default function PrivateProjectEditor({ client, id, locale, onBack }) {
                         </summary>
                         <h3 className="break-words">{r.payload.title}</h3>
                         <p className="whitespace-pre-wrap break-words">{r.payload.body}</p>
+                        <SavedDetails draft={r.payload} t={t} />
                         {r.revisionNo !== record.project.currentRevision && (
                           <button
                             className="v-button"

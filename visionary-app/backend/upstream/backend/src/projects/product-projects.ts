@@ -37,20 +37,29 @@ export class ProductProjects implements OnModuleDestroy {
       if (!Number.isSafeInteger(n) || n < 1 || n > max) throw Error('Project pool configuration unavailable');
     }
     const db = (this.client = new PrismaClient({ datasources: { db: { url: url.toString() } } }));
-    const [row] = await db.$queryRaw<
-      Array<{ name: string; database: string; schema: string; safe: boolean }>
-    >`
-      SELECT current_user AS name, current_database() AS database, current_schema() AS schema,
-        NOT has_any_column_privilege(current_user,'build_revisions','UPDATE')
-        AND NOT has_table_privilege(current_user,'build_revisions','DELETE,TRUNCATE,TRIGGER')
-        AND NOT has_table_privilege(current_user,'build_projects','DELETE,TRUNCATE,TRIGGER')
-        AND NOT has_column_privilege(current_user,'build_projects','owner_uid','UPDATE')
-        AND NOT has_column_privilege(current_user,'build_projects','workspace_id','UPDATE') AS safe`;
-    if (!row?.safe || row.name !== user || row.database !== target.database || row.schema !== 'product')
-      throw Error('Invalid project database authority');
+    await verifyProjectAuthority(db, user, target.database, 'product');
     return new PrivateProjectService(db);
   }
   async onModuleDestroy() {
     await this.client?.$disconnect();
   }
+}
+
+export async function verifyProjectAuthority(
+  db: PrismaClient,
+  user: string,
+  database: string,
+  schema: string,
+) {
+  const [row] = await db.$queryRaw<Array<{ name: string; database: string; schema: string; safe: boolean }>>`
+    SELECT current_user AS name, current_database() AS database, current_schema() AS schema,
+      NOT has_any_column_privilege(current_user,'build_revisions','UPDATE')
+      AND NOT has_table_privilege(current_user,'build_revisions','DELETE,TRUNCATE,TRIGGER')
+      AND NOT has_table_privilege(current_user,'build_projects','DELETE,TRUNCATE,TRIGGER')
+      AND NOT EXISTS (SELECT 1 FROM pg_attribute a
+        WHERE a.attrelid='build_projects'::regclass AND a.attnum>0 AND NOT a.attisdropped
+        AND a.attname NOT IN ('current_revision','title','status')
+        AND has_column_privilege(current_user, a.attrelid, a.attnum, 'UPDATE')) AS safe`;
+  if (!row?.safe || row.name !== user || row.database !== database || row.schema !== schema)
+    throw Error('Invalid project database authority');
 }
