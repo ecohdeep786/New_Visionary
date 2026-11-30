@@ -6335,9 +6335,9 @@
         "frontend/src/components/dashboard/PrivateProjectEditor.jsx:313:25",
         "frontend/src/components/dashboard/PrivateProjectEditor.jsx:324:27",
         "frontend/src/components/dashboard/PrivateProjectEditor.jsx:348:17",
-        "frontend/src/components/dashboard/PrivateProjectFiles.jsx:175:9",
-        "frontend/src/components/dashboard/PrivateProjectFiles.jsx:181:7",
-        "frontend/src/components/dashboard/PrivateProjectFiles.jsx:213:19",
+        "frontend/src/components/dashboard/PrivateProjectFiles.jsx:176:9",
+        "frontend/src/components/dashboard/PrivateProjectFiles.jsx:182:7",
+        "frontend/src/components/dashboard/PrivateProjectFiles.jsx:212:19",
         "frontend/src/components/dashboard/PrivateProjectFiles.jsx:229:19",
         "frontend/src/components/dashboard/PrivateProjectFiles.jsx:262:9",
         "frontend/src/components/dashboard/PrivateProjectFiles.jsx:267:9",
@@ -25798,9 +25798,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectFiles.jsx:175:9",
+      "id": "frontend/src/components/dashboard/PrivateProjectFiles.jsx:176:9",
       "file": "frontend/src/components/dashboard/PrivateProjectFiles.jsx",
-      "line": 175,
+      "line": 176,
       "column": 9,
       "tag": "button",
       "events": [
@@ -25836,9 +25836,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectFiles.jsx:181:7",
+      "id": "frontend/src/components/dashboard/PrivateProjectFiles.jsx:182:7",
       "file": "frontend/src/components/dashboard/PrivateProjectFiles.jsx",
-      "line": 181,
+      "line": 182,
       "column": 7,
       "tag": "input",
       "events": [
@@ -25875,25 +25875,26 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectFiles.jsx:213:19",
+      "id": "frontend/src/components/dashboard/PrivateProjectFiles.jsx:212:19",
       "file": "frontend/src/components/dashboard/PrivateProjectFiles.jsx",
-      "line": 213,
+      "line": 212,
       "column": 19,
       "tag": "button",
       "events": [
         {
           "event": "onClick",
-          "expression": "{() => {\n                      if (row.bytesReceived < row.declaredSize) pick(row.uploadId);\n                      else\n                        void run(async (signal) => {\n                          const next = await files.complete(id, row.uploadId, signal);\n                          if (!signal.aborted) remember(next);\n                        }, 'File status could not be refreshed.');\n                    }}"
+          "expression": "{() => {\n                      if (retry?.resumeId === row.uploadId) void upload(retry);\n                      else if (row.bytesReceived < row.declaredSize) pick(row.uploadId);\n                      else\n                        void run(async (signal) => {\n                          const next = await files.complete(id, row.uploadId, signal);\n                          if (!signal.aborted) remember(next);\n                        }, 'File status could not be refreshed.');\n                    }}"
         }
       ],
       "calls": [
         "files.complete",
         "pick",
         "remember",
-        "run"
+        "run",
+        "upload"
       ],
       "disabled": "disabled={busy}",
-      "declarationSha256": "c7c4a0033295bfcf99621c80a1b8da983797b11dae58b75253b3c493d214a7b8",
+      "declarationSha256": "dcde18bfb60161029b3b514a87693f9170ea3069a5c48ac1c2ca4fdba88a0431",
       "routeIds": [
         "/dashboard/build"
       ],
@@ -59836,7 +59837,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/PrivateProjectFiles.jsx",
-      "sourceSha256": "21ecff0851518d822d7b92371613bd1f0d0f22800ef639c3625ff6987b895cf9"
+      "sourceSha256": "8b15f1cd64bbd3e3147386c2d9e8bbe80986a524aec20e71ba06465e340900f2"
     },
     {
       "file": "frontend/src/components/dashboard/PrivateProjectList.jsx",
@@ -60548,7 +60549,7 @@
     },
     {
       "file": "frontend/src/lib/projectCopy.js",
-      "sourceSha256": "c95c69a08f3d872469f6fae314bef26c964d85c6634aa4986dba545f081c998f"
+      "sourceSha256": "950f44bdf0c442fe557a03f01c318aaff85413f1dfbdfd2b1a1ea0d787ddccbe"
     },
     {
       "file": "frontend/src/lib/query-client.js",

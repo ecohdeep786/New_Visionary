@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Paperclip } from 'lucide-react';
-import { projectCopy } from '@/lib/projectCopy';
+import { projectCopy, uploadedPercent } from '@/lib/projectCopy';
 
 const labels = {
   checking: 'Checking file\u2026',
@@ -154,6 +154,7 @@ export default function PrivateProjectFiles({ files, id, locale }) {
         signal,
         onProgress: (row) => {
           if (!signal.aborted) {
+            if (transferring.current !== row.uploadId) setRetry({ ...attempt, resumeId: row.uploadId });
             transferring.current = row.uploadId;
             remember(row);
           }
@@ -201,9 +202,7 @@ export default function PrivateProjectFiles({ files, id, locale }) {
                 <p className="v-muted mt-1 text-sm">
                   {row.state === 'uploading'
                     ? t('{percent} uploaded', {
-                        percent: new Intl.NumberFormat(locale, { style: 'percent' }).format(
-                          row.bytesReceived / row.declaredSize,
-                        ),
+                        percent: uploadedPercent(row.bytesReceived, row.declaredSize, locale),
                       })
                     : t(labels[row.state])}
                 </p>
@@ -216,7 +215,8 @@ export default function PrivateProjectFiles({ files, id, locale }) {
                     type="button"
                     disabled={busy}
                     onClick={() => {
-                      if (row.bytesReceived < row.declaredSize) pick(row.uploadId);
+                      if (retry?.resumeId === row.uploadId) void upload(retry);
+                      else if (row.bytesReceived < row.declaredSize) pick(row.uploadId);
                       else
                         void run(async (signal) => {
                           const next = await files.complete(id, row.uploadId, signal);
@@ -258,7 +258,7 @@ export default function PrivateProjectFiles({ files, id, locale }) {
           {t(message)}
         </p>
       )}
-      {message && retry && (
+      {message && retry && !retry.resumeId && (
         <button type="button" className={buttonClass} disabled={busy} onClick={() => upload(retry)}>
           {t('Retry upload')}
         </button>

@@ -70,3 +70,8 @@ const entries=[
 ];
 const translations=Object.fromEntries(entries.map(([en,hi,bn])=>[en,{en,hi,bn}]));
 export const projectCopy=locale=>(value,params={})=>(translations[value]?.[locale]||professionalCopy(locale)(value)).replace(/\{(\w+)\}/g,(token,key)=>Object.hasOwn(params,key)?String(params[key]):token);
+
+export function uploadedPercent(bytesReceived, declaredSize, locale) {
+  const wholePercent = Math.floor(100 * bytesReceived / declaredSize);
+  return new Intl.NumberFormat(locale, {style: 'percent'}).format(wholePercent / 100);
+}
