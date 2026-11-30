@@ -68,6 +68,7 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
   const projectUploads=readFileSync(resolve(backendRoot,'prisma/migrations/20261130000019_project_file_uploads/migration.sql'),'utf8');
   const projects=readFileSync(resolve(backendRoot,'prisma/migrations/20261130000018_build_private_projects/migration.sql'),'utf8');
   const entryRevision=readFileSync(resolve(backendRoot,'prisma/migrations/20261130000013_library_entry_revision/migration.sql'),'utf8');
+  const ingestion=readFileSync(resolve(backendRoot,'prisma/migrations/20261130000022_curriculum_ingestion/migration.sql'),'utf8');
   return [registerMigration({version:1,name:'data-01-workspace-domain',requires:[],statements:splitSql(sql),reversible:false}),
     registerMigration({version:2,name:'data-04-invitation-reissue',requires:[1],statements:splitSql(reissue),reversible:false}),
     registerMigration({version:3,name:'data-04-institution-approval',requires:[2],statements:splitSql(institution),reversible:false}),
@@ -88,5 +89,6 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
     registerMigration({version:18,name:'build-private-projects',requires:[17],statements:splitSql(projects),reversible:false}),
     registerMigration({version:19,name:'project-file-uploads',requires:[18],statements:splitSql(projectUploads),reversible:false}),
     registerMigration({version:20,name:'project-upload-inspections',requires:[19],statements:splitSql(inspections),reversible:false}),
-    registerMigration({version:21,name:'build-revision-files',requires:[20],statements:splitSql(revisionFiles),reversible:false})];
+    registerMigration({version:21,name:'build-revision-files',requires:[20],statements:splitSql(revisionFiles),reversible:false}),
+    registerMigration({version:22,name:'curriculum-ingestion',requires:[21],statements:splitSql(ingestion),reversible:false})];
 }

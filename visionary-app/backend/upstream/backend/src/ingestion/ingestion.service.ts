@@ -180,7 +180,8 @@ export class IngestionService {
     try{
       const output = await this.executeStage(claimed, stage, startedAt);
       await this.confirmAdmission(claimed.admission);
-      const completed = await this.store.completeStage(jobId, claimed.attempt, stage, output.receipt, output.artifacts);
+      const completed = await this.store.completeStage(jobId, claimed.attempt, stage, output.receipt, output.artifacts,
+        () => this.confirmAdmission(claimed.admission));
       return completed;
     }catch(error){
       if (error instanceof IngestionError && ['RUNNER_CONTEXT_LOST', 'STALE_ATTEMPT', 'JOB_CANCELLED'].includes(error.code)) throw error;
@@ -312,7 +313,7 @@ export class IngestionService {
       return await this.store.commitResult(result, attempt, {
         stage: 'evaluate', transformationVersion: TRANSFORMATION_VERSIONS.evaluate, startedAt, finishedAt,
         outputDigest: digestOf({ checks: evaluation.checks, input: result.inputDigest, chunks }), notes: ['Evaluation passed.'],
-      });
+      }, () => this.confirmAdmission(job.admission));
     }catch(error){
       if (error instanceof IngestionError && ['RUNNER_CONTEXT_LOST', 'STALE_ATTEMPT', 'JOB_CANCELLED'].includes(error.code)) throw error;
       const code=error instanceof IngestionError?error.code:'PIPELINE_ERROR';

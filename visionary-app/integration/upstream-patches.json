@@ -508,6 +508,22 @@
           "afterSha256": "ed94dc60cbdf06748fb43a272687446ab0d2f49d89cf1b0e5fc736d7e1d9cc92"
         }
       ]
+    },
+    {
+      "id": "2026-11-30-curriculum-ingestion",
+      "date": "2026-11-30",
+      "decision": "KAN-209 durable curriculum ingestion checkpoints.",
+      "reason": "Persist per-attempt curriculum ingestion state and event cursors while keeping stage outputs in private object storage.",
+      "diff": "integration/upstream-patches/2026-11-30-curriculum-ingestion.patch",
+      "diffSha256": "dda33282ae853e865c32f4fadd5eb31bb1c34a5698c03805e529b9546e33a03d",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "ed94dc60cbdf06748fb43a272687446ab0d2f49d89cf1b0e5fc736d7e1d9cc92",
+          "afterSha256": "58610b4500a4a404f2c78b5cbed7817760186dfb114f2409d7c3b3bf178c6964"
+        }
+      ]
     }
   ]
 }

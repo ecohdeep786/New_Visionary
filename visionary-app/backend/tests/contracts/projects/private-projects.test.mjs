@@ -959,7 +959,7 @@ test('saved versions retain the selected physical generation, survive restore an
 test('v21 preserves a populated v20 text revision and rejects broad reader access to file history', async t => {
   const env = await fixture.stagingDatabase();
   t.after(() => env.close());
-  const all = canonicalMigrations(fixture.backend);
+  const all = canonicalMigrations(fixture.backend).filter(m => m.version <= 21);
   await new MigrationRunner(env.store(),all.filter(m=>m.version<=20)).applyAll();
   await env.db.person.create({data:{uid:OWNER.uid}});
   await env.db.workspace.create({data:{id:OWNER.workspaceId,uid:OWNER.uid,slug:'existing',name:'Existing'}});
