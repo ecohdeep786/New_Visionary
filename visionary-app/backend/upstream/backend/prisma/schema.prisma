@@ -1046,3 +1046,50 @@ model LibraryNavigation {
   @@id([workspaceId, id])
   @@map("library_navigation")
 }
+
+model FileOriginalObject {
+  id          String @id
+  uid         String
+  workspaceId String? @map("workspace_id")
+  manifests   FileOriginalManifest[]
+
+  @@map("file_original_objects")
+}
+
+model FileOriginalManifest {
+  objectId          String    @map("object_id")
+  generation        Int
+  uploadId          String    @unique @map("upload_id")
+  uploadRevision    Int       @map("upload_revision")
+  bucket            String
+  digest            String
+  size              Int
+  contentType       String    @map("content_type")
+  objectName        String    @unique @map("object_name")
+  storageGeneration String?   @map("storage_generation")
+  scannedAt         DateTime? @map("scanned_at") @db.Timestamptz(6)
+  scannerId         String?   @map("scanner_id")
+  state             String
+  createdAt         DateTime  @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  touchedAt         DateTime  @default(dbgenerated("clock_timestamp()")) @map("touched_at") @db.Timestamptz(6)
+  cleanupAfter      DateTime? @map("cleanup_after") @db.Timestamptz(6)
+  object            FileOriginalObject @relation(fields: [objectId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  references        FileOriginalReference[]
+
+  @@id([objectId,generation])
+  @@index([state,cleanupAfter,touchedAt], map: "file_original_collection")
+  @@map("file_original_manifests")
+}
+
+model FileOriginalReference {
+  objectId   String @map("object_id")
+  generation Int
+  kind       String
+  referenceId String @map("reference_id")
+  attachedAt DateTime @default(dbgenerated("clock_timestamp()")) @map("attached_at") @db.Timestamptz(6)
+  retiredAt DateTime? @map("retired_at") @db.Timestamptz(6)
+  manifest   FileOriginalManifest @relation(fields: [objectId,generation], references: [objectId,generation], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([objectId,generation,kind,referenceId])
+  @@map("file_original_references")
+}

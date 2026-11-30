@@ -6,6 +6,7 @@
 // ordering; a non-owner cannot deliver, revoke or expire another uid's grant.
 // The store is deliberately small: all delivery policy lives in the service so
 // a durable adapter can reproduce the identical behavior.
+import type { Prisma } from '@prisma/client';
 import type { DownloadGrant, ExportRecord } from './download-types';
 
 type WriteFailure = { ok: false; reason: 'not_found' | 'conflict' | 'unauthorized' | 'revoked' | 'expired' | 'used' };
@@ -13,6 +14,7 @@ export type GrantWriteResult = { ok: true; grant: DownloadGrant } | WriteFailure
 export type ExportWriteResult = { ok: true; record: ExportRecord } | WriteFailure;
 
 export interface DownloadStore {
+  deliveryWriter?(tx:Prisma.TransactionClient):Pick<DownloadStore,'insert'|'insertExport'>;
   insert(grant: DownloadGrant): Promise<void>;
   grant(id: string): Promise<DownloadGrant | null>;
   /** Check ownership, revocation, expiry and budget and consume a read in one write. */

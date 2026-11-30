@@ -1,0 +1,176 @@
+import type { Prisma } from '@prisma/client';
+import { ManifestError, type FileReference, type ManifestKey, type ObjectManifest } from './manifest-types';
+import { PostgresManifestStore } from './manifest-store';
+import { OriginalStorage } from './original-storage.gcs';
+import { UploadService } from './upload.service';
+import type { DeliveryPin, ObjectResolver } from './download.service';
+
+/** Private worker and owning-domain API. Uploads never confer curriculum rights. */
+export class ManifestService implements ObjectResolver {
+  constructor(
+    private readonly store: PostgresManifestStore,
+    private readonly uploads: UploadService,
+    private readonly originals: OriginalStorage,
+  ) {}
+
+  async promote(ownerUid: string, uploadId: string, objectId: string): Promise<ObjectManifest> {
+    const file = await this.uploads.requireReady(uploadId, ownerUid);
+    const reservation = await this.store.reserve(ownerUid, objectId, file, this.originals.bucket);
+    if (reservation.state === 'ready') return this.verifyReference(ownerUid, reservation);
+    if (reservation.state !== 'reserved') throw new ManifestError('not_ready');
+    // Inspection and parser work do not hold database locks.
+    const checked = await this.uploads.inspectReadyOriginal(uploadId, ownerUid);
+    return this.store.locked(ownerUid, reservation, async (tx, m) => {
+      if (m.state === 'ready') return this.verifyGeneration(m);
+      if (m.uploadRevision !== checked.record.revision || m.digest !== checked.record.digest)
+        throw new ManifestError('conflict');
+      // The manifest lock fences publication and collection across workers. Lost writes replay create-only.
+      const generation = await this.originals.put(m, checked.bytes);
+      return this.store.activate(tx, m, generation, checked.scannedAt, checked.scanner);
+    });
+  }
+
+  private async verifyGeneration(m: ObjectManifest) {
+    if (m.state !== 'ready' || !m.storageGeneration || !m.scannedAt || !m.scannerId)
+      throw new ManifestError('not_ready');
+    if (!(await this.originals.generation(m, m.storageGeneration))) throw new ManifestError('missing_original');
+    return m;
+  }
+
+  async verifyReference(ownerUid: string, key: ManifestKey) {
+    return this.store.locked(ownerUid, key, (_tx, m) => this.verifyGeneration(m));
+  }
+
+  /** The consuming row and its retention reference commit or roll back in the same transaction. */
+  async commitReference(
+    ownerUid: string,
+    key: ManifestKey,
+    ref: FileReference,
+    write: (tx: Prisma.TransactionClient, manifest: Readonly<ObjectManifest>) => Promise<unknown>,
+  ) {
+    const reference = { ...ref };
+    if (!['hold', 'revision', 'source', 'submission'].includes(reference.kind))
+      throw new ManifestError('invalid_reference');
+    return this.store.locked(ownerUid, key, async (tx, m) => {
+      await this.verifyGeneration(m);
+      const result = await this.store.changeReference(tx, m, reference, true);
+      if (result.changed) {
+        await write(tx, structuredClone(m));
+        await this.verifyGeneration(m);
+      }
+      return result.receipt;
+    });
+  }
+
+  /** The owning service removes its row or hold in this transaction, including after storage loss. */
+  async releaseReference(
+    ownerUid: string,
+    key: ManifestKey,
+    ref: FileReference,
+    remove: (tx: Prisma.TransactionClient, manifest: Readonly<ObjectManifest>) => Promise<unknown>,
+  ) {
+    const reference = { ...ref };
+    if (!['hold', 'revision', 'source', 'submission'].includes(reference.kind))
+      throw new ManifestError('invalid_reference');
+    return this.store.locked(
+      ownerUid,
+      key,
+      async (tx, m) => {
+        const result = await this.store.changeReference(tx, m, reference, false);
+        if (result.changed && m.state !== 'ready') throw new ManifestError('not_ready');
+        if (result.changed) await remove(tx, structuredClone(m));
+        return result.receipt;
+      },
+      'retirement',
+    );
+  }
+
+  /** FILE-03 writes its grant/export and the protected set inside one private transaction. */
+  async commitDelivery(
+    ownerUid: string,
+    pins: readonly DeliveryPin[],
+    ref: { kind: 'download' | 'export'; id: string },
+    write: (tx: Prisma.TransactionClient) => Promise<void>,
+  ) {
+    if (!['download', 'export'].includes(ref.kind) || !pins.length || pins.length > 500)
+      throw new ManifestError('invalid_reference');
+    const reference = { ...ref };
+    const key = (p: ManifestKey) => JSON.stringify([p.objectId, p.generation]);
+    const targets = new Map<string, DeliveryPin>();
+    for (const { objectId, generation, digest, size, type } of pins) {
+      const pin = { objectId, generation, digest, size, type },
+        prior = targets.get(key(pin));
+      if (prior && (prior.digest !== digest || prior.size !== size || prior.type !== type))
+        throw new ManifestError('conflict');
+      targets.set(key(pin), pin);
+    }
+    await this.store.transaction(async (tx) => {
+      const manifests = await this.store.lockDelivery(tx, ownerUid, [...targets.values()]);
+      if (manifests.length !== targets.size) throw new ManifestError('not_ready');
+      for (const m of manifests) {
+        const pin = targets.get(key(m));
+        if (!pin || m.digest !== pin.digest || m.size !== pin.size || m.type !== pin.type)
+          throw new ManifestError('conflict');
+      }
+      await this.verifyDeliveryGenerations(manifests);
+      await this.store.retainDelivery(tx, manifests, reference);
+      await write(tx);
+      await this.verifyDeliveryGenerations(manifests);
+      await this.store.recheckDeliveryScope(tx, ownerUid, manifests);
+    });
+  }
+
+  private async verifyDeliveryGenerations(rows: readonly ObjectManifest[]) {
+    for (let i = 0; i < rows.length; i += 8) {
+      await Promise.all(rows.slice(i, i + 8).map((m) => this.verifyGeneration(m)));
+    }
+  }
+
+  generations(ownerUid: string, objectId: string, after = 0, limit = 50) {
+    return this.store.generations(ownerUid, objectId, after, limit);
+  }
+
+  /** FILE-03 addresses logical revisions. GCS receives only the unrounded physical generation. */
+  async requireReady(ownerUid: string, objectId: string, generation: number) {
+    return this.store.locked(ownerUid, { objectId, generation }, async (_tx, m) => {
+      if (m.state !== 'ready' || !m.storageGeneration) throw new ManifestError('not_ready');
+      const bytes = await this.originals.read(m, m.storageGeneration);
+      return { ownerUid, objectId, generation, digest: m.digest, size: m.size, type: m.type, bytes };
+    });
+  }
+
+  async collectUnattached(before: Date, limit: number) {
+    if (
+      !(before instanceof Date) ||
+      !Number.isFinite(before.getTime()) ||
+      !Number.isSafeInteger(limit) ||
+      limit < 1 ||
+      limit > 100
+    ) {
+      throw new ManifestError('invalid_reference');
+    }
+    let collected = 0,
+      pending = 0;
+    for (let index = 0; index < limit; index++) {
+      const m = await this.store.claimCollection(this.originals.bucket, before);
+      if (!m) break;
+      let generation = m.storageGeneration;
+      if (!generation) {
+        generation = await this.originals.generation(m);
+        if (generation) {
+          // A receipt-less, interrupted promotion must prove ownership of the bytes before cleanup.
+          await this.originals.read(m, generation);
+          await this.store.pinForCollection(m, generation);
+        }
+      }
+      if (generation && !(await this.originals.retire(m, generation))) {
+        pending++;
+        continue;
+      }
+      const finished = await this.store.finishCollection(m, generation);
+      if (finished) collected++;
+      else if (!generation) pending++;
+    }
+    return { collected, pending };
+  }
+}

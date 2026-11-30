@@ -7,7 +7,7 @@ type UploadRow = Omit<FileRecord, 'createdAt' | 'expiresAt'> & { createdAt: Date
 const record = (row: UploadRow): FileRecord => ({
   ...row, createdAt: row.createdAt.toISOString(), expiresAt: row.expiresAt.toISOString(),
 });
-const scoped = (uid: Prisma.Sql, workspace: Prisma.Sql) => Prisma.sql`
+export const fileScope = (uid: Prisma.Sql, workspace: Prisma.Sql) => Prisma.sql`
   EXISTS (SELECT 1 FROM persons p WHERE p.uid = ${uid})
   AND NOT EXISTS (SELECT 1 FROM deletion_tombstones t WHERE t.uid = ${uid} AND t."resourceType" = 'person')
   AND (${workspace} IS NULL OR EXISTS (
@@ -23,7 +23,7 @@ const scoped = (uid: Prisma.Sql, workspace: Prisma.Sql) => Prisma.sql`
     ))
   ))
 `;
-const available = Prisma.sql`${scoped(Prisma.sql`u.uid`, Prisma.sql`u."workspaceId"`)}`;
+const available = Prisma.sql`${fileScope(Prisma.sql`u.uid`, Prisma.sql`u."workspaceId"`)}`;
 const writable = {
   state: Prisma.sql`state`, digest: Prisma.sql`digest`, sniffedType: Prisma.sql`"sniffedType"`,
   scanResult: Prisma.sql`"scanResult"`, rejectionReason: Prisma.sql`"rejectionReason"`,
@@ -47,12 +47,12 @@ async function lockScope(tx: Prisma.TransactionClient, uid: string, workspaceId:
     `;
   }
   const [row] = await tx.$queryRaw<Array<{ allowed: boolean }>>`
-    SELECT (${scoped(Prisma.sql`${uid}`, Prisma.sql`${workspaceId}::text`)}) AS allowed
+    SELECT (${fileScope(Prisma.sql`${uid}`, Prisma.sql`${workspaceId}::text`)}) AS allowed
   `;
   return row.allowed;
 }
 
-async function lockUpload(tx: Prisma.TransactionClient, uid: string, id: string) {
+export async function lockUpload(tx: Prisma.TransactionClient, uid: string, id: string) {
   const [upload] = await tx.$queryRaw<Array<{ workspaceId: string | null }>>`
     SELECT "workspaceId" FROM file_uploads WHERE id = ${id} AND uid = ${uid}
   `;
@@ -166,11 +166,12 @@ export class PostgresFileStore implements FileStore {
       const [row] = await tx.$queryRaw<UploadRow[]>`
         UPDATE file_uploads u SET ${Prisma.join(assignments)}
         WHERE u.id = ${id} AND u.uid = ${uid} AND u.revision = ${revision} AND ${available}
-          AND (${patch.state}::"FileUploadState" = 'CANCELLED' OR clock_timestamp() < "expiresAt")
+          AND (${patch.state}::"FileUploadState" = 'CANCELLED' OR clock_timestamp() < "expiresAt"
+            OR (u.state = 'READY' AND ${patch.state}::"FileUploadState" = 'REJECTED'))
           AND CASE ${patch.state}::"FileUploadState"
             WHEN 'SCANNING' THEN u.state = 'UPLOADING'
             WHEN 'READY' THEN u.state = 'SCANNING'
-            WHEN 'REJECTED' THEN u.state IN ('UPLOADING', 'SCANNING')
+            WHEN 'REJECTED' THEN u.state IN ('UPLOADING', 'SCANNING', 'READY')
             WHEN 'CANCELLED' THEN u.state IN ('INTENT', 'UPLOADING', 'SCANNING')
             ELSE FALSE
           END
