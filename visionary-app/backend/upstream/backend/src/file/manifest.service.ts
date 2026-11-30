@@ -3,7 +3,7 @@ import { ManifestError, type FileReference, type ManifestKey, type ObjectManifes
 import { PostgresManifestStore } from './manifest-store';
 import { OriginalStorage } from './original-storage.gcs';
 import { UploadService } from './upload.service';
-import type { ObjectResolver } from './download.service';
+import type { DeliveryPin, ObjectResolver } from './download.service';
 
 /** Private worker and owning-domain API. Uploads never confer curriculum rights. */
 export class ManifestService implements ObjectResolver {
@@ -42,36 +42,88 @@ export class ManifestService implements ObjectResolver {
   }
 
   /** The consuming row and its retention reference commit or roll back in the same transaction. */
-  async commitReference<T>(
+  async commitReference(
     ownerUid: string,
     key: ManifestKey,
     ref: FileReference,
-    write: (tx: Prisma.TransactionClient, manifest: Readonly<ObjectManifest>) => Promise<T>,
-  ): Promise<T> {
+    write: (tx: Prisma.TransactionClient, manifest: Readonly<ObjectManifest>) => Promise<unknown>,
+  ) {
     const reference = { ...ref };
+    if (!['hold', 'revision', 'source', 'submission'].includes(reference.kind))
+      throw new ManifestError('invalid_reference');
     return this.store.locked(ownerUid, key, async (tx, m) => {
       await this.verifyGeneration(m);
-      await this.store.references(tx, m, reference, true);
-      const result = await write(tx, structuredClone(m));
-      await this.verifyGeneration(m);
-      return result;
+      const result = await this.store.changeReference(tx, m, reference, true);
+      if (result.changed) {
+        await write(tx, structuredClone(m));
+        await this.verifyGeneration(m);
+      }
+      return result.receipt;
     });
   }
 
   /** The owning service removes its row or hold in this transaction, including after storage loss. */
-  async releaseReference<T>(
+  async releaseReference(
     ownerUid: string,
     key: ManifestKey,
     ref: FileReference,
-    remove: (tx: Prisma.TransactionClient, manifest: Readonly<ObjectManifest>) => Promise<T>,
-  ): Promise<T> {
+    remove: (tx: Prisma.TransactionClient, manifest: Readonly<ObjectManifest>) => Promise<unknown>,
+  ) {
     const reference = { ...ref };
-    return this.store.locked(ownerUid, key, async (tx, m) => {
-      if (m.state !== 'ready') throw new ManifestError('not_ready');
-      const result = await remove(tx, structuredClone(m));
-      await this.store.references(tx, m, reference, false);
-      return result;
+    if (!['hold', 'revision', 'source', 'submission'].includes(reference.kind))
+      throw new ManifestError('invalid_reference');
+    return this.store.locked(
+      ownerUid,
+      key,
+      async (tx, m) => {
+        const result = await this.store.changeReference(tx, m, reference, false);
+        if (result.changed && m.state !== 'ready') throw new ManifestError('not_ready');
+        if (result.changed) await remove(tx, structuredClone(m));
+        return result.receipt;
+      },
+      'retirement',
+    );
+  }
+
+  /** FILE-03 writes its grant/export and the protected set inside one private transaction. */
+  async commitDelivery(
+    ownerUid: string,
+    pins: readonly DeliveryPin[],
+    ref: { kind: 'download' | 'export'; id: string },
+    write: (tx: Prisma.TransactionClient) => Promise<void>,
+  ) {
+    if (!['download', 'export'].includes(ref.kind) || !pins.length || pins.length > 500)
+      throw new ManifestError('invalid_reference');
+    const reference = { ...ref };
+    const key = (p: ManifestKey) => JSON.stringify([p.objectId, p.generation]);
+    const targets = new Map<string, DeliveryPin>();
+    for (const { objectId, generation, digest, size, type } of pins) {
+      const pin = { objectId, generation, digest, size, type },
+        prior = targets.get(key(pin));
+      if (prior && (prior.digest !== digest || prior.size !== size || prior.type !== type))
+        throw new ManifestError('conflict');
+      targets.set(key(pin), pin);
+    }
+    await this.store.transaction(async (tx) => {
+      const manifests = await this.store.lockDelivery(tx, ownerUid, [...targets.values()]);
+      if (manifests.length !== targets.size) throw new ManifestError('not_ready');
+      for (const m of manifests) {
+        const pin = targets.get(key(m));
+        if (!pin || m.digest !== pin.digest || m.size !== pin.size || m.type !== pin.type)
+          throw new ManifestError('conflict');
+      }
+      await this.verifyDeliveryGenerations(manifests);
+      await this.store.retainDelivery(tx, manifests, reference);
+      await write(tx);
+      await this.verifyDeliveryGenerations(manifests);
+      await this.store.recheckDeliveryScope(tx, ownerUid, manifests);
     });
+  }
+
+  private async verifyDeliveryGenerations(rows: readonly ObjectManifest[]) {
+    for (let i = 0; i < rows.length; i += 8) {
+      await Promise.all(rows.slice(i, i + 8).map((m) => this.verifyGeneration(m)));
+    }
   }
 
   generations(ownerUid: string, objectId: string, after = 0, limit = 50) {
@@ -112,9 +164,9 @@ export class ManifestService implements ObjectResolver {
         }
       }
       if (generation) await this.originals.remove(m, generation);
-      await this.store.finishCollection(m, generation);
-      if (generation) collected++;
-      else pending++;
+      const finished = await this.store.finishCollection(m, generation);
+      if (finished) collected++;
+      else if (!generation) pending++;
     }
     return { collected, pending };
   }

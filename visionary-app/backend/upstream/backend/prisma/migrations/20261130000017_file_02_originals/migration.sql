@@ -27,7 +27,9 @@ CREATE INDEX file_original_collection ON file_original_manifests (state,cleanup_
 CREATE TABLE file_original_references (
   object_id TEXT NOT NULL,
   generation INTEGER NOT NULL,
-  kind TEXT NOT NULL CHECK (kind IN ('revision','submission','source','hold')),
+  kind TEXT NOT NULL CHECK (kind IN ('revision','submission','source','hold','download','export')),
+  attached_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+  retired_at TIMESTAMPTZ,
   reference_id TEXT NOT NULL CHECK (length(reference_id) BETWEEN 1 AND 180),
   PRIMARY KEY (object_id,generation,kind,reference_id),
   FOREIGN KEY (object_id,generation) REFERENCES file_original_manifests(object_id,generation)

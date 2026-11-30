@@ -69,8 +69,12 @@ const UTC_NOW = "(clock_timestamp() AT TIME ZONE 'UTC')";
 export class PostgresDownloadStore implements DownloadStore {
   constructor(private readonly db: PrismaClient) {}
 
-  async insert(grant: DownloadGrant): Promise<void> {
-    await this.db.downloadGrant.create({
+  deliveryWriter(tx:Prisma.TransactionClient):Pick<DownloadStore,'insert'|'insertExport'> {
+    return {insert:grant=>this.insert(grant,tx),insertExport:record=>this.insertExport(record,tx)};
+  }
+
+  async insert(grant: DownloadGrant, db:Pick<PrismaClient,'downloadGrant'>=this.db): Promise<void> {
+    await db.downloadGrant.create({ select: {id:true},
       data: {
         id: grant.id, ownerUid: grant.ownerUid, objectId: grant.objectId, generation: grant.generation,
         digest: grant.digest, size: grant.size, type: grant.type, channel: grant.channel, state: grant.state,
@@ -158,8 +162,8 @@ export class PostgresDownloadStore implements DownloadStore {
     return rows.map((r) => grantFrom(r as unknown as Row));
   }
 
-  async insertExport(record: ExportRecord): Promise<void> {
-    await this.db.downloadExport.create({
+  async insertExport(record: ExportRecord, db:Pick<PrismaClient,'downloadExport'>=this.db): Promise<void> {
+    await db.downloadExport.create({ select: {id:true},
       data: {
         id: record.id, ownerUid: record.ownerUid, objects: record.objects as unknown as Prisma.InputJsonValue,
         state: record.state, expiresAt: new Date(record.expiresAt),

@@ -75,7 +75,9 @@ async function example(t) {
       'SELECT, INSERT, UPDATE (storage_generation,scanned_at,scanner_id,state,touched_at,cleanup_after)',
       'file_original_manifests',
     ],
-    ['SELECT, INSERT, DELETE', 'file_original_references'],
+    ['SELECT, INSERT, UPDATE (retired_at)', 'file_original_references'],
+    ['INSERT, SELECT (id,state,"revokedAt","remainingReads","expiresAt")', 'download_grants'],
+    ['INSERT, SELECT (id,state,"expiresAt")', 'download_exports'],
   ])
     await f.db.$executeRawUnsafe(
       'GRANT ' + rights + ' ON "' + f.schema + '".' + table + ' TO "' + f.runtimeRole + '"',
@@ -204,7 +206,11 @@ test('the owning row and individual references share one commit, and protect aga
   } finally {
     release();
   }
-  await delay;
+  const receipt = await delay;
+  const sameReceipt = await f.make().commitReference('member', m, rev, async (tx) => {
+    await tx.$executeRaw`INSERT INTO consumer_fixtures VALUES ('r1','book',1)`;
+  });
+  assert.deepEqual(sameReceipt, receipt);
   await Promise.all([
     f.service.commitReference('member', m, submission, nothing),
     f.service.commitReference('member', m, { kind: 'hold', id: 'review' }, nothing),
@@ -217,7 +223,7 @@ test('the owning row and individual references share one commit, and protect aga
     /owning transaction failed/,
   );
   assert.equal((await f.db.$queryRaw`SELECT * FROM consumer_fixtures`).length, 1);
-  await f.service.releaseReference(
+  const retirement = await f.service.releaseReference(
     'member',
     m,
     rev,
@@ -228,7 +234,97 @@ test('the owning row and individual references share one commit, and protect aga
   await f.service.releaseReference('member', m, { kind: 'hold', id: 'review' }, nothing);
   assert.equal((await f.make().collectUnattached(cutoff(), 10)).collected, 1);
   assert.deepEqual(f.deleted, [m.storageGeneration]);
+  assert.deepEqual(
+    await f.make().releaseReference('member', m, rev, async () => {
+      throw Error('duplicate removal');
+    }),
+    retirement,
+  );
   await assert.rejects(f.service.requireReady('member', m.objectId, m.generation), { code: 'not_ready' });
+});
+
+test('active downloads and exports retain all generations until delivery ends', async (t) => {
+  const f = await example(t);
+  const a = await f.service.promote('member', await f.upload(), 'file-a');
+  const b = await f.service.promote('member', await f.upload(), 'file-b');
+  const { DownloadGateway, ExportService } = fixture.req('./dist/src/file/download.service.js');
+  const { PostgresDownloadStore } = fixture.req('./dist/src/file/download-store.sql.js');
+  const store = new PostgresDownloadStore(f.db);
+  const gateway = new DownloadGateway(store, f.make()),
+    exports = new ExportService(store, f.make());
+  const grant = await gateway.issueGrant({ ownerUid: 'member', ...a, channel: 'gateway', maxReads: 1 });
+  const output = await exports.createExport({ ownerUid: 'member', objects: [b, a, b] });
+  assert.equal((await f.service.collectUnattached(cutoff(), 8)).collected, 0);
+  assert.equal((await exports.readExport(output.id, 'member')).members.length, 3);
+  assert.deepEqual(Buffer.from((await gateway.read(grant.id, 'member')).bytes), f.bytes);
+  assert.equal((await f.service.collectUnattached(cutoff(), 8)).collected, 0);
+  const live = await gateway.issueGrant({ ownerUid: 'member', ...a, channel: 'signed_link' });
+  await exports.revokeExport(output.id, 'member');
+  assert.equal((await f.service.collectUnattached(cutoff(), 8)).collected, 1);
+  await f.db.downloadGrant.update({ where: { id: live.id }, data: { expiresAt: new Date(Date.now() - 5000) } });
+  assert.equal((await f.service.collectUnattached(cutoff(), 8)).collected, 1);
+  assert.equal(f.files.size, 0);
+});
+
+test('a workspace change while issuing an export rolls back its delivery row and every hold', async (t) => {
+  const f = await example(t),
+    m = await f.service.promote('member', await f.upload(), 'withdrawn-export');
+  const { ExportService } = fixture.req('./dist/src/file/download.service.js');
+  const { PostgresDownloadStore } = fixture.req('./dist/src/file/download-store.sql.js');
+  const store = new PostgresDownloadStore(f.db);
+  const inner = store.deliveryWriter.bind(store);
+  store.deliveryWriter = (tx) => ({
+    ...inner(tx),
+    insertExport: async (output) => {
+      await inner(tx).insertExport(output);
+      assert.equal((await f.make().collectUnattached(cutoff(), 1)).collected, 0);
+      await f.db.workspaceMembership.deleteMany({ where: { workspaceId: f.workspaceId, uid: 'member' } });
+    },
+  });
+  await assert.rejects(new ExportService(store, f.make()).createExport({ ownerUid: 'member', objects: [m] }), {
+    code: 'not_found',
+  });
+  assert.equal(await f.db.downloadExport.count(), 0);
+  assert.equal((await f.db.$queryRaw`SELECT count(*)::int AS n FROM file_original_references`)[0].n, 0);
+  assert.equal((await f.service.collectUnattached(cutoff(), 1)).collected, 1);
+});
+
+test('a private owning service can retire an exact submission after the member leaves', async (t) => {
+  const f = await example(t),
+    m = await f.service.promote('member', await f.upload(), 'paper');
+  await f.db.$executeRawUnsafe('CREATE TABLE owner_submissions (id text PRIMARY KEY)');
+  await f.db.$executeRawUnsafe(
+    'GRANT INSERT,SELECT,DELETE ON "' + f.schema + '".owner_submissions TO "' + f.runtimeRole + '"',
+  );
+  const ref = { kind: 'submission', id: 's1' };
+  await f.service.commitReference(
+    'member',
+    m,
+    ref,
+    (tx) => tx.$executeRaw`INSERT INTO owner_submissions VALUES ('s1')`,
+  );
+  await f.db.workspaceMembership.deleteMany({ where: { uid: 'member', workspaceId: f.workspaceId } });
+  await assert.rejects(f.service.requireReady('member', m.objectId, m.generation), { code: 'not_found' });
+  await assert.rejects(f.service.releaseReference('member', m, ref, nothing), { code: 'not_found' });
+  const { OriginalReferenceMaintenance } = fixture.req('./dist/src/file/index.js');
+  const worker = new OriginalReferenceMaintenance(f.peer),
+    scope = { uid: 'member', workspaceId: f.workspaceId };
+  const retire = async (tx) => (await tx.$executeRaw`DELETE FROM owner_submissions WHERE id='s1'`) === 1;
+  await assert.rejects(worker.retire({ ...scope, workspaceId: null }, m, ref, retire), { code: 'not_found' });
+  await assert.rejects(
+    worker.retire(scope, m, ref, async () => false),
+    { code: 'conflict' },
+  );
+  assert.equal((await f.service.collectUnattached(cutoff(), 2)).collected, 0);
+  const receipt = await worker.retire(scope, m, ref, retire);
+  assert.ok(receipt.retiredAt instanceof Date);
+  assert.equal((await f.service.collectUnattached(cutoff(), 2)).collected, 1);
+  assert.deepEqual(
+    await worker.retire(scope, m, ref, async () => {
+      throw Error('retirement repeated');
+    }),
+    receipt,
+  );
 });
 
 test('lost or changed storage generations cannot authorize consumption or delete a replacement', async (t) => {

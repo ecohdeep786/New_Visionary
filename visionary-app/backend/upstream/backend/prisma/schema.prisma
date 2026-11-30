@@ -1086,6 +1086,8 @@ model FileOriginalReference {
   generation Int
   kind       String
   referenceId String @map("reference_id")
+  attachedAt DateTime @default(dbgenerated("clock_timestamp()")) @map("attached_at") @db.Timestamptz(6)
+  retiredAt DateTime? @map("retired_at") @db.Timestamptz(6)
   manifest   FileOriginalManifest @relation(fields: [objectId,generation], references: [objectId,generation], onDelete: NoAction, onUpdate: NoAction)
 
   @@id([objectId,generation,kind,referenceId])
