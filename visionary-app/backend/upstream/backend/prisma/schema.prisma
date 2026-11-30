@@ -1176,3 +1176,27 @@ model ProjectUploadInspection {
   upload      ProjectFileUpload @relation(fields:[uploadId],references:[uploadId],onDelete:Cascade,onUpdate:NoAction)
   @@map("project_upload_inspections")
 }
+
+model CurriculumIngestionJob {
+  id             String @id
+  admissionOrder BigInt @default(autoincrement()) @map("admission_order")
+  inputDigest    String @map("input_digest")
+  status         String
+  record         Json   @db.Json
+  artifacts      Json   @default("{}")
+  result         Json?
+  events         CurriculumIngestionEvent[]
+
+  @@index([inputDigest, admissionOrder(sort: Desc)], map: "curriculum_ingestion_job_order_idx")
+  @@map("curriculum_ingestion_jobs")
+}
+
+model CurriculumIngestionEvent {
+  seq    BigInt                 @id @default(autoincrement())
+  jobId  String                 @map("job_id")
+  record Json
+  job    CurriculumIngestionJob @relation(fields: [jobId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([jobId, seq], map: "curriculum_ingestion_event_cursor_idx")
+  @@map("curriculum_ingestion_events")
+}

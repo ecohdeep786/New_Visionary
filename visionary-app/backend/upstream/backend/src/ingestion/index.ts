@@ -8,3 +8,5 @@ export * from './embedding-adapter';
 export * from './ingestion.service';
 export * from './curriculum-inbox';
 export type { CurriculumInboxOwners } from './curriculum-authority';
+export { PostgresIngestionStore } from './ingestion-store.sql';
+export { GcsIngestionArtifactStorage } from './ingestion-artifacts.gcs';
