@@ -20,12 +20,15 @@ const JOURNEY_GALLERY_MS = 5000;
    instantly). The track shares the header’s gutter so the statement and
    the first card sit on one spine, with the next card peeking at the
    viewport edge. */
-const JourneyGallery = React.memo(function JourneyGallery({ stages, onOpen, label, iconMap }) {
+const JourneyGallery = React.memo(function JourneyGallery({ stages, onOpen, label, iconMap, entryLocation }) {
   const trackRef = useRef(null);
   const rootRef = useRef(null);
   const lockRef = useRef(0);
   const rafRef = useRef(0);
   const [active, setActive] = useState(0);
+  const linkedIndex = entryLocation?.hash
+    ? stages.findIndex(stage => stage.anchor && `#${stage.anchor}` === entryLocation.hash)
+    : -1;
   /* cards rise in place as the chapter enters — Apple’s story-card entrance */
   const reveal = useInViewOnce(0.12);
   /* No autoplay on mount — the tour starts paused with the first card
@@ -33,8 +36,12 @@ const JourneyGallery = React.memo(function JourneyGallery({ stages, onOpen, labe
      section scrolls back into view it resets to card 0 (Apple restarts
      its story carousels from the first story on revisit). */
   const [playing, setPlaying] = useState(false);
+  // Leave room for the linked last card to align with the chapter heading.
+  const endPadding = entryLocation
+    ? "pr-[max(24px,calc(100vw_-_299px))] min-[735px]:pr-[calc((100vw_-_692px)/2)] min-[1069px]:pr-[calc((100vw_-_980px)/2)]"
+    : "pr-6";
 
-  const stepTo = useCallback((i) => {
+  const stepTo = useCallback((i, behavior) => {
     const track = trackRef.current;
     if (!track) return;
     const first = track.children[0];
@@ -42,10 +49,23 @@ const JourneyGallery = React.memo(function JourneyGallery({ stages, onOpen, labe
     const clamped = Math.min(stages.length - 1, Math.max(0, i));
     setActive(clamped);
     lockRef.current = Date.now() + 700;
-    track.scrollTo({ left: clamped * unit, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    track.scrollTo({ left: clamped * unit, behavior: behavior ?? (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth") });
   }, [stages.length]);
 
-  /* Reset to the first card whenever the gallery re-enters the viewport,
+  useEffect(() => {
+    if (linkedIndex < 0) return;
+    const target = document.getElementById(stages[linkedIndex].anchor);
+    if (!target) return;
+    setPlaying(false);
+    const frame = requestAnimationFrame(() => {
+      stepTo(linkedIndex, "instant");
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "start", inline: "nearest", behavior: "instant" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [entryLocation, linkedIndex, stages, stepTo]);
+
+  /* Reset to the entry card whenever the gallery re-enters the viewport,
      and pause the tour when it leaves — slides are a user-paced experience,
      they should never spin ahead while off-screen. */
   useEffect(() => {
@@ -53,14 +73,14 @@ const JourneyGallery = React.memo(function JourneyGallery({ stages, onOpen, labe
     if (!node || typeof IntersectionObserver === "undefined") return undefined;
     const io = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) {
-        if (lockRef.current + 700 < Date.now()) stepTo(0);
+        if (lockRef.current + 700 < Date.now()) stepTo(Math.max(0, linkedIndex));
       } else {
         setPlaying(false);
       }
     });
     io.observe(node);
     return () => io.disconnect();
-  }, [stepTo]);
+  }, [stepTo, linkedIndex]);
 
   useEffect(() => {
     if (!playing) return undefined;
@@ -93,8 +113,7 @@ const JourneyGallery = React.memo(function JourneyGallery({ stages, onOpen, labe
         role="group"
         aria-roledescription="carousel"
         aria-label={label}
-        className="mt-12 flex snap-x snap-mandatory gap-6 overflow-x-auto px-6 [scrollbar-width:none] sm:mt-16 [&::-webkit-scrollbar]:hidden [scroll-padding-left:24px] min-[735px]:[padding-left:calc((100vw_-_692px)/2)] min-[735px]:[scroll-padding-left:calc((100vw_-_692px)/2)] min-[1069px]:[padding-left:calc((100vw_-_980px)/2)] min-[1069px]:[scroll-padding-left:calc((100vw_-_980px)/2)]"
-        style={{ paddingRight: 24 }}
+        className={`mt-12 flex snap-x snap-mandatory gap-6 overflow-x-auto px-6 [scrollbar-width:none] sm:mt-16 [&::-webkit-scrollbar]:hidden [scroll-padding-left:24px] min-[735px]:[padding-left:calc((100vw_-_692px)/2)] min-[735px]:[scroll-padding-left:calc((100vw_-_692px)/2)] min-[1069px]:[padding-left:calc((100vw_-_980px)/2)] min-[1069px]:[scroll-padding-left:calc((100vw_-_980px)/2)] ${endPadding}`}
       >
         {stages.map((stage, i) => {
           const StageIcon = (iconMap && iconMap[stage.title]?.Icon) || Sparkles;
@@ -120,6 +139,7 @@ const JourneyGallery = React.memo(function JourneyGallery({ stages, onOpen, labe
               >
             <button
               type="button"
+              id={stage.anchor}
               onClick={() => openStage(stage)}
               aria-label={`Open details for ${stage.title}`}
               className="group relative block w-full overflow-hidden rounded-[30px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0066cc] focus-visible:ring-offset-4"

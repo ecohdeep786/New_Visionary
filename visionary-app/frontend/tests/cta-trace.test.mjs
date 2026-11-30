@@ -55,6 +55,13 @@ test('the secondary journey promise holds: how-it-works stays reachable from the
   assert.ok(howRows.length >= 8, `how-it-works is traced from ${howRows.length} source doors — the recorded set must stay`);
 });
 
+test('device help keeps its topic query and article anchor', () => {
+  const destination = '/help?topic=devices#help-articles';
+  const item = rows.find(row => row.destination === destination);
+  assert.equal(item?.class, 'internal-anchor');
+  assert.equal(item?.resolved, destination);
+});
+
 test('the conversion doors stay wired: the shared default serves landing and personas, pricing keeps its explicit door', () => {
   const pricingDoor = rows.find(r => r.source.startsWith('src/pages/landing/AILearningPage.jsx') && r.destination === '/register');
   assert.ok(pricingDoor, 'the pricing page must keep its explicit /register door');
@@ -64,7 +71,13 @@ test('the conversion doors stay wired: the shared default serves landing and per
 
 test('trust surfaces keep their truthful contact scheme', () => {
   const contactRows = rows.filter(r => r.class === 'contact-scheme');
-  assert.ok(contactRows.length >= 10, `trust/contact surfaces expose ${contactRows.length} contact schemes — expected the recorded set to stay`);
-  const mailto = contactRows.filter(r => r.destination.startsWith('mailto:') && r.destination.includes('@visionary.org.in'));
-  assert.ok(mailto.length >= 3, 'contact schemes must use the live visionary.org.in identity');
+  const addresses = new Set(contactRows.map(row => row.destination.split('?')[0]));
+  for (const team of ['accessibility', 'hello', 'legal', 'research', 'safety']) {
+    assert.ok(addresses.has(`mailto:${team}@visionary.org.in`), `missing public contact for ${team}`);
+  }
+  const accessibility = contactRows.filter(row => row.source.includes('/AccessibilityPage.jsx:'));
+  assert.deepEqual(accessibility.map(row => row.destination).sort(), [
+    'mailto:accessibility@visionary.org.in',
+    'mailto:accessibility@visionary.org.in?subject=Accessibility%20barrier',
+  ]);
 });

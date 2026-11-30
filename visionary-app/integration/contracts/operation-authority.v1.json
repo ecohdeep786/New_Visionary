@@ -236,6 +236,18 @@
       ],
       "state": "observed"
     },
+    "libraryRead": {
+      "actor": "Current verified session/device, expected account and per-UID read budget",
+      "workspace": "Live workspace membership and tombstone checks in the same SQL snapshot",
+      "object": "Bounded navigation for the workspace and role. Only approved titles and edition metadata are returned.",
+      "source": "Current release, source lineage, independent review, licensed grant, expiry and edition pin",
+      "consent": "Workspace grant permits reading metadata only",
+      "stores": [
+        "overview",
+        "auth"
+      ],
+      "state": "observed"
+    },
     "learningRead": {
       "actor": "Current session/device and expected-account match",
       "workspace": "workspaceId is an owner-collection filter/tag, not a verified membership grant",
@@ -451,6 +463,13 @@
       "profile": "knowledgeRead",
       "controller": "KnowledgeProjectionController",
       "sourceFile": "backend/upstream/backend/src/learning/knowledge-projection.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/account/learning/library",
+      "profile": "libraryRead",
+      "controller": "LearningLibraryController",
+      "sourceFile": "backend/upstream/backend/src/learning/library.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -1270,7 +1289,7 @@
     {
       "id": "voice-and-visual-learning",
       "profile": "domain",
-      "datedCheckpointClassification": "preview",
+      "datedCheckpointClassification": "intentionally-unreleased",
       "currentAuthorityNotEstablishedByCheckpoint": true,
       "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
       "registeredRoutes": [],
@@ -1333,7 +1352,7 @@
     {
       "id": "classroom-assignment-submission",
       "profile": "institution",
-      "datedCheckpointClassification": "preview",
+      "datedCheckpointClassification": "intentionally-unreleased",
       "currentAuthorityNotEstablishedByCheckpoint": true,
       "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
       "registeredRoutes": [],
@@ -1460,6 +1479,19 @@
         "DATA-01",
         "SYNC-02"
       ]
+    },
+    {
+      "id": "published-learning-library",
+      "profile": "libraryRead",
+      "datedCheckpointClassification": "connected",
+      "currentAuthorityNotEstablishedByCheckpoint": true,
+      "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
+      "registeredRoutes": [
+        "GET /api/account/learning/library"
+      ],
+      "followUpSourceIds": [
+        "CONTENT-04"
+      ]
     }
   ],
   "gaps": [
@@ -1503,7 +1535,7 @@
   "sourceEvidence": [
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "sha256Lf": "3050132ac3eeb7ceadb584712c4e9e44ebdfd44e0c9920c7f0a97a7734605a55"
+      "sha256Lf": "3e2c4e455071904049a4aa2753a3235d577426bf688dbb5292b0f461e0196ae3"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/account.controller.ts",
@@ -1516,6 +1548,10 @@
     {
       "file": "backend/upstream/backend/src/feedback/feedback.controller.ts",
       "sha256Lf": "65f077538052d5d15bf79fda17dc3a38941f06db97f147137920a3fa99774dff"
+    },
+    {
+      "file": "backend/upstream/backend/src/learning/library.controller.ts",
+      "sha256Lf": "92662da97ca40d6378bfe9dfba17984a33aaa9fbd16555ab9328fcff998fe4e9"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.controller.ts",
@@ -1547,7 +1583,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sha256Lf": "80962c3571d545a8e59550df6f2d3d5c5bd162b93b842c4ee37f7370b412ad0e"
+      "sha256Lf": "dba05a42a91bb48cfb8137b4c087a4e35b889bf4d76590881b183cf2fb255460"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/request-authority.ts",
@@ -1586,6 +1622,22 @@
       "sha256Lf": "8ac8c5f05dfb90d193a06e6e2b1404b0ad13da14814a815111f93180138a49bf"
     },
     {
+      "file": "backend/upstream/backend/src/learning/library-read.ts",
+      "sha256Lf": "ca8452834e4a465d706d7245a0e52feeb9ce2f808fa263a48fbe559df9a6b0b1"
+    },
+    {
+      "file": "backend/upstream/backend/src/learning/library-access.ts",
+      "sha256Lf": "81f6ba81bf0a559a4e57dd0009c840c111915eec68fcadc7a3385b1511f7dee8"
+    },
+    {
+      "file": "backend/upstream/backend/src/learning/topic-reading.ts",
+      "sha256Lf": "b645910be49c66fe44933fa5ca935d00de494e06e3e09916877a4457402d0b61"
+    },
+    {
+      "file": "backend/upstream/backend/src/publication/topic-readings.ts",
+      "sha256Lf": "5393451f6929fd2222513e65f3e9e3d66c9199c527c26d73e7f271fe765522a2"
+    },
+    {
       "file": "backend/upstream/backend/src/learning/learning.service.ts",
       "sha256Lf": "826a06bd31cbacffd29da2e42459e62a58f9e3440844a37382f2cf7b8d44e789"
     },
@@ -1599,11 +1651,19 @@
     },
     {
       "file": "backend/upstream/backend/src/workspaces/personal-workspace.service.ts",
-      "sha256Lf": "530c81fa0eaab1e6bb35399ac3525ebbce8921097e427a01d7940c61f904c75a"
+      "sha256Lf": "926fb7c6d63f2db5179d147024705ef442ce36f1b2c93fa7d060456ef7273093"
+    },
+    {
+      "file": "backend/upstream/backend/src/workspaces/workspace-sql-target.ts",
+      "sha256Lf": "90aa8ab7825052fa1c74cd8dd37e0b47fd6a1ca7754d25150d5d5c3fadb885c5"
+    },
+    {
+      "file": "backend/upstream/backend/src/data/migration-identities.ts",
+      "sha256Lf": "8004e1abc3a9b9fa07fb13b8519d302f124a3aa897724f4fab0f1938d410953b"
     },
     {
       "file": "backend/upstream/backend/src/consent/product-consent.service.ts",
-      "sha256Lf": "d6cacaf20bbcb6c5f752ada30956bbb82f9e427441f347bb7a8e00cacb12c6f1"
+      "sha256Lf": "bf1c0e0f89d41521119e26cc03d6ec8cca799a5ffba0ffa04f2afbbff15e8367"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/workspace.repository.ts",
@@ -1623,11 +1683,11 @@
     },
     {
       "file": "backend/upstream/backend/src/overview/product-overview.store.ts",
-      "sha256Lf": "5720041de295bcff81023d76f382cdeafdbbb2194e68d9584f577c31187a659f"
+      "sha256Lf": "1c20f2e1dec6b509402d3ce6e9c18352c4c4ea77fac404f08e75f03c7b07178c"
     },
     {
       "file": "backend/upstream/backend/src/overview/postgres-overview.store.ts",
-      "sha256Lf": "1dd51ec1ce8fdeb393cb5aae9148f308e7138cea8076345cd7578de8bd245965"
+      "sha256Lf": "6d86a5f6494f611b12467daa4a2a40e456e52b33c8281f4fb957f3b936e17f4b"
     },
     {
       "file": "backend/upstream/backend/src/invitations/product-invitation.service.ts",
@@ -1659,7 +1719,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspaces/provision-types.ts",
-      "sha256Lf": "73b0189727582d04bc86772ec681d2dd0738538a2d05de74a6a07993769945cc"
+      "sha256Lf": "d874636af7e8e9e9b04b3afe1a50265d7481aa28f1d0f37e026a7a661a1acfa9"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/provision-store.ts",
@@ -1683,11 +1743,11 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "d5ba148718d37ac9f512855434f7c7ebbec00a8a01afa7d308b8e7dd7edabd72"
+      "sha256Lf": "d9246ce6d6e31a7a58a66e6623fe36a3567af025373bbf5f6e78b91de8e7e5de"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "18bf98eb7776e9f23530ed957c3b302d9c793efd914a5ceadb759a1760e1ec6d"
+      "sha256Lf": "1e10774a5b9c02a492b27f0983282dbadfc9206317c1edfdc8eaef4e45835fc0"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

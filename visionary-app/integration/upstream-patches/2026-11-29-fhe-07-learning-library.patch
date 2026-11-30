@@ -1,0 +1,63 @@
+diff --git a/visionary-app/backend/upstream/backend/prisma/schema.prisma b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+index 3d310b12..90e6242e 100644
+--- a/visionary-app/backend/upstream/backend/prisma/schema.prisma
++++ b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+@@ -386,0 +387 @@ model Workspace {
++  libraryGrants LibraryGrant[]
+@@ -867,0 +869,56 @@ model GuardianAdmissionLink {
++
++model LibraryContentNode {
++  id      String @id
++  record  Json
++  entries LibraryEntry[]
++  @@map("library_content_nodes")
++}
++
++model LibraryPublication {
++  id      String @id
++  record  Json
++  entries LibraryEntry[]
++  grants  LibraryGrant[]
++  events  LibraryPublicationEvent[]
++  @@map("library_publications")
++}
++
++model LibraryEntry {
++  publicationId String @map("publication_id")
++  digest        String
++  id            String
++  parentId      String? @map("parent_id")
++  kind          String
++  title         String
++  contentId     String @map("content_id")
++  publication   LibraryPublication @relation(fields: [publicationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
++  content       LibraryContentNode @relation(fields: [contentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
++  parent        LibraryEntry? @relation("LibraryTree", fields: [publicationId, digest, parentId], references: [publicationId, digest, id], onDelete: NoAction, onUpdate: NoAction)
++  children      LibraryEntry[] @relation("LibraryTree")
++  @@id([publicationId, digest, id])
++  @@index([publicationId, digest, parentId, id], map: "library_entry_children")
++  @@map("library_entries")
++}
++
++model LibraryGrant {
++  workspaceId   String @map("workspace_id")
++  publicationId String @map("publication_id")
++  digest        String
++  rightsRef     String @map("rights_ref")
++  roles         String[]
++  expiresAt     DateTime? @map("expires_at") @db.Timestamptz(6)
++  revokedAt     DateTime? @map("revoked_at") @db.Timestamptz(6)
++  workspace     Workspace @relation(fields: [workspaceId], references: [id], onDelete: NoAction, onUpdate: NoAction)
++  publication   LibraryPublication @relation(fields: [publicationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
++  @@id([workspaceId, publicationId, digest])
++  @@map("library_grants")
++}
++
++model LibraryPublicationEvent {
++  seq           BigInt @id @default(autoincrement())
++  publicationId String @map("publication_id")
++  event         Json
++  publication   LibraryPublication @relation(fields: [publicationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
++  @@index([publicationId, seq], map: "library_publication_event_page")
++  @@map("library_publication_events")
++}

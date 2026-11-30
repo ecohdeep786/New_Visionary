@@ -3,7 +3,20 @@ import { createAuthTransport } from '../api/firebase/authTransport.js';
 const workspaceId = /^[A-Za-z0-9_-]{1,128}$/;
 const request = createAuthTransport({ basePath: '/api' });
 const roles = ['OWNER', 'ADMIN', 'MEMBER', 'GUEST'];
-const readbackPages = 5;
+
+// Follow the server cursor to exhaustion. Reject cycles instead of publishing
+// an incomplete workspace list as the account's confirmed memberships.
+export async function* workspacePages(list, accountId) {
+  const seen = new Set();
+  let cursor = null;
+  do {
+    const page = await list(accountId, cursor);
+    if (page.next && seen.has(page.next)) throw new Error('Workspace records could not be confirmed.');
+    yield page.items;
+    cursor = page.next;
+    if (cursor) seen.add(cursor);
+  } while (cursor);
+}
 
 export function createConnectedWorkspaces(getAccountId, transport = request) {
   async function call(accountId, path, options) {
@@ -39,13 +52,9 @@ export function createConnectedWorkspaces(getAccountId, transport = request) {
   }
 
   async function find(accountId, id, { personal = false } = {}) {
-    let cursor = null;
-    for (let count = 0; count < readbackPages; count += 1) {
-      const page = await list(accountId, cursor);
-      const match = page.items.find(row => row.id === id && (!personal || row.isPersonal && row.role === 'OWNER'));
+    for await (const items of workspacePages(list, accountId)) {
+      const match = items.find(row => row.id === id && (!personal || row.isPersonal && row.role === 'OWNER'));
       if (match) return match;
-      if (!page.next) break;
-      cursor = page.next;
     }
     return null;
   }

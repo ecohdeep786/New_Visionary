@@ -1,34 +1,9 @@
-/* ═══ Persona hero cast stage styles ═══
-   Extracted from NewPersona.jsx inline <style> to avoid runtime CSS injection
-   on every render. */
-
-/* The cast's rise is transform-only: the cutouts paint from the first
-   frame. The opacity:0 start here was the landing LCP's second gate — an
-   element at opacity 0 cannot paint, so the LCP cutout waited for its
-   animation delay (260ms + slot stagger) before it could even be
-   considered, on top of the image wire. The rise motion is unchanged. */
-@keyframes figIn {
-  from { transform: translateY(5%) scale(0.988); }
-  to { transform: none; }
-}
-
 @keyframes appleFadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
 }
 
-.cast-stage {
-  --cast-h: min(34svh, calc(100vw / 2.2));
-}
-
-@media (min-width: 640px) {
-  .cast-stage { --cast-h: min(46svh, calc(100vw / 4.1)); }
-}
-
 @media (min-width: 1024px) {
-  .cast-stage {
-    --cast-h: min(40svh, clamp(170px, calc((100vw - clamp(96px, 12vw, 240px)) / 5.17), 460px));
-  }
   .cast-slot-1 { margin-left: calc(var(--cast-h) * 0.1200); }
   .cast-slot-2 { margin-left: calc(var(--cast-h) * 0.3459); }
   .cast-slot-3 { margin-left: calc(var(--cast-h) * 0.1724); }
@@ -39,12 +14,6 @@
       radial-gradient(62% 95% at 14% 100%, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0) 68%);
   }
 }
-
-/* The copy block centres in the free stage above the family reserve. A small
-   clamped top pad gives it Apple's optical weight — the education-init stack
-   sits just below the stage's mid-line (measured 2026-10-20), not above it —
-   while the reserve still guarantees the family-collision breath. */
-.cast-copy { margin-top: auto; margin-bottom: auto; padding-top: clamp(0px, 5svh, 48px); }
 
 .cast-slot-0 { z-index: 10; }
 .cast-slot-2 { z-index: 30; }
@@ -65,13 +34,6 @@
   .cast-slot-2 { margin-left: calc(var(--cast-h) * 0.0777); }
   .cast-slot-3 { margin-left: calc(var(--cast-h) * -0.0958); }
   .cast-slot-4 { margin-left: calc(var(--cast-h) * -0.0653); }
-}
-
-@media (max-width: 639.9px) {
-  .cast-slot-1 { margin-left: calc(var(--cast-h) * -0.2732); }
-  .cast-slot-2 { margin-left: calc(var(--cast-h) * -0.0473); }
-  .cast-slot-3 { margin-left: calc(var(--cast-h) * -0.2208); }
-  .cast-slot-4 { margin-left: calc(var(--cast-h) * -0.1903); }
 }
 
 /* Reduced motion keeps the cast visible with a fade only — no movement

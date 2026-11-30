@@ -1,12 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 import { useRevealOnce, usePrefersReducedMotion } from "@/components/landing/system/hooks";
 import ScrollReveal from "../sections/ScrollReveal.jsx";
 import RevealItem from "../sections/RevealItem.jsx";
-import ChevronIcon from "../sections/ChevronIcon.jsx";
 import { fontStack } from "@/components/landing/system/tokens";
-import heroBotWebp from "@/assets/brand/visionary-bot.webp";
-import heroBotAvif from "@/assets/brand/visionary-bot.avif";
 
 function useCentredStep(total) {
   const nodes = useRef([]);
@@ -46,7 +42,6 @@ function useCentredStep(total) {
 }
 
 const INTELLIGENCE_CLIPS = [null, null, null, null];
-
 /* Four scenes of ONE intelligence — the same mark evolving, on Apple’s dark
    technology-chapter stage: near-black field, blue glow breathing behind,
    hairline white rings, frost core, glowing blue satellites. */
@@ -223,19 +218,10 @@ const IntelligenceDrawer = React.memo(function IntelligenceDrawer({ step, index,
   );
 });
 
-function PremiumIntelligenceSection({ steps, sub, promo = false, ctaLabel, ctaTo, note }) {
+function PremiumIntelligenceSection({ steps, sub, note }) {
   const { ref: headRef } = useRevealOnce();
   const { active, setStepRef, nodes } = useCentredStep(steps.length);
   const reduced = usePrefersReducedMotion();
-
-  /* promo mode — the front door’s product band: the chapter’s statement over
-     the one bare mark (the Visionary bot, unframed on the dark stage,
-     founder directive 2026-11-02: "remove the rectangle and use the
-     image"), one door out to the full mechanism. No beats, no drawers, no
-     dots — the door is the dark-band white pill (Apple’s dark chapters never
-     carry a filled accent button; the accent lives in the statement and the
-     light) and the mark floats bare. The default renders the full chapter
-     every category page carries. */
 
   const scrollToBeat = useCallback((i) => {
     const node = nodes.current?.[i];
@@ -245,70 +231,6 @@ function PremiumIntelligenceSection({ steps, sub, promo = false, ctaLabel, ctaTo
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     node.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
   }, [nodes]);
-
-  if (promo) {
-    return (
-      <section ref={headRef} data-section="05-intelligence" className="scene-dark relative [overflow-x:clip]" style={{ fontFamily: fontStack }}>
-        {/* the chapter’s one breath of light — kept in promo scale */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-[480px]"
-          style={{ background: "radial-gradient(52% 74% at 50% 0%, rgba(0,102,204,0.13) 0%, rgba(0,102,204,0.04) 46%, rgba(10,13,20,0) 74%)" }}
-        />
-        <ScrollReveal className="relative mx-auto flex w-full max-w-[980px] flex-col items-center px-6 text-center">
-          <RevealItem idx={0}>
-            <h2
-              data-type="section"
-              className="text-balance font-semibold"
-              style={{ maxWidth: "22ch", marginInline: "auto" }}
-            >
-              <span className="accent-gradient-on-dark">One intelligence.</span>
-            </h2>
-          </RevealItem>
-          <RevealItem idx={1}>
-            <p data-type="body" className="text-frost text-balance mx-auto mt-[var(--gap-title-sub-display)] max-w-[40ch]">
-              {sub}
-            </p>
-          </RevealItem>
-          {ctaLabel ? (
-            <RevealItem idx={2}>
-              <Link
-                to={ctaTo}
-                className={`mt-9 inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full px-[21px] text-[17px] leading-[1.176] tracking-[-0.011em] font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0066cc] focus-visible:ring-offset-2 ${
-                  promo
-                    ? "bg-white text-[#1d1d1f] hover:bg-[#f5f5f7] focus-visible:ring-offset-[#0a0d14]"
-                    : "bg-[#1d1d1f] text-white hover:bg-[#272729]"
-                }`}
-              >
-                {ctaLabel}
-                <ChevronIcon className="h-4 w-4" />
-              </Link>
-            </RevealItem>
-          ) : null}
-        </ScrollReveal>
-        {/* the mark — the Visionary bot stands bare on the dark field under
-            the CTA (founder directive: remove the rectangle, use the
-            image); no frame, no stage box. Width is fluid — clamp scales
-            the mark continuously with the viewport instead of jumping at
-            fixed tiers, so the bot reads correctly from the narrowest
-            phone to the widest display. Reference basis: Apple HIG —
-            Layout; adapt hierarchies across the device continuum. */}
-        <div aria-hidden="true" className="relative mx-auto mt-16 w-full px-6">
-          <picture>
-            <source type="image/avif" srcSet={heroBotAvif} />
-            <img
-              src={heroBotWebp}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              draggable="false"
-              className="pointer-events-none mx-auto h-auto w-[clamp(220px,34vw,500px)] select-none"
-            />
-          </picture>
-        </div>
-      </section>
-    );
-  }
 
   return (
     <section ref={headRef} data-section="05-intelligence" className="scene-dark relative [overflow-x:clip]" style={{ fontFamily: fontStack }}>
@@ -406,7 +328,7 @@ function PremiumIntelligenceSection({ steps, sub, promo = false, ctaLabel, ctaTo
           roadmap-note pattern). Outside the flow grid so it is never a grid
           item on desktop. */}
       {note ? (
-        <p className="mx-auto max-w-[640px] px-6 pb-24 text-center text-[14px] leading-[1.6]" style={{ color: "#6e6e73" }}>{note}</p>
+        <p className="text-frost mx-auto max-w-[640px] px-6 pb-24 text-center text-[14px] leading-[1.6]">{note}</p>
       ) : null}
     </section>
   );

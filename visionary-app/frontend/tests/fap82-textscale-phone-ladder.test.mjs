@@ -31,7 +31,7 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const rhythm = readFileSync(join(root, "src/styles/rhythm.css"), "utf8");
 const appleTypography = readFileSync(join(root, "src/styles/apple-typography.css"), "utf8");
-const pricingPage = readFileSync(join(root, "src/pages/landing/AILearningPage.jsx"), "utf8");
+const pricingLayout = readFileSync(join(root, "src/pages/landing/pricing.css"), "utf8");
 
 /** Brace-matched body of each `@media (max-width: NNNpx)` block, with a flag
  *  for whether the block scopes to :root or to the public section ladder. */
@@ -155,7 +155,7 @@ test("the unified h1 role law carries the same viewport cap on every hardcoded s
    * token system; before FAP-82 the steps were fixed rem, so /pricing and
    * /help h1s computed 88px at 320/200% and overflowed the viewport. */
   const steps = [
-    { media: null, cap: "min(2.75rem, 14vw)", minSupported: 320 },
+    { media: null, cap: "min(3rem, 15vw)", minSupported: 320 },
     { media: "min-width: 640px", cap: "min(4rem, 14vw)", minSupported: 640 },
     { media: "min-width: 1280px", cap: "min(5rem, 14vw)", minSupported: 1280 },
   ];
@@ -171,18 +171,12 @@ test("the unified h1 role law carries the same viewport cap on every hardcoded s
   assert.doesNotMatch(appleTypography, /font-size:\s*[\d.]+rem\s*!important/, "no hardcoded rem step may return to the h1 role law without a viewport cap");
 });
 
-test("the pricing FAQ grid track fails closed with an explicit minmax base column", () => {
-  assert.match(
-    pricingPage,
-    /mx-auto grid max-w-\[1280px\] grid-cols-\[minmax\(0,1fr\)\] gap-10/,
-    "the FAQ grid must declare a minmax(0,1fr) base track so a min-content heading can never expand it past the viewport",
-  );
+test("pricing questions use a shrinkable single column on small screens", () => {
+  assert.match(pricingLayout, /\.pricing-questions-grid\s*\{\s*grid-template-columns:\s*minmax\(0, 1fr\)/);
 });
 
-test("the billing toggle keeps its desktop padding and uses viewport-aware phone padding", () => {
-  assert.match(pricingPage, /px-\[min\(1rem,5vw\)\]/, "phone padding must be min(1rem,5vw) so the toggle fits 200% text at 320px");
-  assert.match(pricingPage, /sm:px-5/, "the accepted sm:px-5 desktop padding must stay");
-  /* 5vw at 320px = 16px = the rem step: identical at default text, halved at
-   * 200% so Monthly + Annual + chip fit the 256px content box. */
-  assert.ok(1 * 16 <= 5 * 3.2, "5vw must reach 1rem at 320px so default text is unchanged");
+test("billing periods wrap and retain a visible keyboard focus at enlarged text", () => {
+  assert.match(pricingLayout, /\.pricing-period\s*\{[^}]*flex-wrap:\s*wrap/);
+  assert.match(pricingLayout, /min\(1rem, 5vw\)/);
+  assert.match(pricingLayout, /input:focus-visible \+ span/);
 });

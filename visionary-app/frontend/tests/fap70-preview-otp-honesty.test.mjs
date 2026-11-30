@@ -23,15 +23,15 @@ const source = readFileSync(join(root, "src/pages/Register.jsx"), "utf8");
 
 test("FAP-93: the preview OTP mechanism and its preview flag are gone from registration", () => {
   assert.doesNotMatch(source, /verifyOtp|resendOtp/, "no local code entry or resend remains");
-  assert.doesNotMatch(source, /base44\.auth\.source/, "no page branches on the removed preview auth source");
+  assert.doesNotMatch(source, /firebaseAuth\.source/, "no page branches on the removed preview auth source");
   assert.doesNotMatch(source, /Any 6-digit code completes signup/, "the any-code truth is retired with the mechanism");
   assert.doesNotMatch(source, /We sent a 6-digit code to/, "the sent-code claim has no local transport to be honest about");
 });
 
 test("FAP-93: registration continues only to the connected email-verification step", () => {
-  assert.match(source, /setView\('verification'\)/, "the create step continues to verification");
+  assert.match(source, /await firebaseAuth\.register\(\{ email, password \}\);\s*go\("verification"\)/, "the create step continues to verification");
   assert.match(source, /<EmailVerification email=\{email\}/, "the connected verification view is the only survivor of the OTP era");
-  assert.match(source, /err\.registrationCreated/, "a created-but-undeliverable identity still reaches verification for retry");
+  assert.match(source, /if \(cause\.registrationCreated\) \{\s*go\("verification"\);\s*setDeliveryMessage\(/, "a created-but-undeliverable identity still reaches verification for retry");
 });
 
 test("FAP-93: the connected verification gate itself is tested at the adapter contract", () => {

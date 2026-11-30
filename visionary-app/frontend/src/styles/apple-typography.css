@@ -68,20 +68,17 @@
      -0.015em, 1.05). main-scoped (0,1,2) so this wins the retag cascade
      regardless of import order, and auth/product surfaces (no <main> hero
      h1 on that ladder) are untouched.
-     FAP-71: the careers hero title became a presentation <p
-     aria-hidden data-hero-law="careers"> (the page's one h1 is now the
-     sr-only section heading). The marked <p> stays under this same profile
-     so its pixels are byte-for-byte the values the old <h1> rendered. */
+     Careers uses the same scale for its single responsive heading. */
   /* FAP-82: each hardcoded step carries the same viewport cap as the
      --fs-hero-headline ladder in rhythm.css (min(<step>, 14vw)); the vw side
-     never binds at default text on its band's smallest width (44.8 >= 44 at
+     never binds at default text on its band's smallest width (48 >= 48 at
      320, 89.6 >= 64 at 640, 179.2 >= 80 at 1280), so the accepted profile is
      pixel-identical at default text while 200% text stays inside the
      viewport. */
   main h1.text-\[48px\],
   main h1.text-\[clamp\(40px\,5vw\,64px\)\],
-  main p[data-hero-law="careers"] {
-    font-size: min(2.75rem, 14vw) !important; /* FAP-82 vw cap: 200% text stays inside the viewport */
+  main h1[data-hero-law="careers"] {
+    font-size: min(3rem, 15vw) !important; /* FAP-82 vw cap: 200% text stays inside the viewport */
     font-weight: 600 !important;
     line-height: 1.05 !important;
     letter-spacing: -0.015em !important;
@@ -89,12 +86,12 @@
   @media (min-width: 640px) {
     main h1.text-\[48px\],
     main h1.text-\[clamp\(40px\,5vw\,64px\)\],
-    main p[data-hero-law="careers"] { font-size: min(4rem, 14vw) !important; } /* FAP-82 vw cap */
+    main h1[data-hero-law="careers"] { font-size: min(4rem, 14vw) !important; } /* FAP-82 vw cap */
   }
   @media (min-width: 1280px) {
     main h1.text-\[48px\],
     main h1.text-\[clamp\(40px\,5vw\,64px\)\],
-    main p[data-hero-law="careers"] { font-size: min(5rem, 14vw) !important; } /* FAP-82 vw cap */
+    main h1[data-hero-law="careers"] { font-size: min(5rem, 14vw) !important; } /* FAP-82 vw cap */
   }
 
   .apple-section-h2 {
@@ -701,7 +698,7 @@ body:not(:has(.visionary-workspace, [data-font-surface="product"])) footer :is(a
 #main:not(.visionary-workspace #main):not([data-font-surface="product"] #main) :where(section:not([data-section="01-hero"]):not(:has(h1)):not([data-section="01-hero"] section):not(section:has(h1) section)) [data-type="emphasis"] {
   font-size: var(--fs-emphasis) !important;
   line-height: var(--lh-emphasis) !important;
-  letter-spacing: -0.015em !important;
+  letter-spacing: var(--track-section) !important; /* Apple 56px measured -0.005em */
   font-weight: var(--weight-emphasis) !important;
 }
 #main:not(.visionary-workspace #main):not([data-font-surface="product"] #main) :where(section:not([data-section="01-hero"]):not(:has(h1)):not([data-section="01-hero"] section):not(section:has(h1) section)) [data-type="body"] {

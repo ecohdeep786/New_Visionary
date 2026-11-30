@@ -91,6 +91,48 @@ async function send(service, record, bytes) {
   }
 }
 
+test('FILE-01 installs after a populated version 15 and preserves earlier migration receipts and navigation', async t => {
+  const env = await roles.stagingDatabase();
+  t.after(() => env.close());
+  const migrations = canonicalMigrations(fixture.backend);
+  await new MigrationRunner(env.store(), migrations.filter(m => m.version <= 15)).applyAll();
+  await env.db.person.create({data: {uid: 'prior-owner'}});
+  const space = await env.db.workspace.create({data: {uid:'prior-owner', name:'Prior workspace', slug:'prior-workspace'}});
+  await env.db.$executeRaw`INSERT INTO library_navigation (workspace_id,id,kind,title,position,revision,available,approval_ref)
+    VALUES (${space.id},'stage_qa','stage','Existing stage',0,1,true,'private-fixture')`;
+  const earlier = () => env.db.$queryRaw`SELECT version, name, checksum FROM "_visionary_migrations" WHERE version <= 15 ORDER BY version`;
+  const before = await earlier();
+  assert.equal(before.length, 15);
+  const runner = new MigrationRunner(env.store(), migrations);
+  assert.equal((await runner.applyAll()).applied, 1);
+  assert.deepEqual(await earlier(), before);
+  assert.deepEqual(await env.db.$queryRaw`SELECT title FROM library_navigation WHERE workspace_id=${space.id}`, [{title:'Existing stage'}]);
+  assert.equal((await runner.applyAll()).applied, 0);
+});
+
+test('FILE-01 stops a member scan and denies further workspace access when the workspace owner enters deletion', async t => {
+  const {upload, restart, worker, db, workspaceId} = await setup(t);
+  const bytes = Buffer.from('harmless document');
+  const scoped = {uid:'member', workspaceId};
+  const file = await upload.createIntent(intent(bytes, scoped));
+  await send(upload, file, bytes);
+  await upload.verify(file.id, 'member');
+  let started, finish;
+  const inScan = new Promise(resolve => { started = resolve; });
+  const pending = new Promise(resolve => { finish = resolve; });
+  const scanning = worker({scan: async () => { started(); return pending; }}).scan(file.id, 'member');
+  await inScan;
+  try {
+    await db.deletionTombstone.create({data: {uid:'owner', resourceType:'person', resourceId:'owner'}});
+  } finally { finish('clean'); }
+  await assert.rejects(scanning, matches('state_conflict'));
+  await assert.rejects(restart.createIntent(intent(bytes, scoped)), matches('scope_denied'));
+  await assert.rejects(restart.progress(file.id, 'member'), matches('not_found'));
+  await assert.rejects(restart.requireReady(file.id, 'member'), matches('not_found'));
+  assert.equal((await db.fileUpload.findUniqueOrThrow({where:{id:file.id}})).state, 'SCANNING');
+  assert.equal((await restart.createIntent(intent(bytes, {uid:'member'}))).state, 'INTENT');
+});
+
 test('FILE-01 resumes from PostgreSQL and recovers a response lost after the GCS write', async t => {
   const { upload, restart, requests, objects, dropResponse, workspaceId } = await setup(t);
   const bytes = Buffer.from('hello!');

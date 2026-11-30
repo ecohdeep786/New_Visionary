@@ -86,6 +86,10 @@ export function auditBundleGraph(assetDir, readFile = readFileSync, entryOverrid
   const previewStoreChunks = [...executed].filter(f => /^workspaceService/.test(f));
   return {
     entries, chunkCount: graph.size,
+    deviceRecordChunks: [...graph.keys()].filter(file => {
+      const source = readFile(join(assetDir, file), "utf8");
+      return /visionary_workspace_v2|visionary_entity_|visionary_learning_pipeline|visionary_artifact_editor/.test(source);
+    }),
     executedCount: executed.size, reachableCount: reachable.size,
     executed: [...executed].sort(),
     deferredOnly: [...graph.keys()].filter(f => !reachable.has(f)).sort(),
@@ -146,32 +150,42 @@ export function scanSourceOrphans(srcDir, readFile = readFileSync, extraRootsDir
   // Roots: the app entry plus every engineering file (tests, scripts). Engineering
   // files may import product modules — a module used only by engineering is not
   // product-reachable and is reported separately below.
-  const roots = [join(srcDir, "main.jsx")];
-  for (const dir of extraRootsDirs) roots.push(...walkFiles(dir));
-  const seen = new Set();
-  const queue = roots.filter(r => byPath.has(normalize(r)));
-  const srcRoots = new Set(roots.filter(r => normalize(r).startsWith(normalize(srcDir))).map(normalize));
-  const engineeringOnly = new Set(roots.filter(r => !normalize(r).startsWith(normalize(srcDir))).map(normalize));
-  while (queue.length) {
-    const file = queue.pop();
-    const key = normalize(file);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    for (const spec of parseSourceImports(readFile(file, "utf8"))) {
-      const target = resolveSpec(file, spec);
-      if (target) queue.push(target);
+  function traverse(roots) {
+    const visited = new Set();
+    const queue = [...roots];
+    while (queue.length) {
+      const file = queue.pop();
+      const key = normalize(file);
+      if (visited.has(key)) continue;
+      visited.add(key);
+      const source = readFile(file, "utf8");
+      for (const spec of parseSourceImports(source)) {
+        const target = resolveSpec(file, spec);
+        if (target) queue.push(target);
+      }
+      // Source-contract tests also read modules as text. Attribute only literal
+      // source paths that actually exist, just like an engineering import.
+      if (!byPath.has(key)) {
+        for (const match of source.matchAll(/["'`](?:[^"'`\s]*\/)?src\/([\w./-]+)["'`]/g)) {
+          const target = byPath.get(normalize(join(srcDir, match[1])));
+          if (target) queue.push(target);
+        }
+      }
     }
+    return visited;
   }
+  const product = traverse([join(srcDir, "main.jsx")]);
+  const engineering = traverse(extraRootsDirs.flatMap(walkFiles));
   // .d.ts files are ambient type declarations consumed by tsc (jsconfig includes
   // src/**), not runtime modules — reported separately, never "orphans".
   const typeLayer = files.filter(f => f.endsWith(".d.ts")).sort();
   const normalizeKey = f => normalize(f).split("/frontend/").pop();
   const orphans = files
-    .filter(f => !f.endsWith(".d.ts") && !seen.has(normalize(f)) && !REGISTERED.has(normalizeKey(f)))
+    .filter(f => !f.endsWith(".d.ts") && !product.has(normalize(f)) && !engineering.has(normalize(f)) && !REGISTERED.has(normalizeKey(f)))
     .sort();
   const registered = [...REGISTERED.keys()].sort();
-  const productDead = files.filter(f => !f.endsWith(".d.ts") && seen.has(normalize(f)) && engineeringOnly.has(normalize(f))).sort();
-  return { total: files.length, reachableFromEntry: seen.size, orphans, productDead, typeLayer, registered, srcRootCount: srcRoots.size };
+  const productDead = files.filter(f => !f.endsWith(".d.ts") && !product.has(normalize(f)) && engineering.has(normalize(f))).sort();
+  return { total: files.length, reachableFromEntry: product.size, orphans, productDead, typeLayer, registered, srcRootCount: 1 };
 }
 
 function cli() {
@@ -183,7 +197,8 @@ function cli() {
     report.laws = {
       previewStoreOutOfExecutedClosure:
         report.bundle.previewStoreInExecutedClosure.length === 0 &&
-        report.bundle.previewStoreFetchedByExecuted.length === 0,
+        report.bundle.previewStoreFetchedByExecuted.length === 0 &&
+        report.bundle.deviceRecordChunks.length === 0,
     };
     if (!report.laws.previewStoreOutOfExecutedClosure) failed = true;
   } catch (error) {

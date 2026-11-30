@@ -1,0 +1,13 @@
+{
+  "contract": "vmm-curriculum.v2",
+  "manifestDigest": "557cb7021be63e7ed9e3628005be0e7512f1d9af9f4fad271e830b876a61f81d",
+  "registryVersion": 4,
+  "fileCount": 2,
+  "requiredUses": [
+    "embedding",
+    "reference"
+  ],
+  "allSourcesApproved": true,
+  "unapprovedSourceIds": [],
+  "readyForIngest": true
+}

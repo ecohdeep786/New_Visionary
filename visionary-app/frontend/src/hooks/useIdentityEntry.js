@@ -1,0 +1,36 @@
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+
+const steps = new Set(["methods", "email", "password", "verification", "phone"]);
+
+// Keep only the current task and email in this tab's navigation entry.
+// Passwords, codes and provider responses stay in the mounted form.
+export default function useIdentityEntry() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const entry = location.state;
+  const address = typeof entry?.email === "string" ? entry.email.slice(0, 320) : "";
+  const requested = entry?.identityStep;
+  let view = steps.has(requested) ? requested : address ? "email" : "methods";
+  if ((view === "password" || view === "verification") && !address) view = "email";
+  const [draft, setEmail] = useState(address);
+  const activeEntry = useRef(location.key);
+  useLayoutEffect(() => {
+    activeEntry.current = location.key;
+    return () => { activeEntry.current = null; };
+  }, [location.key]);
+  const isCurrent = () => activeEntry.current === location.key;
+
+  useEffect(() => {
+    if (address || view === "methods") setEmail(address);
+  }, [location.key, address, view]);
+
+  const email = view === "email" ? draft : address;
+  function openStep(next) {
+    if (!isCurrent()) return;
+    navigate(location.pathname + location.search, {
+      state: { identityStep: next, email: (view === "email" ? draft : address).trim() },
+    });
+  }
+  return { view, email, setEmail, openStep, isCurrent, entryKey: location.key };
+}

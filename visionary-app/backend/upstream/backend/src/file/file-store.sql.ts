@@ -13,7 +13,9 @@ const scoped = (uid: Prisma.Sql, workspace: Prisma.Sql) => Prisma.sql`
   AND (${workspace} IS NULL OR EXISTS (
     SELECT 1 FROM workspaces w WHERE w.id = ${workspace}
     AND NOT EXISTS (
-      SELECT 1 FROM deletion_tombstones t WHERE t.uid = w.uid AND t."resourceType" = 'workspace' AND t."resourceId" = w.id
+      SELECT 1 FROM deletion_tombstones t
+      WHERE (t."resourceType" = 'workspace' AND t."resourceId" = w.id)
+         OR (t."resourceType" = 'person' AND t.uid = w.uid)
     )
     AND (w.uid = ${uid} OR EXISTS (
       SELECT 1 FROM workspace_memberships m
@@ -29,10 +31,17 @@ const writable = {
 } satisfies Record<keyof FilePatch, Prisma.Sql>;
 
 async function lockScope(tx: Prisma.TransactionClient, uid: string, workspaceId: string | null) {
-  const [owner] = await tx.$queryRaw<Array<{ uid: string }>>`SELECT uid FROM persons WHERE uid = ${uid} FOR UPDATE`;
-  if (!owner) return false;
+  // Deletion tombstones reference persons. Lock both people in UID order so a
+  // concurrent deletion and an upload commit observe a single ordering.
+  const people = await tx.$queryRaw<Array<{uid: string}>>`
+    SELECT p.uid FROM persons p WHERE p.uid = ${uid}
+      OR p.uid = (SELECT w.uid FROM workspaces w WHERE w.id = ${workspaceId}::text)
+    ORDER BY p.uid FOR UPDATE
+  `;
+  if (!people.some(person => person.uid === uid)) return false;
   if (workspaceId !== null) {
-    await tx.$queryRaw`SELECT id FROM workspaces WHERE id = ${workspaceId} FOR SHARE`;
+    const [workspace] = await tx.$queryRaw<Array<{uid: string}>>`SELECT uid FROM workspaces WHERE id = ${workspaceId} FOR SHARE`;
+    if (!workspace || !people.some(person => person.uid === workspace.uid)) return false;
     await tx.$queryRaw`
       SELECT id FROM workspace_memberships WHERE uid = ${uid} AND "workspaceId" = ${workspaceId} FOR SHARE
     `;

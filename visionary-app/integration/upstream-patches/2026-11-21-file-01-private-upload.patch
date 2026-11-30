@@ -1,10 +1,10 @@
 diff --git a/visionary-app/backend/upstream/backend/prisma/schema.prisma b/visionary-app/backend/upstream/backend/prisma/schema.prisma
-index 3d310b12..f94ecf5c 100644
+index d378fe2d..1206eed8 100644
 --- a/visionary-app/backend/upstream/backend/prisma/schema.prisma
 +++ b/visionary-app/backend/upstream/backend/prisma/schema.prisma
 @@ -354,0 +355 @@ model Person {
 +  fileUploads    FileUpload[]
-@@ -728,0 +730,52 @@ enum WorkloadJobState {
+@@ -731,0 +733,52 @@ enum WorkloadJobState {
 +// ─── Private upload quarantine (FILE-01) ───────────────────────────────────────
 +enum FileUploadState {
 +  INTENT

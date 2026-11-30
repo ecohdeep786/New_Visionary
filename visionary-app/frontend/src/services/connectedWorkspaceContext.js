@@ -1,6 +1,5 @@
-import { createConnectedWorkspaces } from './connectedWorkspaces.js';
+import { createConnectedWorkspaces, workspacePages } from './connectedWorkspaces.js';
 
-const readbackPages = 5;
 
 /**
  * Production workspace-context orchestration (FHE-05/FHE-06).
@@ -24,16 +23,12 @@ export function createConnectedWorkspaceContext({ getAccountId, workspaces = cre
 	let provisioningCommand = null;
 
 	async function collectPages(accountId, check) {
-		const items = [];
-		let cursor = null;
-		for (let count = 0; count < readbackPages; count += 1) {
-			const page = await workspaces.list(accountId, cursor);
+		const rows = new Map();
+		for await (const items of workspacePages(workspaces.list, accountId)) {
 			check();
-			items.push(...page.items);
-			if (!page.next) return items;
-			cursor = page.next;
+			for (const row of items) rows.set(row.id, row);
 		}
-		return items;
+		return [...rows.values()];
 	}
 
 	async function load() {
@@ -63,9 +58,10 @@ export function createConnectedWorkspaceContext({ getAccountId, workspaces = cre
 			const confirmed = await workspaces.find(accountId, workspaceId, { personal: true });
 			check();
 			if (!confirmed) throw Object.assign(new Error('Your workspace is being prepared. Refresh in a moment.'), { status: 503 });
-			personal = confirmed;
-			provisioningCommand = null;
 			items = await collectPages(accountId, check);
+			personal = items.find(row => row.id === confirmed.id && row.isPersonal && row.role === 'OWNER');
+			if (!personal) throw Object.assign(new Error('Your workspace is being prepared. Refresh in a moment.'), { status: 503 });
+			provisioningCommand = null;
 		}
 		return { workspaces: items, personal };
 	}

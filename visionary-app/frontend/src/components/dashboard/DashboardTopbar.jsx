@@ -1,15 +1,12 @@
 import {workspaceText} from '@/lib/workspaceStrings';
-import {organizationAccess} from '@/services/workspaceService';
-import {organizationPathAllowed} from '@/services/organizationPolicy';
 import { useEffect, useRef, useState } from "react";
-import { Search, Menu, Plus, HelpCircle, Settings, LogOut, UserCircle, Users, Crown, Bell, ShieldCheck, SlidersHorizontal } from "lucide-react";
+import { Search, Menu, HelpCircle, Settings, LogOut, UserCircle, Users, Crown, Bell, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
-import { useStudentData } from "@/hooks/useStudentData";
 import VisionaryLogo from "@/components/VisionaryLogo";
 import { navigationFor,secondaryNavigation } from "@/lib/dashboardNavigation";
 import WorkspaceSwitcher from './WorkspaceSwitcher';
-import AudioPresence from './AudioPresence';
+import GuideMark from './GuideMark';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuLabel } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -31,26 +28,17 @@ export default function DashboardTopbar({ userName, onToggleSidebar, sidebarExpa
   const { user, logout } = useAuth();
   const globalSignOut = user?.auth_features?.global_sign_out === true;
   const navigate = useNavigate();
-  const student = useStudentData();
   const { data: workspaceData, ctx } = useWorkspace();
   const role = ctx?.role || user?.identity;
   const locale=workspaceData?.preferences.interfaceLocale||'en';const t=key=>workspaceText(locale,key);
   const searchPrompt=t('search_'+role);
-  /* Organization policy is a development-preview derivation over the
-   * browser-local store; the connected shell presents navigation unfiltered
-   * at the default tier until the organization service lane lands. */
-  let policy=null;try{if(import.meta.env.DEV&&ctx?.role==='organization')policy=organizationAccess(ctx);}catch{policy={permissions:[]};}
-  const allowed=to=>!policy||organizationPathAllowed(policy,to);
-  const connect = role === "student" ? { label: "Join a class", to: "/dashboard/classes?join=1" }
-    : role === "professional" ? { label: "Set a career goal", to: "/dashboard/career" }
-    : role === "teacher" ? { label: "Create a class", to: "/dashboard/classes?create=1" }
-    : role === "parent" ? { label: "Connect your child", to: "/dashboard/child" }
-    : { label: "Add people", to: "/dashboard/people" };
-  connect.label=t('connect_'+role);
-  const destinations = [...navigationFor(role,locale), ...secondaryNavigation(role,locale), { label: t("profile"), to: "/dashboard/profile" }, { label: t("settings"), to: "/dashboard/settings" },{label:t('support'),to:'/dashboard/support'},
-    ...(role === 'student' ? student.topics.map(t => ({ label: t.name, detail: t.subject, to: "/dashboard/learn/" + t.id })) : [])].filter(item=>allowed(item.to));
+  const allowed = to => role !== 'organization' || !['/dashboard/learn','/dashboard/practice','/dashboard/build','/dashboard/ask'].includes(to);
+  const nav = [...navigationFor(role, locale), ...secondaryNavigation(role, locale)];
+  const area = { student: 'classes', teacher: 'classes', parent: 'child', professional: 'career', organization: 'people' }[role];
+  const connect = nav.find(item => item.key === area);
+  const destinations = [...navigationFor(role,locale), ...secondaryNavigation(role,locale), { label: t("profile"), to: "/dashboard/profile" }, { label: t("settings"), to: "/dashboard/settings" },{label:t('support'),to:'/dashboard/support'}].filter(item=>allowed(item.to));
   const results = destinations.filter((item,index,all) => all.findIndex(destination => destination.to === item.to) === index).filter(item => (item.label + " " + item.to + " " + (item.detail || "")).toLowerCase().includes(query.trim().toLowerCase())).slice(0, 12);
-  const openResult = (to) => { try{if(policy&&!organizationPathAllowed(policy,to))throw Error(shellCopy(locale).permissionDenied);searchNavigated.current=true;setSearchError('');setSearchOpen(false);setQuery('');navigate(to);}catch(error){setSearchError(error.message);} };
+  const openResult = (to) => { try{if(!allowed(to))throw Error(shellCopy(locale).permissionDenied);searchNavigated.current=true;setSearchError('');setSearchOpen(false);setQuery('');navigate(to);}catch(error){setSearchError(error.message);} };
   useEffect(() => {
     const onShortcut = event => {
       if (event.isComposing || event.defaultPrevented) return;
@@ -71,8 +59,8 @@ export default function DashboardTopbar({ userName, onToggleSidebar, sidebarExpa
         <Search aria-hidden="true" className="h-5 w-5 shrink-0" /><span className="hidden min-w-0 flex-1 truncate text-left text-sm sm:block">{searchPrompt}</span><kbd className="workspace-search-shortcut hidden text-xs sm:inline">Ctrl K</kbd>
       </button>
     </div>
-    {allowed(connect.to)&&<Link to={connect.to} aria-label={connect.label} title={connect.label} className="workspace-connect-action hidden h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full px-2 text-[var(--v-action)] hover:bg-[#eef5ff] md:flex xl:px-3"><Plus aria-hidden="true" className="h-5 w-5" /><span className="hidden text-sm font-medium xl:inline">{connect.label}</span></Link>}
-    <div className={`workspace-presence-anchor${sidebarExpanded ? ' is-expanded' : ''}`}><AudioPresence /></div>
+    {connect && allowed(connect.to)&&<Link to={connect.to} aria-label={connect.label} title={connect.label} className="workspace-connect-action hidden h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full px-2 text-[var(--v-action)] hover:bg-[#eef5ff] md:flex xl:px-3"><connect.icon aria-hidden="true" className="h-5 w-5" /><span className="hidden text-sm font-medium xl:inline">{connect.label}</span></Link>}
+    <div className={`workspace-presence-anchor${sidebarExpanded ? ' is-expanded' : ''}`}>{allowed("/dashboard/ask") && <Link className="v-audio-orb-button v-audio-girl" to="/dashboard/ask" aria-label="Visionary Guide"><span className="v-audio-glyph" style={{ display: 'grid', placeItems: 'center' }}><GuideMark size={28} /></span><span className="v-audio-name">Guide</span></Link>}</div>
     <DropdownMenu>
       <DropdownMenuTrigger asChild><button aria-label={t("accountMenu")} className="ml-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--v-action)] text-sm font-medium text-white ring-offset-2 focus-visible:ring-2 focus-visible:ring-[var(--v-action)]">{userName.charAt(0).toUpperCase()}</button></DropdownMenuTrigger>
       <DropdownMenuContent lang={locale} align="end" sideOffset={8} className="workspace-account-menu w-[min(320px,calc(100vw-24px))] rounded-[14px] bg-white p-2">

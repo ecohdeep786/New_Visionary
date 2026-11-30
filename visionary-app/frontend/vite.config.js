@@ -47,7 +47,12 @@ function cspForRealm(headers) {
     ...headers,
     'Content-Security-Policy': headers['Content-Security-Policy']
       .split('; ')
-      .map(directive => directive.startsWith('connect-src') ? `${directive} ${origin}` : directive)
+      .map(directive => {
+        if (directive.startsWith('connect-src ')) return `${directive} ${origin}`
+        // The Google popup returns its result through this Firebase emulator helper.
+        if (directive.startsWith('frame-src ')) return `${directive} ${origin}/emulator/auth/iframe`
+        return directive
+      })
       .join('; '),
   }
 }

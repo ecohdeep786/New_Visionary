@@ -5,24 +5,22 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /* F-07 (Principal Brand, Logo, Icon & Illustration Systems Engineer): icon
- * semantics contract. The pricing comparison glyphs ARE cell content (each
- * carries its own accessible name), content-adjacent decorative Lucide icons
+ * semantics contract. Content-adjacent decorative Lucide icons
  * are aria-hidden, and the official logo component stays the single brand
  * source. */
 
 const frontendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = relative => fs.readFileSync(path.join(frontendRoot, relative), 'utf8');
 
-test('pricing comparison boolean cells announce Included / Not included', () => {
+test('pricing disclosure names are visible text and their chevrons are decorative', () => {
   const source = read('src/pages/landing/AILearningPage.jsx');
-  assert.match(source, /<Check role="img" aria-label="Included"/, 'the check glyph is the cell content and must be named');
-  assert.match(source, /<Minus role="img" aria-label="Not included"/, 'the minus glyph is the cell content and must be named');
+  assert.match(source, /<summary>\{plan\.name\} billing details <ChevronDown aria-hidden="true"/);
 });
 
 test('content-adjacent decorative icons are aria-hidden', () => {
   const download = read('src/pages/landing/DownloadPage.jsx');
-  assert.match(download, /<Globe className="h-5 w-5" strokeWidth=\{1\.8\} aria-hidden="true" \/>/);
-  assert.match(download, /<Download className="h-5 w-5" strokeWidth=\{1\.8\} aria-hidden="true" \/>/);
+  assert.match(download, /<Icon size=\{21\} strokeWidth=\{1\.6\} aria-hidden="true"/);
+  assert.match(download, /<ChevronDown size=\{17\} aria-hidden="true"/);
   const privacy = read('src/pages/landing/PrivacyPage.jsx');
   assert.match(privacy, /<ShieldCheck className="mt-0\.5 h-5 w-5 shrink-0" strokeWidth=\{1\.8\} style=\{\{ color: COLORS\.navy \}\} aria-hidden="true" \/>/);
 });

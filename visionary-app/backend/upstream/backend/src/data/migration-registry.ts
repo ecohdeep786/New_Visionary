@@ -56,7 +56,13 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
   const delivery=readFileSync(resolve(backendRoot,'prisma/migrations/20261120000007_job_01_outbox_delivery/migration.sql'),'utf8');
   const jobs=readFileSync(resolve(backendRoot,'prisma/migrations/20261121000008_job_02_workload_jobs/migration.sql'),'utf8');
   const limits=readFileSync(resolve(backendRoot,'prisma/migrations/20261121000009_job_03_admission_events/migration.sql'),'utf8');
-  const uploads=readFileSync(resolve(backendRoot,'prisma/migrations/20261121000010_file_01_private_upload/migration.sql'),'utf8');
+  const library=readFileSync(resolve(backendRoot,'prisma/migrations/20261129000010_learning_library/migration.sql'),'utf8');
+  const order=readFileSync(resolve(backendRoot,'prisma/migrations/20261129000011_library_reading_order/migration.sql'),'utf8');
+  const releases=readFileSync(resolve(backendRoot,'prisma/migrations/20261130000012_publication_revisions/migration.sql'),'utf8');
+  const navigation=readFileSync(resolve(backendRoot,'prisma/migrations/20261130000014_library_navigation/migration.sql'),'utf8');
+  const readings=readFileSync(resolve(backendRoot,'prisma/migrations/20261130000015_library_topic_readings/migration.sql'),'utf8');
+  const uploads=readFileSync(resolve(backendRoot,'prisma/migrations/20261130000016_file_01_private_upload/migration.sql'),'utf8');
+  const entryRevision=readFileSync(resolve(backendRoot,'prisma/migrations/20261130000013_library_entry_revision/migration.sql'),'utf8');
   return [registerMigration({version:1,name:'data-01-workspace-domain',requires:[],statements:splitSql(sql),reversible:false}),
     registerMigration({version:2,name:'data-04-invitation-reissue',requires:[1],statements:splitSql(reissue),reversible:false}),
     registerMigration({version:3,name:'data-04-institution-approval',requires:[2],statements:splitSql(institution),reversible:false}),
@@ -66,5 +72,11 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
     registerMigration({version:7,name:'job-01-outbox-delivery',requires:[6],statements:splitSql(delivery),reversible:false}),
     registerMigration({version:8,name:'job-02-workload-jobs',requires:[7],statements:splitSql(jobs),reversible:false}),
     registerMigration({version:9,name:'job-03-admission-events',requires:[8],statements:splitSql(limits),reversible:false}),
-    registerMigration({version:10,name:'file-01-private-upload',requires:[9],statements:splitSql(uploads),reversible:false})];
+    registerMigration({version:10,name:'learning-library',requires:[9],statements:splitSql(library),reversible:false}),
+    registerMigration({version:11,name:'library-reading-order',requires:[10],statements:splitSql(order),reversible:false}),
+    registerMigration({version:12,name:'library-publication-revisions',requires:[11],statements:splitSql(releases),reversible:false}),
+    registerMigration({version:13,name:'library-entry-revision',requires:[12],statements:splitSql(entryRevision),reversible:false}),
+    registerMigration({version:14,name:'library-navigation',requires:[13],statements:splitSql(navigation),reversible:false}),
+    registerMigration({version:15,name:'library-topic-readings',requires:[14],statements:splitSql(readings),reversible:false}),
+    registerMigration({version:16,name:'file-01-private-upload',requires:[15],statements:splitSql(uploads),reversible:false})];
 }

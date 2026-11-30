@@ -4,6 +4,7 @@ import { authFlowError, passwordRequirements } from '../../lib/authErrors.js';
 import { createAuthTransport } from './authTransport.js';
 import { popupProviderId } from './signInMethods.js';
 
+import { emailContinueUrl } from '../../lib/authReturnTo.js';
 import { notifySessionChange } from './sessionSignal.js';
 
 const pendingVerificationTimes = new Map();
@@ -28,7 +29,7 @@ const identity = {
   async sendVerification(user) {
     if (Date.now() - (pendingVerificationTimes.get(user.uid) || 0) < 60000) throw authFlowError('auth/verification-cooldown');
     const { sendEmailVerification } = await import('firebase/auth');
-    await sendEmailVerification(user, { url: `${window.location.origin}/login`, handleCodeInApp: false });
+    await sendEmailVerification(user, { url: emailContinueUrl(), handleCodeInApp: false });
     pendingVerificationTimes.set(user.uid, Date.now());
   },
   async provider(name) {
@@ -52,7 +53,7 @@ const identity = {
   confirmPhoneSignIn: async (confirmation, code) => (await confirmation.confirm(code)).user,
   resetRequest: async email => {
     const { sendPasswordResetEmail } = await import('firebase/auth');
-    return sendPasswordResetEmail(await getFirebaseAuthClient(), email, { url: `${window.location.origin}/login` });
+    return sendPasswordResetEmail(await getFirebaseAuthClient(), email, { url: emailContinueUrl() });
   },
   reset: async (code, password) => {
     const { confirmPasswordReset } = await import('firebase/auth');

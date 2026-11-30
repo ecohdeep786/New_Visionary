@@ -61,39 +61,30 @@ const AUTH_ROUTES = {
   '/auth/action': { component: 'AuthAction', componentImport: '@/pages/AuthAction' },
 };
 
+// Each entry is an authenticated route and an explicit workspace destination.
 const DASHBOARD_ROUTES = {
-  index: { component: 'DashboardHome', componentImport: '@/pages/dashboard/DashboardHome' },
-  home: { component: 'DashboardHome', componentImport: '@/pages/dashboard/DashboardHome' },
-  classes: { component: 'ClassesEntry', componentImport: null },
-  learn: { component: 'Learn', componentImport: '@/pages/dashboard/Learn' },
-  'learn/:topicId': { component: 'TopicDetail', componentImport: '@/pages/dashboard/TopicDetail' },
-  ask: { component: 'DashboardHome', componentImport: '@/pages/dashboard/DashboardHome' },
-  practice: { component: 'Practice', componentImport: '@/pages/dashboard/Practice' },
-  build: { component: 'Build', componentImport: '@/pages/dashboard/ArtifactStudio' },
-  subscription: { component: 'Subscription', componentImport: '@/pages/dashboard/Plans' },
-  'class/:classId': { component: 'ClassDetail', componentImport: '@/pages/dashboard/ClassDetail' },
-  child: { component: 'Children', componentImport: '@/pages/dashboard/Children' },
-  people: { component: 'RoleWorkspace', componentImport: '@/pages/dashboard/RoleWorkspace' },
-  curriculum: { component: 'RoleWorkspace', componentImport: '@/pages/dashboard/RoleWorkspace' },
-  analytics: { component: 'RoleWorkspace', componentImport: '@/pages/dashboard/RoleWorkspace' },
-  insights: { component: 'RoleWorkspace', componentImport: '@/pages/dashboard/RoleWorkspace' },
-  profile: { component: 'Profile', componentImport: '@/pages/dashboard/Profile' },
-  settings: { component: 'Settings', componentImport: '@/pages/dashboard/Settings' },
-  connections: { component: 'Connections', componentImport: '@/pages/dashboard/Connections' },
-  explore: { component: 'Explore', componentImport: '@/pages/dashboard/Explore' },
-  support: { component: 'Support', componentImport: '@/pages/dashboard/Support' },
-  prepare: { component: 'WorkspaceTools', componentImport: '@/pages/dashboard/WorkspaceTools' },
-  library: { component: 'WorkspaceTools', componentImport: '@/pages/dashboard/WorkspaceTools' },
-  career: { component: 'WorkspaceTools', componentImport: '@/pages/dashboard/WorkspaceTools' },
-  growth: { component: 'WorkspaceTools', componentImport: '@/pages/dashboard/WorkspaceTools' },
-  progress: { component: 'WorkspaceTools', componentImport: '@/pages/dashboard/WorkspaceTools' },
-  reports: { component: 'WorkspaceTools', componentImport: '@/pages/dashboard/WorkspaceTools' },
-  notifications: { component: 'WorkspaceTools', componentImport: '@/pages/dashboard/WorkspaceTools' },
-  personalization: { component: 'WorkspaceTools', componentImport: '@/pages/dashboard/WorkspaceTools' },
-  privacy: { component: 'WorkspaceTools', componentImport: '@/pages/dashboard/WorkspaceTools' },
-  audit: { component: 'WorkspaceTools', componentImport: '@/pages/dashboard/WorkspaceTools' },
-  cohorts: { component: 'Cohorts', componentImport: '@/pages/dashboard/Cohorts' },
-  learners: { component: 'Learners', componentImport: '@/pages/dashboard/Learners' },
+  index: ['RoleHome', 'components/dashboard/AccountRoleHome'],
+  home: ['RoleHome', 'components/dashboard/AccountRoleHome'],
+  learn: ['AccountLearning', 'pages/dashboard/AccountLearning'],
+  'learn/sources': ['LearningLibrary', 'components/dashboard/LearningLibrary'],
+  practice: ['AccountLearning', 'pages/dashboard/AccountLearning'],
+  ask: ['AccountGuide', 'pages/dashboard/AccountGuide'],
+  build: ['AccountProjects', 'pages/dashboard/AccountProjects'],
+  career: ['Career', 'pages/dashboard/AccountCareer'],
+  subscription: ['Subscription', 'pages/dashboard/AccountPlans'],
+  profile: ['Profile', 'components/dashboard/ConnectedProfile'],
+  settings: ['Settings', 'pages/dashboard/Settings'],
+  workspaces: ['Workspaces', 'components/dashboard/ConnectedWorkspaces'],
+  privacy: ['Privacy', 'components/dashboard/AccountPrivacy'],
+  explore: ['Explore', 'pages/dashboard/Explore'],
+  personalization: ['Preferences', 'pages/dashboard/AccountPreferences'],
+  audit: ['WorkspaceUpdates', 'pages/dashboard/AccountWorkspaceUpdates'],
+  notifications: ['WorkspaceUpdates', 'pages/dashboard/AccountWorkspaceUpdates'],
+  support: ['Support', 'pages/dashboard/Support'],
+  ...Object.fromEntries(['child', 'reports', 'connections', 'people'].map(path => [path, ['Relationships', 'pages/dashboard/AccountRelationships']])),
+  ...Object.fromEntries(['classes', 'prepare', 'learners'].map(path => [path, ['TeachingRooms', 'pages/dashboard/TeachingRooms']])),
+  ...Object.fromEntries(['curriculum', 'insights', 'analytics', 'cohorts'].map(path => [path, ['OrganizationRooms', 'pages/dashboard/OrganizationRooms']])),
+  ...Object.fromEntries(['learn/:topicId','class/:classId','library','growth','progress'].map(path => [path, ['ServiceRoom','pages/dashboard/WorkspaceServiceRoom']])),
 };
 
 test('every required public route is declared and points at its owning page', () => {
@@ -140,17 +131,17 @@ test('onboarding and every dashboard route sit behind the auth and onboarding ga
     assert.ok(route, `required dashboard route missing: /dashboard/${relative}`);
     assert.equal(route.auth, 'required', `/dashboard/${relative} must be auth-required`);
     assert.deepEqual(route.guards, ['ProtectedRoute', 'OnboardingGate'], `/dashboard/${relative} must sit behind ProtectedRoute+OnboardingGate`);
-    assert.equal(route.component, expected.component, `/dashboard/${relative} changed component`);
-    assert.equal(route.componentImport, expected.componentImport, `/dashboard/${relative} changed page module`);
+    assert.equal(route.component, expected[0], `/dashboard/${relative} changed component`);
+    assert.equal(route.componentImport, '@/' + expected[1], `/dashboard/${relative} changed page module`);
   }
-  assert.equal(Object.keys(DASHBOARD_ROUTES).length, 32, 'the dashboard route set (index + 31 subroutes) is the recorded contract');
+  assert.equal(Object.keys(DASHBOARD_ROUTES).length, 34, 'the dashboard route set (index + 33 subroutes) is the recorded contract');
 });
 
-test('legacy Ask.jsx is not wired to any active route; /dashboard/ask serves DashboardHome', () => {
+test('legacy Ask.jsx is not wired to any active route; /dashboard/ask serves the account Guide', () => {
   for (const route of graph.routes) {
     assert.ok(!/pages\/dashboard\/Ask\.jsx$/.test(route.componentImport ?? ''), `legacy Ask.jsx is wired at ${route.id}`);
   }
-  assert.equal(dashboard('ask').componentImport, '@/pages/dashboard/DashboardHome');
+  assert.equal(dashboard('ask').componentImport, '@/pages/dashboard/AccountGuide');
 });
 
 test('ROUTE_META and SITEMAP_ROUTES exactly cover the declared public pages', () => {

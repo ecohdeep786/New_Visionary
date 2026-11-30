@@ -1,9 +1,8 @@
 import React, { useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { base44 } from "@/api/base44Client";
-import { CheckCircle2, ArrowLeft } from "lucide-react";
+import { firebaseAuth } from '@/api/firebase/authAdapter';
 import AuthLayout from "@/components/AuthLayout";
-import { primaryBtnAutoClass, Spinner, InputField, BackButton, ActionRow } from "@/components/auth/AuthUI";
+import { primaryBtnClass, Spinner, InputField } from "@/components/auth/AuthUI";
 import { authErrorMessage } from '@/lib/authErrors';
 import { authLink } from '@/lib/authReturnTo';
 
@@ -28,7 +27,7 @@ export default function ForgotPassword() {
     setLoading(true);
     setError('');
     try {
-      await base44.auth.resetPasswordRequest(email);
+      await firebaseAuth.resetPasswordRequest(email);
       setSent(true);
     } catch (cause) {
       if (cause.code === 'auth/user-not-found') setSent(true);
@@ -39,64 +38,18 @@ export default function ForgotPassword() {
     }
   };
 
-  return (
-    <AuthLayout
-      title="Reset your Visionary password"
-      supportingText="Enter your account email to request a password reset link."
-      footer={
-        <Link to={authLink("/login")} state={{ email }} className="flex items-center gap-1 text-[#0066cc] font-medium hover:underline">
-          <ArrowLeft className="w-3 h-3" /> Back to sign in
-        </Link>
-      }
-    >
-      {error && <p role="alert" className="mb-4 text-sm text-[#e30000]">{error}</p>}
-      {sent ? (
-        <div key="success" className="animate-in fade-in-0 slide-in-from-bottom-2 duration-200 flex flex-col items-center gap-6 text-center">
-          <div className="w-14 h-14 rounded-full bg-[rgba(52,199,89,0.12)] flex items-center justify-center">
-            <CheckCircle2 className="w-7 h-7 text-[#137333]" />
-          </div>
-          <div className="flex flex-col gap-2">
-            <h2 className="text-2xl font-normal text-[#1d1d1f]">Check your email</h2>
-            <p className="text-sm text-[#6e6e73] leading-relaxed max-w-sm">
-              If an account exists for <span className="font-medium text-[#1d1d1f]">{email}</span>, you'll receive a password reset link shortly.
-            </p>
-          </div>
-          <Link to={authLink("/login")} state={{ email }} className={primaryBtnAutoClass}>Back to sign in</Link>
-          <button className="text-sm text-[#0066cc]" onClick={() => { setSent(false); setError(''); }}>Use a different email</button>
-          <p className="text-sm text-[#6e6e73]">
-            Don't have an account?{" "}
-            <Link to={authLink("/register")} className="text-[#0066cc] font-medium hover:underline">Sign up</Link>
-          </p>
-        </div>
-      ) : (
-        <div key="form" className="animate-in fade-in-0 slide-in-from-bottom-2 duration-200 flex flex-col gap-6">
-          <BackButton to={authLink("/login")} />
-          <form onSubmit={handleSubmit} className="flex flex-col gap-6">
-            <InputField
-              label="Email address"
-              type="email"
-              autoComplete="email"
-              autoFocus
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              disabled={loading}
-            />
-            <ActionRow
-              left={
-                <Link to={authLink("/register")} className="text-sm text-[#0066cc] font-medium hover:underline">
-                  Don't have an account?
-                </Link>
-              }
-            >
-              <button type="submit" disabled={loading} className={primaryBtnAutoClass}>
-                {loading ? <Spinner /> : "Send reset link"}
-              </button>
-            </ActionRow>
-          </form>
-        </div>
-      )}
-    </AuthLayout>
-  );
+  return <AuthLayout title={sent ? "Check your email" : "Reset your password"}
+    supportingText={sent ? null : "Enter your account email to request a password reset link."}>
+    {sent ? <div className="identity-stack">
+      <p role="status" className="identity-note">If an account exists for <strong>{email}</strong>, you’ll receive a reset link. Check your spam folder if it doesn’t arrive.</p>
+      <Link to={authLink("/login")} state={{ email }} className={primaryBtnClass + " identity-primary"}>Back to sign in</Link>
+      <button type="button" className="identity-link" onClick={() => { setSent(false); setError(""); }}>Use a different email</button>
+    </div> : <form onSubmit={handleSubmit} className="identity-form">
+      <InputField label="Email address" type="email" autoComplete="email" value={email}
+        onChange={event => setEmail(event.target.value)} required disabled={loading} describedBy={error ? "request-error" : undefined} />
+      {error && <p id="request-error" role="alert" className="identity-error">{error}</p>}
+      <button type="submit" disabled={loading} className={primaryBtnClass + " identity-primary"}>{loading && <Spinner />}{loading ? "Requesting link…" : "Send reset link"}</button>
+      <Link to={authLink("/login")} state={{ email }} className="identity-link">Back to sign in</Link>
+    </form>}
+  </AuthLayout>;
 }

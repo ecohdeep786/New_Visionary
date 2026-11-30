@@ -1,23 +1,18 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import QueryProvider from './QueryProvider';
 import WorkspaceOpening from './WorkspaceOpening';
 import DashboardSidebar from "./DashboardSidebar";
 import DashboardTopbar from "./DashboardTopbar";
-import ConnectedWorkspaces from './ConnectedWorkspaces';
-import ConnectedProfile from './ConnectedProfile';
-import ConnectedLearningHistory from './ConnectedLearningHistory';
-import ConnectedConsents from './ConnectedConsents';
-import ApprovedPrivacyPolicy from './ApprovedPrivacyPolicy';
-import ConnectedAccountSecurity from './ConnectedAccountSecurity';
-import GettingStarted from '@/components/onboarding/GettingStarted';
+import RoleAreaUnavailable from '@/pages/dashboard/RoleAreaUnavailable';
+import { canAccessDashboardPath } from '@/lib/dashboardNavigation';
+import { organizationSectionKind } from '@/services/organizationPolicy';
 import { useAuth } from "@/lib/AuthContext";
 import { ThemeColorProvider } from "@/hooks/useThemeColor";
 import { ConnectedWorkspaceProvider, useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
 import { navigationFor, secondaryNavigation } from "@/lib/dashboardNavigation";
 import { presentNavigation } from '@/lib/navigationPresentation';
 import { workspaceText } from '@/lib/workspaceStrings';
-import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { shellCopy } from './shellCopy';
 import { privacyCopy } from '@/lib/privacyCopy';
 import FeedbackPrompt from './FeedbackPrompt';
@@ -27,15 +22,6 @@ import { CloudOff, Ellipsis } from "lucide-react";
 import './workspace.css';
 import './workspace-design.css';
 import '@/styles/workspace-premium.css';
-
-const roleFeatures = {
-  student: 'Practice, projects, and classroom assignments',
-  teacher: 'Classrooms, assignments, and grading',
-  parent: 'Guardian connections and shared learner reports',
-  professional: 'Career goals and portfolio projects',
-  organization: 'Cohorts, curriculum, and organization membership',
-  default: 'Interactive learning and shared workspaces',
-};
 
 /**
  * FHE-05 — the production composition root. The optimized build hosts the
@@ -116,10 +102,11 @@ function ConnectedWorkspaceShell() {
   /* The connected shell presents the account's own navigation at the default
    * tier with no workspace policy filter (KAN-210 degraded-state law): every
    * destination lands on its service-backed surface or an honest room. */
-  const presented = presentNavigation(role, 'higher', navigation, secondary, location.pathname, mobileLimit);
+  const tier = connected.presentation?.tier || 'higher';
+  const presented = presentNavigation(role, tier, navigation, secondary, location.pathname, mobileLimit);
   function shellFor(mainNode) {
     return <ThemeColorProvider>
-      <div lang={locale} data-role={role} data-area={location.pathname.split('/')[2] || 'home'} className="visionary-workspace workspace-shell stage-higher flex h-dvh flex-col overflow-hidden text-[#1d1d1f]">
+      <div lang={locale} data-role={role} data-area={location.pathname.split('/')[2] || 'home'} className={`visionary-workspace workspace-shell stage-${tier} flex h-dvh flex-col overflow-hidden text-[#1d1d1f]`}>
         <a className="workspace-skip-link" href="#main" onClick={event => { event.preventDefault(); document.getElementById('main')?.focus(); }}>{shell.skip}</a>
         <DashboardTopbar userName={userName} sidebarExpanded={sidebarExpanded || mobileOpen} onToggleSidebar={() => window.matchMedia("(min-width: 768px)").matches ? setSidebarExpanded(v => !v) : setMobileOpen(v => !v)} />
         <div role="status" aria-live="polite" aria-atomic="true" className={offline ? 'workspace-connectivity' : 'sr-only'}>{offline ? shell.offline : connectionChanged ? shell.online : ''}</div>
@@ -161,48 +148,13 @@ function ConnectedWorkspaceShell() {
      * not confirm the account's workspaces on this attempt. */
     return unavailable(error, connected.retry);
   }
+  if (!['student', 'teacher', 'parent', 'professional', 'organization'].includes(role)) {
+    return unavailable('Your account role could not be confirmed.', connected.retry);
+  }
+  const permitted = canAccessDashboardPath(role, location.pathname) &&
+    (role !== 'organization' || organizationSectionKind(location.pathname) !== 'personal');
   return shellFor(<div className="workspace-surface min-h-full overflow-hidden">
-    <ConnectedWorkspaceContent accountId={user?.id} identity={role} locale={locale} />
-    <FeedbackPrompt key={active?.id + ':' + user?.id} accountId={user?.id} locale={locale} surface={feedbackSurface(location.pathname)} />
+    {permitted ? <Outlet key={active.id} /> : <RoleAreaUnavailable />}
+    {permitted && <FeedbackPrompt key={active.id + ':' + user.id} accountId={user.id} locale={locale} surface={feedbackSurface(location.pathname)} />}
   </div>);
-}
-
-function ConnectedWorkspaceContent({ accountId, identity, locale }) {
-  const { pathname } = useLocation();
-  const page = pathname.toLowerCase().replace(/\/+$/, '');
-  if (!accountId) return <UnavailableArea identity={identity} locale={locale} />;
-  if (page === '/dashboard/subscription') return <Outlet />;
-  if (page === '/dashboard/profile') return <ConnectedProfile key={accountId} />;
-  if (page === '/dashboard/connections') return <ConnectedWorkspaces key={accountId} accountId={accountId} />;
-  if (page === '/dashboard/privacy') return <div key={accountId}><ApprovedPrivacyPolicy accountId={accountId} /><ConnectedConsents accountId={accountId} /></div>;
-  if (page === '/dashboard/settings') return <ConnectedAccountSecurity key={accountId} accountId={accountId} />;
-  if (page === '/dashboard/learn' || page.startsWith('/dashboard/learn/')) return <ConnectedLearningHistory key={accountId} accountId={accountId} />;
-  if (page === '/dashboard' || page === '/dashboard/home') return <ConnectedHome accountId={accountId} identity={identity} locale={locale} />;
-  return <UnavailableArea identity={identity} locale={locale} />;
-}
-
-function ConnectedHome({ accountId, identity, locale }) {
-  const { account } = useAuth();
-  const t = connectedSurfaceCopy(locale);
-  const features = Object.hasOwn(roleFeatures, identity) ? roleFeatures[identity] : roleFeatures.default;
-  return <div className="mx-auto max-w-3xl px-1 py-6 sm:py-10" lang={locale}>
-    <section className="max-w-xl rounded-2xl border bg-white p-6 sm:p-8">
-      <h1 className="text-2xl font-semibold">{t('Your Visionary account')}</h1>
-      {account?.full_name && <p className="mt-2 break-words">{account.full_name}</p>}
-      <p className="mt-4 text-slate-700">{t('{features} will be available once their online services are connected.', { features: t(features) })}</p>
-      <div className="mt-4"><GettingStarted /></div>
-    </section>
-  </div>;
-}
-
-function UnavailableArea({ identity, locale }) {
-  const t = connectedSurfaceCopy(locale);
-  const features = Object.hasOwn(roleFeatures, identity) ? roleFeatures[identity] : roleFeatures.default;
-  return <div className="mx-auto max-w-3xl px-1 py-6 sm:py-10" lang={locale}>
-    <section className="max-w-xl rounded-2xl border bg-white p-6 sm:p-8">
-      <h1 className="text-2xl font-semibold">{t('This workspace area is not available yet')}</h1>
-      <p className="mt-4 text-slate-700">{t('{features} will be available once their online services are connected.', { features: t(features) })} {t('Your saved account records are unaffected.')}</p>
-      <Link className="mt-4 inline-flex min-h-11 items-center underline" to="/dashboard/home">{t('Return to account home')}</Link>
-    </section>
-  </div>;
 }

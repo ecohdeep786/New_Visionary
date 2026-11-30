@@ -120,13 +120,13 @@ test("KAN-210 shell law: the connected production composition keeps the full she
   assert.match(connected, /<DashboardTopbar userName=\{userName\}/, "the connected shell keeps the topbar");
   assert.match(connected, /<DashboardSidebar expanded=\{sidebarExpanded\}/, "the connected shell keeps the rail");
   assert.match(connected, /workspace-bottom-nav fixed/, "the connected shell keeps the phone bar");
-  assert.match(connected, /presentNavigation\(role, 'higher'/, "connected navigation presents at the default tier");
+  assert.match(connected, /presentNavigation\(role, tier/, "connected navigation presents the server profile's tier");
 });
 
 test("FHE-05 composition law: the production build never bundles or executes the preview workspace", () => {
   const dispatcher = read("src/components/dashboard/DashboardLayout.jsx");
-  assert.match(dispatcher, /import\.meta\.env\.DEV\s*\?\s*<Suspense fallback=\{null\}><PreviewDashboardLayout \/><\/Suspense>\s*:\s*<ConnectedWorkspaceLayout \/>/, "dev gets the preview workspace; production gets the connected composition root");
-  assert.match(dispatcher, /const PreviewDashboardLayout = import\.meta\.env\.DEV \? lazy\(\(\) => import\('\.\/PreviewDashboardLayout'\)\) : null/, "the preview boundary is DEV-conditional: the production graph cannot even name the preview module (FHE-20)");
+  assert.match(dispatcher, /export \{ default \} from '\.\/ConnectedWorkspaceLayout'/);
+  assert.doesNotMatch(dispatcher, /PreviewDashboardLayout|import\.meta\.env\.DEV/);
   assert.doesNotMatch(dispatcher, /workspaceService/, "the dispatcher itself touches no preview store");
   const connected = read("src/components/dashboard/ConnectedWorkspaceLayout.jsx");
   assert.doesNotMatch(connected, /workspaceService/, "the connected composition root never imports the preview store");
@@ -175,14 +175,11 @@ test("KAN-210 switcher law: the topbar workspace switcher uses the listbox, not 
   assert.equal(switcher.includes("<select"), false, "no native select remains in the workspace switcher or its add-role dialog");
   assert.match(switcher, /import WorkspaceListbox from '@\/components\/dashboard\/WorkspaceListbox';/, "the switcher imports the listbox");
   const listboxes = switcher.match(/<WorkspaceListbox /g) || [];
-  assert.equal(listboxes.length, 2, "the topbar pill and the add-role dialog both use the listbox control");
-  assert.match(switcher, /aria-label|label=\{t\("activeWorkspace"\)\}/, "the topbar listbox keeps the accessible workspace name");
-  // The topbar pill keeps its own visual grammar through triggerClassName;
-  // the dialog field keeps the default control styling.
-  assert.match(switcher, /triggerClassName="/, "the topbar trigger opts into the pill grammar explicitly");
-  // The native select only fired change on a different value; the switcher
-  // keeps that contract (re-selecting the active workspace must not navigate).
-  assert.match(switcher, /value===activeWorkspace\?\.id\)return/, "re-selecting the active workspace is a no-op");
+  assert.equal(listboxes.length, 1, "one picker lists confirmed workspace memberships");
+  assert.match(switcher, /label=\{t\("activeWorkspace"\)\}/);
+  assert.match(switcher, /await selectWorkspace\(id\)/, "navigation waits for server confirmation");
+  assert.match(switcher, /id !== active.id/, "selecting the open workspace does nothing");
+
 });
 
 test("KAN-210 shell law: the restricted-area role gate renders inside the full shell chrome", () => {

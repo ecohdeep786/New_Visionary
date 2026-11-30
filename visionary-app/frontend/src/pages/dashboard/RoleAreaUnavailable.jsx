@@ -26,13 +26,16 @@ export default function RoleAreaUnavailable() {
   const section = location.pathname.split("/")[2] || "home";
   const owner = dashboardAreaOwner(section) || (isOrganizationArea(section) ? "organization" : null);
   const alternatives = (navigationFor(user?.identity, locale) || []).filter(item => item.key !== "home").slice(0, 2);
-  if (!owner) return null;
-  const area = [...navigationFor(owner, locale), ...secondaryNavigation(owner, locale)].find(item => item.key === section);
+  const area = owner
+    ? [...navigationFor(owner, locale), ...secondaryNavigation(owner, locale)].find(item => item.key === section)
+    : { label: organizationCopy(locale, 'Not available in this workspace') };
   return (
     <div className="v-page" lang={locale} data-section={section}>
       <h1 className="v-title">{area?.label || section}</h1>
       <p role="status" lang="en" className="v-notice mt-4">
-        {owner === "organization"
+        {!owner
+          ? organizationCopy(locale, 'This section belongs to personal learning workspaces. It is not part of an organization workspace.')
+          : owner === "organization"
           ? `This workspace area opens with an organization workspace. You are currently working in a ${roleNames[user?.identity] || user?.identity || "personal"} workspace.`
           : `This workspace area opens with a ${roleNames[owner]} workspace. You are currently working in a ${roleNames[user?.identity] || user?.identity || "personal"} workspace.`}
       </p>

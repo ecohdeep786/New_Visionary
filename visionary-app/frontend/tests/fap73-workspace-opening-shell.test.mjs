@@ -117,33 +117,8 @@ test("FAP-73: the skeleton pulse respects the motion law", () => {
   assert.ok(reduce, "the workspace-wide reduce law remains as the backstop");
 });
 
-test("FAP-73: workspace chunk prefetch reaches parity with the public RoutePrefetcher", () => {
-  const src = read("src/lib/WorkspaceChunkPrefetcher.jsx");
-  assert.match(src, /pathname !== "\/dashboard" && pathname !== "\/dashboard\/home"/, "it warms only from the workspace landing");
-  assert.match(src, /saveData/, "it is skipped when the user asks to save data");
-  assert.match(src, /slow-2g", "2g"/, "it is skipped on slow connections");
-  assert.match(src, /requestIdleCallback\(run, \{ timeout: 2000 \}\)/, "the work is bounded on an idle callback");
-  assert.match(src, /2500/, "it paces itself 2.5s after the shell settles");
-  assert.match(src, /load\.catch\(\(\) => \{\}\)/, "a failed warm never surfaces as an error");
-  for (const chunk of [
-    "@/pages/dashboard/Learn",
-    "@/pages/dashboard/Practice",
-    "@/pages/dashboard/ArtifactStudio",
-    "@/pages/dashboard/WorkspaceTools",
-    "@/pages/dashboard/Guide",
-  ]) {
-    assert.ok(src.includes(`import("${chunk}")`), `it warms the exact App/Home specifier ${chunk}`);
-  }
+test("a dashboard visit does not prefetch prototype services or device-backed rooms", () => {
   const app = read("src/App.jsx");
-  assert.match(app, /import \{ WorkspaceChunkPrefetcher \} from '@\/lib\/WorkspaceChunkPrefetcher'/, "App.jsx imports the workspace prefetcher");
-  assert.match(app, /<WorkspaceChunkPrefetcher \/>/, "the prefetcher is mounted beside RoutePrefetcher");
-  // The surface audit unions DashboardLayout's import closure into every
-  // /dashboard route — a layout-level import of the prefetcher would pull
-  // the warmed chunks' capability tags onto routes that never render them.
-  const dl = read("src/components/dashboard/DashboardLayout.jsx");
-  assert.equal(dl.includes("WorkspaceChunkPrefetcher"), false, "DashboardLayout does not statically import the prefetcher");
-  // The public prefetcher is untouched by this law.
-  const pub = read("src/lib/RoutePrefetcher.jsx");
-  assert.match(pub, /pathname !== "\/"/, "RoutePrefetcher still owns the public landing");
-  assert.doesNotMatch(pub, /dashboard/, "the public prefetcher does not reach into the workspace");
+  assert.doesNotMatch(app, /WorkspaceChunkPrefetcher|PreviewDashboardLayout/);
+  assert.match(app, /RoutePrefetcher/);
 });

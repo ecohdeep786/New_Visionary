@@ -51,11 +51,13 @@ function buildTrace({ appText, routeMetaText, pageMetaText, sitemapXml, robotsTx
     if (!destination) return { class: 'no-destination', route: null };
     if (/^(https?:)?\/\//.test(destination)) return { class: 'external', route: destination };
     if (/^(mailto:|tel:)/.test(destination)) return { class: 'contact-scheme', route: destination };
-    const [pathPart, hash] = destination.split('#');
+    const [pathAndQuery, hash] = destination.split('#');
+    const pathPart = pathAndQuery.split('?')[0];
+    const suffix = destination.slice(pathPart.length);
     const clean = pathPart === '' ? '/' : pathPart.replace(/\/+$/, '') || '/';
-    if (redirectMap.has(clean)) return { class: 'redirect-alias', route: `${redirectMap.get(clean)}${hash ? `#${hash}` : ''}` };
-    if (declared.has(clean)) return { class: hash ? 'internal-anchor' : 'internal-route', route: `${clean}${hash ? `#${hash}` : ''}` };
-    if (clean.startsWith('/dashboard')) return { class: 'dashboard-route', route: clean };
+    if (redirectMap.has(clean)) return { class: 'redirect-alias', route: `${redirectMap.get(clean)}${suffix}` };
+    if (declared.has(clean)) return { class: hash ? 'internal-anchor' : 'internal-route', route: `${clean}${suffix}` };
+    if (clean.startsWith('/dashboard')) return { class: 'dashboard-route', route: clean + suffix };
     return { class: 'DEAD-END', route: destination };
   }
 

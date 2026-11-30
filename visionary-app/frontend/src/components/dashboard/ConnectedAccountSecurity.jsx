@@ -7,8 +7,9 @@ import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 
 const statusLabels = { active: 'Active', expired: 'Expired', revoked: 'Signed out', unknown: 'Status unknown' };
 
-export default function ConnectedAccountSecurity({ accountId }) {
+export default function ConnectedAccountSecurity({ embedded = false }) {
   const { account, logout } = useAuth();
+  const accountId = account.id;
   const { data } = useConnectedWorkspace();
   const locale = data?.preferences?.interfaceLocale || 'en';
   const t = connectedSurfaceCopy(locale);
@@ -45,8 +46,9 @@ export default function ConnectedAccountSecurity({ accountId }) {
     }
   }
 
+  const Heading = embedded ? 'h2' : 'h1';
   return <section className="max-w-2xl rounded-2xl border bg-white p-6" lang={locale}>
-    <h1 className="text-2xl font-semibold">{t('Account security')}</h1>
+    <Heading className="text-2xl font-semibold">{t('Account security')}</Heading>
     <h2 className="mt-6 text-lg font-semibold">{t('Browser sessions')}</h2>
     <p className="mt-2 text-slate-700">{t('Review where your account has been signed in.')}</p>
     <button className="mt-3 min-h-11 rounded-xl border px-4" type="button" disabled={query.isFetching} onClick={() => query.refetch()}>{t('Refresh sessions')}</button>
