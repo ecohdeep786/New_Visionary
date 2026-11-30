@@ -132,3 +132,34 @@ test('PostgreSQL makes checkpoints durable, retries safe, and stale output unobs
     await f.close();
   }
 });
+
+test('populated migration 21 upgrades without granting ingestion records to the application runtime', async () => {
+  const f = await stagingDatabase();
+  try {
+    const migrations = canonicalMigrations(backend);
+    const previous = migrations.filter(migration => migration.version <= 21);
+    const store = f.store();
+    const old = new MigrationRunner(store, previous);
+    await old.applyAll();
+    const existing = await f.db.person.create({ data: { uid: 'existing-synthetic-learner' } });
+    const runner = new MigrationRunner(store, migrations);
+
+    await f.db.$executeRawUnsafe('ALTER DEFAULT PRIVILEGES IN SCHEMA "' + f.schema + '" GRANT SELECT ON TABLES TO "' + f.runtimeRole + '"');
+    await assert.rejects(runner.applyAll(), /PRIVATE_CURRICULUM_INGESTION_GRANTS_DENIED/);
+    assert.equal((await old.verify()).consistent, true);
+    const [objects] = await f.db.$queryRaw`SELECT to_regclass('curriculum_ingestion_jobs')::text AS jobs,
+      to_regclass('curriculum_ingestion_events')::text AS events`;
+    assert.deepEqual(objects, { jobs: null, events: null });
+
+    await f.db.$executeRawUnsafe('ALTER DEFAULT PRIVILEGES IN SCHEMA "' + f.schema + '" REVOKE SELECT ON TABLES FROM "' + f.runtimeRole + '"');
+    const receipt = await runner.applyAll();
+    assert.equal(receipt.applied, 1);
+    assert.equal(receipt.receipts.at(-1).version, 22);
+    assert.equal((await runner.verify()).consistent, true);
+    assert.deepEqual(await f.db.person.findUnique({ where: { uid: existing.uid } }), existing);
+    await assert.rejects(f.runtime.$queryRaw`SELECT id FROM curriculum_ingestion_jobs`, /permission denied/);
+    await assert.rejects(f.runtime.$queryRaw`SELECT seq FROM curriculum_ingestion_events`, /permission denied/);
+  } finally {
+    await f.close();
+  }
+});
