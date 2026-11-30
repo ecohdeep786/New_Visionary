@@ -84,7 +84,9 @@ function pgTool(file, args, { database } = {}) {
     PGHOST: '127.0.0.1', PGPORT: String(new URL(process.env.DATA_TEST_DATABASE_URL).port || '5433'), PGUSER: 'postgres',
     PGDATABASE: database || new URL(process.env.DATA_TEST_DATABASE_URL).pathname.slice(1),
   };
-  const result = spawnSync(tool, args, { shell: !!bin, windowsHide: true, env, encoding: 'utf8' });
+  // Execute the exact tool path without a shell: Windows paths with spaces
+  // (for example "C:\Program Files\PostgreSQL\16\bin") must not be split.
+  const result = spawnSync(tool, args, { shell: false, windowsHide: true, env, encoding: 'utf8' });
   if (result.status !== 0) throw Error(`${file} failed (${result.status}): ${String(result.stderr).slice(0, 400)}`);
   return result;
 }
