@@ -218,9 +218,9 @@ export default function PrivateProjectFiles({ files, id, locale }) {
       {rows.length > 0 && (
         <ul className="mt-4 divide-y divide-current/10">
           {rows.map((row) => (
-            <li key={row.uploadId} className="flex flex-wrap items-center justify-between gap-3 py-3">
-              <div className="min-w-0 flex-1">
-                <p id={row.uploadId + '-name'} className="break-all text-sm font-medium">
+            <li key={row.uploadId} className="flex flex-wrap items-center gap-3 py-3">
+              <div className="min-w-0 flex-[1_1_16rem]">
+                <p id={row.uploadId + '-name'} className="text-sm font-medium [overflow-wrap:anywhere]">
                   {row.name}
                 </p>
                 <p className="v-muted mt-1 text-sm">
@@ -232,7 +232,7 @@ export default function PrivateProjectFiles({ files, id, locale }) {
                 </p>
               </div>
               {row.state === 'uploading' && (
-                <>
+                <div className="flex max-w-full flex-wrap gap-2">
                   <button
                     aria-describedby={row.uploadId + '-name'}
                     className={buttonClass}
@@ -271,7 +271,7 @@ export default function PrivateProjectFiles({ files, id, locale }) {
                   >
                     {t('Cancel')}
                   </button>
-                </>
+                </div>
               )}
             </li>
           ))}
@@ -284,7 +284,7 @@ export default function PrivateProjectFiles({ files, id, locale }) {
       )}
       {unconfirmed && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="min-w-0 break-all text-sm">{unconfirmed.file.name}</span>
+          <span className="min-w-0 flex-[1_1_16rem] text-sm [overflow-wrap:anywhere]">{unconfirmed.file.name}</span>
           <button type="button" className={buttonClass} disabled={busy} onClick={() => upload(unconfirmed)}>
             {t('Retry upload')}
           </button>
