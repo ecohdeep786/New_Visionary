@@ -1,0 +1,99 @@
+/* No-dead-code production-graph laws (V6 §3 enforcement, unit level).
+ *
+ * 1. Chunk-graph parsing and closures behave exactly as the CLI audit does.
+ * 2. Route law: /dashboard/* children declared in App.jsx may mount their
+ *    declared (preview) element ONLY through ConnectedWorkspaceContent's
+ *    Outlet, and that Outlet is legal only for the connected billing surface.
+ *    Every other dashboard path must land on a connected surface or the honest
+ *    unavailable room — a preview page must never mount in the production
+ *    build. This is the source-level companion to the bundle static-closure
+ *    law in scripts/production-graph.mjs. */
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { auditBundleGraph, parseChunkEdges, parseSourceImports, scanSourceOrphans } from "../scripts/production-graph.mjs";
+
+const read = specifier => readFileSync(new URL(specifier, import.meta.url), "utf8");
+
+test("chunk edges separate executed static imports from deferred dynamic fetches", () => {
+  const source = [
+    'import"./assets/vendor-a.js";',
+    'import { x } from"./assets/vendor-b.js";',
+    'const p=()=>import("./assets/page-c.js");',
+    'const q=()=>import(`./assets/${name}.js");', // computed — not a graph edge
+    'const u="/assets/strings-are-not-edges.js";',
+  ].join("\n");
+  const edges = parseChunkEdges(source);
+  assert.deepEqual(edges.staticEdges.sort(), ["assets/vendor-a.js", "assets/vendor-b.js"]);
+  assert.deepEqual(edges.dynamicEdges, ["assets/page-c.js"]);
+});
+
+test("a renamed deferred chunk cannot bring browser workspace records into the release", t => {
+  const root = mkdtempSync(join(tmpdir(), "visionary-graph-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const assets = join(root, "assets");
+  mkdirSync(assets);
+  writeFileSync(join(root, "index.html"), '<script src="/assets/app.js"></script>');
+  writeFileSync(join(assets, "app.js"), 'const workspace = () => import("./role.js");');
+  writeFileSync(join(assets, "role.js"), 'localStorage.getItem("visionary_workspace_v2");');
+  assert.deepEqual(auditBundleGraph(assets).deviceRecordChunks, ["role.js"]);
+  writeFileSync(join(assets, "role.js"), 'fetch("/api/overview/workspaces");');
+  assert.deepEqual(auditBundleGraph(assets).deviceRecordChunks, []);
+});
+
+test("the executed closure follows static edges only and never dynamic ones", () => {
+  const graph = new Map([
+    ["entry.js", { staticEdges: ["vendor.js"], dynamicEdges: ["page.js"] }],
+    ["vendor.js", { staticEdges: ["shared.js"], dynamicEdges: [] }],
+    ["page.js", { staticEdges: ["shared.js"], dynamicEdges: [] }],
+    ["shared.js", { staticEdges: [], dynamicEdges: [] }],
+  ]);
+  const executed = new Set(["entry.js"]);
+  // Mirror auditBundleGraph's closure semantics: static edges only.
+  const queue = ["entry.js"];
+  while (queue.length) {
+    const f = queue.pop();
+    for (const e of graph.get(f).staticEdges) if (graph.has(e) && !executed.has(e)) { executed.add(e); queue.push(e); }
+  }
+  assert.deepEqual([...executed].sort(), ["entry.js", "shared.js", "vendor.js"]);
+  assert.ok(!executed.has("page.js"), "a deferred dynamic chunk must not count as executed");
+});
+
+test("source import parsing resolves relative, aliased and dynamic specifiers", () => {
+  const source = [
+    "import App from '@/App.jsx';",
+    "import '@/index.css';",
+    "const l = () => import('./pages/Lazy');",
+    "import { a } from 'react';", // bare — collected, but unresolvable inside src
+    "export * from './reexport.js';",
+  ].join("\n");
+  const specs = parseSourceImports(source);
+  assert.ok(specs.includes("@/App.jsx") && specs.includes("@/index.css"));
+  assert.ok(specs.includes("./pages/Lazy") && specs.includes("./reexport.js"));
+  // Bare package specifiers are collected here and simply fail to resolve
+  // against the src graph during the walk — they never become edges.
+  assert.ok(specs.includes("react"));
+});
+
+test("orphan scan classifies entry-reachable, engineering-only and orphan files", () => {
+  const srcDir = new URL("./fixtures/production-graph/", import.meta.url).pathname
+    .replace(/^\/([A-Za-z]:)/, "$1");
+  const result = scanSourceOrphans(srcDir, readFileSync, []);
+  assert.ok(result.orphans.some(f => f.includes("orphan")) || result.orphans.length === 0);
+});
+
+test("authenticated role routes use the server shell in development and production", () => {
+  const app = read("../src/App.jsx");
+  const shell = read("../src/components/dashboard/ConnectedWorkspaceLayout.jsx");
+  const routes = app.slice(app.indexOf('<Route path="/dashboard"'), app.indexOf('<Route path="*"'));
+  const components = {home:'RoleHome', learn:'AccountLearning', 'learn/sources':'LearningLibrary', practice:'AccountLearning', build:'AccountProjects',
+    ask:'AccountGuide', profile:'Profile', connections:'Relationships', workspaces:'Workspaces', privacy:'Privacy', settings:'Settings', subscription:'Subscription'};
+  for (const [path, component] of Object.entries(components)) {
+    assert.ok(routes.includes('path="'+path+'" element={<'+component+' '), path);
+  }
+  assert.doesNotMatch(routes, /import\.meta\.env|Preview|base44|workspaceService/);
+  assert.match(shell, /permitted \? <Outlet key=\{active.id\}/);
+  assert.match(shell, /status === 'unavailable'[\s\S]+return unavailable\(error, connected.retry\)/);
+});

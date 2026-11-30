@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react';
+import { Mail, Phone } from 'lucide-react';
 import GoogleIcon from "@/components/GoogleIcon";
 import { useAuth } from '@/lib/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { authDestination } from '@/lib/authReturnTo';
 import { authErrorMessage } from '@/lib/authErrors';
 import { signInMethods } from '@/api/firebase/signInMethods';
-import { outlineBtnClass } from '@/components/auth/AuthUI';
+import { AuthDivider, outlineBtnClass, primaryBtnClass } from '@/components/auth/AuthUI';
 
 export default function SocialAuthButtons() {
   const { signInWithProvider } = useAuth();
@@ -24,10 +25,22 @@ export default function SocialAuthButtons() {
 
   return (
     <div>
-      <button type="button" disabled={busy || !signInMethods.google} onClick={() => handleSocial("google")} className={outlineBtnClass}>
-        <GoogleIcon className="w-5 h-5" /> Continue with Google
+      <button type="button" disabled={busy || !signInMethods.google} onClick={() => handleSocial("google")} className={outlineBtnClass + " identity-provider"}>
+        <GoogleIcon className="w-5 h-5" /> {busy ? "Opening Google…" : "Continue with Google"}
       </button>
       {error && <p role="alert" className="mt-3 text-sm text-[#e30000]">{error}</p>}
     </div>
   );
+}
+export function AuthMethods({ onEmail, onPhone, phoneEnabled }) {
+  return <div className="identity-options">
+    <button type="button" className={primaryBtnClass + " identity-primary"} onClick={onEmail}>
+      <Mail size={18} aria-hidden="true" /> Continue with Email
+    </button>
+    <AuthDivider />
+    <SocialAuthButtons />
+    {phoneEnabled && <button type="button" className={outlineBtnClass + " identity-provider"} onClick={onPhone}>
+      <Phone size={17} aria-hidden="true" /> Continue with phone
+    </button>}
+  </div>;
 }

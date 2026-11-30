@@ -12,18 +12,23 @@ export function createAuthTransport({ fetchImpl = (...args) => fetch(...args), t
   async function http(path, options, csrf, signal, csrfRead = false) {
     signal.throwIfAborted(); options.beforeSend?.();
     const response = await fetchImpl(`${csrfRead ? csrfBasePath : basePath}${path}`, { method: options.method || 'GET', credentials: 'same-origin', cache: 'no-store', signal,
-      headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(csrf ? { 'X-CSRF-Token': csrf } : {}), ...(options.accountId ? { 'X-Visionary-Account': options.accountId } : {}) },
-      ...(options.body ? { body: JSON.stringify(options.body) } : {}) });
+      headers: { ...(options.bytes ? { 'Content-Type': 'application/octet-stream' } : options.body ? { 'Content-Type': 'application/json' } : {}), ...(csrf ? { 'X-CSRF-Token': csrf } : {}), ...(options.accountId ? { 'X-Visionary-Account': options.accountId } : {}) },
+      ...(options.bytes ? {body:options.bytes} : options.body ? { body: JSON.stringify(options.body) } : {}) });
     signal.throwIfAborted();
     let result;
     try { result = await response.json(); }
     catch { signal.throwIfAborted(); throw Object.assign(new Error('Account service returned an unreadable response.'), { status: response.ok ? 503 : response.status }); }
     signal.throwIfAborted();
-    if (!response.ok) throw Object.assign(new Error(typeof result?.message === 'string' ? result.message : 'Account service is unavailable.'), { status: response.status });
+    if (!response.ok) throw Object.assign(new Error(typeof result?.message === 'string' ? result.message : 'Account service is unavailable.'), {
+      status: response.status,
+      ...(typeof result?.code === 'string' && { code: result.code }),
+      ...(result?.code === 'file_unavailable' && result.file && { file: result.file }),
+    });
     return result;
   }
   return function request(path, options = {}) {
-    const controller = new AbortController(), signal = controller.signal;
+    const controller = new AbortController();
+    const signal = options.signal ? AbortSignal.any([controller.signal, options.signal]) : controller.signal;
     const timer = setTimeout(() => controller.abort(new DOMException('Account request timed out.', 'TimeoutError')), timeoutMs);
     const run = async () => {
       if (!options.method || options.method === 'GET') {

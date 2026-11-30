@@ -13,7 +13,9 @@ const route = name => mapping.registered.find(row => row.route === name);
 const mutation = change => { const value = structuredClone(mapping); change(value); return value; };
 
 test('committed source inventory is complete and reproducible', () => {
-  assert.deepEqual(verifyMapping(mapping), { registered:55, infrastructure:6, proposed:12, future:16, productGroups:32 });
+  assert.deepEqual(verifyMapping(mapping), { registered:68, infrastructure:6, proposed:12, future:15, productGroups:34 });
+  assert.equal(route('GET /api/workspaces/:workspaceId/projects/:id/revisions').profile, 'projectRead');
+  assert.equal(route('POST /api/workspaces/:workspaceId/projects/:id/restore').profile, 'projectWrite');
   assert.equal(route('GET /api/account/privacy/consents').profile, 'consentRead');
   assert.equal(route('POST /api/account/privacy/consents/revoke').profile, 'consentRevoke');
   assert.deepEqual(mapping, expected);
@@ -74,7 +76,7 @@ test('learning workspace/source/rubric limitations remain explicit rather than f
   assert.equal(route('POST /api/account/learning/knowledge/project').profile,'knowledgeWrite');
 });
 test('future list/download/export/job/support operations have non-public required boundaries', () => {
-  const cases = ['project.list-and-revision-read','private.asset-upload-finalize-download','export.request-status','export.worker-execute','export.download','queue.execute-reconcile-deliver','support.case-read-or-triage'];
+  const cases = ['private.asset-upload-finalize-download','export.request-status','export.worker-execute','export.download','queue.execute-reconcile-deliver','support.case-read-or-triage'];
   for(const name of cases) {
     const row=mapping.future.find(x=>x.operation===name);
     assert.equal(row.exposure,'unregistered-required-boundary');

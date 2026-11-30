@@ -76,7 +76,16 @@ test('the checked inventory includes every current declaration without granting 
   assert.deepEqual(surface.review.interfaceLocales, ['en', 'hi', 'bn']);
   assert.ok(surface.review.operations.some(o => o.id === 'ask-guide-model-turn' && o.state === 'missing'));
   assert.ok(surface.review.operations.some(o => o.id === 'account-records-ui-binding' && o.state === 'missing'));
-  assert.ok(surface.endpoints.every(e => e.path.startsWith('/api/account/learning/') || !/learn|model|project|classroom/.test(e.path)));
+  const projectRoot = '/api/workspaces/:workspaceId/projects';
+  const projectRoutes = surface.endpoints.filter(e => e.path === projectRoot || e.path.startsWith(projectRoot + '/'));
+  const build = surface.review.operations.find(o => o.id === 'learn-to-build-private-project');
+  assert.equal(build.state, 'connected');
+  assert.equal(build.execution, 'server');
+  const files = surface.review.operations.find(o => o.id === 'private-project-file-transfer');
+  assert.deepEqual(projectRoutes.map(e => e.method + ' ' + e.path).sort(), [...build.endpoints, ...files.endpoints].sort());
+  assert.equal(build.endpoints.length, 6);
+  assert.equal(files.endpoints.length, 6);
+  assert.ok(surface.endpoints.every(e => projectRoutes.includes(e) || e.path.startsWith('/api/account/learning/') || !/learn|model|project|classroom/.test(e.path)));
   // Learning endpoints are permitted only inside separately reviewed, connected learning operations.
   const learning = surface.endpoints.filter(e => e.path.startsWith('/api/account/learning/'));
   const reviewedLearning = surface.review.operations.filter(o => o.endpoints.some(endpoint => endpoint.includes('/api/account/learning/')));

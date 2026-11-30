@@ -1,5 +1,63 @@
 import {professionalCopy} from './professionalCopy.js';
 const entries=[
+ ["“{name}” is unavailable.", "“{name}” उपलब्ध नहीं है।", "“{name}” ফাইলটি পাওয়া যাচ্ছে না।"],
+ ["Remove “{name}” to save this version.", "यह संस्करण सहेजने के लिए “{name}” को चयन से हटाएँ।", "এই সংস্করণ সংরক্ষণ করতে “{name}” ফাইলটির নির্বাচন সরান।"],
+ ["A version can include up to 100 files.", "एक संस्करण में अधिकतम 100 फ़ाइलें शामिल की जा सकती हैं।", "একটি সংস্করণে সর্বোচ্চ ১০০টি ফাইল রাখা যায়।"],
+ ["A file in this version is unavailable.", "इस संस्करण की एक फ़ाइल उपलब्ध नहीं है।", "এই সংস্করণের একটি ফাইল পাওয়া যাচ্ছে না।"],
+ ["Files in this version", "इस संस्करण की फ़ाइलें", "এই সংস্করণের ফাইল"],
+ ["Include in version", "संस्करण में शामिल करें", "সংস্করণে রাখুন"],
+ ["A selected file is unavailable. Remove it to save this version.", "चुनी हुई फ़ाइल उपलब्ध नहीं है। यह संस्करण सहेजने के लिए उसे चयन से हटाएँ।", "বেছে নেওয়া একটি ফাইল পাওয়া যাচ্ছে না। এই সংস্করণ সংরক্ষণ করতে ফাইলটির নির্বাচন সরান।"],
+ ["Dismiss", "हटाएँ", "সরান"],
+ ["Project files", "प्रोजेक्ट की फ़ाइलें", "প্রকল্পের ফাইল"],
+ ["Add file", "फ़ाइल जोड़ें", "ফাইল যোগ করুন"],
+ ["Choose file", "फ़ाइल चुनें", "ফাইল বেছে নিন"],
+ ["Checking file…", "फ़ाइल की जाँच हो रही है…", "ফাইল পরীক্ষা করা হচ্ছে…"],
+ ["Ready", "तैयार", "প্রস্তুত"],
+ ["File could not be accepted.", "फ़ाइल स्वीकार नहीं हो सकी।", "ফাইলটি গ্রহণ করা যায়নি।"],
+ ["Upload cancelled", "अपलोड रद्द हुआ", "আপলোড বাতিল হয়েছে"],
+ ["Upload expired", "अपलोड की समय-सीमा समाप्त", "আপলোডের সময় শেষ"],
+ ["File unavailable", "फ़ाइल उपलब्ध नहीं है", "ফাইল পাওয়া যাচ্ছে না"],
+ ["Files could not be loaded.", "फ़ाइलें लोड नहीं हो सकीं।", "ফাইলগুলো লোড করা যায়নি।"],
+ ["File status could not be refreshed.", "फ़ाइल की स्थिति फिर से जाँची नहीं जा सकी।", "ফাইলের অবস্থা আবার দেখা যায়নি।"],
+ ["Choose the same file to resume.", "जारी रखने के लिए वही फ़ाइल चुनें।", "আবার শুরু করতে একই ফাইল বেছে নিন।"],
+ ["Choose a supported file up to 25 MB.", "समर्थित फ़ाइल चुनें जिसका आकार 25 MB तक हो।", "সমর্থিত ধরনের সর্বোচ্চ ২৫ এমবি ফাইল বেছে নিন।"],
+ ["Transfer interrupted. You can resume this file.", "अपलोड रुक गया। आप इसे फिर से जारी रख सकते हैं।", "আপলোড থেমে গেছে। আপনি আবার শুরু করতে পারেন।"],
+ ["PDF, ZIP, text, PNG or JPEG. Up to 25 MB.", "PDF, ZIP, टेक्स्ट, PNG या JPEG। अधिकतम 25 MB।", "PDF, ZIP, টেক্সট, PNG বা JPEG। সর্বোচ্চ ২৫ এমবি।"],
+ ["{percent} uploaded", "{percent} अपलोड हुआ", "{percent} আপলোড হয়েছে"],
+ ["Resume", "जारी रखें", "আবার শুরু করুন"],
+ ["Retry upload", "अपलोड फिर से करें", "আবার আপলোড করুন"],
+
+ ["Back to projects", "प्रोजेक्ट की सूची पर लौटें", "প্রকল্পের তালিকায় ফিরুন"],
+ ["Project unavailable", "प्रोजेक्ट उपलब्ध नहीं है", "প্রকল্পটি পাওয়া যাচ্ছে না"],
+ ["Cancel", "रद्द करें", "বাতিল করুন"],
+ ["Opening project…", "प्रोजेक्ट खुल रहा है…", "প্রকল্প খুলছে…"],
+ ["Retry", "फिर कोशिश करें", "আবার চেষ্টা করুন"],
+ ["Create project", "प्रोजेक्ट बनाएँ", "প্রকল্প তৈরি করুন"],
+ ["Create a private project to start writing.", "लिखना शुरू करने के लिए एक निजी प्रोजेक्ट बनाएँ।", "লেখা শুরু করতে একটি ব্যক্তিগত প্রকল্প তৈরি করুন।"],
+ ["Incomplete", "अधूरा", "অসম্পূর্ণ"],
+ ["Complete", "पूरा", "সম্পূর্ণ"],
+ ["Leave project", "प्रोजेक्ट से बाहर जाएँ", "প্রকল্প ছেড়ে যান"],
+ ["Keep editing", "संपादन जारी रखें", "সম্পাদনা চালিয়ে যান"],
+ ["No matching projects.", "कोई मिलता-जुलता प्रोजेक्ट नहीं मिला।", "কোনও মিল পাওয়া যায়নি।"],
+ ["Projects could not be loaded.", "प्रोजेक्ट लोड नहीं हो पाए।", "প্রকল্পগুলো লোড করা যায়নি।"],
+ ["This project could not be opened.", "यह प्रोजेक्ट नहीं खुल पाया।", "এই প্রকল্পটি খোলা যায়নি।"],
+ ["Project history could not be opened.", "प्रोजेक्ट का इतिहास नहीं खुल पाया।", "প্রকল্পের ইতিহাস খোলা যায়নি।"],
+ ["The project could not be confirmed. Retry to check it.", "प्रोजेक्ट बनने की पुष्टि नहीं हुई। जाँचने के लिए फिर कोशिश करें।", "প্রকল্পটি তৈরি হয়েছে কি না নিশ্চিত হওয়া যায়নি। যাচাই করতে আবার চেষ্টা করুন।"],
+ ["The save could not be confirmed. Retry to check it.", "बदलाव सहेजे गए हैं या नहीं, इसकी पुष्टि नहीं हुई। जाँचने के लिए फिर कोशिश करें।", "পরিবর্তনগুলো সংরক্ষিত হয়েছে কি না নিশ্চিত হওয়া যায়নি। যাচাই করতে আবার চেষ্টা করুন।"],
+ ["Your project could not be saved. Your edits are still here.", "प्रोजेक्ट सहेजा नहीं जा सका। आपके बदलाव इस पेज पर हैं।", "প্রকল্পটি সংরক্ষণ করা যায়নি। আপনার পরিবর্তনগুলো এই পৃষ্ঠায় আছে।"],
+ ["A newer revision is available. Review it before saving.", "एक नया संस्करण उपलब्ध है। सहेजने से पहले उसे देखें।", "নতুন একটি সংস্করণ আছে। সংরক্ষণের আগে সেটি দেখুন।"],
+ ["Saved version", "सहेजा गया संस्करण", "সংরক্ষিত সংস্করণ"],
+ ["Use saved version", "सहेजा गया संस्करण इस्तेमाल करें", "সংরক্ষিত সংস্করণ ব্যবহার করুন"],
+ ["Keep my edits", "मेरे बदलाव रखें", "আমার পরিবর্তনগুলো রাখুন"],
+ ["Leave without saving your edits?", "अपने बदलाव सहेजे बिना जाएँ?", "পরিবর্তনগুলো সংরক্ষণ না করে চলে যাবেন?"],
+ ["Revision {number}", "संस्करण {number}", "সংস্করণ {number}"],
+ ["Restore this version as a new revision?", "इस संस्करण को नए संस्करण के रूप में बहाल करें?", "এই সংস্করণটি নতুন সংস্করণ হিসেবে ফিরিয়ে আনবেন?"],
+ ["Restore this version", "यह संस्करण बहाल करें", "এই সংস্করণ ফিরিয়ে আনুন"],
+ ["This document has reached its size limit.", "यह दस्तावेज़ अपनी आकार सीमा तक पहुँच गया है।", "এই নথির আকারসীমা পূর্ণ হয়েছে।"],
+ ["Show more", "और दिखाएँ", "আরও দেখান"],
+ ["Project saved.", "प्रोजेक्ट सहेजा गया।", "প্রকল্প সংরক্ষণ করা হয়েছে।"],
+ ["Version history", "संस्करण इतिहास", "সংস্করণের ইতিহাস"],
+
  ['Your project','आपका प्रोजेक्ट','আপনার প্রকল্প'],
  ['Projects','प्रोजेक्ट','প্রকল্প'],['Versions','संस्करण','সংস্করণ'],['Share','साझा करें','ভাগ করুন'],['Share summary with parent','अभिभावक के साथ सारांश साझा करें','অভিভাবকের সঙ্গে সারাংশ ভাগ করুন'],['Save','सहेजें','সংরক্ষণ করুন'],
  ['Loading projects…','प्रोजेक्ट खोले जा रहे हैं…','প্রকল্প খোলা হচ্ছে…'],['Projects unavailable','प्रोजेक्ट उपलब्ध नहीं','প্রকল্প উপলব্ধ নয়'],['Retry projects','प्रोजेक्ट फिर पढ़ें','প্রকল্প আবার পড়ুন'],['Export current project edits','वर्तमान प्रोजेक्ट संपादन निर्यात करें','বর্তমান প্রকল্পের সম্পাদনা রপ্তানি করুন'],
@@ -20,3 +78,8 @@ const entries=[
 ];
 const translations=Object.fromEntries(entries.map(([en,hi,bn])=>[en,{en,hi,bn}]));
 export const projectCopy=locale=>(value,params={})=>(translations[value]?.[locale]||professionalCopy(locale)(value)).replace(/\{(\w+)\}/g,(token,key)=>Object.hasOwn(params,key)?String(params[key]):token);
+
+export function uploadedPercent(bytesReceived, declaredSize, locale) {
+  const wholePercent = Math.floor(100 * bytesReceived / declaredSize);
+  return new Intl.NumberFormat(locale, {style: 'percent'}).format(wholePercent / 100);
+}

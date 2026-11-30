@@ -1,4 +1,5 @@
-import { Controller, Get, Post, Patch, Req, Res, Body, Query, BadRequestException } from '@nestjs/common';
+import { activeProjectAccount } from '../../projects/project-types';
+import { Controller, Get, Header, Post, Patch, Req, Res, Body, Query, BadRequestException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomBytes } from 'node:crypto';
 import { Request, Response } from 'express';
@@ -26,8 +27,28 @@ export class FirebaseProductController extends ProductRequestAuthority {
     res.cookie(settings.device, result.device, { ...this.options(), maxAge: result.expiresIn });
     return result.profile;
   }
-  @Get('me') async me(@Req() req: Request, @Query('passive') passive?: string) {
+  @Get('me')
+  @Header('Cache-Control', 'no-store')
+  async me(@Req() req: Request, @Query('passive') passive?: string, @Query('libraryFeatures') libraryFeatures?: string, @Query('projectFeatures') projectFeatures?: string) {
+    if (projectFeatures !== undefined) {
+      if (projectFeatures !== '1' || passive !== '1' || libraryFeatures !== undefined) throw new BadRequestException('Invalid project capability request.');
+      const { uid } = await this.commandAccount(req, false);
+      const profile = await this.service.me(uid);
+      const privateProjects = this.config.get('DATA_BUILD_PROJECTS_ENABLED') === 'true' && activeProjectAccount(profile);
+      return { ...profile, workspace_features: {
+        private_projects: privateProjects,
+        private_project_revision_files: privateProjects && this.config.get('DATA_PROJECT_UPLOADS_ENABLED') === 'true' &&
+          this.config.get('DATA_PROJECT_REVISION_FILES_ENABLED') === 'true',
+        private_project_uploads: privateProjects && this.config.get('DATA_PROJECT_UPLOADS_ENABLED') === 'true',
+      } };
+    }
     if (passive !== undefined && passive !== '1') throw new BadRequestException('Use passive=1 for session observation.');
+    if (libraryFeatures !== undefined) {
+      if (libraryFeatures !== '1' || passive !== '1') throw new BadRequestException('Invalid library capability request.');
+      const { uid } = await this.commandAccount(req, false);
+      const profile = await this.service.me(uid);
+      return { ...profile, workspace_features: { published_library: this.config.get('DATA_PUBLISHED_LIBRARY_ENABLED') === 'true' && this.config.get('DATA_OVERVIEW_ENABLED') === 'true' } };
+    }
     return this.service.me((await this.current(req, passive !== '1')).uid);
   }
   @Post('onboarding') async onboarding(@Req() req: Request, @Body() body: unknown) {

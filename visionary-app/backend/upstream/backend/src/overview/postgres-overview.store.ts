@@ -91,11 +91,14 @@ export class PostgresOverviewStore implements OverviewStore {
         SELECT 1 ${workspaceJoin} WHERE w.id=a."workspaceId" AND ${member} AND ${visibleWorkspace}))`,
       r => ({ ...r, createdAt: r.createdAt.toISOString() }));
   }
-  workspaceRole(uid: string, workspaceId: string): Promise<ProjectionRole | null> {
+  withWorkspace<T>(uid: string, workspaceId: string, run: (tx: Prisma.TransactionClient, role: ProjectionRole | null) => Promise<T>): Promise<T> {
     return this.read(uid, async tx => {
       const [row] = await tx.$queryRawUnsafe<Array<{ role: ProjectionRole }>>(`SELECT ${viewerRole} AS role ${workspaceJoin}
         WHERE w.id=$2 AND ${member} AND ${visibleWorkspace}`, uid, workspaceId);
-      return row?.role ?? null;
+      return run(tx, row?.role ?? null);
     });
+  }
+  workspaceRole(uid: string, workspaceId: string): Promise<ProjectionRole | null> {
+    return this.withWorkspace(uid, workspaceId, async (_tx, role) => role);
   }
 }

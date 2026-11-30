@@ -11,6 +11,22 @@ const config=()=>({migrationUrl:url('visionary_migrator'),runtimeUrl:url(),migra
 const source='a'.repeat(40),digest='b'.repeat(64),sha=s=>createHash('sha256').update(s).digest('hex');
 const receipt=()=>JSON.stringify({environment:'staging',sourceCommit:source,registryDigest:digest,project:target.project,region:target.region,instance:target.instance,database:'visionary_data_staging_kan37',schema:'product',status:'verified',appliedVersions:[1,2],verifiedAt:new Date().toISOString()});
 
+test('isolated development migrations admit only the workspace target and cannot attest production', () => {
+  const dev = { ...target, environment: 'staging', project: 'visionary-product-dev-174851', instance: 'visionary-staging-sql', database: 'visionary_data_staging_app' };
+  const env = { NODE_ENV: 'production', DATA_DATABASE_MODE: 'staging', DATA_GCP_PROJECT: dev.project, DATA_GCP_REGION: dev.region,
+    DATA_CLOUD_SQL_INSTANCE: dev.instance, DATA_DATABASE_NAME: dev.database, DATA_MIGRATION_DATABASE_URL: url('visionary_staging_migrator',dev),
+    DATA_RUNTIME_DATABASE_URL: url('visionary_staging_runtime',dev), DATA_MIGRATION_ROLE: 'visionary_staging_migrator', DATA_RUNTIME_ROLE: 'visionary_staging_runtime', DATA_DATABASE_SCHEMA: 'product' };
+  assert.deepEqual(commandConfiguration(env).cloudSql, dev);
+  for (const change of [{ DATA_DATABASE_MODE: 'production' }, { DATA_GCP_PROJECT: 'visionary-research' },
+    { DATA_CLOUD_SQL_INSTANCE: 'another-instance' }, { DATA_DATABASE_NAME: 'visionary_data_staging_retrieval' }, { DATA_RUNTIME_DATABASE_URL: url() },
+    { DATA_RUNTIME_DATABASE_URL: url('other_runtime', dev), DATA_RUNTIME_ROLE: 'other_runtime' }]) {
+    assert.throws(() => commandConfiguration({ ...env, ...change }));
+  }
+  const isolatedReceipt = JSON.stringify({ ...JSON.parse(receipt()), ...dev });
+  assert.throws(() => assertProductionAdmission({ VISIONARY_RELEASE_COMMIT: source, DATA_MIGRATION_APPROVED_SHA: source,
+    DATA_STAGING_RECEIPT_SHA256: sha(isolatedReceipt) }, config(), digest, isolatedReceipt, [1,2]), /STAGING_RECEIPT_INVALID/);
+});
+
 test('Cloud SQL target requires exact project, region, instance socket, database and bounded pools',()=>{
   assert.doesNotThrow(()=>assertSeparateIdentities(config()));
   for(const mutate of [u=>{u.hostname='public.example';},u=>u.searchParams.set('host','/tmp/socket'),u=>u.searchParams.append('host','/tmp/other'),u=>u.searchParams.set('options','-c role=postgres'),u=>u.searchParams.set('connection_limit','100'),u=>{u.pathname='/another_database';}]){
@@ -55,7 +71,7 @@ test('actual command executes and verifies durable canonical migration with quot
   try{
     const env={DATA_DATABASE_MODE:'synthetic',DATA_MIGRATION_DATABASE_URL:f.config.migrationUrl,DATA_RUNTIME_DATABASE_URL:f.config.runtimeUrl,
       DATA_MIGRATION_ROLE:f.migrationRole,DATA_RUNTIME_ROLE:f.runtimeRole,DATA_DATABASE_SCHEMA:f.schema,VISIONARY_RELEASE_COMMIT:source};
-    const plan=await runMigrationCommand('plan',env,backend);assert.deepEqual(plan.versions,[1,2,3,4,5,6]);
+    const plan=await runMigrationCommand('plan',env,backend);assert.deepEqual(plan.versions,[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21]);
     const result=await runMigrationCommand('apply',env,backend);assert.equal(result.status,'verified');
     const fresh=await runMigrationCommand('verify',env,backend);assert.equal(fresh.registryDigest,result.registryDigest);
     assert.equal((await f.db.$queryRawUnsafe('SELECT "appliedBy" FROM "_visionary_migrations"'))[0].appliedBy,f.migrationRole);

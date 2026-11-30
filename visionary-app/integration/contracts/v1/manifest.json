@@ -57,6 +57,7 @@
     "POST /api/billing/jobs/reconcile": "existing-json",
     "POST /api/billing/webhooks/razorpay": "webhook",
     "POST /api/account/learning/sessions": "existing-json",
+    "GET /api/account/learning/library": "existing-json",
     "GET /api/account/learning/sessions": "existing-json",
     "GET /api/account/learning/sessions/:sessionId": "existing-json",
     "POST /api/account/learning/sessions/:sessionId/checks": "existing-json",
@@ -73,7 +74,19 @@
     "POST /api/account/invitations/membership": "existing-json",
     "POST /api/account/invitations/institution/approve": "existing-json",
     "POST /api/account/invitations/institution/revoke": "existing-json",
-    "POST /api/account/workspace/provision": "existing-json"
+    "POST /api/account/workspace/provision": "existing-json",
+    "GET /api/workspaces/:workspaceId/projects": "existing-json",
+    "GET /api/workspaces/:workspaceId/projects/:id": "existing-json",
+    "GET /api/workspaces/:workspaceId/projects/:id/revisions": "private-project-history",
+    "POST /api/workspaces/:workspaceId/projects": "existing-json",
+    "POST /api/workspaces/:workspaceId/projects/:id/revisions": "existing-json",
+    "POST /api/workspaces/:workspaceId/projects/:id/restore": "existing-json",
+    "GET /api/workspaces/:workspaceId/projects/:id/assets/uploads": "existing-json",
+    "GET /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId": "existing-json",
+    "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads": "existing-json",
+    "PUT /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/parts/:offset": "project-upload-part",
+    "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/complete": "existing-json",
+    "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/cancel": "existing-json"
   },
   "infrastructureSurfaces": [
     "GET /healthz",
