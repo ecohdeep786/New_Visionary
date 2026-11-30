@@ -460,6 +460,22 @@
           "afterSha256": "1e2d5c3aee9c6ddae4b299f90bef6faf6accabf75376ee084ced494ef6a15699"
         }
       ]
+    },
+    {
+      "id": "2026-11-30-project-file-uploads",
+      "date": "2026-11-30",
+      "decision": "KAN-56 project upload authorization.",
+      "reason": "Bind each project upload command to one file, project, owner and workspace.",
+      "diff": "integration/upstream-patches/2026-11-30-project-file-uploads.patch",
+      "diffSha256": "7b23a29fc90ed72c79d78aa8d576044e751a51e2f54256f7b19eca356b239451",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "1e2d5c3aee9c6ddae4b299f90bef6faf6accabf75376ee084ced494ef6a15699",
+          "afterSha256": "2015a4b3ab2fbc9aeddee1374f4f4e50ec7f60f53d242f1e939cbc36af6b8665"
+        }
+      ]
     }
   ]
 }

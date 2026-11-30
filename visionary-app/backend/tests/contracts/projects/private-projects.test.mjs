@@ -315,7 +315,7 @@ test('private reads, writes and command replay stop after workspace membership i
 test('v18 preserves populated v17 data and refuses broad default project access', async (t) => {
   const env = await fixture.stagingDatabase();
   t.after(() => env.close());
-  const all = canonicalMigrations(fixture.backend);
+  const all = canonicalMigrations(fixture.backend).filter((m) => m.version <= 18);
   await new MigrationRunner(
     env.store(),
     all.filter((m) => m.version <= 17),
@@ -435,4 +435,104 @@ test('project credentials with update access to creation receipts cannot open th
     );
     await check();
   }
+});
+
+const uploadMetadata = {
+  name: 'My notes.txt',
+  declaredType: 'text/plain',
+  declaredSize: 5,
+  expectedDigest: '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824',
+};
+
+async function grantProjectUploads({ db, schema, runtimeRole }) {
+  const sql = readFileSync(new URL('../../../../infrastructure/gcp/project-api/upload-intent-grants.sql', import.meta.url), 'utf8');
+  for (const line of sql.split('\n').filter((s) => s.startsWith('GRANT '))) {
+    await db.$executeRawUnsafe(line.replaceAll('product', '"' + schema + '"').replace('PROJECT_ROLE', '"' + runtimeRole + '"'));
+  }
+}
+
+test('concurrent project upload commands reserve one file and resume its server progress after restart', async (t) => {
+  const env = await makeService(t);
+  await grantProjectUploads(env);
+  const { svc, runtime, project, db } = env;
+  const begin = (metadata) => svc.beginUpload(project.projectId, OWNER, 'start1', metadata);
+  const [a, b] = await Promise.all([begin(uploadMetadata), begin(uploadMetadata)]);
+  assert.deepEqual(a, b);
+  assert.equal(a.state, 'uploading');
+  assert.equal(a.bytesReceived, 0);
+  assert.equal(await db.fileUpload.count(), 1);
+  await assert.rejects(begin({ ...uploadMetadata, name: 'different.txt' }), { code: 'command_conflict' });
+  await assert.rejects(svc.beginUpload(project.projectId, OWNER, 'bad', { ...uploadMetadata, expectedDigest: [uploadMetadata.expectedDigest] }), { code: 'invalid_intent' });
+  assert.equal(await db.fileUpload.count(), 1);
+  const restarted = new PrivateProjectService(runtime);
+  assert.deepEqual(await restarted.uploadProgress(project.projectId, OWNER, a.uploadId), a);
+  await db.$executeRaw`UPDATE file_uploads SET state='UPLOADING', "bytesReceived"=5, revision=1 WHERE id=${a.uploadId}`;
+  assert.equal((await restarted.beginUpload(project.projectId, OWNER, 'start1', uploadMetadata)).bytesReceived, 5);
+  // A failure between the two writes must leave no orphan upload.
+  await db.$executeRawUnsafe('REVOKE INSERT(upload_id,project_id,owner_uid,workspace_id,command_id) ON project_file_uploads FROM "' + env.runtimeRole + '"');
+  await assert.rejects(svc.beginUpload(project.projectId, OWNER, 'new', uploadMetadata));
+  assert.equal(await db.fileUpload.count(), 1);
+});
+
+test('project upload authority follows the current owner, project and membership on every resume', async (t) => {
+  const env = await makeService(t);
+  await grantProjectUploads(env);
+  const { svc, db, project, runtime } = env;
+  const memberProject = await svc.createProject(OTHER, 'My project', 'member1');
+  const second = await svc.createProject(OTHER, 'My other project', 'member2');
+  const upload = await svc.beginUpload(memberProject.projectId, OTHER, 'start1', uploadMetadata);
+  await assert.rejects(svc.uploadProgress(second.projectId, OTHER, upload.uploadId), { code: 'unavailable' });
+  await assert.rejects(svc.uploadProgress(memberProject.projectId, OWNER, upload.uploadId), { code: 'unavailable' });
+  await assert.rejects(svc.uploadProgress(memberProject.projectId, { ...OTHER, workspaceId: 'ws_other' }, upload.uploadId), { code: 'unavailable' });
+  await assert.rejects(svc.beginUpload(project.projectId, OTHER, 'start1', uploadMetadata), { code: 'unavailable' });
+  await assert.rejects(db.$executeRaw`UPDATE project_file_uploads SET project_id=${project.projectId} WHERE upload_id=${upload.uploadId}`, /foreign key/i);
+  await assert.rejects(runtime.$executeRaw`UPDATE project_file_uploads SET project_id=${second.projectId} WHERE upload_id=${upload.uploadId}`, /permission denied/i);
+  await assert.rejects(runtime.$executeRaw`UPDATE file_uploads SET state='READY' WHERE id=${upload.uploadId}`, /permission denied/i);
+  await db.workspaceMembership.deleteMany({ where: { uid: OTHER.uid, workspaceId: OTHER.workspaceId } });
+  await assert.rejects(svc.uploadProgress(memberProject.projectId, OTHER, upload.uploadId), { code: 'unavailable' });
+  await assert.rejects(svc.beginUpload(memberProject.projectId, OTHER, 'start1', uploadMetadata), { code: 'unavailable' });
+});
+
+test('the student receipt distinguishes scanned bytes from an owner-matched promoted original', async (t) => {
+  const env = await makeService(t);
+  await grantProjectUploads(env);
+  const { svc, project, db } = env;
+  const { uploadId } = await svc.beginUpload(project.projectId, OWNER, 'start1', uploadMetadata);
+  const progress = () => svc.uploadProgress(project.projectId, OWNER, uploadId);
+  await db.$executeRaw`UPDATE file_uploads SET state='READY', "bytesReceived"="declaredSize", digest="expectedDigest",
+    revision=2, "sniffedType"="declaredType", "scanResult"='clean' WHERE id=${uploadId}`;
+  assert.equal((await progress()).state, 'checking');
+  await db.$executeRaw`INSERT INTO file_original_objects(id,uid,workspace_id) VALUES (${uploadId},${OTHER.uid},${OWNER.workspaceId})`;
+  await db.$executeRaw`INSERT INTO file_original_manifests(object_id,generation,upload_id,upload_revision,bucket,digest,size,content_type,
+    object_name,state,storage_generation,scanner_id,scanned_at) VALUES (${uploadId},1,${uploadId},2,'fixture',${uploadMetadata.expectedDigest},5,'text/plain',
+    ${'file-02/originals/' + uploadId + '/' + uploadMetadata.expectedDigest},'ready','1','fixture',clock_timestamp())`;
+  assert.equal((await progress()).state, 'unavailable');
+  await db.$executeRaw`UPDATE file_original_objects SET uid=${OWNER.uid} WHERE id=${uploadId}`;
+  assert.equal((await progress()).state, 'ready');
+  await db.$executeRaw`UPDATE file_original_manifests SET state='collecting' WHERE upload_id=${uploadId}`;
+  assert.equal((await progress()).state, 'unavailable');
+  await db.$executeRaw`UPDATE file_uploads SET state='REJECTED', "scanResult"=NULL WHERE id=${uploadId}`;
+  assert.equal((await progress()).state, 'rejected');
+});
+
+test('project upload associations migrate on a populated v18 database without giving general runtime access', async (t) => {
+  const env = await fixture.stagingDatabase();
+  t.after(() => env.close());
+  const all = canonicalMigrations(fixture.backend);
+  await new MigrationRunner(env.store(), all.filter((m) => m.version <= 18)).applyAll();
+  await env.db.person.create({ data: { uid: OWNER.uid } });
+  await env.db.workspace.create({ data: { id: OWNER.workspaceId, uid: OWNER.uid, name: 'Existing', slug: 'existing' } });
+  const project = await new PrivateProjectService(env.db).createProject(OWNER, 'Existing project', 'prior');
+  const receipts = () => env.db.$queryRaw`SELECT * FROM "_visionary_migrations" WHERE version<=18 ORDER BY sequence`;
+  const before = await receipts();
+  const defaults = 'ALTER DEFAULT PRIVILEGES IN SCHEMA "' + env.schema + '" ';
+  await env.db.$executeRawUnsafe(defaults + 'GRANT SELECT ON TABLES TO "' + env.runtimeRole + '"');
+  const runner = new MigrationRunner(env.store(), all);
+  await assert.rejects(runner.applyAll(), /PROJECT_UPLOAD_RUNTIME_GRANTS_DENIED/);
+  await env.db.$executeRawUnsafe(defaults + 'REVOKE SELECT ON TABLES FROM "' + env.runtimeRole + '"');
+  assert.equal((await runner.applyAll()).applied, 1);
+  assert.equal((await runner.applyAll()).applied, 0);
+  assert.deepEqual(await receipts(), before);
+  assert.equal((await new PrivateProjectService(env.db).current(project.projectId, OWNER)).project.title, 'Existing project');
+  assert.equal((await env.db.$queryRaw`SELECT COUNT(*)::int AS n FROM project_file_uploads`)[0].n, 0);
 });

@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { Prisma, type PrismaClient } from '@prisma/client';
-import { lockWorkspaceWriteScope } from '../file/file-store.sql';
+import { insertUploadIntent, lockWorkspaceWriteScope, uploadClock } from '../file/file-store.sql';
+import { prepareUploadIntent, type UploadIntentInput } from '../file/upload.service';
+import { projectUploadReceipt, type ProjectUploadReceipt } from './project-upload-receipt';
 import { commandKey, contentDigest, encodePayload } from './project-lookups';
 import {
   ProjectError,
@@ -138,6 +140,47 @@ export class PrivateProjectService {
       WHERE id=${id} AND owner_uid=${owner.uid} AND workspace_id=${owner.workspaceId} FOR UPDATE`;
     return row;
   }
+  async beginUpload(
+    id: string,
+    actor: ProjectOwner,
+    key: string,
+    input: Omit<UploadIntentInput, 'uid' | 'workspaceId'>,
+  ): Promise<ProjectUploadReceipt> {
+    projectId(id);
+    commandKey(key);
+    const { name, declaredType, declaredSize, expectedDigest } = input;
+    return this.scoped(actor, async (tx, owner) => {
+      if (!(await this.find(tx, owner, id))) throw new ProjectError('unavailable');
+      const [prior] = await tx.$queryRaw<Array<{ upload_id: string }>>`
+        SELECT upload_id FROM project_file_uploads
+        WHERE project_id = ${id} AND command_id = ${key}
+          AND owner_uid = ${owner.uid} AND workspace_id = ${owner.workspaceId}`;
+      if (prior) {
+        const receipt = await projectUploadReceipt(tx, owner, id, prior.upload_id);
+        if (
+          receipt.name !== name ||
+          receipt.declaredType !== declaredType ||
+          receipt.declaredSize !== declaredSize ||
+          receipt.expectedDigest !== expectedDigest
+        ) throw new ProjectError('command_conflict');
+        return receipt;
+      }
+      const upload = await prepareUploadIntent(
+        { ...owner, name, declaredType, declaredSize, expectedDigest },
+        () => uploadClock(tx),
+      );
+      await insertUploadIntent(tx, upload);
+      await tx.$executeRaw`INSERT INTO project_file_uploads(upload_id, project_id, owner_uid, workspace_id, command_id)
+        VALUES (${upload.id}, ${id}, ${owner.uid}, ${owner.workspaceId}, ${key})`;
+      return projectUploadReceipt(tx, owner, id, upload.id);
+    });
+  }
+
+  async uploadProgress(id: string, owner: ProjectOwner, uploadId: string): Promise<ProjectUploadReceipt> {
+    projectId(id);
+    return this.scoped(owner, (tx, scope) => projectUploadReceipt(tx, scope, id, uploadId));
+  }
+
   async current(id: string, actor: ProjectOwner) {
     projectId(id);
     return this.scoped(actor, async (tx, owner) => {

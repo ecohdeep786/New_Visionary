@@ -63,6 +63,7 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
   const readings=readFileSync(resolve(backendRoot,'prisma/migrations/20261130000015_library_topic_readings/migration.sql'),'utf8');
   const uploads=readFileSync(resolve(backendRoot,'prisma/migrations/20261130000016_file_01_private_upload/migration.sql'),'utf8');
   const originals=readFileSync(resolve(backendRoot,'prisma/migrations/20261130000017_file_02_originals/migration.sql'),'utf8');
+  const projectUploads=readFileSync(resolve(backendRoot,'prisma/migrations/20261130000019_project_file_uploads/migration.sql'),'utf8');
   const projects=readFileSync(resolve(backendRoot,'prisma/migrations/20261130000018_build_private_projects/migration.sql'),'utf8');
   const entryRevision=readFileSync(resolve(backendRoot,'prisma/migrations/20261130000013_library_entry_revision/migration.sql'),'utf8');
   return [registerMigration({version:1,name:'data-01-workspace-domain',requires:[],statements:splitSql(sql),reversible:false}),
@@ -82,5 +83,6 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
     registerMigration({version:15,name:'library-topic-readings',requires:[14],statements:splitSql(readings),reversible:false}),
     registerMigration({version:16,name:'file-01-private-upload',requires:[15],statements:splitSql(uploads),reversible:false}),
     registerMigration({version:17,name:'file-02-originals',requires:[16],statements:splitSql(originals),reversible:false}),
-    registerMigration({version:18,name:'build-private-projects',requires:[17],statements:splitSql(projects),reversible:false})];
+    registerMigration({version:18,name:'build-private-projects',requires:[17],statements:splitSql(projects),reversible:false}),
+    registerMigration({version:19,name:'project-file-uploads',requires:[18],statements:splitSql(projectUploads),reversible:false})];
 }

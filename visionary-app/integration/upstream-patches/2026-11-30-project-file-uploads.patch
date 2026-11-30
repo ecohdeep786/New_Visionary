@@ -1,0 +1,39 @@
+diff --git a/visionary-app/backend/upstream/backend/prisma/schema.prisma b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+index fe0c87e3..b19da9fd 100644
+--- a/visionary-app/backend/upstream/backend/prisma/schema.prisma
++++ b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+@@ -766,6 +766,9 @@ model FileUpload {
+   maxArchiveEntries    Int
+   person               Person          @relation(fields: [uid], references: [uid], onDelete: Cascade)
+   chunks               FileUploadChunk[]
++  projectUploads       ProjectFileUpload[]
++
++  @@unique([id, uid, workspaceId], map: "file_uploads_identity")
+
+   @@index([uid, state], map: "file_uploads_uid_state_idx")
+   @@map("file_uploads")
+@@ -1109,6 +1112,8 @@ model BuildProject {
+   owner           Person @relation(fields: [ownerUid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+   workspace       Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+   revisions       BuildRevision[]
++  uploads         ProjectFileUpload[]
++  @@unique([id, ownerUid, workspaceId], map: "build_projects_identity")
+   @@unique([ownerUid, workspaceId, createKey])
+   @@index([ownerUid, workspaceId, id], map: "build_projects_owner_list")
+   @@map("build_projects")
+@@ -1130,3 +1135,15 @@ model BuildRevision {
+   @@unique([projectId, saveKey])
+   @@map("build_revisions")
+ }
++
++model ProjectFileUpload {
++  uploadId    String @id @map("upload_id")
++  projectId   String @map("project_id")
++  ownerUid    String @map("owner_uid")
++  workspaceId String @map("workspace_id")
++  commandId   String @map("command_id")
++  project     BuildProject @relation(fields: [projectId, ownerUid, workspaceId], references: [id, ownerUid, workspaceId], onDelete: Cascade, onUpdate: NoAction)
++  upload      FileUpload @relation(fields: [uploadId, ownerUid, workspaceId], references: [id, uid, workspaceId], onDelete: Cascade, onUpdate: NoAction)
++  @@unique([projectId, commandId])
++  @@map("project_file_uploads")
++}
