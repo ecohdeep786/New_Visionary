@@ -1,3 +1,4 @@
+import { readSavedFile } from './readSavedFile.js';
 import { privateProjectUploads } from './privateProjectUploads.js';
 import { createAuthTransport } from '../api/firebase/authTransport.js';
 
@@ -12,6 +13,7 @@ export function privateProjects(scope, currentAccount, active, request = transpo
   }
   let uploadsEnabled = false;
   let revisionFilesEnabled = false;
+  let downloadsEnabled = false;
   async function scopedRequest(path, options) {
     guard();
     const reply = await request(path, {
@@ -88,12 +90,23 @@ export function privateProjects(scope, currentAccount, active, request = transpo
   }
   return {
     files: privateProjectUploads(path, scopedRequest),
+    get downloadsEnabled() { return downloadsEnabled; },
+    async downloadFile(id, version, file, signal) {
+      guard();
+      if (!downloadsEnabled || !Number.isSafeInteger(version) || version < 1 ||
+          !/^file_[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(file?.uploadId ?? ''))
+        throw Error('File unavailable.');
+      return scopedRequest(path(id) + '/revisions/' + version + '/files/' + file.uploadId, {
+        signal, readResponse: (response, activeSignal) => readSavedFile(response, file, activeSignal),
+      });
+    },
     get revisionFilesEnabled() { return revisionFilesEnabled; },
     get filesEnabled() { return uploadsEnabled; },
     async available() {
       const profile = await send('/auth/me?passive=1&projectFeatures=1');
       if (profile?.id !== personId) throw Error('Unverified account.');
       uploadsEnabled = profile.workspace_features?.private_project_uploads === true;
+      downloadsEnabled = uploadsEnabled && profile.workspace_features?.private_project_downloads === true;
       revisionFilesEnabled = uploadsEnabled && profile.workspace_features?.private_project_revision_files === true;
       return profile.workspace_features?.private_projects === true;
     },

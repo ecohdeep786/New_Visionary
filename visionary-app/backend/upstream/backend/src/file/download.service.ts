@@ -17,9 +17,10 @@
 //     Ownership is server-authoritative: a non-owner cannot read, revoke or
 //     expire another uid's grant/export. Revocation never changes retained
 //     learner records and never promises removal of already-delivered bytes.
+import { randomUUID } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
 import type { DownloadChannel, DownloadGrant, DownloadPolicy, ExportRecord } from './download-types';
-import { DEFAULT_DOWNLOAD_POLICY } from './download-types';
+import { DEFAULT_DOWNLOAD_POLICY, GATEWAY_UNLIMITED_READS } from './download-types';
 import type { DownloadStore, ExportWriteResult, GrantWriteResult } from './download-store';
 
 export class DownloadPolicyError extends Error {
@@ -114,7 +115,7 @@ export class DownloadGateway {
   async issueGrant(opts: IssueGrantOptions): Promise<DownloadGrant> {
     if (opts.channel !== 'gateway' && opts.channel !== 'signed_link') throw new DownloadPolicyError('state_conflict');
     const maxLease = opts.channel === 'signed_link' ? this.policy.signedLinkTtlMs : this.policy.gatewayLeaseMs;
-    const readLimit = Math.min(opts.channel === 'signed_link' ? this.policy.signedLinkMaxReads : 2147483647, 2147483647);
+    const readLimit = Math.min(opts.channel === 'signed_link' ? this.policy.signedLinkMaxReads : GATEWAY_UNLIMITED_READS, GATEWAY_UNLIMITED_READS);
     const leaseMs = opts.leaseMs ?? maxLease;
     const maxReads = opts.maxReads ?? readLimit;
     if (!Number.isSafeInteger(leaseMs) || leaseMs < 1 || leaseMs > maxLease ||
@@ -125,7 +126,7 @@ export class DownloadGateway {
     assertPinned(object, {...object,objectId:opts.objectId,generation:opts.generation});
     if (object.size > this.policy.maxDeliverableBytes) throw new DownloadPolicyError('out_of_bounds');
     const grant: DownloadGrant = {
-      id: `dl_${Date.now()}_${Math.floor(Math.random() * 1e9)}`,
+      id: `dl_${randomUUID()}`,
       ownerUid: opts.ownerUid,
       objectId: object.objectId,
       generation: object.generation,
@@ -262,7 +263,7 @@ export class ExportService {
       this.assertExportSize(pinned);
     }
     const record: ExportRecord = {
-      id: `exp_${Date.now()}_${Math.floor(Math.random() * 1e9)}`,
+      id: `exp_${randomUUID()}`,
       ownerUid: opts.ownerUid,
       objects: pinned,
       state: 'ACTIVE',

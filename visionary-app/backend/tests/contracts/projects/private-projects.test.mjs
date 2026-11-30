@@ -638,6 +638,14 @@ test('registered project upload routes enforce current identity, CSRF, binary bo
   const created = await json('', {commandId:'browser',...uploadMetadata});
   assert.equal(created.status,201); assert.equal(created.headers.get('cache-control'),'no-store');
   const file = await created.json(), item='/'+file.uploadId;
+  const savedDownload = root.replace('/assets/uploads', '/revisions/1/files/' + file.uploadId);
+  const head = await fetch(savedDownload, {method:'HEAD', headers});
+  assert.equal(head.status,405);
+  assert.equal(head.headers.get('allow'),'GET');
+  assert.equal((await fetch(savedDownload, {headers})).status,404); // New capability is off by default.
+  assert.equal((await fetch(savedDownload, {headers:{...headers,Cookie:''}})).status,401);
+  assert.equal((await fetch(savedDownload, {headers:{...headers,'X-Visionary-Account':OTHER.uid}})).status,409);
+
   const part = (body, extra={}, offset='0') => fetch(root+item+'/parts/'+offset,{method:'PUT',headers:{...headers,'Content-Type':'application/octet-stream',...extra},body});
   assert.equal((await part('hello',{Cookie:''})).status,403);
   assert.equal((await part('hello',{'X-Visionary-Account':OTHER.uid})).status,409);
@@ -881,7 +889,25 @@ test('saved versions retain the selected physical generation, survive restore an
     assert.equal(await gc.claimCollection('originals-qa',new Date(Date.now()+1000)),null);
     assert.equal((await editor.current(id,OWNER)).head.files[0].storageGeneration,file.storageGeneration);
     assert.equal((await editor.restore({...restore,saveId:'retained',expectedBaseRevision:4})).outcome,'committed');
-    await db.$executeRaw`DELETE FROM build_projects WHERE id=${id}`;
+    const allowed = async () => {};
+    const fetchSaved = (version, actor = OWNER, confirm = allowed) => editor.downloadFile(id, actor, version, uploadId, confirm);
+    assert.equal(Buffer.from(await fetchSaved(1)).toString(), 'hello');
+    assert.equal(Buffer.from(await fetchSaved(5)).toString(), 'hello');
+    await assert.rejects(fetchSaved(3), {code:'unavailable'});
+    await assert.rejects(fetchSaved(1, OTHER), {code:'unavailable'});
+    await assert.rejects(fetchSaved(1, {...OWNER, workspaceId:'ws_other'}), {code:'unavailable'});
+    await assert.rejects(editor.downloadFile(second.projectId,OWNER,1,uploadId,allowed), {code:'unavailable'});
+    await assert.rejects(fetchSaved(1, OWNER, async () => { throw Error('Session revoked'); }), /Session revoked/);
+    const invalidOriginal = new PrivateProjectService(runtime,undefined,undefined,{
+      generation: async () => file.storageGeneration,
+      read: async () => { const {ManifestError} = fixture.req('./dist/src/file/manifest-types.js'); throw new ManifestError('missing_original'); },
+    });
+    await assert.rejects(invalidOriginal.downloadFile(id,OWNER,1,uploadId,allowed),{code:'unavailable'});
+
+    // Withdraw the project after storage returns but before delivery. A fresh SQL check must refuse the bytes.
+    await assert.rejects(fetchSaved(1, OWNER, async () => {
+      await db.$executeRaw`DELETE FROM build_projects WHERE id=${id}`;
+    }), {code:'unavailable'});
     assert.equal((await gc.claimCollection('originals-qa',new Date(Date.now()+1000))).storageGeneration,file.storageGeneration);
   });
 });
@@ -947,4 +973,43 @@ test('a text-only workspace can replay a lost save acknowledgement beyond the fi
   assert.equal(replayed.outcome,'duplicate');
   assert.equal(replayed.revisionNo,2);
   assert.deepEqual(replayed.manifest,committed.manifest);
+});
+
+
+test('private file delivery caps buffered transfers until finish or disconnect, then frees capacity', async () => {
+  const { EventEmitter } = await import('node:events');
+  const { SavedFileDelivery } = fixture.req('./dist/src/projects/saved-file-delivery.js');
+  const admission = new SavedFileDelivery();
+  class Response extends EventEmitter {
+    destroyed = false;
+    destroy() { this.destroyed = true; this.emit('close'); }
+  }
+  const responses = Array.from({length: 3}, () => new Response());
+  const file = async () => Uint8Array.of(9, 8);
+  const stream = await admission.send(responses[0], file);
+  assert.deepEqual(stream.getHeaders(), {type:'application/octet-stream', disposition:'attachment', length:2});
+  const reading = admission.send(responses[1], signal => new Promise((_, reject) => {
+    signal.addEventListener('abort', () => reject(signal.reason), {once:true});
+  }));
+  await assert.rejects(admission.send(responses[2], file), error => error.getStatus() === 429);
+  responses[1].emit('close');
+  await assert.rejects(reading, {name:'AbortError'});
+  await admission.send(responses[2], file);
+  responses[0].emit('finish');
+  responses[0].emit('close');
+  await assert.rejects(admission.send(responses[0], async () => {throw Error('Storage unavailable');}), /Storage unavailable/);
+  await admission.send(responses[0], file);
+  await assert.rejects(admission.send(responses[1], file), error => error.getStatus() === 429);
+  responses[2].emit('close');
+  responses[0].emit('finish');
+  const deadline = new AbortController(), slow = new Response();
+  const buffered = await admission.send(slow, file, deadline.signal);
+  deadline.abort();
+  assert.equal(slow.destroyed,true);
+  assert.equal(buffered.getStream().destroyed,true);
+  const live = new Response();
+  await admission.send(live, file);
+  await admission.send(new Response(), file);
+  live.emit('finish');
+
 });

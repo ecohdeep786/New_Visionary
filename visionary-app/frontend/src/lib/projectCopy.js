@@ -1,5 +1,9 @@
 import {professionalCopy} from './professionalCopy.js';
 const entries=[
+ ["Download", "डाउनलोड करें", "ডাউনলোড করুন"],
+ ["Download {name}", "{name} डाउनलोड करें", "{name} ডাউনলোড করুন"],
+ ["Downloading…", "डाउनलोड हो रहा है…", "ডাউনলোড হচ্ছে…"],
+ ["Couldn’t download the file. Try again.", "फ़ाइल डाउनलोड नहीं हो सकी। फिर कोशिश करें।", "ফাইলটি ডাউনলোড করা যায়নি। আবার চেষ্টা করুন।"],
  ["“{name}” is unavailable.", "“{name}” उपलब्ध नहीं है।", "“{name}” ফাইলটি পাওয়া যাচ্ছে না।"],
  ["Remove “{name}” to save this version.", "यह संस्करण सहेजने के लिए “{name}” को चयन से हटाएँ।", "এই সংস্করণ সংরক্ষণ করতে “{name}” ফাইলটির নির্বাচন সরান।"],
  ["A version can include up to 100 files.", "एक संस्करण में अधिकतम 100 फ़ाइलें शामिल की जा सकती हैं।", "একটি সংস্করণে সর্বোচ্চ ১০০টি ফাইল রাখা যায়।"],

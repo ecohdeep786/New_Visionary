@@ -2297,6 +2297,19 @@
         "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/complete",
         "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/cancel"
       ]
+    },
+    "frontend/src/components/dashboard/SavedFileDownload.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "The signed-in project owner explicitly downloads the file retained by a chosen version. The service confirms current access before and after reading the scanned original. The browser verifies the file digest before saving the copy.",
+      "followUp": [
+        "FILE-03",
+        "BUILD-05"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId"
+      ]
     }
   },
   "operations": [
@@ -3007,6 +3020,26 @@
         "PUT /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/parts/:offset",
         "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/complete",
         "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/cancel"
+      ]
+    },
+    {
+      "id": "private-project-saved-file-download",
+      "state": "connected",
+      "execution": "server",
+      "routes": [
+        "/dashboard/build"
+      ],
+      "files": [
+        "frontend/src/components/dashboard/SavedFileDownload.jsx",
+        "frontend/src/services/readSavedFile.js"
+      ],
+      "reason": "The signed-in project owner explicitly downloads the file retained by a chosen version. The service confirms current access before and after reading the scanned original. The browser verifies the file digest before saving the copy.",
+      "followUp": [
+        "FILE-03",
+        "BUILD-05"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId"
       ]
     }
   ],

@@ -6,6 +6,7 @@ import {
   Get,
   Header,
   HttpException,
+  MethodNotAllowedException,
   NotFoundException,
   Param,
   Put,
@@ -21,6 +22,7 @@ import { FirebaseProductService } from '../auth/firebase-product/firebase-produc
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
 import { FilePolicyError } from '../file/upload.service';
 import { projectHistoryPage } from './project-lookups';
+import { SavedFileDelivery } from './saved-file-delivery';
 import { readProjectPart } from './read-project-part';
 import { ProductProjects } from './product-projects';
 import { PrivateProjectService } from './project-service';
@@ -86,6 +88,7 @@ function receipt(result: SaveResult | SaveRefusal) {
 
 @Controller('workspaces/:workspaceId/projects')
 export class ProjectsController extends ProductRequestAuthority {
+  private readonly delivery = new SavedFileDelivery();
   constructor(
     accounts: FirebaseProductService,
     config: ConfigService,
@@ -289,6 +292,33 @@ export class ProjectsController extends ProductRequestAuthority {
       },
       'metadata',
     );
+  }
+
+  @Get(':id/revisions/:version/files/:uploadId')
+  @Header('Cache-Control', 'private, no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
+  async downloadFile(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('id') id: string,
+    @Param('version') version: string, @Param('uploadId') uploadId: string) {
+    // Express routes HEAD to GET by default. A metadata request must never fetch or charge for private bytes.
+    if (req.method !== 'GET') {
+      req.res?.setHeader('Allow', 'GET');
+      throw new MethodNotAllowedException('Use GET to download a file.');
+    }
+    return this.access(req, workspace, false, async (store, owner) => {
+      if (this.config.get('DATA_PROJECT_DOWNLOADS_ENABLED') !== 'true' ||
+          this.config.get('DATA_PROJECT_UPLOADS_ENABLED') !== 'true')
+        throw new NotFoundException('File unavailable.');
+      if (!/^[1-9]\d{0,9}$/.test(version)) throw new BadRequestException('Invalid project revision.');
+      if (req.headers['transfer-encoding'] || (req.headers['content-length'] && req.headers['content-length'] !== '0'))
+        throw new BadRequestException('A file download has no request body.');
+      if (!req.res) throw new ServiceUnavailableException('File unavailable.');
+      await this.service.rateLimit('saved-file-download', owner.uid, 20);
+      return this.delivery.send(req.res, signal => store.downloadFile(id, owner, Number(version), uploadId, async () => {
+        const { uid } = await this.commandAccount(req, false);
+        if (uid !== owner.uid || !activeProjectAccount(await this.service.me(uid)))
+          throw new NotFoundException('File unavailable.');
+      }, signal));
+    });
   }
 
   @Get(':id/revisions')

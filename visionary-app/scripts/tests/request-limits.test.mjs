@@ -63,7 +63,9 @@ test('observed parser order, byte budgets, field units and deadline stay source-
   assert.match(read(`${backend}feedback/feedback.contract.ts`), /value\.comment\.length > 1000/);
   assert.match(read(`${backend}auth/firebase-product/profile.ts`), /JSON\.stringify\(input\)\.length > 16000/);
   for (const [id, p] of Object.entries(policy.profiles)) {
-    for (const key of ['requestBytes', 'responseBytes', 'depth', 'arrayItems', 'objectKeys', 'serverDeadlineMs']) assert.ok(Number.isSafeInteger(p[key]) && p[key] > 0, `${id}.${key}`);
+    for (const key of ['responseBytes', 'depth', 'arrayItems', 'objectKeys', 'serverDeadlineMs']) assert.ok(Number.isSafeInteger(p[key]) && p[key] > 0, `${id}.${key}`);
+    if (p.wireFormat === 'binary attachment') assert.equal(p.requestBytes, 0);
+    else assert.ok(Number.isSafeInteger(p.requestBytes) && p.requestBytes > 0);
     if (p.clientDeadlineMs !== null) assert.ok(p.serverDeadlineMs < p.clientDeadlineMs);
     for (const cap of Object.values(p.text || {})) { assert.ok(cap.max > 0); assert.ok(['utf16', 'codepoints'].includes(cap.unit)); }
   }
@@ -75,6 +77,14 @@ function exactJsonBytes(bytes, seed = 'x') {
   return JSON.stringify({ text: seed.repeat(Math.floor(remaining / width)) + 'x'.repeat(remaining % width) });
 }
 for (const [id, profile] of Object.entries(policy.profiles)) {
+  if (profile.wireFormat === 'binary attachment') {
+    test(`${id} has a bodyless request and can deliver every supported file size`, () => {
+      assert.equal(profile.requestBytes, 0);
+      assert.equal(profile.responseBytes, policy.observed.projectUploadFileBytes);
+      assert.equal(profile.serverDeadlineMs, 25000);
+    });
+    continue;
+  }
   for (const direction of examples.byteBoundaries.directions) {
     test(`${id} ${direction}: full serialized UTF-8 bytes below/at/above cap`, () => {
       for (const seed of ['x', 'क', 'ব', '😀']) {

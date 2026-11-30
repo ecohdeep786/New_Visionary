@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useBlocker } from 'react-router-dom';
 import PrivateProjectFiles from './PrivateProjectFiles';
+import SavedFileDownload from './SavedFileDownload';
 import ProjectCriteria from './ProjectCriteria';
 import { projectCopy } from '@/lib/projectCopy';
 
@@ -14,7 +15,7 @@ const fromRecord = (r) => r.head?.payload ?? empty(r.project.title);
 
 const savedFileIds = record => (record?.head?.files ?? []).map(file => file.uploadId);
 
-function SavedDetails({ draft, files, t }) {
+function SavedDetails({ draft, files, t, client, projectId, version }) {
   return (
     <>
       <p className="mt-3 text-sm">
@@ -24,7 +25,11 @@ function SavedDetails({ draft, files, t }) {
         <div className="mt-3">
           <h4 className="text-sm font-medium">{t('Files in this version')}</h4>
           <ul className="mt-1 space-y-1">
-            {files.map(file => <li key={file.uploadId} className="text-sm [overflow-wrap:anywhere]">{file.name}</li>)}
+            {files.map(file => <li key={file.uploadId} className="text-sm [overflow-wrap:anywhere]">
+              {client?.downloadsEnabled
+                ? <SavedFileDownload client={client} projectId={projectId} version={version} file={file} t={t} />
+                : file.name}
+            </li>)}
           </ul>
         </div>
       )}
@@ -367,7 +372,7 @@ export default function PrivateProjectEditor({ client, id, locale, onBack }) {
                         </summary>
                         <h3 className="break-words">{r.payload.title}</h3>
                         <p className="whitespace-pre-wrap break-words">{r.payload.body}</p>
-                        <SavedDetails draft={r.payload} files={r.files} t={t} />
+                        <SavedDetails draft={r.payload} files={r.files} t={t} client={client} projectId={id} version={r.revisionNo} />
                         {r.revisionNo !== record.project.currentRevision && (
                           <button
                             className="v-button"

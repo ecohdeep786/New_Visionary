@@ -177,6 +177,16 @@
       "clientDeadlineMs": 20000,
       "serverDeadlineMs": 18000,
       "wireFormat": "uncompressed binary"
+    },
+    "saved-file-download": {
+      "requestBytes": 0,
+      "responseBytes": 26214400,
+      "depth": 1,
+      "arrayItems": 1,
+      "objectKeys": 1,
+      "clientDeadlineMs": 120000,
+      "serverDeadlineMs": 25000,
+      "wireFormat": "binary attachment"
     }
   },
   "currentRoutes": {
@@ -247,7 +257,8 @@
     "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads": "existing-json",
     "PUT /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/parts/:offset": "project-upload-part",
     "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/complete": "existing-json",
-    "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/cancel": "existing-json"
+    "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/cancel": "existing-json",
+    "GET /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId": "saved-file-download"
   },
   "proposedOperations": {
     "project.revision.save": "project-revision",
