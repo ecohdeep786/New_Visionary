@@ -53,7 +53,7 @@ function ProjectPreview({locale}) {
     <header className="flex flex-wrap items-center justify-between gap-3">
       <button className="v-button" onClick={() => setEditor(false)}>{t('Back to projects')}</button>
       <button className="v-button primary" disabled>{t('Save')}</button></header>
-    <p className="v-notice">{messages.projects}</p>
+    <p className="v-notice">{messages.projects}{" "}<Link className="v-action-link" to="/dashboard/learn">{messages.learning}</Link></p>
     <label className="text-sm">{t('Project title')}<input disabled className="v-field mt-2" /></label>
     <div className="v-project-workbench grid gap-6 xl:grid-cols-[1.2fr_1fr]">
       <section className="v-project-document-editor"><label className="text-sm">{t('Your working document')}<textarea disabled className="v-field mt-2 min-h-[360px] leading-7" /></label></section>
