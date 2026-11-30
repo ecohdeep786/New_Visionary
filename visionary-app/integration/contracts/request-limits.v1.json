@@ -288,7 +288,7 @@
     "KAN-30 owns API DTO/schema paths and must reconcile names and field validation. KAN-31 owns current authority requirements. Neither a size check nor a stream grants permission.",
     "Do not replace global 24 KiB parser to admit project text. Register a method/path-specific reviewed project/submission parser before general parser, with explicit content type, decompression, depth and byte caps.",
     "Preserve webhook raw Buffer before JSON parsing and verify signature on exact bytes before processing; never parse/re-serialize signed bytes or pass webhook through ordinary JSON parser.",
-    "No new runtime limits on existing responses until worst-case synthetic legacy profiles, account lists, learning history and billing provider records fit or have compatible pagination. Existing project drafts have no observed numeric body cap; proposed saves must preserve oversize drafts and offer explicit reduction or private file workflow.",
+    "No new runtime limits on existing responses until worst-case synthetic legacy profiles, account lists, learning history and billing provider records fit or have compatible pagination. Legacy preview drafts have no observed numeric body cap. The private project editor and its controller limit document text to 16,384 UTF-8 bytes. The general JSON parser bounds the entire command at 24 KiB. Larger legacy drafts require explicit reduction or a separately authorized file workflow.",
     "Ingress/header/query/time budgets, compression policy, provider deadlines, disconnect cancellation, fleet admission, streaming implementation and hosted/load acceptance remain separate runtime work. Client abort does not prove server cancellation or rollback."
   ]
 }

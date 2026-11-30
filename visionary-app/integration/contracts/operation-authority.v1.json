@@ -104,7 +104,7 @@
       "state": "observed"
     },
     "sessionRead": {
-      "actor": "Verified current session AND device; /me does not require expected-account header",
+      "actor": "Verified current session and device. Ordinary /me does not require expected-account header. Private project and library capability reads require passive=1 and expected-account match.",
       "workspace": "No workspace membership inferred",
       "object": "Server-derived UID profile only",
       "source": "No source grant",
@@ -1839,7 +1839,7 @@
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "11c9d0ae7ece7ae6076a13dd6c0184c6fa78add35e025dfb7bdaf9a6e8286520"
+      "sha256Lf": "bd2c5969ef098308d20c2f4a231f0a12b62919cac97b4a06ce3b83389d56e66f"
     },
     {
       "file": "integration/contracts/v1/openapi.json",
