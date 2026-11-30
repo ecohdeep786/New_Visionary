@@ -4,6 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import { createHash } from 'node:crypto';
 import { firebaseAdminSettings } from '../auth/firebase/firebase-admin.service';
 import { assertCloudSqlUrl, assertSyntheticUrl, quoteIdentifier } from '../data/migration-identities';
+import { workspaceCloudSqlTarget } from '../workspaces/workspace-sql-target';
 
 // Projection reads and membership commands must resolve the same account realm.
 function workspaceRuntimeTarget(config: ConfigService) {
@@ -22,16 +23,17 @@ function workspaceRuntimeTarget(config: ConfigService) {
     if (environment !== 'test' || !synthetic || firebase.kind !== 'emulator' || firebase.projectId !== 'demo-visionary-kan42' ||
         firestore !== '(default)' || !/^data02_[a-f0-9]{32}$/.test(schema) ||
         !/^127\.0\.0\.1:[0-9]{1,5}$/.test(process.env.FIRESTORE_EMULATOR_HOST || '')) throw Error();
-  } else if (firebase.kind === 'emulator' || firebase.projectId !== 'visionary-research' || firestore !== 'default' ||
-      process.env.FIRESTORE_EMULATOR_HOST) throw Error();
+  } else if (firebase.kind === 'emulator' || firestore !== 'default' || process.env.FIRESTORE_EMULATOR_HOST) throw Error();
+  if (synthetic && firebase.projectId !== 'visionary-research') throw Error();
   const mode = config.get('DATA_WORKSPACE_DATABASE_MODE');
   if (!['synthetic', 'cloud-sql'].includes(mode) || synthetic && environment === 'production') throw Error();
   if (!config.get<string>('DATA_WORKSPACE_ENVIRONMENT_ID') && environment !== 'production') throw Error();
   const raw = config.get<string>('DATA_WORKSPACE_RUNTIME_URL') || '';
-  const url = synthetic ? assertSyntheticUrl(raw) : assertCloudSqlUrl(raw, {
-    environment: environment === 'production' ? 'production' : 'staging', project: 'visionary-research', region: 'asia-south1',
-    instance: config.get<string>('DATA_WORKSPACE_SQL_INSTANCE') || '', database: config.get<string>('DATA_WORKSPACE_DATABASE_NAME') || '',
-  });
+  // Cloud SQL targets are resolved by the same provisioner that owns the
+  // production and isolated-staging project bindings. Reusing it here keeps the
+  // runtime pool on the image's own live identity instead of assuming the
+  // production project for every non-synthetic deployment.
+  const url = synthetic ? assertSyntheticUrl(raw) : assertCloudSqlUrl(raw, workspaceCloudSqlTarget(config));
   if (test && url.pathname !== '/visionary_data_test_kan42') throw Error();
   for (const [key, maximum] of [['connection_limit', 3], ['pool_timeout', 15], ['connect_timeout', 15]] as const) {
     const value = Number(url.searchParams.get(key)); if (!Number.isInteger(value) || value < 1 || value > maximum) throw Error();

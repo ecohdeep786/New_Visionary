@@ -55,16 +55,17 @@ test('a production-mode dev image binds workspace reads and writes to its own li
     { environmentId: 'another-environment' }, { database: 'visionary_data_staging_retrieval' }, { firestoreMode: 'emulator' }]) {
     assert.throws(() => canonicalProvisionTarget({ ...provisioning, ...drift }));
   }
-  const valid = new ProductOverviewStore({}, {}, config);
-  assert.ok(valid.store());
-  await valid.onModuleDestroy();
+  const valid = runtime(values);
+  assert.ok(valid.store.store());
+  await valid.connection.onModuleDestroy();
   for (const drift of [{ FIREBASE_PROJECT_ID: 'visionary-research' }, { FIREBASE_PROJECT_KIND: 'production' },
     { DATA_WORKSPACE_ENVIRONMENT_ID: '' }, { DATA_WORKSPACE_SQL_INSTANCE: 'other' }, { DATA_WORKSPACE_DATABASE_NAME: 'visionary_data_staging_retrieval' },
     { FIRESTORE_DATABASE_ID: '(default)' }, { DATA_WORKSPACE_RUNTIME_URL: String(url).replace(project, 'visionary-research') },
     { DATA_WORKSPACE_RUNTIME_ROLE: 'visionary_staging_migrator' }, { DATA_WORKSPACE_SCHEMA: 'public' }, { DATA_WORKSPACE_DATABASE_MODE: 'synthetic' }]) {
     const changed = { ...values, ...drift };
-    const invalid = new ProductOverviewStore({}, {}, { get: key => changed[key] });
-    assert.throws(() => invalid.store(), e => e.getStatus?.() === 503);
-    assert.equal(invalid.client, undefined);
+    const invalid = runtime(changed);
+    assert.throws(() => invalid.store.store(), e => e.getStatus?.() === 503);
+    assert.equal(invalid.connection.client, undefined);
+    await invalid.connection.onModuleDestroy();
   }
 });
