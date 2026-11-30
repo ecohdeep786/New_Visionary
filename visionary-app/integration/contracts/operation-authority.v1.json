@@ -1908,7 +1908,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/product-projects.ts",
-      "sha256Lf": "f56cc3ef8a70eb5cd646c7a70547d6fa4207c1a5c1c1dc8077e5c9e33fc35d38"
+      "sha256Lf": "d32f03f02378677e80d3823ea72605b916bee860789bece01f850b235b4a93ad"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-types.ts",
