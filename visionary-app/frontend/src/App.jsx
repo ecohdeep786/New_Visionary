@@ -1,7 +1,7 @@
 import React, { lazy, Suspense } from 'react'
 import { authLink } from '@/lib/authReturnTo'
 import AuthAction from '@/pages/AuthAction'
-import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom'
+import { createBrowserRouter, createRoutesFromElements, RouterProvider, Route, Outlet, Navigate } from 'react-router-dom'
 import PageNotFound from '@/lib/PageNotFound'
 import ScrollToTop from '@/components/ScrollToTop'
 import { MetaManager } from '@/lib/PageMeta'
@@ -167,8 +167,8 @@ function LandingEntry() {
   }
   return <Landing />;
 }
-const PublicApp = () => (
-  <Routes>
+const router = createBrowserRouter(createRoutesFromElements(
+  <Route element={<ApplicationFrame />}>
     <Route path="/" element={<LandingEntry />} />
     <Route path="/signin" element={<Navigate to={authLink("/login")} replace />} />
     <Route path="/login" element={<Login />} />
@@ -237,36 +237,42 @@ const PublicApp = () => (
       </Route>
     </Route>
     <Route path="*" element={<PageNotFound />} />
-  </Routes>
-)
+  </Route>
+))
+
+function ApplicationFrame() {
+  return (
+    <>
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-white focus:px-6 focus:py-3 focus:text-[14px] focus:text-[#1d1d1f]"
+      >
+        Skip to content
+      </a>
+      <ScrollToTop />
+      <MetaManager />
+      <RoutePrefetcher />
+      <AppErrorBoundary>
+        <Suspense fallback={<RouteFallback />}>
+          <Outlet />
+        </Suspense>
+      </AppErrorBoundary>
+    </>
+  )
+}
 
 function App() {
   return (
     <AuthProvider>
-      <Router>
-          <a
-            href="#main"
-            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-white focus:px-6 focus:py-3 focus:text-[14px] focus:text-[#1d1d1f]"
-          >
-            Skip to content
-          </a>
-          <ScrollToTop />
-          <MetaManager />
-          <RoutePrefetcher />
-          <AppErrorBoundary>
-            <Suspense fallback={<RouteFallback />}>
-              <PublicApp />
-            </Suspense>
-          </AppErrorBoundary>
-        </Router>
-        {/* Toaster is not needed for first paint: toast state lives at module
-            scope in use-toast, so a toast fired before the chunk loads still
-            renders once the Toaster mounts. Keeps the shadcn ui chain (and
-            tailwind-merge) out of the entry graph. */}
-        <Suspense fallback={null}>
-          <LazyToaster />
-        </Suspense>
-      </AuthProvider>
+      <RouterProvider router={router} />
+      {/* Toaster is not needed for first paint: toast state lives at module
+          scope in use-toast, so a toast fired before the chunk loads still
+          renders once the Toaster mounts. Keeps the shadcn ui chain (and
+          tailwind-merge) out of the entry graph. */}
+      <Suspense fallback={null}>
+        <LazyToaster />
+      </Suspense>
+    </AuthProvider>
   )
 }
 

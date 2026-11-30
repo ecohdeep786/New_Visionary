@@ -153,9 +153,9 @@ export class ProjectsController extends ProductRequestAuthority {
     return this.access(req, workspace, false, async (s, o) => {
       if (after !== undefined && (typeof after !== 'string' || !/^(?:0|[1-9]\d{0,9})$/.test(after)))
         throw new BadRequestException('Invalid history cursor.');
-      const rows = await s.history(id, o, Number(after ?? 0));
+      const rows = await s.history(id, o, Number(after ?? 0), 31);
       if (!Array.isArray(rows)) throw new NotFoundException('Project unavailable.');
-      return { items: rows, next: rows.length === 30 ? rows[29].revisionNo : null };
+      return { items: rows.slice(0, 30), next: rows.length > 30 ? rows[29].revisionNo : null };
     });
   }
   @Post(':id/revisions')
