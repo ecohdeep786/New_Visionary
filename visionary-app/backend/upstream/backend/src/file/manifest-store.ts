@@ -47,6 +47,7 @@ export class PostgresManifestStore {
       throw new ManifestError('invalid_reference');
     return this.db.$transaction(async (tx) => {
       const source = await readyUpload(tx, uid, record.id, record.revision);
+      if (!source.digest || !source.sniffedType) throw new ManifestError('not_ready');
       await tx.$executeRaw`INSERT INTO file_original_objects (id,uid,workspace_id) VALUES (${objectId},${uid},${source.workspaceId})
         ON CONFLICT (id) DO NOTHING`;
       const [owner] =

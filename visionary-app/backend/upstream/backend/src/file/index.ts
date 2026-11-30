@@ -9,3 +9,4 @@ export * from './manifest-types';
 export * from './manifest-store';
 export * from './manifest.service';
 export * from './original-storage.gcs';
+export * from './cloud-run-inspection';

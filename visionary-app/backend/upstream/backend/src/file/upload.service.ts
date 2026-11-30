@@ -1,3 +1,4 @@
+import type { InspectionReceipt } from './cloud-run-inspection';
 import { randomUUID } from 'node:crypto';
 import type { FilePatch, FileStore, QuarantineStorage } from './file-store';
 import { uploadPartName } from './file-store';
@@ -41,7 +42,7 @@ export class UploadService {
   constructor(
     private readonly store: FileStore,
     private readonly quarantine: QuarantineStorage,
-    private readonly inspection: UploadInspection,
+    private readonly inspection: UploadInspection | {inspect(bytes: Uint8Array, type: string, signal: AbortSignal): Promise<InspectionReceipt>},
     private readonly policy: FilePolicy = DEFAULT_FILE_POLICY,
   ) {}
 
@@ -138,41 +139,64 @@ export class UploadService {
     const signal = AbortSignal.timeout(this.policy.inspectionTimeoutMs);
     const bytes = await this.assemble(record, signal);
     if (sha256Hex(bytes) !== record.digest) throw Error('Verified upload integrity check failed.');
-    return this.change(record, await this.inspect(bytes, record, signal));
+    return this.change(record, (await this.inspect(bytes, record, signal)).patch);
   }
 
   /** Reinspect the complete READY bytes. This also supports older uploads without a scan timestamp. */
   async inspectReadyOriginal(id: string, uid: string) {
     const record = await this.requireReady(id, uid);
-    const scanner = this.inspection.identity;
-    if (typeof scanner !== 'string' || !scanner.trim() || scanner.length > 256) throw new FilePolicyError('inspection_unavailable');
+    if (!('inspect' in this.inspection) && !this.inspection.identity?.trim()) throw new FilePolicyError('inspection_unavailable');
     const signal = AbortSignal.timeout(this.policy.inspectionTimeoutMs);
     const bytes = await this.assemble(record, signal);
     if (!record.digest || sha256Hex(bytes) !== record.digest || sniff(bytes) !== record.sniffedType) {
       throw new FilePolicyError('state_conflict');
     }
-    const result = await this.inspect(bytes, record, signal);
-    if (result.state !== 'READY') {
-      await this.change(record, result);
+    const {patch, scanner} = await this.inspect(bytes, record, signal);
+    if (patch.state !== 'READY') {
+      await this.change(record, patch);
       throw new FilePolicyError('not_ready');
     }
+    if (typeof scanner !== 'string' || !scanner.trim() || scanner.length > 256) throw new FilePolicyError('inspection_unavailable');
     const scannedAt = (await this.store.clock()).toISOString();
     const current = await this.requireReady(id, uid);
     if (current.revision !== record.revision) throw new FilePolicyError('state_conflict');
     return {bytes, record, scannedAt, scanner};
   }
 
-  private async inspect(bytes: Uint8Array, record: FileRecord, signal: AbortSignal): Promise<FilePatch> {
-    const verdict = await this.inspection.scan(bytes.slice(), record.sniffedType, signal);
+  private async inspect(bytes: Uint8Array, record: FileRecord, signal: AbortSignal): Promise<{patch: FilePatch; scanner?: string}> {
+    const type = record.sniffedType;
+    if (!type) throw new FilePolicyError('state_conflict');
+    const inspection = this.inspection;
+    if ('inspect' in inspection) {
+      let result: InspectionReceipt;
+      try { result = await inspection.inspect(bytes.slice(), type, signal); }
+      catch { throw new FilePolicyError('inspection_unavailable'); }
+      signal.throwIfAborted();
+      const {scanner, verdict, parserOutputBytes, archiveEntries} = result;
+      if (!scanner?.trim() || scanner.length > 256) throw new FilePolicyError('inspection_unavailable');
+      if (verdict === 'infected') return {scanner, patch: {state: 'REJECTED', scanResult: 'infected', rejectionReason: 'scan_infected'}};
+      if (verdict === 'uninspectable' || verdict === 'archive_entry_bound' || verdict === 'parser_output_bound')
+        return {scanner, patch: {state: 'REJECTED', rejectionReason: verdict}};
+      if (verdict !== 'clean' || !Number.isSafeInteger(archiveEntries) || archiveEntries < 0 ||
+          !Number.isSafeInteger(parserOutputBytes) || parserOutputBytes < 0) throw new FilePolicyError('inspection_unavailable');
+      if (archiveEntries > record.maxArchiveEntries) return {scanner, patch: {state:'REJECTED', rejectionReason:'archive_entry_bound'}};
+      if (parserOutputBytes > record.maxParserOutputBytes) return {scanner, patch: {state:'REJECTED', rejectionReason:'parser_output_bound'}};
+      return {scanner, patch: {state: 'READY', scanResult: 'clean', parserOutputBytes, archiveEntries}};
+    }
+    return {scanner: inspection.identity, patch: await this.inspectStream(inspection, bytes, type, record, signal)};
+  }
+
+  private async inspectStream(inspection: UploadInspection, bytes: Uint8Array, type: string, record: FileRecord, signal: AbortSignal): Promise<FilePatch> {
+    const verdict = await inspection.scan(bytes.slice(), type, signal);
     signal.throwIfAborted();
     if (verdict === 'infected') return {
       state: 'REJECTED', scanResult: 'infected', rejectionReason: 'scan_infected',
     };
     if (verdict !== 'clean') throw new FilePolicyError('inspection_unavailable');
     let parserOutputBytes = 0, archiveEntries = 0;
-    if (this.policy.expandableTypes.includes(record.sniffedType)) {
-      if (!this.inspection.expand) throw new FilePolicyError('inspection_unavailable');
-      for await (const entry of this.inspection.expand(bytes.slice(), record.sniffedType, signal)) {
+    if (this.policy.expandableTypes.includes(type)) {
+      if (!inspection.expand) throw new FilePolicyError('inspection_unavailable');
+      for await (const entry of inspection.expand(bytes.slice(), type, signal)) {
         signal.throwIfAborted();
         if (++archiveEntries > record.maxArchiveEntries) {
           return { state: 'REJECTED', rejectionReason: 'archive_entry_bound' };
