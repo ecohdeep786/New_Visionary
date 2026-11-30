@@ -16,17 +16,24 @@ export class ManifestService implements ObjectResolver {
   async promote(ownerUid: string, uploadId: string, objectId: string): Promise<ObjectManifest> {
     const file = await this.uploads.requireReady(uploadId, ownerUid);
     const reservation = await this.store.reserve(ownerUid, objectId, file, this.originals.bucket);
-    if (reservation.state === 'ready') return this.verifyReference(ownerUid, reservation);
-    if (reservation.state !== 'reserved') throw new ManifestError('not_ready');
-    // Inspection and parser work do not hold database locks.
-    const checked = await this.uploads.inspectReadyOriginal(uploadId, ownerUid);
+    if (reservation.state === 'ready' && !this.uploads.verifiesPromotionReplay)
+      return this.verifyReference(ownerUid, reservation);
+    if (reservation.state !== 'reserved' && reservation.state !== 'ready') throw new ManifestError('not_ready');
+    if (reservation.state === 'ready' && (!reservation.storageGeneration || !this.uploads.acceptsPromotionScanner(reservation.scannerId)))
+      throw new ManifestError('not_ready');
+    // An already promoted upload may no longer have quarantine parts. Inspect its exact retained generation.
+    const pinned = reservation.storageGeneration ? await this.originals.read(reservation, reservation.storageGeneration) : undefined;
+    const checked = await this.uploads.inspectReadyOriginal(uploadId, ownerUid, pinned);
     return this.store.locked(ownerUid, reservation, async (tx, m) => {
-      if (m.state === 'ready') return this.verifyGeneration(m);
       if (m.uploadRevision !== checked.record.revision || m.digest !== checked.record.digest)
         throw new ManifestError('conflict');
-      // The manifest lock fences publication and collection across workers. Lost writes replay create-only.
+      if (m.state === 'ready') {
+        if (this.uploads.verifiesPromotionReplay && !this.uploads.acceptsPromotionScanner(m.scannerId))
+          throw new ManifestError('not_ready');
+        return this.verifyGeneration(m);
+      }
       const generation = await this.originals.put(m, checked.bytes);
-      return this.store.activate(tx, m, generation, checked.scannedAt, checked.scanner);
+      return this.store.activate(tx, m, generation, checked);
     });
   }
 

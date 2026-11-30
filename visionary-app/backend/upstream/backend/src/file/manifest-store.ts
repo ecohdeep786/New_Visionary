@@ -114,9 +114,14 @@ export class PostgresManifestStore {
     tx: Tx,
     m: ObjectManifest,
     storageGeneration: string,
-    scannedAt: string,
-    scanner: string,
+    evidence: {scannedAt: string; scanner: string; archiveEntries: number; parserOutputBytes: number},
   ): Promise<ObjectManifest> {
+    const {scannedAt, scanner, archiveEntries, parserOutputBytes} = evidence;
+    // Keep the immutable promotion receipt and its final parser counts in the same commit.
+    await readyUpload(tx, m.ownerUid, m.uploadId, m.uploadRevision);
+    const count = await tx.$executeRaw`UPDATE file_uploads SET "archiveEntries"=${archiveEntries}, "parserOutputBytes"=${parserOutputBytes}
+      WHERE id=${m.uploadId} AND uid=${m.ownerUid} AND revision=${m.uploadRevision} AND state='READY' AND "scanResult"='clean'`;
+    if (count !== 1) throw new ManifestError('conflict');
     await tx.$executeRaw`UPDATE file_original_manifests SET state='ready',storage_generation=${storageGeneration},
       scanned_at=${new Date(scannedAt)},scanner_id=${scanner},touched_at=clock_timestamp()
       WHERE object_id=${m.objectId} AND generation=${m.generation} AND state='reserved'`;
@@ -139,7 +144,7 @@ export class PostgresManifestStore {
     const spaces = [...new Set(manifests.flatMap((m) => (m.workspaceId === null ? [] : [m.workspaceId])))];
     const includes = (column: Prisma.Sql) =>
       spaces.length ? Prisma.sql`${column} IN (${Prisma.join(spaces)})` : Prisma.sql`FALSE`;
-    // Match FILE-01's person â†’ workspace â†’ membership â†’ upload lock order, across the entire export.
+    // Match FILE-01's person ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ workspace ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ membership ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ upload lock order, across the entire export.
     const people = await tx.$queryRaw<{ uid: string }[]>`SELECT p.uid FROM persons p WHERE p.uid=${uid}
       OR p.uid IN (SELECT w.uid FROM workspaces w WHERE ${includes(Prisma.sql`w.id`)}) ORDER BY p.uid FOR UPDATE`;
     const owners = new Set(people.map((p) => p.uid));

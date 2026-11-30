@@ -161,7 +161,7 @@ def main():
     try:
         signatures(subprocess.check_output(["clamscan", "--version"], text=True, timeout=5))
     except (ValueError, RuntimeError):
-        subprocess.run(["freshclam", "--config-file=/opt/inspection/freshclam.conf", "--stdout"], check=True, timeout=160)
+        subprocess.run(["freshclam", "--config-file=/opt/inspection/freshclam.conf", "--stdout"], check=True, timeout=120)
     clamd = subprocess.Popen(["clamd", "--config-file=/opt/inspection/clamd.conf"])
     updater = subprocess.Popen(["freshclam", "--config-file=/opt/inspection/freshclam.conf", "--daemon", "--foreground", "--stdout"])
     try:

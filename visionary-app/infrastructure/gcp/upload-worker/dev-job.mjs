@@ -1,3 +1,5 @@
+import settings from './environment.cjs';
+
 /** Render the secretless Cloud Run Job for the isolated development project. */
 export function developmentJob(image, scannerOrigin) {
   const project = 'visionary-product-dev-174851',
@@ -5,23 +7,9 @@ export function developmentJob(image, scannerOrigin) {
   const prefix = region + '-docker.pkg.dev/' + project + '/visionary-staging/upload-worker@sha256:';
   if (!image.startsWith(prefix) || !/^[0-9a-f]{64}$/.test(image.slice(prefix.length)))
     throw Error('A pinned worker image is required.');
-  const approvedOrigins = [
-    'https://visionary-dev-inspection-911732943361.asia-south1.run.app',
-    'https://visionary-dev-inspection-x37rmldtdq-el.a.run.app',
-  ];
-  if (!approvedOrigins.includes(scannerOrigin)) throw Error('Expected the private development inspector.');
+  const env = settings.workerEnvironment(scannerOrigin);
   const account = 'visionary-dev-upload-worker@' + project + '.iam';
   const instance = project + ':' + region + ':visionary-staging-sql';
-  const db = new URL('postgresql://localhost/visionary_data_staging_app');
-  db.username = account;
-  db.searchParams.set('host', '/cloudsql/' + instance);
-  db.searchParams.set('schema', 'product');
-  const env = {
-    DATABASE_URL: db.toString(),
-    SCANNER_ORIGIN: scannerOrigin,
-    FILE_QUARANTINE_BUCKET: project + '-file-quarantine',
-    FILE_ORIGINALS_BUCKET: project + '-file-originals',
-  };
   const volumeMounts = [{ name: 'sql-socket', mountPath: '/cloudsql' }];
   const worker = {
     name: 'worker',
@@ -74,7 +62,7 @@ export function developmentJob(image, scannerOrigin) {
             spec: {
               serviceAccountName: account + '.gserviceaccount.com',
               maxRetries: 1,
-              timeoutSeconds: 180,
+              timeoutSeconds: 600,
               volumes: [{ name: 'sql-socket', emptyDir: { medium: 'Memory', sizeLimit: '16Mi' } }],
               containers: [worker, proxy],
             },

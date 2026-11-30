@@ -42,7 +42,7 @@ export class UploadService {
   constructor(
     private readonly store: FileStore,
     private readonly quarantine: QuarantineStorage,
-    private readonly inspection: UploadInspection | {inspect(bytes: Uint8Array, type: string, signal: AbortSignal): Promise<InspectionReceipt>},
+    private readonly inspection: UploadInspection | {acceptsPreviousScanner?(value: string | null): boolean; inspect(bytes: Uint8Array, type: string, signal: AbortSignal): Promise<InspectionReceipt>},
     private readonly policy: FilePolicy = DEFAULT_FILE_POLICY,
   ) {}
 
@@ -136,18 +136,26 @@ export class UploadService {
     if (record.state === 'READY' || record.state === 'REJECTED') return record;
     if (record.state !== 'SCANNING' || !record.sniffedType || !record.digest) throw new FilePolicyError('state_conflict');
     if (Date.parse(record.expiresAt) <= (await this.store.clock()).getTime()) throw new FilePolicyError('state_conflict');
+    const bytes = await this.assemble(record, AbortSignal.timeout(this.policy.inspectionTimeoutMs));
     const signal = AbortSignal.timeout(this.policy.inspectionTimeoutMs);
-    const bytes = await this.assemble(record, signal);
     if (sha256Hex(bytes) !== record.digest) throw Error('Verified upload integrity check failed.');
     return this.change(record, (await this.inspect(bytes, record, signal)).patch);
   }
 
+  get verifiesPromotionReplay(): boolean {
+    return 'inspect' in this.inspection && !!this.inspection.acceptsPreviousScanner;
+  }
+
+  acceptsPromotionScanner(scanner: string | null): boolean {
+    return 'inspect' in this.inspection && this.inspection.acceptsPreviousScanner?.(scanner) === true;
+  }
+
   /** Reinspect the complete READY bytes. This also supports older uploads without a scan timestamp. */
-  async inspectReadyOriginal(id: string, uid: string) {
+  async inspectReadyOriginal(id: string, uid: string, original?: Uint8Array) {
     const record = await this.requireReady(id, uid);
     if (!('inspect' in this.inspection) && !this.inspection.identity?.trim()) throw new FilePolicyError('inspection_unavailable');
+    const bytes = original ?? await this.assemble(record, AbortSignal.timeout(this.policy.inspectionTimeoutMs));
     const signal = AbortSignal.timeout(this.policy.inspectionTimeoutMs);
-    const bytes = await this.assemble(record, signal);
     if (!record.digest || sha256Hex(bytes) !== record.digest || sniff(bytes) !== record.sniffedType) {
       throw new FilePolicyError('state_conflict');
     }
@@ -160,7 +168,8 @@ export class UploadService {
     const scannedAt = (await this.store.clock()).toISOString();
     const current = await this.requireReady(id, uid);
     if (current.revision !== record.revision) throw new FilePolicyError('state_conflict');
-    return {bytes, record, scannedAt, scanner};
+    if (patch.archiveEntries === undefined || patch.parserOutputBytes === undefined) throw new FilePolicyError('inspection_unavailable');
+    return {bytes, record, scannedAt, scanner, archiveEntries: patch.archiveEntries, parserOutputBytes: patch.parserOutputBytes};
   }
 
   private async inspect(bytes: Uint8Array, record: FileRecord, signal: AbortSignal): Promise<{patch: FilePatch; scanner?: string}> {
@@ -234,7 +243,10 @@ export class UploadService {
   }
 
   private async change(record: FileRecord, patch: FilePatch): Promise<FileRecord> {
-    const result = await this.store.transition(record.uid, record.id, record.revision, patch);
+    // A new rejection supersedes any clean verdict and parser counts on an older READY upload.
+    const decision = patch.state === 'REJECTED'
+      ? {scanResult: null, archiveEntries: 0, parserOutputBytes: 0, ...patch} : patch;
+    const result = await this.store.transition(record.uid, record.id, record.revision, decision);
     if (!result) throw new FilePolicyError('state_conflict');
     return result;
   }

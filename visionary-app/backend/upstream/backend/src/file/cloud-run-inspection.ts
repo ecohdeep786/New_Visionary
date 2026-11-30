@@ -1,3 +1,4 @@
+import { setTimeout as wait } from 'node:timers/promises';
 import { sha256Hex } from './file-types';
 
 export type InspectionVerdict =
@@ -83,6 +84,37 @@ export class CloudRunUploadInspection {
     )
       throw Error('Invalid private inspection origin.');
     this.origin = origin;
+  }
+
+  // A format check alone cannot authenticate historical evidence. Promotion also
+  // reinspects the pinned original through this adapter before accepting a replay.
+  acceptsPreviousScanner(value: string | null): boolean {
+    return typeof value === 'string' && /^ClamAV\/\d+\.\d+\.\d+\/[1-9]\d*$/.test(value);
+  }
+
+  async waitUntilReady(signal = AbortSignal.timeout(270_000)): Promise<void> {
+    const token = await this.getIdToken(this.origin, signal);
+    if (!token.trim()) throw Error('Inspection workload identity unavailable.');
+    for (;;) {
+      signal.throwIfAborted();
+      let status: number | undefined;
+      try {
+        const response = await this.request(this.origin + '/ready', {
+          headers: { Authorization: 'Bearer ' + token },
+          signal: AbortSignal.any([signal, AbortSignal.timeout(25_000)]),
+          redirect: 'error',
+          cache: 'no-store',
+        });
+        status = response.status;
+        await response.body?.cancel();
+      } catch {
+        signal.throwIfAborted();
+      }
+      if (status === 200) return;
+      if (status !== undefined && ![429, 500, 502, 503, 504].includes(status))
+        throw Error('Private inspection readiness denied.');
+      await wait(1500, undefined, { signal });
+    }
   }
 
   async inspect(bytes: Uint8Array, type: string, signal: AbortSignal): Promise<InspectionReceipt> {

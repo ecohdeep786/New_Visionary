@@ -1,4 +1,5 @@
 'use strict';
+const { workerEnvironment } = require('./environment.cjs');
 const { PrismaClient } = require('@prisma/client');
 const {
   UploadService,
@@ -50,6 +51,9 @@ async function main() {
     !DATABASE_URL
   )
     throw Error('Invalid worker configuration.');
+  const settings = workerEnvironment(origin);
+  if (Object.entries(settings).some(([key, value]) => process.env[key] !== value))
+    throw Error('Invalid worker deployment environment.');
   const db = new PrismaClient({ datasources: { db: { url: DATABASE_URL } } });
   try {
     const inspector = new CloudRunUploadInspection(origin);
@@ -58,6 +62,8 @@ async function main() {
       new GcsQuarantineStorage(quarantineBucket, accessToken),
       inspector,
     );
+    // Readiness may cold-start the service. No learner bytes are sent in this phase.
+    await inspector.waitUntilReady();
     const file = await upload.scan(uploadId, uid);
     if (file.state === 'REJECTED') {
       console.log(
@@ -76,7 +82,7 @@ async function main() {
         event: 'upload_inspected',
         state: 'READY',
         revision: result.generation,
-        scanner: result.scannerId,
+        promotionScanner: result.scannerId,
       }),
     );
   } finally {

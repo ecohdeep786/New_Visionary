@@ -204,6 +204,46 @@ test('concurrent scans and logical versions keep independent immutable receipts'
   assert.equal(duplicate[0].storageGeneration, duplicate[1].storageGeneration);
 });
 
+test('private promotion rejects a legacy receipt and reinspects the pinned bytes on every qualified replay', async (t) => {
+  const f = await example(t);
+  const id = await f.upload();
+  const original = await f.service.promote('member', id, 'historical');
+  let calls = 0;
+  const receipts = {
+    acceptsPreviousScanner: (name) => name?.startsWith('ClamAV/'),
+    inspect: async (bytes) => {
+      calls++;
+      assert.deepEqual(Buffer.from(bytes), f.bytes);
+      return {scanner: 'ClamAV/1.5.5/30002', verdict: 'clean', archiveEntries: 0, parserOutputBytes: 0};
+    },
+  };
+  await assert.rejects(f.make(receipts).promote('member', id, 'historical'), {code:'not_ready'});
+  assert.equal((await f.service.verifyReference('member', original)).scannerId, scanner.identity);
+  const id2 = await f.upload();
+  const first = await f.make(receipts).promote('member', id2, 'current');
+  f.objects.clear();
+  const replay = await f.make(receipts).promote('member', id2, 'current');
+  assert.equal(calls, 2);
+  assert.equal(replay.storageGeneration, first.storageGeneration);
+  assert.equal(replay.scannedAt.getTime(), first.scannedAt.getTime());
+  await assert.rejects(f.make({...receipts, inspect: async () => {throw Error('offline');}}).promote('member', id2, 'current'), {code:'inspection_unavailable'});
+});
+
+test('promotion commits the parser counts from its own inspection', async (t) => {
+  const f = await example(t);
+  const data = Buffer.from([80, 75, 5, 6, ...new Uint8Array(18)]);
+  const row = await f.worker().createIntent(intent(data, {declaredType:'application/zip'}));
+  await send(f.worker(), row, data);
+  await f.worker().verify(row.id, 'owner');
+  const inspector = (count) => ({inspect: async () => ({scanner:'fixture/'+count, verdict:'clean', archiveEntries:count, parserOutputBytes:count*50})});
+  await f.worker(inspector(1)).scan(row.id, 'owner');
+  const original = await f.make(inspector(2)).promote('owner', row.id, 'archive');
+  assert.equal(original.scannerId, 'fixture/2');
+  const verified = await f.worker().requireReady(row.id,'owner');
+  assert.equal(verified.archiveEntries, 2);
+  assert.equal(verified.parserOutputBytes, 100);
+});
+
 test('original scans use named inspection and verified bytes, and cannot be supplied by the upload caller', async (t) => {
   const f = await example(t),
     id = await f.upload();

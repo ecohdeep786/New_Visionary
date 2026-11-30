@@ -14,6 +14,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -
 WORKDIR /app
 COPY --from=build /build/dist ./dist
 COPY --from=build /build/node_modules ./node_modules
-COPY infrastructure/gcp/upload-worker/worker.cjs ./
+COPY infrastructure/gcp/upload-worker/worker.cjs infrastructure/gcp/upload-worker/environment.cjs ./
 USER node
 ENTRYPOINT ["node", "worker.cjs"]

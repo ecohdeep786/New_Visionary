@@ -91,10 +91,8 @@ test('an unavailable inspector leaves the verified upload retryable and promotio
     ),
     { code: 'not_ready' },
   );
-  assert.equal(
-    (await f.db.$queryRaw`SELECT state FROM file_uploads WHERE id=${file.id}`)[0].state,
-    'REJECTED',
-  );
+  const [decision] = await f.db.$queryRaw`SELECT state,"scanResult","rejectionReason","parserOutputBytes","archiveEntries" FROM file_uploads WHERE id=${file.id}`;
+  assert.deepEqual(decision, {state: 'REJECTED', scanResult: null, rejectionReason: 'uninspectable', parserOutputBytes: 0, archiveEntries: 0});
 });
 
 test('server-held parser limits still apply to a clean receipt', async (t) => {
@@ -114,4 +112,19 @@ test('server-held parser limits still apply to a clean receipt', async (t) => {
   const result = await worker.scan(file.id, 'owner');
   assert.equal(result.state, 'REJECTED');
   assert.equal(result.rejectionReason, 'parser_output_bound');
+});
+
+test('cold readiness retries a transient response without sending file bytes and stops on denied access', async () => {
+  const seen = [];
+  const inspector = new CloudRunUploadInspection(origin, async () => 'test', async (url, init) => {
+    assert.equal(url, origin + '/ready');
+    assert.equal(init.body, undefined);
+    assert.equal(init.redirect, 'error');
+    seen.push(url);
+    return new Response(null, {status: seen.length === 1 ? 503 : 200});
+  });
+  await inspector.waitUntilReady(AbortSignal.timeout(5000));
+  assert.equal(seen.length, 2);
+  const denied = new CloudRunUploadInspection(origin, async () => 'test', async () => new Response(null, {status: 403}));
+  await assert.rejects(denied.waitUntilReady(), /readiness denied/);
 });
