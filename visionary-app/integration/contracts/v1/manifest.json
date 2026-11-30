@@ -74,7 +74,13 @@
     "POST /api/account/invitations/membership": "existing-json",
     "POST /api/account/invitations/institution/approve": "existing-json",
     "POST /api/account/invitations/institution/revoke": "existing-json",
-    "POST /api/account/workspace/provision": "existing-json"
+    "POST /api/account/workspace/provision": "existing-json",
+    "GET /api/workspaces/:workspaceId/projects": "existing-json",
+    "GET /api/workspaces/:workspaceId/projects/:id": "existing-json",
+    "GET /api/workspaces/:workspaceId/projects/:id/revisions": "private-project-history",
+    "POST /api/workspaces/:workspaceId/projects": "existing-json",
+    "POST /api/workspaces/:workspaceId/projects/:id/revisions": "existing-json",
+    "POST /api/workspaces/:workspaceId/projects/:id/restore": "existing-json"
   },
   "infrastructureSurfaces": [
     "GET /healthz",
