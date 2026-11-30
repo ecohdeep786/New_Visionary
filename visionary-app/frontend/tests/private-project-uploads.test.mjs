@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { privateProjectUploads } from '../src/services/privateProjectUploads.js';
 import { createAuthTransport } from '../src/api/firebase/authTransport.js';
-import { projectCopy } from '../src/lib/projectCopy.js';
+import { projectCopy, uploadedPercent } from '../src/lib/projectCopy.js';
 
 const id = 'file_e678f9ee-f308-4fdb-a217-fcd9e2f562b7';
 test('a new browser instance resumes from the server offset and refuses a different file', async () => {
@@ -96,5 +96,14 @@ test('project upload actions and recovery messages have Hindi and Bengali copy',
     ]) {
       assert.match(projectCopy(locale)(label), script, label);
     }
+  }
+});
+
+test('the upload percentage reaches 100 only after the server has recorded every byte', () => {
+  for (const locale of ['en', 'hi', 'bn']) {
+    const fmt = new Intl.NumberFormat(locale, {style: 'percent'});
+    assert.equal(uploadedPercent(0, 524291, locale), fmt.format(0));
+    assert.equal(uploadedPercent(524288, 524291, locale), fmt.format(0.99));
+    assert.equal(uploadedPercent(524291, 524291, locale), fmt.format(1));
   }
 });

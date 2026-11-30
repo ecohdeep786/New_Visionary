@@ -1,5 +1,6 @@
 import {professionalCopy} from './professionalCopy.js';
 const entries=[
+ ["Dismiss", "हटाएँ", "সরান"],
  ["Project files", "प्रोजेक्ट की फ़ाइलें", "প্রকল্পের ফাইল"],
  ["Add file", "फ़ाइल जोड़ें", "ফাইল যোগ করুন"],
  ["Choose file", "फ़ाइल चुनें", "ফাইল বেছে নিন"],
@@ -70,3 +71,8 @@ const entries=[
 ];
 const translations=Object.fromEntries(entries.map(([en,hi,bn])=>[en,{en,hi,bn}]));
 export const projectCopy=locale=>(value,params={})=>(translations[value]?.[locale]||professionalCopy(locale)(value)).replace(/\{(\w+)\}/g,(token,key)=>Object.hasOwn(params,key)?String(params[key]):token);
+
+export function uploadedPercent(bytesReceived, declaredSize, locale) {
+  const wholePercent = Math.floor(100 * bytesReceived / declaredSize);
+  return new Intl.NumberFormat(locale, {style: 'percent'}).format(wholePercent / 100);
+}
