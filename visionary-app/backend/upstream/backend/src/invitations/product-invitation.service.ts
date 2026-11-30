@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, OnModuleDestroy, ServiceUnavailableException } from '@nestjs/common';
+import { ForbiddenException, Injectable, OnModuleDestroy, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaClient } from '@prisma/client';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
@@ -16,12 +16,16 @@ export class ProductInvitationService implements OnModuleDestroy {
   private runtime?: { store: PostgresInvitationStore; invitations: InvitationService; privacy: PrivacyCoreService; reviewers: ReadonlySet<string> };
   constructor(private readonly accounts: FirebaseProductService, private readonly config: ConfigService) {}
 
-  private settings() {
+  private enabled() {
     // KAN-110 must resolve admission consistency before hosted activation.
-    if (this.config.get('NODE_ENV') !== 'development' ||
-        this.config.get('FIREBASE_PROJECT_KIND') !== 'emulator' ||
-        this.config.get('DATA_WORKSPACE_DATABASE_MODE') !== 'synthetic' ||
-        this.config.get('DATA_INSTITUTION_INVITATIONS_ENABLED') !== 'true') {
+    return this.config.get('NODE_ENV') === 'development' &&
+      this.config.get('FIREBASE_PROJECT_KIND') === 'emulator' &&
+      this.config.get('DATA_WORKSPACE_DATABASE_MODE') === 'synthetic' &&
+      this.config.get('DATA_INSTITUTION_INVITATIONS_ENABLED') === 'true';
+  }
+
+  private settings() {
+    if (!this.enabled()) {
       throw new ServiceUnavailableException('Institution invitations are unavailable.');
     }
     if (this.runtime) return this.runtime;
@@ -64,6 +68,20 @@ export class ProductInvitationService implements OnModuleDestroy {
     await this.accounts.rateLimit('institution-invite-issue', uid, 10);
     await this.admission(privacy, uid);
     return invitations.invite(uid, workspaceId, input);
+  }
+
+  async canAccept(uid: string): Promise<boolean> {
+    if (!this.enabled()) return false;
+    const { privacy } = this.settings();
+    await this.accounts.rateLimit('institution-invite-availability', uid, 30);
+    try {
+      await this.admission(privacy, uid);
+      await this.accounts.currentVerifiedInvitationRecipient(uid);
+      return true;
+    } catch (error) {
+      if (error instanceof ForbiddenException || error instanceof UnauthorizedException) return false;
+      throw error;
+    }
   }
 
   async accept(uid: string, token: unknown) {

@@ -539,7 +539,8 @@ test('product invitation HTTP acceptance rejects forged identity and passes only
     invitations: { accept: async (...args) => { accepted.push(args); return { id: 'fixture-invitation', workspaceId: 'fixture-workspace', membershipRole: 'MEMBER', replay: false }; } },
   };
   class TestModule {}
-  Module({ controllers: [ProductInvitationController], providers: [
+  const { FirebaseProductController } = req('./dist/src/auth/firebase-product/firebase-product.controller.js');
+  Module({ controllers: [ProductInvitationController, FirebaseProductController], providers: [
     { provide: FirebaseProductService, useValue: f.service },
     { provide: ConfigService, useValue: config },
     { provide: ProductInvitationService, useValue: product },
@@ -549,12 +550,18 @@ test('product invitation HTTP acceptance rejects forged identity and passes only
   await app.listen(0, '127.0.0.1');
   try {
     const csrf = 'b'.repeat(64);
-    const url = (await app.getUrl()) + '/account/invitations/';
+    const base = await app.getUrl();
+    const url = base + '/account/invitations/';
     const headers = {
       Origin: 'http://localhost:5173', 'X-CSRF-Token': csrf, 'X-Visionary-Account': f.identity.uid,
       Cookie: 'visionary-session=' + session.cookie + '; visionary-device=' + session.device + '; visionary-csrf=' + csrf,
       'Content-Type': 'application/json',
     };
+    const readFeatures = (extra = {}) => fetch(base + '/auth/me?passive=1&workspaceFeatures=1', { headers: { ...headers, ...extra } });
+    assert.equal((await readFeatures({ 'X-Visionary-Account': 'different' })).status, 409);
+    const disabledRead = await readFeatures();
+    assert.equal(disabledRead.headers.get('cache-control'), 'no-store');
+    assert.deepEqual((await disabledRead.json()).workspace_features, { accept_invitation: false });
     const call = (body, extra, route = 'accept') => fetch(url + route, { method: 'POST', headers: { ...headers, ...extra }, body: JSON.stringify(body) });
     const token = 'A'.repeat(43);
     assert.equal((await call({ token }, { 'X-CSRF-Token': 'wrong' })).status, 403);
@@ -579,6 +586,7 @@ test('product invitation HTTP acceptance rejects forged identity and passes only
     f.service.rateLimit = rateLimit;
     adult = false;
     assert.equal((await call({ token })).status, 403);
+    assert.equal((await (await readFeatures()).json()).workspace_features.accept_invitation, false);
     adult = true;
     assert.equal(providerCalls, 0);
     assert.deepEqual(accepted, []);
@@ -587,6 +595,7 @@ test('product invitation HTTP acceptance rejects forged identity and passes only
     assert.equal(response.headers.get('cache-control'), 'no-store');
     assert.deepEqual(await response.json(), { invitationId: 'fixture-invitation', workspaceId: 'fixture-workspace', role: 'MEMBER', replay: false });
     assert.deepEqual(accepted, [[f.identity.uid, token, 'verified-now@example.test']]);
+    assert.equal((await (await readFeatures()).json()).workspace_features.accept_invitation, true);
     const lookup = { workspaceId: 'fixture-workspace', email: ' Fixture@Example.test ' };
     assert.equal((await call({ ...lookup, uid: 'other' }, {}, 'pending')).status, 400);
     assert.equal((await call(lookup, { 'X-CSRF-Token': 'wrong' }, 'pending')).status, 403);

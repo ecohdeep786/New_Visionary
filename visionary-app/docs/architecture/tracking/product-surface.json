@@ -7540,13 +7540,22 @@
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:128:298",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:128:571",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:139:63",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:132:7",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:133:17",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:134:22",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:135:40",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:137:48",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:140:7",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:143:7",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:235:7",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:254:11",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:263:28",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:269:17",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:270:22",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:271:40",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:273:47",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:274:7",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:276:150",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:277:40",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:280:11",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:283:11",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:289:5",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:290:23",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:297:11",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:298:11",
         "frontend/src/components/dashboard/DashboardSidebar.jsx:25:12",
         "frontend/src/components/dashboard/DashboardSidebar.jsx:43:13",
         "frontend/src/components/dashboard/DashboardTopbar.jsx:54:5",
@@ -11208,12 +11217,21 @@
       "column": 3
     },
     {
+      "method": "POST",
+      "path": "/api/account/workspaces/leave",
+      "controller": "WorkspaceMembershipController",
+      "handler": "leave",
+      "file": "backend/upstream/backend/src/workspaces/workspace-membership.controller.ts",
+      "line": 14,
+      "column": 3
+    },
+    {
       "method": "GET",
       "path": "/api/auth/csrf",
       "controller": "FirebaseProductController",
       "handler": "getCsrf",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 15,
+      "line": 17,
       "column": 3
     },
     {
@@ -11222,7 +11240,7 @@
       "controller": "FirebaseProductController",
       "handler": "logout",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 72,
+      "line": 82,
       "column": 3
     },
     {
@@ -11231,7 +11249,7 @@
       "controller": "FirebaseProductController",
       "handler": "logoutAll",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 67,
+      "line": 77,
       "column": 3
     },
     {
@@ -11240,7 +11258,7 @@
       "controller": "FirebaseProductController",
       "handler": "me",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 31,
+      "line": 33,
       "column": 3
     },
     {
@@ -11249,7 +11267,7 @@
       "controller": "FirebaseProductController",
       "handler": "methods",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 13,
+      "line": 15,
       "column": 3
     },
     {
@@ -11258,7 +11276,7 @@
       "controller": "FirebaseProductController",
       "handler": "onboarding",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 58,
+      "line": 68,
       "column": 3
     },
     {
@@ -11267,7 +11285,7 @@
       "controller": "FirebaseProductController",
       "handler": "introduction",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 64,
+      "line": 74,
       "column": 3
     },
     {
@@ -11276,7 +11294,7 @@
       "controller": "FirebaseProductController",
       "handler": "profile",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 61,
+      "line": 71,
       "column": 3
     },
     {
@@ -11285,7 +11303,7 @@
       "controller": "FirebaseProductController",
       "handler": "login",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 20,
+      "line": 22,
       "column": 3
     },
     {
@@ -17661,9 +17679,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:132:7",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:235:7",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 132,
+      "line": 235,
       "column": 7,
       "tag": "button",
       "events": [
@@ -17673,26 +17691,106 @@
         }
       ],
       "calls": [],
-      "disabled": "disabled={submitting || query.isFetching}",
-      "declarationSha256": "9ef47ffc8aae3b38ada083dc959f36cefb67e63e5b26613bae0ccbd79d9c651d",
+      "disabled": null,
+      "declarationSha256": "c59bc1c5e3822deaa8ecd00a49e9888b8f687029fd7b69ca38b7bb0891d3d004",
       "routeIds": [
         "/dashboard/workspaces"
       ],
       "reviewProfile": "authenticated-account",
       "state": "missing",
       "execution": "server",
-      "classificationReason": "Workspace list, personal provisioning and institution invitation acceptance use dev contracts. Beta requires the deployed overview store, workspace provisioner and institution invitation service.",
+      "classificationReason": "Uses the signed-in account’s overview, invitation eligibility and membership commands. Hosted use requires the configured owning services.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
       ],
-      "endpointEvidence": [],
+      "endpointEvidence": [
+        "GET /api/auth/me",
+        "GET /api/overview/workspaces",
+        "POST /api/account/workspace/provision",
+        "POST /api/account/invitations/accept",
+        "POST /api/account/workspaces/leave"
+      ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:133:17",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:254:11",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 133,
+      "line": 254,
+      "column": 11,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => openWorkspace(row)}"
+        }
+      ],
+      "calls": [
+        "openWorkspace"
+      ],
+      "disabled": null,
+      "declarationSha256": "a3877639f2ebc1054101416697ddc84ce4acfdd155d31912428dbef7a76d79e9",
+      "routeIds": [
+        "/dashboard/workspaces"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "missing",
+      "execution": "server",
+      "classificationReason": "Uses the signed-in account’s overview, invitation eligibility and membership commands. Hosted use requires the configured owning services.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/me",
+        "GET /api/overview/workspaces",
+        "POST /api/account/workspace/provision",
+        "POST /api/account/invitations/accept",
+        "POST /api/account/workspaces/leave"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:263:28",
+      "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
+      "line": 263,
+      "column": 28,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{event => showLeave(row, event.currentTarget)}"
+        }
+      ],
+      "calls": [
+        "showLeave"
+      ],
+      "disabled": "disabled={Boolean(operation)}",
+      "declarationSha256": "037eaa5f260f25398d4934debcca0403c5ba057e9408e3215cbe75cfbdf2658c",
+      "routeIds": [
+        "/dashboard/workspaces"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "missing",
+      "execution": "server",
+      "classificationReason": "Uses the signed-in account’s overview, invitation eligibility and membership commands. Hosted use requires the configured owning services.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/me",
+        "GET /api/overview/workspaces",
+        "POST /api/account/workspace/provision",
+        "POST /api/account/invitations/accept",
+        "POST /api/account/workspaces/leave"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:269:17",
+      "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
+      "line": 269,
       "column": 17,
       "tag": "button",
       "events": [
@@ -17704,26 +17802,32 @@
       "calls": [
         "setAfter"
       ],
-      "disabled": "disabled={submitting}",
-      "declarationSha256": "cd556fe788aa74aeaf0c9589647c871c4d016b423b359d933cf6ce606b9e4fc8",
+      "disabled": "disabled={Boolean(operation)}",
+      "declarationSha256": "329aa23f42b12bc2069ed034cdbd932342c5d4421d14dc4fb869e13676895771",
       "routeIds": [
         "/dashboard/workspaces"
       ],
       "reviewProfile": "authenticated-account",
       "state": "missing",
       "execution": "server",
-      "classificationReason": "Workspace list, personal provisioning and institution invitation acceptance use dev contracts. Beta requires the deployed overview store, workspace provisioner and institution invitation service.",
+      "classificationReason": "Uses the signed-in account’s overview, invitation eligibility and membership commands. Hosted use requires the configured owning services.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
       ],
-      "endpointEvidence": [],
+      "endpointEvidence": [
+        "GET /api/auth/me",
+        "GET /api/overview/workspaces",
+        "POST /api/account/workspace/provision",
+        "POST /api/account/invitations/accept",
+        "POST /api/account/workspaces/leave"
+      ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:134:22",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:270:22",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 134,
+      "line": 270,
       "column": 22,
       "tag": "button",
       "events": [
@@ -17735,26 +17839,32 @@
       "calls": [
         "setAfter"
       ],
-      "disabled": "disabled={submitting}",
-      "declarationSha256": "c58e5d4ac0e21073308010a457e5c0cfe3a68ecdfc0dc931990c3fb8ec983410",
+      "disabled": "disabled={Boolean(operation)}",
+      "declarationSha256": "361c44cfe995c06ef7ec37fb1eba3a1044568d599979a5a987ab921301e7cd56",
       "routeIds": [
         "/dashboard/workspaces"
       ],
       "reviewProfile": "authenticated-account",
       "state": "missing",
       "execution": "server",
-      "classificationReason": "Workspace list, personal provisioning and institution invitation acceptance use dev contracts. Beta requires the deployed overview store, workspace provisioner and institution invitation service.",
+      "classificationReason": "Uses the signed-in account’s overview, invitation eligibility and membership commands. Hosted use requires the configured owning services.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
       ],
-      "endpointEvidence": [],
+      "endpointEvidence": [
+        "GET /api/auth/me",
+        "GET /api/overview/workspaces",
+        "POST /api/account/workspace/provision",
+        "POST /api/account/invitations/accept",
+        "POST /api/account/workspaces/leave"
+      ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:135:40",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:271:40",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 135,
+      "line": 271,
       "column": 40,
       "tag": "button",
       "events": [
@@ -17764,27 +17874,136 @@
         }
       ],
       "calls": [],
-      "disabled": "disabled={submitting || query.isFetching}",
-      "declarationSha256": "18d775473d3ba1368b173a12eaa53115de7eec2df32a55be66efd8284a2de84b",
+      "disabled": "disabled={Boolean(operation) || query.isFetching}",
+      "declarationSha256": "9eb22eb4fb36ce0c327538b2257ea670e7f455a06ed68162dd735d81839f4d45",
       "routeIds": [
         "/dashboard/workspaces"
       ],
       "reviewProfile": "authenticated-account",
       "state": "missing",
       "execution": "server",
-      "classificationReason": "Workspace list, personal provisioning and institution invitation acceptance use dev contracts. Beta requires the deployed overview store, workspace provisioner and institution invitation service.",
+      "classificationReason": "Uses the signed-in account’s overview, invitation eligibility and membership commands. Hosted use requires the configured owning services.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
       ],
-      "endpointEvidence": [],
+      "endpointEvidence": [
+        "GET /api/auth/me",
+        "GET /api/overview/workspaces",
+        "POST /api/account/workspace/provision",
+        "POST /api/account/invitations/accept",
+        "POST /api/account/workspaces/leave"
+      ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:137:48",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:273:47",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 137,
-      "column": 48,
+      "line": 273,
+      "column": 47,
+      "tag": "details",
+      "events": [
+        {
+          "event": "onToggle",
+          "expression": "{toggleInvitation}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "df27df107cded381f382e86f54a0c0e7f80b6b269a9cf0e734e18a10c957c1da",
+      "routeIds": [
+        "/dashboard/workspaces"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "missing",
+      "execution": "server",
+      "classificationReason": "Uses the signed-in account’s overview, invitation eligibility and membership commands. Hosted use requires the configured owning services.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/me",
+        "GET /api/overview/workspaces",
+        "POST /api/account/workspace/provision",
+        "POST /api/account/invitations/accept",
+        "POST /api/account/workspaces/leave"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:274:7",
+      "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
+      "line": 274,
+      "column": 7,
+      "tag": "summary",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "7186d4a2f417fd9ab804f7ed06247c257e13da7648853ae839972dbaa84138ec",
+      "routeIds": [
+        "/dashboard/workspaces"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "missing",
+      "execution": "server",
+      "classificationReason": "Uses the signed-in account’s overview, invitation eligibility and membership commands. Hosted use requires the configured owning services.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/me",
+        "GET /api/overview/workspaces",
+        "POST /api/account/workspace/provision",
+        "POST /api/account/invitations/accept",
+        "POST /api/account/workspaces/leave"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:276:150",
+      "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
+      "line": 276,
+      "column": 150,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => { invitationSummary.current?.focus(); checkInvitations(); }}"
+        }
+      ],
+      "calls": [
+        "checkInvitations",
+        "invitationSummary.current?.focus"
+      ],
+      "disabled": null,
+      "declarationSha256": "d20523043886095332f5ef9aaa5d22164811cea1ffafe4c44b9b10955c7f8f04",
+      "routeIds": [
+        "/dashboard/workspaces"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "missing",
+      "execution": "server",
+      "classificationReason": "Uses the signed-in account’s overview, invitation eligibility and membership commands. Hosted use requires the configured owning services.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/me",
+        "GET /api/overview/workspaces",
+        "POST /api/account/workspace/provision",
+        "POST /api/account/invitations/accept",
+        "POST /api/account/workspaces/leave"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:277:40",
+      "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
+      "line": 277,
+      "column": 40,
       "tag": "form",
       "events": [
         {
@@ -17794,75 +18013,246 @@
       ],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "8d0e206d16c9ed763f66955ae71fee04d30ef05e12ab5b8887fe8cb624fc1cce",
+      "declarationSha256": "8f9065e35a230a67ed50a9b1b054db0be22e23d75caf24693c2886762ccbc302",
       "routeIds": [
         "/dashboard/workspaces"
       ],
       "reviewProfile": "authenticated-account",
       "state": "missing",
       "execution": "server",
-      "classificationReason": "Workspace list, personal provisioning and institution invitation acceptance use dev contracts. Beta requires the deployed overview store, workspace provisioner and institution invitation service.",
+      "classificationReason": "Uses the signed-in account’s overview, invitation eligibility and membership commands. Hosted use requires the configured owning services.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
       ],
-      "endpointEvidence": [],
+      "endpointEvidence": [
+        "GET /api/auth/me",
+        "GET /api/overview/workspaces",
+        "POST /api/account/workspace/provision",
+        "POST /api/account/invitations/accept",
+        "POST /api/account/workspaces/leave"
+      ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:140:7",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:280:11",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 140,
-      "column": 7,
+      "line": 280,
+      "column": 11,
       "tag": "input",
       "events": [
         {
           "event": "onChange",
-          "expression": "{event => { setInvitation(event.target.value); setMessage(null); }}"
+          "expression": "{event => { setInvitation(event.target.value); setInvalid(false); setMessage(null); }}"
         }
       ],
       "calls": [
+        "setInvalid",
         "setInvitation",
         "setMessage"
       ],
-      "disabled": "disabled={submitting}",
-      "declarationSha256": "2bd60edc307540baf59c33b2b2902194ef34ca5723d5b6e58a54554413378e81",
+      "disabled": null,
+      "declarationSha256": "6404afa7c82943663d39a57e513993f943c01cde62ea49d3967e4cc6caa24459",
       "routeIds": [
         "/dashboard/workspaces"
       ],
       "reviewProfile": "authenticated-account",
       "state": "missing",
       "execution": "server",
-      "classificationReason": "Workspace list, personal provisioning and institution invitation acceptance use dev contracts. Beta requires the deployed overview store, workspace provisioner and institution invitation service.",
+      "classificationReason": "Uses the signed-in account’s overview, invitation eligibility and membership commands. Hosted use requires the configured owning services.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
       ],
-      "endpointEvidence": [],
+      "endpointEvidence": [
+        "GET /api/auth/me",
+        "GET /api/overview/workspaces",
+        "POST /api/account/workspace/provision",
+        "POST /api/account/invitations/accept",
+        "POST /api/account/workspaces/leave"
+      ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:143:7",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:283:11",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 143,
-      "column": 7,
+      "line": 283,
+      "column": 11,
       "tag": "button",
       "events": [],
       "calls": [],
-      "disabled": "disabled={submitting || !/^[A-Za-z0-9_-]{43}$/.test(invitation.trim())}",
-      "declarationSha256": "833f2f3364badddbf3351e8bdbaf6fe7625818c7389cd822d06bdb247d2f0c55",
+      "disabled": null,
+      "declarationSha256": "39c8dd8242a7dd2eed8b3f494316952bb227e5f3f35d3ca2dc5d6179fac1d3e1",
       "routeIds": [
         "/dashboard/workspaces"
       ],
       "reviewProfile": "authenticated-account",
       "state": "missing",
       "execution": "server",
-      "classificationReason": "Workspace list, personal provisioning and institution invitation acceptance use dev contracts. Beta requires the deployed overview store, workspace provisioner and institution invitation service.",
+      "classificationReason": "Uses the signed-in account’s overview, invitation eligibility and membership commands. Hosted use requires the configured owning services.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
       ],
-      "endpointEvidence": [],
+      "endpointEvidence": [
+        "GET /api/auth/me",
+        "GET /api/overview/workspaces",
+        "POST /api/account/workspace/provision",
+        "POST /api/account/invitations/accept",
+        "POST /api/account/workspaces/leave"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:289:5",
+      "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
+      "line": 289,
+      "column": 5,
+      "tag": "Dialog",
+      "events": [
+        {
+          "event": "onOpenChange",
+          "expression": "{open => { if (!open && !pending.current) setLeaveTarget(null); }}"
+        }
+      ],
+      "calls": [
+        "setLeaveTarget"
+      ],
+      "disabled": null,
+      "declarationSha256": "ab410f6e5e271b9be901b1a426c75de1de8da4d0a8fd025c0643b147fc4b4aa7",
+      "routeIds": [
+        "/dashboard/workspaces"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "missing",
+      "execution": "server",
+      "classificationReason": "Uses the signed-in account’s overview, invitation eligibility and membership commands. Hosted use requires the configured owning services.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/me",
+        "GET /api/overview/workspaces",
+        "POST /api/account/workspace/provision",
+        "POST /api/account/invitations/accept",
+        "POST /api/account/workspaces/leave"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:290:23",
+      "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
+      "line": 290,
+      "column": 23,
+      "tag": "DialogContent",
+      "events": [
+        {
+          "event": "onOpenAutoFocus",
+          "expression": "{event => { event.preventDefault(); cancelLeave.current?.focus(); }}"
+        },
+        {
+          "event": "onCloseAutoFocus",
+          "expression": "{event => { event.preventDefault(); (leaveTrigger.current?.isConnected ? leaveTrigger.current : pageHeading.current)?.focus(); }}"
+        }
+      ],
+      "calls": [
+        "(leaveTrigger.current?.isConnected ? leaveTrigger.current : pageHeading.current)?.focus",
+        "cancelLeave.current?.focus",
+        "event.preventDefault"
+      ],
+      "disabled": null,
+      "declarationSha256": "24900b0146786e7f16a7b6baa76e7272adfff2347da779c224d65d34d42150b7",
+      "routeIds": [
+        "/dashboard/workspaces"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "missing",
+      "execution": "server",
+      "classificationReason": "Uses the signed-in account’s overview, invitation eligibility and membership commands. Hosted use requires the configured owning services.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/me",
+        "GET /api/overview/workspaces",
+        "POST /api/account/workspace/provision",
+        "POST /api/account/invitations/accept",
+        "POST /api/account/workspaces/leave"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:297:11",
+      "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
+      "line": 297,
+      "column": 11,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => { if (!pending.current) setLeaveTarget(null); }}"
+        }
+      ],
+      "calls": [
+        "setLeaveTarget"
+      ],
+      "disabled": null,
+      "declarationSha256": "a43b7ccc8fa9d85addf2f2cbccc251353cd8236dc839a560507f8a146712138e",
+      "routeIds": [
+        "/dashboard/workspaces"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "missing",
+      "execution": "server",
+      "classificationReason": "Uses the signed-in account’s overview, invitation eligibility and membership commands. Hosted use requires the configured owning services.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/me",
+        "GET /api/overview/workspaces",
+        "POST /api/account/workspace/provision",
+        "POST /api/account/invitations/accept",
+        "POST /api/account/workspaces/leave"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:298:11",
+      "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
+      "line": 298,
+      "column": 11,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{leaveWorkspace}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "0f471c7a578e446a0ded911cf43cf1985f5143992ef2f73e6aa6c564e5249a15",
+      "routeIds": [
+        "/dashboard/workspaces"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "missing",
+      "execution": "server",
+      "classificationReason": "Uses the signed-in account’s overview, invitation eligibility and membership commands. Hosted use requires the configured owning services.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/me",
+        "GET /api/overview/workspaces",
+        "POST /api/account/workspace/provision",
+        "POST /api/account/invitations/accept",
+        "POST /api/account/workspaces/leave"
+      ],
       "hostedVerified": false
     },
     {
@@ -59903,7 +60293,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "sourceSha256": "125aa4ef24e0c956952218140f055559aa56b3be633726c8042c46f096bc32bb"
+      "sourceSha256": "1a63730f9e8fda29ebbd51e7abf63f1a6f8b97c460d6623e319293a7d725491a"
     },
     {
       "file": "frontend/src/components/dashboard/ContentIssueReport.jsx",
@@ -60639,7 +61029,7 @@
     },
     {
       "file": "frontend/src/lib/connectedSurfaceCopy.js",
-      "sourceSha256": "987e8713dacbcdf888d422cb2eb1ad2d12f0a9f5a845a03955e3d20a3ef4ebf9"
+      "sourceSha256": "355882aabd8ea5e8d12156044218e3d49f3c009ea00dd6e847e4f685d029c49e"
     },
     {
       "file": "frontend/src/lib/connectionAvailability.js",
@@ -61203,7 +61593,7 @@
     },
     {
       "file": "frontend/src/services/connectedWorkspaces.js",
-      "sourceSha256": "74b43477ea843fa62c04404f3121d8977b33f2acdc4ff94ef5cfa46a7bfd7769"
+      "sourceSha256": "fe304ebc653f23751ed657e0c6a7cc06117d1fec665edb879a5ca2b329bf8be7"
     },
     {
       "file": "frontend/src/services/consentClient.js",
@@ -61389,11 +61779,11 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "sourceSha256": "eeac83e33e827a3ec425c190fa653c887d685170771a0fa1af35dfd3c958b7a7"
+      "sourceSha256": "a3cc492592ea92826db5168f643db3c2dbb2c1b88067970e88b7eb53c1f81362"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sourceSha256": "ee13979b54d795e874fa387d0ca2503330af79fb24ddd5950659ef00bde06818"
+      "sourceSha256": "7463f8f2a4cce72d540a0126c9e1d467c4bcb0bd234f4b2efc5f755d092185f0"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.controller.ts",
@@ -61442,6 +61832,10 @@
     {
       "file": "backend/upstream/backend/src/workspaces/personal-workspace.controller.ts",
       "sourceSha256": "6a3f92ce1f774399fc36d6b5701f4327a231e2767d595dc5055aca3a38e952f6"
+    },
+    {
+      "file": "backend/upstream/backend/src/workspaces/workspace-membership.controller.ts",
+      "sourceSha256": "9a56f25cf2fe2cbb950341647827d7ab188e78dd30474198c506d451b0f00314"
     }
   ],
   "review": {
@@ -61775,7 +62169,14 @@
         "profile": "authenticated-account",
         "state": "missing",
         "execution": "server",
-        "reason": "Workspace list, personal provisioning and institution invitation acceptance use dev contracts. Beta requires the deployed overview store, workspace provisioner and institution invitation service.",
+        "reason": "Uses the signed-in account’s overview, invitation eligibility and membership commands. Hosted use requires the configured owning services.",
+        "endpoints": [
+          "GET /api/auth/me",
+          "GET /api/overview/workspaces",
+          "POST /api/account/workspace/provision",
+          "POST /api/account/invitations/accept",
+          "POST /api/account/workspaces/leave"
+        ],
         "followUp": [
           "SCOPE-06",
           "PLAT-01"
@@ -64567,14 +64968,14 @@
   },
   "counts": {
     "routes": 69,
-    "registeredEndpoints": 69,
-    "controlDeclarations": 1502,
-    "routeReachableDeclarations": 773,
+    "registeredEndpoints": 70,
+    "controlDeclarations": 1511,
+    "routeReachableDeclarations": 782,
     "controlFiles": 200,
     "states": {
       "connected": 621,
       "preview": 50,
-      "missing": 65,
+      "missing": 74,
       "intentionally-unreleased": 766
     }
   }

@@ -37,6 +37,11 @@ try {
     page.on('request', request => {
       const url = new URL(request.url());
       if (url.origin !== origin) return request.abort();
+      if (url.pathname === '/api/auth/me' && url.searchParams.get('workspaceFeatures') === '1' && profile) {
+        assert.equal(request.headers()['x-visionary-account'], profile.id);
+        return request.respond({ status: 200, contentType: 'application/json',
+          body: JSON.stringify({ ...profile, workspace_features: { accept_invitation: true } }) });
+      }
       if (url.pathname === '/api/auth/me') return request.respond({
         status: profile ? 200 : 401, contentType: 'application/json',
         body: JSON.stringify(profile || { message: 'Sign in to continue.' }),
@@ -226,13 +231,14 @@ try {
   await setupButton.click();
   await spaces.page.waitForFunction(() => document.body.innerText.includes('Your personal workspace is ready.'));
   assert.equal(provisionAttempts, 2);
+  await spaces.page.click('.membership-invite summary');
   const codeInput = spaces.page.locator('#workspace-invitation');
   await codeInput.fill('A'.repeat(43));
   await spaces.page.locator('::-p-aria(Accept invitation)').click();
   await spaces.page.waitForFunction(() => document.body.innerText.includes('This invitation is no longer active.'));
   await codeInput.fill('B'.repeat(43));
   await spaces.page.locator('::-p-aria(Accept invitation)').click();
-  await spaces.page.waitForFunction(() => document.body.innerText.includes('Could not confirm acceptance.'));
+  await spaces.page.waitForFunction(() => document.body.innerText.includes('Could not confirm the workspace in your account yet.'));
   assert.doesNotMatch(await spaces.page.evaluate(() => document.body.innerText), /Invitation accepted/);
   showSharedWorkspace = true;
   await spaces.page.locator('::-p-aria(Refresh workspaces)').click();

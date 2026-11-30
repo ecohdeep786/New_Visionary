@@ -1,15 +1,17 @@
 import { isConsentVersion } from '../../consent/consent-types';
 import { activeProjectAccount } from '../../projects/project-types';
-import { Controller, Get, Header, Post, Patch, Req, Res, Body, Query, BadRequestException } from '@nestjs/common';
+import { Controller, Get, Header, Post, Patch, Optional, Req, Res, Body, Query, BadRequestException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomBytes } from 'node:crypto';
 import { Request, Response } from 'express';
 import { FirebaseProductService } from './firebase-product.service';
+import { ProductInvitationService } from '../../invitations/product-invitation.service';
 import { ProductRequestAuthority } from './request-authority';
 
 @Controller('auth')
 export class FirebaseProductController extends ProductRequestAuthority {
-  constructor(service: FirebaseProductService, config: ConfigService) { super(service, config); }
+  constructor(service: FirebaseProductService, config: ConfigService,
+    @Optional() private readonly invitations?: ProductInvitationService) { super(service, config); }
   @Get('methods')
   methods() { return this.service.signInMethods(); }
   @Get('csrf')
@@ -30,9 +32,10 @@ export class FirebaseProductController extends ProductRequestAuthority {
   }
   @Get('me')
   @Header('Cache-Control', 'no-store')
-  async me(@Req() req: Request, @Query('passive') passive?: string, @Query('libraryFeatures') libraryFeatures?: string, @Query('projectFeatures') projectFeatures?: string) {
+  async me(@Req() req: Request, @Query('passive') passive?: string, @Query('libraryFeatures') libraryFeatures?: string,
+    @Query('projectFeatures') projectFeatures?: string, @Query('workspaceFeatures') workspaceFeatures?: string) {
     if (projectFeatures !== undefined) {
-      if (projectFeatures !== '1' || passive !== '1' || libraryFeatures !== undefined) throw new BadRequestException('Invalid project capability request.');
+      if (projectFeatures !== '1' || passive !== '1' || libraryFeatures !== undefined || workspaceFeatures !== undefined) throw new BadRequestException('Invalid project capability request.');
       const { uid } = await this.commandAccount(req, false);
       const profile = await this.service.me(uid);
       const privateProjects = this.config.get('DATA_BUILD_PROJECTS_ENABLED') === 'true' && activeProjectAccount(profile);
@@ -48,10 +51,17 @@ export class FirebaseProductController extends ProductRequestAuthority {
     }
     if (passive !== undefined && passive !== '1') throw new BadRequestException('Use passive=1 for session observation.');
     if (libraryFeatures !== undefined) {
-      if (libraryFeatures !== '1' || passive !== '1') throw new BadRequestException('Invalid library capability request.');
+      if (libraryFeatures !== '1' || passive !== '1' || workspaceFeatures !== undefined) throw new BadRequestException('Invalid library capability request.');
       const { uid } = await this.commandAccount(req, false);
       const profile = await this.service.me(uid);
       return { ...profile, workspace_features: { published_library: this.config.get('DATA_PUBLISHED_LIBRARY_ENABLED') === 'true' && this.config.get('DATA_OVERVIEW_ENABLED') === 'true' } };
+    }
+    if (workspaceFeatures !== undefined) {
+      if (workspaceFeatures !== '1' || passive !== '1') throw new BadRequestException('Unsupported workspace feature request.');
+      const { uid } = await this.commandAccount(req, false);
+      const profile = await this.service.me(uid);
+      const accept = this.invitations ? await this.invitations.canAccept(uid) : false;
+      return { ...profile, workspace_features: { accept_invitation: accept } };
     }
     return this.service.me((await this.current(req, passive !== '1')).uid);
   }

@@ -13,7 +13,7 @@ const controllerFiles = [
   'learning/library.controller.ts', 'learning/learning.controller.ts', 'learning/knowledge-projection.controller.ts',
   'workspaces/personal-workspace.controller.ts', 'privacycore/privacy-policy.controller.ts', 'invitations/product-invitation.controller.ts',
   'consent/product-consent.controller.ts',
-  'projects/projects.controller.ts',
+  'projects/projects.controller.ts', 'workspaces/workspace-membership.controller.ts',
   'overview/overview.controller.ts',
 ].map(file => backend + file);
 const provenanceFiles = [...controllerFiles, ...[
@@ -34,7 +34,8 @@ const provenanceFiles = [...controllerFiles, ...[
   'invitations/product-invitation.service.ts', 'invitations/invitation.service.ts', 'invitations/invitation-store.ts', 'invitations/institution-approval.ts',
   'privacycore/privacy-policy.service.ts', 'privacycore/privacy-policy.ts', 'privacycore/privacy-preservation-policy.v1.json',
   'workspaces/provision-types.ts', 'workspaces/provision-store.ts', 'workspaces/firestore-provision-links.ts',
-  'workspaces/workspace-provisioner.ts', 'main-auth.ts', 'platform/production-http.ts',
+  'workspaces/workspace-membership.service.ts', 'workspaces/membership-revision.ts', 'workspaces/workspace-runtime-identity.ts',
+  'overview/workspace-runtime-connection.ts', 'workspaces/workspace-provisioner.ts', 'main-auth.ts', 'platform/production-http.ts',
 ].map(file => backend + file), 'integration/contracts/product-surface-review.json',
   'integration/contracts/request-limits.v1.json', 'integration/contracts/v1/openapi.json'];
 
@@ -68,6 +69,7 @@ export const profiles = {
   consentRead: profile('Current live visionary-research/named-default session/device and expected account; cursor signed for this UID with bounded expiry', 'No workspace selector or membership grant', 'Explicit environment/target binding and actual DML-only SQL role/schema/database; twenty own grants per page; erased subjects denied', 'No private source bytes exposed', 'Consent status only; no new grant or policy publication', ['consent']),
   consentRevoke: profile('Current pinned live identity realm, session/device, expected account, Origin/CSRF and per-UID rate admission', 'No client account/workspace selector accepted', 'Actual DML-only bound runtime; owner-only SQL consent/share revocation, audit and outbox transaction; retries return the same receipt', 'No source access granted or previously delivered bytes recalled', 'No new consent, deletion, default training or consumer deployment; connected delivery remains separately gated', ['consent']),
   institutionInvitations: profile('Current session, account and CSRF; verified provider email on acceptance; bounded UID rate admission', 'Canonical PostgreSQL workspace, admin-only recovery and configured independent reviewers', 'Local emulator and synthetic SQL only; transaction binds invitation to its locked issuance approval', 'No source publication or private learning access', 'Current adult privacy admission before issuing, looking up, accepting or approving; recovery returns no recipient or token', ['workspaceProvision']),
+  workspaceLeave: profile('Verified session, account binding, CSRF and bounded per-UID commands', 'Only the current non-owner shared membership may end', 'Locked grant revision and account-scoped command receipt with atomic audit and outbox', 'Grants no content rights', 'Ends only the caller’s own membership', ['workspaceProvision']),
   workspaceProvision: profile('Verified current session/device, expected-account match, exact Origin/CSRF and per-UID 10/minute rate admission; UID derived by commandAccount', 'Creates only the authenticated owner personal workspace and OWNER membership; caller role/workspace hints rejected', 'Explicit opt-in runtime-only SQL identity; target/UID-scoped command receipt, workspace, member, audit and outbox commit in one SQL transaction', 'No educational source or publication access granted', 'Existing Firestore account/profile/billing preserved; dedicated pending/completed locator is not a permission grant', ['workspaceProvision']),
   domain: profile('REQUIRED: server-verified UID/session, expected account, action-specific admission; writes require Origin/CSRF', 'REQUIRED: current verified membership/capability, never preview role or caller workspaceId', 'REQUIRED: current owner/object/action and exact revision/digest; reauthorize duplicate and in-flight work', 'REQUIRED: current published source/version/rights and permitted action; withdrawal checked', 'REQUIRED: current purpose/relationship/consent/entitlement; payment is not a role', ['domain'], 'proposed'),
   privateFile: profile('REQUIRED: current authenticated UID and permitted action; signed URL possession alone is insufficient', 'REQUIRED: current workspace/object/source authority', 'REQUIRED: private object/asset/export ownership, quarantine/finalize checks; reauthorize downloads and issuance', 'REQUIRED: approved media/source rights and permitted offline/export use', 'REQUIRED: purpose/consent, expiry/revocation; downloaded bytes have residual-access limits', ['domain', 'privateObjects'], 'proposed'),
@@ -121,6 +123,7 @@ const assignments = {
   knowledgeRead: ['GET /api/account/learning/knowledge/projections', 'GET /api/account/learning/knowledge/models'],
   knowledgeWrite: ['POST /api/account/learning/knowledge/project'],
   institutionInvitations: ['POST /api/account/invitations/issue', 'POST /api/account/invitations/accept', 'POST /api/account/invitations/pending', 'POST /api/account/invitations/revoke', 'POST /api/account/invitations/membership', 'POST /api/account/invitations/history', 'POST /api/account/invitations/institution/approve', 'POST /api/account/invitations/institution/revoke'],
+  workspaceLeave: ['POST /api/account/workspaces/leave'],
   workspaceProvision: ['POST /api/account/workspace/provision'],
 };
 const groupProfiles = {

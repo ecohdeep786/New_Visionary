@@ -397,6 +397,17 @@
       ],
       "state": "observed"
     },
+    "workspaceLeave": {
+      "actor": "Verified session, account binding, CSRF and bounded per-UID commands",
+      "workspace": "Only the current non-owner shared membership may end",
+      "object": "Locked grant revision and account-scoped command receipt with atomic audit and outbox",
+      "source": "Grants no content rights",
+      "consent": "Ends only the caller’s own membership",
+      "stores": [
+        "workspaceProvision"
+      ],
+      "state": "observed"
+    },
     "workspaceProvision": {
       "actor": "Verified current session/device, expected-account match, exact Origin/CSRF and per-UID 10/minute rate admission; UID derived by commandAccount",
       "workspace": "Creates only the authenticated owner personal workspace and OWNER membership; caller role/workspace hints rejected",
@@ -828,6 +839,13 @@
       "profile": "workspaceProvision",
       "controller": "PersonalWorkspaceController",
       "sourceFile": "backend/upstream/backend/src/workspaces/personal-workspace.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/account/workspaces/leave",
+      "profile": "workspaceLeave",
+      "controller": "WorkspaceMembershipController",
+      "sourceFile": "backend/upstream/backend/src/workspaces/workspace-membership.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -1732,7 +1750,7 @@
   "sourceEvidence": [
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "sha256Lf": "eeac83e33e827a3ec425c190fa653c887d685170771a0fa1af35dfd3c958b7a7"
+      "sha256Lf": "a3cc492592ea92826db5168f643db3c2dbb2c1b88067970e88b7eb53c1f81362"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/account.controller.ts",
@@ -1779,12 +1797,16 @@
       "sha256Lf": "c0dae766797572b41d01f20bfa21182d593958aa5da94df0925ca2c689f8a23b"
     },
     {
+      "file": "backend/upstream/backend/src/workspaces/workspace-membership.controller.ts",
+      "sha256Lf": "9a56f25cf2fe2cbb950341647827d7ab188e78dd30474198c506d451b0f00314"
+    },
+    {
       "file": "backend/upstream/backend/src/overview/overview.controller.ts",
       "sha256Lf": "c6777075de65521bde758ad789592ded3708da277c3fcbb8b89a60dbd38a50ed"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sha256Lf": "ee13979b54d795e874fa387d0ca2503330af79fb24ddd5950659ef00bde06818"
+      "sha256Lf": "7463f8f2a4cce72d540a0126c9e1d467c4bcb0bd234f4b2efc5f755d092185f0"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/request-authority.ts",
@@ -1944,23 +1966,23 @@
     },
     {
       "file": "backend/upstream/backend/src/overview/overview-projections.ts",
-      "sha256Lf": "3e49ee9762a3b63ca419ba509e572341b6d835e94225ea94ed05c8bf8c977df7"
+      "sha256Lf": "67d296129abfb63bb1bfb6b02a0685004f79f5239a6ceb333deed1b8cdc02c80"
     },
     {
       "file": "backend/upstream/backend/src/overview/overview-types.ts",
-      "sha256Lf": "f82e355490338451af4c18d565b805f0a2eaf39409bd4f096b27ba9a6ee13c7f"
+      "sha256Lf": "1c12846bb86b7ebc27a6bf2295eb0af18cdd878767cc4636136eb4dfc60f2bda"
     },
     {
       "file": "backend/upstream/backend/src/overview/product-overview.store.ts",
-      "sha256Lf": "1c20f2e1dec6b509402d3ce6e9c18352c4c4ea77fac404f08e75f03c7b07178c"
+      "sha256Lf": "183852386d292e7d86805eed7f55c1967b88c8b2d41011cd99e8f380a0dfef3d"
     },
     {
       "file": "backend/upstream/backend/src/overview/postgres-overview.store.ts",
-      "sha256Lf": "6d86a5f6494f611b12467daa4a2a40e456e52b33c8281f4fb957f3b936e17f4b"
+      "sha256Lf": "6f90c171886f3ac02010ef43747b74d9d4019d080bd0953a14aaa9cd9fd32922"
     },
     {
       "file": "backend/upstream/backend/src/invitations/product-invitation.service.ts",
-      "sha256Lf": "4a5ca5bd1af0b3f2ca09b7e72819b46f6bd2ffee3ddffce2633957881f01790f"
+      "sha256Lf": "88d1f67d3077d649ddd1a680a1a00ea40d8dcc404d84c37f76292dca25f05fb7"
     },
     {
       "file": "backend/upstream/backend/src/invitations/invitation.service.ts",
@@ -1999,6 +2021,22 @@
       "sha256Lf": "57054dfdd7ec483cd1d233553c5f9af6fe82dc338d120fa1dd9017db55a9c149"
     },
     {
+      "file": "backend/upstream/backend/src/workspaces/workspace-membership.service.ts",
+      "sha256Lf": "5959b17ed95c41950566e819ea3e22b5c1291e1ba6f47a79fb73034765ad1548"
+    },
+    {
+      "file": "backend/upstream/backend/src/workspaces/membership-revision.ts",
+      "sha256Lf": "66b45c4b1738bce1ab179abbc4890658255832644dbd1becf319b0652bd69954"
+    },
+    {
+      "file": "backend/upstream/backend/src/workspaces/workspace-runtime-identity.ts",
+      "sha256Lf": "f1a0c296df7519bba4c2d3833456cc0df5733249b36098bd12d93282004bf3ab"
+    },
+    {
+      "file": "backend/upstream/backend/src/overview/workspace-runtime-connection.ts",
+      "sha256Lf": "180de9fb1bcf01379d3b6a6017deeae56e56aeb1cee2795fcfa9c99fb859a04a"
+    },
+    {
       "file": "backend/upstream/backend/src/workspaces/workspace-provisioner.ts",
       "sha256Lf": "56fc0ee56088552243e9519df145015b1ae9eb6d9f615c8ebcd669dd8fa6f10b"
     },
@@ -2012,11 +2050,11 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "d632b0e405b37b07794dc8fdd95b367f58bd131c2678c50f3da20f7e9cebc186"
+      "sha256Lf": "770e57ba3ee840c408cd4761eb9be3a5de5d71a422355b9bda5ba2a72b6d69ca"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "8fd430d8d20901c1fbe419272a745879e0a4e5a7164deacd5ebc837b2a03277d"
+      "sha256Lf": "a9cbdce37859e8220f3b5d3ad7c82dcc25838fea9939514891f017e30aff8921"
     },
     {
       "file": "integration/contracts/v1/openapi.json",
