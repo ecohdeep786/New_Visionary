@@ -3,7 +3,7 @@ import { Paperclip } from 'lucide-react';
 import { projectCopy } from '@/lib/projectCopy';
 
 const labels = {
-  checking: 'Checking fileâ€¦',
+  checking: 'Checking file\u2026',
   ready: 'Ready',
   rejected: 'File could not be accepted.',
   cancelled: 'Upload cancelled',
@@ -22,9 +22,10 @@ export default function PrivateProjectFiles({ files, id, locale }) {
   const input = useRef(null),
     resume = useRef(null),
     active = useRef(null),
-    lock = useRef(false),
+    lock = useRef(null),
     turn = useRef(0);
   const poll = useRef(null);
+  const transferring = useRef(null);
   const onError = useCallback((error, fallback) => {
     const status = error?.status;
     if ([401, 403, 404, 409].includes(status)) {
@@ -40,7 +41,11 @@ export default function PrivateProjectFiles({ files, id, locale }) {
         : error?.code === 'invalid_file' || [400, 413, 415].includes(status)
           ? 'Choose a supported file up to 25 MB.'
           : fallback;
-    if (['different_file', 'invalid_file'].includes(error?.code) || (status >= 400 && status < 500 && status !== 429)) setRetry(null);
+    if (
+      ['different_file', 'invalid_file'].includes(error?.code) ||
+      (status >= 400 && status < 500 && status !== 429)
+    )
+      setRetry(null);
     setMessage(text);
   }, []);
   const remember = useCallback(
@@ -70,7 +75,7 @@ export default function PrivateProjectFiles({ files, id, locale }) {
   useEffect(() => {
     const controller = new AbortController();
     active.current = controller;
-    lock.current = false;
+    lock.current = null;
     setBusy(false);
     setRetry(null);
     setRows([]);
@@ -108,11 +113,17 @@ export default function PrivateProjectFiles({ files, id, locale }) {
     };
   }, [files, id, rows, busy, onError, remember]);
 
-  async function run(action, fallback) {
-    if (lock.current || !active.current || active.current.signal.aborted) return;
-    const signal = active.current.signal;
+  async function run(action, fallback, interruptId = null) {
+    if (!active.current || active.current.signal.aborted) return;
+    if (lock.current) {
+      if (!interruptId || transferring.current !== interruptId) return;
+      lock.current.abort();
+    }
+    const command = new AbortController();
+    const signal = AbortSignal.any([active.current.signal, command.signal]);
+    lock.current = command;
+    transferring.current = null;
     poll.current?.abort();
-    lock.current = true;
     setBusy(true);
     setMessage('');
     try {
@@ -120,8 +131,9 @@ export default function PrivateProjectFiles({ files, id, locale }) {
     } catch (error) {
       if (!signal.aborted) onError(error, fallback);
     } finally {
-      if (!signal.aborted) {
-        lock.current = false;
+      if (!signal.aborted && lock.current === command) {
+        transferring.current = null;
+        lock.current = null;
         setBusy(false);
       }
     }
@@ -141,7 +153,10 @@ export default function PrivateProjectFiles({ files, id, locale }) {
         resumeId: attempt.resumeId,
         signal,
         onProgress: (row) => {
-          if (!signal.aborted) remember(row);
+          if (!signal.aborted) {
+            transferring.current = row.uploadId;
+            remember(row);
+          }
         },
       });
       if (!signal.aborted) {
@@ -171,7 +186,7 @@ export default function PrivateProjectFiles({ files, id, locale }) {
         aria-label={t('Choose file')}
         onChange={(event) => {
           const file = event.currentTarget.files?.[0];
-            event.currentTarget.value = '';
+          event.currentTarget.value = '';
           if (file) void upload({ file, commandId: crypto.randomUUID(), resumeId: resume.current });
         }}
       />
@@ -215,15 +230,19 @@ export default function PrivateProjectFiles({ files, id, locale }) {
                     aria-describedby={row.uploadId + '-name'}
                     className={buttonClass}
                     type="button"
-                    disabled={busy}
+                    disabled={busy && transferring.current !== row.uploadId}
                     onClick={() => {
-                      void run(async (signal) => {
-                        const next = await files.cancel(id, row.uploadId, signal);
-                        if (!signal.aborted) {
-                          remember(next);
-                          setRetry(null);
-                        }
-                      }, 'File status could not be refreshed.');
+                      void run(
+                        async (signal) => {
+                          const next = await files.cancel(id, row.uploadId, signal);
+                          if (!signal.aborted) {
+                            remember(next);
+                            setRetry(null);
+                          }
+                        },
+                        'File status could not be refreshed.',
+                        row.uploadId,
+                      );
                     }}
                   >
                     {t('Cancel')}

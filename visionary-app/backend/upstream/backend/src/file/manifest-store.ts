@@ -16,8 +16,9 @@ const columns = Prisma.sql`m.object_id AS "objectId",m.generation,m.upload_id AS
 const joined = Prisma.sql`file_original_manifests m JOIN file_original_objects o ON o.id=m.object_id`;
 const keyWhere = (key: ManifestKey) =>
   Prisma.sql`m.object_id=${key.objectId} AND m.generation=${key.generation}`;
+// A live project owns its uploaded file independently of document revisions. Its binding cascades on project deletion.
 // Delivery lifetime belongs to FILE-03. Look up only the grants or exports linked to this revision.
-const unattached = Prisma.sql`NOT EXISTS (
+const unattached = Prisma.sql`NOT EXISTS (SELECT 1 FROM project_file_uploads a WHERE a.upload_id=m.upload_id) AND NOT EXISTS (
   SELECT 1 FROM file_original_references r
   WHERE (r.object_id,r.generation)=(m.object_id,m.generation) AND r.retired_at IS NULL AND CASE r.kind
     WHEN 'download' THEN EXISTS (SELECT 1 FROM download_grants g WHERE g.id=r.reference_id AND g.state='ACTIVE'

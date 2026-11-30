@@ -713,6 +713,10 @@ test('a missed wake recovers under the worker role, fences older leases, and pro
     original.state.afterPut = async () => { throw Error('response lost'); };
     await assert.rejects(promote(first), /response lost/);
     original.state.afterPut = undefined;
+    // A project owns its file even while a promotion retry is still pending.
+    const collector = new PostgresManifestStore(db);
+    const cutoff = () => new Date(Date.now()+1000);
+    assert.equal(await collector.claimCollection('originals-qa',cutoff()), null);
     await db.$executeRaw`UPDATE project_upload_inspections SET available_at=clock_timestamp()-interval '1 second' WHERE upload_id=${uploadId}`;
     const next = await queue.claim();
     assert.equal(next.objectId,first.objectId);
@@ -722,11 +726,21 @@ test('a missed wake recovers under the worker role, fences older leases, and pro
     const manifest = await promote(next);
     assert.equal(manifest.state,'ready');
     assert.equal(original.files.size,1);
-    assert.equal(await queue.settle(next,true),true);
+    // The worker disappears after promoting the immutable original, before acknowledging the lease.
+    await db.$executeRaw`UPDATE project_upload_inspections SET available_at=clock_timestamp()-interval '1 second' WHERE upload_id=${uploadId}`;
+    assert.equal(await queue.settle(next,true),false);
+    assert.deepEqual(await Promise.all([queue.claim(),collector.claimCollection('originals-qa',cutoff())]),[null,null]);
+    const [settled]=await db.$queryRaw`SELECT state,lease_token,available_at FROM project_upload_inspections WHERE upload_id=${uploadId}`;
+    assert.deepEqual(settled,{state:'done',lease_token:null,available_at:null});
     assert.equal(await queue.claim(),null);
     assert.equal((await svc.uploadProgress(project.projectId,OWNER,uploadId)).state,'ready');
     await assert.rejects(worker.$executeRaw`UPDATE project_file_uploads SET owner_uid=owner_uid WHERE upload_id=${uploadId}`,/permission denied/);
     await assert.rejects(runtime.$executeRaw`UPDATE project_upload_inspections SET attempt=1 WHERE upload_id=${uploadId}`,/permission denied/);
+    await db.$executeRaw`DELETE FROM build_projects WHERE id=${project.projectId}`;
+    const maintenance = new ManifestService(collector,uploads(next),original.originals);
+    assert.deepEqual(await maintenance.collectUnattached(cutoff(),1),{collected:1,pending:0});
+    assert.equal(original.files.size,0);
+    assert.ok(original.deleted.includes(manifest.storageGeneration));
   });
 });
 
@@ -785,4 +799,24 @@ test('v20 preserves populated v19 project file bindings and refuses unsafe defau
   assert.deepEqual(await ledger(),before);
   const {ProjectInspectionQueue}=fixture.req('./dist/src/file');
   await withInspectionWorker(env,async worker=>assert.equal((await new ProjectInspectionQueue(worker).claim()).uploadId,id));
+});
+
+test('cancellation during an in-flight part prevents a late storage write from resuming the upload', async (t) => {
+  const { transfer, project, storage, runtime } = await transferFixture(t);
+  const { uploadId } = await transfer.beginUpload(project.projectId,OWNER,'stop',uploadMetadata);
+  const started = Promise.withResolvers();
+  const resume = Promise.withResolvers();
+  const slow = new PrivateProjectService(runtime,{
+    put: async (...args) => { started.resolve(); await resume.promise; return storage.store.put(...args); },
+    read: (...args) => storage.store.read(...args),
+  });
+  const pending = slow.appendUpload(project.projectId,OWNER,uploadId,0,Buffer.from('hello'));
+  await started.promise;
+  try {
+    assert.equal((await transfer.cancelUpload(project.projectId,OWNER,uploadId)).state,'cancelled');
+  } finally { resume.resolve(); }
+  await assert.rejects(pending);
+  const row = await transfer.uploadProgress(project.projectId,OWNER,uploadId);
+  assert.equal(row.state,'cancelled');
+  assert.equal(row.bytesReceived,0);
 });

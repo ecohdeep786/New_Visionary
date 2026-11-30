@@ -245,10 +245,17 @@ export class UploadService {
   }
 
   async cancel(id: string, uid: string): Promise<FileRecord> {
-    const record = await this.find(id, uid);
-    if (record.state === 'CANCELLED') return record;
-    if (!pending(record) && record.state !== 'SCANNING') throw new FilePolicyError('state_conflict');
-    return this.change(record, { state: 'CANCELLED' });
+    // A part already sent by the browser may commit just before the cancellation.
+    for (let attempt = 0; ; attempt++) {
+      const record = await this.find(id, uid);
+      if (record.state === 'CANCELLED') return record;
+      if (!pending(record) && record.state !== 'SCANNING') throw new FilePolicyError('state_conflict');
+      try {
+        return await this.change(record, { state: 'CANCELLED' });
+      } catch (error) {
+        if (attempt || !(error instanceof FilePolicyError) || error.code !== 'state_conflict') throw error;
+      }
+    }
   }
 
   private async find(id: string, uid: string): Promise<FileRecord> {

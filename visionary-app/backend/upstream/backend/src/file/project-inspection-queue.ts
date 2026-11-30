@@ -19,6 +19,21 @@ export class ProjectInspectionQueue {
     return this.db.$transaction(async (tx) => {
       // Serialize only the short selection step, including first claims without a lease row.
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(current_schema() || ':project-inspection-claim',0))::text`;
+      // Reconcile a worker lost after its terminal write. Never inspect or promote the file again.
+      await tx.$executeRaw`
+        WITH finished AS (
+          SELECT q.upload_id, CASE
+            WHEN u.state IN ('REJECTED','CANCELLED') OR (u.state='READY' AND m.state='ready') THEN 'done'
+            ELSE 'failed' END AS outcome
+          FROM project_upload_inspections q JOIN file_uploads u ON u.id=q.upload_id
+          LEFT JOIN file_original_manifests m ON m.upload_id=u.id
+          WHERE q.state IN ('leased','retry') AND q.available_at<=clock_timestamp()
+            AND (u.state IN ('REJECTED','CANCELLED') OR m.state IN ('ready','collecting','collected')
+              OR (u.state='SCANNING' AND u."expiresAt"<=clock_timestamp()) OR q.attempt=6)
+          ORDER BY q.available_at,q.upload_id LIMIT 50 FOR UPDATE OF q SKIP LOCKED
+        )
+        UPDATE project_upload_inspections q SET state=f.outcome, lease_token=NULL, available_at=NULL
+        FROM finished f WHERE q.upload_id=f.upload_id`;
       const token = randomUUID();
       const [row] = await tx.$queryRaw<InspectionClaim[]>`
         WITH candidate AS (
