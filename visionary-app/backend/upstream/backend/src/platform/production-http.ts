@@ -56,6 +56,20 @@ export function configureProductionHttp(app: any, options: {
   });
   app.use('/api/billing/webhooks/razorpay', raw({ type: 'application/json', limit: '256kb' }));
   app.use(json({ limit: '24kb' })); app.use(cookieParser());
+  // Admission/overload responses carry explicit retry timing. Deliberate
+  // throttling (429) and dependency failure (503) are typed by the services;
+  // this composition adds Retry-After exactly once without changing status or
+  // body, so clients back off instead of hammering a saturated dependency.
+  const retryAfterSeconds: Record<number, number> = { 429: 30, 503: 15 };
+  app.use((_req: Request, res: Response, next: NextFunction) => {
+    const writeHead = res.writeHead.bind(res);
+    res.writeHead = ((statusCode: number, ...rest: any[]) => {
+      const seconds = retryAfterSeconds[statusCode];
+      if (seconds && !res.getHeader('Retry-After')) res.setHeader('Retry-After', String(seconds));
+      return writeHead(statusCode, ...rest);
+    }) as typeof res.writeHead;
+    next();
+  });
   const authPolicy = { version: AUTH_SESSION_POLICY_VERSION, globalSignOut: options.globalLogoutEnabled === true };
   const health = (req: any, res: any, next: any) => ['GET', 'HEAD'].includes(req.method) && req.path === '/' ? res.status(200).json({ status: 'ok', authPolicy }) : next();
   // Keep the container-local probe and expose an API probe for hosted checks.
