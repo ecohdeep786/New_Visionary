@@ -69,8 +69,12 @@ const UTC_NOW = "(clock_timestamp() AT TIME ZONE 'UTC')";
 export class PostgresDownloadStore implements DownloadStore {
   constructor(private readonly db: PrismaClient) {}
 
-  deliveryWriter(tx:Prisma.TransactionClient):Pick<DownloadStore,'insert'|'insertExport'> {
-    return {insert:grant=>this.insert(grant,tx),insertExport:record=>this.insertExport(record,tx)};
+  deliveryWriter(tx: Prisma.TransactionClient) {
+    return {
+      insert: (grant: DownloadGrant) => this.insert(grant, tx),
+      insertExport: (record: ExportRecord) => this.insertExport(record, tx),
+      recordExportDelivery: (id: string, uid: string, bytes: number) => this.accountExport(tx, id, uid, bytes),
+    };
   }
 
   async insert(grant: DownloadGrant, db:Pick<PrismaClient,'downloadGrant'>=this.db): Promise<void> {
@@ -177,13 +181,17 @@ export class PostgresDownloadStore implements DownloadStore {
     return row ? exportFrom(row as unknown as Row) : null;
   }
 
-  async recordExportDelivery(id: string, ownerUid: string, deliveredBytes: number): Promise<ExportWriteResult> {
+  recordExportDelivery(id: string, ownerUid: string, deliveredBytes: number): Promise<ExportWriteResult> {
+    return this.db.$transaction(tx => this.accountExport(tx, id, ownerUid, deliveredBytes));
+  }
+
+  private async accountExport(tx: Prisma.TransactionClient, id: string, ownerUid: string, deliveredBytes: number): Promise<ExportWriteResult> {
     byteCount(deliveredBytes);
-    return this.db.$transaction(async tx => {
-      const locked = await tx.$queryRaw<Row[]>`SELECT * FROM "download_exports" WHERE "id" = ${id} AND "ownerUid" = ${ownerUid} FOR UPDATE`;
-      if (locked.length && !Number.isSafeInteger(Number(locked[0].deliveredBytes) + deliveredBytes)) {
-        return { ok: false, reason: 'conflict' };
-      }
+
+    const locked = await tx.$queryRaw<Row[]>`SELECT * FROM "download_exports" WHERE "id" = ${id} AND "ownerUid" = ${ownerUid} FOR UPDATE`;
+    if (locked.length && !Number.isSafeInteger(Number(locked[0].deliveredBytes) + deliveredBytes)) {
+      return { ok: false, reason: 'conflict' };
+    }
     const updated = await tx.$queryRawUnsafe<Row[]>(`
       UPDATE "download_exports" SET
         "deliveredBytes" = "deliveredBytes" + ${Number(deliveredBytes)}
@@ -197,7 +205,6 @@ export class PostgresDownloadStore implements DownloadStore {
     const e = exportFrom(row as unknown as Row);
     if (e.state === 'REVOKED') return { ok: false, reason: 'revoked' };
     return { ok: false, reason: 'expired' };
-    });
   }
 
   async updateExport(id: string, ownerUid: string, patch: Pick<ExportRecord, 'state'>, activeOnly = false): Promise<ExportWriteResult> {

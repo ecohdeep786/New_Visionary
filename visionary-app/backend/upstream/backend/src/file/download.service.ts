@@ -47,19 +47,30 @@ export interface DeliverableObject {
  */
 export type DeliveryPin = Pick<DeliverableObject,'objectId'|'generation'|'digest'|'size'|'type'>;
 
+type ExportCommit<T> = (consentIds: string[], tx?: Prisma.TransactionClient) => Promise<T>;
+export interface ExportResolver extends ObjectResolver {
+  withExportAccess<T>(uid: string, files: readonly Pick<DeliveryPin, 'objectId' | 'generation'>[],
+    commit: ExportCommit<T>, tx?: Prisma.TransactionClient): Promise<T>;
+}
+
 export interface ObjectResolver {
   commitDelivery?(ownerUid:string,pins:readonly DeliveryPin[],ref:{kind:'download'|'export';id:string},
-    write:(tx:Prisma.TransactionClient)=>Promise<void>):Promise<void>;
+    write:(tx:Prisma.TransactionClient)=>Promise<void>, confirm?:(tx:Prisma.TransactionClient)=>Promise<void>):Promise<void>;
   /** Returns the READY generation owned by `ownerUid`, or throws `not_ready`/`unauthorized`. */
   requireReady(ownerUid: string, objectId: string, generation: number): Promise<DeliverableObject>;
 }
 
 async function persistDelivery(store:DownloadStore,resolver:ObjectResolver,uid:string,pins:readonly DeliveryPin[],
-  ref:{kind:'download'|'export';id:string},write:(writer:Pick<DownloadStore,'insert'|'insertExport'>)=>Promise<void>) {
-  if (!resolver.commitDelivery) return write(store);
+  ref:{kind:'download'|'export';id:string},write:(writer:Pick<DownloadStore,'insert'|'insertExport'>)=>Promise<void>,
+  confirm?:(tx?:Prisma.TransactionClient)=>Promise<void>) {
+  if (!resolver.commitDelivery) {
+    if (ref.kind === 'export' && store.deliveryWriter) throw new DownloadPolicyError('state_conflict');
+    await confirm?.();
+    return write(store);
+  }
   if (!store.deliveryWriter) throw new DownloadPolicyError('state_conflict');
   const writer = store.deliveryWriter.bind(store);
-  return resolver.commitDelivery(uid,pins,ref,tx=>write(writer(tx)));
+  return resolver.commitDelivery(uid,pins,ref,tx=>write(writer(tx)),confirm);
 }
 
 export interface IssueGrantOptions {
@@ -234,7 +245,7 @@ export class DownloadGateway {
 export class ExportService {
   constructor(
     private readonly store: DownloadStore,
-    private readonly resolver: ObjectResolver,
+    private readonly resolver: ExportResolver,
     private readonly policy: DownloadPolicy = DEFAULT_DOWNLOAD_POLICY,
   ) {}
 
@@ -255,52 +266,90 @@ export class ExportService {
   async createExport(opts: { ownerUid: string; objects: Array<{ objectId: string; generation: number }> }): Promise<ExportRecord> {
     if (opts.objects.length === 0) throw new DownloadPolicyError('out_of_bounds');
     if (opts.objects.length > this.policy.maxExportObjects) throw new DownloadPolicyError('out_of_bounds');
-    const pinned = [] as ExportRecord['objects'];
-    for (const o of opts.objects) {
-      const obj = await this.resolver.requireReady(opts.ownerUid, o.objectId, o.generation);
+    if (this.store.deliveryWriter && !this.resolver.commitDelivery) throw new DownloadPolicyError('state_conflict');
+    const { ownerUid } = opts;
+    const files = opts.objects.map(({ objectId, generation }) => ({ objectId, generation }));
+    const consentIds = await this.resolver.withExportAccess(ownerUid, files, async ids => ids);
+    const pinned: ExportRecord['objects'] = [];
+    for (const [index, o] of files.entries()) {
+      if (index) await this.resolver.withExportAccess(ownerUid, files, async current => {
+        if (current.length !== consentIds.length || current.some((id, i) => id !== consentIds[i]))
+          throw new DownloadPolicyError('unauthorized');
+      });
+      const obj = await this.resolver.requireReady(ownerUid, o.objectId, o.generation);
       assertPinned(obj,{...obj,objectId:o.objectId,generation:o.generation});
-      pinned.push({ objectId: obj.objectId, generation: obj.generation, digest: obj.digest, size: obj.size, type: obj.type });
+      pinned.push({
+        objectId: obj.objectId, generation: obj.generation, digest: obj.digest, size: obj.size,
+        type: obj.type, consentId: consentIds[index],
+      });
       this.assertExportSize(pinned);
     }
     const record: ExportRecord = {
       id: `exp_${randomUUID()}`,
-      ownerUid: opts.ownerUid,
+      ownerUid,
       objects: pinned,
       state: 'ACTIVE',
       expiresAt: plusMs(this.policy.exportLeaseMs),
       createdAt: nowIso(),
       deliveredBytes: 0,
     };
-    await persistDelivery(this.store,this.resolver,record.ownerUid,record.objects,{kind:'export',id:record.id},writer=>writer.insertExport(record));
+    await persistDelivery(this.store, this.resolver, ownerUid, pinned, {kind: 'export', id: record.id},
+      writer => writer.insertExport(record),
+      tx => this.withPinnedAccess(record.ownerUid, record.objects, async () => {}, tx));
     return record;
+  }
+
+  private withPinnedAccess<T>(uid: string, files: ExportRecord['objects'],
+    commit: (tx?: Prisma.TransactionClient) => Promise<T>, tx?: Prisma.TransactionClient) {
+    return this.resolver.withExportAccess(uid, files, async (ids, active) => {
+      if (!!this.store.deliveryWriter !== !!active || (tx && active !== tx))
+        throw new DownloadPolicyError('state_conflict');
+      if (ids.length !== files.length || files.some((file, i) => !file.consentId || file.consentId !== ids[i]))
+        throw new DownloadPolicyError('unauthorized');
+      return commit(active);
+    }, tx);
   }
 
   /** Read an export through the same gateway discipline (immediate revocation). */
   async readExport(exportId: string, ownerUid: string, onMember?: (member: DeliverableObject) => Promise<void> | void): Promise<{ members: DeliverableObject[]; deliveredBytes: number }> {
+    const record = await this.requireActiveExport(exportId, ownerUid);
+    if (!record.objects.length || record.objects.length>this.policy.maxExportObjects) throw new DownloadPolicyError('out_of_bounds');
+    this.assertExportSize(record.objects);
+    await this.withPinnedAccess(ownerUid, record.objects, async () => {});
+    const account = (files: ExportRecord['objects'], count: number) =>
+      this.withPinnedAccess(ownerUid, files, async tx => {
+        const writer = tx ? this.store.deliveryWriter!(tx) : this.store;
+        const result = await writer.recordExportDelivery(exportId, ownerUid, count);
+        if (result.ok === false) throw writeError(result);
+      });
+    const members: DeliverableObject[] = [];
+    let bytes = 0;
+    for (const o of record.objects) {
+      if (members.length) {
+        await this.requireActiveExport(exportId, ownerUid);
+        await this.withPinnedAccess(ownerUid, record.objects, async () => {});
+      }
+      const obj = await this.resolver.requireReady(ownerUid, o.objectId, o.generation);
+      assertPinned(obj, o);
+      bytes += obj.bytes.byteLength;
+      members.push(obj);
+      if (onMember) {
+        await account(record.objects, obj.bytes.byteLength);
+        await onMember(obj);
+      }
+    }
+    await account(record.objects, onMember ? 0 : bytes);
+    return { members, deliveredBytes: bytes };
+  }
+
+  private async requireActiveExport(exportId: string, ownerUid: string) {
     const record = await this.store.exportById(exportId);
     if (!record) throw new DownloadPolicyError('not_found');
     if (record.ownerUid !== ownerUid) throw new DownloadPolicyError('unauthorized');
     if (record.state === 'REVOKED') throw new DownloadPolicyError('revoked');
     if (record.state !== 'ACTIVE') throw new DownloadPolicyError('expired');
     if (record.expiresAt <= nowIso()) throw new DownloadPolicyError('expired');
-    if (!record.objects.length || record.objects.length>this.policy.maxExportObjects) throw new DownloadPolicyError('out_of_bounds');
-    this.assertExportSize(record.objects);
-    const members: DeliverableObject[] = [];
-    let bytes = 0;
-    for (const o of record.objects) {
-      const obj = await this.resolver.requireReady(ownerUid, o.objectId, o.generation);
-      assertPinned(obj, o);
-      bytes += obj.bytes.byteLength;
-      members.push(obj);
-      if (onMember) {
-        const delivery = await this.store.recordExportDelivery(exportId, ownerUid, obj.bytes.byteLength);
-        if (delivery.ok === false) throw writeError(delivery);
-        await onMember(obj);
-      }
-    }
-    const res = await this.store.recordExportDelivery(exportId, ownerUid, onMember ? 0 : bytes);
-    if (res.ok === false) throw writeError(res);
-    return { members, deliveredBytes: bytes };
+    return record;
   }
 
   /** Immediate export revocation — subsequent reads of the export are refused. */

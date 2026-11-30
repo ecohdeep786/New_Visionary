@@ -11,8 +11,13 @@ const { MigrationRunner } = fixture.req('./dist/src/data/migration-runner.js');
 const scanner = { identity: 'fixture-inspector/edition-1', scan: async () => 'clean' };
 const cutoff = () => new Date(Date.now() + 1000);
 const nothing = async () => {};
+const policy = 'test-export-v1';
+const exportScanner = { ...scanner, identity: 'ClamAV/1.5.5/28196' };
+const permitFile = (f, m) => f.db.consentGrant.create({ data: {
+  uid: 'member', purpose: 'downloads', resourceId: m.uploadId, version: policy, consentVersion: policy,
+} });
 
-async function example(t) {
+async function example(t, initialScanner = scanner) {
   const f = await setup(t);
   for (const [rights, table] of [
     ['SELECT(upload_id)', 'project_file_uploads'],
@@ -24,14 +29,15 @@ async function example(t) {
     ],
     ['SELECT, INSERT, UPDATE (retired_at)', 'file_original_references'],
     ['INSERT, SELECT (id,state,"revokedAt","remainingReads","expiresAt")', 'download_grants'],
-    ['INSERT, SELECT (id,state,"expiresAt")', 'download_exports'],
+    ['INSERT, SELECT, UPDATE ("deliveredBytes")', 'download_exports'],
+    ['SELECT (id,uid,purpose,"resourceId","consentVersion","grantedAt","expiresAt","revokedAt")','consent_grants'],
   ])
     await f.db.$executeRawUnsafe(
       'GRANT ' + rights + ' ON "' + f.schema + '".' + table + ' TO "' + f.runtimeRole + '"',
     );
   const storage = fakePrivateBucket();
-  const make = (inspection = scanner) =>
-    new ManifestService(new PostgresManifestStore(f.peer), f.worker(inspection), storage.originals);
+  const make = (inspection = initialScanner) =>
+    new ManifestService(new PostgresManifestStore(f.peer), f.worker(inspection), storage.originals, policy);
   const service = make();
   const bytes = Buffer.from('Private fixture.');
   async function upload(uid = 'member', data = bytes) {
@@ -257,7 +263,7 @@ test('the owning row and individual references share one commit, and protect aga
 });
 
 test('active downloads and exports retain all generations until delivery ends', async (t) => {
-  const f = await example(t);
+  const f = await example(t, exportScanner);
   const a = await f.service.promote('member', await f.upload(), 'file-a');
   const b = await f.service.promote('member', await f.upload(), 'file-b');
   const { DownloadGateway, ExportService } = fixture.req('./dist/src/file/download.service.js');
@@ -266,6 +272,8 @@ test('active downloads and exports retain all generations until delivery ends', 
   const gateway = new DownloadGateway(store, f.make()),
     exports = new ExportService(store, f.make());
   const grant = await gateway.issueGrant({ ownerUid: 'member', ...a, channel: 'gateway', maxReads: 1 });
+  await permitFile(f, a);
+  await permitFile(f, b);
   const output = await exports.createExport({ ownerUid: 'member', objects: [b, a, b] });
   assert.equal((await f.service.collectUnattached(cutoff(), 8)).collected, 0);
   assert.equal((await exports.readExport(output.id, 'member')).members.length, 3);
@@ -279,12 +287,121 @@ test('active downloads and exports retain all generations until delivery ends', 
   assert.equal(f.files.size, 0);
 });
 
+test('private exports bind every source permission before reads and at final delivery accounting', async t => {
+  const f = await example(t, exportScanner);
+  const first = await f.service.promote('member', await f.upload(), 'export-first');
+  const last = await f.service.promote('member', await f.upload(), 'export-last');
+  const { ExportService } = fixture.req('./dist/src/file/download.service.js');
+  const { PostgresDownloadStore } = fixture.req('./dist/src/file/download-store.sql.js');
+  const store = new PostgresDownloadStore(f.db);
+  const resolver = f.make();
+  const original = resolver.requireReady.bind(resolver);
+  let reads = 0;
+  let afterRead;
+  resolver.requireReady = async (...args) => {
+    reads++;
+    const file = await original(...args);
+    if (afterRead) await afterRead(file);
+    return file;
+  };
+  const service = new ExportService(store, resolver);
+  const { WorkspaceRepository } = fixture.req('./dist/src/workspaces/workspace.repository.js');
+  const permissions = new WorkspaceRepository(f.db);
+  const command = { ownerUid: 'member', objects: [first, last] };
+  const grant = await permitFile(f, first);
+  const incomplete = {requireReady:resolver.requireReady, withExportAccess:resolver.withExportAccess.bind(resolver)};
+  await assert.rejects(new ExportService(store, incomplete).createExport(command), {code:'state_conflict'});
+  await assert.rejects(service.createExport(command), {code:'unauthorized'});
+  assert.equal(reads, 0);
+  assert.equal(await f.db.downloadExport.count(), 0);
+
+  await permitFile(f, last);
+  const output = await service.createExport(command);
+  assert.equal(output.objects[0].consentId, grant.id);
+  afterRead = async file => {
+    if (file.objectId === first.objectId) {
+      await permissions.revokeConsent('member', grant.id);
+    }
+  };
+  reads = 0;
+  await assert.rejects(service.readExport(output.id, 'member'), {code:'unauthorized'});
+  assert.equal(reads, 1);
+  assert.equal((await store.exportById(output.id)).deliveredBytes, 0);
+  reads = 0;
+  await assert.rejects(service.readExport(output.id, 'member'), {code:'unauthorized'});
+  assert.equal(reads, 0);
+  // A newly issued grant applies to new exports. An existing export keeps its original permission.
+  await f.db.consentGrant.delete({where:{id:grant.id}});
+  await permitFile(f, first);
+  await assert.rejects(service.readExport(output.id, 'member'), {code:'unauthorized'});
+  assert.equal(reads, 0);
+
+  afterRead = undefined;
+  const fresh = await service.createExport(command);
+  const {randomUUID} = await import('node:crypto');
+  const legacy = {...fresh, id:'exp_'+randomUUID(), objects:fresh.objects.map(({consentId, ...pin}) => pin)};
+  await store.insertExport(legacy);
+  reads = 0;
+  await assert.rejects(service.readExport(legacy.id, 'member'), {code:'unauthorized'});
+  assert.equal(reads, 0);
+  const delivered = [];
+  await assert.rejects(service.readExport(fresh.id, 'member', async member => {
+    delivered.push(member.objectId);
+    // Withdrawing the first permission also stops the remainder of this export.
+    await permissions.revokeConsent('member', fresh.objects[0].consentId);
+  }), {code:'unauthorized'});
+  assert.deepEqual(delivered, [first.objectId]);
+  assert.equal((await store.exportById(fresh.id)).deliveredBytes, f.bytes.length);
+});
+
+test('permission expiry while accounting rolls back a buffered export delivery', async t => {
+  const f = await example(t, exportScanner);
+  const file = await f.service.promote('member', await f.upload(), 'expiring-export');
+  const grant = await permitFile(f, file);
+  const { ExportService } = fixture.req('./dist/src/file/download.service.js');
+  const { PostgresDownloadStore } = fixture.req('./dist/src/file/download-store.sql.js');
+  const store = new PostgresDownloadStore(f.db);
+  const service = new ExportService(store, f.make());
+  const record = await service.createExport({ownerUid:'member',objects:[file]});
+  const withoutTransaction = {
+    requireReady: resolverRead, commitDelivery: f.service.commitDelivery.bind(f.service),
+    withExportAccess: (uid, files, commit, tx) => f.service.withExportAccess(uid, files, ids => commit(ids), tx),
+  };
+  let sourceReads = 0;
+  async function resolverRead(...args) { sourceReads++; return f.service.requireReady(...args); }
+  const unbound = new ExportService(store, withoutTransaction);
+  await assert.rejects(unbound.readExport(record.id, 'member'), {code:'state_conflict'});
+  assert.equal(sourceReads,0);
+  assert.equal((await store.exportById(record.id)).deliveredBytes,0);
+
+  const bind = store.deliveryWriter.bind(store);
+  let reachedAccounting = false;
+  store.deliveryWriter = tx => {
+    const writer = bind(tx);
+    return {...writer, recordExportDelivery: async (id, uid, size) => {
+      const result = await writer.recordExportDelivery(id, uid, size);
+      assert.equal(result.ok, true);
+      reachedAccounting = true;
+      await tx.$executeRaw`SELECT pg_sleep(GREATEST(0, EXTRACT(EPOCH FROM
+        (("expiresAt" AT TIME ZONE 'UTC') - clock_timestamp()))) + 0.03)
+        FROM consent_grants WHERE id=${grant.id}`;
+      return result;
+    }};
+  };
+  await f.db.$executeRaw`UPDATE consent_grants SET "expiresAt"=timezone('UTC',clock_timestamp())+interval '2 seconds'
+    WHERE id=${grant.id}`;
+  await assert.rejects(service.readExport(record.id, 'member'), {code:'unauthorized'});
+  assert.equal(reachedAccounting,true);
+  assert.equal((await store.exportById(record.id)).deliveredBytes,0);
+});
+
 test('a workspace change while issuing an export rolls back its delivery row and every hold', async (t) => {
-  const f = await example(t),
+  const f = await example(t, exportScanner),
     m = await f.service.promote('member', await f.upload(), 'withdrawn-export');
   const { ExportService } = fixture.req('./dist/src/file/download.service.js');
   const { PostgresDownloadStore } = fixture.req('./dist/src/file/download-store.sql.js');
   const store = new PostgresDownloadStore(f.db);
+  await permitFile(f, m);
   const inner = store.deliveryWriter.bind(store);
   store.deliveryWriter = (tx) => ({
     ...inner(tx),

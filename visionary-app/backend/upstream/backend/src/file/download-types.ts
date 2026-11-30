@@ -60,7 +60,9 @@ export interface ExportRecord {
   /** Owning uid — server-authoritative. */
   ownerUid: string;
   /** The exact immutable generations included (digest-pinned, never mutable). */
-  objects: Array<{ objectId: string; generation: number; digest: string; size: number; type: string }>;
+  objects: Array<{ objectId: string; generation: number; digest: string; size: number; type: string;
+    /** Historical exports without a recorded permission require a fresh export. */
+    consentId?: string }>;
   state: DownloadState;
   expiresAt: string;
   createdAt: string;

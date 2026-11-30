@@ -136,7 +136,7 @@ export class PostgresManifestStore {
     >`SELECT ${columns} FROM ${joined} JOIN file_uploads u ON u.id=m.upload_id
       WHERE (m.object_id,m.generation) IN (${Prisma.join(pairs)}) AND m.state='ready' AND o.uid=${uid}
         AND u.uid=o.uid AND u."workspaceId" IS NOT DISTINCT FROM o.workspace_id AND u.digest=m.digest
-        AND u.revision=m.upload_revision AND u.state='READY' AND u."scanResult"='clean'
+        AND u.revision=m.upload_revision AND u.state='READY' AND u."scanResult"='clean' AND ${projectUploadAccess(this.project)}
         AND ${fileScope(Prisma.sql`u.uid`, Prisma.sql`u."workspaceId"`)}
       ORDER BY m.object_id COLLATE "C",m.generation FOR UPDATE OF m`;
   }
@@ -162,7 +162,7 @@ export class PostgresManifestStore {
     >`SELECT u.id FROM file_uploads u JOIN file_original_manifests m ON u.id=m.upload_id
       JOIN file_original_objects o ON o.id=m.object_id WHERE u.id IN (${ids}) AND m.state='ready'
         AND u.uid=o.uid AND o.uid=${uid} AND u."workspaceId" IS NOT DISTINCT FROM o.workspace_id AND u.digest=m.digest
-        AND u.revision=m.upload_revision AND u.state='READY' AND u."scanResult"='clean'
+        AND u.revision=m.upload_revision AND u.state='READY' AND u."scanResult"='clean' AND ${projectUploadAccess(this.project)}
         AND ${fileScope(Prisma.sql`u.uid`, Prisma.sql`u."workspaceId"`)}`;
     if (rows.length !== manifests.length) throw new ManifestError('not_found');
   }

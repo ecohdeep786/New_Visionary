@@ -14,7 +14,7 @@ export type GrantWriteResult = { ok: true; grant: DownloadGrant } | WriteFailure
 export type ExportWriteResult = { ok: true; record: ExportRecord } | WriteFailure;
 
 export interface DownloadStore {
-  deliveryWriter?(tx:Prisma.TransactionClient):Pick<DownloadStore,'insert'|'insertExport'>;
+  deliveryWriter?(tx:Prisma.TransactionClient):Pick<DownloadStore,'insert'|'insertExport'|'recordExportDelivery'>;
   insert(grant: DownloadGrant): Promise<void>;
   grant(id: string): Promise<DownloadGrant | null>;
   /** Check ownership, revocation, expiry and budget and consume a read in one write. */
