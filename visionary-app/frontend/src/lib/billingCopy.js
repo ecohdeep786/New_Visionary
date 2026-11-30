@@ -129,6 +129,11 @@ const entries = [
 	['For your institution', 'आपके संस्थान के लिए', 'আপনার প্রতিষ্ঠানের জন্য'],
 	['Plan & test details', 'योजना और परीक्षण विवरण', 'প্ল্যান ও পরীক্ষার বিবরণ'],
 	['Use Razorpay test details only. Subscriptions and receipts are for testing; no real money or tax is collected. Guided AI usage is not connected to a production meter. Plans do not grant classroom, employer or guardian permissions.', 'केवल Razorpay परीक्षण विवरण उपयोग करें। सदस्यताएँ और रसीदें परीक्षण के लिए हैं; कोई वास्तविक धन या कर नहीं लिया जाता। मार्गदर्शित AI उपयोग किसी उत्पादन मीटर से नहीं जुड़ा है। योजनाएँ कक्षा, नियोक्ता या अभिभावक अनुमतियाँ नहीं देतीं।', 'শুধু Razorpay পরীক্ষার তথ্য ব্যবহার করুন। সাবস্ক্রিপশন ও রসিদ পরীক্ষার জন্য; কোনো প্রকৃত অর্থ বা কর নেওয়া হয় না। নির্দেশিত AI ব্যবহার কোনো উৎপাদন মিটারের সঙ্গে যুক্ত নয়। প্ল্যান ক্লাস, নিয়োগকর্তা বা অভিভাবকের অনুমতি দেয় না।'],
+	// BILL-07 live-mode copy
+	['Payment confirmed. Your plan is saved to this account and available on your other signed-in devices.', 'भुगतान की पुष्टि हो गई। आपका प्लान इस खाते में सहेजा गया है और आपके अन्य साइन-इन किए गए उपकरणों पर उपलब्ध है।', 'পেমেন্ট নিশ্চিত হয়েছে। আপনার প্ল্যান এই অ্যাকাউন্টে সংরক্ষিত হয়েছে এবং আপনার অন্য সাইন-ইন করা ডিভাইসে উপলব্ধ।'],
+	['Secure checkout · Razorpay', 'सुरक्षित चेकआउट · Razorpay', 'সুরক্ষিত চেকআউট · Razorpay'],
+	['Receipts · Latest 50 · Not tax invoices', 'रसीदें · नवीनतम 50 · कर चालान नहीं', 'রসিদ · সর্বশেষ 50 · কর চালান নয়'],
+	['I agree to a recurring subscription of {amount} per {unit}.', 'मैं {unit} के लिए {amount} की आवर्ती सदस्यता से सहमत हूँ।', 'আমি {unit} প্রতি {amount}-এর একটি পুনরাবৃত্ত সাবস্ক্রিপশনে সম্মত।'],
 ];
 const translations = Object.fromEntries(entries.map(([en, hi, bn]) => [en, { en, hi, bn }]));
 export const billingCopy = locale => (value, params = {}) => (translations[value]?.[locale] || value).replace(/\{(\w+)\}/g, (token, key) => Object.hasOwn(params, key) ? String(params[key]) : token);

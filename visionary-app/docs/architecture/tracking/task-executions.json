@@ -2482,6 +2482,71 @@
       }
     },
     {
+      "jiraKey": "KAN-107",
+      "sourceId": "BILL-06",
+      "status": "Testing",
+      "branch": "codex/integrate-billing-live",
+      "sourceBranch": "zcode/kan-107-bill06-invoice-integrity",
+      "worktree": "C:/Users/Administrator/New_Visionary-worktrees/integrate-billing-live",
+      "base": "1f437754",
+      "scope": "Immutable original invoice documents written once from verified provider charges; refunds recorded as separate per-payment adjustments; no invented seller/GST/tax legal fields (fail-closed guard). Integrated with BILL-07 mode separation after resolving a cross-branch override that had dropped the integrity functions.",
+      "review": {
+        "state": "pending",
+        "implementer": "ZCode lane (KAN-107), integration by OpenCode"
+      },
+      "currentHandoff": "visionary-app/backend/tests/billing-invoice-integrity.test.cjs",
+      "currentCheckpoint": "0d4b22ed",
+      "verification": {
+        "suite": "billing-invoice-integrity.test.cjs 9/9",
+        "billingRegressions": "billing + live-mode + integrity 42/42",
+        "npmRunCheck": "exit 0 (frontend 910/910, scripts 126/126, contracts 35/35)",
+        "lint": "exit 0",
+        "typecheck": "exit 0",
+        "productionBuild": "exit 0",
+        "surfaceAudit": "regenerated after review; drift check green",
+        "authorityAudit": "regenerated after review; 20/20"
+      },
+      "remainingGates": [
+        "Reviewed seller/tax/GST policy and legal invoice template (commercial owner)",
+        "Hosted receipt of real provider invoices for reconciliation",
+        "D-095 independent reviewer approval and merge to dev"
+      ]
+    },
+    {
+      "jiraKey": "KAN-108",
+      "sourceId": "BILL-07",
+      "status": "Testing",
+      "branch": "codex/integrate-billing-live",
+      "sourceBranch": "zcode/kan-108-bill07-live-mode",
+      "worktree": "C:/Users/Administrator/New_Visionary-worktrees/integrate-billing-live",
+      "base": "1f437754",
+      "scope": "Explicitly configured live billing mode/records/secrets/plan provisioning separated from test; UID retained, no test-to-live history, startup provisions nothing; isolated and fail-closed against fictional provider; UI states the producing mode instead of always claiming test mode. Real live-merchant money acceptance remains a hosted gate.",
+      "review": {
+        "state": "pending",
+        "implementer": "Senior Principal Backend & ML Engineer (ZCode lane), integration by OpenCode"
+      },
+      "currentHandoff": "docs/architecture/reviews/KAN108_BILL07_LIVE_MODE_2026-11-08.md",
+      "currentCheckpoint": "cd9463a4",
+      "verification": {
+        "suite": "billing-live-mode.test.cjs 11/11 via npm run billing:live:mode",
+        "legacyRegressions": "62/62 (account-storage, billing, firebase-product)",
+        "integrationUnion": "billing + invoice-integrity + live-mode 42/42 in one worktree",
+        "npmRunCheck": "exit 0 (frontend 910/910, scripts 126/126, contracts 35/35)",
+        "lint": "exit 0",
+        "typecheck": "exit 0",
+        "npmTest": "910/910 frontend",
+        "productionBuild": "exit 0",
+        "surfaceAudit": "regenerated after review; 5/5",
+        "authorityAudit": "regenerated after review; 20/20"
+      },
+      "remainingGates": [
+        "Real live-merchant money acceptance (rzp_live_* keys, approved merchant, seller/tax data, provider live-plan provisioning)",
+        "Hosted ingress and registered webhooks (BILL-01/02)",
+        "Reviewed tax/commercial policy (BILL-06)",
+        "D-095 reviewer approval and integration into dev"
+      ]
+    },
+    {
       "jiraKey": "KAN-47",
       "sourceId": "PLAT-03",
       "status": "Done",

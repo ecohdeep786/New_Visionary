@@ -6653,41 +6653,41 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:246:7",
-        "frontend/src/components/dashboard/BillingInvoice.jsx:18:10",
-        "frontend/src/components/dashboard/BillingInvoice.jsx:19:5",
-        "frontend/src/components/dashboard/BillingInvoice.jsx:23:34",
-        "frontend/src/components/dashboard/BillingInvoice.jsx:23:151",
-        "frontend/src/components/dashboard/BillingInvoice.jsx:35:11",
-        "frontend/src/components/dashboard/ConnectedBilling.jsx:129:190",
-        "frontend/src/components/dashboard/ConnectedBilling.jsx:132:160",
-        "frontend/src/components/dashboard/ConnectedBilling.jsx:135:292",
-        "frontend/src/components/dashboard/ConnectedBilling.jsx:137:560",
-        "frontend/src/components/dashboard/ConnectedBilling.jsx:140:76",
-        "frontend/src/components/dashboard/ConnectedBilling.jsx:142:489",
-        "frontend/src/components/dashboard/ConnectedBilling.jsx:142:722",
-        "frontend/src/components/dashboard/ConnectedBilling.jsx:144:338",
-        "frontend/src/components/dashboard/ConnectedBilling.jsx:145:1057",
-        "frontend/src/components/dashboard/ConnectedBilling.jsx:147:100",
-        "frontend/src/components/dashboard/ConnectedBilling.jsx:148:44",
-        "frontend/src/components/dashboard/ConnectedBilling.jsx:150:344",
-        "frontend/src/components/dashboard/ConnectedBilling.jsx:152:7",
-        "frontend/src/components/dashboard/ConnectedBilling.jsx:152:364",
-        "frontend/src/components/dashboard/ConnectedBilling.jsx:152:507",
-        "frontend/src/components/dashboard/ConnectedBilling.jsx:153:183",
-        "frontend/src/components/dashboard/ConnectedBilling.jsx:153:327",
-        "frontend/src/components/dashboard/ConnectedBilling.jsx:154:152",
-        "frontend/src/components/dashboard/ConnectedBilling.jsx:155:172",
-        "frontend/src/components/dashboard/ConnectedBilling.jsx:157:617",
-        "frontend/src/components/dashboard/ConnectedBilling.jsx:158:5",
-        "frontend/src/components/dashboard/ConnectedBilling.jsx:158:791",
-        "frontend/src/components/dashboard/ConnectedBilling.jsx:158:1198",
-        "frontend/src/components/dashboard/ConnectedBilling.jsx:158:1517",
-        "frontend/src/components/dashboard/ConnectedBilling.jsx:158:1716",
-        "frontend/src/components/dashboard/ConnectedBilling.jsx:158:1881",
-        "frontend/src/components/dashboard/ConnectedBilling.jsx:159:5",
-        "frontend/src/components/dashboard/ConnectedBilling.jsx:159:559",
-        "frontend/src/components/dashboard/ConnectedBilling.jsx:159:939",
-        "frontend/src/components/dashboard/ConnectedBilling.jsx:160:5",
+        "frontend/src/components/dashboard/BillingInvoice.jsx:22:10",
+        "frontend/src/components/dashboard/BillingInvoice.jsx:23:5",
+        "frontend/src/components/dashboard/BillingInvoice.jsx:27:34",
+        "frontend/src/components/dashboard/BillingInvoice.jsx:27:151",
+        "frontend/src/components/dashboard/BillingInvoice.jsx:39:11",
+        "frontend/src/components/dashboard/ConnectedBilling.jsx:132:190",
+        "frontend/src/components/dashboard/ConnectedBilling.jsx:135:160",
+        "frontend/src/components/dashboard/ConnectedBilling.jsx:138:292",
+        "frontend/src/components/dashboard/ConnectedBilling.jsx:140:560",
+        "frontend/src/components/dashboard/ConnectedBilling.jsx:143:76",
+        "frontend/src/components/dashboard/ConnectedBilling.jsx:145:489",
+        "frontend/src/components/dashboard/ConnectedBilling.jsx:145:722",
+        "frontend/src/components/dashboard/ConnectedBilling.jsx:147:338",
+        "frontend/src/components/dashboard/ConnectedBilling.jsx:148:1057",
+        "frontend/src/components/dashboard/ConnectedBilling.jsx:150:100",
+        "frontend/src/components/dashboard/ConnectedBilling.jsx:151:54",
+        "frontend/src/components/dashboard/ConnectedBilling.jsx:153:344",
+        "frontend/src/components/dashboard/ConnectedBilling.jsx:155:7",
+        "frontend/src/components/dashboard/ConnectedBilling.jsx:155:364",
+        "frontend/src/components/dashboard/ConnectedBilling.jsx:155:507",
+        "frontend/src/components/dashboard/ConnectedBilling.jsx:156:183",
+        "frontend/src/components/dashboard/ConnectedBilling.jsx:156:327",
+        "frontend/src/components/dashboard/ConnectedBilling.jsx:157:152",
+        "frontend/src/components/dashboard/ConnectedBilling.jsx:158:172",
+        "frontend/src/components/dashboard/ConnectedBilling.jsx:160:671",
+        "frontend/src/components/dashboard/ConnectedBilling.jsx:161:5",
+        "frontend/src/components/dashboard/ConnectedBilling.jsx:161:791",
+        "frontend/src/components/dashboard/ConnectedBilling.jsx:161:1209",
+        "frontend/src/components/dashboard/ConnectedBilling.jsx:161:1599",
+        "frontend/src/components/dashboard/ConnectedBilling.jsx:161:1798",
+        "frontend/src/components/dashboard/ConnectedBilling.jsx:161:1963",
+        "frontend/src/components/dashboard/ConnectedBilling.jsx:162:5",
+        "frontend/src/components/dashboard/ConnectedBilling.jsx:162:559",
+        "frontend/src/components/dashboard/ConnectedBilling.jsx:162:939",
+        "frontend/src/components/dashboard/ConnectedBilling.jsx:163:5",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:110:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:111:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:114:51",
@@ -13747,9 +13747,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/BillingInvoice.jsx:18:10",
+      "id": "frontend/src/components/dashboard/BillingInvoice.jsx:22:10",
       "file": "frontend/src/components/dashboard/BillingInvoice.jsx",
-      "line": 18,
+      "line": 22,
       "column": 10,
       "tag": "Dialog",
       "events": [
@@ -13778,9 +13778,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/BillingInvoice.jsx:19:5",
+      "id": "frontend/src/components/dashboard/BillingInvoice.jsx:23:5",
       "file": "frontend/src/components/dashboard/BillingInvoice.jsx",
-      "line": 19,
+      "line": 23,
       "column": 5,
       "tag": "DialogContent",
       "events": [
@@ -13795,7 +13795,7 @@
         "returnFocus?.current?.focus"
       ],
       "disabled": null,
-      "declarationSha256": "f2bfb3817a5000ed5abcdbbde7772e9f87f77a0f1e9292acde1ac0cf59119a96",
+      "declarationSha256": "60cff68715bdf54611fd5e71827768df57b989ba431292c037afa911aea31224",
       "routeIds": [
         "/dashboard/subscription"
       ],
@@ -13811,9 +13811,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/BillingInvoice.jsx:23:34",
+      "id": "frontend/src/components/dashboard/BillingInvoice.jsx:27:34",
       "file": "frontend/src/components/dashboard/BillingInvoice.jsx",
-      "line": 23,
+      "line": 27,
       "column": 34,
       "tag": "button",
       "events": [
@@ -13842,9 +13842,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/BillingInvoice.jsx:23:151",
+      "id": "frontend/src/components/dashboard/BillingInvoice.jsx:27:151",
       "file": "frontend/src/components/dashboard/BillingInvoice.jsx",
-      "line": 23,
+      "line": 27,
       "column": 151,
       "tag": "button",
       "events": [
@@ -13871,9 +13871,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/BillingInvoice.jsx:35:11",
+      "id": "frontend/src/components/dashboard/BillingInvoice.jsx:39:11",
       "file": "frontend/src/components/dashboard/BillingInvoice.jsx",
-      "line": 35,
+      "line": 39,
       "column": 11,
       "tag": "button",
       "events": [
@@ -15016,9 +15016,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:129:190",
+      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:132:190",
       "file": "frontend/src/components/dashboard/ConnectedBilling.jsx",
-      "line": 129,
+      "line": 132,
       "column": 190,
       "tag": "button",
       "events": [
@@ -15070,9 +15070,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:132:160",
+      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:135:160",
       "file": "frontend/src/components/dashboard/ConnectedBilling.jsx",
-      "line": 132,
+      "line": 135,
       "column": 160,
       "tag": "Link",
       "events": [],
@@ -15110,9 +15110,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:135:292",
+      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:138:292",
       "file": "frontend/src/components/dashboard/ConnectedBilling.jsx",
-      "line": 135,
+      "line": 138,
       "column": 292,
       "tag": "button",
       "events": [
@@ -15163,9 +15163,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:137:560",
+      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:140:560",
       "file": "frontend/src/components/dashboard/ConnectedBilling.jsx",
-      "line": 137,
+      "line": 140,
       "column": 560,
       "tag": "button",
       "events": [
@@ -15213,9 +15213,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:140:76",
+      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:143:76",
       "file": "frontend/src/components/dashboard/ConnectedBilling.jsx",
-      "line": 140,
+      "line": 143,
       "column": 76,
       "tag": "button",
       "events": [
@@ -15260,9 +15260,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:142:489",
+      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:145:489",
       "file": "frontend/src/components/dashboard/ConnectedBilling.jsx",
-      "line": 142,
+      "line": 145,
       "column": 489,
       "tag": "button",
       "events": [
@@ -15309,9 +15309,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:142:722",
+      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:145:722",
       "file": "frontend/src/components/dashboard/ConnectedBilling.jsx",
-      "line": 142,
+      "line": 145,
       "column": 722,
       "tag": "summary",
       "events": [],
@@ -15349,9 +15349,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:144:338",
+      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:147:338",
       "file": "frontend/src/components/dashboard/ConnectedBilling.jsx",
-      "line": 144,
+      "line": 147,
       "column": 338,
       "tag": "button",
       "events": [
@@ -15396,9 +15396,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:145:1057",
+      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:148:1057",
       "file": "frontend/src/components/dashboard/ConnectedBilling.jsx",
-      "line": 145,
+      "line": 148,
       "column": 1057,
       "tag": "button",
       "events": [
@@ -15445,9 +15445,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:147:100",
+      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:150:100",
       "file": "frontend/src/components/dashboard/ConnectedBilling.jsx",
-      "line": 147,
+      "line": 150,
       "column": 100,
       "tag": "Link",
       "events": [],
@@ -15486,10 +15486,10 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:148:44",
+      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:151:54",
       "file": "frontend/src/components/dashboard/ConnectedBilling.jsx",
-      "line": 148,
-      "column": 44,
+      "line": 151,
+      "column": 54,
       "tag": "summary",
       "events": [],
       "calls": [],
@@ -15526,9 +15526,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:150:344",
+      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:153:344",
       "file": "frontend/src/components/dashboard/ConnectedBilling.jsx",
-      "line": 150,
+      "line": 153,
       "column": 344,
       "tag": "button",
       "events": [
@@ -15577,9 +15577,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:152:7",
+      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:155:7",
       "file": "frontend/src/components/dashboard/ConnectedBilling.jsx",
-      "line": 152,
+      "line": 155,
       "column": 7,
       "tag": "form",
       "events": [
@@ -15631,9 +15631,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:152:364",
+      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:155:364",
       "file": "frontend/src/components/dashboard/ConnectedBilling.jsx",
-      "line": 152,
+      "line": 155,
       "column": 364,
       "tag": "input",
       "events": [
@@ -15678,9 +15678,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:152:507",
+      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:155:507",
       "file": "frontend/src/components/dashboard/ConnectedBilling.jsx",
-      "line": 152,
+      "line": 155,
       "column": 507,
       "tag": "button",
       "events": [],
@@ -15718,9 +15718,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:153:183",
+      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:156:183",
       "file": "frontend/src/components/dashboard/ConnectedBilling.jsx",
-      "line": 153,
+      "line": 156,
       "column": 183,
       "tag": "input",
       "events": [
@@ -15765,9 +15765,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:153:327",
+      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:156:327",
       "file": "frontend/src/components/dashboard/ConnectedBilling.jsx",
-      "line": 153,
+      "line": 156,
       "column": 327,
       "tag": "button",
       "events": [
@@ -15815,9 +15815,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:154:152",
+      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:157:152",
       "file": "frontend/src/components/dashboard/ConnectedBilling.jsx",
-      "line": 154,
+      "line": 157,
       "column": 152,
       "tag": "button",
       "events": [
@@ -15865,9 +15865,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:155:172",
+      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:158:172",
       "file": "frontend/src/components/dashboard/ConnectedBilling.jsx",
-      "line": 155,
+      "line": 158,
       "column": 172,
       "tag": "button",
       "events": [
@@ -15915,10 +15915,10 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:157:617",
+      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:160:671",
       "file": "frontend/src/components/dashboard/ConnectedBilling.jsx",
-      "line": 157,
-      "column": 617,
+      "line": 160,
+      "column": 671,
       "tag": "button",
       "events": [
         {
@@ -15966,9 +15966,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:158:5",
+      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:161:5",
       "file": "frontend/src/components/dashboard/ConnectedBilling.jsx",
-      "line": 158,
+      "line": 161,
       "column": 5,
       "tag": "Dialog",
       "events": [
@@ -16013,9 +16013,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:158:791",
+      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:161:791",
       "file": "frontend/src/components/dashboard/ConnectedBilling.jsx",
-      "line": 158,
+      "line": 161,
       "column": 791,
       "tag": "summary",
       "events": [],
@@ -16053,10 +16053,10 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:158:1198",
+      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:161:1209",
       "file": "frontend/src/components/dashboard/ConnectedBilling.jsx",
-      "line": 158,
-      "column": 1198,
+      "line": 161,
+      "column": 1209,
       "tag": "input",
       "events": [
         {
@@ -16100,10 +16100,10 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:158:1517",
+      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:161:1599",
       "file": "frontend/src/components/dashboard/ConnectedBilling.jsx",
-      "line": 158,
-      "column": 1517,
+      "line": 161,
+      "column": 1599,
       "tag": "Link",
       "events": [],
       "calls": [],
@@ -16141,10 +16141,10 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:158:1716",
+      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:161:1798",
       "file": "frontend/src/components/dashboard/ConnectedBilling.jsx",
-      "line": 158,
-      "column": 1716,
+      "line": 161,
+      "column": 1798,
       "tag": "button",
       "events": [
         {
@@ -16186,10 +16186,10 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:158:1881",
+      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:161:1963",
       "file": "frontend/src/components/dashboard/ConnectedBilling.jsx",
-      "line": 158,
-      "column": 1881,
+      "line": 161,
+      "column": 1963,
       "tag": "button",
       "events": [
         {
@@ -16231,9 +16231,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:159:5",
+      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:162:5",
       "file": "frontend/src/components/dashboard/ConnectedBilling.jsx",
-      "line": 159,
+      "line": 162,
       "column": 5,
       "tag": "Dialog",
       "events": [
@@ -16276,9 +16276,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:159:559",
+      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:162:559",
       "file": "frontend/src/components/dashboard/ConnectedBilling.jsx",
-      "line": 159,
+      "line": 162,
       "column": 559,
       "tag": "button",
       "events": [
@@ -16328,9 +16328,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:159:939",
+      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:162:939",
       "file": "frontend/src/components/dashboard/ConnectedBilling.jsx",
-      "line": 159,
+      "line": 162,
       "column": 939,
       "tag": "button",
       "events": [
@@ -16375,9 +16375,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:160:5",
+      "id": "frontend/src/components/dashboard/ConnectedBilling.jsx:163:5",
       "file": "frontend/src/components/dashboard/ConnectedBilling.jsx",
-      "line": 160,
+      "line": 163,
       "column": 5,
       "tag": "BillingInvoice",
       "events": [
@@ -60245,7 +60245,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/BillingInvoice.jsx",
-      "sourceSha256": "386f89b44e289783071b1d31ca8c9077901d21caa41414780cb6ed80d6f6331d"
+      "sourceSha256": "42637fcb53b6302801d86107e35fa610cf4c922886162b8dec77362ceb83fe2c"
     },
     {
       "file": "frontend/src/components/dashboard/ClassCurriculum.jsx",
@@ -60269,7 +60269,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedBilling.jsx",
-      "sourceSha256": "d8523657f8ecd2e08a1ae8358f570acd1edf16aec6f8b67f9f9109c63f311c21"
+      "sourceSha256": "d03a1e7efb3a496102ae5683687afedb174328bf4f0cad2240e946254553a259"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedConsents.jsx",
@@ -60989,7 +60989,7 @@
     },
     {
       "file": "frontend/src/lib/billingCopy.js",
-      "sourceSha256": "893297794ff88c7875097a4f1045d944a11a515ab05107c9db21d35f59afb6b6"
+      "sourceSha256": "527d5c09bdf83058e650c3b02219bdf44e78581bc7f7af6d3447b07adef202cd"
     },
     {
       "file": "frontend/src/lib/billingIntent.js",
