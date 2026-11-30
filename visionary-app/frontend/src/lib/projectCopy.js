@@ -1,5 +1,8 @@
 import {professionalCopy} from './professionalCopy.js';
 const entries=[
+ ["Back to projects", "प्रोजेक्ट की सूची पर लौटें", "প্রকল্পের তালিকায় ফিরুন"],
+ ["Project unavailable", "प्रोजेक्ट उपलब्ध नहीं है", "প্রকল্পটি পাওয়া যাচ্ছে না"],
+ ["Cancel", "रद्द करें", "বাতিল করুন"],
  ["Opening project…", "प्रोजेक्ट खुल रहा है…", "প্রকল্প খুলছে…"],
  ["Retry", "फिर कोशिश करें", "আবার চেষ্টা করুন"],
  ["Create project", "प्रोजेक्ट बनाएँ", "প্রকল্প তৈরি করুন"],

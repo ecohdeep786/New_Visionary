@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { projectCopy } from '../src/lib/projectCopy.js';
 import { privateProjects } from '../src/services/privateProjects.js';
 
 const scope = { personId: 'owner', workspaceId: 'work' },
@@ -52,4 +53,13 @@ test('the project client binds reads and writes to the active account and worksp
   active = false;
   await assert.rejects(client.save(id, command), { status: 409 });
   assert.equal(calls.length, 4);
+});
+
+test('navigation and recovery actions use the selected project language', () => {
+  for (const [locale, script] of [['bn', /\p{Script=Bengali}/u], ['hi', /\p{Script=Devanagari}/u]]) {
+    for (const action of ['Back to projects', 'Cancel', 'Project unavailable', 'Keep editing', 'Leave project']) {
+      assert.match(projectCopy(locale)(action), script, action);
+      assert.equal(projectCopy('en')(action), action);
+    }
+  }
 });
