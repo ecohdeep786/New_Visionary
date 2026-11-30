@@ -6335,12 +6335,13 @@
         "frontend/src/components/dashboard/PrivateProjectEditor.jsx:313:25",
         "frontend/src/components/dashboard/PrivateProjectEditor.jsx:324:27",
         "frontend/src/components/dashboard/PrivateProjectEditor.jsx:348:17",
-        "frontend/src/components/dashboard/PrivateProjectFiles.jsx:176:9",
-        "frontend/src/components/dashboard/PrivateProjectFiles.jsx:182:7",
-        "frontend/src/components/dashboard/PrivateProjectFiles.jsx:212:19",
-        "frontend/src/components/dashboard/PrivateProjectFiles.jsx:229:19",
-        "frontend/src/components/dashboard/PrivateProjectFiles.jsx:262:9",
-        "frontend/src/components/dashboard/PrivateProjectFiles.jsx:267:9",
+        "frontend/src/components/dashboard/PrivateProjectFiles.jsx:195:9",
+        "frontend/src/components/dashboard/PrivateProjectFiles.jsx:206:7",
+        "frontend/src/components/dashboard/PrivateProjectFiles.jsx:236:19",
+        "frontend/src/components/dashboard/PrivateProjectFiles.jsx:253:19",
+        "frontend/src/components/dashboard/PrivateProjectFiles.jsx:288:11",
+        "frontend/src/components/dashboard/PrivateProjectFiles.jsx:291:11",
+        "frontend/src/components/dashboard/PrivateProjectFiles.jsx:305:9",
         "frontend/src/components/dashboard/PrivateProjectList.jsx:88:9",
         "frontend/src/components/dashboard/PrivateProjectList.jsx:101:9",
         "frontend/src/components/dashboard/PrivateProjectList.jsx:104:13",
@@ -25798,9 +25799,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectFiles.jsx:176:9",
+      "id": "frontend/src/components/dashboard/PrivateProjectFiles.jsx:195:9",
       "file": "frontend/src/components/dashboard/PrivateProjectFiles.jsx",
-      "line": 176,
+      "line": 195,
       "column": 9,
       "tag": "button",
       "events": [
@@ -25812,8 +25813,8 @@
       "calls": [
         "pick"
       ],
-      "disabled": "disabled={busy || !page.loaded}",
-      "declarationSha256": "81fdb31109510a93af9ab02d9a2eeaef451b8547914c6b390678f80821ad38f2",
+      "disabled": "disabled={busy || !page.loaded || Boolean(unconfirmed)}",
+      "declarationSha256": "699993aa8e958952487a262fde46d3ebac110539080c8d49578c39c1becc4b60",
       "routeIds": [
         "/dashboard/build"
       ],
@@ -25836,9 +25837,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectFiles.jsx:182:7",
+      "id": "frontend/src/components/dashboard/PrivateProjectFiles.jsx:206:7",
       "file": "frontend/src/components/dashboard/PrivateProjectFiles.jsx",
-      "line": 182,
+      "line": 206,
       "column": 7,
       "tag": "input",
       "events": [
@@ -25875,9 +25876,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectFiles.jsx:212:19",
+      "id": "frontend/src/components/dashboard/PrivateProjectFiles.jsx:236:19",
       "file": "frontend/src/components/dashboard/PrivateProjectFiles.jsx",
-      "line": 212,
+      "line": 236,
       "column": 19,
       "tag": "button",
       "events": [
@@ -25917,15 +25918,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectFiles.jsx:229:19",
+      "id": "frontend/src/components/dashboard/PrivateProjectFiles.jsx:253:19",
       "file": "frontend/src/components/dashboard/PrivateProjectFiles.jsx",
-      "line": 229,
+      "line": 253,
       "column": 19,
       "tag": "button",
       "events": [
         {
           "event": "onClick",
-          "expression": "{() => {\n                      void run(\n                        async (signal) => {\n                          const next = await files.cancel(id, row.uploadId, signal);\n                          if (!signal.aborted) {\n                            remember(next);\n                            setRetry(null);\n                          }\n                        },\n                        'File status could not be refreshed.',\n                        row.uploadId,\n                      );\n                    }}"
+          "expression": "{() => {\n                      void run(\n                        async (signal) => {\n                          const next = await files.cancel(id, row.uploadId, signal);\n                          if (!signal.aborted) {\n                            remember(next);\n                            setRetry((current) => (current?.resumeId === row.uploadId ? null : current));\n                          }\n                        },\n                        'File status could not be refreshed.',\n                        row.uploadId,\n                      );\n                    }}"
         }
       ],
       "calls": [
@@ -25935,7 +25936,7 @@
         "setRetry"
       ],
       "disabled": "disabled={busy && transferring.current !== row.uploadId}",
-      "declarationSha256": "22e18c2beece1c70a04d8e0ad786f3606aefc6c7178f6888872616c27ba2bf85",
+      "declarationSha256": "c4a3f5f6c3fdbaf42f405e947c5eb150b4cbb87e05dcb81ac5b5c9a0600ee18a",
       "routeIds": [
         "/dashboard/build"
       ],
@@ -25958,22 +25959,22 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectFiles.jsx:262:9",
+      "id": "frontend/src/components/dashboard/PrivateProjectFiles.jsx:288:11",
       "file": "frontend/src/components/dashboard/PrivateProjectFiles.jsx",
-      "line": 262,
-      "column": 9,
+      "line": 288,
+      "column": 11,
       "tag": "button",
       "events": [
         {
           "event": "onClick",
-          "expression": "{() => upload(retry)}"
+          "expression": "{() => upload(unconfirmed)}"
         }
       ],
       "calls": [
         "upload"
       ],
       "disabled": "disabled={busy}",
-      "declarationSha256": "99050e9c4489194ff284db4fc36f38f1b8461e82bc60188715ad2f11996b2be8",
+      "declarationSha256": "fed7771988944d446e8a78dc638e4d66841d42433beb7eac7da69befc24fc6b2",
       "routeIds": [
         "/dashboard/build"
       ],
@@ -25996,9 +25997,48 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectFiles.jsx:267:9",
+      "id": "frontend/src/components/dashboard/PrivateProjectFiles.jsx:291:11",
       "file": "frontend/src/components/dashboard/PrivateProjectFiles.jsx",
-      "line": 267,
+      "line": 291,
+      "column": 11,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => {\n              setUnconfirmed(null);\n              setMessage('');\n            }}"
+        }
+      ],
+      "calls": [
+        "setMessage",
+        "setUnconfirmed"
+      ],
+      "disabled": "disabled={busy}",
+      "declarationSha256": "3028a450a31b5bf855a60f3d9538ddfd8b629095adfc24d120471c6b4d44afc3",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "A separately enabled project file service checks current access for upload, recovery and cancellation. Private files become ready after scan and original promotion. Revision attachment and downloads have separate gates.",
+      "followUp": [
+        "FILE-01",
+        "BUILD-04"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id/assets/uploads",
+        "GET /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId",
+        "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads",
+        "PUT /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/parts/:offset",
+        "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/complete",
+        "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/cancel"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/PrivateProjectFiles.jsx:305:9",
+      "file": "frontend/src/components/dashboard/PrivateProjectFiles.jsx",
+      "line": 305,
       "column": 9,
       "tag": "button",
       "events": [
@@ -59837,7 +59877,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/PrivateProjectFiles.jsx",
-      "sourceSha256": "8b15f1cd64bbd3e3147386c2d9e8bbe80986a524aec20e71ba06465e340900f2"
+      "sourceSha256": "44c95ba6aa563f8246f737b7c49414c2a0827652afa3f3484d23b2e82cde8ab2"
     },
     {
       "file": "frontend/src/components/dashboard/PrivateProjectList.jsx",
@@ -60549,7 +60589,7 @@
     },
     {
       "file": "frontend/src/lib/projectCopy.js",
-      "sourceSha256": "950f44bdf0c442fe557a03f01c318aaff85413f1dfbdfd2b1a1ea0d787ddccbe"
+      "sourceSha256": "578140ad44fcc6395db0c907506b7cccc6ab6524b1baf8f8694e92d40bc99865"
     },
     {
       "file": "frontend/src/lib/query-client.js",
@@ -64293,11 +64333,11 @@
   "counts": {
     "routes": 69,
     "registeredEndpoints": 68,
-    "controlDeclarations": 1496,
-    "routeReachableDeclarations": 767,
+    "controlDeclarations": 1497,
+    "routeReachableDeclarations": 768,
     "controlFiles": 199,
     "states": {
-      "connected": 615,
+      "connected": 616,
       "preview": 50,
       "missing": 65,
       "intentionally-unreleased": 766

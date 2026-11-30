@@ -1,5 +1,6 @@
 import {professionalCopy} from './professionalCopy.js';
 const entries=[
+ ["Dismiss", "हटाएँ", "সরান"],
  ["Project files", "प्रोजेक्ट की फ़ाइलें", "প্রকল্পের ফাইল"],
  ["Add file", "फ़ाइल जोड़ें", "ফাইল যোগ করুন"],
  ["Choose file", "फ़ाइल चुनें", "ফাইল বেছে নিন"],

@@ -19,6 +19,7 @@ export default function PrivateProjectFiles({ files, id, locale }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [retry, setRetry] = useState(null);
+  const [unconfirmed, setUnconfirmed] = useState(null);
   const input = useRef(null),
     resume = useRef(null),
     active = useRef(null),
@@ -32,6 +33,7 @@ export default function PrivateProjectFiles({ files, id, locale }) {
       setRows([]);
       setPage({ loaded: false, next: null });
       setRetry(null);
+      setUnconfirmed(null);
       setMessage('Files could not be loaded.');
       return;
     }
@@ -41,11 +43,6 @@ export default function PrivateProjectFiles({ files, id, locale }) {
         : error?.code === 'invalid_file' || [400, 413, 415].includes(status)
           ? 'Choose a supported file up to 25 MB.'
           : fallback;
-    if (
-      ['different_file', 'invalid_file'].includes(error?.code) ||
-      (status >= 400 && status < 500 && status !== 429)
-    )
-      setRetry(null);
     setMessage(text);
   }, []);
   const remember = useCallback(
@@ -78,6 +75,7 @@ export default function PrivateProjectFiles({ files, id, locale }) {
     lock.current = null;
     setBusy(false);
     setRetry(null);
+    setUnconfirmed(null);
     setRows([]);
     setPage({ loaded: false, next: null });
     setMessage('');
@@ -147,22 +145,43 @@ export default function PrivateProjectFiles({ files, id, locale }) {
   }
   function upload(attempt) {
     return run(async (signal) => {
-      setRetry(attempt);
-      const result = await files.transfer(id, attempt.file, {
-        commandId: attempt.commandId,
-        resumeId: attempt.resumeId,
-        signal,
-        onProgress: (row) => {
-          if (!signal.aborted) {
-            if (transferring.current !== row.uploadId) setRetry({ ...attempt, resumeId: row.uploadId });
-            transferring.current = row.uploadId;
+      let knownId = attempt.resumeId;
+      const forgetAttempt = (current) => (current?.commandId === attempt.commandId ? null : current);
+      try {
+        const result = await files.transfer(id, attempt.file, {
+          commandId: attempt.commandId,
+          resumeId: knownId,
+          signal,
+          onProgress: (row) => {
+            if (signal.aborted) return;
+            knownId = row.uploadId;
+            if (transferring.current !== knownId) {
+              setUnconfirmed(forgetAttempt);
+              setRetry({ ...attempt, resumeId: knownId });
+            }
+            transferring.current = knownId;
             remember(row);
+          },
+        });
+        if (!signal.aborted) {
+          remember(result);
+          setRetry(forgetAttempt);
+          setUnconfirmed(forgetAttempt);
+        }
+      } catch (error) {
+        if (!signal.aborted) {
+          const definite =
+            ['different_file', 'invalid_file'].includes(error.code) ||
+            (error.status >= 400 && error.status < 500 && ![408, 429].includes(error.status));
+          if (definite) {
+            setRetry(forgetAttempt);
+            setUnconfirmed(forgetAttempt);
+          } else if (!knownId) {
+            // A create may have committed. Reuse its command until the learner retries or dismisses it.
+            setUnconfirmed(attempt);
           }
-        },
-      });
-      if (!signal.aborted) {
-        remember(result);
-        setRetry(null);
+        }
+        throw error;
       }
     }, 'Transfer interrupted. You can resume this file.');
   }
@@ -173,7 +192,12 @@ export default function PrivateProjectFiles({ files, id, locale }) {
         <h2 id="project-files-title" className="text-lg font-medium">
           {t('Project files')}
         </h2>
-        <button type="button" className={buttonClass} disabled={busy || !page.loaded} onClick={() => pick()}>
+        <button
+          type="button"
+          className={buttonClass}
+          disabled={busy || !page.loaded || Boolean(unconfirmed)}
+          onClick={() => pick()}
+        >
           <Paperclip aria-hidden="true" size={16} />
           {t('Add file')}
         </button>
@@ -237,7 +261,7 @@ export default function PrivateProjectFiles({ files, id, locale }) {
                           const next = await files.cancel(id, row.uploadId, signal);
                           if (!signal.aborted) {
                             remember(next);
-                            setRetry(null);
+                            setRetry((current) => (current?.resumeId === row.uploadId ? null : current));
                           }
                         },
                         'File status could not be refreshed.',
@@ -258,10 +282,24 @@ export default function PrivateProjectFiles({ files, id, locale }) {
           {t(message)}
         </p>
       )}
-      {message && retry && !retry.resumeId && (
-        <button type="button" className={buttonClass} disabled={busy} onClick={() => upload(retry)}>
-          {t('Retry upload')}
-        </button>
+      {unconfirmed && (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span className="min-w-0 break-all text-sm">{unconfirmed.file.name}</span>
+          <button type="button" className={buttonClass} disabled={busy} onClick={() => upload(unconfirmed)}>
+            {t('Retry upload')}
+          </button>
+          <button
+            type="button"
+            className={buttonClass}
+            disabled={busy}
+            onClick={() => {
+              setUnconfirmed(null);
+              setMessage('');
+            }}
+          >
+            {t('Dismiss')}
+          </button>
+        </div>
       )}
       {((!page.loaded && message) || page.next) && (
         <button
