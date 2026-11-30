@@ -1,4 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { firebaseAuth } from '@/api/firebase/authAdapter';
+import { privateProjects } from '@/services/privateProjects';
+import PrivateProjectList from '@/components/dashboard/PrivateProjectList';
+import PrivateProjectEditor from '@/components/dashboard/PrivateProjectEditor';
 import UnavailableRecord from '@/components/dashboard/UnavailableRecord';
 import ProjectCriteria from '@/components/dashboard/ProjectCriteria';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -12,7 +16,33 @@ import WorkspaceDetails from '@/components/dashboard/WorkspaceDetails';
 import SpotIllustration from '@/components/landing/SpotIllustration';
 
 export default function AccountProjects() {
-  const { ctx: { locale } } = useWorkspace();
+  const {ctx}=useWorkspace();
+  if (!ctx) return null;
+  return <ProjectAccess key={JSON.stringify([ctx.personId,ctx.workspaceId])} scope={ctx}/>;
+}
+
+function ProjectAccess({scope}) {
+  const active=useRef(true);
+  const {personId,workspaceId,locale}=scope;
+  const [attempt,setAttempt]=useState(0);
+  const [available,setAvailable]=useState(null);
+  const [params,setParams]=useSearchParams();
+  const client=useMemo(()=>privateProjects({personId,workspaceId},()=>firebaseAuth.currentProfile()?.id,()=>active.current),[personId,workspaceId]);
+  useEffect(()=>{
+    active.current=true;let current=true;
+    client.available().then(on=>{if(current)setAvailable(on);}).catch(()=>{if(current)setAvailable('error');});
+    return ()=>{current=false;active.current=false;};
+  },[client,attempt]);
+  if(available===null) return <div className="v-page" lang={locale}><p role="status">{projectCopy(locale)('Loading projects…')}</p></div>;
+  if(available==='error') return <div className="v-page" lang={locale}><p role="status">{projectCopy(locale)('Projects could not be loaded.')}</p>
+    <button className="v-button" onClick={()=>{setAvailable(null);setAttempt(n=>n+1);}}>{projectCopy(locale)('Retry')}</button></div>;
+  if(!available) return <ProjectPreview locale={locale}/>;
+  const id=params.get('artifact');
+  return id ? <PrivateProjectEditor key={id} client={client} id={id} locale={locale} onBack={()=>setParams({})}/> :
+    <PrivateProjectList client={client} locale={locale} open={id=>setParams({artifact:id})}/>;
+}
+
+function ProjectPreview({locale}) {
   const t = projectCopy(locale);
   const messages = roomCopy(locale);
   const [params] = useSearchParams();

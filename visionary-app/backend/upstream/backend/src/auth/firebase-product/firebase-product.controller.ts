@@ -1,3 +1,4 @@
+import { activeProjectAccount } from '../../projects/project-types';
 import { Controller, Get, Header, Post, Patch, Req, Res, Body, Query, BadRequestException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomBytes } from 'node:crypto';
@@ -28,7 +29,13 @@ export class FirebaseProductController extends ProductRequestAuthority {
   }
   @Get('me')
   @Header('Cache-Control', 'no-store')
-  async me(@Req() req: Request, @Query('passive') passive?: string, @Query('libraryFeatures') libraryFeatures?: string) {
+  async me(@Req() req: Request, @Query('passive') passive?: string, @Query('libraryFeatures') libraryFeatures?: string, @Query('projectFeatures') projectFeatures?: string) {
+    if (projectFeatures !== undefined) {
+      if (projectFeatures !== '1' || passive !== '1' || libraryFeatures !== undefined) throw new BadRequestException('Invalid project capability request.');
+      const { uid } = await this.commandAccount(req, false);
+      const profile = await this.service.me(uid);
+      return { ...profile, workspace_features: { private_projects: this.config.get('DATA_BUILD_PROJECTS_ENABLED') === 'true' && activeProjectAccount(profile) } };
+    }
     if (passive !== undefined && passive !== '1') throw new BadRequestException('Use passive=1 for session observation.');
     if (libraryFeatures !== undefined) {
       if (libraryFeatures !== '1' || passive !== '1') throw new BadRequestException('Invalid library capability request.');
