@@ -6,6 +6,7 @@ import {
   Get,
   Header,
   HttpException,
+  MethodNotAllowedException,
   NotFoundException,
   Param,
   Put,
@@ -298,6 +299,11 @@ export class ProjectsController extends ProductRequestAuthority {
   @Header('X-Content-Type-Options', 'nosniff')
   async downloadFile(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('id') id: string,
     @Param('version') version: string, @Param('uploadId') uploadId: string) {
+    // Express routes HEAD to GET by default. A metadata request must never fetch or charge for private bytes.
+    if (req.method !== 'GET') {
+      req.res?.setHeader('Allow', 'GET');
+      throw new MethodNotAllowedException('Use GET to download a file.');
+    }
     return this.access(req, workspace, false, async (store, owner) => {
       if (this.config.get('DATA_PROJECT_DOWNLOADS_ENABLED') !== 'true' ||
           this.config.get('DATA_PROJECT_UPLOADS_ENABLED') !== 'true')

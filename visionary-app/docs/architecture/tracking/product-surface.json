@@ -11473,7 +11473,7 @@
       "controller": "ProjectsController",
       "handler": "list",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 149,
+      "line": 150,
       "column": 3
     },
     {
@@ -11482,7 +11482,7 @@
       "controller": "ProjectsController",
       "handler": "create",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 160,
+      "line": 161,
       "column": 3
     },
     {
@@ -11491,7 +11491,7 @@
       "controller": "ProjectsController",
       "handler": "getProject",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 168,
+      "line": 169,
       "column": 3
     },
     {
@@ -11500,7 +11500,7 @@
       "controller": "ProjectsController",
       "handler": "listUploads",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 198,
+      "line": 199,
       "column": 3
     },
     {
@@ -11509,7 +11509,7 @@
       "controller": "ProjectsController",
       "handler": "beginUpload",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 173,
+      "line": 174,
       "column": 3
     },
     {
@@ -11518,7 +11518,7 @@
       "controller": "ProjectsController",
       "handler": "uploadProgress",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 209,
+      "line": 210,
       "column": 3
     },
     {
@@ -11527,7 +11527,7 @@
       "controller": "ProjectsController",
       "handler": "cancelUpload",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 275,
+      "line": 276,
       "column": 3
     },
     {
@@ -11536,7 +11536,7 @@
       "controller": "ProjectsController",
       "handler": "completeUpload",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 254,
+      "line": 255,
       "column": 3
     },
     {
@@ -11545,7 +11545,7 @@
       "controller": "ProjectsController",
       "handler": "appendUpload",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 220,
+      "line": 221,
       "column": 3
     },
     {
@@ -11554,7 +11554,7 @@
       "controller": "ProjectsController",
       "handler": "restore",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 359,
+      "line": 365,
       "column": 3
     },
     {
@@ -11563,7 +11563,7 @@
       "controller": "ProjectsController",
       "handler": "history",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 318,
+      "line": 324,
       "column": 3
     },
     {
@@ -11572,7 +11572,7 @@
       "controller": "ProjectsController",
       "handler": "save",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 334,
+      "line": 340,
       "column": 3
     },
     {
@@ -11581,7 +11581,7 @@
       "controller": "ProjectsController",
       "handler": "downloadFile",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 296,
+      "line": 297,
       "column": 3
     }
   ],
@@ -61410,7 +61410,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "sourceSha256": "f319da7ff030b95685ff5b86111e19dcbb33f5a06e8b8b3692f7debe0b71c35a"
+      "sourceSha256": "e877b32df8e62eeda7b8dbb68c1516e4daca94847e0bbb42503c4d210ddb2328"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/personal-workspace.controller.ts",

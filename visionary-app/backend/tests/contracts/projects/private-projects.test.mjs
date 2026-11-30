@@ -639,6 +639,9 @@ test('registered project upload routes enforce current identity, CSRF, binary bo
   assert.equal(created.status,201); assert.equal(created.headers.get('cache-control'),'no-store');
   const file = await created.json(), item='/'+file.uploadId;
   const savedDownload = root.replace('/assets/uploads', '/revisions/1/files/' + file.uploadId);
+  const head = await fetch(savedDownload, {method:'HEAD', headers});
+  assert.equal(head.status,405);
+  assert.equal(head.headers.get('allow'),'GET');
   assert.equal((await fetch(savedDownload, {headers})).status,404); // New capability is off by default.
   assert.equal((await fetch(savedDownload, {headers:{...headers,Cookie:''}})).status,401);
   assert.equal((await fetch(savedDownload, {headers:{...headers,'X-Visionary-Account':OTHER.uid}})).status,409);
@@ -977,7 +980,11 @@ test('private file delivery caps buffered transfers until finish or disconnect, 
   const { EventEmitter } = await import('node:events');
   const { SavedFileDelivery } = fixture.req('./dist/src/projects/saved-file-delivery.js');
   const admission = new SavedFileDelivery();
-  const responses = Array.from({length: 3}, () => new EventEmitter());
+  class Response extends EventEmitter {
+    destroyed = false;
+    destroy() { this.destroyed = true; this.emit('close'); }
+  }
+  const responses = Array.from({length: 3}, () => new Response());
   const file = async () => Uint8Array.of(9, 8);
   const stream = await admission.send(responses[0], file);
   assert.deepEqual(stream.getHeaders(), {type:'application/octet-stream', disposition:'attachment', length:2});
@@ -995,4 +1002,14 @@ test('private file delivery caps buffered transfers until finish or disconnect, 
   await assert.rejects(admission.send(responses[1], file), error => error.getStatus() === 429);
   responses[2].emit('close');
   responses[0].emit('finish');
+  const deadline = new AbortController(), slow = new Response();
+  const buffered = await admission.send(slow, file, deadline.signal);
+  deadline.abort();
+  assert.equal(slow.destroyed,true);
+  assert.equal(buffered.getStream().destroyed,true);
+  const live = new Response();
+  await admission.send(live, file);
+  await admission.send(new Response(), file);
+  live.emit('finish');
+
 });

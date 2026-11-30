@@ -1776,7 +1776,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "sha256Lf": "f319da7ff030b95685ff5b86111e19dcbb33f5a06e8b8b3692f7debe0b71c35a"
+      "sha256Lf": "e877b32df8e62eeda7b8dbb68c1516e4daca94847e0bbb42503c4d210ddb2328"
     },
     {
       "file": "backend/upstream/backend/src/overview/overview.controller.ts",
@@ -1920,7 +1920,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/saved-file-delivery.ts",
-      "sha256Lf": "8851e3de3ff96e2808dd29dd7db6daf7fb93c57b2bf4d290b89c221b649e725e"
+      "sha256Lf": "c3a911a24f1bcc1c01005b8a9a9bd3d5bfd2e22e2e29fc0da769777cfb3bf70e"
     },
     {
       "file": "backend/upstream/backend/src/projects/revision-files.ts",
