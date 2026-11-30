@@ -270,7 +270,12 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
     externalId(id, 'inv');
     const row = await this.repo.safely(async () => (await this.repo.receipt(uid, id).get()).data());
     if (!row || row.uid !== uid) throw new NotFoundException('This invoice is unavailable for your account.');
-    return row;
+    // BILL-06/BILL-02: the stored charge document is immutable and never holds
+    // display state. Project status/refund from the account's derived ledger so
+    // a receipt view can show a refund without mutating the original document.
+    const account = await this.repo.read(uid);
+    const display = (account?.invoices || []).find((invoice: any) => invoice.id === id);
+    return { ...row, status: display?.status ?? 'paid', amountRefunded: display?.amountRefunded ?? 0 };
   }
   async inviteFamily(uid: string, input: unknown) {
     await this.payer(uid);
