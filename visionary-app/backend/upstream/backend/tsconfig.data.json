@@ -12,20 +12,15 @@
     "src/admission/**/*.ts",
     "src/concurrency/**/*.ts",
     "src/data/**/*.ts",
+    "src/learning/library-read.ts",
+    "src/publication/sql-publisher.ts",
+    "src/publication/library-grants.ts",
     "src/consent/**/*.ts",
-    "src/file/download*.ts",
+    "src/content/**/*.ts",
+    "src/file/**/*.ts",
     "src/commands/**/*.ts",
     "src/overview/**/*.ts",
-    "src/outbox/outbox-types.ts",
-    "src/outbox/outbox-store.ts",
-    "src/outbox/outbox.dispatcher.ts",
-    "src/outbox/outbox.limits.ts",
-    "src/outbox/outbox.sweeper.ts",
-    "src/file/file-types.ts",
-    "src/file/file-store.ts",
-    "src/file/upload.service.ts",
-    "src/file/manifest-types.ts",
-    "src/file/manifest-store.ts",
-    "src/file/manifest.service.ts"
+    "src/ingestion/*.ts",
+    "src/outbox/**/*.ts"
   ]
 }

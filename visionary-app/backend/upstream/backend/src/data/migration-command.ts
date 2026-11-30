@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { assertSeparateIdentities,IdentityConfig } from './migration-identities';
+import { assertSeparateIdentities,CloudSqlTarget,IdentityConfig } from './migration-identities';
 import { canonicalMigrations } from './migration-registry';
 import { MigrationRunner } from './migration-runner';
 import { PostgresMigrationStore } from './migration-store';
@@ -18,7 +18,7 @@ export function commandConfiguration(env:Environment):IdentityConfig {
     migrationUrl:required(env,'DATA_MIGRATION_DATABASE_URL'),runtimeUrl:required(env,'DATA_RUNTIME_DATABASE_URL'),
     migrationRole:required(env,'DATA_MIGRATION_ROLE'),runtimeRole:required(env,'DATA_RUNTIME_ROLE'),schema:required(env,'DATA_DATABASE_SCHEMA'),
   };
-  if(mode!=='synthetic')config.cloudSql={environment:mode as 'staging'|'production',project:required(env,'DATA_GCP_PROJECT') as 'visionary-research',
+  if(mode!=='synthetic')config.cloudSql={environment:mode as 'staging'|'production',project:required(env,'DATA_GCP_PROJECT') as CloudSqlTarget['project'],
     region:required(env,'DATA_GCP_REGION') as 'asia-south1',instance:required(env,'DATA_CLOUD_SQL_INSTANCE'),database:required(env,'DATA_DATABASE_NAME')};
   assertSeparateIdentities(config);return config;
 }

@@ -12,6 +12,7 @@ import { RazorpayProvider } from '../../billing/razorpay.provider';
 import { AccountController } from './account.controller';
 import { FeedbackController } from '../../feedback/feedback.controller';
 import { FeedbackService } from '../../feedback/feedback.service';
+import { LearningLibraryController } from '../../learning/library.controller';
 import { LearningController } from '../../learning/learning.controller';
 import { LearningService } from '../../learning/learning.service';
 import { KnowledgeProjectionController } from '../../learning/knowledge-projection.controller';
@@ -27,5 +28,5 @@ import { OverviewController } from '../../overview/overview.controller';
 import { OverviewService } from '../../overview/overview.service';
 import { ProductOverviewStore } from '../../overview/product-overview.store';
 
-@Module({ imports: [ConfigModule.forRoot({ isGlobal: true }), FirebaseAdminModule], controllers: [OverviewController, ProductConsentController, ProductInvitationController, PrivacyPolicyController, FirebaseProductController, BillingController, AccountController, FeedbackController, KnowledgeProjectionController, LearningController, PersonalWorkspaceController], providers: [ProductOverviewStore, { provide: OverviewService, useFactory: (store: ProductOverviewStore) => new OverviewService(store), inject: [ProductOverviewStore] }, ProductConsentService, ProductInvitationService, PrivacyPolicyService, FirebaseProductService, BillingService, BillingRepository, RazorpayProvider, FeedbackService, KnowledgeProjectionService, LearningService, PersonalWorkspaceService] })
+@Module({ imports: [ConfigModule.forRoot({ isGlobal: true }), FirebaseAdminModule], controllers: [OverviewController, ProductConsentController, ProductInvitationController, PrivacyPolicyController, FirebaseProductController, BillingController, AccountController, FeedbackController, KnowledgeProjectionController, LearningController, LearningLibraryController, PersonalWorkspaceController], providers: [ProductOverviewStore, { provide: OverviewService, useFactory: (store: ProductOverviewStore) => new OverviewService(store), inject: [ProductOverviewStore] }, ProductConsentService, ProductInvitationService, PrivacyPolicyService, FirebaseProductService, BillingService, BillingRepository, RazorpayProvider, FeedbackService, KnowledgeProjectionService, LearningService, PersonalWorkspaceService] })
 export class FirebaseProductModule {}

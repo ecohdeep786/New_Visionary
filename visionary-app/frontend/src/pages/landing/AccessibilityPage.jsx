@@ -1,9 +1,5 @@
 import { Link } from "react-router-dom";
-import {
-  Accessibility as AccessibilityIcon, ArrowRight,
-  Lock, Monitor, Smartphone, Tablet, UsersRound,
-} from "lucide-react";
-
+import { ChevronDown } from "lucide-react";
 import LandingNav from "@/components/landing/LandingNav";
 import LandingFooter from "@/components/landing/LandingFooter";
 import ValuesStrip from "@/components/landing/ValuesStrip";
@@ -11,362 +7,106 @@ import SpotIllustration from "@/components/landing/SpotIllustration";
 import QuietLink from "@/components/landing/QuietLink";
 import LocalNav from "@/components/landing/LocalNav";
 import CinematicHero from "@/components/landing/CinematicHero";
-import stageHeroWebp from "@/assets/brand/hero-stage.webp";
-import stageHeroAvif from "@/assets/brand/hero-stage.avif";
-
 import { ChevronIcon } from "@/components/landing/persona/PersonaSections";
-import { fontStack, CTA_LAW } from "@/components/landing/system/tokens";
+import { CTA_LAW, fontStack } from "@/components/landing/system/tokens";
+import stageImage from "@/assets/brand/hero-stage.webp";
+import stageAvif from "@/assets/brand/hero-stage.avif";
+import "./accessibility.css";
 
-/* ═══ Link and pill grammar — the A2 CTA law, imported from the one source ═══ */
-const { inkPill, greyPill, chipPill } = CTA_LAW;
+const topics = [
+  ["vision", "Seeing and reading"], ["motor", "Keyboard and touch"],
+  ["voice", "Hearing and speaking"], ["language", "Language choices"], ["sync", "Using another device"],
+];
+const localItems = [
+  { to: "/accessibility", label: "Overview" },
+  { to: "/accessibility#ways", label: "Guide", fragments: [
+    "#ways-title", "#resources", "#resources-title", ...topics.flatMap(([id]) => ["#" + id, "#" + id + "-title"]),
+  ] },
+  { to: "/accessibility#feedback", label: "Feedback", fragments: ["#closing-title", "#commitment-title"] },
+];
+const email = "accessibility@visionary.org.in";
+const arrow = <ChevronIcon className="h-4 w-4 shrink-0" aria-hidden="true" />;
 
-function Reveal({ children, className = "", delay = 0 }) {
-  return (
-    <div
-      style={{ transitionDelay: `${delay}ms` }}
-      className={`transition-[opacity,transform] duration-700 ease-apple motion-reduce:transition-none ${className}`}
-    >
-      {children}
-    </div>
-  );
+function Topic({ id, title, children }) {
+  return <section id={id} className="access-topic" aria-labelledby={id + "-title"}>
+    <header><h2 id={id + "-title"} tabIndex={-1} className="text-[28px]">{title}</h2></header>
+    <div className="access-answer">{children}</div>
+  </section>;
 }
 
-function AnchorChip({ href, children }) {
-  return (
-    <a href={href} className={chipPill}>
-      {children}
-    </a>
-  );
+function Instructions({ summary, children }) {
+  return <details className="access-instructions">
+    <summary>{summary}<ChevronDown size={18} aria-hidden="true" /></summary>
+    <div>{children}</div>
+  </details>;
 }
-
-/* ═══ WHAT IS BUILT IN — the four interaction categories, each grounded in
-   behavior the product actually has ═══ */
-const CATEGORIES = [
-  {
-    id: "vision",
-    eyebrow: "Seeing and reading",
-    title: <>Make information easier <span className="text-[#1d1d1f]">to read.</span></>,
-    intro: "Visual presentation decides whether information is easy to understand or difficult to reach.",
-    band: "bg-[#f5f5f7]",
-    door: { label: "Reading-setup guides in the Help center", href: "/help" },
-    cards: [
-      { title: "Clear structure", copy: "Information stays structured when people enlarge text, zoom the page, or change how they view it." },
-      { title: "Readable contrast", copy: "Clear hierarchy, readable typography, sufficient contrast, and meaningful labels throughout." },
-      { title: "Zoom & text scaling", copy: "Works with browser and operating-system features: zoom, text scaling, high contrast, and color preferences where available." },
-      { title: "Reduced motion", copy: "Movement respects the reduced-motion setting you already chose on your device." },
-    ],
-  },
-  {
-    id: "voice",
-    eyebrow: "Hearing and speaking",
-    title: <>Use your voice <span className="text-[#1d1d1f]">or your ears.</span></>,
-    intro: "Voice can make interaction more natural for people who cannot, or prefer not to, rely on typing and reading alone.",
-    band: "bg-white",
-    door: { label: "Hear how asking works", href: "/how-it-works" },
-    cards: [
-      { title: "Ask with your voice", copy: "Voice interaction provides another path into a question, explanation, or learning activity." },
-      { title: "Hear information", copy: "Spoken output makes explanations easier to follow when reading is difficult or tiring." },
-      { title: "Keep the conversation going", copy: "A conversational interface reduces the need to translate a thought into a rigid interface action." },
-      { title: "Availability, honestly", copy: "Voice, audio, and caption availability can vary by device, browser, and language. Visionary identifies these options where they exist." },
-    ],
-  },
-  {
-    id: "motor",
-    eyebrow: "Motor and navigation",
-    title: <>Operated the way <span className="text-[#1d1d1f]">you already do.</span></>,
-    intro: "An accessible interface is also an interface that can be operated predictably.",
-    band: "bg-[#f5f5f7]",
-    door: { label: "Try the web build, keyboard-first", href: "/download" },
-    cards: [
-      { title: "Keyboard navigation", copy: "The experience supports keyboard interaction with a logical navigation order." },
-      { title: "Visible focus", copy: "Clear focus states show where you are, what changed, and what you can do next." },
-      { title: "Usable touch targets", copy: "Controls are sized and spaced for real hands on real screens." },
-      { title: "Your device's controls", copy: "Works with the input methods and assistive features built into a person's device." },
-    ],
-  },
-  {
-    id: "language",
-    eyebrow: "Language and understanding",
-    title: <>The same idea, <span className="text-[#1d1d1f]">more than one way in.</span></>,
-    intro: "Understanding should not depend on one language, one format, or one interaction style.",
-    band: "bg-white",
-    door: { label: "Ask us about your language", href: "/contact" },
-    cards: [
-      { title: "Three languages today", copy: "Language journeys run in English, Hindi, and Bengali, with more on the roadmap." },
-      { title: "Plain language", copy: "The interface favors clear, understandable wording over jargon." },
-      { title: "Human-reviewed answers", copy: "One tap on any answer flags it for human review, usually within 24 hours." },
-      { title: "Choice of mode", copy: "Read, hear, speak, or navigate: accessibility increases choice instead of forcing one style on everyone." },
-    ],
-  },
-];
-
-/* ═══ RESOURCES — "Get started at your own pace" link rows ═══ */
-const RESOURCES = [
-  { to: "/help", label: "Help center", desc: "Guides for setup, classrooms, and every persona." },
-  { to: "/download", label: "Download Visionary", desc: "Web, desktop, and mobile: the platforms sync covers." },
-  { to: "/security", label: "Security and sync", desc: "How the Sync Encrypted ID protects what moves between devices." },
-  { to: "/privacy", label: "Privacy policy", desc: "What information is handled, why, and the choices you have." },
-];
-
-/* ═══ COMMITMENT — the reference's three-column promise ═══ */
-const COMMITMENT = [
-  {
-    Icon: AccessibilityIcon,
-    title: "Built in, not bolted on",
-    copy: "Accessibility is part of product decisions, interface design, engineering, testing, and research, not something added after the product is finished.",
-  },
-  {
-    Icon: UsersRound,
-    title: "Tested with people",
-    copy: "Accessibility becomes better when the people experiencing barriers have a meaningful role in identifying and solving them.",
-  },
-  {
-    Icon: Lock,
-    title: "Honest about limits",
-    copy: "We avoid accessibility claims the product cannot support, and we say plainly what we are still building.",
-  },
-];
 
 export default function AccessibilityPage() {
-  return (
-    <div className="page-accessibility min-h-screen bg-white" style={{ fontFamily: fontStack }}>
-      <LandingNav />
-      <main id="main" tabIndex={-1}>
-        <LocalNav title="Accessibility" />
+  return <div className="page-accessibility min-h-screen bg-white" style={{ fontFamily: fontStack }}>
+    <LandingNav /><LocalNav title="Accessibility" items={localItems} className="access-local" />
+    <main id="main" tabIndex={-1}>
+      <CinematicHero title="Help every learner learn" accent="how they learn best."
+        image={{ src: stageImage, avifSrcSet: stageAvif, alt: "A learner holding a laptop, ready to learn" }} inFlow={56} />
 
-        {/* HERO — the student stage carrying Apple-privacy's centered voice
-            (FAP-59 phase 4), rendered from the single-source CinematicHero
-            under the LocalNav bar: the photograph sits behind the centered
-            type; the solo ink CTA and the on-page anchor chips (trailing
-            slot) hold their decision-point position. */}
-        <Reveal>
-          <CinematicHero
-            title="Help every learner learn"
-            accent="how they learn best."
-            trailing={(
-              <nav aria-label="On this page" className="mt-6 flex flex-wrap justify-center gap-4">
-                <AnchorChip href="#vision">Seeing and reading</AnchorChip>
-                <AnchorChip href="#voice">Hearing and speaking</AnchorChip>
-                <AnchorChip href="#motor">Motor and navigation</AnchorChip>
-                <AnchorChip href="#language">Language and understanding</AnchorChip>
-                <AnchorChip href="#sync">Sync &amp; devices</AnchorChip>
-              </nav>
-            )}
-            image={{
-              src: stageHeroWebp,
-              avifSrcSet: stageHeroAvif,
-              alt: "A learner holding a laptop, ready to learn",
-            }}
-            inFlow={56}
-          />
-        </Reveal>
+      <section id="ways" className="access-opening" aria-labelledby="ways-title">
+        <div className="access-frame access-opening-grid">
+          <div><h2 id="ways-title" tabIndex={-1}>Ways to use Visionary.</h2>
+            <p>Make the page easier to read, find your way with a keyboard or check the language saved to your account.</p>
+            <QuietLink to="/accessibility#feedback">Report an accessibility barrier {arrow}</QuietLink></div>
+          <div className="access-symbol" aria-hidden="true"><SpotIllustration subject="accessibility" className="access-art" /></div>
+        </div>
+        <nav className="access-frame access-topics-nav" aria-label="Accessibility topics">
+          {topics.map(([id, label]) => <Link key={id} to={`/accessibility#${id}`}>{label} {arrow}</Link>)}
+        </nav>
+      </section>
 
-        {/* STATEMENT BAND — text + illustration (the 2-up statement pattern) */}
-        <section data-section="03-statement" className="border-y border-[rgba(18,19,23,0.12)] px-6 sm:px-8 lg:px-10">
-          <Reveal className="mx-auto grid max-w-[1240px] items-center gap-12 lg:grid-cols-2 lg:gap-16">
-            <div className="max-w-[560px]">
-              <p className="text-[26px] font-normal leading-[1.25] tracking-[-0.025em] text-[#1d1d1f] sm:text-[36px]">
-                The goal is not to make everyone use Visionary the same way.{" "}
-                <span className="text-[#1d1d1f]">It is to give more people a way in.</span>
-              </p>
-              <p className="mt-6 max-w-[560px] text-[16px] leading-[1.7] text-[#6e6e73]">
-                Accessibility shapes the product experience. It changes how information appears, how people interact with Visionary, and how easily someone can keep going when the usual path does not work.
-              </p>
-              <div className="mt-10">
-                <QuietLink href="#sync">
-                  See how it keeps going across devices <ChevronIcon className="h-4 w-4" aria-hidden="true" />
-                </QuietLink>
-              </div>
-            </div>
-            <div className="flex justify-center lg:justify-end">
-              <SpotIllustration subject="accessibility" className="h-[220px] w-[220px]" title="The universal accessibility symbol inside a blue ring" />
-            </div>
-          </Reveal>
-        </section>
+      <div className="access-frame access-guide">
+        <Topic id="vision" title="Seeing and reading">
+          <p>Use your browser’s zoom to enlarge this page. Text wraps within the reading column. If you use a screen reader, its headings list lets you move directly to a topic.</p>
+          <Instructions summary="Text size and motion">
+            <p>In a desktop browser, open the menu and choose Zoom. On Windows you can also press <kbd>Ctrl</kbd> and <kbd>+</kbd>. On a Mac, use <kbd>Command</kbd> and <kbd>+</kbd>. Use the same modifier with <kbd>0</kbd> to return to the default zoom.</p>
+            <p>If movement is distracting, enable reduced motion in your device settings. This page then jumps directly to the section you choose.</p>
+          </Instructions>
+        </Topic>
+        <Topic id="motor" title="Keyboard and touch">
+          <p>Press <kbd>Tab</kbd> to move forward through links and controls. Use <kbd>Shift</kbd> with <kbd>Tab</kbd> to go back. A focus outline shows where you are.</p>
+          <Instructions summary="Skip navigation and open details">
+            <p>From the top of the page, press <kbd>Tab</kbd> to reveal “Skip to content,” then <kbd>Enter</kbd> to move to the main content. Use <kbd>Enter</kbd> on a focused link. Press <kbd>Space</kbd> to open or close these details.</p>
+            <p>In Safari on a Mac, use <kbd>Option</kbd> with <kbd>Tab</kbd> if Tab skips links. To use Tab on its own, open Safari settings, choose Advanced and enable tabbing to every item.</p>
+            <p>On a touch screen, tap the topic name or the disclosure label to open it.</p>
+          </Instructions>
+        </Topic>
+        <Topic id="voice" title="Hearing and speaking">
+          <p>The learning example is available in writing. You can read it without using sound or a microphone. Live voice lessons and spoken answers are still in development.</p>
+          <QuietLink to="/how-it-works#example-title">Read the learning example {arrow}</QuietLink>
+        </Topic>
+        <Topic id="language" title="Language choices">
+          <p>Choose a preferred learning language during account setup. The signed-in workspace has interface text in English, Hindi and Bengali. Your profile shows the saved choice. Switching the interface language from the profile is still in development.</p>
+          <QuietLink to="/dashboard/profile">View your profile language {arrow}</QuietLink>
+        </Topic>
+        <Topic id="sync" title="Using another device">
+          <p>Open Visionary in a browser on your phone, tablet or computer. Sign in with the same account to see your profile and saved learning history. Continuing an active lesson or project on another device is still in development.</p>
+          <div className="access-links"><QuietLink to="/dashboard/learn">Open saved learning {arrow}</QuietLink>
+            <QuietLink to="/dashboard/settings">Review browser sessions {arrow}</QuietLink></div>
+        </Topic>
+      </div>
 
-        {/* FEATURE CATEGORIES — the reference's section + card-grid rhythm */}
-        {CATEGORIES.map((category) => (
-          <section
-            key={category.id}
-            data-section={`04-${category.id}`}
-            id={category.id}
-            aria-labelledby={`${category.id}-title`}
-            className={`scroll-mt-28 px-6 sm:px-8 lg:px-10 ${category.band}`}
-          >
-            <Reveal className="mx-auto max-w-[1240px]">
-              <div className="max-w-[720px]">
-                <p className="apple-eyebrow text-[#6e6e73]">{category.eyebrow}</p>
-                <h2 id={`${category.id}-title`} data-type="section" className="mt-3 font-semibold tracking-[-0.009em] leading-[1.06] text-[clamp(40px,5vw,64px)] text-[#1d1d1f]">
-                  {category.title}
-                </h2>
-                <p className="mt-4 max-w-[620px] text-[16px] leading-[1.75] text-[#6e6e73] sm:text-[16px]">{category.intro}</p>
-              </div>
-              <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {category.cards.map(({ title, copy }) => (
-                  <article key={title} className="flex min-h-[190px] flex-col rounded-[20px] bg-white p-6">
-                    <h3 className="text-[16px] font-medium leading-[1.4] text-[#1d1d1f]">{title}</h3>
-                    <p className="mt-2 text-[14px] leading-[1.65] text-[#6e6e73]">{copy}</p>
-                  </article>
-                ))}
-              </div>
-              {category.door && (
-                <div className="mt-10">
-                  <QuietLink href={category.door.href}>
-                    {category.door.label} <ChevronIcon className="h-4 w-4" aria-hidden="true" />
-                  </QuietLink>
-                </div>
-              )}
-            </Reveal>
-          </section>
-        ))}
-
-        {/* SYNC SHOWPIECE — one person, every device, end to end encrypted */}
-        <section id="sync" data-section="05-sync" aria-labelledby="sync-title" className="scroll-mt-28 px-6 sm:px-8 lg:px-10">
-          <Reveal className="mx-auto max-w-[1240px]">
-            <div className="grid items-center gap-10 rounded-[30px] bg-[#f5f5f7] p-8 sm:p-12 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
-              <div>
-                <p className="apple-eyebrow text-[#6e6e73]">Sync &amp; devices</p>
-                <h2 id="sync-title" data-type="section" className="mt-3 font-semibold tracking-[-0.009em] leading-[1.06] text-[clamp(40px,5vw,64px)] text-[#1d1d1f]">
-                  One person. Every device. <span className="text-[#1d1d1f]">Anywhere.</span>
-                </h2>
-                <p className="mt-5 max-w-[560px] text-[16px] leading-[1.75] text-[#1d1d1f] sm:text-[16px]">
-                  Sign in with your Sync Encrypted ID and your learning follows you, end to end encrypted. Your questions, progress, and memory arrive as they were, and only you can open them. Start on a school laptop, continue on a phone, finish on a home desktop.
-                </p>
-                <p className="mt-5 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-[13px] font-medium text-[#1d1d1f]">
-                  <Lock className="h-4 w-4 text-[#188038]" aria-hidden="true" />
-                  End to end encrypted. The key stays with you
-                </p>
-                <div className="mt-7 flex flex-wrap gap-3">
-                  <Link to="/security" className={inkPill}>
-                    How sync works
-                  </Link>
-                  <Link to="/dashboard/settings" className={greyPill}>
-                    Review your devices
-                  </Link>
-                </div>
-              </div>
-              <div>
-                <div className="relative flex flex-wrap items-center justify-center gap-4 sm:flex-nowrap sm:gap-6">
-                  <span aria-hidden="true" className="absolute left-8 right-8 top-1/2 hidden -translate-y-1/2 border-t-2 border-dashed border-[#d2d2d7] sm:block" />
-                  {[
-                    { Icon: Monitor, label: "Computer" },
-                    { Icon: Tablet, label: "Tablet" },
-                    { Icon: Smartphone, label: "Phone" },
-                  ].map(({ Icon, label }) => (
-                    <div key={label} className="relative z-10 flex w-28 flex-col items-center gap-3 rounded-[20px] bg-white p-4 text-center sm:w-32">
-                      <span className="flex h-12 w-12 items-center justify-center rounded-[14px] bg-[#f5f5f7] text-[#0066cc]">
-                        <Icon className="h-6 w-6" strokeWidth={1.8} aria-hidden="true" />
-                      </span>
-                      <span className="text-[13px] font-medium text-[#1d1d1f]">{label}</span>
-                      <span className="flex items-center gap-1 text-[12px] font-medium text-[#188038]">
-                        <Lock className="h-3 w-3" aria-hidden="true" /> Encrypted
-                      </span>
-                    </div>
-                  ))}
-                </div>
-                <p className="mt-6 text-center text-[13px] leading-[1.6] text-[#6e6e73]">
-                  One Sync Encrypted ID. The encryption stays with your account, not with the device.
-                </p>
-              </div>
-            </div>
-          </Reveal>
-        </section>
-
-        {/* GET STARTED — the reference's own-pace resource split */}
-        <section id="resources" data-section="06-resources" aria-labelledby="resources-title" className="scroll-mt-28 border-t border-[rgba(18,19,23,0.12)] px-6 sm:px-8 lg:px-10">
-          <Reveal className="mx-auto grid max-w-[1240px] gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
-            <div>
-              <p className="apple-eyebrow text-[#6e6e73]">Resources</p>
-              <h2 id="resources-title" data-type="section" className="mt-3 font-semibold tracking-[-0.009em] leading-[1.06] text-[clamp(40px,5vw,64px)] text-[#1d1d1f]">
-                Start at your own pace.
-              </h2>
-              <p className="mt-4 max-w-[420px] text-[16px] leading-[1.75] text-[#6e6e73]">
-                Move at your own speed. Every resource below is free to read, and the team answers every barrier report.
-              </p>
-            </div>
-            <div className="border-t border-[rgba(18,19,23,0.12)]">
-              {RESOURCES.map(({ to, label, desc }, i) => (
-                <Link
-                  key={to}
-                  to={to}
-                  className={`group flex items-center gap-4 py-5 transition-colors hover:bg-[#f5f5f7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0066cc] focus-visible:ring-inset ${i < RESOURCES.length - 1 ? "border-b border-[rgba(18,19,23,0.12)]" : ""}`}
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[16px] font-medium text-[#1d1d1f]">{label}</span>
-                    <span className="mt-0.5 block text-[14px] leading-[1.6] text-[#6e6e73]">{desc}</span>
-                  </span>
-                  <ArrowRight className="h-5 w-5 shrink-0 text-[#0066cc] transition-transform group-hover:translate-x-1 motion-reduce:transform-none" aria-hidden="true" />
-                </Link>
-              ))}
-              <a
-                href="mailto:accessibility@visionary.org.in"
-                className="group flex items-center gap-4 border-t border-[rgba(18,19,23,0.12)] py-5 transition-colors hover:bg-[#f5f5f7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0066cc] focus-visible:ring-inset"
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[16px] font-medium text-[#1d1d1f]">Tell us what is missing</span>
-                  <span className="mt-0.5 block text-[14px] leading-[1.6] text-[#6e6e73]">Describe the task and the barrier: accessibility@visionary.org.in</span>
-                </span>
-                <ArrowRight className="h-5 w-5 shrink-0 text-[#0066cc] transition-transform group-hover:translate-x-1 motion-reduce:transform-none" aria-hidden="true" />
-              </a>
-            </div>
-          </Reveal>
-        </section>
-
-        {/* COMMITMENT — the reference's three-column promise */}
-        <section data-section="07-commitment" aria-labelledby="commitment-title" className="border-t border-[rgba(18,19,23,0.12)] px-6 sm:px-8 lg:px-10">
-          <Reveal className="mx-auto max-w-[1240px]">
-            <div className="mx-auto max-w-[720px] text-center">
-              <h2 id="commitment-title" data-type="section" className="font-semibold tracking-[-0.009em] leading-[1.06] text-[clamp(40px,5vw,64px)] text-[#1d1d1f]">
-                Our commitment.
-              </h2>
-              <p className="mx-auto mt-4 max-w-[560px] text-[16px] leading-[1.75] text-[#6e6e73] sm:text-[16px]">
-                Accessibility is not a checkbox that gets completed once. We design, build, and test Visionary with accessibility as part of the work.
-              </p>
-            </div>
-            <div className="mt-12 grid gap-4 md:grid-cols-3">
-              {COMMITMENT.map(({ Icon, title, copy }) => (
-                <article key={title} className="flex min-h-[220px] flex-col rounded-[20px] bg-white p-6 sm:p-7">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-[14px] bg-[#f5f5f7] text-[#0066cc]">
-                    <Icon className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
-                  </span>
-                  <h3 className="mt-5 text-[17px] font-medium leading-[1.4] text-[#1d1d1f]">{title}</h3>
-                  <p className="mt-2 text-[14px] leading-[1.7] text-[#6e6e73]">{copy}</p>
-                </article>
-              ))}
-            </div>
-            <div className="mt-10 flex justify-center">
-              <QuietLink href="mailto:accessibility@visionary.org.in">
-                Tell us what is missing <ChevronIcon className="h-4 w-4" aria-hidden="true" />
-              </QuietLink>
-            </div>
-          </Reveal>
-        </section>
-
-        {/* CLOSING — the reference's blue DNA band */}
-        <section data-section="08-closing" aria-labelledby="closing-title" className="px-6 sm:px-8 lg:px-10">
-          <Reveal className="mx-auto max-w-[1240px]">
-            <div className="rounded-[30px] bg-[#f5f5f7] px-8 py-16 text-center sm:px-12 lg:py-20">
-              <h2 id="closing-title" data-type="section" className="mx-auto max-w-[720px] font-semibold tracking-[-0.009em] leading-[1.06] text-[clamp(40px,5vw,64px)] text-[#1d1d1f]">
-                Accessibility is part of <span className="text-[#1d1d1f]">our design DNA.</span>
-              </h2>
-              <p className="mx-auto mt-5 max-w-[560px] text-[16px] leading-[1.7] text-[#1d1d1f] sm:text-[16px]">
-                Visionary grows from the idea that people learn differently. Accessibility makes that idea real, and your feedback builds it.
-              </p>
-              <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
-                <a href="mailto:accessibility@visionary.org.in" className={inkPill}>
-                  Email the accessibility team
-                </a>
-                <Link to="/how-it-works" className={greyPill}>
-                  Explore the product
-                </Link>
-              </div>
-            </div>
-          </Reveal>
-        </section>
-
-      </main>
-      <ValuesStrip current="/accessibility" />
-      <LandingFooter variant="quiet" />
-    </div>
-  );
+      <section id="feedback" className="access-feedback" aria-labelledby="closing-title">
+        <div className="access-frame access-feedback-grid">
+          <div><header><h2 id="closing-title" tabIndex={-1}>Tell us what got in the way.</h2></header>
+            <p>Send the page, what you were trying to do and what happened. You can include your browser or assistive technology if it helps explain the barrier.</p>
+            <div className="access-links"><a href="mailto:accessibility@visionary.org.in?subject=Accessibility%20barrier" className={CTA_LAW.inkPill}>Draft a barrier report</a>
+              <QuietLink href="mailto:accessibility@visionary.org.in">{email} {arrow}</QuietLink></div></div>
+          <div className="access-commitment"><h3 id="commitment-title" tabIndex={-1}>What happens to your report</h3>
+            <p>The accessibility team reads and responds to every barrier report. Your description helps the team understand which task needs attention.</p></div>
+        </div>
+      </section>
+      <section id="resources" className="access-frame access-resources" aria-labelledby="resources-title">
+        <h2 id="resources-title" className="text-[28px]" tabIndex={-1}>More ways to get help</h2>
+        <div className="access-links"><QuietLink to="/help">Help center {arrow}</QuietLink><QuietLink to="/download">Browser and app availability {arrow}</QuietLink>
+          <QuietLink to="/security">Account security {arrow}</QuietLink><QuietLink to="/privacy">Privacy policy {arrow}</QuietLink></div>
+      </section>
+    </main>
+    <ValuesStrip current="/accessibility" /><LandingFooter variant="quiet" compactOnMobile />
+  </div>;
 }

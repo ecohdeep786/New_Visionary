@@ -8,70 +8,79 @@ import { color } from "@/components/landing/system/tokens";
 import LazyImage from "@/components/landing/LazyImage";
 
 /* ═══════════════════════ 13 · EXPLORE ═══════════════════════
-   The page's closing chapter — Apple's line-up gallery ("Explore the
+   The page’s closing chapter — Apple’s line-up gallery ("Explore the
    line-up."): white line-up cards run in one sliding row on the #f5f5f7
    ground — 372px cards at a 24px pitch, the first card opening on the
-   statement's spine with the rest peeking past the right edge as the scroll
+   statement’s spine with the rest peeking past the right edge as the scroll
    affordance, snap points for the swipe, and centred round chevrons beneath. */
 
-/* Apple's line-up card, measured on the Watch "Explore the line-up." module:
-   a white card on the #f5f5f7 ground with the photograph full-bleed on top
-   and the text band beneath — 24px/600 name, 17px grey line, quiet blue
-   "Learn more" link with a trailing chevron. */
+/* The line-up card in the iPhone Duo chapter's grammar (founder's capture
+   of the live tile, measured across the device band): each card is a FULL
+   SLIDE — ~92vw at every width, the next card peeking past the right edge.
+   The tile is landscape on desktop (15/8) and turns portrait on phones
+   (4/5), the way Apple's own product tiles re-ratio. The name is the
+   tile's statement at the section tier, the fragment sits beneath it,
+   the blue "Learn more" pill rides top-right opposite — the Duo's exact
+   text row. The portrait renders oversized and bottom-weighted so the
+   face is the tile's hero and the chest crops at the floor like Apple's
+   product. */
 const PremiumExploreCard = React.memo(function PremiumExploreCard({ category, image }) {
   return (
     <Link
       to={`/${category.slug}`}
       data-card
-      aria-label={`Learn more about ${category.chip}`}
-      className="stagger-child group block w-[82vw] max-w-[372px] shrink-0 snap-start overflow-hidden rounded-[18px] bg-white transition-transform duration-300 ease-apple hover:-translate-y-1 sm:w-[372px]"
+      aria-label={category.detail ? undefined : `Learn more about ${category.chip}`}
+      className={category.detail ? "home-role-card stagger-child group" : "stagger-child group relative block w-[82vw] sm:w-[88vw] lg:w-[calc(100vw-315px)] lg:max-w-[1150px] shrink-0 snap-start overflow-hidden rounded-[18px] bg-white transition-transform duration-300 ease-apple hover:-translate-y-1 sm:rounded-[22px] lg:rounded-[28px]"}
     >
-      <div className="media-settle relative aspect-square overflow-hidden">
+      <div className="media-settle relative aspect-[4/5] overflow-hidden bg-white sm:aspect-[4/3] lg:aspect-[15/8]">
         <LazyImage
           src={image}
-          alt={category.alt}
+          alt={category.detail ? "" : category.alt}
           decoding="async"
           draggable="false"
-          className="h-full w-full select-none object-cover transition-transform duration-500 ease-apple group-hover:scale-[1.04]"
+          className="absolute left-1/2 top-[15%] h-[112%] w-auto max-w-none -translate-x-1/2 select-none transition-transform duration-500 ease-apple lg:top-[14%] lg:h-[118%] group-hover:scale-[1.03]"
         />
       </div>
-      <div className="p-7 lg:p-8">
-        <h3
-          data-type="feature"
-          className="text-balance"
-          style={{ color: color.ink, maxWidth: "18ch" }}
-        >
-          {category.chip}
-        </h3>
-        <p
-          className="mt-2 text-balance font-normal tracking-[0] leading-[1.4] text-[18px]"
-          style={{ color: color.slate, maxWidth: "38ch" }}
-        >
-          {category.copy}
-        </p>
-        <span
-          className="public-text-link mt-4 inline-flex items-center transition-colors duration-200 group-hover:underline"
-        >
-          Learn more
-          <ChevronIcon className="h-4 w-4" />
-        </span>
-      </div>
+      {category.detail ? (
+        <div className="home-role-caption">
+          <h3 data-type="card-name">{category.chip}</h3>
+          <p>{category.detail}</p>
+          <ChevronIcon className="mt-4 h-5 w-5 text-[#0066cc]" />
+        </div>
+      ) : (
+        <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-6 p-6 sm:p-8 lg:p-12">
+          <div>
+            <h3
+              data-type="feature"
+              className="text-balance"
+              style={{ color: color.ink, maxWidth: "18ch" }}
+            >
+              {category.chip}
+            </h3>
+          </div>
+          <span
+            className="mt-1 inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-[#1d1d1f] px-[21px] text-[17px] font-medium leading-[1.176] tracking-[-0.011em] text-white transition-colors duration-200 hover:bg-[#272729] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0066cc] focus-visible:ring-offset-2 sm:h-9 lg:h-11 lg:text-[18px]"
+          >
+            Learn more
+          </span>
+        </div>
+      )}
     </Link>
   );
 });
 
 /* Props: heading (node), categories, images. Optional eyebrow + sub render
-   the same left-spined chapter header the site's other chapters carry — the
-   landing's router uses them; persona pages pass neither, so their line-up
+   the same left-spined chapter header the site’s other chapters carry — the
+   landing’s router uses them; persona pages pass neither, so their line-up
    header stays exactly the measured "Explore the line-up." anatomy.
    headingRole/subRole let a page bind the header to a measured public type
-   role (the landing's router opens at Education's card-chapter tier and reads
+   role (the landing’s router opens at Education’s card-chapter tier and reads
    its intro at the editorial-body tier); omitted, nothing changes. */
-function PremiumExploreSection({ heading, categories, images, eyebrow, sub, headingRole, subRole }) {
+function PremiumExploreSection({ id, heading, categories, images, eyebrow, sub, headingRole, subRole }) {
   const { ref } = useRevealOnce();
   const { trackRef, canPrev, canNext, scrollByCard, update } = useScrollTrack();
 
-  /* mouse drag-to-slide — the cursor affordance Apple's galleries assume
+  /* mouse drag-to-slide — the cursor affordance Apple’s galleries assume
      from a trackpad: press and slide, the row follows, links swallow the
      click when a drag actually happened */
   const drag = useRef({ active: false, startX: 0, startLeft: 0, moved: false });
@@ -100,7 +109,7 @@ function PremiumExploreSection({ heading, categories, images, eyebrow, sub, head
   }, []);
 
   return (
-    <section ref={ref} data-section="13-explore" className="relative isolate bg-[#f5f5f7] py-16 lg:py-24 [overflow-x:clip] rounded-t-[32px]">
+    <section id={id} tabIndex={id ? -1 : undefined} aria-labelledby={id ? `${id}-title` : undefined} ref={ref} data-section="13-explore" className="relative isolate bg-[#f5f5f7] py-16 lg:py-24 [overflow-x:clip] rounded-t-[32px]">
       <ScrollReveal>
         <RevealItem idx={0}>
           <div className="mx-auto w-full max-w-[1265px] px-6 lg:px-[80px]">
@@ -110,6 +119,7 @@ function PremiumExploreSection({ heading, categories, images, eyebrow, sub, head
               </p>
             )}
             <h2
+              id={id ? `${id}-title` : undefined}
               data-type={headingRole}
               className="text-balance font-semibold"
               style={{ color: color.ink, maxWidth: "20ch", marginTop: eyebrow ? "var(--gap-eyebrow-title-display)" : undefined }}
@@ -117,7 +127,7 @@ function PremiumExploreSection({ heading, categories, images, eyebrow, sub, head
               {heading}
             </h2>
             {sub && (subRole ? (
-              /* a bound role (Education's card-chapter intro) is not the
+              /* a bound role (Education’s card-chapter intro) is not the
                  h2's semibold lead — the wrapper keeps it out of that role */
               <div className="mt-[var(--gap-title-sub-display)]">
                 <p data-type={subRole} className="text-balance max-w-[60ch]" style={{ color: color.slate }}>

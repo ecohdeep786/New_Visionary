@@ -1,5 +1,22 @@
 import { createAuthTransport } from '../api/firebase/authTransport.js';
 
+const publicBilling = createAuthTransport({ basePath: '/api/billing', timeoutMs: 8000 });
+
+// The public catalog contains test prices in paise. Account and checkout stay authenticated.
+export async function readBillingPreview(request = publicBilling) {
+  const catalog = await request('/catalog');
+  if (catalog?.mode !== 'test' || catalog.currency !== 'INR' || !Array.isArray(catalog.plans)) {
+    throw new Error('Billing preview unavailable.');
+  }
+  return ['personal', 'family'].map(id => {
+    const plan = catalog.plans.find(item => item?.id === id);
+    if (!plan || ![plan.monthly, plan.annual].every(amount => Number.isSafeInteger(amount) && amount > 0)) {
+      throw new Error('Billing preview unavailable.');
+    }
+    return { id, monthly: plan.monthly / 100, annualTotal: plan.annual / 100 };
+  });
+}
+
 export function createBillingClient({ getAccountId, request = createAuthTransport({ basePath: '/api/billing', timeoutMs: 60000 }) }) {
   async function call(path, body) {
     const uid = getAccountId();
@@ -33,7 +50,7 @@ export function openRazorpay(checkout, { profile, beforeOpen, onReady }) {
   return new Promise((resolve, reject) => {
     let failure = false;
     const popup = new window.Razorpay({ key: checkout.keyId, subscription_id: checkout.subscriptionId, name: 'Visionary', description: `${checkout.offer.name} · ${checkout.offer.interval === 'annual' ? 'Yearly' : 'Monthly'} · Test mode`,
-      prefill: { name: profile.full_name || '', email: profile.email || '' }, theme: { color: '#0b57d0' },
+      prefill: { name: profile.full_name || '', email: profile.email || '' }, theme: { color: '#0071e3' },
       handler: result => resolve(result), modal: { ondismiss: () => resolve({ dismissed: true, failed: failure }) } });
     popup.on('payment.failed', () => { failure = true; });
     try { beforeOpen(); onReady(popup); popup.open(); } catch (error) { reject(error); }
