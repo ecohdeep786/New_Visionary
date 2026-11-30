@@ -363,17 +363,30 @@ test('permission expiry while accounting rolls back a buffered export delivery',
   const store = new PostgresDownloadStore(f.db);
   const service = new ExportService(store, f.make());
   const record = await service.createExport({ownerUid:'member',objects:[file]});
-  const account = store.recordExportDelivery.bind(store);
+  const withoutTransaction = {
+    requireReady: resolverRead, commitDelivery: f.service.commitDelivery.bind(f.service),
+    withExportAccess: (uid, files, commit, tx) => f.service.withExportAccess(uid, files, ids => commit(ids), tx),
+  };
+  let sourceReads = 0;
+  async function resolverRead(...args) { sourceReads++; return f.service.requireReady(...args); }
+  const unbound = new ExportService(store, withoutTransaction);
+  await assert.rejects(unbound.readExport(record.id, 'member'), {code:'state_conflict'});
+  assert.equal(sourceReads,0);
+  assert.equal((await store.exportById(record.id)).deliveredBytes,0);
+
+  const bind = store.deliveryWriter.bind(store);
   let reachedAccounting = false;
-  store.recordExportDelivery = async (id, uid, size, tx) => {
-    assert.ok(tx);
-    const result = await account(id, uid, size, tx);
-    assert.equal(result.ok, true);
-    reachedAccounting = true;
-    await tx.$executeRaw`SELECT pg_sleep(GREATEST(0, EXTRACT(EPOCH FROM
-      (("expiresAt" AT TIME ZONE 'UTC') - clock_timestamp()))) + 0.03)
-      FROM consent_grants WHERE id=${grant.id}`;
-    return result;
+  store.deliveryWriter = tx => {
+    const writer = bind(tx);
+    return {...writer, recordExportDelivery: async (id, uid, size) => {
+      const result = await writer.recordExportDelivery(id, uid, size);
+      assert.equal(result.ok, true);
+      reachedAccounting = true;
+      await tx.$executeRaw`SELECT pg_sleep(GREATEST(0, EXTRACT(EPOCH FROM
+        (("expiresAt" AT TIME ZONE 'UTC') - clock_timestamp()))) + 0.03)
+        FROM consent_grants WHERE id=${grant.id}`;
+      return result;
+    }};
   };
   await f.db.$executeRaw`UPDATE consent_grants SET "expiresAt"=timezone('UTC',clock_timestamp())+interval '2 seconds'
     WHERE id=${grant.id}`;

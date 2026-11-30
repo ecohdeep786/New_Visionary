@@ -302,6 +302,8 @@ export class ExportService {
   private withPinnedAccess<T>(uid: string, files: ExportRecord['objects'],
     commit: (tx?: Prisma.TransactionClient) => Promise<T>, tx?: Prisma.TransactionClient) {
     return this.resolver.withExportAccess(uid, files, async (ids, active) => {
+      if (!!this.store.deliveryWriter !== !!active || (tx && active !== tx))
+        throw new DownloadPolicyError('state_conflict');
       if (ids.length !== files.length || files.some((file, i) => !file.consentId || file.consentId !== ids[i]))
         throw new DownloadPolicyError('unauthorized');
       return commit(active);
@@ -316,7 +318,8 @@ export class ExportService {
     await this.withPinnedAccess(ownerUid, record.objects, async () => {});
     const account = (files: ExportRecord['objects'], count: number) =>
       this.withPinnedAccess(ownerUid, files, async tx => {
-        const result = await this.store.recordExportDelivery(exportId, ownerUid, count, tx);
+        const writer = tx ? this.store.deliveryWriter!(tx) : this.store;
+        const result = await writer.recordExportDelivery(exportId, ownerUid, count);
         if (result.ok === false) throw writeError(result);
       });
     const members: DeliverableObject[] = [];

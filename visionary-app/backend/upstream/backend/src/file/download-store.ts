@@ -14,7 +14,7 @@ export type GrantWriteResult = { ok: true; grant: DownloadGrant } | WriteFailure
 export type ExportWriteResult = { ok: true; record: ExportRecord } | WriteFailure;
 
 export interface DownloadStore {
-  deliveryWriter?(tx:Prisma.TransactionClient):Pick<DownloadStore,'insert'|'insertExport'>;
+  deliveryWriter?(tx:Prisma.TransactionClient):Pick<DownloadStore,'insert'|'insertExport'|'recordExportDelivery'>;
   insert(grant: DownloadGrant): Promise<void>;
   grant(id: string): Promise<DownloadGrant | null>;
   /** Check ownership, revocation, expiry and budget and consume a read in one write. */
@@ -27,7 +27,7 @@ export interface DownloadStore {
   insertExport(record: ExportRecord): Promise<void>;
   exportById(id: string): Promise<ExportRecord | null>;
   /** Check current export state and account for delivery in one write. */
-  recordExportDelivery(id: string, ownerUid: string, deliveredBytes: number, tx?: Prisma.TransactionClient): Promise<ExportWriteResult>;
+  recordExportDelivery(id: string, ownerUid: string, deliveredBytes: number): Promise<ExportWriteResult>;
   updateExport(id: string, ownerUid: string, patch: Pick<ExportRecord, 'state'>, activeOnly?: boolean): Promise<ExportWriteResult>;
   exportsFor(ownerUid: string): Promise<ExportRecord[]>;
   exportedExpired(now: string): Promise<ExportRecord[]>;
