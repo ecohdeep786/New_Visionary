@@ -1,31 +1,4 @@
-// CONTENT-04 (KAN-63) — catalog/concept adapters connected to reviewed server
-// DTOs. The DTO shapes here mirror the reviewed contract the frontend facade
-// declares (frontend/src/services/contentRepository.ts ContentRepositoryAdapter:
-// "a miss is null, not invented curriculum") so the backend adapter maps 1:1
-// onto the API boundary at cutover.
-//
-// The checkpoint here is an honest, backend-owned adapter layer:
-//   - getSubjects / getSyllabus / getConcept return the REVIEWED DTO shapes
-//     built from catalog facts (CONTENT-01 stable IDs/provenance), published
-//     pointer released locales (CONTENT-03/05) and eligibility — never from
-//     frontend labels.
-//   - Locale/source-language distinctions are preserved: authored language,
-//     interface language and released locale stay distinct. A concept whose
-//     released locales do not include the requested interface locale reports
-//     `languageUnavailable: true` with the real `availableLocales` (it is
-//     present but not supported in that language), instead of serving an
-//     unapproved translation.
-//   - Authoring representations (text/diagram/cube/number-line/scene) are
-//     passed through unchanged as part of the concept DTO.
-//   - Unsupported/unavailable states are explicit: a selection or concept with
-//     no released, eligible source returns null (a miss is null) — the adapter
-//     never invents a syllabus, a subject, or coverage.
-//   - Server-live: every DTO is derived from current store state; a withdrawal,
-//     pointer demotion or source rejection immediately changes what the adapter
-//     can return (no authoritative cache).
-//
-// Exit: learners receive only authorized, supported, published versions.
-
+// Reviewed catalog facts and source-language metadata used by CONTENT-04.
 /** Reviewed content status (mirror of the frontend contract). */
 export type Status = 'sample' | 'provisional' | 'official';
 
@@ -38,6 +11,7 @@ export interface Provenance {
 
 /** BCP-47 interface/requested locale. */
 export type Locale = string;
+export const interfaceLanguages = ['en', 'hi', 'bn'] as const;
 
 /** Source-release state mirrored from the catalog (CONTENT-01/06). */
 export type SourceReleaseState = 'pending' | 'approved' | 'released' | 'rejected';
@@ -61,8 +35,9 @@ export interface ConceptDTO {
   status: Status;
   officialId?: string;
   representations: readonly Representation[];
-  /** The interface locale this DTO was requested/rendered for. */
+  /** The language of the reviewed title and representations in this DTO. */
   locale: Locale;
+  authoredLanguage: Locale;
   /** Locales the released source actually supports (never invented). */
   availableLocales: readonly Locale[];
   /** True when the concept is released+eligible but not in the requested locale. */
@@ -77,6 +52,8 @@ export interface SyllabusDTO {
   classLevel: string;
   subject: string;
   status: Status;
+  textbooks: readonly { id: string; title: string; chapterIds: string[] }[];
+  chapters: readonly { id: string; title: string; textbookId: string; topicIds: string[]; status: Status }[];
   contentLocale?: Locale;
   availableLocales?: readonly Locale[];
   provenance: Provenance;
@@ -94,6 +71,7 @@ export interface SubjectCatalogueDTO {
   board: string;
   classLevel: string;
   subjects: readonly string[];
+  curricula: readonly { id: string; subject: string; title: string; language: Locale; edition: string; provenance: Provenance }[];
 }
 
 /** A stable catalog node as the adapter sees it (CONTENT-01 store shape). */
@@ -110,6 +88,8 @@ export interface CatalogNodeFacts {
   classLevel: string;
   status: Status;
   authoredLanguage: Locale;
+  /** A translated edition identifies the actual rendition supplied by its owner. */
+  renditionLanguage?: Locale;
   /** Released locales of this node's published pointer (CONTENT-03/05). */
   releasedLocales: readonly Locale[];
   sourceRelease: SourceReleaseState;
@@ -117,5 +97,13 @@ export interface CatalogNodeFacts {
   eligibleForRetrieval: boolean;
   prerequisiteIds: readonly string[];
   representations: readonly Representation[];
-  source: { provider: string; version: string };
+  source: Provenance & { edition: string };
+}
+
+export function releasedRenditionLanguage(node: CatalogNodeFacts): Locale | undefined {
+  const language = node.renditionLanguage ?? node.authoredLanguage;
+  if (!interfaceLanguages.some(supported => supported === language) || !node.source?.sourceId?.trim() ||
+      !node.source.provider?.trim() || !node.source.version?.trim() || !node.source.edition?.trim()) return undefined;
+  if (!node.eligibleForRetrieval || node.sourceRelease !== 'released' || !node.releasedLocales.includes(language)) return undefined;
+  return language;
 }

@@ -1,0 +1,28 @@
+{
+  "contract": "vmm-curriculum.v2",
+  "fileCount": 2,
+  "files": [
+    {
+      "filename": "অধ্যায়.md",
+      "sourceId": "src-cbse-10-sci-2024",
+      "sha256": "c43022427982a25c866c7297a089841e581c5424142ad6ea282fbb7f51ce5850",
+      "objectName": "curriculum/originals/sha256/c4/c43022427982a25c866c7297a089841e581c5424142ad6ea282fbb7f51ce5850",
+      "sizeBytes": 30,
+      "format": "md",
+      "declaredAt": "2026-11-29T12:00:00+00:00"
+    },
+    {
+      "filename": "অনুশীলন.md",
+      "sourceId": "src-icse-10-phy-2024",
+      "sha256": "c43022427982a25c866c7297a089841e581c5424142ad6ea282fbb7f51ce5850",
+      "objectName": "curriculum/originals/sha256/c4/c43022427982a25c866c7297a089841e581c5424142ad6ea282fbb7f51ce5850",
+      "sizeBytes": 30,
+      "format": "md",
+      "declaredAt": "2026-11-29T12:00:00+00:00"
+    }
+  ],
+  "sealedBy": "uid_founder",
+  "signatureRef": "fixture-manifest-approval",
+  "manifestDigest": "557cb7021be63e7ed9e3628005be0e7512f1d9af9f4fad271e830b876a61f81d",
+  "sealedAt": "2026-11-29T12:00:00+00:00"
+}

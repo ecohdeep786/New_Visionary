@@ -17,6 +17,7 @@
 //     Ownership is server-authoritative: a non-owner cannot read, revoke or
 //     expire another uid's grant/export. Revocation never changes retained
 //     learner records and never promises removal of already-delivered bytes.
+import type { Prisma } from '@prisma/client';
 import type { DownloadChannel, DownloadGrant, DownloadPolicy, ExportRecord } from './download-types';
 import { DEFAULT_DOWNLOAD_POLICY } from './download-types';
 import type { DownloadStore, ExportWriteResult, GrantWriteResult } from './download-store';
@@ -43,9 +44,21 @@ export interface DeliverableObject {
  * row; the enabler injects an in-memory resolver so behavior is reproduced
  * without a live object store.
  */
+export type DeliveryPin = Pick<DeliverableObject,'objectId'|'generation'|'digest'|'size'|'type'>;
+
 export interface ObjectResolver {
+  commitDelivery?(ownerUid:string,pins:readonly DeliveryPin[],ref:{kind:'download'|'export';id:string},
+    write:(tx:Prisma.TransactionClient)=>Promise<void>):Promise<void>;
   /** Returns the READY generation owned by `ownerUid`, or throws `not_ready`/`unauthorized`. */
   requireReady(ownerUid: string, objectId: string, generation: number): Promise<DeliverableObject>;
+}
+
+async function persistDelivery(store:DownloadStore,resolver:ObjectResolver,uid:string,pins:readonly DeliveryPin[],
+  ref:{kind:'download'|'export';id:string},write:(writer:Pick<DownloadStore,'insert'|'insertExport'>)=>Promise<void>) {
+  if (!resolver.commitDelivery) return write(store);
+  if (!store.deliveryWriter) throw new DownloadPolicyError('state_conflict');
+  const writer = store.deliveryWriter.bind(store);
+  return resolver.commitDelivery(uid,pins,ref,tx=>write(writer(tx)));
 }
 
 export interface IssueGrantOptions {
@@ -129,7 +142,7 @@ export class DownloadGateway {
       bytesDelivered: 0,
       createdAt: nowIso(),
     };
-    await this.store.insert(grant);
+    await persistDelivery(this.store,this.resolver,grant.ownerUid,[grant],{kind:'download',id:grant.id},writer=>writer.insert(grant));
     return grant;
   }
 
@@ -257,7 +270,7 @@ export class ExportService {
       createdAt: nowIso(),
       deliveredBytes: 0,
     };
-    await this.store.insertExport(record);
+    await persistDelivery(this.store,this.resolver,record.ownerUid,record.objects,{kind:'export',id:record.id},writer=>writer.insertExport(record));
     return record;
   }
 

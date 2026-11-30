@@ -12,9 +12,15 @@
     "src/admission/**/*.ts",
     "src/concurrency/**/*.ts",
     "src/data/**/*.ts",
+    "src/learning/library-read.ts",
+    "src/publication/sql-publisher.ts",
+    "src/publication/library-grants.ts",
     "src/consent/**/*.ts",
-    "src/file/download*.ts",
+    "src/content/**/*.ts",
+    "src/file/**/*.ts",
     "src/commands/**/*.ts",
-    "src/overview/**/*.ts"
+    "src/overview/**/*.ts",
+    "src/ingestion/*.ts",
+    "src/outbox/**/*.ts"
   ]
 }

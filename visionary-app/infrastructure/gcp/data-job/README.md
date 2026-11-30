@@ -15,12 +15,18 @@ The trusted main workflow publishes its immutable digest in
 `migration-command` accepts `plan`, `apply`, `verify` and `rollback`. Explicit
 configuration selects synthetic, staging or production. Synthetic test URLs retain
 their loopback/database/query guards, and a production process cannot select that
-mode. Hosted mode requires the exact `visionary-research:asia-south1:<instance>`
+mode. Production requires the exact `visionary-research:asia-south1:<instance>`
 Cloud Run Cloud SQL socket, matching database/schema, distinct authenticated SQL
 roles and bounded pools (maximum three connections per identity). Direct public
 database endpoints and URL session/options overrides are rejected. The Cloud SQL
 connector IAM identity and the SQL login roles are separate layers of authority.
 IAM-style role names are supported; actual SQL role and grant checks still apply.
+
+The isolated development project uses `visionary-product-dev-174851:asia-south1:visionary-staging-sql`
+and database `visionary_data_staging_app`. Set the workspace environment ID to the development project ID.
+The migration plan selects Direct VPC egress on the development subnet. A pinned Cloud SQL Auth Proxy sidecar
+connects over private IP and shares a Unix socket with the job. Only the migration container receives the SQL secrets.
+The migration exits the proxy after the ledger check on success or failure. Development receipts cannot authorize production.
 
 The command reads `DATA_MIGRATION_DATABASE_URL` and `DATA_RUNTIME_DATABASE_URL`
 from separately versioned secrets in the job. The product service must receive

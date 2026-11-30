@@ -1,6 +1,23 @@
 import { migrationChecksum,assertTransactionalStatement } from './migration-registry';
 import { DataTransaction, PostgresMigrationStore } from './migration-store';
 import type { RegisteredMigration,ApplyingResult,VerifyResult } from './migration-types';
+
+// Exact additive DDL approved for populated databases. Other SQL or prerequisites require review.
+const additiveMigrations = new Map([
+  [10, '283bf389b899a75a770049c54e469f039cb9a07b3584189332fb8e17fc05a44e'],
+  [11, '3b07b2150de2058a333474d58b3e7eead538623f99ad8b041d92074083acb861'],
+  [12, 'd325d67a4e554c3996fb6a5096dae9d75b7ea808f814128508f3c2895eb64eb6'],
+  [13, '90b5a9429bf4f897311466e1e75e9b159e2dea3f746a1b44b35664b80a73f830'],
+  [14, '3bd6bd42017aebd9572580f4b9cb8533fd0366a819fc177123ca335aa0ca6102'],
+  [15, '9a388e2b7db512171f465df4fc2f351cfcded599f8c27edace1d3ba477d1a8e2'],
+  [16, 'b323f7879d4e8f21c0faa9bd0c866da81f2a2e1e07ccad5742c6684d89dc81a7'],
+  [17, '16ceff1217bd796b94f0712801ae0796fbb97b52aa0f90a91c2cb0cad55b56e7'],
+]);
+
+function reviewedAdditiveDdl(migration: RegisteredMigration): boolean {
+  const statements = migration.statements.map(sql => sql.replace(/\r\n/g, '\n'));
+  return additiveMigrations.get(migration.version) === migrationChecksum({ ...migration, statements });
+}
 export class MigrationRunner {
   private readonly migrations:RegisteredMigration[];
   constructor(private readonly store:PostgresMigrationStore,migrations:readonly RegisteredMigration[]){
@@ -35,13 +52,21 @@ export class MigrationRunner {
       const issues=await this.issues(tx);if(issues.length)throw Error('MIGRATION_PREFLIGHT_FAILED: '+issues.join('; '));
       const receipts=await this.store.appliedReceipts(tx),applied=new Set(receipts.map(r=>r.version));
       const pending=this.migrations.filter(m=>!applied.has(m.version));
-      // No boolean override can authorize retained-record mutation.
-      if(pending.length&&!(await this.store.isDomainEmpty(tx)))throw Error('NON_EMPTY_STAGING_DENIED');
+      const retained = pending.length > 0 && !await this.store.isDomainEmpty(tx);
+      if(retained && !pending.every(reviewedAdditiveDdl))throw Error('NON_EMPTY_STAGING_DENIED');
       for(const m of pending){
         if(m.requires.some(v=>!applied.has(v)))throw Error('PREREQUISITE_MISSING');
+        if (retained && m.version === 11) {
+          // The ordering migration alters an existing table. Keep it empty from the check through ALTER.
+          await tx.$executeRawUnsafe('LOCK TABLE library_entries IN ACCESS EXCLUSIVE MODE');
+          const [entries] = await tx.$queryRawUnsafe<{ present: boolean }[]>('SELECT EXISTS(SELECT 1 FROM library_entries) AS present');
+          if (entries.present) throw Error('NON_EMPTY_STAGING_DENIED');
+        }
         for(const sql of m.statements)await tx.$executeRawUnsafe(sql);
         await this.store.recordReceipt(tx,m,'applied');applied.add(m.version);
       }
+      if (pending.some(reviewedAdditiveDdl)) await this.store.verifyLibraryRuntimeGrants(tx);
+      if (pending.some(m => m.version === 17)) await this.store.verifyOriginalRuntimeGrants(tx);
       return {applied:pending.length,skipped:receipts.length,receipts:await this.store.appliedReceipts(tx)};
     });
   }

@@ -11,7 +11,7 @@ import { fontStack } from "@/components/landing/system/tokens";
  * system: white bar, ink title, grey items, ink active item.
  *
  * Anatomy law (one source; pages compose title/items, never re-declare):
- *   - Sticky at top:56px (LandingNav is fixed 56px tall) with a white
+ *   - Sticky at 3.5rem (the fixed LandingNav height) with a white
  *     surface; z-30 stays under the nav's z-50 and flyouts.
  *   - Title 21px/600 ink — Apple's measured local-nav wordmark size.
  *   - Items 12px/400 quiet grey, hover→ink, active→ink + 500 weight with
@@ -34,12 +34,14 @@ const DEFAULT_ITEMS = [
 ];
 
 export default function LocalNav({ title, items = DEFAULT_ITEMS, className = "" }) {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
+  const current = items.find(item => item.to === pathname + hash || item.fragments?.includes(hash)) ?? items.find(item => item.to === pathname);
   return (
     <nav
+      data-policy-local-nav=""
       aria-label={`${title} local bar`}
-      className={`sticky z-30 bg-white ${className}`}
-      style={{ top: 56, fontFamily: fontStack }}
+      className={`sticky top-14 z-30 bg-white ${className}`}
+      style={{ fontFamily: fontStack }}
     >
       {/* public-frame — the SAME container the LandingNav composes, so the
          bar's title, items and hairline align exactly with the main nav's
@@ -53,12 +55,12 @@ export default function LocalNav({ title, items = DEFAULT_ITEMS, className = "" 
           </span>
           <div className="flex max-w-full items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {items.map(({ to, label }) => {
-              const active = pathname === to;
+              const active = current?.to === to;
               return (
                 <Link
                   key={to}
                   to={to}
-                  aria-current={active ? "page" : undefined}
+                  aria-current={active ? (to.includes("#") ? "location" : "page") : undefined}
                   className={`group inline-flex h-11 shrink-0 items-center whitespace-nowrap px-3 text-[12px] tracking-[-0.005em] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0066cc] focus-visible:ring-offset-2 motion-reduce:transition-none ${
                     active
                       ? "font-medium text-[#1d1d1f]"

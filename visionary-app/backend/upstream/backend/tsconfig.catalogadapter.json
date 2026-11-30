@@ -6,7 +6,9 @@
     "noEmit": false,
     "declaration": false,
     "sourceMap": false,
-    "incremental": false
+    "incremental": false,
+    "strictNullChecks": true,
+    "noImplicitAny": true
   },
   "include": ["src/catalogadapter/**/*.ts"]
 }

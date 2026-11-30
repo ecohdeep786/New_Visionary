@@ -1,31 +1,54 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, Navigate, useSearchParams } from 'react-router-dom';
-import { base44 } from '@/api/base44Client';
-import { authErrorMessage } from '@/lib/authErrors';
-import AuthLayout from '@/components/AuthLayout';
-import { primaryBtnAutoClass, Spinner } from '@/components/auth/AuthUI';
+import { useEffect, useRef, useState } from "react";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
+import { firebaseAuth } from '@/api/firebase/authAdapter';
+import AuthLayout from "@/components/AuthLayout";
+import { primaryBtnClass, Spinner } from "@/components/auth/AuthUI";
+import { authErrorMessage, invalidEmailAction } from "@/lib/authErrors";
+import { emailActionDestination, linkForDestination } from "@/lib/authReturnTo";
 
-export default function AuthAction() {
-  const [search] = useSearchParams(), mode = search.get('mode'), code = search.get('oobCode');
-  const [state, setState] = useState('checking'), [message, setMessage] = useState('');
+function VerificationAction({ code, destination }) {
   const pending = useRef(null);
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState(code ? "checking" : "invalid");
+  const [message, setMessage] = useState("");
   useEffect(() => {
-    if (mode !== 'verifyEmail' || !code || base44.auth.source !== 'firebase') { setState('invalid'); return; }
+    if (!code) return;
     let active = true;
-    // Reuse the one action promise during StrictMode's effect replay.
-    if (pending.current?.code !== code) pending.current = { code, promise: base44.auth.applyEmailVerification(code) };
-    pending.current.promise.then(() => { if (active) setState('success'); }).catch(error => {
-      if (active) { setState('invalid'); setMessage(authErrorMessage(error)); }
+    setState("checking");
+    setMessage("");
+    // React can replay the effect. Consume a verification link once per attempt.
+    if (pending.current?.attempt !== attempt) pending.current = { attempt, result: firebaseAuth.applyEmailVerification(code) };
+    pending.current.result.then(() => { if (active) setState("success"); }).catch(cause => {
+      if (!active) return;
+      setState(invalidEmailAction(cause) ? "invalid" : "unavailable");
+      setMessage(authErrorMessage(cause));
     });
     return () => { active = false; };
-  }, [mode, code]);
-  if (mode === 'resetPassword' && code) return <Navigate to={`/reset-password?oobCode=${encodeURIComponent(code)}`} replace />;
-  return <AuthLayout title={state === 'success' ? 'Email verified' : 'Verify your email'}>
-    <div className="flex flex-col gap-6">
-      {state === 'checking' && <p role="status" className="flex gap-2"><Spinner /> Checking your verification link…</p>}
-      {state === 'success' && <p role="status">Your email is verified. Sign in to continue, or return to the registration tab.</p>}
-      {state === 'invalid' && <p role="alert">{message || 'This verification link is incomplete. Sign in to request another email.'}</p>}
-      <Link to="/login" className={primaryBtnAutoClass}>Sign in</Link>
+  }, [code, attempt]);
+
+  const title = { checking: "Verifying your email", invalid: "Check your verification link", success: "Email verified", unavailable: "Try verification again" };
+  return <AuthLayout title={title[state]}>
+    <div className="identity-stack">
+      {state === "checking" && <p role="status" className="identity-note flex items-center gap-2"><Spinner /> Checking your link…</p>}
+      {state === "success" && <p role="status" className="identity-note">You can sign in now. If your registration tab is still open, return there to continue setting up your account.</p>}
+      {state === "invalid" && <p role="alert" className="identity-error">{message ? "This verification link is invalid, expired or already used." : "This link is incomplete."} Sign in to continue or request another verification email.</p>}
+      {state === "unavailable" && <><p role="alert" className="identity-error">{message}</p>
+        <button type="button" className={primaryBtnClass + " identity-primary"} onClick={() => setAttempt(value => value + 1)}>Try again</button></>}
+      {state !== "checking" && <Link to={linkForDestination("/login", destination)}
+        className={state === "unavailable" ? "identity-link" : primaryBtnClass + " identity-primary"}>Sign in</Link>}
     </div>
   </AuthLayout>;
+}
+
+export default function AuthAction() {
+  const [search] = useSearchParams();
+  const mode = search.get("mode");
+  const code = search.get("oobCode");
+  const destination = emailActionDestination();
+  if (mode === "resetPassword") {
+    const path = code ? "/reset-password?oobCode=" + encodeURIComponent(code) : "/reset-password";
+    return <Navigate to={linkForDestination(path, destination)} replace />;
+  }
+  const verification = mode === "verifyEmail" ? code : null;
+  return <VerificationAction key={verification || "incomplete"} code={verification} destination={destination} />;
 }
