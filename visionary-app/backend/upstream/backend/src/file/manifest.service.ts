@@ -1,16 +1,20 @@
 import type { Prisma } from '@prisma/client';
+import { activeFileDeliveryGrants } from '../consent/delivery-grant';
+import { isConsentVersion } from '../consent/consent-types';
+import { recognizedUploadScanner } from './cloud-run-inspection';
+import { DownloadPolicyError, type ExportResolver, type DeliveryPin } from './download.service';
 import { ManifestError, type FileReference, type ManifestKey, type ObjectManifest } from './manifest-types';
 import { PostgresManifestStore } from './manifest-store';
 import { OriginalStorage } from './original-storage.gcs';
 import { UploadService } from './upload.service';
-import type { DeliveryPin, ObjectResolver } from './download.service';
 
 /** Private worker and owning-domain API. Uploads never confer curriculum rights. */
-export class ManifestService implements ObjectResolver {
+export class ManifestService implements ExportResolver {
   constructor(
     private readonly store: PostgresManifestStore,
     private readonly uploads: UploadService,
     private readonly originals: OriginalStorage,
+    private readonly exportConsentVersion?: string,
   ) {}
 
   async promote(ownerUid: string, uploadId: string, objectId: string): Promise<ObjectManifest> {
@@ -98,9 +102,11 @@ export class ManifestService implements ObjectResolver {
     pins: readonly DeliveryPin[],
     ref: { kind: 'download' | 'export'; id: string },
     write: (tx: Prisma.TransactionClient) => Promise<void>,
+    confirm?: (tx: Prisma.TransactionClient) => Promise<void>,
   ) {
     if (!['download', 'export'].includes(ref.kind) || !pins.length || pins.length > 500)
       throw new ManifestError('invalid_reference');
+    if (ref.kind === 'export' && !confirm) throw new DownloadPolicyError('unauthorized');
     const reference = { ...ref };
     const key = (p: ManifestKey) => JSON.stringify([p.objectId, p.generation]);
     const targets = new Map<string, DeliveryPin>();
@@ -124,7 +130,42 @@ export class ManifestService implements ObjectResolver {
       await write(tx);
       await this.verifyDeliveryGenerations(manifests);
       await this.store.recheckDeliveryScope(tx, ownerUid, manifests);
+      await confirm?.(tx);
     });
+  }
+
+  /** No object storage I/O runs while permissions and delivery accounting share these locks. */
+  async withExportAccess<T>(uid: string, files: readonly ManifestKey[],
+    commit: (ids: string[], tx: Prisma.TransactionClient) => Promise<T>, existing?: Prisma.TransactionClient): Promise<T> {
+    const policy = this.exportConsentVersion;
+    if (!isConsentVersion(policy)) throw new DownloadPolicyError('unauthorized');
+    if (!files.length || files.length > 500) throw new DownloadPolicyError('out_of_bounds');
+    const key = (file: ManifestKey) => JSON.stringify([file.objectId, file.generation]);
+    const unique = new Map(files.map(file => [key(file), file]));
+    const run = async (tx: Prisma.TransactionClient) => {
+      const manifests = await this.store.lockDelivery(tx, uid, [...unique.values()]);
+      if (manifests.length !== unique.size || manifests.some(m =>
+        !m.storageGeneration || !m.scannedAt || !recognizedUploadScanner(m.scannerId))) {
+        throw new DownloadPolicyError('not_ready');
+      }
+      await this.store.recheckDeliveryScope(tx, uid, manifests);
+      const uploads = new Map(manifests.map(m => [key(m), m.uploadId]));
+      const resources = files.map(file => uploads.get(key(file))!);
+      const permissions = async () => {
+        const grants = await activeFileDeliveryGrants(tx, uid, resources, policy);
+        return resources.map(resource => {
+          const id = grants.get(resource);
+          if (!id) throw new DownloadPolicyError('unauthorized');
+          return id;
+        });
+      };
+      const ids = await permissions();
+      const result = await commit([...ids], tx);
+      const current = await permissions();
+      if (current.some((id, index) => id !== ids[index])) throw new DownloadPolicyError('unauthorized');
+      return result;
+    };
+    return existing ? run(existing) : this.store.transaction(run);
   }
 
   private async verifyDeliveryGenerations(rows: readonly ObjectManifest[]) {
