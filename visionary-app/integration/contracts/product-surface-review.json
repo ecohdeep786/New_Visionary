@@ -1603,13 +1603,15 @@
       ]
     },
     "frontend/src/pages/dashboard/AccountProjects.jsx": {
-      "profile": "client-presentation",
-      "state": "intentionally-unreleased",
-      "execution": "client",
-      "reason": "Shows the original project layout and explicitly disables actions that need a project service.",
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "The account capability selects the private editor or the existing read-only preview.",
       "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
+        "BUILD-01"
+      ],
+      "endpoints": [
+        "GET /api/auth/me"
       ]
     },
     "frontend/src/pages/dashboard/AccountRelationships.jsx": {
@@ -2249,6 +2251,34 @@
         "GET /api/account/learning/sessions/:sessionId",
         "GET /api/account/learning/library"
       ]
+    },
+    "frontend/src/components/dashboard/PrivateProjectList.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "The workspace authorizes listing, searching and creating private projects.",
+      "followUp": [
+        "BUILD-01"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/projects",
+        "POST /api/workspaces/:workspaceId/projects"
+      ]
+    },
+    "frontend/src/components/dashboard/PrivateProjectEditor.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Current membership authorizes each read, conditional save and restore. The document in progress stays in memory until its owner saves it.",
+      "followUp": [
+        "BUILD-01"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/projects/:id",
+        "GET /api/workspaces/:workspaceId/projects/:id/revisions",
+        "POST /api/workspaces/:workspaceId/projects/:id/revisions",
+        "POST /api/workspaces/:workspaceId/projects/:id/restore"
+      ]
     }
   },
   "operations": [
@@ -2642,21 +2672,31 @@
     },
     {
       "id": "learn-to-build-private-project",
-      "state": "preview",
-      "execution": "browser-local",
+      "state": "connected",
+      "execution": "server",
       "routes": [
         "/dashboard/build"
       ],
       "files": [
-        "frontend/src/pages/dashboard/ArtifactStudio.jsx"
+        "frontend/src/pages/dashboard/AccountProjects.jsx",
+        "frontend/src/components/dashboard/PrivateProjectList.jsx",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
+        "frontend/src/services/privateProjects.js"
       ],
-      "reason": "Private document/rubric/revision UI and source-bound handoff exist locally; durable server projects/runs and proposal acceptance remain open.",
+      "reason": "Eligible signed-in workspace owners can create private documents, save checked revisions and restore a previous version. Curriculum handoff and project attachments have separate dependencies.",
       "followUp": [
         "BUILD-01",
         "BUILD-04",
         "BUILD-08"
       ],
-      "endpoints": []
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/projects",
+        "POST /api/workspaces/:workspaceId/projects",
+        "GET /api/workspaces/:workspaceId/projects/:id",
+        "GET /api/workspaces/:workspaceId/projects/:id/revisions",
+        "POST /api/workspaces/:workspaceId/projects/:id/revisions",
+        "POST /api/workspaces/:workspaceId/projects/:id/restore"
+      ]
     },
     {
       "id": "build-execution-public-apps",

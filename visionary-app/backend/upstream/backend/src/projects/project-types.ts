@@ -1,0 +1,56 @@
+export interface ProjectOwner {
+  uid: string;
+  workspaceId: string;
+}
+
+export interface BuildProject {
+  projectId: string;
+  owner: ProjectOwner;
+  title: string;
+  status: 'draft' | 'in-progress' | 'completed';
+  currentRevision: number;
+  createdAt: string;
+}
+
+export interface RevisionManifest {
+  contentDigest: string;
+  byteSize: number;
+  restoredFrom: number | null;
+}
+
+export interface ProjectRevision {
+  projectId: string;
+  revisionNo: number;
+  payload: unknown;
+  manifest: RevisionManifest;
+  savedBy: ProjectOwner;
+  saveId: string;
+  savedAt: string;
+}
+
+export interface SaveResult {
+  outcome: 'committed' | 'duplicate';
+  projectId: string;
+  revisionNo: number;
+  manifest: RevisionManifest;
+}
+
+export interface SaveRefusal {
+  ok: false;
+  reason: 'not_owner' | 'unknown_project' | 'revision_conflict';
+  preservedLocal: true;
+  currentRevision?: number;
+}
+
+export class ProjectError extends Error {
+  constructor(
+    readonly code: 'unavailable' | 'invalid_project' | 'command_conflict' | 'unknown_revision' | 'integrity',
+  ) {
+    super(code);
+  }
+}
+
+/** Matches the current server onboarding policy until guardian-mediated activation ships. */
+export function activeProjectAccount(profile: { onboarding_complete?: boolean; age_band?: string }) {
+  return profile?.onboarding_complete === true && profile.age_band === 'adult';
+}

@@ -13,6 +13,7 @@ const controllerFiles = [
   'learning/library.controller.ts', 'learning/learning.controller.ts', 'learning/knowledge-projection.controller.ts',
   'workspaces/personal-workspace.controller.ts', 'privacycore/privacy-policy.controller.ts', 'invitations/product-invitation.controller.ts',
   'consent/product-consent.controller.ts',
+  'projects/projects.controller.ts',
   'overview/overview.controller.ts',
 ].map(file => backend + file);
 const provenanceFiles = [...controllerFiles, ...[
@@ -25,6 +26,7 @@ const provenanceFiles = [...controllerFiles, ...[
   'learning/knowledge-projection.service.ts', 'workspaces/personal-workspace.service.ts',
   'workspaces/workspace-sql-target.ts', 'data/migration-identities.ts',
   'consent/product-consent.service.ts', 'workspaces/workspace.repository.ts',
+  'projects/project-service.ts', 'projects/product-projects.ts', 'projects/project-types.ts', 'file/file-store.sql.ts',
   'overview/overview.service.ts', 'overview/overview-projections.ts', 'overview/overview-types.ts',
   'overview/product-overview.store.ts', 'overview/postgres-overview.store.ts',
   'invitations/product-invitation.service.ts', 'invitations/invitation.service.ts', 'invitations/invitation-store.ts', 'invitations/institution-approval.ts',
@@ -39,7 +41,7 @@ export const profiles = {
   public: profile('Anonymous public caller; no authenticated identity inferred', 'No workspace grant', 'Public methods/catalog/static status only', 'No private content/source access', 'No private-data consent inferred', ['none']),
   csrf: profile('Anonymous bootstrap; random CSRF cookie/token is not identity', 'No workspace grant', 'Current browser CSRF cookie only', 'Not applicable', 'Not consent to product/provider processing', ['none']),
   exchange: profile('Firebase-verified ID token, current identity admission and rate limits; existing cookie/device binding retained', 'Onboarding role/preferences grant no verified membership', 'Verified UID account/session/device; current session-policy epoch/cutoff', 'No educational source grant', 'No guardian or model-processing consent inferred', ['auth']),
-  sessionRead: profile('Verified current session AND device; /me does not require expected-account header', 'No workspace membership inferred', 'Server-derived UID profile only', 'No source grant', 'No relationship consent inferred', ['auth']),
+  sessionRead: profile('Verified current session and device. Ordinary /me does not require expected-account header. Private project and library capability reads require passive=1 and expected-account match.', 'No workspace membership inferred', 'Server-derived UID profile only', 'No source grant', 'No relationship consent inferred', ['auth']),
   ownerRead: profile('Verified current session/device and compared X-Visionary-Account hint', 'Account-level only; no workspace grant', 'UID-derived account/device/invoice records and bounded approved preservation-policy reference; cursors stay within owner collection; policy reference grants no permissions', 'No educational source grant', 'No staff/guardian/payer-to-learning grant', ['auth', 'billing']),
   overviewRead: profile('Verified current session/device, expected-account match and bounded per-UID read budget; passive read', 'Current SQL workspace owner or current MEMBER/ADMIN/GUEST; forged non-owner OWNER membership and erased workspace/owner denied', 'Own SQL subject records only; bounded owner/stream cursor pages, allowlisted fields, person tombstone recheck around Firestore account read; no raw results/errors/network fields', 'No source bytes, publication rights or mastery established', 'Consent status only, never a new grant or renewed sharing; unavailable stores return no partial record', ['overview', 'auth', 'billing']),
   ownerWrite: profile('Verified current session/device, expected-account match, exact Origin and CSRF; rate limits', 'Self-reported role/workspace preferences are not membership', 'UID-owned profile/onboarding with transaction session-version check', 'No educational source grant', 'No guardian/organization proof inferred', ['auth']),
@@ -51,6 +53,8 @@ export const profiles = {
   billingWebhook: profile('HMAC over exact raw bytes, bounded event ID/digest; test merchant mapping; no browser CSRF requirement', 'No caller-selected workspace/UID', 'Server subscription/payment mapping, deduplicated provider event and due queue; unmapped event grants nothing', 'No educational source access', 'Provider event is not guardian/learning consent', ['billing']),
   feedbackRead: profile('Current session/device and expected-account match', 'Account-level only', 'Only UID-owned feedback page; bounded UUID cursor; no operator listing', 'No source/private lesson disclosure grant', 'Feedback is not training consent or an emergency/support case', ['feedback']),
   feedbackWrite: profile('Current session/device/account, exact Origin/CSRF; service admission and command identity', 'Account-level only', 'Only UID-owned optional feedback, command receipt and counters', 'No source grant', 'No automatic Jira export, model training or staff/guardian read', ['feedback']),
+  projectRead: profile('Verified session, active device, expected account, onboarded adult and per-account read budget', 'Current SQL workspace authority and deletion checks within the read transaction', 'Only the current account and workspace can read project metadata and saved revisions', 'Private authored documents require no curriculum publication', 'Reading personal work grants no downstream sharing or model permission', ['projects','auth']),
+  projectWrite: profile('Verified session, device, expected account, exact origin, CSRF, onboarded adult and command budget', 'Current SQL workspace authority checked under row locks', 'Owner-scoped creation receipt or revision-fenced append with canonical replay and restore checks', 'Manually authored private documents are separate from licensed curriculum', 'A private save grants no sharing, ingestion or model permission', ['projects','auth']),
   libraryRead: profile('Current verified session/device, expected account and per-UID read budget', 'Live workspace membership and tombstone checks in the same SQL snapshot', 'Bounded navigation for the workspace and role. Only approved titles and edition metadata are returned.', 'Current release, source lineage, independent review, licensed grant, expiry and edition pin', 'Workspace grant permits reading metadata only', ['overview','auth']),
   learningRead: profile('Current session/device and expected-account match', 'workspaceId is an owner-collection filter/tag, not a verified membership grant', 'UID-nested learning sessions; stored UID checked; no raw answer-key projection', 'Stored source/criteria versions bind record consistency; published rights/withdrawal authority remains missing', 'No teacher/guardian/employer access or consent grant', ['learning']),
   learningWrite: profile('Current session/device/account plus Origin/CSRF', 'Owner records only; workspace tag consistency is not membership proof', 'UID-nested session/command/assessment transaction, expected revision and replay fingerprint; server scores stored authored key', 'Source/provider/criteria references and authored check input are bounded client input; no independent approved-source authority is established', 'No shared-classroom/guardian/model-provider consent established', ['learning']),
@@ -71,6 +75,7 @@ export const profiles = {
 };
 
 const storeDefinitions = {
+  projects: { state: 'observed', authority: 'PostgreSQL build_projects and build_revisions under a separately bound project identity. Creation receipts, ownership and historical revisions are immutable to this role.' },
   overview: { state: 'observed', authority: 'Lazy explicit opt-in PostgreSQL projection reads, actual bounded runtime identity/target checks and current tombstones; account/profile/test billing remain Firestore-owned; no dual writes, memory fallback or hosted rollout' },
   consent: { state: 'observed', authority: 'Explicit opt-in PostgreSQL consent_grants/share_grants; UID-scoped canonical transaction, audit and outbox; no job/download consumer activation or hosted acceptance' },
   none: { state: 'observed', authority: 'No durable owning store for this operation; public config/static output or CSRF cookie only' },
@@ -87,6 +92,8 @@ const storeDefinitions = {
 };
 
 const assignments = {
+  projectRead: ['GET /api/workspaces/:workspaceId/projects', 'GET /api/workspaces/:workspaceId/projects/:id', 'GET /api/workspaces/:workspaceId/projects/:id/revisions'],
+  projectWrite: ['POST /api/workspaces/:workspaceId/projects', 'POST /api/workspaces/:workspaceId/projects/:id/revisions', 'POST /api/workspaces/:workspaceId/projects/:id/restore'],
   overviewRead: ['GET /api/overview', 'GET /api/overview/workspaces', 'GET /api/overview/memberships', 'GET /api/overview/consents', 'GET /api/overview/history', 'GET /api/overview/audit'],
   consentRead: ['GET /api/account/privacy/consents'],
   consentRevoke: ['POST /api/account/privacy/consents/revoke'],
@@ -114,7 +121,7 @@ const groupProfiles = {
   'account-records-devices': 'ownerRead', 'subscription-test-checkout': 'billingWrite', 'test-invoice-and-family': 'billingRead',
   'published-learning-library': 'libraryRead', 'feedback-receipt': 'feedbackWrite', 'workspace-role-switching': 'domain', 'content-catalog-source-choice': 'domain',
   'learning-check-practice-progress': 'learningWrite', 'durable-teaching-loop-sessions': 'learningWrite',
-  'ask-guide-model-turn': 'domain', 'voice-and-visual-learning': 'domain', 'learn-to-build-private-project': 'domain',
+  'ask-guide-model-turn': 'domain', 'voice-and-visual-learning': 'domain', 'learn-to-build-private-project': 'projectWrite',
   'build-execution-public-apps': 'domain', 'stage-change-bridge-continuity': 'profileStage', 'teacher-private-growth': 'privateCoaching',
   'classroom-assignment-submission': 'institution', 'parent-support-and-summary': 'guardian',
   'professional-career-and-portfolio': 'domain', 'organization-governance': 'institution',
@@ -123,7 +130,7 @@ const groupProfiles = {
   'account-records-ui-binding': 'ownerRead', 'knowledge-projection-calibration': 'knowledgeWrite',
 };
 const futureOperations = [
-  ['project.list-and-revision-read', 'domain'], ['source.catalog-and-publication', 'domain'],
+  ['source.catalog-and-publication', 'domain'],
   ['private.asset-upload-finalize-download', 'privateFile'], ['export.request-status', 'domain'],
   ['export.worker-execute', 'privateJob'], ['export.download', 'privateFile'],
   ['run.status-events-cancel', 'domain'], ['queue.execute-reconcile-deliver', 'privateJob'],

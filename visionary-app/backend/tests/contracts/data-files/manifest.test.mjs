@@ -486,7 +486,7 @@ test('v17 upgrades a retained v16 upload; broad runtime defaults must not expose
   const ledger = () =>
     env.db.$queryRaw`SELECT * FROM "_visionary_migrations" WHERE version<=16 ORDER BY sequence`;
   const before = await ledger(),
-    runner = new MigrationRunner(env.store(), all);
+    runner = new MigrationRunner(env.store(), all.filter(m => m.version <= 17));
   await env.db.$executeRawUnsafe(
     'ALTER DEFAULT PRIVILEGES IN SCHEMA "' +
       env.schema +

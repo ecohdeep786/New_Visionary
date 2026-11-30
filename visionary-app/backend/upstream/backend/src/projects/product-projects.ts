@@ -1,0 +1,65 @@
+import { Injectable, OnModuleDestroy } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { PrismaClient } from '@prisma/client';
+import { assertCloudSqlUrl } from '../data/migration-identities';
+import { workspaceCloudSqlTarget } from '../workspaces/workspace-sql-target';
+import { PrivateProjectService } from './project-service';
+
+@Injectable()
+export class ProductProjects implements OnModuleDestroy {
+  private client?: PrismaClient;
+  private service?: Promise<PrivateProjectService>;
+  constructor(private readonly config: ConfigService) {}
+  open(): Promise<PrivateProjectService> {
+    if (this.config.get('DATA_BUILD_PROJECTS_ENABLED') !== 'true') throw Error('Projects unavailable');
+    if (!this.service)
+      this.service = this.connect().catch(async (error) => {
+        const client = this.client;
+        this.client = undefined;
+        await client?.$disconnect();
+        this.service = undefined;
+        throw error;
+      });
+    return this.service;
+  }
+  private async connect() {
+    const target = workspaceCloudSqlTarget(this.config);
+    const user = target.environment === 'staging' ? 'visionary_staging_projects' : 'visionary_prod_projects';
+    const url = assertCloudSqlUrl(this.config.get<string>('DATA_PROJECTS_RUNTIME_URL') ?? '', target);
+    if (decodeURIComponent(url.username) !== user || url.searchParams.get('schema') !== 'product')
+      throw Error('Project database binding unavailable');
+    for (const [key, max] of [
+      ['connection_limit', 3],
+      ['pool_timeout', 15],
+      ['connect_timeout', 15],
+    ] as const) {
+      const n = Number(url.searchParams.get(key));
+      if (!Number.isSafeInteger(n) || n < 1 || n > max) throw Error('Project pool configuration unavailable');
+    }
+    const db = (this.client = new PrismaClient({ datasources: { db: { url: url.toString() } } }));
+    await verifyProjectAuthority(db, user, target.database, 'product');
+    return new PrivateProjectService(db);
+  }
+  async onModuleDestroy() {
+    await this.client?.$disconnect();
+  }
+}
+
+export async function verifyProjectAuthority(
+  db: PrismaClient,
+  user: string,
+  database: string,
+  schema: string,
+) {
+  const [row] = await db.$queryRaw<Array<{ name: string; database: string; schema: string; safe: boolean }>>`
+    SELECT current_user AS name, current_database() AS database, current_schema() AS schema,
+      NOT has_any_column_privilege(current_user,'build_revisions','UPDATE')
+      AND NOT has_table_privilege(current_user,'build_revisions','DELETE,TRUNCATE,TRIGGER')
+      AND NOT has_table_privilege(current_user,'build_projects','DELETE,TRUNCATE,TRIGGER')
+      AND NOT EXISTS (SELECT 1 FROM pg_attribute a
+        WHERE a.attrelid='build_projects'::regclass AND a.attnum>0 AND NOT a.attisdropped
+        AND a.attname NOT IN ('current_revision','title','status')
+        AND has_column_privilege(current_user, a.attrelid, a.attnum, 'UPDATE')) AS safe`;
+  if (!row?.safe || row.name !== user || row.database !== database || row.schema !== schema)
+    throw Error('Invalid project database authority');
+}

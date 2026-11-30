@@ -47,6 +47,7 @@
     "data:check": "node scripts/domain-check.mjs",
     "ingestion:check": "node scripts/ingestion-check.mjs",
     "publication:check": "node scripts/publication-check.mjs",
-    "catalogadapter:check": "node scripts/catalogadapter-check.mjs"
+    "catalogadapter:check": "node scripts/catalogadapter-check.mjs",
+    "projects:check": "node scripts/projects-check.mjs"
   }
 }

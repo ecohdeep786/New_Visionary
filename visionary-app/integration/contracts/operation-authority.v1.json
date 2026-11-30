@@ -12,6 +12,10 @@
     "No client UID/role/workspace/consent flag, preview guard, signed URL, queue event, payer status or ML output independently grants authority."
   ],
   "stores": {
+    "projects": {
+      "state": "observed",
+      "authority": "PostgreSQL build_projects and build_revisions under a separately bound project identity. Creation receipts, ownership and historical revisions are immutable to this role."
+    },
     "overview": {
       "state": "observed",
       "authority": "Lazy explicit opt-in PostgreSQL projection reads, actual bounded runtime identity/target checks and current tombstones; account/profile/test billing remain Firestore-owned; no dual writes, memory fallback or hosted rollout"
@@ -100,7 +104,7 @@
       "state": "observed"
     },
     "sessionRead": {
-      "actor": "Verified current session AND device; /me does not require expected-account header",
+      "actor": "Verified current session and device. Ordinary /me does not require expected-account header. Private project and library capability reads require passive=1 and expected-account match.",
       "workspace": "No workspace membership inferred",
       "object": "Server-derived UID profile only",
       "source": "No source grant",
@@ -233,6 +237,30 @@
       "consent": "No automatic Jira export, model training or staff/guardian read",
       "stores": [
         "feedback"
+      ],
+      "state": "observed"
+    },
+    "projectRead": {
+      "actor": "Verified session, active device, expected account, onboarded adult and per-account read budget",
+      "workspace": "Current SQL workspace authority and deletion checks within the read transaction",
+      "object": "Only the current account and workspace can read project metadata and saved revisions",
+      "source": "Private authored documents require no curriculum publication",
+      "consent": "Reading personal work grants no downstream sharing or model permission",
+      "stores": [
+        "projects",
+        "auth"
+      ],
+      "state": "observed"
+    },
+    "projectWrite": {
+      "actor": "Verified session, device, expected account, exact origin, CSRF, onboarded adult and command budget",
+      "workspace": "Current SQL workspace authority checked under row locks",
+      "object": "Owner-scoped creation receipt or revision-fenced append with canonical replay and restore checks",
+      "source": "Manually authored private documents are separate from licensed curriculum",
+      "consent": "A private save grants no sharing, ingestion or model permission",
+      "stores": [
+        "projects",
+        "auth"
       ],
       "state": "observed"
     },
@@ -599,6 +627,27 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "GET /api/workspaces/:workspaceId/projects",
+      "profile": "projectRead",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/projects/:id",
+      "profile": "projectRead",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/projects/:id/revisions",
+      "profile": "projectRead",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "PATCH /api/auth/profile",
       "profile": "ownerWrite",
       "controller": "FirebaseProductController",
@@ -821,6 +870,27 @@
       "controller": "BillingController",
       "sourceFile": "backend/upstream/backend/src/billing/billing.controller.ts",
       "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/projects",
+      "profile": "projectWrite",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/projects/:id/restore",
+      "profile": "projectWrite",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/projects/:id/revisions",
+      "profile": "projectWrite",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
     }
   ],
   "infrastructure": [
@@ -948,11 +1018,6 @@
     }
   ],
   "future": [
-    {
-      "operation": "project.list-and-revision-read",
-      "profile": "domain",
-      "exposure": "unregistered-required-boundary"
-    },
     {
       "operation": "source.catalog-and-publication",
       "profile": "domain",
@@ -1302,11 +1367,18 @@
     },
     {
       "id": "learn-to-build-private-project",
-      "profile": "domain",
-      "datedCheckpointClassification": "preview",
+      "profile": "projectWrite",
+      "datedCheckpointClassification": "connected",
       "currentAuthorityNotEstablishedByCheckpoint": true,
       "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
-      "registeredRoutes": [],
+      "registeredRoutes": [
+        "GET /api/workspaces/:workspaceId/projects",
+        "POST /api/workspaces/:workspaceId/projects",
+        "GET /api/workspaces/:workspaceId/projects/:id",
+        "GET /api/workspaces/:workspaceId/projects/:id/revisions",
+        "POST /api/workspaces/:workspaceId/projects/:id/revisions",
+        "POST /api/workspaces/:workspaceId/projects/:id/restore"
+      ],
       "followUpSourceIds": [
         "BUILD-01",
         "BUILD-04",
@@ -1535,7 +1607,7 @@
   "sourceEvidence": [
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "sha256Lf": "3e2c4e455071904049a4aa2753a3235d577426bf688dbb5292b0f461e0196ae3"
+      "sha256Lf": "ab9e617450a781129f91575ea113c4649feee9f56455d1aaacd3df0f51af4995"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/account.controller.ts",
@@ -1578,12 +1650,16 @@
       "sha256Lf": "f96b28399853cfe6de724b07c36919bf1d9d63caeb768c8da874e8a5e4bb4feb"
     },
     {
+      "file": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "sha256Lf": "1cd43fdb12e4992a41d10dc880ecebcf07cd9912d87d8ae68bcec8310c6dbf1f"
+    },
+    {
       "file": "backend/upstream/backend/src/overview/overview.controller.ts",
       "sha256Lf": "c6777075de65521bde758ad789592ded3708da277c3fcbb8b89a60dbd38a50ed"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sha256Lf": "dba05a42a91bb48cfb8137b4c087a4e35b889bf4d76590881b183cf2fb255460"
+      "sha256Lf": "ee13979b54d795e874fa387d0ca2503330af79fb24ddd5950659ef00bde06818"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/request-authority.ts",
@@ -1670,6 +1746,22 @@
       "sha256Lf": "8f6cd0d5a9afefde8946fce9cf2507dfe059d2b0b03097cc268b0eef7f8c8919"
     },
     {
+      "file": "backend/upstream/backend/src/projects/project-service.ts",
+      "sha256Lf": "c1940d01055177aab8188c4a6665826a5a2a54bfbacbeb4135774743aad9f251"
+    },
+    {
+      "file": "backend/upstream/backend/src/projects/product-projects.ts",
+      "sha256Lf": "c5e3e6007cd22b8ed9d8612bd0acd55b46d71f3c8184e64243722d5daf6b7c5c"
+    },
+    {
+      "file": "backend/upstream/backend/src/projects/project-types.ts",
+      "sha256Lf": "d7282bab52912e08cec1564aa580362fc6428a3259af38ab315a2d06d8c6be30"
+    },
+    {
+      "file": "backend/upstream/backend/src/file/file-store.sql.ts",
+      "sha256Lf": "56feafd55761c4826028711361183177d0efa1affbee7a084126696fabc7f80b"
+    },
+    {
       "file": "backend/upstream/backend/src/overview/overview.service.ts",
       "sha256Lf": "6bbdbf19ea1a01ab9642f93fbcc0e8897f4433d0513974ee0336455374651af8"
     },
@@ -1743,11 +1835,11 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "d9246ce6d6e31a7a58a66e6623fe36a3567af025373bbf5f6e78b91de8e7e5de"
+      "sha256Lf": "a64037b1a34ba3d3be39772be294187ab64b7f89e270ccab0c1db0b7df9f637d"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "1e10774a5b9c02a492b27f0983282dbadfc9206317c1edfdc8eaef4e45835fc0"
+      "sha256Lf": "bd2c5969ef098308d20c2f4a231f0a12b62919cac97b4a06ce3b83389d56e66f"
     },
     {
       "file": "integration/contracts/v1/openapi.json",
