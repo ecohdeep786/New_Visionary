@@ -926,6 +926,13 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "POST /api/billing/jobs/backlog",
+      "profile": "billingJob",
+      "controller": "BillingController",
+      "sourceFile": "backend/upstream/backend/src/billing/billing.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "POST /api/billing/jobs/reconcile",
       "profile": "billingJob",
       "controller": "BillingController",
@@ -1758,7 +1765,7 @@
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.controller.ts",
-      "sha256Lf": "ebe6085120e810e6b3d02213fa4f690ae32a6fb886f48075766f6dd9b39ba19e"
+      "sha256Lf": "78b1c15ea2b235d204cb599a8856491b6250a84d924ad9a9f152f1033541d49d"
     },
     {
       "file": "backend/upstream/backend/src/feedback/feedback.controller.ts",
@@ -1830,7 +1837,7 @@
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.service.ts",
-      "sha256Lf": "5be0056d63fc49259138509fef451b84bfa3d7cc126347f9dac8a6acc0e8c237"
+      "sha256Lf": "8d74073edfb754a0fb1f8c8de2ae677a98bf83058ac3c5cd62f2805ac23b3f1f"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.repository.ts",
@@ -2054,7 +2061,7 @@
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "a9cbdce37859e8220f3b5d3ad7c82dcc25838fea9939514891f017e30aff8921"
+      "sha256Lf": "ca769ca90d0ccc34edf155c85dcf21cb47dd7615170a188e5792d134b646e11d"
     },
     {
       "file": "integration/contracts/v1/openapi.json",
