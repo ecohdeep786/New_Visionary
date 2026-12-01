@@ -35,6 +35,7 @@
     "cost:estimate": "node scripts/cost-model.mjs",
     "cost:report": "node scripts/cost-model.mjs --write",
     "cost:test": "node --test scripts/tests/cost-model.test.mjs",
+    "serviceidentity:check": "node scripts/serviceidentity-check.mjs",
     "workload:model": "node scripts/workload-model.mjs",
     "workload:test": "node --test scripts/tests/workload-model.test.mjs",
     "release:admission": "node scripts/release03-admission.mjs",
