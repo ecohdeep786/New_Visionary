@@ -94,7 +94,7 @@ export default function ConnectedProfile() {
 					{!savedLanguageSupported && <option value={savedLanguage}>{t('{label} — interface not available yet', { label: savedLanguage })}</option>}
 					{supportedLanguages.map(([stored, label, lang]) => <option key={stored} value={stored} lang={lang}>{label}</option>)}
 				</select>
-				<p id="connected-interface-language-note" className="text-sm text-slate-700">{t('The interface follows the language you chose during setup. English, Hindi and Bengali interfaces are available; switching here is coming soon. Your learning-language preference and your sources are separate choices.')}</p>
+				<p id="connected-interface-language-note" className="text-sm v-muted">{t('The interface follows the language you chose during setup. English, Hindi and Bengali interfaces are available; switching here is coming soon. Your learning-language preference and your sources are separate choices.')}</p>
 			</fieldset>
 			{message && <p role={message.error ? 'alert' : 'status'}>{message.text}</p>}
 		</form>

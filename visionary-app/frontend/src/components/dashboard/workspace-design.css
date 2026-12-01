@@ -655,6 +655,9 @@ body:has(.visionary-workspace) .workspace-voice-preview-glow {display: none}
     --v-warning-soft: #3c341c;
     color: var(--v-text);
   }
+  /* FAP-29's #0066cc link override is a light-canvas token. In dark mode the
+     semantic action token is the readable link color (10:1+ on canvas). */
+  .v-home-secondary {color: var(--v-action)}
   :is(.visionary-workspace,body:has(.visionary-workspace) :is([role="dialog"],[role="menu"])) {
     & :is([class~="bg-white"],[class~="bg-[#ffffff]"],[class~="bg-[#fff]"]) {background-color: var(--v-surface)}
     & :is([class~="text-[#1d1d1f]"],[class~="text-[#0f172a]"]) {color: var(--v-text)}

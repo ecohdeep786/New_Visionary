@@ -28,7 +28,7 @@ try {
  await page.goto(`${base}/dashboard/home`,{waitUntil:'networkidle'});
  for(const width of [390,1440]) {
   await page.setViewportSize({width,height:900});
-  await spa('/dashboard/subscription');await page.locator('.workspace-shell #main h1').first().waitFor();
+  await spa('/dashboard/subscription');await page.getByRole('heading',{name:'Plans & payments',exact:true}).waitFor();
   for(const selector of ['body','.workspace-shell','#main h1','#main button']) {
    const value=await font(page.locator(selector).first());assert.equal(family(value),'Google Sans',selector);samples.push({surface:'product',width,selector,font:value});
   }

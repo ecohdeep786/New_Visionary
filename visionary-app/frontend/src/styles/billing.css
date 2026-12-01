@@ -27,7 +27,7 @@
 .billing-invoice-totals dd { text-align: right; }
 .billing-invoice-totals .billing-invoice-grand-total { font-size: 20px; font-weight: 500; color: #1d1d1f; }
 .billing-invoice-payment { border-top: 1px solid #e0e3e7; padding-top: 12px; font-size: 11px; }
-.billing-invoice-details-toggle { display: flex; gap: 8px; align-items: center; min-height: 40px; color: #0071e3; font-size: 13px; }
+.billing-invoice-details-toggle { display: flex; gap: 8px; align-items: center; min-height: 44px; color: var(--v-action-on-soft, #0066cc); font-size: 13px; }
 .billing-invoice-payment[data-expanded="true"] .billing-invoice-details-toggle svg { transform: rotate(180deg); }
 .billing-invoice-payment dl { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 8px 12px; padding: 12px 0; }
 .billing-invoice-payment dt { color: #6e6e73; }

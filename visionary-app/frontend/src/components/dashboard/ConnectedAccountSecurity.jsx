@@ -50,7 +50,7 @@ export default function ConnectedAccountSecurity({ embedded = false }) {
   return <section className="max-w-2xl rounded-2xl border bg-white p-6" lang={locale}>
     <Heading className="text-2xl font-semibold">{t('Account security')}</Heading>
     <h2 className="mt-6 text-lg font-semibold">{t('Browser sessions')}</h2>
-    <p className="mt-2 text-slate-700">{t('Review where your account has been signed in.')}</p>
+    <p className="mt-2 v-muted">{t('Review where your account has been signed in.')}</p>
     <button className="mt-3 min-h-11 rounded-xl border px-4" type="button" disabled={query.isFetching} onClick={() => query.refetch()}>{t('Refresh sessions')}</button>
     {query.isFetching && <p className="mt-3" role="status">{t('Checking account sessions…')}</p>}
     {query.isError && <p className="mt-3" role="alert">{t('Could not check your account sessions. Try refreshing.')}</p>}
@@ -59,7 +59,7 @@ export default function ConnectedAccountSecurity({ embedded = false }) {
       <ul className="mt-3 divide-y">
         {query.data.items.map(item => <li className="py-3" key={item.id}>
           <p className="font-medium">{item.current ? t('This browser') : t('Another browser')} · {status(item.status)}</p>
-          {item.lastSeenAt && <p className="mt-1 text-sm text-slate-700">{t('Last active')} <time dateTime={item.lastSeenAt}>{new Date(item.lastSeenAt).toLocaleString(locale === 'en' ? undefined : locale)}</time></p>}
+          {item.lastSeenAt && <p className="mt-1 text-sm v-muted">{t('Last active')} <time dateTime={item.lastSeenAt}>{new Date(item.lastSeenAt).toLocaleString(locale === 'en' ? undefined : locale)}</time></p>}
         </li>)}
       </ul>
     </>}

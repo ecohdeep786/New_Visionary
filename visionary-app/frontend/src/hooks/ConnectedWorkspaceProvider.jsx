@@ -25,6 +25,7 @@ const initial = { status: 'loading', workspaces: [], activeId: null, error: '' }
 function errorCopy(error) {
 	if (error?.status === 401) return 'Your session has ended. Sign in again to continue.';
 	if (error?.status === 403) return 'This account cannot open that workspace.';
+	if (error?.status === 429) return 'Too many requests. Wait a moment, then retry.';
 	if (error?.status === 503 || error?.status === 504 || error?.status === 404) return 'Workspace setup is temporarily unavailable.';
 	return 'Your workspaces could not be loaded. Check your connection and retry.';
 }

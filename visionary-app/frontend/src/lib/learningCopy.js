@@ -94,6 +94,7 @@ const entries = [
  ['Explore and understand','खोजें और समझें','অন্বেষণ করুন ও বুঝুন'],
  ['Your next practice','आपका अगला अभ्यास','আপনার পরের অনুশীলন'],
  ['Your learning outline','आपकी अध्ययन रूपरेखा','আপনার শেখার রূপরেখা'],
+ ['Learn','सीखें','শিখুন'],
  ['Revisit what you have already checked. Your results and next step stay connected to Learn.','पहले जाँची बातों पर लौटें। परिणाम और अगला चरण Learn से जुड़े रहते हैं।','আগে যাচাই করা বিষয় দেখুন। ফল ও পরের ধাপ Learn-এর সঙ্গে যুক্ত থাকে।'],
  ['Connect a skill goal to concepts, practice and portfolio work.','कौशल लक्ष्य को अवधारणाओं, अभ्यास और पोर्टफोलियो कार्य से जोड़ें।','দক্ষতার লক্ষ্য ধারণা, অনুশীলন ও পোর্টফোলিওর কাজের সঙ্গে যুক্ত করুন।'],
  ['Subjects become chapters, concepts, checks and projects—with your place kept at every step.','विषय अध्याय, अवधारणा, जाँच और प्रोजेक्ट बनते हैं—हर चरण पर आपका स्थान सुरक्षित रहता है।','বিষয় থেকে অধ্যায়, ধারণা, যাচাই ও প্রকল্প হয়—প্রতিটি ধাপে আপনার অবস্থান রাখা হয়।'],

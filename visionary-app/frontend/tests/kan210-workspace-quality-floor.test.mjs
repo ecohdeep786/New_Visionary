@@ -182,6 +182,12 @@ test("KAN-210 switcher law: the topbar workspace switcher uses the listbox, not 
 
 });
 
+test("KAN-210 connected shell explains a rate-limited workspace read", () => {
+  const provider = read("src/hooks/ConnectedWorkspaceProvider.jsx");
+  assert.match(provider, /error\?\.status === 429\) return 'Too many requests\. Wait a moment, then retry\.'/,
+    "a 429 tells the user to wait and retry instead of blaming the connection");
+});
+
 test("KAN-210 shell law: the restricted-area role gate renders inside the full shell chrome", () => {
   const layout = read("src/components/dashboard/PreviewDashboardLayout.jsx");
   // The bare escape is gone: the gate no longer returns without shellFor.

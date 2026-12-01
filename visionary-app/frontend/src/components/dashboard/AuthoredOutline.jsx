@@ -25,6 +25,7 @@ export function StudentExampleLesson({ locale, open, onOpen, onClose, focusTarge
         <h2 id="student-example-title" className="w-fit rounded" ref={open ? focusTarget : undefined} tabIndex={open ? -1 : undefined}>{lesson.title}</h2>
         {!open && <>
           <p className="v-muted mt-2">{lesson.objective}</p>
+          <p className="v-muted mt-2 text-sm">{catalogue('An example lesson from Visionary. It is not your personal outline or official curriculum.')}</p>
           <button ref={focusTarget} type="button" className="v-button primary mt-4" onClick={onOpen}>
             {catalogue('Open example lesson')}<ArrowRight size={16} aria-hidden="true" />
           </button>
@@ -34,7 +35,7 @@ export function StudentExampleLesson({ locale, open, onOpen, onClose, focusTarge
     </div>
     {open && <>
       <Chapter concept={sample(locale).concepts.find(concept => concept.id === 'sample:fractions:concept')} locale={locale} instruction={lesson.exploration} />
-      <button type="button" className="v-button mt-4" onClick={onClose}>{catalogue('Back to learning outline')}</button>
+      <button type="button" className="v-button mt-4" onClick={onClose}>{catalogue('Back to Learn')}</button>
     </>}
   </section>;
 }
@@ -45,7 +46,7 @@ export default function AuthoredOutline({ locale, professional, library = false,
   const { syllabus, concepts } = library ? sampleLibrary(locale) : sample(locale, professional);
   return <>
     <section className="v-subject-shelf" aria-labelledby="subject-shelf-title">
-      <h2 id="subject-shelf-title" className="text-xl font-medium">{catalogue(professional ? 'Skill areas' : library ? 'Sample library' : 'Your subjects')}</h2>
+      <h2 id="subject-shelf-title" className="text-xl font-medium">{catalogue(professional ? 'Skill areas' : library ? 'Sample library' : 'Example subjects')}</h2>
       <p className="v-muted">{catalogue(syllabus.board)} · {syllabus.classLevel}</p>
       <a className="v-subject-card" href="#example-books"><span className="v-subject-symbol"><BookOpen size={24} aria-hidden="true" /></span><strong>{catalogue(syllabus.subject)}</strong><ArrowRight size={18} aria-hidden="true" /></a>
     </section>

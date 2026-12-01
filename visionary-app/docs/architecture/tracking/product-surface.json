@@ -5453,11 +5453,11 @@
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:246:7",
         "frontend/src/components/dashboard/AuthoredOutline.jsx:13:5",
-        "frontend/src/components/dashboard/AuthoredOutline.jsx:28:11",
-        "frontend/src/components/dashboard/AuthoredOutline.jsx:37:7",
-        "frontend/src/components/dashboard/AuthoredOutline.jsx:50:7",
-        "frontend/src/components/dashboard/AuthoredOutline.jsx:58:9",
-        "frontend/src/components/dashboard/AuthoredOutline.jsx:61:13",
+        "frontend/src/components/dashboard/AuthoredOutline.jsx:29:11",
+        "frontend/src/components/dashboard/AuthoredOutline.jsx:38:7",
+        "frontend/src/components/dashboard/AuthoredOutline.jsx:51:7",
+        "frontend/src/components/dashboard/AuthoredOutline.jsx:59:9",
+        "frontend/src/components/dashboard/AuthoredOutline.jsx:62:13",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:72:7",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:73:7",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:74:17",
@@ -6062,11 +6062,11 @@
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:246:7",
         "frontend/src/components/dashboard/AuthoredOutline.jsx:13:5",
-        "frontend/src/components/dashboard/AuthoredOutline.jsx:28:11",
-        "frontend/src/components/dashboard/AuthoredOutline.jsx:37:7",
-        "frontend/src/components/dashboard/AuthoredOutline.jsx:50:7",
-        "frontend/src/components/dashboard/AuthoredOutline.jsx:58:9",
-        "frontend/src/components/dashboard/AuthoredOutline.jsx:61:13",
+        "frontend/src/components/dashboard/AuthoredOutline.jsx:29:11",
+        "frontend/src/components/dashboard/AuthoredOutline.jsx:38:7",
+        "frontend/src/components/dashboard/AuthoredOutline.jsx:51:7",
+        "frontend/src/components/dashboard/AuthoredOutline.jsx:59:9",
+        "frontend/src/components/dashboard/AuthoredOutline.jsx:62:13",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:72:7",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:73:7",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:74:17",
@@ -13620,9 +13620,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AuthoredOutline.jsx:28:11",
+      "id": "frontend/src/components/dashboard/AuthoredOutline.jsx:29:11",
       "file": "frontend/src/components/dashboard/AuthoredOutline.jsx",
-      "line": 28,
+      "line": 29,
       "column": 11,
       "tag": "button",
       "events": [
@@ -13650,9 +13650,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AuthoredOutline.jsx:37:7",
+      "id": "frontend/src/components/dashboard/AuthoredOutline.jsx:38:7",
       "file": "frontend/src/components/dashboard/AuthoredOutline.jsx",
-      "line": 37,
+      "line": 38,
       "column": 7,
       "tag": "button",
       "events": [
@@ -13680,9 +13680,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AuthoredOutline.jsx:50:7",
+      "id": "frontend/src/components/dashboard/AuthoredOutline.jsx:51:7",
       "file": "frontend/src/components/dashboard/AuthoredOutline.jsx",
-      "line": 50,
+      "line": 51,
       "column": 7,
       "tag": "a",
       "events": [],
@@ -13706,9 +13706,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AuthoredOutline.jsx:58:9",
+      "id": "frontend/src/components/dashboard/AuthoredOutline.jsx:59:9",
       "file": "frontend/src/components/dashboard/AuthoredOutline.jsx",
-      "line": 58,
+      "line": 59,
       "column": 9,
       "tag": "summary",
       "events": [],
@@ -13731,9 +13731,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AuthoredOutline.jsx:61:13",
+      "id": "frontend/src/components/dashboard/AuthoredOutline.jsx:62:13",
       "file": "frontend/src/components/dashboard/AuthoredOutline.jsx",
-      "line": 61,
+      "line": 62,
       "column": 13,
       "tag": "summary",
       "events": [],
@@ -15373,7 +15373,7 @@
         "setInterval"
       ],
       "disabled": "disabled={!!busy}",
-      "declarationSha256": "0a4c38167c7f50023f9da03091de2daa2883c9ddcb1e6757087e0ea7cd26729a",
+      "declarationSha256": "c2dace8bea487d4e305fdf6c24fecba146814f488c50c4c3c62dbdd83195e2e2",
       "routeIds": [
         "/dashboard/subscription"
       ],
@@ -60250,7 +60250,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/AuthoredOutline.jsx",
-      "sourceSha256": "acd6b312c1d9f974e10b17c06555304a252b7652b4958c2a5b68fcdeab25d75a"
+      "sourceSha256": "1a6386806e7319ace65705a3cad18fbb79089b0cc0c57be99cf53bdc0da36fab"
     },
     {
       "file": "frontend/src/components/dashboard/BillingInvoice.jsx",
@@ -60274,19 +60274,19 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx",
-      "sourceSha256": "00eb159208aefbc28631ee8057edae08bdc535fc92dea708339f3b2d7c4dbb2a"
+      "sourceSha256": "4740b7d62f09c514fe4ab2f14c46803bc96c3ccc02b9e7f090f1578f18d53834"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedBilling.jsx",
-      "sourceSha256": "d03a1e7efb3a496102ae5683687afedb174328bf4f0cad2240e946254553a259"
+      "sourceSha256": "90bb1456d50740ac48b1925c670982e3a0e495bf143e95e70e9fd913c2b54516"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedConsents.jsx",
-      "sourceSha256": "08f725b4421de2a44c05403586422a38350d0aa87f0942a5cdc30cfb8aea2078"
+      "sourceSha256": "53c31aaab41e63341bee170e5a39ceea8174a9390fa1787716ab0c4ff89b9278"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx",
-      "sourceSha256": "d37dd5e148ecce2b8eb2402a3cd9dea56f8e07e49fd6c98a90672f580992af84"
+      "sourceSha256": "3a6ca63edb28292d532739a3e1bd7c17b3c57b2e8025fe75ab4c084a4ee08008"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
@@ -60294,7 +60294,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedProfile.jsx",
-      "sourceSha256": "63ad693a9c10f4296f711809b3eae1b4aef23f9e855b7a508bee089e725f356c"
+      "sourceSha256": "216bb385ec58dc60ffefd655cf11a9a3906072279066610a91315df9e2f6db44"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx",
@@ -60942,7 +60942,7 @@
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
-      "sourceSha256": "f91cf1fe90ad7a51ad317eb2d1767af2a01107fea5707dc9359cb4191c6a379b"
+      "sourceSha256": "0ee0607121250ba000205e10ec83194c992caa6188e7b654db655de88b11b661"
     },
     {
       "file": "frontend/src/hooks/useIdentityEntry.js",
@@ -61098,11 +61098,11 @@
     },
     {
       "file": "frontend/src/lib/learningCatalogueCopy.js",
-      "sourceSha256": "c15177aab5fc0a91eaa603a9e12b07217cf4f278c0e9beccd25d05b9ffa9087a"
+      "sourceSha256": "e07ca8fdf4e103b67dea55aad1353bb9d9daa6170f7ac9ac78fce9d69c0c5c07"
     },
     {
       "file": "frontend/src/lib/learningCopy.js",
-      "sourceSha256": "e8203308c7b95c6ebf5e3bdcc47f5e3c548383db218b60a19c1c028d0afeb2e7"
+      "sourceSha256": "ea0a2480f93c7de2cb80317d0ea4d6701be187bcd4a47801560f8c0db343a659"
     },
     {
       "file": "frontend/src/lib/learningMetrics.js",
@@ -61234,7 +61234,7 @@
     },
     {
       "file": "frontend/src/lib/supportCopy.js",
-      "sourceSha256": "663c9faf03a6752800e325f6787012e8be8876844c2a8adde4c898ded8ee18ed"
+      "sourceSha256": "bce564556a5c3b7f4c19f7fe9fb67b15ab6c127099aae06064881397609a9158"
     },
     {
       "file": "frontend/src/lib/teacherCopy.js",
@@ -61274,7 +61274,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "sourceSha256": "5d8792c20c2340aae53db830497dfec545fbffd45a6b3cc9047563433b752669"
+      "sourceSha256": "379da28910edc566dd8dcbd481c853f69f61274976086411806f08b182806fc6"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountPlans.jsx",

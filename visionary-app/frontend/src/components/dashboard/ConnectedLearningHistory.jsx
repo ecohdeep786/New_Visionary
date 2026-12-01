@@ -67,7 +67,7 @@ export default function ConnectedLearningHistory({ accountId, embedded = false }
   const Heading = embedded ? 'h2' : 'h1';
   return <section aria-labelledby="saved-learning-heading" className="rounded-2xl border bg-white p-6" lang={locale}>
     <Heading id="saved-learning-heading" className="text-2xl font-semibold">{t('Saved learning')}</Heading>
-    <p className="mt-2 text-slate-700">{t('These sessions come from your account. They refresh while this page is open.')}</p>
+    <p className="mt-2 v-muted">{t('These sessions come from your account. They refresh while this page is open.')}</p>
     <div className="mt-4 flex flex-wrap items-center gap-3">
       <Link className="v-button" to="/dashboard/learn/sources">{t('Learning library')}</Link>
       <button className="min-h-11 rounded-xl border px-4 disabled:opacity-60" type="button" disabled={working || query.isFetching} onClick={() => query.refetch()}>{query.isFetching ? t('Checking…') : t('Refresh sessions')}</button>
@@ -79,7 +79,7 @@ export default function ConnectedLearningHistory({ accountId, embedded = false }
     {items.length > 0 && <ul className="mt-4 divide-y">
       {items.map(item => <li className="py-4" key={item.id}>
         <p className="font-medium break-words">{item.concept}</p>
-        <p className="mt-1 text-sm text-slate-700">{item.status === 'cancelled' ? t('Closed') : item.phase === 'check_passed' ? t('Check passed') : item.phase === 'review_suggested' ? t('Review suggested') : t('In progress')} · <time dateTime={item.updatedAt}>{formatter.format(new Date(item.updatedAt))}</time></p>
+        <p className="mt-1 text-sm v-muted">{item.status === 'cancelled' ? t('Closed') : item.phase === 'check_passed' ? t('Check passed') : item.phase === 'review_suggested' ? t('Review suggested') : t('In progress')} · <time dateTime={item.updatedAt}>{formatter.format(new Date(item.updatedAt))}</time></p>
         {item.status === 'active' && confirmation?.id !== item.id &&
           <button type="button" className="mt-3 min-h-11 rounded-xl border px-4" disabled={working}
             onClick={() => { setConfirmation({ id: item.id, commandId: crypto.randomUUID() }); setNotice(null); }}>{t('Close session')}</button>}

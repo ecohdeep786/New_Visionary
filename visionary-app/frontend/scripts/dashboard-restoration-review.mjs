@@ -79,9 +79,9 @@ async function review(role, width) {
     await dialog.getByRole('button', { name: 'Start exploring' }).click();
     if (role === 'student') {
       for (const [language, locale, title, action, back, subject] of [
-        ['English', 'en', 'Make sense of fractions', 'Open example lesson', 'Back to learning outline', 'Mathematics'],
-        ['Hindi', 'hi', 'भिन्न को समझें', 'उदाहरण पाठ खोलें', 'अध्ययन रूपरेखा पर लौटें', 'गणित'],
-        ['Bengali', 'bn', 'ভগ্নাংশ বুঝুন', 'নমুনা পাঠটি খুলুন', 'শেখার রূপরেখায় ফিরুন', 'গণিত'],
+        ['English', 'en', 'Make sense of fractions', 'Open example lesson', 'Back to Learn', 'Mathematics'],
+        ['Hindi', 'hi', 'भिन्न को समझें', 'उदाहरण पाठ खोलें', 'Learn पर लौटें', 'गणित'],
+        ['Bengali', 'bn', 'ভগ্নাংশ বুঝুন', 'নমুনা পাঠটি খুলুন', 'Learn-এ ফিরুন', 'গণিত'],
       ]) {
         holder.preferred_language = language;
         await page.goto(origin + '/dashboard/learn');

@@ -74,7 +74,7 @@ export default function AccountLearning({ practice = false }) {
   const foundational = presentation.tier === 'foundational';
   return <div className="v-page v-learn-page" lang={locale}>
     <WorkspaceIntro eyebrow={copy(practice ? 'Review and strengthen' : 'Explore and understand')}
-      title={practice ? copy('Your next practice') : foundational ? catalogue('Let’s learn') : copy('Your learning outline')}
+      title={practice ? copy('Your next practice') : studentLearn ? copy('Learn') : foundational ? catalogue('Let’s learn') : copy('Your learning outline')}
       description={practice ? undefined : studentLearn ? <StudentLibraryStatus accountId={account.id} workspaceId={ctx.workspaceId} locale={locale} /> : professional ? copy('Connect a skill goal to concepts, practice and portfolio work.') : t.outline}
       icon={practice ? Target : BookOpen} />
     {practice ? <section className="v-card"><h2 className="text-lg font-medium">{copy('Ready to revisit')}</h2>
@@ -84,7 +84,7 @@ export default function AccountLearning({ practice = false }) {
     </section> : studentLearn ? (
       example === 'library' ? <>
         <AuthoredOutline locale={locale} library focusTarget={focusTarget} />
-        <button type="button" className="v-button" onClick={() => showExample(false)}>{catalogue('Back to learning outline')}</button>
+        <button type="button" className="v-button" onClick={() => showExample(false)}>{catalogue('Back to Learn')}</button>
       </> : <StudentExampleLesson locale={locale} open={example} focusTarget={focusTarget}
         onOpen={() => showExample(true)} onClose={() => showExample(false)} />
     ) : <>
