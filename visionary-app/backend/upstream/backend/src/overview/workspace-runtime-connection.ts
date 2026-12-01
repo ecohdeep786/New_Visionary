@@ -24,7 +24,10 @@ function workspaceRuntimeTarget(config: ConfigService) {
         firestore !== '(default)' || !/^data02_[a-f0-9]{32}$/.test(schema) ||
         !/^127\.0\.0\.1:[0-9]{1,5}$/.test(process.env.FIRESTORE_EMULATOR_HOST || '')) throw Error();
   } else if (firebase.kind === 'emulator' || firestore !== 'default' || process.env.FIRESTORE_EMULATOR_HOST) throw Error();
-  if (synthetic && firebase.projectId !== 'visionary-research') throw Error();
+  // The synthetic test realm is already fenced above to the disposable
+  // demo-visionary-kan42 project and a data02_* schema. The production-project
+  // requirement applies only outside that explicit test realm.
+  if (synthetic && !test && firebase.projectId !== 'visionary-research') throw Error();
   const mode = config.get('DATA_WORKSPACE_DATABASE_MODE');
   if (!['synthetic', 'cloud-sql'].includes(mode) || synthetic && environment === 'production') throw Error();
   if (!config.get<string>('DATA_WORKSPACE_ENVIRONMENT_ID') && environment !== 'production') throw Error();

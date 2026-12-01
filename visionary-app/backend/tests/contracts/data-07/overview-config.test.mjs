@@ -34,6 +34,28 @@ test('valid binding is lazy; configuration drift and disabling cannot reuse the 
   await connection.onModuleDestroy();
 });
 
+test('the fenced synthetic test realm is allowed to boot its workspace connection', async () => {
+  // Regression: the production-project guard used to run after the explicit
+  // test-realm fence, so a supported demo-visionary-kan42 + data02_* target
+  // always threw and every QA workspace showed "Workspace unavailable".
+  const schema = 'data02_' + 'a'.repeat(32);
+  const values = { ...base(), NODE_ENV: 'test', DATA_OVERVIEW_TEST_ENABLED: 'true',
+    FIREBASE_PROJECT_KIND: 'emulator', FIREBASE_PROJECT_ID: 'demo-visionary-kan42', FIRESTORE_DATABASE_ID: '(default)',
+    DATA_WORKSPACE_SCHEMA: schema, DATA_WORKSPACE_RUNTIME_ROLE: 'postgres',
+    DATA_WORKSPACE_RUNTIME_URL: `postgresql://postgres@127.0.0.1:5433/visionary_data_test_kan42?schema=${schema}&connection_limit=3&pool_timeout=15&connect_timeout=15` };
+  const previous = { firestore: process.env.FIRESTORE_EMULATOR_HOST, auth: process.env.FIREBASE_AUTH_EMULATOR_HOST };
+  process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8080';
+  process.env.FIREBASE_AUTH_EMULATOR_HOST = '127.0.0.1:9099';
+  try {
+    const valid = runtime(values);
+    assert.ok(valid.store.store());
+    await valid.connection.onModuleDestroy();
+  } finally {
+    if (previous.firestore === undefined) delete process.env.FIRESTORE_EMULATOR_HOST; else process.env.FIRESTORE_EMULATOR_HOST = previous.firestore;
+    if (previous.auth === undefined) delete process.env.FIREBASE_AUTH_EMULATOR_HOST; else process.env.FIREBASE_AUTH_EMULATOR_HOST = previous.auth;
+  }
+});
+
 test('a production-mode dev image binds workspace reads and writes to its own live identity and database', async () => {
   const { workspaceCloudSqlTarget } = require('./dist/src/workspaces/workspace-sql-target.js');
   const { canonicalProvisionTarget } = require('./dist/src/workspaces/provision-types.js');
