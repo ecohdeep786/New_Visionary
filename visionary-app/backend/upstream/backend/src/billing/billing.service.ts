@@ -6,6 +6,7 @@ import { BillingRepository } from './billing.repository';
 import { freeBillingAccount } from './billing-account';
 import { invoiceDocument, chargeDocument } from './invoice';
 import { PaymentProviderError, RazorpayProvider, validSignature } from './razorpay.provider';
+import { GRACE_MS, DUNNING_STATUSES, lifecycleOf, releasedCapabilities, confirmed as confirmedLifecycle } from './billing-lifecycle';
 
 const terminal = new Set(['cancelled', 'completed', 'expired']);
 const statuses = new Set(['created', 'authenticated', 'active', 'pending', 'halted', 'paused', ...terminal]);
@@ -82,6 +83,7 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
       // The display plan is the granted plan only; a pending entitlement
       // never advertises the plan it is still waiting on.
       plan: entitlement.state === 'active' ? entitlement.plan : 'start', entitlement,
+      lifecycle: lifecycleOf(data), capabilities: releasedCapabilities(),
       subscription: sub ? { id: sub.id, plan: sub.plan, interval: sub.interval, amount: sub.amount, currency: 'INR', status: sub.status, paidThrough: iso(sub.paidThrough), periodStart: iso(sub.periodStart), periodEnd: iso(sub.periodEnd), cancelAtPeriodEnd: !!sub.cancelAtPeriodEnd, renewalAt: sub.cancelAtPeriodEnd || terminal.has(sub.status) ? null : iso(sub.chargeAt), paymentMethod: sub.paymentMethod || null } : null,
       pending: data.attempt && !['ended', 'failed'].includes(data.attempt.state) && !paid ? { id: data.attempt.id, plan: data.attempt.plan, interval: data.attempt.interval, state: data.attempt.state, subscriptionId: data.attempt.subscriptionId || null, recoverable: !!data.attempt.subscriptionId && ['created', 'authenticated'].includes(sub?.status) } : null,
       invoices: data.invoices || [], syncPending: !!data.syncLease && data.syncLease.until > Date.now(), cancellationPending: !!data.cancelRequested,
@@ -254,7 +256,13 @@ export class BillingService implements OnModuleInit, OnModuleDestroy {
         }
         current.paymentAdjustments = (current.paymentAdjustments || []).filter(id => !adjustments.includes(id));
         if (terminal.has(sub.status)) current.cancelRequested = false;
-        return { ...current, subscription: { ...current.subscription, status: sub.status, periodStart: sub.current_start || 0, periodEnd: sub.current_end || 0, chargeAt: sub.charge_at || 0, paidFrom, paidThrough, paymentMethod: sub.payment_method || null }, attempt: current.attempt?.subscriptionId === subId ? { ...current.attempt, state: paidThrough > seconds() ? 'succeeded' : terminal.has(sub.status) ? 'ended' : 'processing' } : current.attempt, invoices: [...history.values()].sort((a: any, b: any) => String(b.paidAt).localeCompare(String(a.paidAt))).slice(0, 50), lastSyncedAt: Date.now(), syncLease: null, nextSyncAt: terminal.has(sub.status) && !paidThrough ? Date.now() + 86400000 : Date.now() + 60000 };
+        // BILL-05: a provider charge-failure dunning status opens the grace
+        // window; a confirmed paid period clears it (recovery).
+        const dunning = DUNNING_STATUSES.has(sub.status);
+        const recovered = confirmedLifecycle.has(sub.status) && paidThrough > seconds();
+        const pastDueSince = dunning && !recovered ? (current.pastDueSince || Date.now()) : recovered ? null : current.pastDueSince || null;
+        const graceUntil = dunning && !recovered ? pastDueSince + GRACE_MS : recovered ? null : current.graceUntil || null;
+        return { ...current, pastDueSince, graceUntil, subscription: { ...current.subscription, status: sub.status, periodStart: sub.current_start || 0, periodEnd: sub.current_end || 0, chargeAt: sub.charge_at || 0, paidFrom, paidThrough, paymentMethod: sub.payment_method || null }, attempt: current.attempt?.subscriptionId === subId ? { ...current.attempt, state: paidThrough > seconds() ? 'succeeded' : terminal.has(sub.status) ? 'ended' : 'processing' } : current.attempt, invoices: [...history.values()].sort((a: any, b: any) => String(b.paidAt).localeCompare(String(a.paidAt))).slice(0, 50), lastSyncedAt: Date.now(), syncLease: null, nextSyncAt: terminal.has(sub.status) && !paidThrough ? Date.now() + 86400000 : Date.now() + 60000 };
       });
     } catch (error) {
       await this.update(uid, current => current.syncLease?.id === lease ? { ...current, syncLease: null, nextSyncAt: Date.now() + 60000 } : null);

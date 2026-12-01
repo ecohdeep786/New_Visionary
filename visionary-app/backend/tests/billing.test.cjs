@@ -290,3 +290,43 @@ test('BILL-04: a provider-confirmed terminal subscription returns to free withou
   assert.equal(account.plan, 'start');
   assert.equal(account.invoices.length > 0, true, 'receipts are retained');
 });
+
+test('BILL-05: the released lifecycle derives free/active/renewing and never over-advertises', async () => {
+  const { lifecycleOf, releasedCapabilities, GRACE_MS, BILLING_LIFECYCLE_VERSION } = req('./dist/src/billing/billing-lifecycle.js');
+  assert.equal(lifecycleOf({}).state, 'free');
+  const active = lifecycleOf({ subscription: { status: 'active', plan: 'personal', chargeAt: Math.floor(Date.now() / 1000) + 10 * 86400 } });
+  assert.equal(active.state, 'active'); assert.ok(active.renewalAt);
+  const renewing = lifecycleOf({ subscription: { status: 'active', plan: 'personal', chargeAt: Math.floor(Date.now() / 1000) + 3600 } });
+  assert.equal(renewing.state, 'renewing');
+  const cancelling = lifecycleOf({ subscription: { status: 'active', plan: 'personal', chargeAt: Math.floor(Date.now() / 1000) + 3600, cancelAtPeriodEnd: true } });
+  assert.equal(cancelling.state, 'active', 'a cancel-at-period-end subscription keeps its paid period but never claims a renewal');
+  assert.equal(cancelling.renewalAt, null, 'lifecycle renewalAt agrees with the account view for the same condition');
+  assert.equal(lifecycleOf({ subscription: { status: 'cancelled', plan: 'personal' } }).state, 'ended');
+  assert.equal(lifecycleOf({ subscription: { status: 'created', plan: 'personal' } }).state, 'pending_activation');
+  const caps = releasedCapabilities();
+  assert.equal(caps.version, BILLING_LIFECYCLE_VERSION);
+  assert.equal(caps.renewal && caps.failure && caps.grace && caps.recovery && caps.cancel && caps.refund && caps.dispute, true);
+  assert.equal('plan-change' in caps, false); assert.equal('payment-method' in caps, false);
+  void GRACE_MS;
+});
+
+test('BILL-05: a provider charge failure derives grace; recovery clears it; expiry suspends without deleting history', () => {
+  const { lifecycleOf, GRACE_MS } = req('./dist/src/billing/billing-lifecycle.js');
+  const now = Date.now();
+  const grace = lifecycleOf({ subscription: { status: 'halted', plan: 'personal' }, pastDueSince: now - 1000, graceUntil: now + GRACE_MS - 1000 });
+  assert.equal(grace.state, 'grace');
+  assert.ok(grace.graceUntil && grace.pastDueSince, 'grace window is visible');
+  const active = lifecycleOf({ subscription: { status: 'active', plan: 'personal', chargeAt: Math.floor(now / 1000) + 3 * 86400 }, pastDueSince: null, graceUntil: null });
+  assert.equal(active.state, 'active', 'provider recovery clears dunning');
+  const suspended = lifecycleOf({ subscription: { status: 'halted', plan: 'personal' }, pastDueSince: now - 10 * 86400000, graceUntil: now - 1000 });
+  assert.equal(suspended.state, 'suspended');
+  assert.equal(suspended.reason, 'grace_expired');
+  assert.notEqual(suspended.state, 'free', 'history remains attached to the account');
+});
+
+test('BILL-05: unreleased plan-change and payment-method surfaces do not exist', async () => {
+  const source = require('node:fs').readFileSync(path.resolve(__dirname, '../upstream/backend/src/billing/billing.controller.ts'), 'utf8');
+  for (const word of ['change-plan', 'plan-change', 'payment-method', 'paymentmethod', 'update-method']) assert.equal(source.includes(word), false, `unreleased surface present: ${word}`);
+  const caps = req('./dist/src/billing/billing-lifecycle.js').releasedCapabilities();
+  assert.equal(caps.renewal === true && caps.dispute === true, true);
+});
