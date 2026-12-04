@@ -146,6 +146,18 @@ body:has(.visionary-workspace) :is([role="dialog"],[role="menu"]) {
 .v-home-reason p {font-size: 0.8125rem;max-width: 66ch}
 .v-home-module {padding-top: 24px;border-color: var(--v-border)}
 .v-home-module h2 {margin-bottom: 16px;letter-spacing: -.015em}
+.v-student-stats {border-color: var(--v-border);border-radius: 20px}
+.v-student-stat {display: flex;flex-direction: column;gap: 4px;padding: 14px;border-radius: 14px;background: var(--v-canvas);border: 1px solid var(--v-border);min-width: 0}
+.v-student-stat svg {color: var(--v-action)}
+.v-student-stat strong {font-size: 1.5rem;font-weight: 600;line-height: 1.1;letter-spacing: -.025em}
+.v-student-stat span {font-size: .8125rem;color: var(--v-muted)}
+.v-student-action {display: flex;flex-direction: column;gap: 6px;padding: 16px;border-radius: 16px;border: 1px solid var(--v-border);background: var(--v-surface);min-height: 112px;min-width: 0;color: var(--v-text)}
+.v-student-action svg {color: var(--v-action)}
+.v-student-action:hover {background: var(--v-canvas)}
+.v-student-action strong {font-size: .9375rem;font-weight: 600}
+.v-student-action span {font-size: .8125rem;line-height: 1.5;color: var(--v-muted)}
+.v-home-row-action {display: grid;place-items: center;color: var(--v-muted);flex: none}
+.v-home-row:hover .v-home-row-action {color: var(--v-action)}
 .v-home-row-title {font-size: 1rem}
 .v-home-row {padding: 16px 0}
 .v-home-memory > summary {font-size: 0.875rem}

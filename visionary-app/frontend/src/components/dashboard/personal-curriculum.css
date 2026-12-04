@@ -1,0 +1,87 @@
+/* Reference basis: Apple HIG /navigation-and-search and /path-controls — clear ancestry;
+ * /layout — importance, alignment, progressive disclosure and adaptive text;
+ * /accessibility — 200% text, 44px controls, reduced motion and non-color cues;
+ * /writing — plain labels and useful empty states. Principles only; no Apple assets
+ * or interaction code copied. Visionary product typography and semantic tokens remain. */
+.personal-curriculum { max-width: 72rem; min-width: 0; color: var(--v-text); }
+.pc-trail { display: flex; min-height: 44px; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--v-muted); font-size: .875rem; }
+.pc-trail a { display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; gap: 7px; color: var(--v-action); text-decoration: none; }
+.pc-trail a:hover { text-decoration: underline; text-underline-offset: .18em; }
+.pc-crumb { display: inline-flex; min-width: 0; align-items: center; gap: 8px; }
+.pc-crumb > span:last-child { overflow-wrap: anywhere; }
+.pc-header { margin: 20px 0 24px; min-width: 0; }
+.pc-eyebrow { margin: 0 0 8px; color: var(--v-muted); font-size: .8125rem; line-height: 1.5; }
+.pc-header h2 { max-width: 58rem; margin: 0; overflow-wrap: anywhere; font-size: clamp(1.75rem, 4vw, 2.5rem); font-weight: 600; letter-spacing: -.02em; line-height: 1.12; }
+.pc-header h2:focus-visible, .pc-state h2:focus-visible { outline: 2px solid var(--v-action); outline-offset: 6px; border-radius: 4px; }
+.pc-context { margin: 10px 0 0; overflow-wrap: anywhere; color: var(--v-muted); font-size: .9375rem; line-height: 1.6; }
+.pc-release-note { margin: 0 0 24px; padding: 12px 16px; border-inline-start: 3px solid var(--v-action); background: var(--v-surface); color: var(--v-text); line-height: 1.55; }
+/* The saved place and the textbook action share the panel language of the subject
+   cards; importance comes from position and type size, never from colour alone. */
+.pc-continue { margin: 0 0 28px; padding: clamp(18px, 3vw, 26px); border: 1px solid var(--v-border); border-radius: 18px; background: var(--v-surface); }
+.pc-continue h3 { margin: 0; font-size: 1.375rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.pc-continue h3 a { display: inline-flex; min-height: 44px; align-items: center; color: var(--v-action); text-decoration: none; }
+.pc-continue .pc-eyebrow { margin-bottom: 6px; }
+.pc-start { max-width: 46rem; margin: 0 0 24px; padding: clamp(18px, 3vw, 26px); border: 1px solid var(--v-border); border-radius: 18px; background: var(--v-surface); }
+.pc-start h3 { margin: 0; font-size: 1.125rem; font-weight: 600; line-height: 1.4; }
+.pc-start p { margin: 8px 0 0; line-height: 1.6; overflow-wrap: anywhere; }
+.pc-start .v-button { margin-top: 16px; }
+.pc-start .v-button svg { flex: none; }
+.pc-place-status { color: var(--v-muted); font-size: .875rem; }
+.pc-place-status.v-error { color: var(--v-text); }
+@media (hover: hover) {
+  .pc-continue h3 a:hover { text-decoration: underline; text-underline-offset: .18em; }
+}
+.pc-source { margin: 0 0 28px; border-top: 1px solid var(--v-border); border-bottom: 1px solid var(--v-border); }
+.pc-source summary { display: flex; min-height: 48px; align-items: center; gap: 10px; cursor: pointer; font-size: .875rem; font-weight: 500; }
+.pc-source summary::before { content: '›'; flex: none; font-size: 1.25rem; line-height: 1; transition: transform 180ms var(--ease-out-apple); }
+.pc-source[open] summary::before { transform: rotate(90deg); }
+.pc-source dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 28px; margin: 0; padding: 4px 0 20px; }
+.pc-source dl div { min-width: 0; }
+.pc-source dt { color: var(--v-muted); font-size: .8125rem; line-height: 1.5; }
+.pc-source dd { margin: 3px 0 0; overflow-wrap: anywhere; font-size: .875rem; line-height: 1.55; }
+.pc-source dd a { display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; color: var(--v-action); }
+.pc-source-note { max-width: 65ch; margin: 0; padding: 0 0 20px; color: var(--v-muted); font-size: .8125rem; line-height: 1.55; }
+.pc-level { min-width: 0; }
+.pc-level > h3, .pc-prerequisites > h3 { margin: 0 0 14px; font-size: 1.25rem; font-weight: 600; line-height: 1.4; }
+.pc-subjects { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px; }
+.pc-subjects, .pc-rows { margin: 0; padding: 0; list-style: none; }
+.pc-subjects li, .pc-rows li { min-width: 0; }
+.pc-subjects li a { display: flex; min-height: 112px; align-items: flex-start; gap: 14px; padding: 20px; border: 1px solid var(--v-border); border-radius: 18px; background: var(--v-surface); color: var(--v-text); text-decoration: none; }
+.pc-rows { border-top: 1px solid var(--v-border); }
+.pc-rows li a { display: flex; min-height: 64px; align-items: center; gap: 14px; padding: 12px 6px; border-bottom: 1px solid var(--v-border); color: var(--v-text); text-decoration: none; }
+@media (hover: hover) {
+  .pc-subjects li a:hover, .pc-rows li a:hover { background: var(--v-canvas); }
+}
+.pc-subjects li a:focus-visible, .pc-rows li a:focus-visible, .pc-trail a:focus-visible, .pc-source dd a:focus-visible, .pc-source summary:focus-visible { outline: 2px solid var(--v-action); outline-offset: 3px; border-radius: 4px; }
+.pc-item-copy { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 5px; }
+.pc-item-copy strong { overflow-wrap: anywhere; font-size: 1rem; font-weight: 500; line-height: 1.5; }
+.pc-item-copy small { overflow-wrap: anywhere; color: var(--v-muted); font-size: .8125rem; line-height: 1.55; }
+.pc-subjects svg, .pc-rows > li > a > svg:last-child { flex: none; margin-top: 3px; color: var(--v-muted); }
+.pc-state { max-width: 44rem; margin-top: 24px; padding: clamp(22px, 4vw, 36px); border: 1px solid var(--v-border); border-radius: 20px; background: var(--v-surface); color: var(--v-text); }
+.pc-state > svg { margin-bottom: 18px; color: var(--v-muted); }
+.pc-state h2 { margin: 0 0 12px; font-size: 1.625rem; font-weight: 600; line-height: 1.25; }
+.pc-state p { margin: 10px 0 0; line-height: 1.6; }
+.pc-state .v-button { margin-top: 20px; }
+.pc-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.pc-saved { color: var(--v-text); }
+.pc-note { max-width: 46rem; padding: 22px; border: 1px solid var(--v-border); border-radius: 16px; background: var(--v-canvas); color: var(--v-text); }
+.pc-note h4 { margin: 0 0 8px; font-size: 1rem; font-weight: 600; }
+.pc-note p, .pc-status { color: var(--v-muted); line-height: 1.55; }
+.pc-note p { margin: 0; }
+.pc-status { display: flex; min-height: 48px; align-items: center; margin: 16px 0; }
+.pc-prerequisites { margin-top: 32px; }
+@media (max-width: 640px) {
+  .pc-source dl { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .pc-header { margin-top: 12px; }
+  .pc-subjects li a { min-height: 96px; padding: 17px; }
+  .pc-header h2 { font-size: 1.875rem; line-height: 1.2; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .personal-curriculum *, .personal-curriculum *::before, .personal-curriculum *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+}
+@media (forced-colors: active) {
+  .pc-subjects li a, .pc-state, .pc-note, .pc-continue, .pc-start { border: 1px solid ButtonBorder; }
+  .pc-source, .pc-rows, .pc-rows li a { border-color: ButtonBorder; }
+  .pc-release-note { border: 1px solid Highlight; border-inline-start-width: 3px; }
+  .personal-curriculum :is(a, summary, button, h2):focus-visible { outline: 3px solid Highlight; }
+}

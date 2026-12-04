@@ -4,6 +4,12 @@
 .secrets/
 **/*firebase-adminsdk*.json
 
+# Curriculum harness receipts, local preview config and design references are
+# regenerated per run and never belong to the product source.
+/frontend/artifacts/curriculum-integration/
+/frontend/artifacts/curriculum-preview/
+/frontend/artifacts/curriculum-apple/
+
 # Logs
 /logs
 /artifacts/*

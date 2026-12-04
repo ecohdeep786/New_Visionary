@@ -1570,23 +1570,40 @@
       ]
     },
     "frontend/src/pages/dashboard/AccountGuide.jsx": {
-      "profile": "client-presentation",
+      "profile": "authenticated-account",
       "state": "connected",
-      "execution": "client",
-      "reason": "Shows authored example text. Conversation creation and model inference are unavailable.",
+      "execution": "server",
+      "reason": "Shows authored example text and the learner's real lesson context read from server-owned sessions and the saved curriculum place. Conversation creation and model inference are unavailable.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
+      ],
+      "endpoints": [
+        "GET /api/account/learning/sessions",
+        "GET /api/account/learning/curriculum/progress"
+      ]
+    },
+    "frontend/src/components/dashboard/ConnectedLessonResume.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Reopens one server-owned saved learning session and names the connected teaching view as not yet enabled; it simulates no lesson content and shows no answer key.",
+      "followUp": [
+        "SCOPE-06"
+      ],
+      "endpoints": [
+        "GET /api/account/learning/sessions"
       ]
     },
     "frontend/src/pages/dashboard/AccountLearning.jsx": {
       "profile": "client-presentation",
       "state": "connected",
       "execution": "client",
-      "reason": "Presents the account profile, authored examples and a separate server-owned learning history.",
+      "reason": "Presents onboarding-personalized curriculum, clearly separated authored examples and a separate server-owned learning history.",
       "followUp": [
         "SCOPE-06",
-        "PLAT-01"
+        "PLAT-01",
+        "CONTENT-01"
       ]
     },
     "frontend/src/pages/dashboard/AccountPlans.jsx": {
@@ -2316,6 +2333,49 @@
       ],
       "endpoints": [
         "GET /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId"
+      ]
+    },
+    "frontend/src/components/dashboard/PersonalCurriculum.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Opt-in account-onboarding-resolved release browsing. Only verified imported releases appear official; missing coverage remains a preparation state without placeholder chapters. Opening a chapter or topic in the official source records one server-owned place whose titles are re-derived from the current release.",
+      "followUp": [
+        "CONTENT-01",
+        "CONTENT-04"
+      ],
+      "endpoints": [
+        "GET /api/account/learning/curriculum",
+        "GET /api/account/learning/curriculum/node",
+        "POST /api/account/learning/curriculum/preparation",
+        "GET /api/account/learning/curriculum/progress",
+        "POST /api/account/learning/curriculum/progress"
+      ]
+    },
+    "frontend/src/components/dashboard/ConnectedStudentHome.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Reads the owner-scoped saved learning sessions, the saved curriculum place and the onboarding subject context to present the student's real learning state. It creates no learning evidence or assessment.",
+      "followUp": [
+        "CONTENT-04",
+        "SCOPE-06"
+      ],
+      "endpoints": [
+        "GET /api/account/learning/sessions",
+        "GET /api/account/learning/curriculum/progress"
+      ]
+    },
+    "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Shows only server-confirmed review-suggested sessions. It does not render an answer key or invent a practice question; the assessment flow remains a separate gate.",
+      "followUp": [
+        "SCOPE-06"
+      ],
+      "endpoints": [
+        "GET /api/account/learning/sessions"
       ]
     }
   },
@@ -3047,6 +3107,35 @@
       ],
       "endpoints": [
         "GET /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId"
+      ]
+    },
+    {
+      "id": "personal-curriculum",
+      "state": "connected",
+      "execution": "server",
+      "routes": [
+        "/dashboard/learn",
+        "/dashboard/home"
+      ],
+      "files": [
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
+        "frontend/src/hooks/useCurriculumProgress.js",
+        "frontend/src/services/personalCurriculum.js",
+        "backend/upstream/backend/src/learning/personal-curriculum.controller.ts",
+        "backend/upstream/backend/src/learning/personal-curriculum.service.ts"
+      ],
+      "reason": "Signed-in personal-workspace reads resolve the current Firestore onboarding profile and one current SQL release. Every node is scoped to that release; unsupported coverage creates an idempotent preparation request, never an official placeholder. A learner's saved place stores only an opaque node reference and is re-derived from the current release.",
+      "followUp": [
+        "CONTENT-01",
+        "CONTENT-04"
+      ],
+      "endpoints": [
+        "GET /api/account/learning/curriculum",
+        "GET /api/account/learning/curriculum/node",
+        "POST /api/account/learning/curriculum/preparation",
+        "GET /api/account/learning/curriculum/progress",
+        "POST /api/account/learning/curriculum/progress"
       ]
     }
   ],

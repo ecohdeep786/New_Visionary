@@ -13,13 +13,14 @@ const route = name => mapping.registered.find(row => row.route === name);
 const mutation = change => { const value = structuredClone(mapping); change(value); return value; };
 
 test('committed source inventory is complete and reproducible', () => {
-  assert.deepEqual(verifyMapping(mapping), { registered:71, infrastructure:6, proposed:12, future:15, productGroups:35 });
+  assert.deepEqual(verifyMapping(mapping), { registered:76, infrastructure:6, proposed:12, future:15, productGroups:36 });
   assert.equal(route('GET /api/workspaces/:workspaceId/projects/:id/revisions').profile, 'projectRead');
   assert.equal(route('POST /api/workspaces/:workspaceId/projects/:id/restore').profile, 'projectWrite');
   assert.equal(route('POST /api/account/workspaces/leave').profile, 'workspaceLeave');
   assert.equal(route('POST /api/billing/jobs/backlog').profile, 'billingJob');
   assert.equal(route('GET /api/account/privacy/consents').profile, 'consentRead');
   assert.equal(route('POST /api/account/privacy/consents/revoke').profile, 'consentRevoke');
+  for (const name of ['GET /api/account/learning/curriculum/progress', 'POST /api/account/learning/curriculum/progress']) assert.equal(route(name).profile, 'curriculumProgress');
   assert.deepEqual(mapping, expected);
   assert.equal(mapping.runtimeEnforcementChanged, false);
   assert.equal(mapping.proposedAuthorityImplemented, false);

@@ -1,0 +1,195 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-04T14:51:20.083Z",
+  "method": "Read-only HTTPS GET; streamed SHA-256; source bytes discarded; bundle schema and freshness validation.",
+  "scope": "Official document identity and selected outline coverage only. Transcription, rights and publication approval remain separately gated.",
+  "limitations": [
+    "These releases contain only the named subjects and source-backed outline nodes; they are not complete CBSE or CISCE curricula.",
+    "English is the official document language and release-selection medium. The documents do not establish exclusive instructional-medium applicability for schools.",
+    "Outline pointNumber values and normalized titles are application-derived organization aids unless expressly matched to the cited section; they are not official assessment identifiers.",
+    "No teaching concepts are published. Outline presence does not establish teaching coverage, mastery, enrollment, translation, or assessment applicability.",
+    "The 2027 CISCE label is an examination edition, not a Class 9 academic-session label. Only the direct official PDF is checked, not a current CISCE index listing.",
+    "CBSE Class 10 Science has inline notices and a Note for Teachers whose assessment applicability requires separate review; this verifier does not resolve that mapping.",
+    "CBSE Class 10 Social Science map-work coverage is not represented, and chapters with empty topic arrays remain visibly incomplete."
+  ],
+  "totals": {
+    "releases": 4,
+    "subjects": 8,
+    "books": 12,
+    "chapters": 114,
+    "topics": 428,
+    "concepts": 0
+  },
+  "releases": [
+    {
+      "id": "cbse-class9-2026-27-en-r2",
+      "board": "CBSE",
+      "classLevel": "Class 9",
+      "academicYear": "2026-27",
+      "medium": "en",
+      "manifestDigest": "0b1848414fdb2d7ed7e9eba333712078217af8b5a546e4fee10f6ef0ad919186",
+      "subjects": [
+        "Mathematics",
+        "Science",
+        "Social Science"
+      ],
+      "notes": [
+        "Selected Mathematics, Science and Social Science outlines only."
+      ]
+    },
+    {
+      "id": "cbse-class10-2026-27-en-r2",
+      "board": "CBSE",
+      "classLevel": "Class 10",
+      "academicYear": "2026-27",
+      "medium": "en",
+      "manifestDigest": "ed4691c45d89d6a9f9f4d36d2b1c226d1c9596c49d4f9f4454b690eb460cf6b9",
+      "subjects": [
+        "Mathematics",
+        "Science",
+        "Social Science"
+      ],
+      "notes": [
+        "Selected Mathematics, Science and Social Science outlines only.",
+        "No year-end/formative assessment mapping is inferred by this check."
+      ]
+    },
+    {
+      "id": "cisce-class9-2027-en-r2",
+      "board": "CISCE",
+      "classLevel": "Class 9",
+      "academicYear": "2027 examination",
+      "medium": "en",
+      "manifestDigest": "c45b6c0ea2b6aea46433bf613938e5fbabe73619407d833931651310dd7033f1",
+      "subjects": [
+        "Mathematics"
+      ],
+      "notes": [
+        "Mathematics only.",
+        "ICSE Year 2027 is an examination edition."
+      ]
+    },
+    {
+      "id": "cisce-class10-2027-en-r2",
+      "board": "CISCE",
+      "classLevel": "Class 10",
+      "academicYear": "2027 examination",
+      "medium": "en",
+      "manifestDigest": "8d46cb1c1c2a47a1b1732b1d13a6f1475dac852b8ed171af2d9a453d080cbb8b",
+      "subjects": [
+        "Mathematics"
+      ],
+      "notes": [
+        "Mathematics only.",
+        "ICSE Year 2027 is an examination edition."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "releaseId": "cbse-class9-2026-27-en-r2",
+      "provider": "CBSE",
+      "officialUrl": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/Maths_SecP1IX_2026-27.pdf",
+      "finalUrl": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/Maths_SecP1IX_2026-27.pdf",
+      "status": 200,
+      "contentType": "application/pdf",
+      "byteCount": 572533,
+      "expectedSha256": "932ea66d6fbfcefce8182f28ab921c886187f5dea674321088b5c7230bbe6c32",
+      "actualSha256": "932ea66d6fbfcefce8182f28ab921c886187f5dea674321088b5c7230bbe6c32",
+      "digestMatched": true,
+      "pdfContentType": true
+    },
+    {
+      "releaseId": "cbse-class9-2026-27-en-r2",
+      "provider": "CBSE",
+      "officialUrl": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/ScienceSt_SecP1_2026-27.pdf",
+      "finalUrl": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/ScienceSt_SecP1_2026-27.pdf",
+      "status": 200,
+      "contentType": "application/pdf",
+      "byteCount": 378470,
+      "expectedSha256": "ab19589aede5ad8b0b2f87964914c1a55a987f39032903871baa973c02ed6e24",
+      "actualSha256": "ab19589aede5ad8b0b2f87964914c1a55a987f39032903871baa973c02ed6e24",
+      "digestMatched": true,
+      "pdfContentType": true
+    },
+    {
+      "releaseId": "cbse-class9-2026-27-en-r2",
+      "provider": "CBSE",
+      "officialUrl": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/SocialScience_SecP1IX_2026-27.pdf",
+      "finalUrl": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/SocialScience_SecP1IX_2026-27.pdf",
+      "status": 200,
+      "contentType": "application/pdf",
+      "byteCount": 332616,
+      "expectedSha256": "c81d9237b8e74d462e57776e162d534ff04feff27ed72eb236621361a9061735",
+      "actualSha256": "c81d9237b8e74d462e57776e162d534ff04feff27ed72eb236621361a9061735",
+      "digestMatched": true,
+      "pdfContentType": true
+    },
+    {
+      "releaseId": "cbse-class10-2026-27-en-r2",
+      "provider": "CBSE",
+      "officialUrl": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/Maths_SecP1X_2026-27.pdf",
+      "finalUrl": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/Maths_SecP1X_2026-27.pdf",
+      "status": 200,
+      "contentType": "application/pdf",
+      "byteCount": 270782,
+      "expectedSha256": "d773e7c12b99e0bd498067e2b8268c76d0496bf9cad1c9e41c8652ab68b412a5",
+      "actualSha256": "d773e7c12b99e0bd498067e2b8268c76d0496bf9cad1c9e41c8652ab68b412a5",
+      "digestMatched": true,
+      "pdfContentType": true
+    },
+    {
+      "releaseId": "cbse-class10-2026-27-en-r2",
+      "provider": "CBSE",
+      "officialUrl": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/Science_SecP1_2026-27.pdf",
+      "finalUrl": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/Science_SecP1_2026-27.pdf",
+      "status": 200,
+      "contentType": "application/pdf",
+      "byteCount": 279280,
+      "expectedSha256": "1bec4a9e44452b22c9d422d8cb528b4de30598f56c243461845165771df7bc37",
+      "actualSha256": "1bec4a9e44452b22c9d422d8cb528b4de30598f56c243461845165771df7bc37",
+      "digestMatched": true,
+      "pdfContentType": true
+    },
+    {
+      "releaseId": "cbse-class10-2026-27-en-r2",
+      "provider": "CBSE",
+      "officialUrl": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/SocialScience_SecP1X_2026-27.pdf",
+      "finalUrl": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/SocialScience_SecP1X_2026-27.pdf",
+      "status": 200,
+      "contentType": "application/pdf",
+      "byteCount": 524927,
+      "expectedSha256": "99d21fd5e2fdddb990797eec5450c31098438c6a7ecc4406fce401e5e88083eb",
+      "actualSha256": "99d21fd5e2fdddb990797eec5450c31098438c6a7ecc4406fce401e5e88083eb",
+      "digestMatched": true,
+      "pdfContentType": true
+    },
+    {
+      "releaseId": "cisce-class9-2027-en-r2",
+      "provider": "CISCE",
+      "officialUrl": "https://cisce.org/wp-content/uploads/2025/03/9.-Mathematics.pdf",
+      "finalUrl": "https://cisce.org/wp-content/uploads/2025/03/9.-Mathematics.pdf",
+      "status": 200,
+      "contentType": "application/pdf",
+      "byteCount": 3779431,
+      "expectedSha256": "08b64aa3b4a5ff2b818bb2a92d4459c0a64c99622e2422fec6f26d90d97c7d16",
+      "actualSha256": "08b64aa3b4a5ff2b818bb2a92d4459c0a64c99622e2422fec6f26d90d97c7d16",
+      "digestMatched": true,
+      "pdfContentType": true
+    },
+    {
+      "releaseId": "cisce-class10-2027-en-r2",
+      "provider": "CISCE",
+      "officialUrl": "https://cisce.org/wp-content/uploads/2025/03/9.-Mathematics.pdf",
+      "finalUrl": "https://cisce.org/wp-content/uploads/2025/03/9.-Mathematics.pdf",
+      "status": 200,
+      "contentType": "application/pdf",
+      "byteCount": 3779431,
+      "expectedSha256": "08b64aa3b4a5ff2b818bb2a92d4459c0a64c99622e2422fec6f26d90d97c7d16",
+      "actualSha256": "08b64aa3b4a5ff2b818bb2a92d4459c0a64c99622e2422fec6f26d90d97c7d16",
+      "digestMatched": true,
+      "pdfContentType": true
+    }
+  ],
+  "passed": true
+}

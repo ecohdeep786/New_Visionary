@@ -10,6 +10,7 @@ import { workspaceText } from '@/lib/workspaceStrings';
 import GettingStarted from '@/components/onboarding/GettingStarted';
 import GuideMark from './GuideMark';
 import HomePriority from './HomePriority';
+import ConnectedStudentHome from './ConnectedStudentHome';
 import StagePresentationSummary from './StagePresentationSummary';
 
 const priorities = {
@@ -103,14 +104,16 @@ export default function AccountRoleHome() {
       </div>
       <div className="v-home-header-tools"><GettingStarted /></div>
     </header>
-    <HomePriority role={role} priority={priority} locale={locale} />
+    {role === 'student'
+      ? <ConnectedStudentHome account={account} active={active} locale={locale} />
+      : <HomePriority role={role} priority={priority} locale={locale} />}
     {role === 'student' ? <details className="v-home-module v-home-memory">
       <summary>{copy('Things I remember about you')}</summary>
       <p className="v-muted">{roomCopy(locale).memory}</p>
       <Link className="v-button mt-4" to="/dashboard/learn">{copy('Open learning outline')}</Link>
       <Link className="v-button mt-4" to="/dashboard/privacy">{copy('Review sharing boundaries')}</Link>
     </details> : <RoleOverview role={role} locale={locale} />}
-    {role !== 'organization' && <section className="v-home-guide" aria-labelledby="home-guide">
+    {role !== 'organization' && role !== 'student' && <section className="v-home-guide" aria-labelledby="home-guide">
       <GuideMark size={32} /><div><h2 id="home-guide">{copy('Need help along the way?')}</h2><p className="v-muted">{copy('Or try an authored example')}</p></div>
       <Link className="v-button" to="/dashboard/ask">{copy('Ask Visionary Guide')}<ArrowRight size={16} aria-hidden="true" /></Link>
     </section>}

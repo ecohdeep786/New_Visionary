@@ -1,0 +1,398 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+
+const require = createRequire(new URL('../../../upstream/backend/package.json', import.meta.url));
+const {canonicalCurriculumSelection, curriculumSelectionKey} = require('./dist/src/learning/curriculum-selection.js');
+const {normalizeCurriculumBundle, CurriculumBundleError} = require('./dist/src/learning/curriculum-bundle.js');
+const {PersonalCurriculumService} = require('./dist/src/learning/personal-curriculum.service.js');
+const {importCurriculumBundle} = require('./dist/prisma/curriculum-import.js');
+const {SubjectsService} = require('./dist/src/subjects/subjects.service.js');
+
+const now = new Date('2026-12-02T00:00:00.000Z');
+const files = ['cbse-secondary-2026-27.json', 'cisce-mathematics-2027.json'];
+const bundles = files.map(name => JSON.parse(readFileSync(new URL(`../../../upstream/backend/prisma/curriculum/${name}`, import.meta.url), 'utf8')));
+
+function profile(patch = {}) {
+  return {identity: 'student', education_stage: 'school', board: 'CBSE', grade_level: 'Class 9', medium: 'English', subjects: ['Science'], onboarding_complete: true, ...patch};
+}
+function source() {
+  return {provider: 'CBSE', officialUrl: 'https://cbseacademic.nic.in/source.pdf', kind: 'syllabus', version: '2026-27', medium: 'en', verifiedOn: new Date('2026-12-02T00:00:00.000Z'), sha256: 'a'.repeat(64)};
+}
+function selectionFor(value) {
+  const selection = canonicalCurriculumSelection(value);
+  return selection ? {...selection, key: curriculumSelectionKey(selection)} : null;
+}
+function releaseFor(selection) {
+  return {id: 'cbse-class9-2026-27-en', selectionKey: selection.key, kind: 'school', academicYear: '2026-27', revision: 1, medium: 'en', manifestDigest: 'b'.repeat(64), board: {name: 'CBSE'}, grade: {name: '9th', sortOrder: 9}, exam: null, state: null};
+}
+function serviceFor(account, options = {}) {
+  const calls = [];
+  const selection = selectionFor(account);
+  const release = !selection || options.release === false ? null : releaseFor(selection);
+  const tx = {
+    workspace: {findFirst: async args => { calls.push(['workspace', args]); return options.personal === false ? null : {id: 'personal'}; }},
+    curriculumRelease: {findFirst: async args => { calls.push(['release', args]); return release; }},
+    subjectMaster: {
+      findMany: async args => { calls.push(['subjects', args]); return options.subjects || [
+        {id: 'math', name: 'Mathematics', sortOrder: 1, source: source(), books: [{id: 'math-book', _count: {chapters: 15}}]},
+        {id: 'science', name: 'Science', sortOrder: 2, source: source(), books: [{id: 'science-book', _count: {chapters: 12}}]},
+      ]; },
+      findFirst: async args => { calls.push(['subject-node', args]); return options.subjectNode && options.subjectNode.id === args.where.id ? options.subjectNode : null; },
+      count: async asyncArgs => { calls.push(['subject-count', asyncArgs]); return options.subjectCount ?? options.subjects?.length ?? 2; },
+    },
+    // Node stubs honour the requested id, as the real scoped Prisma reads do.
+    bookMaster: {findFirst: async args => { calls.push(['book-node', args]); return options.bookNode?.id === args.where.id ? options.bookNode : null; }},
+    chapterMaster: {findFirst: async args => { calls.push(['chapter-node', args]); return options.chapterNode?.id === args.where.id ? options.chapterNode : null; }},
+    topicMaster: {findFirst: async args => { calls.push(['topic-node', args]); return options.topicNode?.id === args.where.id ? options.topicNode : null; }},
+    subtopicMaster: {findFirst: async args => { calls.push(['concept-node', args]); return null; }},
+    curriculumPreparationRequest: {
+      findUnique: async () => options.preparation || null,
+      upsert: async args => { calls.push(['prepare', args]); return {id: args.create.id, status: 'open', requestedAt: new Date('2026-12-02T00:00:00.000Z')}; },
+      updateMany: async () => ({count: 1}),
+    },
+  };
+  const store = {withWorkspace: async (_uid, _workspace, work) => work(tx, options.role === null ? null : 'OWNER')};
+  return {service: new PersonalCurriculumService({me: async () => account, ...(options.db ? {getDatabase: () => options.db} : {})}, store), calls};
+}
+
+/* In-memory stand-in for the single account document a saved place uses. Reads
+ * are counted so a denial can be shown to happen before anything stored is read. */
+function placeStore() {
+  const docs = new Map(), reads = [], db = {};
+  const reference = key => ({key, firestore: db, get: async () => { reads.push(key); return docs.has(key) ? {exists: true, data: () => docs.get(key)} : {exists: false, data: () => undefined}; }});
+  Object.assign(db, {collection: collection => ({doc: id => reference(`${collection}/${id}`)}),
+    runTransaction: async work => work({get: async ref => reference(ref.key).get(), set: async (ref, data) => { docs.set(ref.key, data); }})});
+  return {db, docs, reads};
+}
+const chapterNode = (id = 'cell', title = 'Cell') => ({id, title, topics: [], book: {id: 'science-book', title: 'Science-Textbook for class IX', subject: {id: 'science', name: 'Science', source: source()}}});
+
+test('onboarding resolves canonical school, state, exam, higher-education and independent contexts', () => {
+  assert.deepEqual(canonicalCurriculumSelection(profile()), {kind: 'school', board: 'CBSE', classLevel: 'Class 9', medium: 'en', subjectInterests: ['Science']});
+  assert.equal(canonicalCurriculumSelection(profile({board: 'State', state: 'West Bengal'})).board, 'WBBSE');
+  assert.equal(canonicalCurriculumSelection(profile({board: 'State', state: 'Odisha'})).board, 'State');
+  assert.equal(canonicalCurriculumSelection(profile({board: 'State', state: undefined})), null);
+  assert.equal(canonicalCurriculumSelection(profile({board: 'CBSE', grade_level: 'Grade 9'})), null);
+  assert.deepEqual(canonicalCurriculumSelection(profile({education_stage: 'competitive', target_exam: 'JEE Main', preferred_language: 'Hindi'})), {kind: 'exam', exam: 'JEE Main', medium: 'en', subjectInterests: ['Science']});
+  assert.equal(canonicalCurriculumSelection(profile({education_stage: 'higher_ed'})).kind, 'higher_ed');
+  assert.equal(canonicalCurriculumSelection(profile({education_stage: 'professional'})).kind, 'professional');
+  assert.equal(canonicalCurriculumSelection(profile({identity: 'parent'})), null);
+  assert.equal(canonicalCurriculumSelection(profile({preferred_language: 'Hindi', medium: undefined})).medium, 'hi');
+});
+
+test('source-backed bundles contain four scoped revision-2 releases and no fabricated concepts', () => {
+  const normalized = bundles.map(bundle => normalizeCurriculumBundle(bundle, now));
+  const totals = normalized.reduce((sum, item) => {
+    for (const key of Object.keys(sum)) sum[key] += item.counts[key];
+    return sum;
+  }, {releases: 0, subjects: 0, books: 0, chapters: 0, topics: 0, concepts: 0});
+  assert.deepEqual(totals, {releases: 4, subjects: 8, books: 12, chapters: 114, topics: 428, concepts: 0});
+  for (const bundle of normalized) for (const release of bundle.releases) {
+    assert.equal(release.status, 'published'); assert.equal(release.current, true);
+    assert.equal(release.revision, 2); assert.match(release.id, /-r2$/);
+    for (const subject of release.subjects) {
+      assert.ok(subject.source.officialUrl.startsWith('https://'));
+      assert.match(subject.source.sha256, /^[a-f0-9]{64}$/);
+      assert.ok(subject.books.length && subject.books.every(book => book.chapters.length));
+    }
+  }
+  assert.ok(normalized[1].releases.every(release => release.academicYear === '2027 examination' && release.subjects.every(subject => subject.name === 'Mathematics')));
+  assert.equal(JSON.stringify(bundles[0]).includes('formative assessment only'), false);
+  assert.ok(bundles[1].releases[0].subjects[0].books[0].chapters.some(chapter => chapter.topics.some(topic => topic.title === 'Grouped Frequency Distributions: The Need to and How to Convert Discontinuous Intervals to Continuous Intervals')));
+});
+
+test('bundle validation rejects stale evidence and inconsistent publication state', () => {
+  const stale = structuredClone(bundles[0]);
+  stale.releases[0].subjects[0].source.verifiedOn = '2025-12-01';
+  assert.throws(() => normalizeCurriculumBundle(stale, now), CurriculumBundleError);
+  const invalid = structuredClone(bundles[0]);
+  invalid.releases[0].status = 'candidate';
+  assert.throws(() => normalizeCurriculumBundle(invalid, now), /Only a published release can be current/);
+  const duplicate = structuredClone(bundles[0]);
+  duplicate.releases[0].subjects[0].books[0].chapters[1].sortOrder = duplicate.releases[0].subjects[0].books[0].chapters[0].sortOrder;
+  assert.throws(() => normalizeCurriculumBundle(duplicate, now), /Sort order must be unambiguous/);
+});
+
+test('concept prerequisites must be complete and acyclic', () => {
+  const base = structuredClone(bundles[0]);
+  base.releases = [base.releases[0]];
+  base.releases[0].subjects = [base.releases[0].subjects[0]];
+  const subject = base.releases[0].subjects[0], book = subject.books[0];
+  book.chapters = [book.chapters[0]];
+  const chapter = book.chapters[0];
+  chapter.topics = [chapter.topics[0]];
+  const topic = chapter.topics[0];
+  const prefix = `${base.releases[0].id}:subject:${subject.id}:book:${book.id}:chapter:${chapter.id}:topic:${topic.id}:concept:`;
+  topic.concepts = [
+    {id: 'a', title: 'A', pointNumber: '1.1.1', sortOrder: 1, prerequisiteIds: [`${prefix}b`]},
+    {id: 'b', title: 'B', pointNumber: '1.1.2', sortOrder: 2, prerequisiteIds: [`${prefix}a`]},
+  ];
+  assert.throws(() => normalizeCurriculumBundle(base, now), /must form a DAG/);
+  topic.concepts[1].prerequisiteIds = [];
+  const valid = normalizeCurriculumBundle(base, now);
+  assert.equal(valid.counts.concepts, 2);
+});
+
+test('overview prioritizes interests without dropping other official subjects', async () => {
+  const {service, calls} = serviceFor(profile());
+  const result = await service.overview('uid', 'personal');
+  assert.equal(result.status, 'ready');
+  assert.deepEqual(result.subjects.map(row => [row.title, row.preferred]), [['Science', true], ['Mathematics', false]]);
+  assert.equal(result.subjects[0].chapterCount, 12);
+  assert.ok(calls.some(([kind, args]) => kind === 'release' && args.where.selectionKey === selectionFor(profile()).key && args.where.isCurrent === true));
+});
+
+test('non-personal or revoked workspaces cannot read a personal curriculum', async () => {
+  for (const options of [{personal: false}, {role: null}]) {
+    const {service} = serviceFor(profile(), options);
+    await assert.rejects(service.overview('uid', 'personal'), /workspace/);
+  }
+});
+
+test('foreign node IDs are denied without falling back to another release', async () => {
+  const {service, calls} = serviceFor(profile());
+  await assert.rejects(service.node('uid', 'personal', 'cisce-class10-2027-en:subject:mathematics'), /unavailable/);
+  assert.ok(calls.some(([kind, args]) => kind === 'release' && args.where.selectionKey === selectionFor(profile()).key));
+});
+
+test('preparation requests are idempotent and contain no placeholder chapters', async () => {
+  const account = profile({board: 'State', state: 'Odisha'});
+  const {service, calls} = serviceFor(account, {release: false});
+  const first = await service.overview('uid', 'personal');
+  assert.equal(first.status, 'preparing'); assert.deepEqual(first.subjects, []);
+  assert.equal(first.selection.board, 'State');
+  const one = await service.prepare('uid', 'personal'), two = await service.prepare('uid', 'personal');
+  assert.equal(one.preparation.status, 'open'); assert.equal(two.preparation.status, 'open');
+  const writes = calls.filter(([kind]) => kind === 'prepare');
+  assert.equal(writes.length, 2);
+  assert.deepEqual(writes[0][1], writes[1][1]);
+  assert.equal(Object.hasOwn(writes[0][1].create.context, 'chapters'), false);
+});
+
+test('empty releases stay preparing and reopen stale ready preparation receipts', async () => {
+  const requestedAt = new Date('2026-12-01T00:00:00.000Z');
+  const {service, calls} = serviceFor(profile(), {subjects: [], subjectCount: 0, preparation: {status: 'ready', requestedAt}});
+  const overview = await service.overview('uid', 'personal');
+  assert.equal(overview.status, 'preparing');
+  assert.deepEqual(overview.preparation, {status: 'not_requested'});
+  const prepared = await service.prepare('uid', 'personal');
+  assert.equal(prepared.status, 'preparing');
+  assert.equal(prepared.preparation.status, 'open');
+  const write = calls.find(([kind]) => kind === 'prepare');
+  assert.deepEqual(write[1].update, {status: 'open', releaseId: null, resolvedAt: null});
+});
+
+test('curriculum reads are bounded and fail closed on oversized releases', async () => {
+  const subjects = Array.from({length: 101}, (_, index) => ({id: `s${index}`, name: `Subject ${index}`, sortOrder: index, source: source(), books: []}));
+  const {service, calls} = serviceFor(profile(), {subjects});
+  await assert.rejects(service.overview('uid', 'personal'), /cannot be opened safely/);
+  const query = calls.find(([kind]) => kind === 'subjects')[1];
+  assert.equal(query.take, 101);
+  assert.equal(query.include.books.take, 51);
+  assert.equal(query.include.books.select.chapters, undefined);
+});
+
+test('node reads require active ancestry and cap every child relation', async () => {
+  const {service, calls} = serviceFor(profile());
+  await assert.rejects(service.node('uid', 'personal', 'missing'), /unavailable/);
+  const query = kind => calls.find(([name]) => name === kind)[1];
+  assert.equal(query('subject-node').where.isActive, true);
+  assert.equal(query('subject-node').include.books.take, 51);
+  assert.equal(query('book-node').where.isActive, true);
+  assert.equal(query('book-node').where.subject.isActive, true);
+  assert.equal(query('book-node').include.chapters.take, 201);
+  assert.equal(query('chapter-node').where.isActive, true);
+  assert.equal(query('chapter-node').where.book.isActive, true);
+  assert.equal(query('chapter-node').where.book.subject.isActive, true);
+  assert.equal(query('chapter-node').include.topics.take, 501);
+  assert.equal(query('topic-node').where.status, 'active');
+  assert.equal(query('topic-node').where.chapter.isActive, true);
+  assert.equal(query('topic-node').include.subtopics.take, 1001);
+  assert.equal(query('concept-node').where.status, 'active');
+  assert.equal(query('concept-node').where.topic.status, 'active');
+  assert.equal(query('concept-node').include.prerequisites.take, 101);
+  assert.equal(query('concept-node').include.prerequisites.where.prerequisite.topic.chapter.book.subject.curriculumReleaseId, 'cbse-class9-2026-27-en');
+});
+
+test('unsupported roles do not receive learner curriculum', async () => {
+  const {service} = serviceFor(profile({identity: 'parent'}));
+  const result = await service.overview('uid', 'personal');
+  assert.equal(result.status, 'not_applicable');
+});
+
+function oneRelease() {
+  const bundle = structuredClone(bundles[0]);
+  bundle.releases = [bundle.releases[0]];
+  return bundle;
+}
+function nextRevision(bundle, verifiedOn) {
+  const next = structuredClone(bundle);
+  next.releases[0].id += '-next';
+  next.releases[0].revision = (next.releases[0].revision || 1) + 1;
+  for (const subject of next.releases[0].subjects) subject.source.verifiedOn = verifiedOn;
+  return next;
+}
+function upsert(map, key = row => row.id) {
+  return async ({update, create}) => {
+    const id = key(create);
+    if (map.has(id)) {
+      const row = map.get(id);
+      Object.assign(row, update);
+      return row;
+    }
+    const row = {...create};
+    map.set(id, row);
+    return row;
+  };
+}
+function importHarness() {
+  const releases = new Map(), sources = new Map(), subjects = new Map(), books = new Map(), chapters = new Map(), topics = new Map(), concepts = new Map();
+  const tx = {
+    curriculumRelease: {
+      findUnique: async ({where}) => releases.get(where.id) || null,
+      findFirst: async ({where}) => [...releases.values()].find(row => row.selectionKey === where.selectionKey && row.academicYear === where.academicYear && row.revision === where.revision && row.id !== where.id.not) || null,
+      findMany: async ({where}) => [...releases.values()].filter(row => row.selectionKey === where.selectionKey && row.id !== where.id.not),
+      upsert: upsert(releases),
+      updateMany: async ({where, data}) => {
+        let count = 0;
+        for (const row of releases.values()) if (row.selectionKey === where.selectionKey && row.id !== where.id.not) { Object.assign(row, data); count++; }
+        return {count};
+      },
+    },
+    curriculumSource: {upsert: upsert(sources)},
+    boardMaster: {upsert: upsert(new Map(), row => row.name)},
+    gradeMaster: {upsert: upsert(new Map(), row => row.name)},
+    subjectMaster: {upsert: upsert(subjects)}, bookMaster: {upsert: upsert(books)}, chapterMaster: {upsert: upsert(chapters)},
+    topicMaster: {upsert: upsert(topics)}, subtopicMaster: {upsert: upsert(concepts), findUnique: async ({where}) => concepts.get(where.id) || null},
+    conceptPrerequisite: {upsert: upsert(new Map(), row => `${row.conceptId}:${row.prerequisiteId}`)},
+    curriculumExamRule: {upsert: upsert(new Map(), row => `${row.releaseId}:${row.conceptId}`)},
+    curriculumPreparationRequest: {updateMany: async () => ({count: 0})},
+  };
+  return {prisma: {$transaction: async work => work(tx)}, releases, sources, subjects};
+}
+
+test('source verification changes create immutable provenance rows instead of rewriting older releases', async () => {
+  const first = oneRelease(), harness = importHarness();
+  await importCurriculumBundle(harness.prisma, first, {now});
+  const second = nextRevision(first, '2026-12-03');
+  await importCurriculumBundle(harness.prisma, second, {now: new Date('2026-12-03T00:00:00.000Z')});
+  assert.equal(harness.sources.size, 6);
+  const rows = [...harness.sources.values()];
+  assert.equal(rows.filter(row => row.verifiedOn.toISOString().startsWith('2026-12-02')).length, 3);
+  assert.equal(rows.filter(row => row.verifiedOn.toISOString().startsWith('2026-12-03')).length, 3);
+  assert.equal(harness.releases.get(first.releases[0].id).isCurrent, false);
+  assert.equal(harness.releases.get(second.releases[0].id).isCurrent, true);
+});
+
+test('older current releases require explicit rollback and current demotion is rejected', async () => {
+  const first = oneRelease(), second = nextRevision(first, '2026-12-03'), harness = importHarness();
+  await importCurriculumBundle(harness.prisma, second, {now: new Date('2026-12-03T00:00:00.000Z')});
+  await assert.rejects(importCurriculumBundle(harness.prisma, first, {now}), /explicit rollback/);
+  assert.equal(harness.releases.get(second.releases[0].id).isCurrent, true);
+  await importCurriculumBundle(harness.prisma, first, {now, allowRollback: true});
+  assert.equal(harness.releases.get(first.releases[0].id).isCurrent, true);
+  assert.equal(harness.releases.get(second.releases[0].id).isCurrent, false);
+  const demotion = structuredClone(first);
+  demotion.releases[0].current = false;
+  await assert.rejects(importCurriculumBundle(harness.prisma, demotion, {now}), /demoting the current release/);
+  assert.equal(harness.releases.get(first.releases[0].id).isCurrent, true);
+});
+
+test('an existing current release remains idempotent when a newer candidate is not current', async () => {
+  const first = oneRelease(), candidate = nextRevision(first, '2026-12-03'), harness = importHarness();
+  candidate.releases[0].current = false;
+  candidate.releases[0].status = 'candidate';
+  await importCurriculumBundle(harness.prisma, first, {now});
+  await importCurriculumBundle(harness.prisma, candidate, {now: new Date('2026-12-03T00:00:00.000Z')});
+  await importCurriculumBundle(harness.prisma, first, {now});
+  assert.equal(harness.releases.get(first.releases[0].id).isCurrent, true);
+  assert.equal(harness.releases.get(candidate.releases[0].id).isCurrent, false);
+});
+
+test('current is excluded from immutable digest and bundles cannot activate older or duplicate current releases', () => {
+  const first = oneRelease(), demotion = structuredClone(first);
+  demotion.releases[0].current = false;
+  assert.equal(normalizeCurriculumBundle(first, now).releases[0].manifestDigest, normalizeCurriculumBundle(demotion, now).releases[0].manifestDigest);
+  const duplicate = structuredClone(first);
+  duplicate.releases.push({...structuredClone(first.releases[0]), id: `${first.releases[0].id}-next`, revision: first.releases[0].revision + 1});
+  assert.throws(() => normalizeCurriculumBundle(duplicate, now), /only one current release|cannot be older/);
+});
+
+test('legacy subject reads exclude release-specific rows and legacy seed reports dry runs honestly', async () => {
+  const calls = [];
+  const prisma = {
+    user: {findUnique: async () => ({grade: '9th', board: 'CBSE'})},
+    subjectMaster: {findMany: async args => { calls.push(args); return []; }},
+  };
+  await new SubjectsService(prisma, {}).getForUser('u1');
+  assert.equal(calls.length, 2);
+  for (const call of calls) assert.equal(call.where.curriculumReleaseId, null);
+  const script = readFileSync(new URL('../../../upstream/backend/scripts/migrate-and-seed.sh', import.meta.url), 'utf8');
+  assert.match(script, /Dry run only: no master data will be written/);
+  assert.match(script, /export CURRICULUM_IMPORT_APPLY=true/);
+  assert.doesNotMatch(script, /Master data already populated; skipping seed/);
+  assert.match(script, /Always evaluates reviewed bundles, including newer revisions on populated databases/);
+  const schema = readFileSync(new URL('../../../upstream/backend/prisma/schema.prisma', import.meta.url), 'utf8');
+  assert.match(schema, /curriculum_sources_identity_key/);
+  const cbse = JSON.parse(readFileSync(new URL('../../../upstream/backend/prisma/curriculum/cbse-secondary-2026-27.json', import.meta.url), 'utf8'));
+  assert.ok(cbse.releases.some(release => release.subjects.some(subject => subject.books.some(book => book.chapters.some(chapter => chapter.title === 'Heredity')))));
+});
+
+test('a saved place stores only an opaque node reference and re-derives titles from the current release', async () => {
+  const {db, docs} = placeStore();
+  const {service} = serviceFor(profile(), {db, chapterNode: chapterNode()});
+  assert.deepEqual(await service.progress('uid', 'personal'), {version: 1, uid: 'uid', workspaceId: 'personal', progress: null});
+  assert.equal(docs.size, 0);
+  const first = await service.start('uid', 'personal', 'cell');
+  assert.equal(first.progress.nodeId, 'cell'); assert.equal(first.progress.kind, 'chapter'); assert.equal(first.progress.title, 'Cell');
+  assert.deepEqual(first.progress.trail, [{id: 'science', title: 'Science'}, {id: 'science-book', title: 'Science-Textbook for class IX'}, {id: 'cell', title: 'Cell'}]);
+  const stored = docs.get('visionary_accounts/uid/learningCurriculumProgress/personal');
+  assert.deepEqual(Object.keys(stored).sort(), ['nodeId', 'releaseId', 'startedAt', 'uid', 'updatedAt', 'version', 'workspaceId']);
+  assert.equal(Object.hasOwn(stored, 'title'), false); assert.equal(Object.hasOwn(stored, 'trail'), false);
+  assert.deepEqual(await service.progress('uid', 'personal'), first);
+  // Starting the same chapter again is a no-op: the original date is kept.
+  await new Promise(resolve => setTimeout(resolve, 5));
+  await service.start('uid', 'personal', 'cell');
+  assert.equal(docs.get('visionary_accounts/uid/learningCurriculumProgress/personal').startedAt, stored.startedAt);
+});
+
+test('a place moves only to another learnable node and follows workspace and release authorization', async () => {
+  const {db, docs, reads} = placeStore();
+  const {service} = serviceFor(profile(), {db, chapterNode: chapterNode(), subjectNode: {id: 'science', name: 'Science', source: source(), books: []}});
+  await assert.rejects(service.start('uid', 'personal', 'science'), /chapter or topic/);
+  await assert.rejects(service.start('uid', 'personal', 'cisce-class10-2027-en:chapter:gst'), /unavailable/);
+  assert.equal(docs.size, 0);
+  await service.start('uid', 'personal', 'cell');
+  const other = serviceFor(profile(), {db, chapterNode: chapterNode('tissue', 'Tissues')});
+  await other.service.start('uid', 'personal', 'tissue');
+  assert.equal(docs.size, 1); assert.equal((await other.service.progress('uid', 'personal')).progress.title, 'Tissues');
+  const deniedWorkspace = error => error.getStatus() === 403 && /workspace/i.test(error.message);
+  for (const options of [{personal: false}, {role: null}]) {
+    const denied = serviceFor(profile(), {db, chapterNode: chapterNode(), ...options});
+    const before = reads.length;
+    // Each refusal is the workspace check itself, and nothing stored is read first.
+    await assert.rejects(denied.service.start('uid', 'personal', 'cell'), deniedWorkspace);
+    await assert.rejects(denied.service.progress('uid', 'personal'), deniedWorkspace);
+    assert.equal(reads.length, before);
+  }
+});
+
+test('a node retired by a newer release leaves no saved place; an unconfirmed record fails closed until a verified start replaces it', async () => {
+  const key = 'visionary_accounts/uid/learningCurriculumProgress/personal';
+  const noPlace = {version: 1, uid: 'uid', workspaceId: 'personal', progress: null};
+  const {db, docs} = placeStore();
+  await serviceFor(profile(), {db, chapterNode: chapterNode()}).service.start('uid', 'personal', 'cell');
+  // The newer current release for this account no longer contains the saved chapter.
+  assert.deepEqual(await serviceFor(profile(), {db}).service.progress('uid', 'personal'), noPlace);
+  // No release for this account at all: the stored place still cannot be confirmed.
+  assert.deepEqual(await serviceFor(profile(), {db, release: false}).service.progress('uid', 'personal'), noPlace);
+  docs.set(key, {version: 1, uid: 'someone-else', workspaceId: 'personal', nodeId: 'cell', startedAt: now.toISOString(), updatedAt: now.toISOString()});
+  const unconfirmed = error => error.getStatus() === 503 && /could not be confirmed/.test(error.message);
+  await assert.rejects(serviceFor(profile(), {db}).service.progress('uid', 'personal'), unconfirmed);
+  // A verified start replaces the unconfirmed record instead of failing forever.
+  const current = serviceFor(profile(), {db, chapterNode: chapterNode('tissue', 'Tissues')});
+  assert.equal((await current.service.start('uid', 'personal', 'tissue')).progress.title, 'Tissues');
+  assert.equal(docs.get(key).uid, 'uid');
+  assert.equal((await current.service.progress('uid', 'personal')).progress.nodeId, 'tissue');
+});
