@@ -3,8 +3,10 @@ import { useEffect, useRef, useState } from 'react';
 import WorkspaceDetails from '@/components/dashboard/WorkspaceDetails';
 import { workspacePresentationCopy } from '@/lib/workspacePresentationCopy';
 import AuthoredOutline, { StudentExampleLesson } from '@/components/dashboard/AuthoredOutline';
+import ConnectedLearnHub from '@/components/dashboard/ConnectedLearnHub';
+import ConnectedPracticeQueue from '@/components/dashboard/ConnectedPracticeQueue';
 import UnavailableRecord from '@/components/dashboard/UnavailableRecord';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { ArrowRight, BookOpen, Target } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
@@ -12,28 +14,8 @@ import { learningCopy } from '@/lib/learningCopy';
 import { learningCatalogueCopy } from '@/lib/learningCatalogueCopy';
 import { onboardingLearningContext } from '@/lib/onboardingLearningContext';
 import WorkspaceIntro from '@/components/dashboard/WorkspaceIntro';
-import WorkspaceEmptyState from '@/components/dashboard/WorkspaceEmptyState';
 import ConnectedLearningHistory from '@/components/dashboard/ConnectedLearningHistory';
 import { roomCopy } from '@/lib/roomCopy';
-
-import { useLearningLibrary } from '@/hooks/useLearningLibrary';
-import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
-
-function StudentLibraryStatus({ accountId, workspaceId, locale }) {
-  const query = useLearningLibrary({accountId, workspaceId, locale});
-  const t = connectedSurfaceCopy(locale);
-  const denied = [401,403,409].includes(query.error?.status);
-  let message;
-  if (query.isPaused) message = t('Reconnect to check the library.');
-  else if (query.isPending || query.isFetching) message = t('Checking available sources…');
-  else if (query.error?.code === 'library_unavailable') message = t('Published sources are not available here yet.');
-  else if (denied) message = t('This account cannot open this selection.');
-  else if (query.isError) message = <>{t('The source catalogue is unavailable.')} <button type="button" className="underline" onClick={() => query.refetch()}>{t('Try again')}</button></>;
-  else if (query.data?.checking) message = <Link className="underline" to={'/dashboard/learn/sources?after='+encodeURIComponent(query.data.next)}>{t('Continue checking sources')}</Link>;
-  else if (query.data?.items.length) message = <Link className="underline" to="/dashboard/learn/sources">{t('Browse library')}</Link>;
-  else message = roomCopy(locale).curriculum;
-  return <span id="outline-status" role="status">{message}</span>;
-}
 
 export default function AccountLearning({ practice = false }) {
   const { account } = useAuth();
@@ -75,18 +57,17 @@ export default function AccountLearning({ practice = false }) {
   return <div className="v-page v-learn-page" lang={locale}>
     <WorkspaceIntro eyebrow={copy(practice ? 'Review and strengthen' : 'Explore and understand')}
       title={practice ? copy('Your next practice') : studentLearn ? copy('Learn') : foundational ? catalogue('Let’s learn') : copy('Your learning outline')}
-      description={practice ? undefined : studentLearn ? <StudentLibraryStatus accountId={account.id} workspaceId={ctx.workspaceId} locale={locale} /> : professional ? copy('Connect a skill goal to concepts, practice and portfolio work.') : t.outline}
+      description={practice ? undefined : studentLearn ? copy('Your curriculum, lesson by lesson.') : professional ? copy('Connect a skill goal to concepts, practice and portfolio work.') : t.outline}
       icon={practice ? Target : BookOpen} />
-    {practice ? <section className="v-card"><h2 className="text-lg font-medium">{copy('Ready to revisit')}</h2>
-      <WorkspaceEmptyState illustration="practice" heading="h3" title={copy('Start in Learn')} description={t.practice}>
-        <Link className="v-button primary" to="/dashboard/learn">{copy('Start in Learn')}<ArrowRight size={16} /></Link>
-      </WorkspaceEmptyState>
-    </section> : studentLearn ? (
+    {practice ? <ConnectedPracticeQueue locale={locale} /> : studentLearn ? (
       example === 'library' ? <>
         <AuthoredOutline locale={locale} library focusTarget={focusTarget} />
         <button type="button" className="v-button" onClick={() => showExample(false)}>{catalogue('Back to Learn')}</button>
-      </> : <StudentExampleLesson locale={locale} open={example} focusTarget={focusTarget}
-        onOpen={() => showExample(true)} onClose={() => showExample(false)} />
+      </> : <>
+        <ConnectedLearnHub account={account} workspaceId={ctx.workspaceId} locale={locale} />
+        {!params.has('session') && <StudentExampleLesson locale={locale} open={example} focusTarget={focusTarget}
+          onOpen={() => showExample(true)} onClose={() => showExample(false)} />}
+      </>
     ) : <>
       {example && <AuthoredOutline key={String(example)} locale={locale} professional={professional} library={example === 'library'} />}
       <div className="v-catalogue-controls"><details className="v-outline-selector" open={!example}>

@@ -303,6 +303,43 @@
         "GET /api/account/learning/sessions"
       ]
     },
+    "frontend/src/components/dashboard/ConnectedStudentHome.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Reads the owner-scoped saved learning sessions and the onboarding subject context to present the student's real learning state. It creates no learning evidence or assessment.",
+      "followUp": [
+        "SCOPE-06"
+      ],
+      "endpoints": [
+        "GET /api/account/learning/sessions"
+      ]
+    },
+    "frontend/src/components/dashboard/ConnectedLearnHub.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Reads the published learning library and saved sessions. The connected teaching view is explicitly not enabled; the surface does not fabricate lesson content.",
+      "followUp": [
+        "SCOPE-06"
+      ],
+      "endpoints": [
+        "GET /api/account/learning/library",
+        "GET /api/account/learning/sessions"
+      ]
+    },
+    "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Shows only server-confirmed review-suggested sessions. It does not render an answer key or invent a practice question; the assessment flow remains a separate gate.",
+      "followUp": [
+        "SCOPE-06"
+      ],
+      "endpoints": [
+        "GET /api/account/learning/sessions"
+      ]
+    },
     "frontend/src/components/dashboard/ConnectedProfile.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
