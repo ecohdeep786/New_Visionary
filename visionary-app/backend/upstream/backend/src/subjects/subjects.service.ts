@@ -23,7 +23,7 @@ export class SubjectsService {
     // If user has a board, try board-specific subjects first
     if (user.board) {
       const boardSubjects = await this.prisma.subjectMaster.findMany({
-        where: { gradeId: user.grade, boardId: user.board, isActive: true },
+        where: { gradeId: user.grade, boardId: user.board, isActive: true, curriculumReleaseId: null },
         orderBy,
         select,
       });
@@ -32,7 +32,7 @@ export class SubjectsService {
 
     // Fall back to common subjects (boardId = null)
     return this.prisma.subjectMaster.findMany({
-      where: { gradeId: user.grade, boardId: null, isActive: true },
+      where: { gradeId: user.grade, boardId: null, isActive: true, curriculumReleaseId: null },
       orderBy,
       select,
     });

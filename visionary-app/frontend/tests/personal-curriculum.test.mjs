@@ -1,0 +1,199 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createPersonalCurriculum} from '../src/services/personalCurriculum.js';
+
+const source = {provider: 'CBSE', officialUrl: 'https://cbseacademic.nic.in/source.pdf', kind: 'syllabus', version: '2026-27', medium: 'en', verifiedOn: '2026-12-02', sha256: 'a'.repeat(64)};
+const selection = {kind: 'school', board: 'CBSE', classLevel: 'Class 9', medium: 'en', subjectInterests: ['Science']};
+const release = {id: 'cbse-class9-2026-27-en', academicYear: '2026-27', revision: 1, medium: 'en', manifestDigest: 'b'.repeat(64)};
+const subject = {id: 'cbse-class9-2026-27-en:subject:science', kind: 'subject', title: 'Science', bookCount: 1, chapterCount: 12, preferred: true, source};
+const book = {id: 'cbse-class9-2026-27-en:subject:science:book:ncert', kind: 'book', title: 'Science-Textbook for class IX-NCERT Publication', childCount: 12};
+const chapter = {id: 'cbse-class9-2026-27-en:subject:science:book:ncert:chapter:cell', kind: 'chapter', title: 'Cell', childCount: 6};
+
+function fixture(path, options = {}) {
+  const calls = [];
+  const transport = async (url, opts = {}) => {
+    opts.beforeSend?.();
+    calls.push([url, opts]);
+    if (url === '/auth/me?passive=1') return {id: 'u1'};
+    if (url.startsWith('/account/learning/curriculum/preparation')) return options.preparation || {version: 1, uid: 'u1', workspaceId: 'personal', status: 'preparing', selection, preparation: {status: 'open', requestedAt: '2026-12-02T00:00:00.000Z'}};
+    if (url.startsWith('/account/learning/curriculum/node')) return {
+      version: 1, uid: 'u1', workspaceId: 'personal', status: 'ready', selection, release, source,
+      trail: [subject, book], node: book, children: [chapter], ...(options.invalidChildren ? {children: [subject]} : {}), ...(options.node || {}),
+    };
+    if (url.startsWith('/account/learning/curriculum/progress')) return options.progress === undefined ? {version: 1, uid: 'u1', workspaceId: 'personal', progress: null} : options.progress;
+    if (url.startsWith('/account/learning/curriculum')) return options.overview || {
+      version: 1, uid: 'u1', workspaceId: 'personal', status: 'ready', selection, release,
+      subjects: [subject, {...subject, id: 'cbse-class9-2026-27-en:subject:mathematics', title: 'Mathematics', chapterCount: 15, preferred: false}],
+    };
+    throw new Error(`Unexpected request ${url}`);
+  };
+  return {calls, transport};
+}
+
+test('overview uses only account/workspace context and returns verified official subjects', async () => {
+  const {calls, transport} = fixture();
+  const client = createPersonalCurriculum(() => 'u1', transport);
+  const result = await client.overview('u1', 'personal');
+  assert.equal(result.status, 'ready');
+  assert.deepEqual(result.subjects.map(row => [row.title, row.preferred]), [['Science', true], ['Mathematics', false]]);
+  const endpoint = calls.map(([url]) => url).find(url => url.startsWith('/account/learning/curriculum?'));
+  assert.equal(endpoint, '/account/learning/curriculum?workspaceId=personal');
+  assert.equal(endpoint.includes('board'), false);
+  assert.equal(endpoint.includes('classLevel'), false);
+});
+
+test('preparing responses contain no fake chapter hierarchy', async () => {
+  const {transport} = fixture('overview', {overview: {version: 1, uid: 'u1', workspaceId: 'personal', status: 'preparing', selection, preparation: {status: 'not_requested'}, subjects: []}});
+  const client = createPersonalCurriculum(() => 'u1', transport);
+  const result = await client.overview('u1', 'personal');
+  assert.equal(result.status, 'preparing'); assert.deepEqual(result.subjects, []);
+  assert.equal(Object.hasOwn(result, 'chapters'), false);
+});
+
+test('node validates ancestry and immediate child levels', async () => {
+  const {calls, transport} = fixture();
+  const client = createPersonalCurriculum(() => 'u1', transport);
+  const result = await client.node('u1', 'personal', book.id);
+  assert.equal(result.node.kind, 'book'); assert.equal(result.children[0].kind, 'chapter');
+  assert.ok(calls.some(([url]) => url.includes(`id=${encodeURIComponent(book.id)}`)));
+});
+
+test('malformed ancestry and cross-account responses are rejected', async () => {
+  const invalid = fixture('node', {invalidChildren: true});
+  const client = createPersonalCurriculum(() => 'u1', invalid.transport);
+  await assert.rejects(client.node('u1', 'personal', book.id), /could not be verified/);
+  const foreign = fixture();
+  const other = createPersonalCurriculum(() => 'u2', foreign.transport);
+  await assert.rejects(other.overview('u1', 'personal'), error => error.status === 401);
+});
+
+test('preparation command is an account-bound POST without curriculum selectors', async () => {
+  const {calls, transport} = fixture();
+  const client = createPersonalCurriculum(() => 'u1', transport);
+  const result = await client.prepare('u1', 'personal');
+  assert.equal(result.status, 'preparing');
+  const [url, options] = calls.find(([url]) => url.includes('/preparation'));
+  assert.equal(url, '/account/learning/curriculum/preparation');
+  assert.equal(options.method, 'POST'); assert.deepEqual(options.body, {workspaceId: 'personal'});
+});
+
+test('incomplete ancestry, duplicate nodes and malformed preparation receipts fail closed', async () => {
+  const incomplete = fixture('node', {node: {trail: [book]}});
+  await assert.rejects(createPersonalCurriculum(() => 'u1', incomplete.transport).node('u1', 'personal', book.id), /could not be verified/);
+  const duplicates = fixture('node', {node: {children: [chapter, chapter]}});
+  await assert.rejects(createPersonalCurriculum(() => 'u1', duplicates.transport).node('u1', 'personal', book.id), /could not be verified/);
+  const invalidPreparation = fixture('overview', {overview: {version: 1, uid: 'u1', workspaceId: 'personal', status: 'preparing', selection, preparation: {status: 'open'}, subjects: []}});
+  await assert.rejects(createPersonalCurriculum(() => 'u1', invalidPreparation.transport).overview('u1', 'personal'), /could not be verified/);
+});
+
+test('an account change during identity verification prevents the curriculum request', async () => {
+  let current = 'u1';
+  const calls = [];
+  const transport = async (url, options = {}) => {
+    options.beforeSend?.(); calls.push(url);
+    if (url === '/auth/me?passive=1') { current = 'u2'; return {id: 'u1'}; }
+    throw new Error('A stale account must not reach curriculum data.');
+  };
+  await assert.rejects(createPersonalCurriculum(() => current, transport).overview('u1', 'personal'), error => error.status === 401);
+  assert.deepEqual(calls, ['/auth/me?passive=1']);
+});
+
+test('a ready preparation response includes the canonical selection and release', async () => {
+  const valid = fixture('prepare', {preparation: {version: 1, uid: 'u1', workspaceId: 'personal', status: 'ready', selection, release}});
+  assert.equal((await createPersonalCurriculum(() => 'u1', valid.transport).prepare('u1', 'personal')).status, 'ready');
+  const invalid = fixture('prepare', {preparation: {version: 1, uid: 'u1', workspaceId: 'personal', status: 'ready', release}});
+  await assert.rejects(createPersonalCurriculum(() => 'u1', invalid.transport).prepare('u1', 'personal'), /could not be verified/);
+});
+
+const place = {nodeId: chapter.id, kind: 'chapter', title: 'Cell', trail: [{id: subject.id, title: 'Science'}, {id: book.id, title: book.title}, {id: chapter.id, title: 'Cell'}], startedAt: '2026-12-04T10:00:00.000Z', updatedAt: '2026-12-04T10:00:00.000Z'};
+test('a saved place is read without selectors and an empty place is a complete answer', async () => {
+  const {calls, transport} = fixture('progress', {progress: {version: 1, uid: 'u1', workspaceId: 'personal', progress: place}});
+  const result = await createPersonalCurriculum(() => 'u1', transport).progress('u1', 'personal');
+  assert.deepEqual(result.progress, place);
+  const endpoint = calls.map(([url]) => url).find(url => url.startsWith('/account/learning/curriculum/progress?'));
+  assert.equal(endpoint, '/account/learning/curriculum/progress?workspaceId=personal');
+  const empty = await createPersonalCurriculum(() => 'u1', fixture().transport).progress('u1', 'personal');
+  assert.equal(empty.progress, null);
+});
+
+test('starting a chapter posts only workspace and node and echoes the saved place', async () => {
+  const {calls, transport} = fixture('progress', {progress: {version: 1, uid: 'u1', workspaceId: 'personal', progress: place}});
+  const client = createPersonalCurriculum(() => 'u1', transport);
+  const result = await client.start('u1', 'personal', chapter.id);
+  assert.equal(result.progress.nodeId, chapter.id);
+  const [url, options] = calls.find(([url]) => url === '/account/learning/curriculum/progress');
+  assert.equal(options.method, 'POST'); assert.deepEqual(options.body, {version: 1, workspaceId: 'personal', nodeId: chapter.id});
+  // A response for another node, a foreign account or a broken trail fails closed.
+  const elsewhere = fixture('progress', {progress: {version: 1, uid: 'u1', workspaceId: 'personal', progress: {...place, nodeId: book.id, kind: 'book'}}});
+  await assert.rejects(createPersonalCurriculum(() => 'u1', elsewhere.transport).start('u1', 'personal', chapter.id), /could not be verified/);
+  const foreign = fixture('progress', {progress: {version: 1, uid: 'u2', workspaceId: 'personal', progress: place}});
+  await assert.rejects(createPersonalCurriculum(() => 'u1', foreign.transport).progress('u1', 'personal'), /could not be verified/);
+  const broken = fixture('progress', {progress: {version: 1, uid: 'u1', workspaceId: 'personal', progress: {...place, trail: [{id: subject.id, title: 'Science'}]}}});
+  await assert.rejects(createPersonalCurriculum(() => 'u1', broken.transport).progress('u1', 'personal'), /could not be verified/);
+});
+
+test('an account change before starting never posts the place', async () => {
+  let current = 'u1';
+  const calls = [];
+  const transport = async (url, options = {}) => {
+    options.beforeSend?.(); calls.push(url);
+    if (url === '/auth/me?passive=1') { current = 'u2'; return {id: 'u1'}; }
+    throw new Error('A stale account must not record a place.');
+  };
+  await assert.rejects(createPersonalCurriculum(() => current, transport).start('u1', 'personal', chapter.id), error => error.status === 401);
+  assert.deepEqual(calls, ['/auth/me?passive=1']);
+});
+
+test('the journey offers a real place to return to and never a fabricated lesson', () => {
+  const read = path => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8');
+  const component = read('components/dashboard/PersonalCurriculum.jsx');
+  const home = read('components/dashboard/ConnectedStudentHome.jsx');
+  const practice = read('components/dashboard/ConnectedPracticeQueue.jsx');
+  const learning = read('pages/dashboard/AccountLearning.jsx');
+  assert.match(component, /className="pc-continue"[\s\S]{0,400}to=\{address\(saved\.nodeId\)\}/);
+  assert.match(component, /href=\{source\.officialUrl\}[^>]*onClick=\{recordPlace\}/);
+  assert.match(component, /client\.start\(account, workspace, node, signal\)/);
+  // The confirmed place is shown at once and re-read, so an older in-flight read cannot undo it.
+  assert.match(component, /queryClient\.setQueryData\(key, result\);\s*queryClient\.invalidateQueries\(\{ queryKey: key \}\)/);
+  // The save status is bound to the node whose link was activated.
+  assert.match(component, /start\.variables\?\.node === selected\?\.id \? start : null/);
+  assert.doesNotMatch(component, /Reconnect to check the library/);
+  assert.match(home, /useCurriculumProgress\(account\.id, active\.id\)/);
+  assert.match(home, /Checking where you left off/);
+  assert.match(home, /curriculumCopy\('Continue where you left off'\)[\s\S]{0,300}saved\.nodeId/);
+  assert.doesNotMatch(home, /\/dashboard\/learn\/sources/);
+  // A release that retires the saved node must not leave a stale place on screen.
+  assert.match(read('hooks/useCurriculumProgress.js'), /refetchInterval: 30000/);
+  assert.match(component, /seenRelease\.current !== releaseKey\) place\.refetch\(\)/);
+  assert.doesNotMatch(practice, /already saved/);
+  assert.match(practice, /sessions\.isError && <>[\s\S]{0,300}sessions\.refetch\(\)/);
+  assert.match(learning, /Your curriculum, subject by subject\./);
+  // The action names the verified document by its kind: the published sources
+  // are syllabuses, and no lesson exists to promise.
+  assert.match(component, /const sourceNouns = \{ syllabus: 'syllabus', textbook: 'textbook', 'exam-notification': 'exam notification' \}/);
+  assert.match(component, /t\('Read in the \{source\}', \{ source: official \}\)/);
+  assert.doesNotMatch(component, /official textbook/i);
+  assert.doesNotMatch(learning, /lesson by lesson/);
+  assert.match(learning, /<ConnectedPracticeQueue locale=\{locale\} \/>/);
+  assert.doesNotMatch(learning, /StudentLibraryStatus|Published sources are not available here yet/);
+});
+
+test('Apple HIG source review preserves full ancestry, visible focus and 44px source links', () => {
+  const component = readFileSync(new URL('../src/components/dashboard/PersonalCurriculum.jsx', import.meta.url), 'utf8');
+  const styles = readFileSync(new URL('../src/components/dashboard/personal-curriculum.css', import.meta.url), 'utf8');
+  assert.match(component, /trail\.map\(\(item, index\)/);
+  assert.match(component, /aria-current="page"/);
+  assert.match(styles, /\.pc-header h2:focus-visible, \.pc-state h2:focus-visible\s*\{[^}]*outline: 2px solid var\(--v-action\)/);
+  assert.match(styles, /\.pc-source dd a\s*\{[^}]*min-height: 44px/);
+  assert.doesNotMatch(styles, /#[0-9a-f]{3,8}\b/i);
+  assert.match(styles, /@media \(forced-colors: active\)/);
+  assert.match(styles, /Apple HIG[\s\S]*\/layout/);
+  assert.match(styles, /Apple HIG.*\/path-controls/);
+  assert.match(component, /releaseChanged/);
+  // The release notice is state that stays for the visit, never a one-render flag.
+  assert.match(component, /const \[releaseNotice, setReleaseNotice\] = useState\(''\)/);
+  assert.match(component, /\{releaseNotice && <p className="pc-release-note" role="status">/);
+  assert.match(component, /Curriculum access unavailable/);
+  assert.match(component, /focusedView\.current === viewKey/);
+});

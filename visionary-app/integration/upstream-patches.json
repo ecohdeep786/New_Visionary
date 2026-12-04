@@ -540,6 +540,40 @@
           "afterSha256": "32843f483c0384b828ed3e77880f185fea1c6ae733a9d961b0569e764b9de1d9"
         }
       ]
+    },
+    {
+      "id": "2026-12-03-personal-curriculum",
+      "date": "2026-12-04",
+      "decision": "Founder-directed curriculum structure and development Google Cloud implementation; separate exact-source review remains required.",
+      "reason": "Add immutable source-backed revision-2 outlines, server-resolved personal curriculum access, bounded owner-scoped reads, idempotent preparation, a server-owned saved place per account and personal workspace, accessible production UI, and fresh/upgrade migration coverage. No production release or complete-coverage claim is inferred.",
+      "diff": "integration/upstream-patches/2026-12-03-personal-curriculum.patch",
+      "diffSha256": "66a6de6898915ded447c97c659de9daea658a19b50f2c433c1ddd0a7fd738a3c",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "58610b4500a4a404f2c78b5cbed7817760186dfb114f2409d7c3b3bf178c6964",
+          "afterSha256": "762c247f827fe149f49239037111741cd972312d45deccfcec4380d3026f3a08"
+        },
+        {
+          "source": "backend",
+          "path": "backend/prisma/seed.ts",
+          "beforeSha256": "1236241983f04330f4c5859b0a22f2e9ff36961af3d48f5cb37d90b873ab834e",
+          "afterSha256": "0a6d69234c79a4c21c857bb7d938cc38c8df0d6a77ea220c9f80a878e6188f53"
+        },
+        {
+          "source": "backend",
+          "path": "backend/scripts/migrate-and-seed.sh",
+          "beforeSha256": "9022ea0a71b4754929f93b3a897a1cef234c9ce891d54afa6258102499ada002",
+          "afterSha256": "8022666dbeeb70fec07faf280322174934833474c0f1f962f6b1edb713f303eb"
+        },
+        {
+          "source": "backend",
+          "path": "backend/src/subjects/subjects.service.ts",
+          "beforeSha256": "eadeb7657361cabe56644ee39fea7d74c63c62ab80a66210fee606ba6c8d489d",
+          "afterSha256": "bd791bb8cec63b854b06bcdcb762edb47e5bbfc3daaaccce7bf075daf99454fe"
+        }
+      ]
     }
   ]
 }

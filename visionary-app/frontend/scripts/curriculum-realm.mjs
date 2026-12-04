@@ -1,0 +1,118 @@
+import assert from 'node:assert/strict';
+import { spawn, spawnSync } from 'node:child_process';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import fixture from '../../backend/tests/contracts/data-02/postgres-fixture.cjs';
+
+/* Local integration realm for the personal curriculum: the real production
+ * frontend build, the registered product backend module, isolated Firebase
+ * emulators and a disposable PostgreSQL schema holding every migration and the
+ * reviewed bundles. Identities and accounts are synthetic; this realm is never
+ * cloud acceptance. The caller owns the ports it passes and must close(). */
+export const curriculumRealmDefaults = {
+  base: 'http://127.0.0.1:4210', apiPort: 3010,
+  authHost: '127.0.0.1:59142', firestoreHost: '127.0.0.1:58142', hubPort: 44142, projectId: 'demo-visionary-kan42',
+};
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+const { req, backend, stagingDatabase } = fixture;
+
+export async function startCurriculumRealm({ root, workDir, config: override = {}, databaseUrl, note = () => {} }) {
+  const config = { ...curriculumRealmDefaults, ...override };
+  const { base, apiPort, authHost, firestoreHost, hubPort, projectId } = config;
+  const frontend = path.join(root, 'frontend');
+  if (!base.startsWith('http://127.0.0.1:') && !base.startsWith('http://localhost:') || !databaseUrl.includes('/visionary_data_test_kan42')) {
+    throw Error('The curriculum realm requires loopback and disposable synthetic targets.');
+  }
+  // The Firestore emulator needs a Java runtime; the caller names it, as with
+  // the other harnesses, instead of a machine-specific path being assumed.
+  const javaHome = process.env.JAVA_HOME;
+  if (!javaHome) throw Error('A Java runtime is required by the Firestore emulator: install a Temurin 21+ JRE and set JAVA_HOME to its home directory.');
+  let f, app, preview, emulators, previewLog = '', emulatorLog = '';
+
+  const emulatorDirectory = path.join(workDir, 'emulator-config');
+  await mkdir(emulatorDirectory, { recursive: true });
+  await writeFile(path.join(emulatorDirectory, 'firebase.json'), JSON.stringify({
+    firestore: { rules: path.join(emulatorDirectory, 'firestore.rules') },
+    emulators: { auth: { host: '127.0.0.1', port: Number(authHost.split(':')[1]) }, firestore: { host: '127.0.0.1', port: Number(firestoreHost.split(':')[1]) }, hub: { host: '127.0.0.1', port: hubPort }, singleProjectMode: true },
+  }, null, 2));
+  await writeFile(path.join(emulatorDirectory, 'firestore.rules'), "rules_version = '2';\nservice cloud.firestore { match /databases/{database}/documents { match /{document=**} { allow read, write: if true; } } }\n");
+  await writeFile(path.join(emulatorDirectory, '.firebaserc'), JSON.stringify({ projects: { default: projectId } }));
+  emulators = spawn('npx', ['--yes', 'firebase-tools@15.33.0', 'emulators:start', '--project', projectId, '--only', 'auth,firestore', '--config', path.join(emulatorDirectory, 'firebase.json')], {
+    cwd: emulatorDirectory, shell: true, windowsHide: true,
+    env: { ...process.env, JAVA_HOME: javaHome, PATH: `${path.join(javaHome, 'bin')};${process.env.PATH}` }, stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  emulators.stdout.on('data', chunk => { emulatorLog += chunk; }); emulators.stderr.on('data', chunk => { emulatorLog += chunk; });
+  for (let attempt = 0; attempt < 240; attempt++) {
+    if (emulators.exitCode !== null) throw Error(`Firebase emulators exited early (${emulators.exitCode}): ${emulatorLog}`);
+    try {
+      const auth = await fetch(`http://${authHost}`), firestore = await fetch(`http://${firestoreHost}`), hub = await fetch(`http://127.0.0.1:${hubPort}/emulators`);
+      if (auth.ok && firestore.ok && hub.ok) break;
+    } catch {}
+    if (attempt === 239) throw Error(`Firebase emulators did not start: ${emulatorLog}`);
+    await delay(500);
+  }
+  await note('isolated Firebase emulators ready', { authHost, firestoreHost, projectId });
+
+  f = await stagingDatabase();
+  const prismaCli = req.resolve('prisma/build/index.js');
+  const migration = spawnSync(process.execPath, [prismaCli, 'migrate', 'deploy', '--schema', path.join(backend, 'prisma/schema.prisma')], {
+    cwd: backend, env: { ...process.env, DATABASE_URL: f.config.migrationUrl, DIRECT_URL: f.config.migrationUrl }, encoding: 'utf8', timeout: 180_000,
+  });
+  assert.equal(migration.status, 0, `${migration.stdout}\n${migration.stderr}`);
+  const { importCurriculumBundle } = req('./dist/prisma/curriculum-import.js');
+  const bundles = new Map();
+  for (const name of ['cbse-secondary-2026-27.json', 'cisce-mathematics-2027.json']) {
+    const bundle = JSON.parse(await readFile(path.join(backend, 'prisma/curriculum', name), 'utf8'));
+    bundles.set(name, bundle);
+    const result = await importCurriculumBundle(f.db, bundle);
+    assert.equal(result.dryRun, false); assert.equal(result.counts.concepts, 0);
+  }
+  await f.grantRuntime();
+  Object.assign(process.env, {
+    NODE_ENV: 'test', FIREBASE_PROJECT_ID: projectId, FIREBASE_PROJECT_KIND: 'emulator', FIRESTORE_DATABASE_ID: '(default)',
+    FIREBASE_AUTH_EMULATOR_HOST: authHost, FIRESTORE_EMULATOR_HOST: firestoreHost,
+    AUTH_PUBLIC_ORIGIN: base, AUTH_RATE_LIMIT_KEY: 'curriculum-synthetic-only-key-never-for-live', AUTH_GLOBAL_LOGOUT_ENABLED: 'true',
+    DATA_OVERVIEW_ENABLED: 'true', DATA_OVERVIEW_TEST_ENABLED: 'true', DATA_WORKSPACE_PROVISIONING_ENABLED: 'true', DATA_CONSENT_ENABLED: 'true',
+    DATA_PERSONAL_CURRICULUM_ENABLED: 'true', DATA_WORKSPACE_DATABASE_MODE: 'synthetic', DATA_WORKSPACE_ENVIRONMENT_ID: 'curriculum-r2-local',
+    DATA_WORKSPACE_RUNTIME_URL: `${f.config.runtimeUrl}&pool_timeout=5&connect_timeout=5`,
+    DATA_WORKSPACE_RUNTIME_ROLE: f.runtimeRole, DATA_WORKSPACE_SCHEMA: f.schema,
+  });
+  delete process.env.GOOGLE_APPLICATION_CREDENTIALS;
+  req('reflect-metadata');
+  const { NestFactory } = req('@nestjs/core');
+  const { FirebaseProductModule } = req('./dist/src/auth/firebase-product/firebase-product.module.js');
+  const { FirebaseAdminService } = req('./dist/src/auth/firebase/firebase-admin.service.js');
+  app = await NestFactory.create(FirebaseProductModule, { logger: false });
+  app.use(req('cookie-parser')()); app.setGlobalPrefix('api'); await app.listen(apiPort, '127.0.0.1');
+  const admin = app.get(FirebaseAdminService).getAuth();
+
+  const vite = path.join(frontend, 'node_modules/vite/bin/vite.js');
+  const buildEnv = {
+    ...process.env, VITE_FIREBASE_API_KEY: 'fake-api-key', VITE_FIREBASE_AUTH_DOMAIN: `${projectId}.firebaseapp.com`,
+    VITE_FIREBASE_PROJECT_ID: projectId, VITE_FIREBASE_APP_ID: '1:000000000000:web:curriculumrealm',
+    VITE_FIREBASE_EMULATOR_TEST_ENABLED: 'true', VITE_FIREBASE_AUTH_EMULATOR_URL: `http://${authHost}/`,
+  };
+  const build = spawnSync(process.execPath, [vite, 'build'], { cwd: frontend, env: buildEnv, encoding: 'utf8', timeout: 180_000 });
+  assert.equal(build.status, 0, `${build.stdout}\n${build.stderr}`);
+  preview = spawn(process.execPath, [vite, 'preview', '--host', new URL(base).hostname, '--port', String(new URL(base).port), '--strictPort'], {
+    cwd: frontend, env: { ...buildEnv, VITE_FIREBASE_AUTH_EMULATOR_URL: `http://${authHost}`, VITE_PREVIEW_API_TARGET: `http://127.0.0.1:${apiPort}` },
+    stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true,
+  });
+  preview.stdout.on('data', chunk => { previewLog += chunk; }); preview.stderr.on('data', chunk => { previewLog += chunk; });
+  for (let attempt = 0; attempt < 120; attempt++) {
+    try { if ((await fetch(base)).ok) break; } catch {}
+    if (attempt === 119) throw Error(`Preview did not start: ${previewLog}`);
+    await delay(250);
+  }
+
+  return {
+    app, admin, f, bundles, importCurriculumBundle, base, apiPort,
+    logs: () => ({ previewLog, emulatorLog }),
+    async close() {
+      if (preview) spawnSync('taskkill', ['/PID', String(preview.pid), '/T', '/F'], { windowsHide: true });
+      if (emulators) spawnSync('taskkill', ['/PID', String(emulators.pid), '/T', '/F'], { windowsHide: true });
+      if (app) await app.close().catch(() => {});
+      if (f) await f.close().catch(error => console.error(`Synthetic schema cleanup failed: ${error}`));
+    },
+  };
+}

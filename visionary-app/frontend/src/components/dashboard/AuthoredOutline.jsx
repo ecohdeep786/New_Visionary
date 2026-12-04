@@ -46,6 +46,7 @@ export default function AuthoredOutline({ locale, professional, library = false,
   const { syllabus, concepts } = library ? sampleLibrary(locale) : sample(locale, professional);
   return <>
     <section className="v-subject-shelf" aria-labelledby="subject-shelf-title">
+      <p className="v-section-label">{catalogue('Visionary example')}</p>
       <h2 id="subject-shelf-title" className="text-xl font-medium">{catalogue(professional ? 'Skill areas' : library ? 'Sample library' : 'Example subjects')}</h2>
       <p className="v-muted">{catalogue(syllabus.board)} · {syllabus.classLevel}</p>
       <a className="v-subject-card" href="#example-books"><span className="v-subject-symbol"><BookOpen size={24} aria-hidden="true" /></span><strong>{catalogue(syllabus.subject)}</strong><ArrowRight size={18} aria-hidden="true" /></a>

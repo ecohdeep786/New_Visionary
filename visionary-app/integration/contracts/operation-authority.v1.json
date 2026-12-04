@@ -20,6 +20,10 @@
       "state": "observed",
       "authority": "Lazy explicit opt-in PostgreSQL projection reads, actual bounded runtime identity/target checks and current tombstones; account/profile/test billing remain Firestore-owned; no dual writes, memory fallback or hosted rollout"
     },
+    "curriculum": {
+      "state": "observed",
+      "authority": "Opt-in PostgreSQL curriculum_releases/sources and versioned master nodes plus bounded preparation requests; migration and DML-only runtime roles are separate; Firestore onboarding remains authoritative; no local curriculum store or hosted acceptance"
+    },
     "consent": {
       "state": "observed",
       "authority": "Explicit opt-in PostgreSQL consent_grants/share_grants; UID-scoped canonical transaction, audit and outbox; no job/download consumer activation or hosted acceptance"
@@ -43,6 +47,10 @@
     "learning": {
       "state": "observed",
       "authority": "Firestore visionary_accounts/{uid}/learningSessions with checks/assessments and learningCommands; owning transaction, no SQL cutover implied"
+    },
+    "curriculumPlace": {
+      "state": "observed",
+      "authority": "Firestore visionary_accounts/{uid}/learningCurriculumProgress/{workspaceId}: one server-written document per account and personal workspace holding only an opaque node reference; titles and ancestry come from the current published PostgreSQL release, never from the stored document"
     },
     "knowledge": {
       "state": "observed",
@@ -319,6 +327,46 @@
       ],
       "state": "observed"
     },
+    "curriculumRead": {
+      "actor": "Current verified session/device, expected account and per-UID read budget",
+      "workspace": "Current personal workspace membership and deletion checks; shared organization workspaces do not inherit the learner context",
+      "object": "Only the current published release resolved from the Firestore onboarding profile; every opaque node must belong to that release",
+      "source": "Official source URL, hash, medium, academic year and verification date; missing coverage returns preparation, never a common-board substitute",
+      "consent": "Optional subject interests are not enrollment, translation or mastery evidence",
+      "stores": [
+        "curriculum",
+        "overview",
+        "auth"
+      ],
+      "state": "observed"
+    },
+    "curriculumPrepare": {
+      "actor": "Current verified session/device/account, exact Origin/CSRF and per-UID command budget",
+      "workspace": "Current personal workspace membership and deletion checks; no organization or guardian scope inferred",
+      "object": "One idempotent preparation request per UID, personal workspace and missing selection; no fake chapter/topic/concept records",
+      "source": "Missing coverage is recorded with its actual context; publishing a matching current release resolves it without moving learning evidence",
+      "consent": "Requesting preparation is not enrollment, publication consent or model processing",
+      "stores": [
+        "curriculum",
+        "overview",
+        "auth"
+      ],
+      "state": "observed"
+    },
+    "curriculumProgress": {
+      "actor": "Current verified session/device and expected account with a per-UID budget; exact Origin/CSRF for the command",
+      "workspace": "Current personal workspace membership and deletion checks are repeated before the stored place is read or moved",
+      "object": "One account document per personal workspace holds only an opaque node reference; the same node is a no-op and only a chapter, topic or concept of the current release can be saved",
+      "source": "Titles and ancestry are always re-derived from the current published release; a node retired by a newer release leaves no saved place",
+      "consent": "A saved place is not completion, mastery, attendance or assessment evidence and grants no publication, sharing or model-processing permission",
+      "stores": [
+        "curriculumPlace",
+        "curriculum",
+        "overview",
+        "auth"
+      ],
+      "state": "observed"
+    },
     "learningRead": {
       "actor": "Current session/device and expected-account match",
       "workspace": "workspaceId is an owner-collection filter/tag, not a verified membership grant",
@@ -531,6 +579,27 @@
       "profile": "ownerRead",
       "controller": "AccountController",
       "sourceFile": "backend/upstream/backend/src/auth/firebase-product/account.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/account/learning/curriculum",
+      "profile": "curriculumRead",
+      "controller": "PersonalCurriculumController",
+      "sourceFile": "backend/upstream/backend/src/learning/personal-curriculum.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/account/learning/curriculum/node",
+      "profile": "curriculumRead",
+      "controller": "PersonalCurriculumController",
+      "sourceFile": "backend/upstream/backend/src/learning/personal-curriculum.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/account/learning/curriculum/progress",
+      "profile": "curriculumProgress",
+      "controller": "PersonalCurriculumController",
+      "sourceFile": "backend/upstream/backend/src/learning/personal-curriculum.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -790,6 +859,20 @@
       "profile": "institutionInvitations",
       "controller": "ProductInvitationController",
       "sourceFile": "backend/upstream/backend/src/invitations/product-invitation.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/account/learning/curriculum/preparation",
+      "profile": "curriculumPrepare",
+      "controller": "PersonalCurriculumController",
+      "sourceFile": "backend/upstream/backend/src/learning/personal-curriculum.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/account/learning/curriculum/progress",
+      "profile": "curriculumProgress",
+      "controller": "PersonalCurriculumController",
+      "sourceFile": "backend/upstream/backend/src/learning/personal-curriculum.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -1714,6 +1797,24 @@
         "FILE-03",
         "BUILD-05"
       ]
+    },
+    {
+      "id": "personal-curriculum",
+      "profile": "curriculumRead",
+      "datedCheckpointClassification": "connected",
+      "currentAuthorityNotEstablishedByCheckpoint": true,
+      "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
+      "registeredRoutes": [
+        "GET /api/account/learning/curriculum",
+        "GET /api/account/learning/curriculum/node",
+        "POST /api/account/learning/curriculum/preparation",
+        "GET /api/account/learning/curriculum/progress",
+        "POST /api/account/learning/curriculum/progress"
+      ],
+      "followUpSourceIds": [
+        "CONTENT-01",
+        "CONTENT-04"
+      ]
     }
   ],
   "gaps": [
@@ -1776,6 +1877,10 @@
       "sha256Lf": "92662da97ca40d6378bfe9dfba17984a33aaa9fbd16555ab9328fcff998fe4e9"
     },
     {
+      "file": "backend/upstream/backend/src/learning/personal-curriculum.controller.ts",
+      "sha256Lf": "578eacc3a23b6fa36cc860df2d516d8383c939602e4d4d0c9e50a32ba8a8fcee"
+    },
+    {
       "file": "backend/upstream/backend/src/learning/learning.controller.ts",
       "sha256Lf": "b8effc28a75c276503f1a9ca67c0c9eabdee787cf71a236fc74cf377f9ffe4a7"
     },
@@ -1813,7 +1918,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sha256Lf": "7463f8f2a4cce72d540a0126c9e1d467c4bcb0bd234f4b2efc5f755d092185f0"
+      "sha256Lf": "4670bc5299540080ad1305ecf8b16a51cc7283fef3ab16313e2491663f79346e"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/request-authority.ts",
@@ -1874,6 +1979,18 @@
     {
       "file": "backend/upstream/backend/src/learning/learning.contract.ts",
       "sha256Lf": "8ed3a74736de0ade09a49b53163d3be15dda8038c50f36be61d2b72963943ad4"
+    },
+    {
+      "file": "backend/upstream/backend/src/learning/personal-curriculum.service.ts",
+      "sha256Lf": "a7d4a210ae7c6d267eda770de55349d051e7bb9afd2c7a83e79b91983f344492"
+    },
+    {
+      "file": "backend/upstream/backend/src/learning/curriculum-selection.ts",
+      "sha256Lf": "cebce0da33cb54d0a655b221dbebeb2fa62703314728c99bb23171b3ef4575bd"
+    },
+    {
+      "file": "backend/upstream/backend/src/learning/curriculum-bundle.ts",
+      "sha256Lf": "bda0e76bb406e8eade6b3a0b658941fc1a70026c8150761df44e51a538de89b8"
     },
     {
       "file": "backend/upstream/backend/src/learning/knowledge-projection.service.ts",
@@ -2057,11 +2174,11 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "770e57ba3ee840c408cd4761eb9be3a5de5d71a422355b9bda5ba2a72b6d69ca"
+      "sha256Lf": "59c593b32d3e3da0b2ba31980ab399619c140410ef613cfa260c4260818a9757"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "ca769ca90d0ccc34edf155c85dcf21cb47dd7615170a188e5792d134b646e11d"
+      "sha256Lf": "f9d79fea4d9d39dd8ddf71ae3b441a30cabf2cc45f9dcfa4f947e4b9598182df"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

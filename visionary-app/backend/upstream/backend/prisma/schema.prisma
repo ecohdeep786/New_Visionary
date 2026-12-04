@@ -74,6 +74,7 @@ model BoardMaster {
   createdAt DateTime        @default(now())
 
   subjects  SubjectMaster[]
+  curriculumReleases CurriculumRelease[]
 
   @@map("board_master")
 }
@@ -88,6 +89,7 @@ model GradeMaster {
   createdAt DateTime        @default(now())
 
   subjects  SubjectMaster[]
+  curriculumReleases CurriculumRelease[]
 
   @@map("grade_master")
 }
@@ -97,8 +99,8 @@ model GradeMaster {
 model SubjectMaster {
   id        String       @id @default(cuid())
   name      String
-  gradeId   String
-  grade     GradeMaster  @relation(fields: [gradeId], references: [id], onDelete: Cascade)
+  gradeId   String?
+  grade     GradeMaster? @relation(fields: [gradeId], references: [id], onDelete: Cascade)
   boardId   String?      // null = common for all boards
   board     BoardMaster? @relation(fields: [boardId], references: [id], onDelete: SetNull)
   icon      String?      // e.g. "/assets/Science-icon.png"
@@ -106,9 +108,16 @@ model SubjectMaster {
   sortOrder Int          @default(0)
   createdAt DateTime     @default(now())
 
+  curriculumReleaseId String?
+  curriculumRelease CurriculumRelease? @relation(fields: [curriculumReleaseId], references: [id], onDelete: Restrict)
+  sourceId  String?
+  source    CurriculumSource? @relation(fields: [sourceId], references: [id], onDelete: Restrict)
+
   books         BookMaster[]
   subjectTracks SubjectTrack[]
 
+  @@unique([curriculumReleaseId, name])
+  @@index([sourceId])
   @@map("subject_master")
 }
 
@@ -138,6 +147,7 @@ model ChapterMaster {
   book      BookMaster @relation(fields: [bookId], references: [id], onDelete: Cascade)
   sortOrder Int        @default(0)
   part      Int?       // null = no part; 1/2/3... = which tab this chapter belongs to
+  sourceSection String? // official unit/theme; never an invented navigation level
   isActive  Boolean    @default(true)
   createdAt DateTime   @default(now())
 
@@ -153,7 +163,7 @@ model TopicMaster {
   id          String          @id @default(cuid())
   chapterId   String
   chapter     ChapterMaster   @relation(fields: [chapterId], references: [id], onDelete: Cascade)
-  pointNumber String          // e.g. "7.1", "7.2"
+  pointNumber String          // Visionary positional outline reference; not necessarily official source or assessment numbering.
   title       String
   status      String          @default("active")
   sortOrder   Int             @default(0)
@@ -171,15 +181,115 @@ model SubtopicMaster {
   id          String      @id @default(cuid())
   topicId     String
   topic       TopicMaster @relation(fields: [topicId], references: [id], onDelete: Cascade)
-  pointNumber String      // e.g. "7.1.1", "7.1.2"
+  pointNumber String      // Visionary positional outline reference; not necessarily official source or assessment numbering.
   title       String
   status      String      @default("active")
   sortOrder   Int         @default(0)
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 
+  prerequisites ConceptPrerequisite[] @relation("ConceptPrerequisites")
+  dependents    ConceptPrerequisite[] @relation("ConceptDependents")
+  examRules     CurriculumExamRule[]
+
   @@map("subtopic_master")
 }
+
+// Versioned, sourced curriculum releases. Legacy rows remain separate until
+// reviewed; only published current releases enter the personal learner API.
+model CurriculumRelease {
+  id             String    @id
+  selectionKey   String
+  kind           String
+  academicYear   String
+  revision       Int       @default(1)
+  medium         String
+  exam           String?
+  state          String?
+  status         String    @default("candidate")
+  isCurrent      Boolean   @default(false)
+  manifestDigest String    @unique
+  publishedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  boardId        String?
+  board          BoardMaster? @relation(fields: [boardId], references: [id], onDelete: Restrict)
+  gradeId        String?
+  grade          GradeMaster? @relation(fields: [gradeId], references: [id], onDelete: Restrict)
+
+  subjects            SubjectMaster[]
+  examRules           CurriculumExamRule[]
+  preparationRequests CurriculumPreparationRequest[]
+
+  @@unique([selectionKey, academicYear, revision])
+  @@index([selectionKey, status, isCurrent])
+  @@index([boardId, gradeId, medium])
+  @@map("curriculum_releases")
+}
+
+model CurriculumSource {
+  id           String   @id
+  provider     String
+  officialUrl  String   @db.Text
+  kind         String
+  version      String
+  medium       String
+  verifiedOn   DateTime @db.Date
+  sha256       String
+  createdAt    DateTime @default(now())
+
+  subjects SubjectMaster[]
+
+  @@unique([officialUrl, sha256, provider, kind, version, medium, verifiedOn], name: "curriculum_sources_identity_key")
+  @@map("curriculum_sources")
+}
+
+model ConceptPrerequisite {
+  conceptId      String
+  prerequisiteId String
+  createdAt      DateTime @default(now())
+  concept        SubtopicMaster @relation("ConceptPrerequisites", fields: [conceptId], references: [id], onDelete: Cascade)
+  prerequisite   SubtopicMaster @relation("ConceptDependents", fields: [prerequisiteId], references: [id], onDelete: Restrict)
+
+  @@id([conceptId, prerequisiteId])
+  @@index([prerequisiteId])
+  @@map("concept_prerequisites")
+}
+
+// Exam releases reference shared concepts instead of duplicating NCERT nodes.
+model CurriculumExamRule {
+  id            String   @id @default(cuid())
+  releaseId     String
+  conceptId     String
+  disposition   String
+  weightage     Decimal? @db.Decimal(5, 2)
+  sourceSection String?
+  createdAt     DateTime @default(now())
+  release       CurriculumRelease @relation(fields: [releaseId], references: [id], onDelete: Cascade)
+  concept       SubtopicMaster @relation(fields: [conceptId], references: [id], onDelete: Restrict)
+
+  @@unique([releaseId, conceptId])
+  @@map("curriculum_exam_rules")
+}
+
+model CurriculumPreparationRequest {
+  id           String    @id @default(cuid())
+  uid          String
+  workspaceId  String
+  selectionKey String
+  context      Json
+  status       String    @default("open")
+  requestedAt  DateTime  @default(now())
+  resolvedAt   DateTime?
+  releaseId    String?
+  release      CurriculumRelease? @relation(fields: [releaseId], references: [id], onDelete: SetNull)
+
+  @@unique([uid, workspaceId, selectionKey])
+  @@index([status, requestedAt])
+  @@index([releaseId])
+  @@map("curriculum_preparation_requests")
+}
+
 
 // ─── Subject Track ─────────────────────────────────────────────────────────────
 

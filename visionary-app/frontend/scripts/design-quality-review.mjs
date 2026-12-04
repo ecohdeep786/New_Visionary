@@ -150,22 +150,22 @@ try {
   await page.screenshot({ path: `${evidence}/${name}-light-390.png` });
  }
 
- /* Learn is the one connected learning surface with a complete authored
-  * example. Verify the real open/close focus path and the library view. */
+ /* Learn separates the server-owned curriculum from a complete authored
+  * Visionary example. Verify the real entry/close focus path and sample library. */
  await openRoute('/dashboard/learn');
- const openExample = page.getByRole('button', { name: 'Open example lesson', exact: true });
- await openExample.click();
+ const learningOptions = page.locator('details.v-learning-options');
+ if (await learningOptions.getAttribute('open') === null) await learningOptions.locator(':scope > summary').click();
+ await page.getByRole('button', { name: 'Try an example lesson', exact: true }).click();
  await page.getByRole('heading', { name: 'Make sense of fractions', exact: true }).first().waitFor();
  assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'H2', 'opening the example moves focus to its heading');
  await page.getByRole('button', { name: 'Back to Learn', exact: true }).click();
- await openExample.waitFor();
- const learningOptions = page.locator('details.v-learning-options > summary');
- if (await learningOptions.getAttribute('open') === null) await learningOptions.click();
+ await page.locator('.personal-curriculum').waitFor();
+ if (await learningOptions.getAttribute('open') === null) await learningOptions.locator(':scope > summary').click();
  await page.getByRole('button', { name: 'Try examples from more books', exact: true }).click();
  await page.getByRole('heading', { name: 'Sample library', exact: true }).waitFor();
  await page.screenshot({ path: `${evidence}/learn-library-390.png` });
  await page.getByRole('button', { name: 'Back to Learn', exact: true }).click();
- await openExample.waitFor();
+ await page.locator('.personal-curriculum').waitFor();
 
  /* Phone navigation dialog, Escape and focus recovery. */
  await openRoute('/dashboard/home');

@@ -178,6 +178,59 @@
       "serverDeadlineMs": 18000,
       "wireFormat": "uncompressed binary"
     },
+    "curriculum-read": {
+      "requestBytes": 8192,
+      "responseBytes": 1048576,
+      "depth": 8,
+      "arrayItems": 1000,
+      "objectKeys": 100,
+      "clientDeadlineMs": 20000,
+      "serverDeadlineMs": 18000,
+      "text": {
+        "workspaceId": {
+          "max": 180,
+          "unit": "utf16"
+        },
+        "id": {
+          "max": 600,
+          "unit": "utf16"
+        }
+      }
+    },
+    "curriculum-prepare": {
+      "requestBytes": 4096,
+      "responseBytes": 8192,
+      "depth": 4,
+      "arrayItems": 50,
+      "objectKeys": 32,
+      "clientDeadlineMs": 20000,
+      "serverDeadlineMs": 18000,
+      "text": {
+        "workspaceId": {
+          "max": 180,
+          "unit": "utf16"
+        }
+      }
+    },
+    "curriculum-progress": {
+      "requestBytes": 4096,
+      "responseBytes": 32768,
+      "depth": 6,
+      "arrayItems": 5,
+      "objectKeys": 32,
+      "clientDeadlineMs": 20000,
+      "serverDeadlineMs": 18000,
+      "text": {
+        "workspaceId": {
+          "max": 180,
+          "unit": "utf16"
+        },
+        "nodeId": {
+          "max": 600,
+          "unit": "utf16"
+        }
+      }
+    },
     "saved-file-download": {
       "requestBytes": 0,
       "responseBytes": 26214400,
@@ -230,6 +283,11 @@
     "POST /api/billing/webhooks/razorpay": "webhook",
     "POST /api/account/learning/sessions": "existing-json",
     "GET /api/account/learning/library": "existing-json",
+    "GET /api/account/learning/curriculum": "curriculum-read",
+    "GET /api/account/learning/curriculum/node": "curriculum-read",
+    "POST /api/account/learning/curriculum/preparation": "curriculum-prepare",
+    "GET /api/account/learning/curriculum/progress": "curriculum-progress",
+    "POST /api/account/learning/curriculum/progress": "curriculum-progress",
     "GET /api/account/learning/sessions": "existing-json",
     "GET /api/account/learning/sessions/:sessionId": "existing-json",
     "POST /api/account/learning/sessions/:sessionId/checks": "existing-json",
@@ -280,7 +338,7 @@
     ],
     "observedRequestJsonBytes": 24576,
     "proposedResponseJsonBytes": 4096,
-    "rule": "currentRoutes enumerates only the 38 Nest controller routes. Production additionally registers these fixed-shape health/probe responses (HEAD has no response body). They retain global JSON parser ingress; probe-specific trust checks remain authoritative. Static assets and SPA fallback are non-JSON surfaces outside proposed JSON response caps. Proxy/edge/header/query/time budgets remain separate gates. No whole-operation server timer is installed by the production composition."
+    "rule": "currentRoutes enumerates only the 76 Nest controller routes. Production additionally registers these fixed-shape health/probe responses (HEAD has no response body). They retain global JSON parser ingress; probe-specific trust checks remain authoritative. Static assets and SPA fallback are non-JSON surfaces outside proposed JSON response caps. Proxy/edge/header/query/time budgets remain separate gates. No whole-operation server timer is installed by the production composition."
   },
   "pagination": {
     "defaultItems": 20,

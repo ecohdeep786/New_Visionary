@@ -37,13 +37,23 @@ export async function loginViaUi(page, base, { debug = false, email = QA_EMAIL }
    await waitForProduct(page);
    return;
   }
-  try { await page.getByRole('button', { name: 'Continue with Email' }).first().click({ timeout: 15000 }); }
-  catch (failure) {
-   const state = await page.evaluate(() => ({ url: location.pathname, h1: document.querySelector('h1')?.textContent.trim().slice(0, 60) ?? null, body: document.body.textContent.trim().slice(0, 140) })).catch(() => 'page unreachable');
-   console.log('LOGIN STALL:', JSON.stringify(state));
-   throw failure;
+  /* A retry can land on the password-only step with the previous email
+   * remembered. Return to the email step so the QA account is authoritative. */
+  const changeEmail = page.getByRole('button', { name: /change email/i }).or(page.getByRole('link', { name: /change email/i })).first();
+  if (await changeEmail.isVisible().catch(() => false)) {
+   await changeEmail.click();
+   await page.waitForTimeout(300);
   }
-  await page.locator('input[type="email"]').first().fill(email);
+  const emailInput = page.locator('input[type="email"]').first();
+  if (!(await emailInput.isVisible().catch(() => false))) {
+   try { await page.getByRole('button', { name: 'Continue with Email' }).first().click({ timeout: 15000 }); }
+   catch (failure) {
+    const state = await page.evaluate(() => ({ url: location.pathname, h1: document.querySelector('h1')?.textContent.trim().slice(0, 60) ?? null, body: document.body.textContent.trim().slice(0, 140) })).catch(() => 'page unreachable');
+    console.log('LOGIN STALL:', JSON.stringify(state));
+    throw failure;
+   }
+  }
+  await emailInput.fill(email);
   await page.getByRole('button', { name: /continue|next/i }).last().click();
   await page.locator('input[type="password"]').first().fill(QA_PASSWORD, { timeout: 20000 });
   await page.getByRole('button', { name: /sign in/i }).last().click();
