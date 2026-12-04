@@ -147,6 +147,236 @@
 @media (max-width: 359px) {
   .visionary-workspace :is(.workspace-bottom-link,.workspace-bottom-more) {font-size: .6875rem}
 }
+/* Connected Settings — Apple HIG Settings, Layout, Typography and Accessibility.
+   One stable reading surface; open groups, clear hierarchy, adaptable controls. */
+.visionary-workspace .workspace-surface > .settings-page {
+  max-width: 960px;
+  gap: 0;
+}
+.visionary-workspace .settings-page > .settings-heading {
+  padding: 0 0 20px;
+  border-bottom: 1px solid var(--v-border);
+}
+.visionary-workspace .settings-heading .v-title {
+  letter-spacing: -.035em;
+}
+.visionary-workspace .settings-heading > p {
+  max-width: 62ch;
+  margin-top: 8px;
+  line-height: 1.55;
+}
+.visionary-workspace .settings-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-block: 12px;
+  border-bottom: 1px solid var(--v-border);
+}
+.visionary-workspace .settings-index a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  color: var(--v-muted);
+  font-size: .875rem;
+  font-weight: 500;
+  line-height: 1.35;
+  text-decoration: none;
+}
+.visionary-workspace .settings-index a:hover {
+  background: var(--v-canvas);
+  color: var(--v-action);
+}
+.visionary-workspace .settings-index a:focus-visible {
+  outline: 2px solid var(--v-action);
+  outline-offset: 2px;
+}
+.visionary-workspace .settings-group {
+  min-width: 0;
+  padding-block: 28px;
+  border-bottom: 1px solid var(--v-border);
+  scroll-margin-top: 88px;
+}
+.visionary-workspace .settings-group:last-child {border-bottom: 0}
+.visionary-workspace .settings-group > header {margin-bottom: 18px}
+.visionary-workspace .settings-group .settings-section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--v-text);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -.015em;
+}
+.visionary-workspace .settings-section-title > svg {flex: none; color: var(--v-muted)}
+.visionary-workspace .settings-group .settings-subgroup {
+  padding-block: 20px;
+  border-bottom: 1px solid var(--v-border);
+}
+.visionary-workspace .settings-group .settings-subgroup:last-child {border-bottom: 0}
+.visionary-workspace .settings-subgroup > h3,
+.visionary-workspace .settings-group .settings-subheading {
+  margin: 0 0 10px;
+  color: var(--v-text);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.visionary-workspace .settings-group .settings-subheading {margin-top: 24px}
+.visionary-workspace .settings-group .v-button {
+  min-height: 44px;
+  border-radius: 12px;
+}
+.visionary-workspace .settings-group .settings-memory {margin-top: 12px}
+.visionary-workspace .settings-group .v-details-body {padding-bottom: 0}
+.visionary-workspace .settings-accent-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 20px 0;
+  padding: 0;
+  border: 0;
+}
+.visionary-workspace .settings-accent-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--v-border);
+  border-radius: 999px;
+  background: var(--v-surface);
+  color: var(--v-text);
+  cursor: pointer;
+  font-size: .875rem;
+  line-height: 1.35;
+}
+.visionary-workspace .settings-accent-option[data-selected="true"] {
+  border-color: var(--v-action);
+  background: var(--v-soft);
+  box-shadow: inset 0 0 0 1px var(--v-action);
+}
+.visionary-workspace .settings-accent-swatch {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 12%);
+}
+.visionary-workspace .settings-session-list {
+  margin: 16px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--v-border);
+  list-style: none;
+}
+.visionary-workspace .settings-session-row {
+  padding-block: 16px;
+  border-bottom: 1px solid var(--v-border);
+}
+.visionary-workspace .settings-session-name {
+  color: var(--v-text);
+  font-weight: 550;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.visionary-workspace .settings-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+.visionary-workspace .settings-pagination:empty {display: none}
+.visionary-workspace .settings-sign-out {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--v-border);
+}
+.visionary-workspace .settings-confirmation {
+  max-width: 620px;
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--v-canvas);
+}
+.visionary-workspace .settings-confirmation > p {line-height: 1.55}
+.visionary-workspace .settings-confirmation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+@media (max-width: 767px) {
+  .visionary-workspace .settings-heading .v-title {font-size: 1.75rem}
+  .visionary-workspace .settings-group {padding-block: 24px}
+  .visionary-workspace .settings-index a {padding-inline: 10px}
+  .visionary-workspace .settings-confirmation {padding: 14px}
+}
+/* Connected Profile — the same calm account hierarchy and readable forms. */
+.visionary-workspace .account-profile-page .profile-plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+.visionary-workspace .account-profile-page .profile-plan-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--v-action);
+  font-size: .875rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+.visionary-workspace .account-profile-page .profile-plan-link:hover {text-decoration: underline}
+.visionary-workspace .account-profile-page .settings-account-email {
+  margin: 12px 0 8px;
+  color: var(--v-muted);
+  overflow-wrap: anywhere;
+}
+.visionary-workspace .account-profile-page .settings-profile-form {margin-top: 24px}
+.visionary-workspace .account-profile-page .settings-field-label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--v-text);
+  font-weight: 500;
+}
+.visionary-workspace .account-profile-page .settings-field {
+  display: block;
+  width: min(100%, 480px);
+  min-height: 44px;
+}
+.visionary-workspace .account-profile-page .settings-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+.visionary-workspace .account-profile-page .settings-language {
+  margin: 24px 0 0;
+  padding: 20px 0 0;
+  border: 0;
+  border-top: 1px solid var(--v-border);
+}
+.visionary-workspace .account-profile-page .settings-field-note {
+  max-width: 66ch;
+  margin-top: 10px;
+  font-size: .875rem;
+  line-height: 1.55;
+}
+.visionary-workspace .account-profile-page .settings-form-message {margin-top: 16px}
+.visionary-workspace .account-profile-page .settings-subject-list {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.visionary-workspace .account-profile-page .settings-subject-list li {padding-block: 8px; border-bottom: 1px solid var(--v-border)}
 @media (forced-colors: active) {
   .visionary-workspace :is(.v-page-symbol,.v-home-priority,.v-support-start) {border: 1px solid CanvasText}
+  .visionary-workspace .settings-accent-option[data-selected="true"] {outline: 2px solid Highlight}
 }
