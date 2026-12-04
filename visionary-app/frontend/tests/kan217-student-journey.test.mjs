@@ -78,6 +78,14 @@ test("the new journey copy is trilingual", () => {
   }
 });
 
+test("Ask lesson context adapts to phone width and enlarged text", () => {
+  const styles = read("styles/guide-premium.css");
+  // Apple HIG /layout: preserve readable columns instead of forcing two at 390px.
+  assert.match(styles, /grid-template-columns: repeat\(auto-fit, minmax\(min\(100%, 18rem\), 1fr\)\)/);
+  assert.match(styles, /\.guide-entry-content > \.v-card \{ min-width: 0; overflow-wrap: anywhere; \}/);
+  assert.doesNotMatch(styles, /\.guide-entry-content \{[^}]*grid-template-columns: 1fr 1fr/);
+});
+
 test("the overview is one bounded server read, not a browser store", () => {
   assert.match(overview, /listSavedLearning/);
   assert.match(overview, /workspaceId: workspace\.id/);

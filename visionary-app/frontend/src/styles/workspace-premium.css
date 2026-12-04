@@ -118,7 +118,6 @@
 .visionary-workspace .v-report-section > summary {min-height: 64px; color: var(--v-text)}
 .visionary-workspace .v-report-section .v-report-heading {font-size: 1rem; font-weight: 500; margin: 0}
 .visionary-workspace .v-report-section .v-report-heading > span {width: 36px; height: 36px; border-radius: 12px; background: var(--v-canvas)}
-.visionary-workspace .v-profile-page > .v-card {max-width: 840px; width: 100%}
 .visionary-workspace .v-trust-art,.visionary-workspace .v-career-illustration {width: 64px; height: 64px}
 @media (min-width: 1024px) {
   .visionary-workspace .v-home-modules {grid-template-columns: repeat(2, minmax(0, 1fr))}

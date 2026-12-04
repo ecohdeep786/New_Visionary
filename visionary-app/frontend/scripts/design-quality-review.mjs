@@ -96,6 +96,18 @@ async function openRoute(route) {
  await page.locator('.workspace-shell').first().waitFor();
  await page.locator('#main h1').first().waitFor();
  await page.waitForTimeout(250);
+ /* The production composition enforces a per-account overview read budget.
+  * A long full-document route sweep can reach it; honor the server's reset
+  * window and verify the real Retry path rather than bypassing the limit. */
+ const limited = page.getByText('Too many requests. Wait a moment, then retry.', { exact: true });
+ if (await limited.count()) {
+  const retry = page.getByRole('button', { name: 'Retry workspace' });
+  await retry.waitFor();
+  await page.waitForTimeout(61_000);
+  await retry.click();
+  await limited.waitFor({ state: 'detached' });
+  await page.waitForFunction(() => !document.querySelector('#main h1')?.textContent.includes('Workspace unavailable'));
+ }
  assert.equal(await page.getByRole('heading', { name: 'Something went wrong' }).count(), 0, `${route} rendered an error page`);
 }
 
@@ -143,6 +155,20 @@ try {
    main: document.querySelector('#main').scrollWidth > document.querySelector('#main').clientWidth + 1,
   }));
   assert.equal(geometry.document || geometry.main, false, `${name}/390 overflow`);
+  if (name === 'ask') {
+   /* Apple HIG /layout: at phone width the lesson context uses the full content
+    * column; a two-column desktop grouping must not squeeze or clip its copy. */
+   const context = await page.evaluate(() => {
+    const content = document.querySelector('.guide-entry-content'), card = document.querySelector('#guide-context-title')?.closest('.v-card');
+    if (!content || !card) return null;
+    const bounds = card.getBoundingClientRect(), parent = content.getBoundingClientRect();
+    return { cardWidth: bounds.width, contentWidth: parent.width, cardRight: bounds.right, viewport: innerWidth };
+   });
+   assert.ok(context, 'Ask lesson context is rendered');
+   assert.ok(context.cardWidth >= context.contentWidth - 1, `Ask/390 lesson context is squeezed: ${JSON.stringify(context)}`);
+   assert.ok(context.cardRight <= context.viewport + 1, `Ask/390 lesson context escapes the viewport: ${JSON.stringify(context)}`);
+   samples.push({ name: 'ask-lesson-context-layout', scheme: 'light', width: 390, ...context });
+  }
   const audit = await page.evaluate(renderedAudit);
   const low = audit.textSamples.filter(s => s.ratio < s.required);
   assert.deepEqual(low, [], `${name}/390 informative text below WCAG contrast: ${JSON.stringify(low)}`);

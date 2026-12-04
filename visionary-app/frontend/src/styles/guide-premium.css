@@ -26,7 +26,11 @@
 .guide-saved-suggestion > summary, .guide-preview-details > summary, .guide-voice-details > summary { cursor: pointer; font-size: 12px; color: var(--v-muted, #68717d); padding: 8px 0; }
 .guide-premium .guide-entry-compact > summary { cursor: pointer; font-size: 12px; color: var(--v-muted, #68717d); padding: 8px 0; }
 .guide-premium .guide-saved-suggestion, .guide-premium .guide-entry-compact { border: 0; padding: 0; }
-.guide-premium .guide-entry-content { column-gap: 24px; row-gap: 16px; display: grid; grid-template-columns: 1fr 1fr; }
+/* Apple HIG /layout: adapt to the available width and text size, keep related
+ * content grouped, and never sacrifice readability to preserve two columns.
+ * The rem minimum also collapses to one column when the user enlarges text. */
+.guide-premium .guide-entry-content { column-gap: 24px; row-gap: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
+.guide-premium .guide-entry-content > .v-card { min-width: 0; overflow-wrap: anywhere; }
 .guide-premium .guide-entry-content > details[open] { grid-column: 1 / -1; }
 .guide-premium .guide-example-section, .guide-premium .guide-recent-conversation { grid-column: 1 / -1; }
 .guide-saved-suggestion .v-mentor-continuation { margin-top: 12px; }
