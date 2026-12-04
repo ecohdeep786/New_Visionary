@@ -16,6 +16,10 @@ const translations={
   'Account appearance':'खाते का रूप', 'This account accent applies to supported learning views. Language and Guide preferences above apply to the current workspace.':'खाते का रंग समर्थित अध्ययन दृश्यों पर लागू होता है। ऊपर की भाषा और Guide प्राथमिकताएँ वर्तमान कार्यक्षेत्र पर लागू होती हैं।',
   'Choose an account accent':'खाते का रंग चुनें', 'Saving…':'सहेजा जा रहा है…', 'Save account accent':'खाते का रंग सहेजें', 'Account accent saved.':'खाते का रंग सहेजा गया।',
   'Account accent could not be saved. Your selection remains here for retry.':'खाते का रंग नहीं सहेजा जा सका। फिर प्रयास करने के लिए आपका चयन यहाँ रखा गया है।',
+  'Settings':'सेटिंग', 'Organization settings':'संगठन सेटिंग', 'Organization preferences':'संगठन प्राथमिकताएँ',
+  'Manage Guide preferences, appearance and account security.':'Guide प्राथमिकताएँ, रूप और खाता सुरक्षा प्रबंधित करें।',
+  'Manage organization preferences and account security.':'संगठन प्राथमिकताएँ और खाता सुरक्षा प्रबंधित करें।',
+  'Settings sections':'सेटिंग अनुभाग', 'Preferences':'प्राथमिकताएँ', 'Guide preferences':'Guide प्राथमिकताएँ', 'Appearance':'रूप', 'Account security':'खाता सुरक्षा',
   blue:'नीला',green:'हरा',red:'लाल',amber:'अंबर',purple:'बैंगनी',teal:'नीलहरा',
  },
  bn:{
@@ -35,7 +39,11 @@ const translations={
   'Account appearance':'অ্যাকাউন্টের রূপ', 'This account accent applies to supported learning views. Language and Guide preferences above apply to the current workspace.':'অ্যাকাউন্টের রং সমর্থিত শেখার দৃশ্যে প্রযোজ্য। উপরের ভাষা ও Guide পছন্দ বর্তমান কর্মক্ষেত্রে প্রযোজ্য।',
   'Choose an account accent':'অ্যাকাউন্টের রং বেছে নিন', 'Saving…':'সংরক্ষণ হচ্ছে…', 'Save account accent':'অ্যাকাউন্টের রং সংরক্ষণ করুন', 'Account accent saved.':'অ্যাকাউন্টের রং সংরক্ষিত হয়েছে।',
   'Account accent could not be saved. Your selection remains here for retry.':'অ্যাকাউন্টের রং সংরক্ষণ করা যায়নি। আবার চেষ্টা করার জন্য আপনার নির্বাচন এখানে রাখা আছে।',
-  blue:'নীল',green:'সবুজ',red:'লাল',amber:'অ্যাম্বার',purple:'বেগুনি',teal:'নীলসবুজ',
+   'Settings':'সেটিং', 'Organization settings':'প্রতিষ্ঠান সেটিং', 'Organization preferences':'প্রতিষ্ঠানের পছন্দ',
+   'Manage Guide preferences, appearance and account security.':'Guide পছন্দ, চেহারা ও অ্যাকাউন্ট নিরাপত্তা পরিচালনা করুন।',
+   'Manage organization preferences and account security.':'প্রতিষ্ঠানের পছন্দ ও অ্যাকাউন্ট নিরাপত্তা পরিচালনা করুন।',
+   'Settings sections':'সেটিং বিভাগ', 'Preferences':'পছন্দ', 'Guide preferences':'Guide পছন্দ', 'Appearance':'চেহারা', 'Account security':'অ্যাকাউন্ট নিরাপত্তা',
+   blue:'নীল',green:'সবুজ',red:'লাল',amber:'অ্যাম্বার',purple:'বেগুনি',teal:'নীলসবুজ',
  },
 };
 export const settingsCopy=locale=>value=>translations[locale]?.[value]||value;

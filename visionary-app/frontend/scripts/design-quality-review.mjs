@@ -75,7 +75,7 @@ const keyRoutes = [
  ['learn', '/dashboard/learn', 'Learn'],
  ['plans', '/dashboard/subscription', 'Plans & payments'],
  ['privacy', '/dashboard/privacy', 'Privacy & consent'],
- ['settings', '/dashboard/settings', 'Make Guide work for you'],
+ ['settings', '/dashboard/settings', 'Settings'],
 ];
 const otherRoutes = [
  ['practice', '/dashboard/practice', 'Your next practice'],

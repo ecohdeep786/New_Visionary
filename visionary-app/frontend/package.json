@@ -15,6 +15,7 @@
     "qa:navigation": "node scripts/navigation-quality-review.mjs",
     "qa:fonts": "node scripts/font-surface-review.mjs",
     "qa:design": "node scripts/design-quality-review.mjs",
+    "qa:settings": "node scripts/settings-quality-review.mjs",
     "qa:continuity": "node scripts/qa-continuity.mjs",
     "qa:motion": "node scripts/qa-motion.mjs",
     "qa:taps": "node scripts/qa-taps.mjs",

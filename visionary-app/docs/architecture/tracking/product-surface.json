@@ -7200,12 +7200,12 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:246:7",
-        "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:54:5",
-        "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:67:18",
-        "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:68:52",
-        "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:71:7",
-        "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:80:11",
-        "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:81:11",
+        "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:56:5",
+        "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:69:18",
+        "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:70:52",
+        "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:73:7",
+        "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:82:11",
+        "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:83:11",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:110:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:111:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:114:51",
@@ -7256,16 +7256,19 @@
         "frontend/src/components/ui/dropdown-menu.jsx:63:3",
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
-        "frontend/src/pages/dashboard/AccountPreferences.jsx:18:53",
-        "frontend/src/pages/dashboard/AccountPreferences.jsx:20:7",
-        "frontend/src/pages/dashboard/AccountPreferences.jsx:28:7",
-        "frontend/src/pages/dashboard/AccountPreferences.jsx:30:7",
+        "frontend/src/pages/dashboard/AccountPreferences.jsx:23:53",
+        "frontend/src/pages/dashboard/AccountPreferences.jsx:25:7",
+        "frontend/src/pages/dashboard/AccountPreferences.jsx:34:7",
+        "frontend/src/pages/dashboard/AccountPreferences.jsx:36:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9",
-        "frontend/src/pages/dashboard/Settings.jsx:29:9",
-        "frontend/src/pages/dashboard/Settings.jsx:29:739",
-        "frontend/src/pages/dashboard/Settings.jsx:29:1109",
-        "frontend/src/pages/dashboard/Settings.jsx:29:1506"
+        "frontend/src/pages/dashboard/Settings.jsx:27:7",
+        "frontend/src/pages/dashboard/Settings.jsx:28:25",
+        "frontend/src/pages/dashboard/Settings.jsx:29:7",
+        "frontend/src/pages/dashboard/Settings.jsx:72:10",
+        "frontend/src/pages/dashboard/Settings.jsx:78:9",
+        "frontend/src/pages/dashboard/Settings.jsx:84:5",
+        "frontend/src/pages/dashboard/Settings.jsx:86:149"
       ],
       "operations": [
         "auth-session-profile",
@@ -10325,10 +10328,10 @@
         "frontend/src/components/ui/dropdown-menu.jsx:63:3",
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
-        "frontend/src/pages/dashboard/AccountPreferences.jsx:18:53",
-        "frontend/src/pages/dashboard/AccountPreferences.jsx:20:7",
-        "frontend/src/pages/dashboard/AccountPreferences.jsx:28:7",
-        "frontend/src/pages/dashboard/AccountPreferences.jsx:30:7",
+        "frontend/src/pages/dashboard/AccountPreferences.jsx:23:53",
+        "frontend/src/pages/dashboard/AccountPreferences.jsx:25:7",
+        "frontend/src/pages/dashboard/AccountPreferences.jsx:34:7",
+        "frontend/src/pages/dashboard/AccountPreferences.jsx:36:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -14824,9 +14827,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:54:5",
+      "id": "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:56:5",
       "file": "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx",
-      "line": 54,
+      "line": 56,
       "column": 5,
       "tag": "button",
       "events": [
@@ -14839,7 +14842,7 @@
         "query.refetch"
       ],
       "disabled": "disabled={query.isFetching}",
-      "declarationSha256": "77793db3b3f05324ab9c6aee63e015627f74e8c2fbad31ed6149cab3db608432",
+      "declarationSha256": "0ccbde614be12a5b379f156820c3615a70b26eb431ad8e9e19d2dcf0ec0bc441",
       "routeIds": [
         "/dashboard/settings"
       ],
@@ -14857,9 +14860,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:67:18",
+      "id": "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:69:18",
       "file": "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx",
-      "line": 67,
+      "line": 69,
       "column": 18,
       "tag": "button",
       "events": [
@@ -14872,7 +14875,7 @@
         "setCursor"
       ],
       "disabled": null,
-      "declarationSha256": "c559f18694695003d0ac999f344ac389c4f88e10c1dc6514a248d0d2a0dc9ca2",
+      "declarationSha256": "e7fd7fb6a2cf0fc5155bf37d35caefac2af2b71b8ee2df544f3c2598ce7501b8",
       "routeIds": [
         "/dashboard/settings"
       ],
@@ -14890,9 +14893,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:68:52",
+      "id": "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:70:52",
       "file": "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx",
-      "line": 68,
+      "line": 70,
       "column": 52,
       "tag": "button",
       "events": [
@@ -14905,7 +14908,7 @@
         "setCursor"
       ],
       "disabled": null,
-      "declarationSha256": "a1b818acbf944841d358d0a4d13253dd212407c8112a70778f0d88fddaa1cfa9",
+      "declarationSha256": "bd183919cfeb783e248d31a406b1a3a060bf385747faf633387b01b265609f1a",
       "routeIds": [
         "/dashboard/settings"
       ],
@@ -14923,9 +14926,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:71:7",
+      "id": "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:73:7",
       "file": "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx",
-      "line": 71,
+      "line": 73,
       "column": 7,
       "tag": "button",
       "events": [
@@ -14941,7 +14944,7 @@
         "setConfirming"
       ],
       "disabled": "disabled={busy}",
-      "declarationSha256": "3aa1c3d8a0a44dac7926eb15d4a312f04f312d67fc7407bfd66bb946fbf03108",
+      "declarationSha256": "e94937230ecb6d63cf9a652ad7110cb250049bc7d481dcbf7679f88da3a0d957",
       "routeIds": [
         "/dashboard/settings"
       ],
@@ -14959,9 +14962,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:80:11",
+      "id": "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:82:11",
       "file": "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx",
-      "line": 80,
+      "line": 82,
       "column": 11,
       "tag": "button",
       "events": [
@@ -14972,7 +14975,7 @@
       ],
       "calls": [],
       "disabled": "disabled={busy}",
-      "declarationSha256": "8098cd06340d068a0fbf9285a1e1f39b30b75c4d77b2ef011602a055061bdea9",
+      "declarationSha256": "5cdbed721b12d85c5a93bb2453bf1aabe7e69fd394b6e51e298aa6e222fee388",
       "routeIds": [
         "/dashboard/settings"
       ],
@@ -14990,9 +14993,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:81:11",
+      "id": "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:83:11",
       "file": "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx",
-      "line": 81,
+      "line": 83,
       "column": 11,
       "tag": "button",
       "events": [
@@ -15007,7 +15010,7 @@
         "setConfirming"
       ],
       "disabled": "disabled={busy}",
-      "declarationSha256": "a8b53e1617826218bae42666a5baea660c262e23ad6709289be88554fa3aa6be",
+      "declarationSha256": "512bd2c2134834bca04902a521c8c7341d5e1c48757466e8d1bbb3852c97a88a",
       "routeIds": [
         "/dashboard/settings"
       ],
@@ -37969,9 +37972,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountPreferences.jsx:18:53",
+      "id": "frontend/src/pages/dashboard/AccountPreferences.jsx:23:53",
       "file": "frontend/src/pages/dashboard/AccountPreferences.jsx",
-      "line": 18,
+      "line": 23,
       "column": 53,
       "tag": "button",
       "events": [],
@@ -37994,9 +37997,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountPreferences.jsx:20:7",
+      "id": "frontend/src/pages/dashboard/AccountPreferences.jsx:25:7",
       "file": "frontend/src/pages/dashboard/AccountPreferences.jsx",
-      "line": 20,
+      "line": 25,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -38020,9 +38023,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountPreferences.jsx:28:7",
+      "id": "frontend/src/pages/dashboard/AccountPreferences.jsx:34:7",
       "file": "frontend/src/pages/dashboard/AccountPreferences.jsx",
-      "line": 28,
+      "line": 34,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -38046,9 +38049,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountPreferences.jsx:30:7",
+      "id": "frontend/src/pages/dashboard/AccountPreferences.jsx:36:7",
       "file": "frontend/src/pages/dashboard/AccountPreferences.jsx",
-      "line": 30,
+      "line": 36,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -50594,10 +50597,91 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/Settings.jsx:29:9",
+      "id": "frontend/src/pages/dashboard/Settings.jsx:27:7",
+      "file": "frontend/src/pages/dashboard/Settings.jsx",
+      "line": 27,
+      "column": 7,
+      "tag": "a",
+      "events": [],
+      "calls": [],
+      "destination": "#settings-preferences",
+      "disabled": null,
+      "declarationSha256": "5383cef409f3ff00c66102629bddb0ed681360863a8b7fe028b7c6ff2b6c7304",
+      "routeIds": [
+        "/dashboard/settings"
+      ],
+      "reviewProfile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "classificationReason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
+      "followUp": [
+        "SCOPE-03",
+        "SCOPE-04",
+        "DATA-01",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/dashboard/Settings.jsx:28:25",
+      "file": "frontend/src/pages/dashboard/Settings.jsx",
+      "line": 28,
+      "column": 25,
+      "tag": "a",
+      "events": [],
+      "calls": [],
+      "destination": "#settings-appearance",
+      "disabled": null,
+      "declarationSha256": "83cb23bf3b85da126e7fe81d416011b9d83fcf688394d1b13434e82d5725c7bb",
+      "routeIds": [
+        "/dashboard/settings"
+      ],
+      "reviewProfile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "classificationReason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
+      "followUp": [
+        "SCOPE-03",
+        "SCOPE-04",
+        "DATA-01",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/dashboard/Settings.jsx:29:7",
       "file": "frontend/src/pages/dashboard/Settings.jsx",
       "line": 29,
-      "column": 9,
+      "column": 7,
+      "tag": "a",
+      "events": [],
+      "calls": [],
+      "destination": "#settings-security",
+      "disabled": null,
+      "declarationSha256": "d4dfff607388e308a41fd9b94233dd4ca1a9c9e91fce287682ce5e555252eec5",
+      "routeIds": [
+        "/dashboard/settings"
+      ],
+      "reviewProfile": "local-domain-workflow",
+      "state": "preview",
+      "execution": "browser-local",
+      "classificationReason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
+      "followUp": [
+        "SCOPE-03",
+        "SCOPE-04",
+        "DATA-01",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/dashboard/Settings.jsx:72:10",
+      "file": "frontend/src/pages/dashboard/Settings.jsx",
+      "line": 72,
+      "column": 10,
       "tag": "form",
       "events": [
         {
@@ -50607,7 +50691,7 @@
       ],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "28c7ad599ba74c67ec16f3de28a60c9f1f0a66a94ddc80baf95e6ccaa551f84c",
+      "declarationSha256": "250a8c0a6613dfcb3db2eaffa32035255315781f8a2f46d1b51f2bc5aac6ac1f",
       "routeIds": [
         "/dashboard/settings"
       ],
@@ -50625,15 +50709,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/Settings.jsx:29:739",
+      "id": "frontend/src/pages/dashboard/Settings.jsx:78:9",
       "file": "frontend/src/pages/dashboard/Settings.jsx",
-      "line": 29,
-      "column": 739,
+      "line": 78,
+      "column": 9,
       "tag": "input",
       "events": [
         {
           "event": "onChange",
-          "expression": "{()=>{setTheme(color.name);setStatus('');}}"
+          "expression": "{() => { setTheme(color.name); setStatus(''); }}"
         }
       ],
       "calls": [
@@ -50641,7 +50725,7 @@
         "setTheme"
       ],
       "disabled": null,
-      "declarationSha256": "f4d8237706b6ee063eaeb41a2896671f12af1ded66638ef03cb83392bf6506a9",
+      "declarationSha256": "5327cc68271a59fd24d58515f482c7bea49b2b65039c49e7a975cf8371c1be85",
       "routeIds": [
         "/dashboard/settings"
       ],
@@ -50659,15 +50743,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/Settings.jsx:29:1109",
+      "id": "frontend/src/pages/dashboard/Settings.jsx:84:5",
       "file": "frontend/src/pages/dashboard/Settings.jsx",
-      "line": 29,
-      "column": 1109,
+      "line": 84,
+      "column": 5,
       "tag": "button",
       "events": [],
       "calls": [],
-      "disabled": "disabled={!dirty||status==='saving'}",
-      "declarationSha256": "eb34df1aed20ac48e6593914e3f6e4fe504130199af7b05feb67e36fa00b0a23",
+      "disabled": "disabled={!dirty || status === 'saving'}",
+      "declarationSha256": "b5470aaa9a9b2b0134937da630bb3aa59bff7c548013fe6487706488ed365db3",
       "routeIds": [
         "/dashboard/settings"
       ],
@@ -50685,10 +50769,10 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/Settings.jsx:29:1506",
+      "id": "frontend/src/pages/dashboard/Settings.jsx:86:149",
       "file": "frontend/src/pages/dashboard/Settings.jsx",
-      "line": 29,
-      "column": 1506,
+      "line": 86,
+      "column": 149,
       "tag": "button",
       "events": [
         {
@@ -60274,7 +60358,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx",
-      "sourceSha256": "4740b7d62f09c514fe4ab2f14c46803bc96c3ccc02b9e7f090f1578f18d53834"
+      "sourceSha256": "19410d95ff22925defecc22756b0a466d2388ba2df62718f94e37f324c3bdd61"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedBilling.jsx",
@@ -61222,7 +61306,7 @@
     },
     {
       "file": "frontend/src/lib/settingsCopy.js",
-      "sourceSha256": "0f6ba6c9d15440970e1e5dee71fd26abcdd1704ae05f15bff9da3019963c3b02"
+      "sourceSha256": "c9eeeb2b3d25ff4dae9657d3d792db4da427a80e54d6b7495d06ee9a9361736a"
     },
     {
       "file": "frontend/src/lib/stageCopy.js",
@@ -61282,7 +61366,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountPreferences.jsx",
-      "sourceSha256": "00da5f398dea1b6c8f9f986a544e0064fc75a12f8ab4b0442d2926f4ca9d4ec7"
+      "sourceSha256": "77cf62b6233ddb7b03d41a3798bd841aa9c973cab3dcc23828b9f80965a56adb"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
@@ -61406,7 +61490,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/Settings.jsx",
-      "sourceSha256": "daee99a0e80d0dadd5c0cd59ef71e0e67ddcc57efb040f2c7ec5692fbecfac64"
+      "sourceSha256": "70046bc1dba1815490220bd8da7b2a63903b37c86ecc9797f10d202ce4a9834e"
     },
     {
       "file": "frontend/src/pages/dashboard/StudentClasses.jsx",
@@ -64978,12 +65062,12 @@
   "counts": {
     "routes": 69,
     "registeredEndpoints": 71,
-    "controlDeclarations": 1511,
-    "routeReachableDeclarations": 782,
+    "controlDeclarations": 1514,
+    "routeReachableDeclarations": 785,
     "controlFiles": 200,
     "states": {
       "connected": 621,
-      "preview": 50,
+      "preview": 53,
       "missing": 74,
       "intentionally-unreleased": 766
     }
