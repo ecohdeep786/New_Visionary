@@ -270,7 +270,7 @@ export async function resumeLearningSession(ctx:RequestContext,id:string){
  const unit=getLearningUnit(ctx,id);if(!unit.durableSessionId)throw Error('This learning activity has no connected session yet.');
  // A committed-but-unconfirmed assessment or cancellation replays its saved
  // command before any newer GET can advance revision or clear its open check.
- if(unit.durableAssess){const graded=await answerLearningQuestion(ctx,id,unit.durableAssess.selection);if(!unit.durableCancel)return graded;}
+ if(unit.durableAssess){if(unit.durableCancel)return cancelLearningSession(ctx,id);return answerLearningQuestion(ctx,id,unit.durableAssess.selection);}
  if(unit.durableCancel)return cancelLearningSession(ctx,id);
  const receipt=await adapter.get(unit.durableSessionId);
  guard(ctx);assertCurrentLearningUnit(ctx,unit);
@@ -280,15 +280,10 @@ export async function resumeLearningSession(ctx:RequestContext,id:string){
  unit.checkPassed=unit.checkPassed||receipt.checkPassed;
  return save(ctx,unit);
 }
-/** Explicit learner cancellation; recorded evidence and attempts are never removed. */
-export async function cancelLearningSession(ctx:RequestContext,id:string){
- const adapter=durableSessions;let unit=getLearningUnit(ctx,id);
+async function finishLearningCancellation(ctx:RequestContext,id:string){
+ const adapter=durableSessions,unit=getLearningUnit(ctx,id);
  if(!adapter||!unit.durableSessionId)throw Error('This learning activity has no connected session to cancel.');
- // Never discard an unconfirmed assessment while closing a session. Replay it
- // first, then cancel the recovered revision with the same cancellation identity.
- if(unit.durableAssess){await answerLearningQuestion(ctx,id,unit.durableAssess.selection);unit=getLearningUnit(ctx,id);}
- const sessionId=unit.durableSessionId;if(!sessionId)throw Error('This learning activity has no connected session to cancel.');
- const scope=durableScope(ctx,unit);if(!scope)throw Error('This learning activity has no pinned source revision to cancel.');
+ const sessionId=unit.durableSessionId,scope=durableScope(ctx,unit);if(!scope)throw Error('This learning activity has no pinned source revision to cancel.');
  const pending=unit.durableCancel||{commandId:crypto.randomUUID(),expectedRevision:unit.durableRevision||0};unit.durableCancel=pending;save(ctx,unit);
  const send=()=>adapter.cancel(sessionId,{version:1,commandId:pending.commandId,expectedRevision:pending.expectedRevision??unit.durableRevision??0,workspaceId:scope.workspaceId,sourceVersion:scope.sourceVersion,criteriaVersion:scope.criteriaVersion});
  let receipt:DurableLearningReceipt;
@@ -306,6 +301,22 @@ export async function cancelLearningSession(ctx:RequestContext,id:string){
  // A cancelled session voids its open check; only an explicit new check may open another.
  delete unit.durableCancel;delete unit.durableCheckId;delete unit.durablePresent;delete unit.durableAssess;
  return save(ctx,unit);
+}
+/** Explicit learner cancellation; recorded evidence and attempts are never removed. */
+export async function cancelLearningSession(ctx:RequestContext,id:string){
+ const adapter=durableSessions,unit=getLearningUnit(ctx,id);
+ if(!adapter||!unit.durableSessionId)throw Error('This learning activity has no connected session to cancel.');
+ if(unit.durableAssess){
+  try{await answerLearningQuestion(ctx,id,unit.durableAssess.selection);}catch(error){
+   if((error as {status?:number})?.status!==409)throw error;
+   // A cancelled server rejects an assessment that never committed. Its saved
+   // cancellation must still replay, without inventing an assessed attempt.
+   const latest=await adapter.get(unit.durableSessionId);
+   if(latest.status!=='cancelled')throw error;
+   return finishLearningCancellation(ctx,id);
+  }
+ }
+ return finishLearningCancellation(ctx,id);
 }
 /** An outbox retains a scored local answer if the separate cognition adapter cannot write. */
 export function flushLearningOutcome(ctx:RequestContext,id:string){const unit=getLearningUnit(ctx,id);if(unit.pending){recordLearningOutcome(ctx,unit.pending);delete unit.pending;save(ctx,unit);}return unit;}

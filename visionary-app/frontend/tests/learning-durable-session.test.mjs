@@ -307,6 +307,35 @@ test('legacy combined pending assessment and cancellation converge without deadl
   assert.equal(evidence.length, 1); assert.equal(evidence[0].verified, true);
 });
 
+test('a committed cancellation replays without assessing against the cancelled session', async () => {
+  const server = fakeServer(); pipeline.configureLearningSessionAdapter(server);
+  const { request, unit } = await sourcedActivity();
+  await pipeline.requestUnitTeaching(request, unit.id, 'explanation');
+  await pipeline.beginComprehension(request, unit.id);
+  const pending = pipeline.getLearningUnit(request, unit.id);
+  const assessCommandId = crypto.randomUUID();
+  const cancelCommand = { version: 1, commandId: crypto.randomUUID(), expectedRevision: pending.durableRevision,
+    workspaceId: request.workspaceId, sourceVersion: '2026.1', criteriaVersion: '2026.1' };
+  server.loseNextCancel();
+  await assert.rejects(server.cancel(pending.durableSessionId, cancelCommand), /could not be confirmed/);
+  const stored = JSON.parse(memory.get('visionary_learning_pipeline_v1'));
+  Object.assign(stored.spaces[request.workspaceId].units.find(item => item.id === unit.id), {
+    durableAssess: { commandId: assessCommandId, checkId: 'durable:check', selection: 0 },
+    durableCancel: { commandId: cancelCommand.commandId, expectedRevision: cancelCommand.expectedRevision },
+  });
+  memory.set('visionary_learning_pipeline_v1', JSON.stringify(stored));
+  const resumed = await pipeline.resumeLearningSession(request, unit.id);
+  assert.equal(server.calls.assess.length, 1, 'the uncommitted assessment is refused by the cancelled session');
+  assert.equal(server.calls.assess[0].command.commandId, assessCommandId);
+  assert.equal(server.calls.cancel.length, 2);
+  assert.deepEqual(server.calls.cancel[1], server.calls.cancel[0], 'the saved cancellation replays exactly');
+  assert.equal(server.calls.get.length, 1);
+  assert.equal(resumed.durableCancelled, true);
+  assert.equal(resumed.answer, undefined); assert.equal(resumed.attempts, undefined);
+  assert.equal(resumed.durableAssess, undefined); assert.equal(resumed.durableCancel, undefined);
+  assert.deepEqual(mentor.getLearningEvidenceHistory(request), [], 'an uncommitted assessment creates no evidence');
+});
+
 test('an unconfigured adapter keeps an explicitly unverified local preview and sends no server commands', async () => {
   const { request, unit } = await sourcedActivity();
   assert.equal(pipeline.learningSessionAdapterConfigured(), false);

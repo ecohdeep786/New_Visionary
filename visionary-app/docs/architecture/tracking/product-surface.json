@@ -62740,7 +62740,7 @@
     },
     {
       "file": "frontend/src/services/learningPipelineService.ts",
-      "sourceSha256": "02ee5d8e6652f2ad990e0abd86a0572840def89450ec149878736710438fbbd0"
+      "sourceSha256": "f2fe14f0a203dac54c4346c39dfea5bc4956a34251294289adc7661fc22b08e1"
     },
     {
       "file": "frontend/src/services/learningProgressService.ts",
