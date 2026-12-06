@@ -1882,7 +1882,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.controller.ts",
-      "sha256Lf": "b8effc28a75c276503f1a9ca67c0c9eabdee787cf71a236fc74cf377f9ffe4a7"
+      "sha256Lf": "96580774253e5c40e335947f33abbf508625e45257cf996e4bfffaff17016052"
     },
     {
       "file": "backend/upstream/backend/src/learning/knowledge-projection.controller.ts",
@@ -1974,7 +1974,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.service.ts",
-      "sha256Lf": "826a06bd31cbacffd29da2e42459e62a58f9e3440844a37382f2cf7b8d44e789"
+      "sha256Lf": "7d69133e161a456df80e25ecbce5192c5f5bcca304a1481e099b9e40986f3909"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.contract.ts",
@@ -2174,7 +2174,7 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "59c593b32d3e3da0b2ba31980ab399619c140410ef613cfa260c4260818a9757"
+      "sha256Lf": "ab85bd09676186fb90c3d14f1d0cb8fc509a67072aebd94bd635d87ddb3751d0"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",

@@ -12,6 +12,7 @@
 .pc-header { margin: 20px 0 24px; min-width: 0; }
 .pc-eyebrow { margin: 0 0 8px; color: var(--v-muted); font-size: .8125rem; line-height: 1.5; }
 .pc-header h2 { max-width: 58rem; margin: 0; overflow-wrap: anywhere; font-size: clamp(1.75rem, 4vw, 2.5rem); font-weight: 600; letter-spacing: -.02em; line-height: 1.12; }
+.pc-header-root h2 { font-size: 1.75rem; line-height: 1.25; }
 .pc-header h2:focus-visible, .pc-state h2:focus-visible { outline: 2px solid var(--v-action); outline-offset: 6px; border-radius: 4px; }
 .pc-context { margin: 10px 0 0; overflow-wrap: anywhere; color: var(--v-muted); font-size: .9375rem; line-height: 1.6; }
 .pc-release-note { margin: 0 0 24px; padding: 12px 16px; border-inline-start: 3px solid var(--v-action); background: var(--v-surface); color: var(--v-text); line-height: 1.55; }
@@ -28,6 +29,9 @@
 .pc-start .v-button svg { flex: none; }
 .pc-place-status { color: var(--v-muted); font-size: .875rem; }
 .pc-place-status.v-error { color: var(--v-text); }
+.pc-place-recovery { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin: 0 0 24px; padding: 12px 0; border-top: 1px solid var(--v-border); border-bottom: 1px solid var(--v-border); }
+.pc-place-recovery p { flex: 1 1 30rem; margin: 0; color: var(--v-muted); line-height: 1.6; }
+.pc-place-recovery .v-button { flex: none; }
 @media (hover: hover) {
   .pc-continue h3 a:hover { text-decoration: underline; text-underline-offset: .18em; }
 }
@@ -81,7 +85,7 @@
 }
 @media (forced-colors: active) {
   .pc-subjects li a, .pc-state, .pc-note, .pc-continue, .pc-start { border: 1px solid ButtonBorder; }
-  .pc-source, .pc-rows, .pc-rows li a { border-color: ButtonBorder; }
+  .pc-source, .pc-rows, .pc-rows li a, .pc-place-recovery { border-color: ButtonBorder; }
   .pc-release-note { border: 1px solid Highlight; border-inline-start-width: 3px; }
   .personal-curriculum :is(a, summary, button, h2):focus-visible { outline: 3px solid Highlight; }
 }

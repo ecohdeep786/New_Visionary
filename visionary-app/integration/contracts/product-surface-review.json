@@ -1386,6 +1386,16 @@
         "ACCEPT-05"
       ]
     },
+    "frontend/src/components/ui/ProductAction.jsx": {
+      "profile": "client-widget-primitive",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Native button, router-link and external-link presentation primitive delegates navigation and domain callbacks to its caller; it grants no domain/server permission.",
+      "followUp": [
+        "SCOPE-06",
+        "ACCEPT-05"
+      ]
+    },
     "frontend/src/components/ui/toast.jsx": {
       "profile": "retained-source-only",
       "state": "intentionally-unreleased",

@@ -268,7 +268,18 @@ const entries = [
 	['Pick up your saved lesson.', 'अपना सहेजा पाठ जारी रखें।', 'আপনার সংরক্ষিত পাঠ চালিয়ে যান।'],
 	['Browse your subjects and example lessons.', 'अपने विषय और उदाहरण पाठ देखें।', 'আপনার বিষয় ও উদাহরণ পাঠ দেখুন।'],
 	['Browse the published curriculum to find your subjects.', 'अपने विषय खोजने के लिए प्रकाशित पाठ्यक्रम देखें।', 'আপনার বিষয় খুঁজতে প্রকাশিত পাঠ্যক্রম দেখুন।'],
-	['Lessons ready for practice appear here.', 'अभ्यास के लिए तैयार पाठ यहाँ दिखेंगे।', 'অনুশীলনের জন্য প্রস্তুত পাঠ এখানে দেখা যাবে।'],
-];
+		['Lessons ready for practice appear here.', 'अभ्यास के लिए तैयार पाठ यहाँ दिखेंगे।', 'অনুশীলনের জন্য প্রস্তুত পাঠ এখানে দেখা যাবে।'],
+		['Learning state could not be checked.', 'आपकी सीखने की स्थिति जाँची नहीं जा सकी।', 'আপনার শেখার অবস্থা যাচাই করা যায়নি।'],
+		['Your saved place and sessions are unavailable right now. Try again without losing your saved work.', 'आपका सहेजा स्थान और सत्र अभी उपलब्ध नहीं हैं। अपना काम खोए बिना फिर प्रयास करें।', 'আপনার সংরক্ষিত অবস্থান ও সেশন এখন উপলব্ধ নয়। কাজ না হারিয়ে আবার চেষ্টা করুন।'],
+		['Reconnect to check your saved learning.', 'सहेजी सीख जाँचने के लिए फिर से कनेक्ट करें।', 'সংরক্ষিত শেখা যাচাই করতে আবার সংযোগ করুন।'],
+		['Practice availability could not be checked.', 'अभ्यास की उपलब्धता जाँची नहीं जा सकी।', 'অনুশীলনের প্রাপ্যতা যাচাই করা যায়নি।'],
+		['This learning history is not available in the current workspace.', 'यह सीख-इतिहास वर्तमान कार्यक्षेत्र में उपलब्ध नहीं है।', 'এই শেখার ইতিহাস বর্তমান কর্মক্ষেত্রে উপলব্ধ নয়।'],
+		['This learning history changed. Refresh to review the latest sessions.', 'यह सीख-इतिहास बदल गया है। नवीनतम सत्र देखने के लिए फिर पढ़ें।', 'এই শেখার ইতিহাস বদলেছে। সর্বশেষ সেশন দেখতে রিফ্রেশ করুন।'],
+		['Sign in', 'साइन इन करें', 'সাইন ইন করুন'],
+		['Some saved learning could not be checked. Retry before relying on this context.', 'कुछ सहेजी सीख जाँची नहीं जा सकी। इस संदर्भ पर भरोसा करने से पहले फिर प्रयास करें।', 'কিছু সংরক্ষিত শেখা যাচাই করা যায়নি। এই প্রসঙ্গ ব্যবহারের আগে আবার চেষ্টা করুন।'],
+		['This lesson is closed. Its history stays with your account.', 'यह पाठ बंद है। इसका इतिहास आपके खाते में रहता है।', 'এই পাঠ বন্ধ। এর ইতিহাস আপনার অ্যাকাউন্টে থাকে।'],
+		['You passed the understanding check. Practice is the next step.', 'आपने समझ की जाँच पास की। अगला कदम अभ्यास है।', 'আপনি বোঝার যাচাই পাস করেছেন। পরের ধাপ অনুশীলন।'],
+		['A short review is suggested before you continue.', 'जारी रखने से पहले एक छोटी समीक्षा का सुझाव है।', 'চালিয়ে যাওয়ার আগে একটি ছোট পর্যালোচনার পরামর্শ দেওয়া হল।'],
+	];
 const translations = Object.fromEntries(entries.map(([en, hi, bn]) => [en, { en, hi, bn }]));
 export const connectedSurfaceCopy = locale => (value, params = {}) => (translations[value]?.[locale] || value).replace(/\{(\w+)\}/g, (token, key) => Object.hasOwn(params, key) ? String(params[key]) : token);

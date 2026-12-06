@@ -302,7 +302,7 @@ test('wrong-user: a stranger cannot read another account\'s invoice or learning 
   const invoiceId = rows[0].id;
   const foreignInvoice = await authedGet(stranger, `/api/billing/invoices/${invoiceId}`);
   assert.equal(foreignInvoice.status, 404, 'a stranger cannot read another account\'s invoice');
-  const sessions = await authedGet(learner, '/api/account/learning/sessions');
+  const sessions = await authedGet(learner, '/api/account/learning/sessions?workspaceId=accept01-journey-ws');
   const sessionId = (sessions.body.items || [])[0]?.sessionId;
   assert.ok(sessionId, 'the learner has a learning session to protect');
   const foreignSession = await authedGet(stranger, `/api/account/learning/sessions/${sessionId}`);

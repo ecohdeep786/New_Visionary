@@ -11,8 +11,17 @@ import { startCurriculumRealm } from './curriculum-realm.mjs';
  * and exist only while this process runs; nothing here is cloud acceptance. */
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const base = process.env.CURRICULUM_PREVIEW_URL || 'http://localhost:4210';
+const apiPort = Number(process.env.CURRICULUM_API_PORT || 3010);
+const config = {
+  base,
+  apiPort,
+  authHost: process.env.CURRICULUM_AUTH_HOST || '127.0.0.1:59142',
+  firestoreHost: process.env.CURRICULUM_FIRESTORE_HOST || '127.0.0.1:58142',
+  hubPort: Number(process.env.CURRICULUM_HUB_PORT || 44142),
+  projectId: process.env.CURRICULUM_PROJECT_ID || 'demo-visionary-kan42',
+};
 process.env.DATA_TEST_DATABASE_URL ||= 'postgresql://postgres:visionlocal@127.0.0.1:5433/visionary_data_test_kan42?schema=public';
-const workDir = path.join(root, 'frontend', 'artifacts', 'curriculum-preview');
+const workDir = process.env.CURRICULUM_PREVIEW_WORK_DIR || path.join(root, 'frontend', 'artifacts', 'curriculum-preview');
 await mkdir(workDir, { recursive: true });
 // Local emulator identity only; generated per run and never written to disk.
 const password = `Preview#${randomBytes(9).toString('base64url')}`;
@@ -24,7 +33,7 @@ const accounts = [
 let realm;
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, async () => { await realm?.close(); process.exit(0); });
 
-realm = await startCurriculumRealm({ root, workDir, config: { base }, databaseUrl: process.env.DATA_TEST_DATABASE_URL,
+realm = await startCurriculumRealm({ root, workDir, config, databaseUrl: process.env.DATA_TEST_DATABASE_URL,
   note: (name, detail) => console.log(`READY ${name}${detail ? ` — ${JSON.stringify(detail)}` : ''}`) });
 for (const account of accounts) await realm.admin.createUser({ email: account.email, password, emailVerified: true, displayName: account.name });
 console.log(`Preview: ${base}`);

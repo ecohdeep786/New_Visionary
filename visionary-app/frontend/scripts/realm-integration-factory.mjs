@@ -22,6 +22,7 @@
 import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
 import { execSync } from 'node:child_process';
+import { loginViaUi } from './qa-session.mjs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -49,8 +50,12 @@ let failures = 0;
 const browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--no-proxy-server'] });
 const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' });
 const page = await context.newPage();
-const pageErrors = [];
+const pageErrors = [], authResponses = [];
 page.on('pageerror', error => pageErrors.push(String(error).slice(0, 160)));
+page.on('response', response => {
+  const url = new URL(response.url());
+  if (url.pathname.startsWith('/api/auth/')) authResponses.push({ path: url.pathname, status: response.status() });
+});
 
 async function journey(id, title, run) {
   const steps = [];
@@ -67,7 +72,12 @@ async function journey(id, title, run) {
     record.verdict = 'fail';
     failures += 1;
     steps.push({ name: 'JOURNEY FAILED', at: new Date().toISOString(), ok: false, detail: String(failure).slice(0, 300) });
+    const state = await page.evaluate(() => ({ url: location.href, main: document.querySelector('main')?.textContent?.trim().slice(0, 1200) || '' })).catch(() => null);
+    steps.push({ name: 'Failure state', at: new Date().toISOString(), ok: false, detail: { state, authResponses: authResponses.slice(-20) } });
+    await page.screenshot({ path: path.join(evidenceDir, `${id}-failure.png`), fullPage: true }).catch(() => {});
     console.log(`  ✗ ${id}: ${String(failure).slice(0, 200)}`);
+    console.log(`  state: ${JSON.stringify(state)}`);
+    console.log(`  auth: ${JSON.stringify(authResponses.slice(-12))}`);
   }
 }
 
@@ -149,12 +159,9 @@ await journey('J3', 'sign-out → sign-in continuity', async step => {
   await page.getByRole('menuitem', { name: 'Sign out' }).click({ timeout: 15000 });
   await page.waitForURL(/login/, { timeout: 30000 });
   await step('signed out through the account menu', 'returned to /login');
-  await page.getByRole('button', { name: 'Continue with Email' }).first().click({ timeout: 20000 });
-  await page.locator('input[type="email"]').first().fill(email);
-  await page.getByRole('button', { name: 'Continue', exact: true }).last().click();
-  await page.locator('input[type="password"]').first().fill(password);
-  await page.getByRole('button', { name: /sign in/i }).last().click();
-  await page.waitForURL(/\/dashboard/, { timeout: 30000 });
+  // Global revocation uses second precision. Reuse the shared real-UI helper,
+  // which performs the same clean sign-in retry a person can make after it.
+  await loginViaUi(page, base, { email, password });
   await page.waitForTimeout(2000);
   const me = await serverMe();
   assert.equal(me.status, 200);

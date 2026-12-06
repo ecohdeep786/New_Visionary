@@ -1,0 +1,101 @@
+/* Reference basis: Apple HIG /layout, /buttons, /feedback and /accessibility.
+ * One compact internal-product anatomy; principles only, no Apple code/assets. */
+.visionary-workspace .v-product-action,
+body:has(.visionary-workspace) :is([role="dialog"],[role="menu"]) .v-product-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--v-space-2);
+  max-width: 100%;
+  font-weight: 500;
+  text-align: center;
+  text-decoration: none;
+}
+.visionary-workspace .v-product-action-quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--v-action);
+}
+.visionary-workspace .v-product-action-quiet:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--v-selection);
+  color: var(--v-action-hover);
+}
+.visionary-workspace .v-product-action-danger {
+  border-color: var(--v-error-border,var(--v-border));
+  color: var(--v-error);
+}
+.visionary-workspace .v-product-action > svg { flex: none; }
+.visionary-workspace .v-product-panel {
+  min-width: 0;
+  color: var(--v-text);
+}
+.visionary-workspace .v-product-panel-panel {
+  border: 1px solid var(--v-border);
+  background: var(--v-surface);
+  box-shadow: none;
+}
+.visionary-workspace .v-product-panel-soft {
+  border: 1px solid transparent;
+  background: var(--v-soft);
+  box-shadow: none;
+}
+.visionary-workspace .v-product-panel-plain {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.visionary-workspace .v-product-state {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: var(--v-space-4);
+}
+.visionary-workspace .v-product-state-icon {
+  display: grid;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--v-selection);
+  color: var(--v-text);
+}
+.visionary-workspace .v-product-state-copy { min-width: 0; flex: 1; }
+.visionary-workspace .v-product-state-copy > :is(h1,h2,h3,h4) {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -.015em;
+  line-height: 1.35;
+}
+.visionary-workspace .v-product-state-copy > .v-muted { margin: var(--v-space-2) 0 0; max-width: 65ch; }
+.visionary-workspace .v-product-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--v-space-3);
+  margin-top: var(--v-space-5);
+}
+.visionary-workspace .v-product-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--v-space-3);
+  max-width: 65ch;
+  padding: var(--v-space-4);
+  border: 1px solid var(--v-border);
+  border-radius: var(--v-radius-control);
+  background: var(--v-soft);
+  color: var(--v-text);
+  font-size: var(--v-type-control);
+  line-height: 1.55;
+}
+.visionary-workspace .v-product-notice > svg { flex: none; margin-top: 2px; color: var(--v-muted); }
+@media (max-width: 480px) {
+  .visionary-workspace .v-product-state { gap: var(--v-space-3); }
+  .visionary-workspace .v-product-state-icon { width: 40px; height: 40px; border-radius: 12px; }
+  .visionary-workspace .v-product-state-actions > .v-product-action { width: 100%; }
+}
+@media (forced-colors: active) {
+  .visionary-workspace :is(.v-product-panel,.v-product-notice,.v-product-state-icon) { border: 1px solid ButtonBorder; }
+}

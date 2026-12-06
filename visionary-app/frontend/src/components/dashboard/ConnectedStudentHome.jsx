@@ -10,6 +10,9 @@ import { useCurriculumProgress } from '@/hooks/useCurriculumProgress';
 import { personalCurriculumCopy } from '@/lib/personalCurriculumCopy';
 import { conceptLabel, phaseDescription, phaseKey } from '@/lib/learningSessionPresentation';
 import { dateLocale } from '@/lib/datetime';
+import ProductAction from '@/components/ui/ProductAction';
+import ProductPanel from '@/components/ui/ProductPanel';
+import ProductState from '@/components/ui/ProductState';
 
 function SessionLine({ item, locale, t }) {
   const formatter = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'medium' });
@@ -40,10 +43,13 @@ export default function ConnectedStudentHome({ account, active, locale }) {
   const practiceReady = Boolean(latest && ['check_passed', 'review_suggested'].includes(latest.phase));
   const askHref = latest ? `/dashboard/ask?learning=${encodeURIComponent(latest.id)}` : '/dashboard/ask';
   const saved = place.data?.progress || null;
-  // Offline (paused) reads never settle: fall through to the usable start state
-  // instead of waiting on a heading that cannot resolve.
-  const settled = query => Boolean(query.data || query.isError || query.isPaused);
-  const checking = !settled(place) || !settled(sessions);
+  // Unknown and failed reads are not empty learning records. Preserve any valid
+  // saved state, but never replace an unavailable first read with a fresh start.
+  const waiting = query => query.isPending && !query.isPaused && !query.data;
+  const failed = query => query.isError || query.isPaused;
+  const checking = waiting(place) || waiting(sessions);
+  const unavailable = !checking && !saved && !latest && (failed(place) || failed(sessions));
+  const retrySavedState = () => { void Promise.all([place.refetch(), sessions.refetch()]); };
   const opened = value => new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'medium' }).format(new Date(value));
   const next = saved
     ? { eyebrow: curriculumCopy('Continue where you left off'), title: saved.title,
@@ -52,7 +58,7 @@ export default function ConnectedStudentHome({ account, active, locale }) {
       secondary: { to: '/dashboard/learn', label: t('Browse curriculum') },
       reason: curriculumCopy('Your place is saved to your account.') }
     : latest
-      ? { eyebrow: t('Continue where you left off'), title: conceptLabel(latest.concept), detail: phaseDescription(latest.phase, latest.status),
+      ? { eyebrow: t('Continue where you left off'), title: conceptLabel(latest.concept), detail: t(phaseDescription(latest.phase, latest.status)),
         primary: { to: practiceReady ? '/dashboard/practice' : `/dashboard/learn?session=${encodeURIComponent(latest.id)}`, label: practiceReady ? t('Practice') : t('Continue learning') },
         secondary: { to: practiceReady ? `/dashboard/learn?session=${encodeURIComponent(latest.id)}` : '/dashboard/learn', label: practiceReady ? t('Open lesson') : t('Browse curriculum') },
         reason: t('Your place is saved. Continue when you are ready.') }
@@ -62,33 +68,37 @@ export default function ConnectedStudentHome({ account, active, locale }) {
         reason: t('Start with a subject from your curriculum, or explore a short example lesson first.') };
 
   return <>
-    <section className="v-home-priority v-student-hero" aria-labelledby="student-next-step" data-role="student">
+    <ProductPanel variant="soft" className="v-home-priority v-student-hero" aria-labelledby="student-next-step" data-role="student">
       <div className="v-home-priority-copy">
         {checking
           ? <><p className="v-home-priority-label"><Sparkles size={16} aria-hidden="true" />{copy('Next for you')}</p>
             <h2 id="student-next-step">{curriculumCopy('Checking where you left off…')}</h2>
             <div className="v-home-actions"><Link className="v-home-secondary" to="/dashboard/learn">{t('Browse curriculum')}</Link></div></>
+          : unavailable ? <ProductState icon={RotateCcw} titleId="student-next-step" title={t('Learning state could not be checked.')}
+            description={t('Your saved place and sessions are unavailable right now. Try again without losing your saved work.')} live="alert"
+            actions={<><ProductAction variant="primary" busy={place.isFetching || sessions.isFetching} onClick={retrySavedState}>{t('Try again')}</ProductAction><Link className="v-home-secondary" to="/dashboard/learn">{t('Browse curriculum')}</Link></>} />
           : <>
             <p className="v-home-priority-label"><Sparkles size={16} aria-hidden="true" />{next.eyebrow}</p>
             <h2 id="student-next-step">{next.title}</h2>
             <p className="v-muted">{next.detail}</p>
             <div className="v-home-actions">
-              <Link className="v-button primary" to={next.primary.to}>{next.primary.label}<ArrowRight size={18} aria-hidden="true" /></Link>
+              <ProductAction variant="primary" to={next.primary.to}>{next.primary.label}<ArrowRight size={18} aria-hidden="true" /></ProductAction>
               {next.primary.to !== next.secondary.to && <Link className="v-home-secondary" to={next.secondary.to}>{next.secondary.label}</Link>}
             </div>
             <details className="v-home-reason"><summary>{copy('Why this?')}</summary>
               <p>{next.reason}</p>
-              <p>{[context?.board, context?.classLevel].filter(Boolean).join(' · ') || t('Your learning journey')} · {t('Saved sessions')}: {count(sessions.saved)}</p>
+              <p>{[context?.board, context?.classLevel].filter(Boolean).join(' · ') || t('Your learning journey')} · {t('Saved sessions')}: {sessions.data ? count(sessions.saved) : '—'}</p>
             </details>
+            {failed(place) && <div className="mt-4" role="alert"><p className="v-muted">{t('Some saved learning could not be checked. Retry before relying on this context.')}</p><ProductAction className="mt-3" busy={place.isFetching} onClick={() => place.refetch()}>{t('Try again')}</ProductAction></div>}
           </>}
       </div>
       <SpotIllustration subject="learn" className="v-home-priority-art" />
-    </section>
+    </ProductPanel>
 
-    <section className="v-card v-student-stats" aria-labelledby="student-week-title">
+    <ProductPanel variant="plain" className="v-student-stats" aria-labelledby="student-week-title">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div><p className="v-section-label">{t('Your learning')}</p><h2 id="student-week-title" className="mt-1 text-xl font-medium">{t('At a glance')}</h2></div>
-        <Link className="v-action-link text-sm" to="/dashboard/learn">{t('Continue learning')}<ArrowRight size={16} aria-hidden="true" /></Link>
+        <Link className="v-action-link text-sm" to="/dashboard/learn">{t('Browse curriculum')}<ArrowRight size={16} aria-hidden="true" /></Link>
       </div>
       <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
@@ -98,12 +108,13 @@ export default function ConnectedStudentHome({ account, active, locale }) {
           [sessions.saved, t('Saved sessions'), ClipboardCheck],
         ].map(([value, label, Icon]) => <div className="v-student-stat" key={label}>
           <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
-          <strong>{count(value)}</strong><span>{label}</span>
+          <strong>{sessions.data ? count(value) : '—'}</strong><span>{label}</span>
         </div>)}
       </div>
-      {sessions.isError && <p className="v-muted mt-4" role="status">{t('Saved learning could not be loaded. Check your connection and retry.')}</p>}
-      {sessions.isPending && <p className="v-muted mt-4" role="status">{t('Checking your saved sessions…')}</p>}
-    </section>
+      {sessions.isError && <div className="mt-4" role="alert"><p className="v-muted">{t('Saved learning could not be loaded. Check your connection and retry.')}</p><ProductAction className="mt-3" busy={sessions.isFetching} onClick={() => sessions.refetch()}>{t('Try again')}</ProductAction></div>}
+      {sessions.isPaused && <p className="v-muted mt-4" role="status">{t('Reconnect to check your saved learning.')}</p>}
+      {sessions.isPending && !sessions.isPaused && !sessions.data && <p className="v-muted mt-4" role="status">{t('Checking your saved sessions…')}</p>}
+    </ProductPanel>
 
     <div className="v-home-modules">
       <section className="v-home-module" aria-labelledby="student-subjects-title">
@@ -120,24 +131,27 @@ export default function ConnectedStudentHome({ account, active, locale }) {
 
       <section className="v-home-module" aria-labelledby="student-activity-title">
         <h2 id="student-activity-title" className="v-home-plan-title">{t('Recent activity')}</h2>
-        {sessions.items.length ? <div className="mt-3">{sessions.items.slice(0, 4).map(item => <SessionLine key={item.id} item={item} locale={locale} t={t} />)}</div>
-          : <p className="v-muted mt-3">{t('No saved learning yet')}. {t('Start a lesson to see your progress here.')}</p>}
+        {sessions.data
+          ? sessions.items.length
+            ? <div className="mt-3">{sessions.items.slice(0, 4).map(item => <SessionLine key={item.id} item={item} locale={locale} t={t} />)}</div>
+            : <p className="v-muted mt-3">{t('No saved learning yet')}. {t('Start a lesson to see your progress here.')}</p>
+          : sessions.isError
+            ? <p className="v-muted mt-3" role="alert">{t('Saved learning could not be loaded. Check your connection and retry.')}</p>
+            : sessions.isPaused
+              ? <p className="v-muted mt-3" role="status">{t('Reconnect to check your saved learning.')}</p>
+              : <p className="v-muted mt-3" role="status">{t('Checking your saved sessions…')}</p>}
       </section>
 
       <section className="v-home-module" aria-labelledby="student-next-actions">
         <h2 id="student-next-actions" className="v-home-plan-title">{t('What next?')}</h2>
-        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <Link className="v-student-action" to="/dashboard/practice">
             <RotateCcw size={20} aria-hidden="true" /><strong>{t('Practice due')}</strong>
-            <span>{practiceDue ? t(practiceDue === 1 ? '1 lesson is ready for review.' : '{count} lessons are ready for review.', { count: practiceDue }) : t('No practice due')}</span>
+            <span>{!sessions.data ? t('Practice availability could not be checked.') : practiceDue ? t(practiceDue === 1 ? '1 lesson is ready for review.' : '{count} lessons are ready for review.', { count: practiceDue }) : t('No practice due')}</span>
           </Link>
           <Link className="v-student-action" to="/dashboard/build">
             <Hammer size={20} aria-hidden="true" /><strong>Build</strong>
             <span>{t('Turn an idea into a private project.')}</span>
-          </Link>
-          <Link className="v-student-action" to="/dashboard/learn">
-            <BookOpen size={20} aria-hidden="true" /><strong>{t('Continue learning')}</strong>
-            <span>{latest ? t('Pick up your saved lesson.') : t('Browse your subjects and example lessons.')}</span>
           </Link>
         </div>
       </section>
@@ -146,7 +160,7 @@ export default function ConnectedStudentHome({ account, active, locale }) {
     <section className="v-home-guide" aria-labelledby="student-guide-title">
       <GuideMark size={32} />
       <div><h2 id="student-guide-title">{copy('Need help along the way?')}</h2><p className="v-muted">{latest ? t('Ask about this lesson') : t('Ask a subject question in your own words.')}</p></div>
-      <Link className="v-button" to={askHref}>{copy('Ask Visionary Guide')}<ArrowRight size={16} aria-hidden="true" /></Link>
+      <ProductAction to={askHref}>{copy('Ask Visionary Guide')}<ArrowRight size={16} aria-hidden="true" /></ProductAction>
     </section>
     <p className="v-muted text-sm">{t('Your learning journey')} · {active?.name || ''}</p>
   </>;

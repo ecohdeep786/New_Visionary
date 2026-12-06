@@ -108,7 +108,8 @@ test('professional goal links only owned capability evidence and a private portf
  pipeline.recordProjectSave(professional, completed);
  const path = getCareerPath(professional);
  assert.equal(path.goal.id, goal.id);
- assert.equal(path.target.evidence.total, 2);
+ assert.equal(path.target.evidence.total, 0);
+ assert.equal(path.target.evidence.accuracy, null);
  assert.equal(path.portfolio.find(item => item.id === artifact.id).conceptId, concept.id);
  assert.equal(path.portfolio.find(item => item.id === artifact.id).visibility, 'private');
  assert.equal(JSON.stringify(getCareerPath(ctx('employee', 'professional'))).includes(goal.title), false);

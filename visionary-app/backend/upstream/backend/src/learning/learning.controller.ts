@@ -24,10 +24,10 @@ export class LearningController extends ProductRequestAuthority {
   @Get('sessions')
   async list(@Req() req: Request, @Query('workspaceId') workspaceId?: string, @Query('after') after?: string, @Query('limit') limit?: string) {
     const { uid } = await this.commandAccount(req, false);
-    if (workspaceId !== undefined && (typeof workspaceId !== 'string' || !/^[A-Za-z0-9:._-]{1,128}$/.test(workspaceId)) ||
+    if (typeof workspaceId !== 'string' || !/^[A-Za-z0-9:._-]{1,128}$/.test(workspaceId) ||
       after !== undefined && (typeof after !== 'string' || !learningId.test(after)) ||
       limit !== undefined && (typeof limit !== 'string' || !/^(?:[1-9]|[1-4][0-9]|50)$/.test(limit)))
-      throw new BadRequestException('Use a valid learning page cursor and a limit from 1 to 50.');
+      throw new BadRequestException('Use a valid workspace, learning page cursor and a limit from 1 to 50.');
     return this.learning.list(uid, { workspaceId, after, limit: limit ? Number(limit) : 20 });
   }
   @Get('sessions/:sessionId')

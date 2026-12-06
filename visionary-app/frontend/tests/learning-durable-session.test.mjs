@@ -34,7 +34,7 @@ async function sourcedActivity() {
 const fakeServer = ({ grader } = {}) => {
   const sessions = new Map(), issued = new Map();
   const calls = { start: [], get: [], present: [], assess: [], cancel: [] };
-  let lostAssess = false, rejectedAssess = null;
+  let lostAssess = false, lostCancel = false, rejectedAssess = null;
   const state = session => ({ version: 1, uid: 'demo-adult', sessionId: session.id, workspaceId: session.workspaceId, concept: { sourceVersion: session.sourceVersion, criteriaVersion: session.criteriaVersion }, status: session.status,
     phase: session.phase, revision: session.revision, failedChecks: session.failedChecks, maxFailedChecks: session.maxFailedChecks,
     previousStrategy: session.previousStrategy, checkPassed: session.phase === 'check_passed', reviewSuggested: session.phase === 'review_suggested',
@@ -46,6 +46,7 @@ const fakeServer = ({ grader } = {}) => {
     calls,
     session: sessionId => sessions.get(sessionId || [...sessions.keys()][0]),
     loseNextAssess() { lostAssess = true; },
+    loseNextCancel() { lostCancel = true; },
     rejectNextAssess(message) { rejectedAssess = message; },
     async start(command) {
       calls.start.push(command);
@@ -91,7 +92,9 @@ const fakeServer = ({ grader } = {}) => {
       const session = sessions.get(sessionId); if (!session) throw missing();
       if (command.expectedRevision !== session.revision) throw conflict('This learning activity changed on another device or tab. Load the saved activity before continuing.');
       session.status = 'cancelled'; session.revision += 1;
-      const receipt = state(session); issued.set(command.commandId, receipt); return receipt;
+      const receipt = state(session); issued.set(command.commandId, receipt);
+      if (lostCancel) { lostCancel = false; throw new Error('Learning progress could not be confirmed. Your saved work is kept; retry when connected.'); }
+      return receipt;
     },
   };
 };
@@ -209,7 +212,131 @@ test('cancellation and reconnect read-back converge and an explicit new check op
   assert.equal(graded.durableFailedChecks, 1); assert.equal(graded.durableReviewSuggested, false);
 });
 
-test('an unconfigured adapter keeps the verified local flow and sends no server commands', async () => {
+test('a lost assessment replays on reconnect and a changed selection cannot overwrite its identity', async () => {
+  const server = fakeServer(); pipeline.configureLearningSessionAdapter(server);
+  const { request, unit } = await sourcedActivity();
+  await pipeline.requestUnitTeaching(request, unit.id, 'explanation');
+  await pipeline.beginComprehension(request, unit.id);
+  server.loseNextAssess();
+  await assert.rejects(pipeline.answerLearningQuestion(request, unit.id, 0), /could not be confirmed/);
+  const pending = pipeline.getLearningUnit(request, unit.id);
+  assert.ok(pending.durableAssess); assert.ok(pending.durableCheckId);
+  assert.equal(pending.answer, undefined); assert.equal(pending.attempts, undefined);
+  const firstAssess = server.calls.assess[0];
+  await assert.rejects(pipeline.answerLearningQuestion(request, unit.id, 1), /previous answer was already sent/);
+  assert.deepEqual(pipeline.getLearningUnit(request, unit.id), pending, 'a different selection cannot replace the original command');
+  assert.equal(server.calls.assess.length, 1);
+  const graded = await pipeline.resumeLearningSession(request, unit.id);
+  assert.equal(server.calls.present.length, 1, 'the pending assessment never presents another check');
+  assert.equal(server.calls.assess.length, 2);
+  assert.deepEqual(server.calls.assess[1], firstAssess, 'resume replays the exact route and command payload');
+  assert.equal(server.calls.get.length, 0, 'the saved command converges before any later read-back');
+  assert.equal(graded.attempts.length, 1);
+  const evidence = mentor.getLearningEvidenceHistory(request);
+  assert.equal(evidence.length, 1); assert.equal(evidence[0].verified, true);
+  const repeated = await pipeline.answerLearningQuestion(request, unit.id, 0);
+  assert.deepEqual(repeated, graded, 'a repeated UI submit cannot duplicate the graded attempt');
+  assert.equal(server.calls.assess.length, 2);
+});
+
+test('a lost cancellation replays its saved identity before reconnect read-back resumes', async () => {
+  const server = fakeServer(); pipeline.configureLearningSessionAdapter(server);
+  const { request, unit } = await sourcedActivity();
+  await pipeline.requestUnitTeaching(request, unit.id, 'explanation');
+  await pipeline.beginComprehension(request, unit.id);
+  server.loseNextCancel();
+  await assert.rejects(pipeline.cancelLearningSession(request, unit.id), /could not be confirmed/);
+  const pending = pipeline.getLearningUnit(request, unit.id);
+  assert.ok(pending.durableCancel); assert.equal(pending.durableCancelled, false);
+  const firstCancel = server.calls.cancel[0];
+  await assert.rejects(pipeline.answerLearningQuestion(request, unit.id, 0), /cancellation is waiting for confirmation/);
+  assert.deepEqual(pipeline.getLearningUnit(request, unit.id), pending);
+  const cancelled = await pipeline.resumeLearningSession(request, unit.id);
+  assert.equal(server.calls.cancel.length, 2);
+  assert.deepEqual(server.calls.cancel[1], firstCancel, 'resume replays the exact route and payload');
+  assert.equal(server.calls.get.length, 0);
+  assert.equal(cancelled.durableCancelled, true); assert.equal(cancelled.durableCancel, undefined);
+});
+
+test('cancellation first replays a pending assessment and preserves exactly one verified attempt', async () => {
+  const server = fakeServer(); pipeline.configureLearningSessionAdapter(server);
+  const { request, unit } = await sourcedActivity();
+  await pipeline.requestUnitTeaching(request, unit.id, 'explanation');
+  await pipeline.beginComprehension(request, unit.id);
+  server.loseNextAssess();
+  await assert.rejects(pipeline.answerLearningQuestion(request, unit.id, 0), /could not be confirmed/);
+  const cancelled = await pipeline.cancelLearningSession(request, unit.id);
+  assert.equal(server.calls.assess.length, 2);
+  assert.equal(server.calls.assess[1].command.commandId, server.calls.assess[0].command.commandId);
+  assert.equal(server.calls.cancel.length, 1);
+  assert.equal(server.calls.cancel[0].command.expectedRevision, 2);
+  assert.equal(cancelled.attempts.length, 1);
+  assert.equal(cancelled.durableAssess, undefined); assert.equal(cancelled.durableCancel, undefined);
+  const evidence = mentor.getLearningEvidenceHistory(request);
+  assert.equal(evidence.length, 1); assert.equal(evidence[0].verified, true);
+});
+
+test('legacy combined pending assessment and cancellation converge without deadlock or duplicate evidence', async () => {
+  const server = fakeServer(); pipeline.configureLearningSessionAdapter(server);
+  const { request, unit } = await sourcedActivity();
+  await pipeline.requestUnitTeaching(request, unit.id, 'explanation');
+  await pipeline.beginComprehension(request, unit.id);
+  server.loseNextAssess();
+  await assert.rejects(pipeline.answerLearningQuestion(request, unit.id, 0), /could not be confirmed/);
+  const pending = pipeline.getLearningUnit(request, unit.id);
+  const cancelCommand = { version: 1, commandId: crypto.randomUUID(), expectedRevision: pending.durableRevision,
+    workspaceId: request.workspaceId, sourceVersion: '2026.1', criteriaVersion: '2026.1' };
+  await assert.rejects(server.cancel(pending.durableSessionId, cancelCommand), error => error.status === 409);
+  const stored = JSON.parse(memory.get('visionary_learning_pipeline_v1'));
+  stored.spaces[request.workspaceId].units.find(item => item.id === unit.id).durableCancel = {
+    commandId: cancelCommand.commandId, expectedRevision: cancelCommand.expectedRevision,
+  };
+  memory.set('visionary_learning_pipeline_v1', JSON.stringify(stored));
+  const resumed = await pipeline.resumeLearningSession(request, unit.id);
+  assert.equal(server.calls.assess.length, 2);
+  assert.equal(server.calls.assess[1].command.commandId, server.calls.assess[0].command.commandId);
+  assert.equal(server.calls.present.length, 1);
+  assert.equal(server.calls.cancel.length, 3);
+  assert.deepEqual(server.calls.cancel.map(call => call.command.commandId), Array(3).fill(cancelCommand.commandId));
+  assert.deepEqual(server.calls.cancel.map(call => call.command.expectedRevision), [1, 1, 2]);
+  assert.equal(server.calls.get.length, 1, 'only the stale cancellation requires a revision read-back');
+  assert.equal(resumed.attempts.length, 1);
+  assert.equal(resumed.durableCancelled, true);
+  assert.equal(resumed.durableAssess, undefined); assert.equal(resumed.durableCancel, undefined);
+  const evidence = mentor.getLearningEvidenceHistory(request);
+  assert.equal(evidence.length, 1); assert.equal(evidence[0].verified, true);
+});
+
+test('a committed cancellation replays without assessing against the cancelled session', async () => {
+  const server = fakeServer(); pipeline.configureLearningSessionAdapter(server);
+  const { request, unit } = await sourcedActivity();
+  await pipeline.requestUnitTeaching(request, unit.id, 'explanation');
+  await pipeline.beginComprehension(request, unit.id);
+  const pending = pipeline.getLearningUnit(request, unit.id);
+  const assessCommandId = crypto.randomUUID();
+  const cancelCommand = { version: 1, commandId: crypto.randomUUID(), expectedRevision: pending.durableRevision,
+    workspaceId: request.workspaceId, sourceVersion: '2026.1', criteriaVersion: '2026.1' };
+  server.loseNextCancel();
+  await assert.rejects(server.cancel(pending.durableSessionId, cancelCommand), /could not be confirmed/);
+  const stored = JSON.parse(memory.get('visionary_learning_pipeline_v1'));
+  Object.assign(stored.spaces[request.workspaceId].units.find(item => item.id === unit.id), {
+    durableAssess: { commandId: assessCommandId, checkId: 'durable:check', selection: 0 },
+    durableCancel: { commandId: cancelCommand.commandId, expectedRevision: cancelCommand.expectedRevision },
+  });
+  memory.set('visionary_learning_pipeline_v1', JSON.stringify(stored));
+  const resumed = await pipeline.resumeLearningSession(request, unit.id);
+  assert.equal(server.calls.assess.length, 1, 'the uncommitted assessment is refused by the cancelled session');
+  assert.equal(server.calls.assess[0].command.commandId, assessCommandId);
+  assert.equal(server.calls.cancel.length, 2);
+  assert.deepEqual(server.calls.cancel[1], server.calls.cancel[0], 'the saved cancellation replays exactly');
+  assert.equal(server.calls.get.length, 1);
+  assert.equal(resumed.durableCancelled, true);
+  assert.equal(resumed.answer, undefined); assert.equal(resumed.attempts, undefined);
+  assert.equal(resumed.durableAssess, undefined); assert.equal(resumed.durableCancel, undefined);
+  assert.deepEqual(mentor.getLearningEvidenceHistory(request), [], 'an uncommitted assessment creates no evidence');
+});
+
+test('an unconfigured adapter keeps an explicitly unverified local preview and sends no server commands', async () => {
   const { request, unit } = await sourcedActivity();
   assert.equal(pipeline.learningSessionAdapterConfigured(), false);
   await pipeline.requestUnitTeaching(request, unit.id, 'explanation');
@@ -217,7 +344,77 @@ test('an unconfigured adapter keeps the verified local flow and sends no server 
   assert.equal(checked.durableSessionId, undefined); assert.equal(checked.durableRevision, undefined); assert.equal(checked.durablePresent, undefined);
   const graded = await pipeline.answerLearningQuestion(request, unit.id, 0);
   assert.equal(graded.answer.correct, true); assert.match(graded.answer.id, /:check:0:durable:check$/);
-  assert.equal(graded.checkPassed, true);
+  assert.equal(graded.checkPassed, true, 'the local preview can continue without claiming verified evidence');
+  const evidence = mentor.getLearningEvidenceHistory(request);
+  assert.equal(evidence.length, 1); assert.equal(evidence[0].verified, false);
+  assert.equal(mentor.getStudentState(request).concepts[0].accuracy, null);
+});
+
+test('a failed durable start cannot produce local verified learning and its retry replays the same command', async () => {
+  const server = fakeServer(), start = server.start.bind(server), attempts = [];
+  server.start = async command => {
+    attempts.push(command);
+    if (attempts.length === 1) throw new Error('Learning progress could not be confirmed. Your saved work is kept; retry when connected.');
+    return start(command);
+  };
+  pipeline.configureLearningSessionAdapter(server);
+  configureContentRepository({ async getSyllabus() { return graph(); } });
+  const request = ctx();
+  await pipeline.selectLearningSyllabus(request, selection);
+  await assert.rejects(pipeline.startLearningUnit(request, 'durable:concept'), /could not be confirmed/);
+  const pending = pipeline.getLearningWorkspace(request).units[0];
+  assert.ok(pending.durableStart.commandId); assert.equal(pending.durableSessionId, undefined);
+  assert.equal(pending.answer, undefined); assert.equal(pending.checkPassed, false);
+  assert.deepEqual(mentor.getLearningEvidenceHistory(request), []);
+
+  const started = await pipeline.startLearningUnit(request, 'durable:concept');
+  assert.ok(started.durableSessionId);
+  assert.equal(attempts.length, 2); assert.equal(attempts[1].commandId, attempts[0].commandId);
+  await pipeline.requestUnitTeaching(request, started.id, 'explanation');
+  await pipeline.beginComprehension(request, started.id);
+  const graded = await pipeline.answerLearningQuestion(request, started.id, 0);
+  assert.equal(graded.answer.correct, true);
+  assert.equal(mentor.getLearningEvidenceHistory(request)[0].verified, true);
+});
+
+test('a locally presented check cannot bypass durable presentation and server assessment', async () => {
+  const { request, unit } = await sourcedActivity();
+  await pipeline.requestUnitTeaching(request, unit.id, 'explanation');
+  await pipeline.beginComprehension(request, unit.id);
+  const server = fakeServer(); pipeline.configureLearningSessionAdapter(server);
+  const graded = await pipeline.answerLearningQuestion(request, unit.id, 0);
+  assert.equal(server.calls.start.length, 1); assert.equal(server.calls.present.length, 1); assert.equal(server.calls.assess.length, 1);
+  assert.equal(server.calls.present[0].command.checkId, 'durable:check');
+  assert.equal(graded.answer.id, server.calls.assess[0].command.commandId);
+  assert.equal(graded.answer.correct, true);
+  assert.equal(mentor.getLearningEvidenceHistory(request)[0].verified, true);
+});
+
+test('connected practice never falls back to a verified local score', async () => {
+  const server = fakeServer(); pipeline.configureLearningSessionAdapter(server);
+  const { request, unit } = await sourcedActivity();
+  await pipeline.requestUnitTeaching(request, unit.id, 'explanation');
+  await pipeline.beginComprehension(request, unit.id);
+  await pipeline.answerLearningQuestion(request, unit.id, 0);
+  const practice = await pipeline.nextLearningQuestion(request, unit.id);
+  await assert.rejects(pipeline.answerLearningQuestion(request, practice.id, practice.question.answerIndex), /Connected practice is unavailable/);
+  const saved = pipeline.getLearningUnit(request, unit.id);
+  assert.equal(saved.answer, undefined); assert.equal(saved.attempts.length, 1);
+  assert.equal(mentor.getLearningEvidenceHistory(request).length, 1);
+  assert.equal(mentor.getLearningEvidenceHistory(request)[0].kind, 'check');
+});
+
+test('unverified preview outcomes cannot unlock a connected guided project', async () => {
+  const { request, unit } = await sourcedActivity();
+  await pipeline.requestUnitTeaching(request, unit.id, 'explanation');
+  await pipeline.beginComprehension(request, unit.id);
+  await pipeline.answerLearningQuestion(request, unit.id, 0);
+  const practice = await pipeline.nextLearningQuestion(request, unit.id);
+  await pipeline.answerLearningQuestion(request, unit.id, practice.question.answerIndex);
+  const before = workspace.snapshot(request).artifacts;
+  pipeline.configureLearningSessionAdapter(fakeServer());
+  await assert.rejects(pipeline.createLearningProject(request, unit.id), /server-assessed check and practice/);
+  assert.deepEqual(workspace.snapshot(request).artifacts, before);
 });
 
 

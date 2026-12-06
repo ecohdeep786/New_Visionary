@@ -170,11 +170,11 @@ test('the cube view resumes in its learning unit and review preserves recorded e
  assert.equal(answered.attempts.length, 1);
  assert.equal(answered.attempts[0].question.id, check.question.id);
  assert.equal(answered.attempts[0].selectedIndex, wrongIndex);
- assert.equal(mentor.getStudentState(request).concepts[0].total, 1);
+ assert.equal(mentor.getStudentState(request).concepts[0].total, 0);
  const reviewed = pipeline.reviewLearningExplanation(request, unit.id);
  assert.equal(reviewed.stage, 'explain');
  assert.deepEqual(reviewed.representation, viewed.representation);
- assert.equal(mentor.getStudentState(request).concepts[0].total, 1);
+ assert.equal(mentor.getStudentState(request).concepts[0].total, 0);
  assert.equal(pipeline.getLearningUnit(request, unit.id).answer.id, answered.answer.id);
  const retried = await pipeline.beginComprehension(request, unit.id);
  assert.equal(retried.stage, 'check');
@@ -185,10 +185,10 @@ test('the cube view resumes in its learning unit and review preserves recorded e
  assert.equal(corrected.checkPassed, true);
  assert.equal(corrected.attempts.length, 2);
  assert.notEqual(corrected.attempts[0].id, corrected.attempts[1].id);
- assert.equal(mentor.getStudentState(request).concepts[0].total, 2);
+ assert.equal(mentor.getStudentState(request).concepts[0].total, 0);
 });
 
-test('review queue uses recorded evidence timing and a new review retains completed work', async () => {
+test('unverified preview answers create no real review schedule and a new review retains completed work', async () => {
  const { request, unit } = await startSample();
  await pipeline.requestUnitTeaching(request, unit.id, 'explanation');
  const check = await pipeline.beginComprehension(request, unit.id);
@@ -196,8 +196,8 @@ test('review queue uses recorded evidence timing and a new review retains comple
  let queue = pipeline.getLearningReviewQueue(request);
  assert.equal(queue.length, 1);
  assert.equal(queue[0].due, false);
- assert.equal(queue[0].recordedAnswers, 1);
- assert.equal(queue[0].dueAt, '2026-09-30T12:00:00.000Z');
+ assert.equal(queue[0].recordedAnswers, 0);
+ assert.equal(queue[0].dueAt, undefined);
  const practice = await pipeline.nextLearningQuestion(request, unit.id);
  const practiced = await pipeline.answerLearningQuestion(request, unit.id, practice.question.answerIndex);
  assert.equal(practiced.attempts.length, 2);
@@ -209,7 +209,7 @@ test('review queue uses recorded evidence timing and a new review retains comple
  workspace.configureMock({ latency: 0, fault: 'none', now: () => new Date('2026-10-01T12:00:00Z') });
  mentor.configureMentorClock(() => new Date('2026-10-01T12:00:00Z'));
  queue = pipeline.getLearningReviewQueue(request);
- assert.equal(queue[0].due, true);
+ assert.equal(queue[0].due, false, 'unverified preview answers never schedule trusted review');
  assert.equal(queue[0].unit.stage, 'completed');
  const reopened = await pipeline.startLearningUnit(request, unit.conceptId);
  assert.notEqual(reopened.id, unit.id);
@@ -230,7 +230,7 @@ test('an invalid or failed model-view save leaves the prior saved view intact', 
  assert.deepEqual(pipeline.updateLearningRepresentation(request, unit.id, { mode: 'model' }).representation, { ...before, mode: 'model' });
 });
 
-test('student Home → Learn → Ask → Practice → Build persists one connected activity and evidence', async () => {
+test('student preview Home → Learn → Ask → Practice → Build persists activity without verified mastery', async () => {
  const { request, unit, concept } = await startSample();
  assert.equal((await getHome(request)).priority.action.path, `/dashboard/learn?unit=${unit.id}`);
  const taught = await pipeline.requestUnitTeaching(request, unit.id, 'explanation');
@@ -241,7 +241,7 @@ test('student Home → Learn → Ask → Practice → Build persists one connect
  assert.equal(mentor.getStudentState(request).concepts.length, 0);
  checked = await pipeline.answerLearningQuestion(request, unit.id, checked.question.answerIndex);
  assert.equal(checked.checkPassed, true);
- assert.equal(mentor.getStudentState(request).concepts[0].total, 1);
+ assert.equal(mentor.getStudentState(request).concepts[0].total, 0);
  const conversationId = pipeline.prepareLearningConversation(request, unit.id);
  workspace.updateConversation(request, conversationId, { draft: 'How does this work?' });
  assert.equal(pipeline.prepareLearningConversation(request, unit.id), conversationId);
@@ -254,7 +254,7 @@ test('student Home → Learn → Ask → Practice → Build persists one connect
  let practiced = await pipeline.nextLearningQuestion(request, unit.id);
  practiced = await pipeline.answerLearningQuestion(request, unit.id, practiced.question.answerIndex);
  assert.equal(practiced.practicePassed, true);
- assert.equal(mentor.getStudentState(request).concepts[0].total, 2);
+ assert.equal(mentor.getStudentState(request).concepts[0].total, 0);
  const artifact = await pipeline.createLearningProject(request, unit.id);
  assert.equal(artifact.conceptId, concept.id);
  const completed = workspace.saveArtifact(request, { ...artifact, body: 'I planned and made a useful prototype, then reviewed the result.', milestones: [true, true, true], status: 'completed' });
@@ -264,7 +264,8 @@ test('student Home → Learn → Ask → Practice → Build persists one connect
  assert.equal(mentor.getStudentState(request).concepts[0].applicationCount, 1);
  assert.equal(mentor.getInteractionEvents(request).filter(event => event.app === 'BUILD' && event.action === 'complete').length, 1);
  assert.equal(mentor.getInteractionEvents(request).filter(event => event.app === 'BUILD' && event.action === 'save').length, 1);
- assert.equal(mentor.getStudentState(request).concepts[0].stage, 'Secure');
+ assert.equal(mentor.getStudentState(request).concepts[0].stage, 'Exploring');
+ assert.equal(mentor.getLearningEvidenceHistory(request).every(item=>!item.verified), true);
  assert.equal(mentor.getWeeklyObservations(request).some(item => item.kind === 'application'), true);
  const apps = mentor.getInteractionEvents(request).map(event => event.app);
  for (const app of ['LEARN', 'ASK', 'PRACTICE', 'BUILD']) assert.ok(apps.includes(app));
@@ -340,7 +341,7 @@ test('wrong practice answer lowers difficulty and requests remediation without a
  assert.equal(result.answer.correct, false);
  assert.equal(result.practicePassed, false);
  assert.equal(result.response.status, 'not_connected');
- assert.equal(mentor.getStudentState(request).concepts[0].correct, 1);
+ assert.equal(mentor.getStudentState(request).concepts[0].correct, 0);
  await assert.rejects(pipeline.createLearningProject(request, unit.id), /practice step/);
 });
 
@@ -363,7 +364,8 @@ test('class-started learning reaches only the assigned teacher aggregate', async
  await pipeline.requestUnitTeaching(learner,unit.id,'explanation');
  const check=await pipeline.beginComprehension(learner,unit.id);
  await pipeline.answerLearningQuestion(learner,unit.id,check.question.answerIndex);
- assert.equal(mentor.getClassAggregate(connectedContext(ctx('teacher','teacher')),'demo-class-cube').concepts[0].correct,1);
+ const aggregate=mentor.getClassAggregate(connectedContext(ctx('teacher','teacher')),'demo-class-cube').concepts[0];
+ assert.equal(aggregate.correct,0);assert.equal(aggregate.total,0);
  assert.equal(mentor.getClassAggregate(connectedContext(ctx('school-teacher','teacher')),'demo-class-fractions').concepts.some(item=>item.conceptId==='db:geometry:cube'),false);
 });
 
