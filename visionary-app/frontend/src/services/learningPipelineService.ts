@@ -190,6 +190,7 @@ async function presentDurableCheck(ctx:RequestContext,unit:LearningUnit){
 async function assessDurableAnswer(ctx:RequestContext,unit:LearningUnit,index:number){
  const adapter=durableSessions,scope=durableScope(ctx,unit),checkId=unit.durableCheckId;
  if(!adapter||!unit.durableSessionId||!scope||!checkId)throw Error('The connected check was not confirmed. Reopen the check and retry when connected.');
+ if(unit.durableAssess&&(unit.durableAssess.checkId!==checkId||unit.durableAssess.selection!==index))throw Error('A previous answer was already sent. Confirm it with the original selection before changing your answer.');
  const prior=unit.durableAssess&&unit.durableAssess.checkId===checkId&&unit.durableAssess.selection===index?unit.durableAssess:null;
  const commandId=prior?prior.commandId:crypto.randomUUID();
  unit.durableAssess={commandId,checkId,selection:index};save(ctx,unit);
@@ -267,9 +268,10 @@ export async function beginComprehension(ctx:RequestContext,id:string){
 export async function resumeLearningSession(ctx:RequestContext,id:string){
  const adapter=durableSessions;if(!adapter)throw Error('Connected learning progress is unavailable in this session.');
  const unit=getLearningUnit(ctx,id);if(!unit.durableSessionId)throw Error('This learning activity has no connected session yet.');
- // A committed-but-unconfirmed assessment or cancellation must replay its saved
- // command before a newer GET can advance revision or clear its open check.
- if(unit.durableAssess||unit.durableCancel)return unit;
+ // A committed-but-unconfirmed assessment or cancellation replays its saved
+ // command before any newer GET can advance revision or clear its open check.
+ if(unit.durableAssess)return answerLearningQuestion(ctx,id,unit.durableAssess.selection);
+ if(unit.durableCancel)return cancelLearningSession(ctx,id);
  const receipt=await adapter.get(unit.durableSessionId);
  guard(ctx);assertCurrentLearningUnit(ctx,unit);
  unit.durableRevision=receipt.revision;unit.durableFailedChecks=receipt.failedChecks;unit.durableReviewSuggested=receipt.reviewSuggested;unit.durableCancelled=receipt.status==='cancelled';
@@ -299,6 +301,7 @@ export async function answerLearningQuestion(ctx:RequestContext,id:string,index:
  if(!Number.isInteger(index)||!unit.question.options[index])throw Error('Choose one answer.');if(unit.answer)return unit;
  const question=unit.question;
  await currentLearningSource(ctx,unit);
+ if(unit.durableCancel)throw Error('This session cancellation is waiting for confirmation. Retry cancellation before answering again.');
  if(durableSessions&&unit.durableCancelled&&unit.stage==='check')throw Error('This connected check was cancelled. Begin a new check or open another saved activity.');
  let correct:boolean,eventId:string,verified=false;
  if(durableSessions&&unit.stage==='check'&&!unit.durableCancelled){

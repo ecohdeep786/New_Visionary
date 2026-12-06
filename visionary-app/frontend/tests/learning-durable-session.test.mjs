@@ -212,7 +212,7 @@ test('cancellation and reconnect read-back converge and an explicit new check op
   assert.equal(graded.durableFailedChecks, 1); assert.equal(graded.durableReviewSuggested, false);
 });
 
-test('a lost assessment stays pending through reconnect and retries one identical command without another presentation', async () => {
+test('a lost assessment replays on reconnect and a changed selection cannot overwrite its identity', async () => {
   const server = fakeServer(); pipeline.configureLearningSessionAdapter(server);
   const { request, unit } = await sourcedActivity();
   await pipeline.requestUnitTeaching(request, unit.id, 'explanation');
@@ -223,16 +223,20 @@ test('a lost assessment stays pending through reconnect and retries one identica
   assert.ok(pending.durableAssess); assert.ok(pending.durableCheckId);
   assert.equal(pending.answer, undefined); assert.equal(pending.attempts, undefined);
   const firstAssess = server.calls.assess[0];
-  const resumed = await pipeline.resumeLearningSession(request, unit.id);
-  assert.deepEqual(resumed, pending, 'read-back cannot invalidate the saved assessment replay');
-  assert.equal(server.calls.get.length, 0);
-  const graded = await pipeline.answerLearningQuestion(request, unit.id, 0);
+  await assert.rejects(pipeline.answerLearningQuestion(request, unit.id, 1), /previous answer was already sent/);
+  assert.deepEqual(pipeline.getLearningUnit(request, unit.id), pending, 'a different selection cannot replace the original command');
+  assert.equal(server.calls.assess.length, 1);
+  const graded = await pipeline.resumeLearningSession(request, unit.id);
   assert.equal(server.calls.present.length, 1, 'the pending assessment never presents another check');
   assert.equal(server.calls.assess.length, 2);
-  assert.deepEqual(server.calls.assess[1], firstAssess, 'the retry replays the exact route and command payload');
+  assert.deepEqual(server.calls.assess[1], firstAssess, 'resume replays the exact route and command payload');
+  assert.equal(server.calls.get.length, 0, 'the saved command converges before any later read-back');
   assert.equal(graded.attempts.length, 1);
   const evidence = mentor.getLearningEvidenceHistory(request);
   assert.equal(evidence.length, 1); assert.equal(evidence[0].verified, true);
+  const repeated = await pipeline.answerLearningQuestion(request, unit.id, 0);
+  assert.deepEqual(repeated, graded, 'a repeated UI submit cannot duplicate the graded attempt');
+  assert.equal(server.calls.assess.length, 2);
 });
 
 test('a lost cancellation replays its saved identity before reconnect read-back resumes', async () => {
@@ -245,12 +249,12 @@ test('a lost cancellation replays its saved identity before reconnect read-back 
   const pending = pipeline.getLearningUnit(request, unit.id);
   assert.ok(pending.durableCancel); assert.equal(pending.durableCancelled, false);
   const firstCancel = server.calls.cancel[0];
-  const resumed = await pipeline.resumeLearningSession(request, unit.id);
-  assert.deepEqual(resumed, pending, 'read-back preserves the pending cancellation command');
-  assert.equal(server.calls.get.length, 0);
-  const cancelled = await pipeline.cancelLearningSession(request, unit.id);
+  await assert.rejects(pipeline.answerLearningQuestion(request, unit.id, 0), /cancellation is waiting for confirmation/);
+  assert.deepEqual(pipeline.getLearningUnit(request, unit.id), pending);
+  const cancelled = await pipeline.resumeLearningSession(request, unit.id);
   assert.equal(server.calls.cancel.length, 2);
-  assert.deepEqual(server.calls.cancel[1], firstCancel, 'the cancellation retry reuses the exact route and payload');
+  assert.deepEqual(server.calls.cancel[1], firstCancel, 'resume replays the exact route and payload');
+  assert.equal(server.calls.get.length, 0);
   assert.equal(cancelled.durableCancelled, true); assert.equal(cancelled.durableCancel, undefined);
 });
 
