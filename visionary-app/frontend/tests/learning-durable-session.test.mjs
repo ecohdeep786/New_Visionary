@@ -258,6 +258,55 @@ test('a lost cancellation replays its saved identity before reconnect read-back 
   assert.equal(cancelled.durableCancelled, true); assert.equal(cancelled.durableCancel, undefined);
 });
 
+test('cancellation first replays a pending assessment and preserves exactly one verified attempt', async () => {
+  const server = fakeServer(); pipeline.configureLearningSessionAdapter(server);
+  const { request, unit } = await sourcedActivity();
+  await pipeline.requestUnitTeaching(request, unit.id, 'explanation');
+  await pipeline.beginComprehension(request, unit.id);
+  server.loseNextAssess();
+  await assert.rejects(pipeline.answerLearningQuestion(request, unit.id, 0), /could not be confirmed/);
+  const cancelled = await pipeline.cancelLearningSession(request, unit.id);
+  assert.equal(server.calls.assess.length, 2);
+  assert.equal(server.calls.assess[1].command.commandId, server.calls.assess[0].command.commandId);
+  assert.equal(server.calls.cancel.length, 1);
+  assert.equal(server.calls.cancel[0].command.expectedRevision, 2);
+  assert.equal(cancelled.attempts.length, 1);
+  assert.equal(cancelled.durableAssess, undefined); assert.equal(cancelled.durableCancel, undefined);
+  const evidence = mentor.getLearningEvidenceHistory(request);
+  assert.equal(evidence.length, 1); assert.equal(evidence[0].verified, true);
+});
+
+test('legacy combined pending assessment and cancellation converge without deadlock or duplicate evidence', async () => {
+  const server = fakeServer(); pipeline.configureLearningSessionAdapter(server);
+  const { request, unit } = await sourcedActivity();
+  await pipeline.requestUnitTeaching(request, unit.id, 'explanation');
+  await pipeline.beginComprehension(request, unit.id);
+  server.loseNextAssess();
+  await assert.rejects(pipeline.answerLearningQuestion(request, unit.id, 0), /could not be confirmed/);
+  const pending = pipeline.getLearningUnit(request, unit.id);
+  const cancelCommand = { version: 1, commandId: crypto.randomUUID(), expectedRevision: pending.durableRevision,
+    workspaceId: request.workspaceId, sourceVersion: '2026.1', criteriaVersion: '2026.1' };
+  await assert.rejects(server.cancel(pending.durableSessionId, cancelCommand), error => error.status === 409);
+  const stored = JSON.parse(memory.get('visionary_learning_pipeline_v1'));
+  stored.spaces[request.workspaceId].units.find(item => item.id === unit.id).durableCancel = {
+    commandId: cancelCommand.commandId, expectedRevision: cancelCommand.expectedRevision,
+  };
+  memory.set('visionary_learning_pipeline_v1', JSON.stringify(stored));
+  const resumed = await pipeline.resumeLearningSession(request, unit.id);
+  assert.equal(server.calls.assess.length, 2);
+  assert.equal(server.calls.assess[1].command.commandId, server.calls.assess[0].command.commandId);
+  assert.equal(server.calls.present.length, 1);
+  assert.equal(server.calls.cancel.length, 3);
+  assert.deepEqual(server.calls.cancel.map(call => call.command.commandId), Array(3).fill(cancelCommand.commandId));
+  assert.deepEqual(server.calls.cancel.map(call => call.command.expectedRevision), [1, 1, 2]);
+  assert.equal(server.calls.get.length, 1, 'only the stale cancellation requires a revision read-back');
+  assert.equal(resumed.attempts.length, 1);
+  assert.equal(resumed.durableCancelled, true);
+  assert.equal(resumed.durableAssess, undefined); assert.equal(resumed.durableCancel, undefined);
+  const evidence = mentor.getLearningEvidenceHistory(request);
+  assert.equal(evidence.length, 1); assert.equal(evidence[0].verified, true);
+});
+
 test('an unconfigured adapter keeps an explicitly unverified local preview and sends no server commands', async () => {
   const { request, unit } = await sourcedActivity();
   assert.equal(pipeline.learningSessionAdapterConfigured(), false);

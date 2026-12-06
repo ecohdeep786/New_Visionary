@@ -14,7 +14,7 @@ export interface LearningUnit {
  answerDraft?:{questionVersion:string;round:number;index:number};
  durableSessionId?:string; durableRevision?:number; durableFailedChecks?:number; durableReviewSuggested?:boolean; durableCancelled?:boolean;
  durableCheckId?:string; durablePreviousStrategy?:string; durableStrategyIndex?:number;
- durableStart?:{commandId:string}; durablePresent?:{commandId:string;checkId:string;strategy:string}; durableAssess?:{commandId:string;checkId:string;selection:number}; durableCancel?:{commandId:string};
+ durableStart?:{commandId:string}; durablePresent?:{commandId:string;checkId:string;strategy:string}; durableAssess?:{commandId:string;checkId:string;selection:number}; durableCancel?:{commandId:string;expectedRevision?:number};
  conversationId?:string; artifactId?:string; updatedAt:string; pending?:LearningOutcome;
 }
 interface LearningOutcome {id:string;conceptId:string;kind:'check'|'practice'|'application';correct?:number;total?:number;verified:boolean;sessionId:string;language:Locale;board?:string;classLevel?:string;classId?:string}
@@ -73,7 +73,7 @@ function validDurableState(unit:LearningUnit){
  if(unit.durableStart!==undefined&&(!unit.durableStart||typeof unit.durableStart.commandId!=='string'||!unit.durableStart.commandId))return false;
  if(unit.durablePresent!==undefined&&(!unit.durablePresent||typeof unit.durablePresent.commandId!=='string'||!unit.durablePresent.commandId||typeof unit.durablePresent.checkId!=='string'||!unit.durablePresent.checkId||!durableStrategies.includes(unit.durablePresent.strategy as typeof durableStrategies[number])))return false;
  if(unit.durableAssess!==undefined&&(!unit.durableAssess||typeof unit.durableAssess.commandId!=='string'||!unit.durableAssess.commandId||typeof unit.durableAssess.checkId!=='string'||!unit.durableAssess.checkId||!Number.isSafeInteger(unit.durableAssess.selection)||unit.durableAssess.selection<0))return false;
- if(unit.durableCancel!==undefined&&(!unit.durableCancel||typeof unit.durableCancel.commandId!=='string'||!unit.durableCancel.commandId))return false;
+ if(unit.durableCancel!==undefined&&(!unit.durableCancel||typeof unit.durableCancel.commandId!=='string'||!unit.durableCancel.commandId||unit.durableCancel.expectedRevision!==undefined&&(!Number.isSafeInteger(unit.durableCancel.expectedRevision)||unit.durableCancel.expectedRevision<0)))return false;
  return true;
 }
 function own(db:Store,ctx:RequestContext){guard(ctx);const existing=db.spaces[ctx.workspaceId];if(existing!==undefined&&(!existing||typeof existing!=='object'||Array.isArray(existing)||!Array.isArray(existing.units)||existing.units.some(unit=>!unit||typeof unit.id!=='string'||!unit.id||typeof unit.conceptId!=='string'||typeof unit.title!=='string'||!validSourceContext(unit.sourceContext)||!validDurableState(unit))||new Set(existing.units.map(unit=>unit.id)).size!==existing.units.length||(existing.selection!==undefined&&(!existing.selection||['board','classLevel','subject'].some(key=>typeof existing.selection![key as keyof ContentSelection]!=='string')))||(existing.syllabusId!==undefined&&typeof existing.syllabusId!=='string')))throw Error('Saved learning activities are incomplete or ambiguous. Original records were kept; retry after restoring a valid saved copy.');return existing??(db.spaces[ctx.workspaceId]={units:[]});}
@@ -270,7 +270,7 @@ export async function resumeLearningSession(ctx:RequestContext,id:string){
  const unit=getLearningUnit(ctx,id);if(!unit.durableSessionId)throw Error('This learning activity has no connected session yet.');
  // A committed-but-unconfirmed assessment or cancellation replays its saved
  // command before any newer GET can advance revision or clear its open check.
- if(unit.durableAssess)return answerLearningQuestion(ctx,id,unit.durableAssess.selection);
+ if(unit.durableAssess){const graded=await answerLearningQuestion(ctx,id,unit.durableAssess.selection);if(!unit.durableCancel)return graded;}
  if(unit.durableCancel)return cancelLearningSession(ctx,id);
  const receipt=await adapter.get(unit.durableSessionId);
  guard(ctx);assertCurrentLearningUnit(ctx,unit);
@@ -282,11 +282,25 @@ export async function resumeLearningSession(ctx:RequestContext,id:string){
 }
 /** Explicit learner cancellation; recorded evidence and attempts are never removed. */
 export async function cancelLearningSession(ctx:RequestContext,id:string){
- const adapter=durableSessions;const unit=getLearningUnit(ctx,id);
+ const adapter=durableSessions;let unit=getLearningUnit(ctx,id);
  if(!adapter||!unit.durableSessionId)throw Error('This learning activity has no connected session to cancel.');
+ // Never discard an unconfirmed assessment while closing a session. Replay it
+ // first, then cancel the recovered revision with the same cancellation identity.
+ if(unit.durableAssess){await answerLearningQuestion(ctx,id,unit.durableAssess.selection);unit=getLearningUnit(ctx,id);}
+ const sessionId=unit.durableSessionId;if(!sessionId)throw Error('This learning activity has no connected session to cancel.');
  const scope=durableScope(ctx,unit);if(!scope)throw Error('This learning activity has no pinned source revision to cancel.');
- const pending=unit.durableCancel||{commandId:crypto.randomUUID()};unit.durableCancel=pending;save(ctx,unit);
- const receipt=await adapter.cancel(unit.durableSessionId,{version:1,commandId:pending.commandId,expectedRevision:unit.durableRevision||0,workspaceId:scope.workspaceId,sourceVersion:scope.sourceVersion,criteriaVersion:scope.criteriaVersion});
+ const pending=unit.durableCancel||{commandId:crypto.randomUUID(),expectedRevision:unit.durableRevision||0};unit.durableCancel=pending;save(ctx,unit);
+ const send=()=>adapter.cancel(sessionId,{version:1,commandId:pending.commandId,expectedRevision:pending.expectedRevision??unit.durableRevision??0,workspaceId:scope.workspaceId,sourceVersion:scope.sourceVersion,criteriaVersion:scope.criteriaVersion});
+ let receipt:DurableLearningReceipt;
+ try{receipt=await send();}catch(error){
+  if((error as {status?:number})?.status!==409)throw error;
+  // A stale command was not recorded. Refresh only its expected revision; a
+  // committed command would have replayed before reaching this conflict path.
+  const latest=await adapter.get(sessionId);guard(ctx);assertCurrentLearningUnit(ctx,unit);
+  if(latest.sessionId!==sessionId||latest.workspaceId!==scope.workspaceId)throw Error('The connected session changed. Review it before cancelling again.');
+  unit.durableRevision=latest.revision;pending.expectedRevision=latest.revision;unit.durableCancel=pending;save(ctx,unit);
+  receipt=await send();
+ }
  guard(ctx);assertCurrentLearningUnit(ctx,unit);
  unit.durableRevision=receipt.revision;unit.durableCancelled=receipt.status==='cancelled';unit.durableReviewSuggested=receipt.reviewSuggested;
  // A cancelled session voids its open check; only an explicit new check may open another.
@@ -301,7 +315,7 @@ export async function answerLearningQuestion(ctx:RequestContext,id:string,index:
  if(!Number.isInteger(index)||!unit.question.options[index])throw Error('Choose one answer.');if(unit.answer)return unit;
  const question=unit.question;
  await currentLearningSource(ctx,unit);
- if(unit.durableCancel)throw Error('This session cancellation is waiting for confirmation. Retry cancellation before answering again.');
+ if(unit.durableCancel&&!unit.durableAssess)throw Error('This session cancellation is waiting for confirmation. Retry cancellation before answering again.');
  if(durableSessions&&unit.durableCancelled&&unit.stage==='check')throw Error('This connected check was cancelled. Begin a new check or open another saved activity.');
  let correct:boolean,eventId:string,verified=false;
  if(durableSessions&&unit.stage==='check'&&!unit.durableCancelled){
