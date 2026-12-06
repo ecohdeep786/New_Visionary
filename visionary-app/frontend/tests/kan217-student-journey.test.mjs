@@ -14,6 +14,7 @@ const home = read("components/dashboard/ConnectedStudentHome.jsx");
 const resume = read("components/dashboard/ConnectedLessonResume.jsx");
 const curriculum = read("components/dashboard/PersonalCurriculum.jsx");
 const practice = read("components/dashboard/ConnectedPracticeQueue.jsx");
+const history = read("components/dashboard/ConnectedLearningHistory.jsx");
 const guide = read("pages/dashboard/AccountGuide.jsx");
 const accountHome = read("components/dashboard/AccountRoleHome.jsx");
 const accountLearning = read("pages/dashboard/AccountLearning.jsx");
@@ -36,13 +37,20 @@ test("Learn is the source-backed personal curriculum with a real place to return
   assert.match(accountLearning, /<StudentExampleLesson/);
   assert.match(accountLearning, /resumeSession \? <ConnectedLessonResume/);
   assert.doesNotMatch(accountLearning, /ConnectedLearnHub|useLearningLibrary|StudentLibraryStatus/);
+  assert.match(accountLearning, /ProductAction/);
+  assert.match(accountHome, /ProductAction/);
+  assert.doesNotMatch(accountLearning, /className="v-button/);
+  assert.doesNotMatch(accountHome, /className="v-button/);
   assert.match(curriculum, /className="pc-continue"/);
   assert.match(curriculum, /Read in the \{source\}/);
   assert.doesNotMatch(curriculum, /official textbook/i);
   assert.match(resume, /useConnectedLearningOverview/);
   assert.match(resume, /The connected teaching view is being prepared/);
-  assert.match(resume, /sessions\.isPending/);
-  assert.match(resume, /sessions\.isError\) return <section[^>]*role="alert"[\s\S]{0,400}sessions\.refetch\(\)/);
+  assert.match(resume, /connectedReadState\(sessions\)/);
+  assert.match(resume, /state === 'pending'/);
+  assert.match(resume, /state === 'paused-empty'/);
+  assert.match(resume, /state === 'error-empty'\) return <ProductPanel role="alert" aria-labelledby="resume-error-title">/);
+  assert.match(resume, /onClick=\{\(\) => sessions.refetch\(\)\}/);
   assert.doesNotMatch(resume, /answerIndex|correct answer|question:/i);
 });
 
@@ -50,6 +58,9 @@ test("Ask keeps the real lesson context and an honest composer", () => {
   assert.match(guide, /useConnectedLearningOverview/);
   assert.match(guide, /useCurriculumProgress/);
   assert.match(guide, /Lesson context/);
+  assert.match(guide, /params.get\('learning'\)/);
+  assert.match(guide, /sessions.items.find\(item => item.id === requestedLearning\)/);
+  assert.match(guide, /requestedLearning[\s\S]*sessions.data[\s\S]*This learning session is unavailable/);
   assert.match(guide, /Ask about this lesson/);
   assert.match(guide, /Guide conversations are unavailable|disabled/);
   // Behaviour of a Guide that is not connected is not described as if it were.
@@ -72,6 +83,9 @@ test("the new journey copy is trilingual", () => {
     "Lesson context",
     "Practice due",
     "Your learning journey",
+    "Learning state could not be checked.",
+    "Your saved place and sessions are unavailable right now. Try again without losing your saved work.",
+    "This learning history is not available in the current workspace.",
   ]) {
     const row = new RegExp(`'${key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}'\\s*,\\s*'[^']*[\\u0900-\\u097F][^']*'\\s*,\\s*'[^']*[\\u0980-\\u09FF][^']*'`);
     assert.match(copy, row, `${key} has en/hi/bn copy`);
@@ -109,4 +123,42 @@ test("the lesson to continue is the most recently updated active session, never 
   assert.deepEqual(summary.practiceDue.map(item => item.id), ["older-check-passed"]);
   assert.equal(summary.saved, 3);
   assert.equal(summariseSessions([session("only-closed", "2026-12-04T10:00:00.000Z", "cancelled")]).latest, null);
+});
+
+test("Home never turns unknown or failed reads into empty learning records", () => {
+  assert.match(home, /const unavailable = !checking && !saved && !latest/);
+  assert.match(home, /Learning state could not be checked/);
+  assert.match(home, /sessions.data \? count\(value\) : '—'/);
+  assert.match(home, /sessions.data\s+\? sessions.items.length/);
+  assert.match(home, /Practice availability could not be checked/);
+  assert.doesNotMatch(home, /const settled/);
+});
+
+test("Guide validates URL examples and keeps failed lesson context recoverable", () => {
+  assert.match(guide, /examples.some\(journey => journey.id === requestedExample\)/);
+  assert.match(guide, /next.delete\('journey'\)/);
+  assert.match(guide, /setParams\(next, \{ preventScrollReset: true \}\)/);
+  assert.match(guide, /contextFailed/);
+  assert.match(guide, /retryContext/);
+  assert.match(guide, /exampleFocus.current\?\.focus\(\{ preventScroll: true \}\)/);
+  assert.match(guide, /exampleTriggers.current.get\(previous\)\?\.focus/);
+  assert.match(guide, /aria-controls=\{opened === journey.id \? 'guide-example-explanation'/);
+  assert.match(guide, /tabIndex=\{-1\} aria-labelledby=\{`guide-example-title-\$\{opened\}`\}/);
+  assert.doesNotMatch(guide, /useState/);
+});
+
+test("Curriculum saved-place failure is visible without blocking the published outline", () => {
+  assert.match(curriculum, /pc-place-recovery/);
+  assert.match(curriculum, /place.isError \|\| place.isPaused/);
+  assert.match(curriculum, /place.refetch\(\)/);
+});
+
+test("connected surfaces distinguish pending, paused, stale and confirmed-empty reads", () => {
+  for (const source of [resume, practice, history, guide]) assert.match(source, /connectedReadState|isPaused/);
+  assert.match(practice, /state === 'paused-empty'/);
+  assert.match(practice, /state === 'paused-with-data'/);
+  assert.match(history, /readState === 'pending'/);
+  assert.match(history, /query.isPaused/);
+  assert.doesNotMatch(history, /query.isSuccess && items.length === 0/);
+  for (const source of [resume, practice, history, guide]) assert.match(source, /isFetching && !.*isPaused|retrying/);
 });

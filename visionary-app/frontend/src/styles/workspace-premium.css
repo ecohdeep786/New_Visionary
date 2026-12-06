@@ -32,11 +32,11 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 56px;
-  height: 56px;
-  border-radius: 18px;
-  background: var(--v-soft);
-  color: var(--v-action);
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--v-muted);
 }
 /* Reserve a real footer for Guide, so the launcher cannot cover navigation. */
 @media (min-width: 768px) {
@@ -80,13 +80,13 @@
 .visionary-workspace summary:focus-visible {outline: 2px solid var(--v-action); outline-offset: 4px; border-radius: 6px}
 .visionary-workspace .v-home-header-tools {display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex: none}
 .visionary-workspace .v-home-header-tools > button {min-height: 44px; padding: 8px 0; font-size: .8125rem}
-.visionary-workspace .v-home-priority {padding: 28px 32px; grid-template-columns: minmax(0, 1fr) 112px; background: var(--v-canvas)}
+.visionary-workspace .v-home-priority {padding: 32px 36px; grid-template-columns: minmax(0, 1fr) 112px; border: 0; border-radius: 24px; background: var(--v-soft)}
 .visionary-workspace .v-home-priority-art {width: 112px; height: 112px}
 .visionary-workspace .v-home-priority-copy {gap: 12px}
 .visionary-workspace .v-home-modules {gap: 24px}
 .visionary-workspace .v-home-guide {display: flex; align-items: center; gap: 16px; padding: 20px 0; border-top: 1px solid var(--v-border)}
 .visionary-workspace .v-home-guide > div {flex: 1; min-width: 0}
-.visionary-workspace .v-home-guide h2 {font-size: 1rem; font-weight: 500; margin: 0}
+.visionary-workspace .v-home-guide h2 {font-size: 1rem; font-weight: 600; margin: 0}
 .visionary-workspace .v-home-guide .v-muted {margin-top: 4px}
 .visionary-workspace .v-home-guide > .guide-mark {flex: none}
 .visionary-workspace .v-role-overview .v-details-body {padding-top: 12px}

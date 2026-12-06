@@ -2,7 +2,7 @@ import type { RequestContext, Locale, Artifact } from '../domain/workspace.ts';
 import { workspaceIdentity, workspaceNow, snapshot, saveArtifact, newConversation, updateConversation, appendTeachingTurn } from './workspaceService.ts';
 import { getContentRepository, getSavedConceptOrigin, SAMPLE_SELECTION, type ContentSelection, type ContentQuestion, type ContentProvenance, type ContentConcept } from './contentRepository.ts';
 import { getTeachingInterface, type TeachingResponse, type TeachingMode } from './teachingInterface.ts';
-import { emitInteractionEvent, recordLearningOutcome, getStudentState, getStudentClassLearningContext } from './mentorStateService.ts';
+import { emitInteractionEvent, recordLearningOutcome, getStudentState, getStudentClassLearningContext, getLearningEvidenceHistory } from './mentorStateService.ts';
 
 export interface LearningUnit {
  id:string; conceptId:string; title:string; locale:Locale; classId?:string; stage:'explain'|'check'|'practice'|'build'|'completed';
@@ -14,7 +14,7 @@ export interface LearningUnit {
  answerDraft?:{questionVersion:string;round:number;index:number};
  durableSessionId?:string; durableRevision?:number; durableFailedChecks?:number; durableReviewSuggested?:boolean; durableCancelled?:boolean;
  durableCheckId?:string; durablePreviousStrategy?:string; durableStrategyIndex?:number;
- durableStart?:{commandId:string}; durablePresent?:{commandId:string;checkId:string;strategy:string}; durableAssess?:{commandId:string;checkId:string;selection:number};
+ durableStart?:{commandId:string}; durablePresent?:{commandId:string;checkId:string;strategy:string}; durableAssess?:{commandId:string;checkId:string;selection:number}; durableCancel?:{commandId:string};
  conversationId?:string; artifactId?:string; updatedAt:string; pending?:LearningOutcome;
 }
 interface LearningOutcome {id:string;conceptId:string;kind:'check'|'practice'|'application';correct?:number;total?:number;verified:boolean;sessionId:string;language:Locale;board?:string;classLevel?:string;classId?:string}
@@ -69,10 +69,11 @@ function validDurableState(unit:LearningUnit){
  for(const key of numbers){const value=unit[key];if(value!==undefined&&(!Number.isSafeInteger(value)||value<0))return false;}
  if(unit.durableReviewSuggested!==undefined&&typeof unit.durableReviewSuggested!=='boolean')return false;
  if(unit.durableCancelled!==undefined&&typeof unit.durableCancelled!=='boolean')return false;
- if(unit.durableSessionId===undefined&&(unit.durableRevision!==undefined||unit.durableCheckId!==undefined||unit.durablePreviousStrategy!==undefined||unit.durableReviewSuggested!==undefined||unit.durableCancelled!==undefined||unit.durablePresent!==undefined||unit.durableAssess!==undefined))return false;
+ if(unit.durableSessionId===undefined&&(unit.durableRevision!==undefined||unit.durableCheckId!==undefined||unit.durablePreviousStrategy!==undefined||unit.durableReviewSuggested!==undefined||unit.durableCancelled!==undefined||unit.durablePresent!==undefined||unit.durableAssess!==undefined||unit.durableCancel!==undefined))return false;
  if(unit.durableStart!==undefined&&(!unit.durableStart||typeof unit.durableStart.commandId!=='string'||!unit.durableStart.commandId))return false;
  if(unit.durablePresent!==undefined&&(!unit.durablePresent||typeof unit.durablePresent.commandId!=='string'||!unit.durablePresent.commandId||typeof unit.durablePresent.checkId!=='string'||!unit.durablePresent.checkId||!durableStrategies.includes(unit.durablePresent.strategy as typeof durableStrategies[number])))return false;
  if(unit.durableAssess!==undefined&&(!unit.durableAssess||typeof unit.durableAssess.commandId!=='string'||!unit.durableAssess.commandId||typeof unit.durableAssess.checkId!=='string'||!unit.durableAssess.checkId||!Number.isSafeInteger(unit.durableAssess.selection)||unit.durableAssess.selection<0))return false;
+ if(unit.durableCancel!==undefined&&(!unit.durableCancel||typeof unit.durableCancel.commandId!=='string'||!unit.durableCancel.commandId))return false;
  return true;
 }
 function own(db:Store,ctx:RequestContext){guard(ctx);const existing=db.spaces[ctx.workspaceId];if(existing!==undefined&&(!existing||typeof existing!=='object'||Array.isArray(existing)||!Array.isArray(existing.units)||existing.units.some(unit=>!unit||typeof unit.id!=='string'||!unit.id||typeof unit.conceptId!=='string'||typeof unit.title!=='string'||!validSourceContext(unit.sourceContext)||!validDurableState(unit))||new Set(existing.units.map(unit=>unit.id)).size!==existing.units.length||(existing.selection!==undefined&&(!existing.selection||['board','classLevel','subject'].some(key=>typeof existing.selection![key as keyof ContentSelection]!=='string')))||(existing.syllabusId!==undefined&&typeof existing.syllabusId!=='string')))throw Error('Saved learning activities are incomplete or ambiguous. Original records were kept; retry after restoring a valid saved copy.');return existing??(db.spaces[ctx.workspaceId]={units:[]});}
@@ -137,11 +138,18 @@ export async function startLearningUnit(ctx:RequestContext,conceptId:string,clas
  if(classContext&&selection){const outline=await repository.getSyllabus(selection.board,selection.classLevel,selection.subject);if(!outline.chapters.some(chapter=>chapter.topicIds.includes(concept.topicId)))throw Error('This concept is not in the connected class subject. Open its own learning outline instead.');}
  guard(ctx);authorizeStart?.();
  const existing=getLearningWorkspace(ctx).units.find(u=>{const prior=u.sourceContext?.provenance,current=concept.provenance;return u.conceptId===concept.id&&u.classId===classId&&u.stage!=='completed'&&(!prior||Boolean(current&&prior.provider===current.provider&&prior.sourceId===current.sourceId&&prior.version===current.version));});
- if(existing){if(existing.title!==concept.title)save(ctx,{...existing,title:concept.title});emitInteractionEvent(ctx,{app:'LEARN',action:'resume',sessionId:existing.id,conceptId:progressId,language:existing.locale,...curriculumFields(ctx,existing)});return getLearningUnit(ctx,existing.id);}
+ if(existing){
+  if(existing.title!==concept.title)save(ctx,{...existing,title:concept.title});
+  emitInteractionEvent(ctx,{app:'LEARN',action:'resume',sessionId:existing.id,conceptId:progressId,language:existing.locale,...curriculumFields(ctx,existing)});
+  const current=getLearningUnit(ctx,existing.id);
+  if(durableSessions&&current.sourceContext?.provenance&&!current.durableSessionId)return ensureDurableSession(ctx,current);
+  return current;
+ }
  const unit:LearningUnit={id:crypto.randomUUID(),conceptId:concept.id,title:concept.title,locale:ctx.locale,classId,sourceContext:getSavedConceptOrigin(ctx,concept.id),stage:'explain',checkPassed:false,difficulty:1,practiceRound:0,updatedAt:now()};
  save(ctx,unit);emitInteractionEvent(ctx,{app:'LEARN',action:'start',sessionId:unit.id,conceptId,language:unit.locale,...curriculumFields(ctx,unit)});
- // A connected account opens the durable session right away; an offline start keeps the pending identity for retry.
- if(durableSessions&&unit.sourceContext?.provenance){try{return await ensureDurableSession(ctx,unit);}catch{return unit;}}
+ // A connected start fails closed. The saved unit and command identity remain
+ // available for an explicit retry; local scoring never substitutes for a server.
+ if(durableSessions&&unit.sourceContext?.provenance)return ensureDurableSession(ctx,unit);
  return unit;
 }
 export function assertLearningSource(unit:LearningUnit,concept:ContentConcept){
@@ -218,7 +226,7 @@ export async function updateLearningLanguage(ctx:RequestContext,id:string,locale
  // A translated check keeps its durable link only while the pinned question identity survives.
  if(unit.durableCheckId&&(!unit.question||unit.question.id!==unit.durableCheckId)){
   delete unit.durableSessionId;delete unit.durableRevision;delete unit.durableFailedChecks;delete unit.durableReviewSuggested;delete unit.durableCancelled;
-  delete unit.durableCheckId;delete unit.durablePreviousStrategy;delete unit.durableStrategyIndex;delete unit.durablePresent;delete unit.durableAssess;delete unit.durableStart;
+  delete unit.durableCheckId;delete unit.durablePreviousStrategy;delete unit.durableStrategyIndex;delete unit.durablePresent;delete unit.durableAssess;delete unit.durableStart;delete unit.durableCancel;
  }
  delete unit.response;
  return save(ctx,unit);
@@ -246,7 +254,7 @@ export async function beginComprehension(ctx:RequestContext,id:string){
  if(taught.durableCancelled){
   // An explicit new check starts a fresh connected session; the cancelled session and its recorded work stay untouched.
   delete taught.durableSessionId;delete taught.durableRevision;delete taught.durableFailedChecks;delete taught.durableReviewSuggested;delete taught.durableCancelled;
-  delete taught.durableCheckId;delete taught.durablePreviousStrategy;delete taught.durableStrategyIndex;delete taught.durablePresent;delete taught.durableAssess;delete taught.durableStart;
+  delete taught.durableCheckId;delete taught.durablePreviousStrategy;delete taught.durableStrategyIndex;delete taught.durablePresent;delete taught.durableAssess;delete taught.durableStart;delete taught.durableCancel;
   save(ctx,taught);
  }
  try{
@@ -259,11 +267,14 @@ export async function beginComprehension(ctx:RequestContext,id:string){
 export async function resumeLearningSession(ctx:RequestContext,id:string){
  const adapter=durableSessions;if(!adapter)throw Error('Connected learning progress is unavailable in this session.');
  const unit=getLearningUnit(ctx,id);if(!unit.durableSessionId)throw Error('This learning activity has no connected session yet.');
+ // A committed-but-unconfirmed assessment or cancellation must replay its saved
+ // command before a newer GET can advance revision or clear its open check.
+ if(unit.durableAssess||unit.durableCancel)return unit;
  const receipt=await adapter.get(unit.durableSessionId);
  guard(ctx);assertCurrentLearningUnit(ctx,unit);
  unit.durableRevision=receipt.revision;unit.durableFailedChecks=receipt.failedChecks;unit.durableReviewSuggested=receipt.reviewSuggested;unit.durableCancelled=receipt.status==='cancelled';
  if(receipt.previousStrategy)unit.durablePreviousStrategy=receipt.previousStrategy;else delete unit.durablePreviousStrategy;
- if(receipt.check?.checkId)unit.durableCheckId=receipt.check.checkId;else delete unit.durableCheckId;
+ if(receipt.check?.checkId){unit.durableCheckId=receipt.check.checkId;if(unit.durablePresent?.checkId===receipt.check.checkId)delete unit.durablePresent;}else delete unit.durableCheckId;
  unit.checkPassed=unit.checkPassed||receipt.checkPassed;
  return save(ctx,unit);
 }
@@ -272,11 +283,12 @@ export async function cancelLearningSession(ctx:RequestContext,id:string){
  const adapter=durableSessions;const unit=getLearningUnit(ctx,id);
  if(!adapter||!unit.durableSessionId)throw Error('This learning activity has no connected session to cancel.');
  const scope=durableScope(ctx,unit);if(!scope)throw Error('This learning activity has no pinned source revision to cancel.');
- const receipt=await adapter.cancel(unit.durableSessionId,{version:1,commandId:crypto.randomUUID(),expectedRevision:unit.durableRevision||0,workspaceId:scope.workspaceId,sourceVersion:scope.sourceVersion,criteriaVersion:scope.criteriaVersion});
+ const pending=unit.durableCancel||{commandId:crypto.randomUUID()};unit.durableCancel=pending;save(ctx,unit);
+ const receipt=await adapter.cancel(unit.durableSessionId,{version:1,commandId:pending.commandId,expectedRevision:unit.durableRevision||0,workspaceId:scope.workspaceId,sourceVersion:scope.sourceVersion,criteriaVersion:scope.criteriaVersion});
  guard(ctx);assertCurrentLearningUnit(ctx,unit);
  unit.durableRevision=receipt.revision;unit.durableCancelled=receipt.status==='cancelled';unit.durableReviewSuggested=receipt.reviewSuggested;
  // A cancelled session voids its open check; only an explicit new check may open another.
- delete unit.durableCheckId;delete unit.durablePresent;delete unit.durableAssess;
+ delete unit.durableCancel;delete unit.durableCheckId;delete unit.durablePresent;delete unit.durableAssess;
  return save(ctx,unit);
 }
 /** An outbox retains a scored local answer if the separate cognition adapter cannot write. */
@@ -288,21 +300,32 @@ export async function answerLearningQuestion(ctx:RequestContext,id:string,index:
  const question=unit.question;
  await currentLearningSource(ctx,unit);
  if(durableSessions&&unit.durableCancelled&&unit.stage==='check')throw Error('This connected check was cancelled. Begin a new check or open another saved activity.');
- let correct:boolean,eventId:string;
- if(durableSessions&&unit.durableSessionId&&!unit.durableCancelled&&unit.stage==='check'){
-  if(!unit.durableCheckId){if(!unit.durablePresent)throw Error('The connected check was not confirmed. Your selection is kept; reopen the check and retry when connected.');unit=await presentDurableCheck(ctx,unit);}
-  const graded=await assessDurableAnswer(ctx,unit,index);unit=graded.unit;correct=graded.passed;eventId=graded.receiptId;
+ let correct:boolean,eventId:string,verified=false;
+ if(durableSessions&&unit.stage==='check'&&!unit.durableCancelled){
+  unit=await ensureDurableSession(ctx,unit);
+  if(!unit.durableSessionId)throw Error('The connected session was not confirmed. Your selection is kept; retry when connected.');
+  // Older units may have a locally presented question. Present that exact
+  // question to the server before assessment instead of entering local scoring.
+  if(!unit.durableCheckId)unit=await presentDurableCheck(ctx,unit);
+  const graded=await assessDurableAnswer(ctx,unit,index);unit=graded.unit;correct=graded.passed;eventId=graded.receiptId;verified=true;
+ }else if(durableSessions&&unit.stage==='practice'){
+  throw Error('Connected practice is unavailable until the assessment service can score it. Your selection remains a private draft.');
  }else{correct=index===question.answerIndex;eventId=`${id}:${unit.stage}:${unit.practiceRound}:${question.id}`;}
  delete unit.answerDraft;unit.answer={index,correct,id:eventId};unit.checkPassed=unit.checkPassed||(unit.stage==='check'&&correct);unit.practicePassed=unit.practicePassed||(unit.stage==='practice'&&correct);unit.difficulty=Math.max(1,Math.min(5,unit.difficulty+(correct?1:-1)));
  if(!unit.attempts?.some(item=>item.id===eventId))unit.attempts=[...(unit.attempts||[]),{id:eventId,kind:unit.stage==='check'?'check':'practice',question,selectedIndex:index,correct,at:now(),locale:unit.locale}];
- unit.pending={id:eventId,conceptId:unit.conceptId,kind:unit.stage==='check'?'check':'practice',correct:correct?1:0,total:1,verified:true,sessionId:id,language:unit.locale,classId:unit.classId,...curriculumFields(ctx,unit)};
+ unit.pending={id:eventId,conceptId:unit.conceptId,kind:unit.stage==='check'?'check':'practice',correct:correct?1:0,total:1,verified,sessionId:id,language:unit.locale,classId:unit.classId,...curriculumFields(ctx,unit)};
  save(ctx,unit);unit=flushLearningOutcome(ctx,id);
  if(!correct){const response=await getTeachingInterface(ctx).requestExplanation({input:'Re-explain this concept after an incorrect check.',conceptId:unit.conceptId,sessionId:id,language:unit.locale,difficulty:unit.difficulty});await currentLearningSource(ctx,unit);unit.response=response;save(ctx,unit);}
  return unit;
 }
 export async function nextLearningQuestion(ctx:RequestContext,id:string,practice=true){const unit=flushLearningOutcome(ctx,id);if(practice&&!unit.checkPassed)throw Error('Complete the comprehension check before practice. You can revisit the explanation at any time.');await currentLearningSource(ctx,unit);unit.stage=practice?'practice':'check';unit.practiceRound++;delete unit.answer;delete unit.answerDraft;delete unit.question;save(ctx,unit);return requestUnitTeaching(ctx,id,'practice');}
 export async function createLearningProject(ctx:RequestContext,id:string){
- const unit=flushLearningOutcome(ctx,id);if(!unit.checkPassed||!unit.practicePassed)throw Error('Complete a comprehension check and practice step before starting the guided project. Blank projects remain available in Build.');
+ const unit=flushLearningOutcome(ctx,id);
+ if(durableSessions&&unit.sourceContext?.provenance){
+  const evidence=getLearningEvidenceHistory(ctx).filter(item=>item.sessionId===id&&item.verified&&item.total>0&&item.correct/item.total>=0.7);
+  if(!evidence.some(item=>item.kind==='check')||!evidence.some(item=>item.kind==='practice'))throw Error('Connected guided projects open after a server-assessed check and practice. Connected practice is not available yet; blank projects remain available in Build.');
+ }
+ if(!unit.checkPassed||!unit.practicePassed)throw Error('Complete a comprehension check and practice step before starting the guided project. Blank projects remain available in Build.');
  const artifacts=snapshot(ctx).artifacts;const existing=artifacts.find(a=>a.id===unit.artifactId)||artifacts.find(a=>a.learningSessionId===id&&a.conceptId===unit.conceptId);
  if(existing){if(unit.artifactId!==existing.id||!['build','completed'].includes(unit.stage)){unit.artifactId=existing.id;if(unit.stage!=='completed')unit.stage='build';save(ctx,unit);}emitInteractionEvent(ctx,{id:`build-start:${id}`,app:'BUILD',action:'start',sessionId:id,conceptId:unit.conceptId,language:unit.locale});return existing;}
  const concept=await getContentRepository({...ctx,locale:unit.locale}).getConcept(unit.conceptId);if(!concept)throw Error('Project context unavailable.');

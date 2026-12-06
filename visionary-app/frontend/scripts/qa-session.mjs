@@ -26,7 +26,7 @@ async function waitForProduct(page) {
   return 'dashboard';
 }
 
-export async function loginViaUi(page, base, { debug = false, email = QA_EMAIL } = {}) {
+export async function loginViaUi(page, base, { debug = false, email = QA_EMAIL, password = QA_PASSWORD } = {}) {
  for (let attempt = 0; attempt < 2; attempt++) {
   await page.goto(`${base}/login`, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(2000); // let the SPA hydrate before the first click
@@ -55,7 +55,7 @@ export async function loginViaUi(page, base, { debug = false, email = QA_EMAIL }
   }
   await emailInput.fill(email);
   await page.getByRole('button', { name: /continue|next/i }).last().click();
-  await page.locator('input[type="password"]').first().fill(QA_PASSWORD, { timeout: 20000 });
+  await page.locator('input[type="password"]').first().fill(password, { timeout: 20000 });
   await page.getByRole('button', { name: /sign in/i }).last().click();
   try {
    await waitForProduct(page);

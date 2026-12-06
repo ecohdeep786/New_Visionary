@@ -95,10 +95,11 @@ export class LearningService {
     });
   }
 
-  async list(uid: string, options: { workspaceId?: string; after?: string; limit?: number }) {
+  async list(uid: string, options: { workspaceId: string; after?: string; limit?: number }) {
+    if (typeof options.workspaceId !== 'string' || !/^[A-Za-z0-9:._-]{1,128}$/.test(options.workspaceId)) throw new BadRequestException('Use a valid learning workspace.');
     return this.stored(async () => {
-      let query = this.sessions(this.accounts.getDatabase(), uid).orderBy(FieldPath.documentId());
-      if (options.workspaceId) query = query.where('workspaceId', '==', options.workspaceId);
+      let query = this.sessions(this.accounts.getDatabase(), uid).orderBy(FieldPath.documentId())
+        .where('workspaceId', '==', options.workspaceId);
       if (options.after) query = query.startAfter(options.after);
       const maximum = options.limit ?? 20;
       const result = await query.limit(maximum + 1).get(), rows = result.docs.slice(0, maximum);

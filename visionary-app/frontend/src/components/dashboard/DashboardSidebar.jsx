@@ -23,11 +23,11 @@ export default function DashboardSidebar({ expanded, onNavigate, onExpand, id = 
   const renderItem = (item) => {
     const Icon = item.icon;
     return <NavLink key={item.to} to={item.to} onClick={onNavigate}
-      className={({ isActive }) => `workspace-nav-link group flex min-h-12 shrink-0 rounded-full transition-colors ${expanded ? `items-center gap-3 px-4 py-2.5${isActive ? " font-medium" : " hover:bg-[#eceef1]"}` : `flex-col items-center justify-center gap-1 px-1 py-2${isActive ? " font-medium" : ""}`}`}
-      style={({ isActive }) => ({ color: isActive ? "var(--v-action)" : "var(--v-text)", backgroundColor: expanded && isActive ? "var(--v-soft)" : undefined })}>
+      className={({ isActive }) => `workspace-nav-link group flex min-h-12 shrink-0 rounded-full transition-colors ${expanded ? `items-center gap-3 px-4 py-2.5${isActive ? " font-medium" : " hover:bg-[var(--v-selection)]"}` : `flex-col items-center justify-center gap-1 px-1 py-2${isActive ? " font-medium" : ""}`}`}
+      style={({ isActive }) => ({ color: isActive ? "var(--v-action)" : "var(--v-text)", backgroundColor: expanded && isActive ? "var(--v-selection)" : undefined })}>
       {({ isActive }) => <>
-        <span className={`workspace-nav-icon flex h-8 items-center justify-center rounded-full transition-colors ${expanded ? "w-auto" : "w-14"}${!expanded && !isActive ? " group-hover:bg-[#eceef1]" : ""}`}
-          style={!expanded && isActive ? { backgroundColor: "var(--v-soft)" } : undefined}>
+        <span className={`workspace-nav-icon flex h-8 items-center justify-center rounded-full transition-colors ${expanded ? "w-auto" : "w-14"}${!expanded && !isActive ? " group-hover:bg-[var(--v-selection)]" : ""}`}
+          style={!expanded && isActive ? { backgroundColor: "var(--v-selection)" } : undefined}>
           <Icon aria-hidden="true" className="h-5 w-5 shrink-0" strokeWidth={1.8} />
         </span>
         <span className={expanded ? "text-sm" : "text-xs"} style={{ color: isActive ? "var(--v-action)" : undefined }}>{item.label}</span>

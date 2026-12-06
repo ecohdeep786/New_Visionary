@@ -1,22 +1,25 @@
-.guide-mark { flex-shrink: 0; color: #3473bd; }
+.guide-mark { flex-shrink: 0; color: var(--v-action, #0071e3); }
 .guide-mark-indigo { color: #6654bd; }
 .guide-tabs-idle { display: none !important; }
 .guide-premium .guide-conversation { gap: 24px; }
 .guide-premium:not(.has-activity) .guide-conversation { max-width: 920px; padding: 24px 40px 32px; }
 .guide-premium header .v-button { border-color: transparent; background: transparent; color: var(--v-muted, #6e6e73); }
 .guide-premium header .v-button:hover { background: var(--v-canvas, #f3f5f7); }
-.guide-premium .guide-entry-title { text-align: center; font-size: clamp(26px, 3vw, 36px); line-height: 1.22; font-weight: 500; letter-spacing: -.035em; margin: 0 0 8px; }
-.guide-welcome-mark { display: flex; justify-content: center; margin-top: clamp(16px, 5vh, 60px); }
-.guide-premium .guide-composer { border: 1px solid var(--v-border, #dce1e7); border-radius: 24px; padding: 20px; box-shadow: 0 5px 20px #19314b05; }
-.guide-premium .guide-composer:focus-within { border-color: #7c9fc9; box-shadow: 0 0 0 3px #3473bd0c; }
+.guide-premium .guide-entry-title { max-width: 22ch; text-align: left; font-size: clamp(1.75rem, 3vw, 2.25rem); line-height: 1.18; font-weight: 600; letter-spacing: -.03em; margin: 0; }
+.guide-premium .guide-composer { border: 1px solid var(--v-border, #dce1e7); border-radius: 16px; padding: 16px; background: var(--v-surface); box-shadow: none; }
+.guide-premium .guide-composer:focus-within { border-color: var(--v-action); box-shadow: 0 0 0 3px color-mix(in srgb, var(--v-action) 8%, transparent); }
 .guide-premium .guide-composer textarea { min-height: 68px; font-size: 17px; }
+/* Apple HIG /feedback: unavailable input stays understandable without looking
+ * like an enabled primary workflow. The availability notice remains adjacent. */
+.guide-premium .guide-composer:has(textarea:disabled) { background: var(--v-soft); box-shadow: none; }
+.guide-premium .guide-composer textarea:disabled { cursor: not-allowed; background: transparent; color: var(--v-muted); }
 .guide-premium .guide-example-heading { font-size: 12px; font-weight: 400; color: var(--v-muted, #68717d); margin-bottom: 12px; }
 .guide-premium .guide-example-grid { gap: 12px; }
 .guide-premium .guide-example-card { position: relative; min-height: 108px; display: flex; flex-direction: row; align-items: center; padding: 14px; gap: 12px; border: 1px solid var(--v-border, #e7eaee); border-radius: 18px; background: var(--v-surface, #fff); box-shadow: none; transition: border-color var(--motion-duration-fast) var(--ease-out-apple), background var(--motion-duration-fast) var(--ease-out-apple); }
-.guide-premium .guide-example-card:hover { border-color: #a8bed8; background: var(--v-canvas, #f8fafc); transform: none; }
-.guide-premium .guide-example-visual { width: 48px; height: 56px; flex: 0 0 48px; border-radius: 12px; overflow: hidden; background: #f2f6fb; }
+.guide-premium .guide-example-card:hover { border-color: var(--v-action); background: var(--v-canvas, #f8fafc); transform: none; }
+.guide-premium .guide-example-visual { width: 48px; height: 56px; flex: 0 0 48px; border-radius: 12px; overflow: hidden; background: var(--v-soft); }
 .guide-premium .guide-example-copy { padding: 0; gap: 8px; }
-.guide-premium .guide-example-title { font-size: 13px; line-height: 1.5; font-weight: 500; }
+.guide-premium .guide-example-title { font-size: .875rem; line-height: 1.5; font-weight: 500; }
 .guide-premium .guide-example-action { font-size: 11px; color: var(--v-muted, #68717d); }
 .guide-premium .guide-example-kind { font-size: 10px; }
 .guide-premium .guide-example-visual .journey-preview { width: 100%; height: 100%; }
@@ -55,14 +58,13 @@ body:has(.visionary-workspace) .workspace-voice-panel .workspace-voice-actions >
 .workspace-voice-panel .workspace-voice-footnote { font-size: 11px; }
 .v-audio-orb-button .v-audio-glyph { filter: none; }
 @media (prefers-color-scheme: dark) {
-  .guide-mark { color: #91b5e4; }
+  .guide-mark { color: var(--v-action); }
   .guide-mark-indigo { color: #b7a8ec; }
   .guide-premium .guide-example-visual { background: var(--v-raised); }
   .guide-voice-details, .workspace-voice-panel { color: var(--v-text, #e8ebf0); }
 }
 @media (max-width: 640px) {
   .guide-premium:not(.has-activity) .guide-conversation { padding: 20px 16px; }
-  .guide-welcome-mark { margin-top: 20px; }
   .guide-premium .guide-example-grid { grid-template-columns: 1fr; }
   .guide-premium .guide-example-card { min-height: 74px; padding: 10px 14px; }
   .guide-premium .guide-example-visual { width: 40px; height: 44px; flex-basis: 40px; }

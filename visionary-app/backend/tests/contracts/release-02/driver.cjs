@@ -77,8 +77,11 @@ async function issue(stack, account, spec, { rng }) {
       const csrf = await freshCsrf(stack, account.jar, account.deviceIp);
       headers['x-csrf-token'] = csrf.token;
     }
+    const pathname = spec.id === 'session-list'
+      ? `${spec.pathname}?workspaceId=${encodeURIComponent(`ws-${account.uid}`)}`
+      : spec.pathname;
     const response = await stack.ingressRequest({
-      method: spec.method, pathname: spec.pathname, deviceIp: account.deviceIp, jar: account.jar, headers, body,
+      method: spec.method, pathname, deviceIp: account.deviceIp, jar: account.jar, headers, body,
       agent: stack.LOAD_AGENT,
     });
     return { status: response.status, latencyMs: Number(process.hrtime.bigint() - started) / 1e6, spec: spec.id };

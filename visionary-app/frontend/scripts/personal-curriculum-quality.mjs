@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync, execFileSync } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,12 +21,16 @@ const base = process.env.CURRICULUM_REVIEW_URL || 'http://127.0.0.1:4210';
 const apiPort = Number(process.env.CURRICULUM_API_PORT || 3010);
 process.env.DATA_TEST_DATABASE_URL ||= 'postgresql://postgres:visionlocal@127.0.0.1:5433/visionary_data_test_kan42?schema=public';
 const receipt = {
-  schemaVersion: 1, startedAt: stamp, base, projectId: curriculumRealmDefaults.projectId, syntheticIntegration: true, cloudAcceptance: false,
+  schemaVersion: 1, startedAt: stamp, base, projectId: process.env.CURRICULUM_PROJECT_ID || curriculumRealmDefaults.projectId, syntheticIntegration: true, cloudAcceptance: false,
   baseRevision: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim(),
-  source: 'Uncommitted curriculum candidate in the curriculum-structure worktree',
+  source: 'Connected product and curriculum candidate in an isolated task worktree',
   referenceBasis: [
     'https://developer.apple.com/design/human-interface-guidelines/navigation-and-search — explicit ancestry and restored context',
     'https://developer.apple.com/design/human-interface-guidelines/layout — adaptive rows and progressive disclosure',
+    'https://developer.apple.com/design/human-interface-guidelines/typography — Visionary product font and scalable text',
+    'https://developer.apple.com/design/human-interface-guidelines/color — semantic neutral surfaces and action color',
+    'https://developer.apple.com/design/human-interface-guidelines/feedback — truthful loading, error and unavailable states',
+    'https://developer.apple.com/design/human-interface-guidelines/motion — restrained transitions and reduced motion',
     'https://developer.apple.com/design/human-interface-guidelines/writing — calm, specific state language',
     'https://developer.apple.com/design/human-interface-guidelines/accessibility — keyboard, 200% text, 44px controls, contrast and reduced motion',
   ],
@@ -97,6 +101,13 @@ async function identityReady(page) {
   }
   throw Error('The server-owned personal workspace did not become ready.');
 }
+async function dismissIntroduction(page) {
+  const skip = page.getByRole('button', { name: 'Skip introduction' });
+  for (let attempt = 0; attempt < 16; attempt++) {
+    if (await skip.isVisible().catch(() => false)) { await skip.click(); await page.waitForTimeout(800); return; }
+    await page.waitForTimeout(500);
+  }
+}
 async function openLearn(page, route = '/dashboard/learn') {
   await page.goto(`${base}${route}`, { waitUntil: 'domcontentloaded' });
   await page.locator('.personal-curriculum,.pc-preparing,.pc-state').waitFor({ timeout: 45_000 });
@@ -117,21 +128,34 @@ async function keyboardActivate(locator) {
 async function geometry(page, name) {
   const result = await page.evaluate(() => {
     const main = document.getElementById('main'), root = document.documentElement;
-    const controls = [...document.querySelectorAll('.personal-curriculum a,.personal-curriculum button,.personal-curriculum summary,.pc-state button,.pc-state a')]
-      .filter(node => node.offsetParent !== null && !node.disabled).map(node => {
+    const controls = [...main.querySelectorAll('a[href],button,summary')]
+      .filter(node => node.offsetParent !== null && !node.disabled && node.getAttribute('aria-disabled') !== 'true').map(node => {
         const rect = node.getBoundingClientRect(); return { text: node.textContent.trim().slice(0, 70), width: rect.width, height: rect.height };
       });
+    const navigation = document.querySelector('.workspace-bottom-nav');
+    const navigationControls = navigation && getComputedStyle(navigation).display !== 'none'
+      ? [...navigation.children].filter(node => node.getClientRects().length).map(node => {
+        const item = node.getBoundingClientRect(), bar = navigation.getBoundingClientRect();
+        const label = node.lastElementChild?.getBoundingClientRect();
+        return { text: node.textContent.trim(), width: item.width, height: item.height,
+          inside: item.left >= bar.left - 1 && item.right <= bar.right + 1,
+          labelInside: !label || label.left >= item.left - 1 && label.right <= item.right + 1 };
+      }) : [];
     return {
       documentOverflow: root.scrollWidth > innerWidth, mainOverflow: main.scrollWidth > main.clientWidth + 1,
       smallControls: controls.filter(control => Math.min(control.width, control.height) < 44),
+      smallNavigationControls: navigationControls.filter(control => Math.min(control.width, control.height) < 44),
+      navigationOverflow: navigationControls.filter(control => !control.inside || !control.labelInside),
       font: getComputedStyle(document.querySelector('.workspace-shell')).fontFamily,
       reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
-      animations: [...document.querySelectorAll('.personal-curriculum *')].filter(node => getComputedStyle(node).animationName !== 'none').length,
+      animations: [...main.querySelectorAll('*')].filter(node => getComputedStyle(node).animationName !== 'none').length,
     };
   });
   assert.equal(result.documentOverflow, false, `${name}: document overflow`);
   assert.equal(result.mainOverflow, false, `${name}: main overflow`);
-  assert.deepEqual(result.smallControls, [], `${name}: sub-44px curriculum controls`);
+  assert.deepEqual(result.smallControls, [], `${name}: sub-44px product controls`);
+  assert.deepEqual(result.smallNavigationControls, [], `${name}: sub-44px navigation controls`);
+  assert.deepEqual(result.navigationOverflow, [], `${name}: clipped or overlapping navigation labels`);
   assert.match(result.font, /Google Sans/);
   assert.equal(result.reducedMotion, true); assert.equal(result.animations, 0);
   receipt.steps.push({ name: `geometry:${name}`, ok: true, detail: result });
@@ -157,8 +181,13 @@ async function runExistingReview(script, env) {
 }
 
 try {
-  realm = await startCurriculumRealm({ root, workDir: evidence, config: { base, apiPort },
-    databaseUrl: process.env.DATA_TEST_DATABASE_URL, note: step });
+  realm = await startCurriculumRealm({ root, workDir: evidence, config: {
+    base, apiPort,
+    authHost: process.env.CURRICULUM_AUTH_HOST || curriculumRealmDefaults.authHost,
+    firestoreHost: process.env.CURRICULUM_FIRESTORE_HOST || curriculumRealmDefaults.firestoreHost,
+    hubPort: Number(process.env.CURRICULUM_HUB_PORT || curriculumRealmDefaults.hubPort),
+    projectId: process.env.CURRICULUM_PROJECT_ID || curriculumRealmDefaults.projectId,
+  }, databaseUrl: process.env.DATA_TEST_DATABASE_URL, note: step });
   ({ app, f } = realm);
   const { admin, bundles, importCurriculumBundle } = realm;
   for (const account of accounts) await admin.createUser({ email: account.email, password, emailVerified: true, displayName: account.name });
@@ -182,14 +211,80 @@ try {
   const me = await api(page, '/api/auth/me?passive=1', cbseIdentity);
   assert.equal(me.body.board, 'CBSE'); assert.equal(me.body.grade_level, 'Class 9'); assert.equal(me.body.medium, 'English');
   await step('CBSE onboarding saved by server', { uid: cbseIdentity.personId, workspaceId: cbseIdentity.workspaceId });
+  const unscopedHistory = await api(page, '/api/account/learning/sessions?limit=1', cbseIdentity);
+  assert.equal(unscopedHistory.status, 400, 'learning history requires an explicit workspace');
+  const scopedHistory = await api(page, `/api/account/learning/sessions?limit=20&workspaceId=${encodeURIComponent(cbseIdentity.workspaceId)}`, cbseIdentity);
+  assert.equal(scopedHistory.status, 200);
+  assert.equal(scopedHistory.body.items.every(item => item.workspaceId === cbseIdentity.workspaceId), true);
+  await step('learning history rejects unscoped reads and confirms its active workspace');
+
+  const failedHomeReads = ['**/api/account/learning/sessions?*', '**/api/account/learning/curriculum/progress?*'];
+  for (const pattern of failedHomeReads) await page.route(pattern, route => route.abort('internetdisconnected'));
+  await page.goto(`${base}/dashboard/home`, { waitUntil: 'domcontentloaded' });
+  await dismissIntroduction(page);
+  const failedHero = page.locator('.v-student-hero');
+  await failedHero.getByRole('heading', { name: 'Learning state could not be checked.', exact: true }).waitFor();
+  assert.equal(await page.getByText('No saved learning yet', { exact: false }).count(), 0);
+  assert.deepEqual((await page.locator('.v-student-stat strong').allInnerTexts()).map(value => value.trim()), ['—', '—', '—', '—']);
+  for (const pattern of failedHomeReads) await page.unroute(pattern);
+  await failedHero.getByRole('button', { name: 'Try again', exact: true }).click();
+  await failedHero.getByRole('heading', { name: 'Start learning', exact: true }).waitFor();
+  await page.getByText('No saved learning yet', { exact: false }).waitFor();
+  assert.deepEqual((await page.locator('.v-student-stat strong').allInnerTexts()).map(value => value.trim()), ['0', '0', '0', '0']);
+  await step('Home failed reads never become empty records and retry reveals a genuine empty account');
+
+  const startedSession = await command(page, '/api/account/learning/sessions', cbseIdentity, {
+    version: 1, commandId: randomUUID(), workspaceId: cbseIdentity.workspaceId, conceptId: 'sample:fractions',
+    sourceVersion: 'sample-v1', criteriaVersion: 'sample-v1', provider: 'authored-sample', sourceId: 'sample:fractions', maxFailedChecks: 3,
+  });
+  assert.equal(startedSession.status, 201);
+  await openLearn(page);
+  const historyOptions = page.locator('details.v-learning-options');
+  if (await historyOptions.getAttribute('open') === null) await historyOptions.locator(':scope > summary').click();
+  const history = page.locator('.v-saved-learning');
+  await history.getByText('sample:fractions', { exact: true }).waitFor();
+  let close = history.getByRole('button', { name: 'Close session', exact: true });
+  await close.focus(); await close.press('Enter');
+  let confirm = history.getByRole('button', { name: 'Confirm close', exact: true });
+  await confirm.waitFor();
+  assert.equal(await confirm.evaluate(node => node === document.activeElement), true, 'opening confirmation focuses Confirm close');
+  await history.getByRole('button', { name: 'Keep open', exact: true }).click();
+  assert.equal(await close.evaluate(node => node === document.activeElement), true, 'cancelling restores the originating Close button');
+  await close.press('Enter');
+  confirm = history.getByRole('button', { name: 'Confirm close', exact: true });
+  await confirm.press('Enter');
+  await history.getByText('Learning session closed.', { exact: true }).waitFor();
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'saved-learning-heading', 'closed rows return focus to the history heading');
+  close = history.getByRole('button', { name: 'Close session', exact: true });
+  assert.equal(await close.count(), 0, 'a cancelled session has no second close action');
+  await step('keyboard session close confirmation, cancellation and completion retain deterministic focus');
+
+  await context.setOffline(true);
+  await history.getByRole('button', { name: 'Refresh sessions', exact: true }).click();
+  await history.getByText('Could not refresh. The sessions below are from the last successful check.', { exact: true }).waitFor();
+  await history.getByText('sample:fractions', { exact: true }).waitFor();
+  assert.equal(await history.getByText('There are no saved learning sessions for this account yet.', { exact: true }).count(), 0);
+  await context.setOffline(false);
+  await history.getByRole('button', { name: 'Refresh sessions', exact: true }).click();
+  await history.getByText('Could not refresh. The sessions below are from the last successful check.', { exact: true }).waitFor({ state: 'detached' });
+  await step('offline history keeps last-confirmed rows visible instead of loading or empty states');
 
   let delayed = true;
   await page.route('**/api/account/learning/curriculum?**', async route => { if (delayed) { delayed = false; await delay(600); } await route.continue(); });
+  await page.route('**/api/account/learning/curriculum/progress?*', route => route.abort('internetdisconnected'));
   const firstLoad = page.goto(`${base}/dashboard/learn`, { waitUntil: 'domcontentloaded' });
   await page.getByText('Checking your curriculum…', { exact: true }).waitFor();
   await firstLoad; await page.locator('.personal-curriculum').waitFor({ timeout: 45_000 });
   await step('loading state precedes server-owned curriculum content');
   const pc = page.locator('.personal-curriculum');
+  const placeRecovery = pc.locator('.pc-place-recovery');
+  await placeRecovery.waitFor();
+  assert.match(await placeRecovery.innerText(), /Your saved place could not be checked/);
+  assert.equal(await pc.locator('.pc-subjects > li').count(), 3, 'the outline remains usable during a saved-place outage');
+  await page.unroute('**/api/account/learning/curriculum/progress?*');
+  await placeRecovery.getByRole('button', { name: 'Try again', exact: true }).click();
+  await placeRecovery.waitFor({ state: 'detached' });
+  await step('curriculum remains usable during saved-place failure and restores continuity on retry');
   assert.equal(await pc.locator('.pc-subjects > li').count(), 3);
   assert.match(await pc.locator('.pc-subjects > li').first().innerText(), /Science/);
   assert.match(await pc.innerText(), /Curriculum release 2026-27 · English/);
@@ -271,11 +366,7 @@ try {
   await page.goto(`${base}/dashboard/home`, { waitUntil: 'domcontentloaded' });
   // The first Home visit shows the product introduction once the account has
   // loaded; dismiss it as a user would before reading the page underneath.
-  const skip = page.getByRole('button', { name: 'Skip introduction' });
-  for (let attempt = 0; attempt < 16; attempt++) {
-    if (await skip.isVisible().catch(() => false)) { await skip.click(); await page.waitForTimeout(800); break; }
-    await page.waitForTimeout(500);
-  }
+  await dismissIntroduction(page);
   const hero = page.locator('.v-student-hero');
   await hero.getByRole('heading', { name: 'Cell', exact: true }).waitFor();
   assert.match(await hero.innerText(), /Continue where you left off/);
@@ -294,6 +385,103 @@ try {
   assert.equal((await api(page, progressRoute, cbseIdentity)).body.progress.nodeId, nodeId());
   await step('a newer topic replaces the place without inventing progress');
 
+  const latestSession = await command(page, '/api/account/learning/sessions', cbseIdentity, {
+    version: 1, commandId: randomUUID(), workspaceId: cbseIdentity.workspaceId, conceptId: 'different:newer',
+    sourceVersion: 'sample-v1', criteriaVersion: 'sample-v1', provider: 'authored-sample', sourceId: 'sample:cube', maxFailedChecks: 3,
+  });
+  assert.equal(latestSession.status, 201);
+  const askNodeId = nodeId();
+  for (const pattern of failedHomeReads) await page.route(pattern, route => route.abort('internetdisconnected'));
+  await page.goto(`${base}/dashboard/ask`, { waitUntil: 'domcontentloaded' });
+  const failedContext = page.locator('.guide-context-card');
+  await failedContext.getByRole('heading', { name: 'Learning state could not be checked.', exact: true }).waitFor();
+  assert.equal(await page.getByText('Your lesson context appears here after you start learning.', { exact: true }).count(), 0);
+  for (const pattern of failedHomeReads) await page.unroute(pattern);
+  await failedContext.getByRole('button', { name: 'Try again', exact: true }).click();
+  await failedContext.getByRole('heading', { name: 'Discovery of Cell', exact: true }).waitFor();
+  await step('Guide failed context reads stay honest and restore the real lesson on retry');
+  const guideContext = page.locator('.guide-context-card');
+  await guideContext.getByRole('heading', { name: 'Discovery of Cell', exact: true }).waitFor({ timeout: 45_000 });
+  assert.match(await guideContext.innerText(), /Science › Science-Textbook for class IX-NCERT Publication › Cell › Discovery of Cell/);
+  assert.equal(await page.getByRole('textbox', { name: 'Message Visionary Guide', exact: true }).isDisabled(), true);
+  assert.equal(await page.locator('#guide-availability').innerText(), 'Guide conversations are unavailable.');
+  const availabilityFirst = await page.evaluate(() => {
+    const notice = document.getElementById('guide-availability'), composer = document.querySelector('.guide-composer');
+    return Boolean(notice && composer && notice.compareDocumentPosition(composer) & Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+  assert.equal(availabilityFirst, true, 'Guide availability is explained before the disabled composer');
+  const guideContinue = guideContext.getByRole('link', { name: 'Continue', exact: true });
+  assert.ok((await guideContinue.getAttribute('href')).includes(encodeURIComponent(askNodeId)));
+  for (const [scheme, width] of [['light', 390], ['dark', 390], ['light', 1440]]) {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    await page.setViewportSize({ width, height: width === 1440 ? 1000 : 900 });
+    await geometry(page, `ask-context-${scheme}-${width}`);
+    await screenshot(page, `ask-context-${scheme}-${width}`);
+  }
+  const firstExample = page.locator('.guide-example-card').first();
+  await firstExample.click();
+  await page.waitForFunction(() => new URL(location.href).searchParams.has('journey'));
+  assert.equal(await firstExample.getAttribute('aria-expanded'), 'true');
+  await page.waitForFunction(() => document.activeElement?.id === 'guide-example-explanation');
+  const exampleId = new URL(page.url()).searchParams.get('journey');
+  await firstExample.click();
+  await page.waitForFunction(() => !new URL(location.href).searchParams.has('journey'));
+  assert.equal(await firstExample.evaluate(node => node === document.activeElement), true, 'closing restores the originating example trigger');
+  await page.goBack({ waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => document.querySelector('.guide-example-card')?.getAttribute('aria-expanded') === 'true');
+  await page.waitForFunction(() => document.activeElement?.id === 'guide-example-explanation');
+  await page.goForward({ waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => document.querySelector('.guide-example-card')?.getAttribute('aria-expanded') === 'false');
+  assert.equal(await firstExample.evaluate(node => node === document.activeElement), true, 'forward navigation restores the prior trigger');
+  await page.goto(`${base}/dashboard/ask?journey=${encodeURIComponent(exampleId)}`, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => document.activeElement?.id === 'guide-example-explanation');
+  await page.goto(`${base}/dashboard/ask?journey=not-a-real-example`, { waitUntil: 'domcontentloaded' });
+  await guideContext.getByRole('heading', { name: 'Discovery of Cell', exact: true }).waitFor();
+  assert.equal(await page.locator('.guide-example-section > .v-product-panel').count(), 0, 'an invalid example ID creates no empty explanation');
+  assert.equal(await page.locator('.guide-example-card[aria-expanded="true"]').count(), 0);
+  await step('Guide examples synchronize deep links, back/forward and deterministic focus without invalid panels');
+
+  await guideContinue.click();
+  await pc.getByRole('heading', { name: 'Discovery of Cell', exact: true }).waitFor({ timeout: 45_000 });
+  await step('Ask shares the real saved context, explains unavailability first and returns to the same topic');
+
+  await page.goto(`${base}/dashboard/ask?learning=${encodeURIComponent(startedSession.body.sessionId)}`, { waitUntil: 'domcontentloaded' });
+  await guideContext.getByRole('heading', { name: 'Sample', exact: true }).waitFor();
+  assert.equal(await guideContext.getByRole('heading', { name: 'Discovery of Cell', exact: true }).count(), 0);
+  assert.equal(await guideContext.getByRole('heading', { name: 'Different', exact: true }).count(), 0);
+  const requestedLesson = guideContext.getByRole('link', { name: 'Open lesson', exact: true });
+  assert.ok((await requestedLesson.getAttribute('href')).includes(encodeURIComponent(startedSession.body.sessionId)));
+  await requestedLesson.click();
+  await page.locator('#resume-session-title').waitFor();
+  assert.equal(await page.locator('#resume-session-title').innerText(), 'Sample');
+  await step('Guide resolves the exact older requested session instead of substituting the saved place or newer session');
+
+  await page.goto(`${base}/dashboard/practice`, { waitUntil: 'domcontentloaded' });
+  const practicePanel = page.locator('.v-practice-panel');
+  await practicePanel.getByRole('heading', { name: 'No practice due', exact: true }).waitFor({ timeout: 45_000 });
+  assert.match(await practicePanel.innerText(), /Finish a lesson check to unlock practice\./);
+  assert.match(await practicePanel.innerText(), /Practice questions open when the assessment service is connected\./);
+  for (const [scheme, width] of [['light', 390], ['dark', 390], ['light', 1440]]) {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    await page.setViewportSize({ width, height: width === 1440 ? 1000 : 900 });
+    await geometry(page, `practice-empty-${scheme}-${width}`);
+    await screenshot(page, `practice-empty-${scheme}-${width}`);
+  }
+  await practicePanel.getByRole('link', { name: 'Start learning', exact: true }).click();
+  await pc.waitFor({ timeout: 45_000 });
+  await step('Practice presents an honest empty state and Start learning returns to the curriculum');
+
+  await context.setOffline(true);
+  await page.locator('#dashboard-navigation a[href="/dashboard/practice"]').click();
+  await practicePanel.getByRole('heading', { name: 'Practice availability could not be checked.', exact: true }).waitFor();
+  assert.equal(await practicePanel.getByRole('heading', { name: 'Checking your saved sessions…', exact: true }).count(), 0);
+  assert.equal(await practicePanel.getByRole('heading', { name: 'No practice due', exact: true }).count(), 0);
+  await context.setOffline(false);
+  const retryPractice = practicePanel.getByRole('button', { name: 'Try again', exact: true });
+  if (await retryPractice.count()) await retryPractice.click();
+  await practicePanel.getByRole('heading', { name: 'No practice due', exact: true }).waitFor({ timeout: 45_000 });
+  await step('offline practice with no confirmed data is neither loading nor an empty queue');
+
   await openLearn(page);
   const options = page.locator('details.v-learning-options');
   if (await options.getAttribute('open') === null) await options.locator(':scope > summary').click();
@@ -304,11 +492,13 @@ try {
   await pc.waitFor();
   await step('Visionary examples remain explicit and return to personal curriculum');
 
-  await page.setViewportSize({ width: 390, height: 900 });
-  for (const scheme of ['light', 'dark']) {
-    await page.emulateMedia({ colorScheme: scheme, forcedColors: 'none', reducedMotion: 'reduce' });
-    await geometry(page, `root-${scheme}-390`); await screenshot(page, `root-${scheme}-390`);
+  await page.emulateMedia({ colorScheme: 'light', forcedColors: 'none', reducedMotion: 'reduce' });
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await geometry(page, `root-light-${width}`); await screenshot(page, `root-light-${width}`);
   }
+  await page.emulateMedia({ colorScheme: 'dark', forcedColors: 'none', reducedMotion: 'reduce' });
+  await geometry(page, 'root-dark-390'); await screenshot(page, 'root-dark-390');
   await page.emulateMedia({ colorScheme: 'light', forcedColors: 'active', reducedMotion: 'reduce' });
   await geometry(page, 'root-forced-colors-390');
   const forced = await pc.locator('.pc-subjects a').first().evaluate(node => ({ border: getComputedStyle(node).borderStyle, width: getComputedStyle(node).borderTopWidth }));
@@ -316,15 +506,21 @@ try {
   await screenshot(page, 'root-forced-colors-390');
   await page.emulateMedia({ forcedColors: 'none', reducedMotion: 'reduce' });
   await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await page.waitForFunction(() => document.querySelectorAll('.workspace-bottom-nav > *').length === 3);
   await geometry(page, 'root-200-text-390'); await screenshot(page, 'root-200-text-390');
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.waitForFunction(() => document.querySelectorAll('.workspace-bottom-nav > *').length === 3);
+  await geometry(page, 'root-200-text-320'); await screenshot(page, 'root-200-text-320');
   await page.evaluate(() => document.documentElement.style.removeProperty('font-size'));
   await page.setViewportSize({ width: 640, height: 400 });
   await geometry(page, 'root-200-zoom-equivalent'); await screenshot(page, 'root-200-zoom-equivalent');
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
   await geometry(page, 'root-dark-desktop'); await screenshot(page, 'root-dark-desktop');
+  await page.setViewportSize({ width: 1920, height: 1080 });
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
-  await step('light/dark/forced-colors, mobile/desktop, 200% text/zoom, reduced motion, 44px and overflow');
+  await geometry(page, 'root-light-wide-1920'); await screenshot(page, 'root-light-wide-1920');
+  await step('320/390/wide layouts, light/dark/forced-colors, 200% text/zoom, reduced motion, 44px and label geometry');
 
   const next = structuredClone(bundles.get('cbse-secondary-2026-27.json'));
   next.releases = [next.releases[0]];
@@ -417,6 +613,10 @@ try {
   });
   await runExistingReview('navigation-quality-review.mjs', {
     ...shared, NAVIGATION_REVIEW_URL: base, NAVIGATION_EVIDENCE_DIR: path.join(evidence, 'navigation'), NAVIGATION_SKIP_LOCALE: '1',
+  });
+  await runExistingReview('settings-quality-review.mjs', {
+    QA_EMAIL: cisce.email, QA_PASSWORD: password, CHROME_PATH: process.env.CHROME_PATH || '',
+    SETTINGS_REVIEW_URL: base, SETTINGS_EVIDENCE_DIR: path.join(evidence, 'settings'),
   });
   receipt.finishedAt = new Date().toISOString(); receipt.passed = true;
 } catch (error) {

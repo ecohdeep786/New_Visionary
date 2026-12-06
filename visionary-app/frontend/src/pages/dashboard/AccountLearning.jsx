@@ -17,6 +17,7 @@ import ConnectedLessonResume from '@/components/dashboard/ConnectedLessonResume'
 import ConnectedPracticeQueue from '@/components/dashboard/ConnectedPracticeQueue';
 import PersonalCurriculum from '@/components/dashboard/PersonalCurriculum';
 import { roomCopy } from '@/lib/roomCopy';
+import ProductAction from '@/components/ui/ProductAction';
 
 export default function AccountLearning({ practice = false }) {
   const { account } = useAuth();
@@ -66,7 +67,7 @@ export default function AccountLearning({ practice = false }) {
       resumeSession ? <ConnectedLessonResume locale={locale} sessionId={resumeSession} />
       : example === 'library' ? <>
         <AuthoredOutline locale={locale} library focusTarget={focusTarget} />
-        <button type="button" className="v-button" onClick={() => showExample(false)}>{catalogue('Back to Learn')}</button>
+        <ProductAction onClick={() => showExample(false)}>{catalogue('Back to Learn')}</ProductAction>
       </> : example ? <StudentExampleLesson locale={locale} open={example} focusTarget={focusTarget}
         onOpen={() => showExample(true)} onClose={() => showExample(false)} />
         : <PersonalCurriculum accountId={account.id} workspaceId={ctx.workspaceId} locale={locale} />
@@ -81,13 +82,13 @@ export default function AccountLearning({ practice = false }) {
             <div className="mt-4 grid gap-4 sm:grid-cols-2">{(professional ? ['Goal or industry (optional)', 'Level (optional)'] : ['Board (optional)', 'Class / level (optional)']).map((field, i) =>
               <label className="text-sm" key={field}>{copy(field)}<input className="v-field mt-2" disabled maxLength={100} defaultValue={i === 0 ? context?.board : context?.classLevel} /></label>)}</div>
           </details>
-          <div className="flex flex-wrap gap-3"><button type="button" disabled aria-describedby="outline-status" className="v-button primary">{copy('Open my outline')}<ArrowRight size={16} /></button>
-            <button type="button" className="v-button" onClick={() => { setExample(true); }}>{copy(professional ? 'Try a workplace example lesson' : 'Try an example lesson')}</button></div>
+          <div className="flex flex-wrap gap-3"><ProductAction disabled aria-describedby="outline-status" variant="primary">{copy('Open my outline')}<ArrowRight size={16} aria-hidden="true" /></ProductAction>
+            <ProductAction onClick={() => { setExample(true); }}>{copy(professional ? 'Try a workplace example lesson' : 'Try an example lesson')}</ProductAction></div>
         </div>
       </details></div>
     </>}
     <WorkspaceDetails title={workspacePresentationCopy(locale)('learn')} className="v-learning-options">
-      <div className="flex flex-wrap gap-3">{studentLearn && !example && <button type="button" className="v-button" onClick={() => showExample(true)}>{copy('Try an example lesson')}</button>}{!practice && !professional && <button type="button" className="v-button" onClick={() => showExample('library')}>{catalogue('Try examples from more books')}</button>}</div>
+      <div className="flex flex-wrap gap-3">{studentLearn && !example && <ProductAction onClick={() => showExample(true)}>{copy('Try an example lesson')}</ProductAction>}{!practice && !professional && <ProductAction onClick={() => showExample('library')}>{catalogue('Try examples from more books')}</ProductAction>}</div>
       <ConnectedLearningHistory accountId={account.id} embedded />
     </WorkspaceDetails>
   </div>;

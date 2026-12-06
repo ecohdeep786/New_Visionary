@@ -106,6 +106,7 @@ export default function WorkspaceListbox({ label, value, options, onChange, clas
           ref={listRef}
           id={`${baseId}-listbox`}
           role="listbox"
+          data-state="open"
           aria-label={label}
           onKeyDown={onListKeyDown}
           className={`absolute left-0 z-40 mt-2 w-full min-w-[13rem] max-w-[min(20rem,calc(100vw-3rem))] rounded-[14px] border border-[var(--v-border)] bg-[var(--v-surface)] py-2 shadow-lg ${menuClassName}`}

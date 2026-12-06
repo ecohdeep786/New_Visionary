@@ -167,7 +167,8 @@ test('the journey offers a real place to return to and never a fabricated lesson
   assert.match(read('hooks/useCurriculumProgress.js'), /refetchInterval: 30000/);
   assert.match(component, /seenRelease\.current !== releaseKey\) place\.refetch\(\)/);
   assert.doesNotMatch(practice, /already saved/);
-  assert.match(practice, /sessions\.isError && <>[\s\S]{0,300}sessions\.refetch\(\)/);
+  assert.match(practice, /state === 'error-empty' && <ProductState[\s\S]{0,500}live="alert"/);
+  assert.match(practice, /onClick=\{\(\) => sessions.refetch\(\)\}/);
   assert.match(learning, /Your curriculum, subject by subject\./);
   // The action names the verified document by its kind: the published sources
   // are syllabuses, and no lesson exists to promise.
