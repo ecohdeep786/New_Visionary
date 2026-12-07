@@ -104,8 +104,11 @@ const otherRoutes = [
 async function openRoute(route) {
  await page.goto(base + route, { waitUntil: 'networkidle' });
  await page.locator('.workspace-shell').first().waitFor();
- await page.locator('#main h1').first().waitFor();
- await page.waitForTimeout(250);
+ const heading = page.locator('#main h1').first();
+ const opening = page.locator('#main [data-workspace-opening]');
+ await heading.waitFor();
+ await opening.waitFor({ state: 'detached' });
+ await heading.waitFor();
  /* The production composition enforces a per-account overview read budget.
   * A long full-document route sweep can reach it; honor the server's reset
   * window and verify the real Retry path rather than bypassing the limit. */
@@ -116,7 +119,10 @@ async function openRoute(route) {
   await page.waitForTimeout(61_000);
   await retry.click();
   await limited.waitFor({ state: 'detached' });
-  await page.waitForFunction(() => !document.querySelector('#main h1')?.textContent.includes('Workspace unavailable'));
+  await page.waitForFunction(() => {
+   const title = document.querySelector('#main h1');
+   return title && !title.closest('[data-workspace-opening]') && !title.textContent.includes('Workspace unavailable');
+  });
  }
  assert.equal(await page.getByRole('heading', { name: 'Something went wrong' }).count(), 0, `${route} rendered an error page`);
 }

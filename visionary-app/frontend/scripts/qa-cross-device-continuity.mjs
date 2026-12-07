@@ -175,7 +175,8 @@ try {
   const revoked = await api(second, activity, uid);
   assert.equal(revoked.status, 404);
   record('Completion readback and membership revocation', { revision: complete.body.revision, revokedStatus: revoked.status });
-  receipt.passed = true;
+  receipt.apiContinuityPassed = true;
+  receipt.passed = process.exitCode !== 1;
 } finally {
   await browser?.close();
   await realm?.close();
