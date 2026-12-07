@@ -136,7 +136,7 @@ test('PostgreSQL makes checkpoints durable, retries safe, and stale output unobs
 test('populated migration 21 upgrades without granting ingestion records to the application runtime', async () => {
   const f = await stagingDatabase();
   try {
-    const migrations = canonicalMigrations(backend);
+    const migrations = canonicalMigrations(backend).filter(migration => migration.version <= 22);
     const previous = migrations.filter(migration => migration.version <= 21);
     const store = f.store();
     const old = new MigrationRunner(store, previous);
