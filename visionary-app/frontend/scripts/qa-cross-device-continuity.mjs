@@ -641,12 +641,16 @@ try {
   }, { times: 1 });
   await third.getByRole('button', { name: 'Check practice answer' }).click();
   await third.getByRole('button', { name: 'Retry practice action' }).waitFor();
-  await second.reload();
-  await second.getByText('That answer was incorrect. Your answer is saved.', { exact: true }).waitFor();
   const assessedPractice = await api(second, practiceReadPath, uid);
+  assert.equal(assessedPractice.status, 200, assessedPractice.body.message);
+  assert.equal(assessedPractice.body.effectiveStep, 'practice');
   assert.equal(assessedPractice.body.resume.revision, draftPractice.body.resume.revision + 1);
   assert.deepEqual(assessedPractice.body.resume.practice, { round: 0, selection: 0, passed: false });
   assert.match(assessedPractice.body.practice.explanation.en, /5 × 5 × 5 = 125/);
+  const browserReadback = second.waitForResponse(response => response.url() === realm.base + practiceReadPath);
+  await second.reload();
+  assert.equal((await browserReadback).status(), 200);
+  await second.getByText('That answer was incorrect. Your answer is saved.', { exact: true }).waitFor();
   assert.equal((await api(second, practiceWritePath, uid, {
     ...practiceRetry, practice: { ...practiceRetry.practice, selection: 1 },
   })).status, 409);
@@ -702,10 +706,10 @@ try {
       : third.getByText('This lesson is closed. Its history stays with your account.', { exact: true });
     const releaseReadback = Promise.withResolvers();
     const completedReadback = Promise.withResolvers();
+    const readbackUrl = realm.base + closingPath + '/resume?' + new URLSearchParams({ workspaceId });
     try {
       if (delayedRead) {
         const captured = Promise.withResolvers();
-        const readbackUrl = realm.base + closingPath + '/resume?' + new URLSearchParams({ workspaceId });
         await third.route(url => url.href === readbackUrl, async route => {
           const beforeCancellation = await route.fetch();
           captured.resolve(await beforeCancellation.json());
@@ -731,10 +735,10 @@ try {
         assert.equal(cancelled.body.revision, closingCheck.body.revision + 1);
       }
       if (delayedRead) {
-        await third.evaluate(() => {
-          window.dispatchEvent(new Event('offline'));
-          window.dispatchEvent(new Event('online'));
-        });
+        const refreshed = third.waitForResponse(response => response.url() === readbackUrl, { timeout: 10_000 });
+        await third.evaluate(() => window.dispatchEvent(new Event('offline')));
+        await third.evaluate(() => window.dispatchEvent(new Event('online')));
+        assert.equal((await refreshed).status(), revokeAccess ? 404 : 200);
         await terminalState.waitFor();
         releaseReadback.resolve();
         await completedReadback.promise;
