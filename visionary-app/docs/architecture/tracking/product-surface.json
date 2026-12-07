@@ -5571,13 +5571,14 @@
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:125:13",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:126:13",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:131:48",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:71:17",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:178:32",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:189:11",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:193:29",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:205:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:206:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:209:19",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:75:17",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:227:32",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:238:11",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:242:29",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:254:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:255:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:258:19",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:263:9",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:34:16",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:41:16",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:50:65",
@@ -6226,13 +6227,14 @@
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:125:13",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:126:13",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:131:48",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:71:17",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:178:32",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:189:11",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:193:29",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:205:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:206:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:209:19",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:75:17",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:227:32",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:238:11",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:242:29",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:254:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:255:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:258:19",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:263:9",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:34:16",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:41:16",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:50:65",
@@ -11505,6 +11507,15 @@
       "handler": "read",
       "file": "backend/upstream/backend/src/learning/learning-resume.controller.ts",
       "line": 30,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/account/learning/sessions/:sessionId/resume/assessments",
+      "controller": "LearningResumeController",
+      "handler": "assess",
+      "file": "backend/upstream/backend/src/learning/learning-resume.controller.ts",
+      "line": 50,
       "column": 3
     },
     {
@@ -17200,9 +17211,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:71:17",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:75:17",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 71,
+      "line": 75,
       "column": 17,
       "tag": "ProductAction",
       "events": [
@@ -17223,20 +17234,21 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the exact owner-scoped session and saves the selected view, position and optional unsubmitted check choice with revision checks. A separate read confirms the saved state.",
+      "classificationReason": "Restores the owner’s saved lesson and draft. Submitting a stored check uses the server assessment and confirms its result from the current session.",
       "followUp": [
         "SCOPE-06"
       ],
       "endpointEvidence": [
         "GET /api/account/learning/sessions/:sessionId/resume",
-        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints"
+        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
+        "POST /api/account/learning/sessions/:sessionId/resume/assessments"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:178:32",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:227:32",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 178,
+      "line": 227,
       "column": 32,
       "tag": "ProductAction",
       "events": [
@@ -17248,8 +17260,8 @@
       "calls": [
         "select"
       ],
-      "disabled": "disabled={saving || saveState === 'retry' || saveState === 'conflict'}",
-      "declarationSha256": "a710968e8b7bb87c6c530a9a71883b20c14add1684fa59195e4e83292649cfe2",
+      "disabled": "disabled={editsLocked}",
+      "declarationSha256": "880c59dea427bf67e24555bb7fabd55963f877745db52039cd72d35bbacedb41",
       "routeIds": [
         "/dashboard/learn",
         "/dashboard/practice"
@@ -17257,20 +17269,21 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the exact owner-scoped session and saves the selected view, position and optional unsubmitted check choice with revision checks. A separate read confirms the saved state.",
+      "classificationReason": "Restores the owner’s saved lesson and draft. Submitting a stored check uses the server assessment and confirms its result from the current session.",
       "followUp": [
         "SCOPE-06"
       ],
       "endpointEvidence": [
         "GET /api/account/learning/sessions/:sessionId/resume",
-        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints"
+        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
+        "POST /api/account/learning/sessions/:sessionId/resume/assessments"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:189:11",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:238:11",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 189,
+      "line": 238,
       "column": 11,
       "tag": "input",
       "events": [
@@ -17291,20 +17304,21 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the exact owner-scoped session and saves the selected view, position and optional unsubmitted check choice with revision checks. A separate read confirms the saved state.",
+      "classificationReason": "Restores the owner’s saved lesson and draft. Submitting a stored check uses the server assessment and confirms its result from the current session.",
       "followUp": [
         "SCOPE-06"
       ],
       "endpointEvidence": [
         "GET /api/account/learning/sessions/:sessionId/resume",
-        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints"
+        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
+        "POST /api/account/learning/sessions/:sessionId/resume/assessments"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:193:29",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:242:29",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 193,
+      "line": 242,
       "column": 29,
       "tag": "ProductAction",
       "events": [
@@ -17316,8 +17330,8 @@
       "calls": [
         "selectAnswer"
       ],
-      "disabled": "disabled={stale || saving || saveState === 'retry' || saveState === 'conflict'}",
-      "declarationSha256": "a35b9924c261c546856013eae1c74ac6a7adf7a4274923d8b3e8c2b365f33e0a",
+      "disabled": "disabled={stale || editsLocked}",
+      "declarationSha256": "8662b7f62d4b5ac440e0062bf34050f13f3b6d5c5d0000e215b680ba5bf5d5b1",
       "routeIds": [
         "/dashboard/learn",
         "/dashboard/practice"
@@ -17325,20 +17339,21 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the exact owner-scoped session and saves the selected view, position and optional unsubmitted check choice with revision checks. A separate read confirms the saved state.",
+      "classificationReason": "Restores the owner’s saved lesson and draft. Submitting a stored check uses the server assessment and confirms its result from the current session.",
       "followUp": [
         "SCOPE-06"
       ],
       "endpointEvidence": [
         "GET /api/account/learning/sessions/:sessionId/resume",
-        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints"
+        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
+        "POST /api/account/learning/sessions/:sessionId/resume/assessments"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:205:9",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:254:9",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 205,
+      "line": 254,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -17359,20 +17374,21 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the exact owner-scoped session and saves the selected view, position and optional unsubmitted check choice with revision checks. A separate read confirms the saved state.",
+      "classificationReason": "Restores the owner’s saved lesson and draft. Submitting a stored check uses the server assessment and confirms its result from the current session.",
       "followUp": [
         "SCOPE-06"
       ],
       "endpointEvidence": [
         "GET /api/account/learning/sessions/:sessionId/resume",
-        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints"
+        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
+        "POST /api/account/learning/sessions/:sessionId/resume/assessments"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:206:9",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:255:9",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 206,
+      "line": 255,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -17393,20 +17409,21 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the exact owner-scoped session and saves the selected view, position and optional unsubmitted check choice with revision checks. A separate read confirms the saved state.",
+      "classificationReason": "Restores the owner’s saved lesson and draft. Submitting a stored check uses the server assessment and confirms its result from the current session.",
       "followUp": [
         "SCOPE-06"
       ],
       "endpointEvidence": [
         "GET /api/account/learning/sessions/:sessionId/resume",
-        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints"
+        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
+        "POST /api/account/learning/sessions/:sessionId/resume/assessments"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:209:19",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:258:19",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 209,
+      "line": 258,
       "column": 19,
       "tag": "ProductAction",
       "events": [
@@ -17416,8 +17433,8 @@
         }
       ],
       "calls": [],
-      "disabled": "disabled={stale}",
-      "declarationSha256": "08e7b3e8ce5304d7e24cd557003589f4614d150bcc7ee60f777d5e1283e98afa",
+      "disabled": "disabled={stale || assessmentPending}",
+      "declarationSha256": "43f513d37e61036c22884a0ceb77917f61e84c2105dc79f23bac6dbd92c90f86",
       "routeIds": [
         "/dashboard/learn",
         "/dashboard/practice"
@@ -17425,13 +17442,47 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the exact owner-scoped session and saves the selected view, position and optional unsubmitted check choice with revision checks. A separate read confirms the saved state.",
+      "classificationReason": "Restores the owner’s saved lesson and draft. Submitting a stored check uses the server assessment and confirms its result from the current session.",
       "followUp": [
         "SCOPE-06"
       ],
       "endpointEvidence": [
         "GET /api/account/learning/sessions/:sessionId/resume",
-        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints"
+        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
+        "POST /api/account/learning/sessions/:sessionId/resume/assessments"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:263:9",
+      "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
+      "line": 263,
+      "column": 9,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{submitAnswer}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={stale || saving || saveState === 'retry' || !assessmentPending && answer === null}",
+      "declarationSha256": "24304761e8ecc8f1158ac2e589ccf556a7d5251c2e9da54480761aaf007de903",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores the owner’s saved lesson and draft. Submitting a stored check uses the server assessment and confirms its result from the current session.",
+      "followUp": [
+        "SCOPE-06"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
+        "POST /api/account/learning/sessions/:sessionId/resume/assessments"
       ],
       "hostedVerified": false
     },
@@ -61825,7 +61876,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "sourceSha256": "986ebff6353f46c8016d82bc1aabec45a1e79121557916cc0ef1ab12aea64eef"
+      "sourceSha256": "b5089f58d0da1ad24e34492055c57eff30d6fa1ccbb2794761b9c4c16c761e32"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
@@ -62629,7 +62680,7 @@
     },
     {
       "file": "frontend/src/lib/connectedSurfaceCopy.js",
-      "sourceSha256": "1fd6fdaadab04b35ea6b5146f5faf7fc4b56288db29cdf3ad0437fd346d159c3"
+      "sourceSha256": "bed2547e89860a5ccb317421438a442084b6ca3a5e0e860e4bd168776196e19c"
     },
     {
       "file": "frontend/src/lib/connectionAvailability.js",
@@ -63273,7 +63324,7 @@
     },
     {
       "file": "frontend/src/services/learningResumeClient.js",
-      "sourceSha256": "6fbe86451801af33a5831ba481a1838356be8b830ffe8fa34165338238803e4b"
+      "sourceSha256": "230cc896d3ec28d2ca28a0f896398cd36cc6f68bf112072b9dc8c0a8dc186b23"
     },
     {
       "file": "frontend/src/services/learningSessionClient.js",
@@ -63447,7 +63498,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-resume.controller.ts",
-      "sourceSha256": "b2e623ff5b3aeadf2aee69d94243a1a1e55b82f23a4a4398ac4bb3d2508f89d7"
+      "sourceSha256": "c696c94816e5535f87bfd1666a2c98a61ce2f02a10b215ac4e685d574f791cfd"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.controller.ts",
@@ -65085,13 +65136,14 @@
         "profile": "authenticated-account",
         "state": "connected",
         "execution": "server",
-        "reason": "Reads the exact owner-scoped session and saves the selected view, position and optional unsubmitted check choice with revision checks. A separate read confirms the saved state.",
+        "reason": "Restores the owner’s saved lesson and draft. Submitting a stored check uses the server assessment and confirms its result from the current session.",
         "followUp": [
           "SCOPE-06"
         ],
         "endpoints": [
           "GET /api/account/learning/sessions/:sessionId/resume",
-          "POST /api/account/learning/sessions/:sessionId/resume/checkpoints"
+          "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
+          "POST /api/account/learning/sessions/:sessionId/resume/assessments"
         ]
       },
       "frontend/src/pages/dashboard/AccountLearning.jsx": {
@@ -66257,14 +66309,15 @@
           "frontend/src/hooks/useLearningResume.js",
           "frontend/src/services/learningResumeClient.js"
         ],
-        "reason": "The personal Learn workspace reopens a session by ID and confirms its saved view, scroll position and optional unsubmitted choice from Firestore. Assessment owns the separate teaching revision.",
+        "reason": "The personal Learn workspace confirms its saved view, scroll position and draft. Check submissions are scored in the teaching loop and read back through the durable assessment receipt.",
         "followUp": [
           "SYNC-02",
           "LEARN-10"
         ],
         "endpoints": [
           "GET /api/account/learning/sessions/:sessionId/resume",
-          "POST /api/account/learning/sessions/:sessionId/resume/checkpoints"
+          "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
+          "POST /api/account/learning/sessions/:sessionId/resume/assessments"
         ]
       },
       {
@@ -66788,12 +66841,12 @@
   },
   "counts": {
     "routes": 69,
-    "registeredEndpoints": 88,
-    "controlDeclarations": 1543,
-    "routeReachableDeclarations": 814,
+    "registeredEndpoints": 89,
+    "controlDeclarations": 1544,
+    "routeReachableDeclarations": 815,
     "controlFiles": 205,
     "states": {
-      "connected": 650,
+      "connected": 651,
       "preview": 53,
       "missing": 74,
       "intentionally-unreleased": 766

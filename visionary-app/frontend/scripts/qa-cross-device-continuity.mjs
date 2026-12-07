@@ -398,9 +398,57 @@ try {
   assert.equal(readDraft.body.session.revision, outstanding.body.revision);
   assert.doesNotMatch(JSON.stringify(readDraft.body), /answerIndex|server_assessment/);
   await third.screenshot({ path: join(evidence, 'restored-answer-draft.png') });
-  await independentProfile.close();
   record('A separate profile restored an unsubmitted check choice without changing its teaching revision', {
     screenshot: 'restored-answer-draft.png', teachingRevision: outstanding.body.revision,
+  });
+  const submitPath = unfinishedPath + '/resume/assessments';
+  const resumeDraftPath = unfinishedPath + '/resume?' + new URLSearchParams({ workspaceId });
+  const invalidSubmission = { ...pins, commandId: randomUUID(), expectedRevision: outstanding.body.revision,
+    checkId: 'draft-check', selection: 1 };
+  assert.equal((await api(third, submitPath, uid, invalidSubmission, { token: false })).status, 403);
+  assert.equal((await api(third, submitPath, uid, { ...invalidSubmission, workspaceId: randomUUID() })).status, 404);
+  let lostCommand;
+  await third.route('**' + submitPath, async route => {
+    lostCommand = route.request().postDataJSON();
+    const committed = await route.fetch();
+    assert.equal(committed.status(), 200);
+    await route.abort('failed');
+  }, { times: 1 });
+  await third.getByRole('button', { name: 'Submit answer' }).click();
+  await third.getByRole('alert').filter({ hasText: 'Your submission could not be confirmed.' }).waitFor();
+  const committedRead = await api(second, resumeDraftPath, uid);
+  assert.equal(committedRead.body.lastAssessment.id, lostCommand.commandId);
+  assert.equal(committedRead.body.lastAssessment.passed, false);
+  assert.equal(committedRead.body.resume.answerDraft, undefined);
+  await third.getByRole('button', { name: 'Retry submission' }).click();
+  await third.getByText('That choice did not pass the check.', { exact: true }).waitFor();
+  await third.getByRole('heading', { name: 'Understand', exact: true }).waitFor();
+  await second.reload();
+  await second.getByText('That choice did not pass the check.', { exact: true }).waitFor();
+  assert.equal((await api(second, resumeDraftPath, uid)).body.session.revision, outstanding.body.revision + 1);
+  assert.equal((await api(second, submitPath, uid, { ...lostCommand, selection: 0 })).status, 409);
+
+  const followUp = await api(second, unfinishedPath + '/checks', uid, {
+    ...pins, commandId: randomUUID(), expectedRevision: outstanding.body.revision + 1, checkId: 'second-check',
+    strategy: 'visual', validation: 'passed', prompt: 'Which fraction is equivalent to one half?',
+    options: ['Two quarters', 'One third'], answerIndex: 0,
+  });
+  assert.equal(followUp.status, 201, followUp.body.message);
+  await third.reload();
+  await third.getByRole('radio', { name: 'Two quarters' }).check();
+  await third.getByRole('button', { name: 'Submit answer' }).click();
+  await third.getByText('You passed the understanding check. Practice is the next step.', { exact: true }).waitFor();
+  await third.getByRole('heading', { name: 'Practice', exact: true }).waitFor();
+  await second.reload();
+  await second.getByText('You passed the understanding check. Practice is the next step.', { exact: true }).waitFor();
+  const passedRead = await api(second, resumeDraftPath, uid);
+  assert.equal(passedRead.body.session.revision, followUp.body.revision + 1);
+  assert.equal(passedRead.body.lastAssessment.passed, true);
+  assert.doesNotMatch(JSON.stringify(passedRead.body), /answerIndex|server_assessment/);
+  await third.screenshot({ path: join(evidence, 'assessed-learning-result.png') });
+  await independentProfile.close();
+  record('Assessment survived response loss and both browser profiles showed the server result', {
+    lostResponseReplayed: true, changedPayloadStatus: 409, screenshot: 'assessed-learning-result.png',
   });
   await realm.f.db.workspaceMembership.delete({ where: { uid_workspaceId: { uid, workspaceId } } });
   const revoked = await api(second, activity, uid);
@@ -408,6 +456,7 @@ try {
   assert.equal((await api(second, lessonReadPath, uid)).status, 404);
   assert.equal((await api(second, nextPath, uid)).status, 404);
   assert.equal((await api(second, practicePath, uid)).status, 404);
+  assert.equal((await api(second, submitPath, uid, lostCommand)).status, 404);
   record('Completion readback and membership revocation', { revision: complete.body.revision, revokedStatus: revoked.status });
   receipt.apiContinuityPassed = true;
   receipt.passed = process.exitCode !== 1;

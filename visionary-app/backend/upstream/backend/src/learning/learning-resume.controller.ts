@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { Request } from 'express';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
-import { learningId } from './learning.contract';
+import { assessTeachingCheckCommand, learningId } from './learning.contract';
 import { learningCheckpoint, resumeWorkspaceId } from './learning-resume.contract';
 import { LearningService } from './learning.service';
 import { LearningWorkspaceAccess } from './learning-workspace-access';
@@ -45,5 +45,17 @@ export class LearningResumeController extends ProductRequestAuthority {
     const workspaceId = this.reference(sessionId, command.workspaceId);
     const { uid } = await this.commandAccount(req);
     return this.scoped(uid, workspaceId, true, () => this.learning.checkpointResume(uid, sessionId, command));
+  }
+
+  @Post('assessments')
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(200)
+  async assess(@Req() req: Request, @Param('sessionId') sessionId: string, @Body() input: unknown) {
+    this.csrf(req);
+    const command = assessTeachingCheckCommand(input);
+    const workspaceId = this.reference(sessionId, command.workspaceId);
+    const { uid } = await this.commandAccount(req);
+    await this.service.rateLimit('learning-personal-assessment', uid, 30);
+    return this.workspaces.withOwner(uid, workspaceId, () => this.learning.assess(uid, sessionId, command));
   }
 }

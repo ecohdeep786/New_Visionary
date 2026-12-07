@@ -43,14 +43,18 @@ function LessonPosition({ locale, scope }) {
   const [selected, setSelected] = useState(null);
   const [choice, setChoice] = useState(null);
   const [saveState, setSaveState] = useState('idle');
+  const [assessmentState, setAssessmentState] = useState('idle');
   const pending = useRef(null);
+  const pendingAssessment = useRef(null);
   const write = useRef(null);
   const anchor = useRef(null);
+  const resultHeading = useRef(null);
   const restored = useRef(false);
   const conflict = useRef(null);
 
   useEffect(() => () => write.current?.abort(), []);
   useEffect(() => { if (saveState === 'conflict') conflict.current?.focus(); }, [saveState]);
+  useEffect(() => { if (assessmentState === 'confirmed') resultHeading.current?.focus(); }, [assessmentState]);
   const data = read.data;
   const activePosition = data?.resume?.teachingRevision === data?.session.revision ? data?.resume : null;
   const offset = activePosition?.offset;
@@ -87,11 +91,14 @@ function LessonPosition({ locale, scope }) {
       actions={<>{retry}{back}</>} />
   </ProductPanel>;
 
-  const { session, effectiveStep, question } = data;
+  const { session, effectiveStep, question, lastAssessment } = data;
   const view = lessonViews.find(item => item.id === (selected ?? effectiveStep));
   const stale = state !== 'ready';
   const closed = session.status === 'cancelled';
   const saving = saveState === 'saving';
+  const assessing = assessmentState === 'sending';
+  const assessmentPending = assessing || assessmentState === 'retry';
+  const editsLocked = saving || assessmentPending || saveState === 'retry' || saveState === 'conflict';
   const editedChoice = question && choice?.checkId === question.checkId && choice.teachingRevision === session.revision;
   const answer = editedChoice ? choice.selection : activePosition?.answerDraft?.selection ?? null;
 
@@ -106,7 +113,7 @@ function LessonPosition({ locale, scope }) {
   }
 
   async function savePosition() {
-    if (write.current || closed || stale || saveState === 'conflict') return;
+    if (write.current || closed || stale || saveState === 'conflict' || assessmentPending) return;
     const controller = new AbortController();
     write.current = controller;
     const command = pending.current ?? {
@@ -152,6 +159,46 @@ function LessonPosition({ locale, scope }) {
     }
   }
 
+  async function submitAnswer() {
+    if (write.current || closed || stale || saveState === 'conflict' || saveState === 'retry') return;
+    const command = pendingAssessment.current ?? (question && answer !== null ? {
+      version: 1, commandId: crypto.randomUUID(), workspaceId, checkId: question.checkId, selection: answer,
+      expectedRevision: session.revision, sourceVersion: session.sourceVersion, criteriaVersion: session.criteriaVersion,
+    } : null);
+    if (!command) return;
+    pendingAssessment.current = command;
+    const controller = new AbortController();
+    write.current = controller;
+    setAssessmentState('sending');
+    setSaveState('idle');
+    try {
+      const confirmed = await client.assess(command, controller.signal);
+      const latest = await client.read(controller.signal);
+      if (controller.signal.aborted) return;
+      if (latest.session.revision < confirmed.revision ||
+          latest.session.revision === confirmed.revision && (latest.lastAssessment?.id !== confirmed.id ||
+            latest.lastAssessment.passed !== confirmed.passed)) throw Error('Assessment readback changed.');
+      await cache.cancelQueries({ queryKey, exact: true });
+      if (controller.signal.aborted) return;
+      cache.setQueryData(queryKey, latest);
+      pendingAssessment.current = null;
+      setSelected(null);
+      setChoice(null);
+      setAssessmentState('confirmed');
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      if (lessonAccessLost(error) || [400, 409].includes(error?.status)) {
+        pendingAssessment.current = null;
+        setAssessmentState('idle');
+        setSaveState(lessonAccessLost(error) ? 'unavailable' : 'conflict');
+      } else {
+        setAssessmentState('retry');
+      }
+    } finally {
+      if (write.current === controller) write.current = null;
+    }
+  }
+
   async function resolveConflict(keepView) {
     const next = await read.refetch();
     if (next.isError) return;
@@ -166,8 +213,10 @@ function LessonPosition({ locale, scope }) {
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
         <h2 id="resume-session-title" className="break-words text-2xl font-medium">{conceptLabel(session.concept)}</h2>
-        <p className="v-muted mt-2">{t(closed || session.phase === 'check_passed' || session.phase === 'review_suggested'
-          ? phaseDescription(session.phase, session.status) : 'Choose the part of this lesson you want to return to.')}</p>
+        <p className="v-muted mt-2" role="status">{t(closed || session.phase === 'check_passed' || session.phase === 'review_suggested'
+          ? phaseDescription(session.phase, session.status)
+          : lastAssessment ? 'That choice did not pass the check.'
+            : 'Choose the part of this lesson you want to return to.')}</p>
       </div>
       {back}
     </div>
@@ -176,14 +225,14 @@ function LessonPosition({ locale, scope }) {
 
     <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label={t('Lesson view')}>
       {lessonViews.map(item => <ProductAction key={item.id} variant="quiet" aria-pressed={item.id === view.id}
-        disabled={saving || saveState === 'retry' || saveState === 'conflict'}
+        disabled={editsLocked}
         className={item.id === view.id ? 'bg-[var(--v-soft)]' : undefined} onClick={() => select(item.id)}>
         {t(lessonStepLabel[item.id])}
       </ProductAction>)}
     </div>
     <section ref={anchor} aria-labelledby="resume-view-title" className="mt-5 rounded-2xl bg-[var(--v-soft)] p-4 sm:p-5">
-      <h3 id="resume-view-title" className="text-lg font-medium">{t(lessonStepLabel[view.id])}</h3>
-      {view.id === 'check' && question ? <fieldset className="mt-3 min-w-0" disabled={stale || saving || saveState === 'retry' || saveState === 'conflict'}>
+      <h3 id="resume-view-title" ref={resultHeading} tabIndex={-1} className="text-lg font-medium">{t(lessonStepLabel[view.id])}</h3>
+      {view.id === 'check' && question ? <fieldset className="mt-3 min-w-0" disabled={stale || editsLocked}>
         <legend className="font-medium break-words">{question.prompt}</legend>
         {question.options.map((option, index) => <label key={index} className="flex min-h-11 items-center gap-3 py-2 text-sm">
           <input type="radio" name={`check-${session.id}`} checked={answer === index} onChange={() => selectAnswer(index)} />
@@ -191,7 +240,7 @@ function LessonPosition({ locale, scope }) {
         </label>)}
         <p className="v-muted mt-2 text-sm">{t('Save your place to keep your choice as a draft.')}</p>
         {answer !== null && <ProductAction variant="quiet" onClick={() => selectAnswer(null)}
-          disabled={stale || saving || saveState === 'retry' || saveState === 'conflict'}>{t('Clear selection')}</ProductAction>}
+          disabled={stale || editsLocked}>{t('Clear selection')}</ProductAction>}
       </fieldset> : <p className="v-muted mt-2">{t(view.description)}</p>}
       <div className="mt-3 flex flex-wrap gap-2">
         {view.to && <ProductAction variant="quiet" to={view.to}>{t(view.action)}<ArrowRight size={16} aria-hidden="true" /></ProductAction>}
@@ -206,9 +255,16 @@ function LessonPosition({ locale, scope }) {
         <ProductAction disabled={read.isFetching || read.isPaused} onClick={() => resolveConflict(true)}>{t('Keep this view')}</ProductAction>
       </div>
     </div> : <div className="mt-4 flex flex-wrap items-center gap-3">
-      {!closed && <ProductAction variant="primary" disabled={stale} busy={saving} onClick={savePosition}>
+      {!closed && <ProductAction variant={assessmentPending || question && view.id === 'check' ? 'secondary' : 'primary'}
+        disabled={stale || assessmentPending} busy={saving} onClick={savePosition}>
         <Bookmark size={16} aria-hidden="true" />{t(saveState === 'retry' ? 'Retry saving position' : 'Save my place')}
       </ProductAction>}
+      {!closed && (assessmentPending || question && view.id === 'check') &&
+        <ProductAction variant="primary" busy={assessing}
+          disabled={stale || saving || saveState === 'retry' || !assessmentPending && answer === null} onClick={submitAnswer}>
+          {t(assessmentState === 'retry' ? 'Retry submission' : 'Submit answer')}
+        </ProductAction>}
+      {assessmentState === 'retry' && <p className="v-muted" role="alert">{t('Your submission could not be confirmed. Retry to check its result.')}</p>}
       {!stale && <p className="v-muted" role="status">{saving ? t('Saving…') : saveState === 'retry'
         ? t('The save could not be confirmed. You can retry without creating another save.')
         : activePosition && view.id === activePosition.step ? t('Saved to your account') : ''}</p>}

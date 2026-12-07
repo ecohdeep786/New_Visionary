@@ -9,9 +9,12 @@ const revision = value => Number.isSafeInteger(value) && value >= 0;
 const unconfirmed = () => Object.assign(new Error('Your saved place could not be confirmed.'), { status: 503 });
 const boundedText = (value, maximum) => typeof value === 'string' && value.trim() && value.length <= maximum;
 export const sameAnswerDraft = (left, right) => left?.checkId === right?.checkId && left?.selection === right?.selection;
+const confirmedAssessment = (assessment, phase) =>
+  sessionReference.test(assessment?.id ?? '') && boundedText(assessment?.checkId, 256) &&
+  ['explain', 'check_passed', 'review_suggested'].includes(phase) && assessment.passed === (phase === 'check_passed');
 
 function confirmedView(value, { accountId, workspaceId, sessionId }) {
-  const { session, resume, effectiveStep, question } = value || {};
+  const { session, resume, effectiveStep, question, lastAssessment } = value || {};
   if (value?.version !== 1 || session?.version !== 1 || session.uid !== accountId || session.workspaceId !== workspaceId ||
       session.sessionId !== sessionId || !['active', 'cancelled'].includes(session.status) || !revision(session.revision) ||
       !phases.includes(session.phase) || !learningViews.includes(effectiveStep) ||
@@ -31,6 +34,7 @@ function confirmedView(value, { accountId, workspaceId, sessionId }) {
   const draft = resume?.answerDraft;
   if (draft !== undefined && (!draft || !question || draft.checkId !== question.checkId || !Number.isInteger(draft.selection) ||
       draft.selection < 0 || draft.selection >= question.options.length || resume.teachingRevision !== session.revision)) throw unconfirmed();
+  if (lastAssessment !== undefined && (session.status !== 'active' || !confirmedAssessment(lastAssessment, session.phase))) throw unconfirmed();
   return {
     session: { id: sessionId, concept: session.concept.conceptId, phase: session.phase, revision: session.revision,
       status: session.status, sourceVersion: session.concept.sourceVersion, criteriaVersion: session.concept.criteriaVersion },
@@ -39,6 +43,7 @@ function confirmedView(value, { accountId, workspaceId, sessionId }) {
       ...(draft ? { answerDraft: { checkId: draft.checkId, selection: draft.selection } } : {}) },
     effectiveStep,
     ...(question ? { question: { checkId: question.checkId, prompt: question.prompt, options: question.options } } : {}),
+    ...(lastAssessment ? { lastAssessment: { id: lastAssessment.id, checkId: lastAssessment.checkId, passed: lastAssessment.passed } } : {}),
   };
 }
 
@@ -59,15 +64,15 @@ export function learningResumeClient(scope, currentAccount, transport = request)
       ...options, accountId, beforeSend: guard,
     });
     guard();
-    return confirmedView(response, scope);
+    return response;
   }
 
   return {
-    read(signal) {
-      return send('?' + new URLSearchParams({ workspaceId }), { signal });
+    async read(signal) {
+      return confirmedView(await send('?' + new URLSearchParams({ workspaceId }), { signal }), scope);
     },
     async save(command, signal) {
-      const reply = await send('/checkpoints', { method: 'POST', body: command, signal });
+      const reply = confirmedView(await send('/checkpoints', { method: 'POST', body: command, signal }), scope);
       const saved = reply.resume;
       if (!saved || saved.revision !== command.expectedRevision + 1 || saved.teachingRevision !== command.expectedTeachingRevision ||
           saved.step !== command.step || saved.offset !== command.position.offset ||
@@ -76,6 +81,16 @@ export function learningResumeClient(scope, currentAccount, transport = request)
         throw unconfirmed();
       }
       return reply;
+    },
+    async assess(command, signal) {
+      const reply = await send('/assessments', { method: 'POST', body: command, signal });
+      const result = reply?.receipt;
+      if (reply?.version !== 1 || reply.uid !== accountId || reply.workspaceId !== workspaceId || reply.sessionId !== sessionId ||
+          reply.status !== 'active' || reply.revision !== command.expectedRevision + 1 ||
+          reply.concept?.sourceVersion !== command.sourceVersion || reply.concept?.criteriaVersion !== command.criteriaVersion ||
+          !confirmedAssessment(result, reply.phase) || result.id !== command.commandId || result.checkId !== command.checkId ||
+          JSON.stringify(reply).includes('"answerIndex"')) throw unconfirmed();
+      return { id: result.id, passed: result.passed, revision: reply.revision };
     },
   };
 }

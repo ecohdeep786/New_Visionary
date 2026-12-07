@@ -421,6 +421,19 @@
       ],
       "state": "observed"
     },
+    "learningPersonalAssessment": {
+      "actor": "Verified current device session and expected account, exact Origin and CSRF, per-UID budget",
+      "workspace": "Current personal owner membership checked before and after scoring",
+      "object": "Canonical assessment uses the current check, pinned source and rubric references, teaching revision and idempotent receipt",
+      "source": "Returns the bounded verdict and receipt without the retained answer key",
+      "consent": "Owner-only learning state",
+      "stores": [
+        "learning",
+        "overview",
+        "auth"
+      ],
+      "state": "observed"
+    },
     "continuityNextRead": {
       "actor": "Verified UID and current expected device session with a bounded owner read budget",
       "workspace": "Explicit personal OWNER membership checked around the read, with SQL project owner scope checked in its transaction",
@@ -1031,6 +1044,13 @@
       "profile": "learningWrite",
       "controller": "LearningController",
       "sourceFile": "backend/upstream/backend/src/learning/learning.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/account/learning/sessions/:sessionId/resume/assessments",
+      "profile": "learningPersonalAssessment",
+      "controller": "LearningResumeController",
+      "sourceFile": "backend/upstream/backend/src/learning/learning-resume.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -1717,7 +1737,8 @@
       "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
       "registeredRoutes": [
         "GET /api/account/learning/sessions/:sessionId/resume",
-        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints"
+        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
+        "POST /api/account/learning/sessions/:sessionId/resume/assessments"
       ],
       "followUpSourceIds": [
         "SYNC-02",
@@ -2082,7 +2103,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-resume.controller.ts",
-      "sha256Lf": "b2e623ff5b3aeadf2aee69d94243a1a1e55b82f23a4a4398ac4bb3d2508f89d7"
+      "sha256Lf": "c696c94816e5535f87bfd1666a2c98a61ce2f02a10b215ac4e685d574f791cfd"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-practice.controller.ts",
@@ -2218,7 +2239,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.service.ts",
-      "sha256Lf": "e2612dffaa8d973728fe23f6d80585be7b07cfe20fcebf08e1b36e6b744ffeca"
+      "sha256Lf": "035b80a22a4cf88229da16612e08d2dc9e889ca10fa5df329c7d40f79b7dd3c3"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.contract.ts",
@@ -2418,11 +2439,11 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "a88f6ddc5f34ca34777906275104074da0e31ff893c611e38e007f6c81172b62"
+      "sha256Lf": "9ee6ec983c13375b95b1f80e405fae31f162d3b7ca4b631ff24158a43e601618"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "d3ec6fa942fbed88e70384a976752842939310c08ce3eb966bce6623d41100f3"
+      "sha256Lf": "2722d68f304839af2160decee907e9b019d4f6a65e3b910147974a9fcb226cb3"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

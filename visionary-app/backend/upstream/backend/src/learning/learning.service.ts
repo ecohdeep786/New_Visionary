@@ -151,11 +151,23 @@ export class LearningService {
       const db = this.accounts.getDatabase();
       const sessions = this.sessions(db, uid);
       const response = await db.runTransaction(async tx => {
+        const ref = sessions.doc(sessionId);
         const [session, position] = await Promise.all([
-          tx.get(sessions.doc(sessionId)),
-          tx.get(sessions.doc(sessionId).collection('resume').doc('current')),
+          tx.get(ref),
+          tx.get(ref.collection('resume').doc('current')),
         ]);
-        return this.resumeView(session.data(), uid, workspaceId, sessionId, position.data());
+        const data = session.data();
+        const view = this.resumeView(data, uid, workspaceId, sessionId, position.data());
+        const id = data.loop.lastReceiptId;
+        if (view.session.status !== 'active' || view.session.phase === 'check' || !id) return view;
+        if (!learningId.test(id)) throw new ServiceUnavailableException('The check result could not be confirmed.');
+        const result = (await tx.get(ref.collection('assessments').doc(id))).data();
+        if (result?.receiptId !== id || result.uid !== uid || result.sessionId !== sessionId ||
+            !referenceText(result.checkId, 256) || result.checkId !== data.loop.checkId || result.digest !== data.loop.lastReceiptDigest ||
+            result.passed !== (view.session.phase === 'check_passed')) {
+          throw new ServiceUnavailableException('The check result could not be confirmed.');
+        }
+        return { ...view, lastAssessment: { id: id as string, checkId: result.checkId as string, passed: result.passed as boolean } };
       }, { readOnly: true });
       this.logger.log('continuity.resume.read');
       return response;

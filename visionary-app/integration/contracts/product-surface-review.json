@@ -1597,13 +1597,14 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Reads the exact owner-scoped session and saves the selected view, position and optional unsubmitted check choice with revision checks. A separate read confirms the saved state.",
+      "reason": "Restores the owner’s saved lesson and draft. Submitting a stored check uses the server assessment and confirms its result from the current session.",
       "followUp": [
         "SCOPE-06"
       ],
       "endpoints": [
         "GET /api/account/learning/sessions/:sessionId/resume",
-        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints"
+        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
+        "POST /api/account/learning/sessions/:sessionId/resume/assessments"
       ]
     },
     "frontend/src/pages/dashboard/AccountLearning.jsx": {
@@ -2753,14 +2754,15 @@
         "frontend/src/hooks/useLearningResume.js",
         "frontend/src/services/learningResumeClient.js"
       ],
-      "reason": "The personal Learn workspace reopens a session by ID and confirms its saved view, scroll position and optional unsubmitted choice from Firestore. Assessment owns the separate teaching revision.",
+      "reason": "The personal Learn workspace confirms its saved view, scroll position and draft. Check submissions are scored in the teaching loop and read back through the durable assessment receipt.",
       "followUp": [
         "SYNC-02",
         "LEARN-10"
       ],
       "endpoints": [
         "GET /api/account/learning/sessions/:sessionId/resume",
-        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints"
+        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
+        "POST /api/account/learning/sessions/:sessionId/resume/assessments"
       ]
     },
     {
