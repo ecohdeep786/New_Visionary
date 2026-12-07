@@ -129,7 +129,12 @@ try {
   await onboard(first);
   const identity = await identityReady(first);
   const { personId: uid, workspaceId } = identity;
+  const introduction = first.getByRole('button', { name: 'Skip introduction' });
+  await introduction.waitFor();
   await first.screenshot({ path: join(evidence, 'student-home.png') });
+  await introduction.click();
+  await introduction.waitFor({ state: 'hidden' });
+  assert.equal((await api(first, '/api/auth/me?passive=1', uid)).body.getting_started_complete, true);
   record('Student page → sign in → suggested role → account Home', { status: 'passed',
     screenshots: ['student-role-confirmation.png', 'student-home.png'] });
 
