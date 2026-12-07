@@ -446,10 +446,80 @@ try {
   assert.equal(passedRead.body.lastAssessment.passed, true);
   assert.doesNotMatch(JSON.stringify(passedRead.body), /answerIndex|server_assessment/);
   await third.screenshot({ path: join(evidence, 'assessed-learning-result.png') });
-  await independentProfile.close();
   record('Assessment survived response loss and both browser profiles showed the server result', {
     lostResponseReplayed: true, changedPayloadStatus: 409, screenshot: 'assessed-learning-result.png',
   });
+
+  for (const delayedRead of [false, true]) {
+    const closingSession = await api(second, '/api/account/learning/sessions', uid, {
+      ...pins, commandId: randomUUID(), conceptId: 'fractions-on-a-number-line',
+      provider: 'authored-sample', sourceId: 'sample:assessment-cancel',
+    });
+    assert.equal(closingSession.status, 201, closingSession.body.message);
+    const closingPath = '/api/account/learning/sessions/' + closingSession.body.sessionId;
+    const closingCheck = await api(second, closingPath + '/checks', uid, {
+      ...pins, commandId: randomUUID(), expectedRevision: closingSession.body.revision, checkId: 'number-line-check',
+      strategy: 'worked_example', validation: 'passed', prompt: 'What marks the midpoint between zero and one?',
+      options: ['One half', 'One third'], answerIndex: 0,
+    });
+    assert.equal(closingCheck.status, 201, closingCheck.body.message);
+    await third.goto(realm.base + '/dashboard/learn?session=' + closingSession.body.sessionId);
+    await third.getByRole('radio', { name: 'One half', exact: true }).check();
+    await third.route('**' + closingPath + '/resume/assessments', async route => {
+      const committed = await route.fetch();
+      assert.equal(committed.status(), 200);
+      await route.abort('failed');
+    }, { times: 1 });
+    await third.getByRole('button', { name: 'Submit answer' }).click();
+    const assessmentAlert = third.getByRole('alert').filter({ hasText: 'Your submission could not be confirmed.' });
+    await assessmentAlert.waitFor();
+    const retryAssessment = third.getByRole('button', { name: 'Retry submission' });
+    const closedLesson = third.getByText('This lesson is closed. Its history stays with your account.', { exact: true });
+    const releaseReadback = Promise.withResolvers();
+    try {
+      if (delayedRead) {
+        const captured = Promise.withResolvers();
+        const readbackUrl = realm.base + closingPath + '/resume?' + new URLSearchParams({ workspaceId });
+        await third.route(url => url.href === readbackUrl, async route => {
+          const beforeCancellation = await route.fetch();
+          captured.resolve(await beforeCancellation.json());
+          await releaseReadback.promise;
+          await route.fulfill({ response: beforeCancellation });
+        }, { times: 1 });
+        await retryAssessment.click();
+        const timeout = AbortSignal.timeout(10_000);
+        const snapshot = await Promise.race([captured.promise, new Promise((_, reject) => {
+          timeout.addEventListener('abort', () => reject(timeout.reason), { once: true });
+        })]);
+        assert.equal(snapshot.session.status, 'active');
+        assert.equal(snapshot.lastAssessment.passed, true);
+      }
+      const cancelled = await api(second, closingPath + '/cancel', uid, {
+        ...pins, commandId: randomUUID(), expectedRevision: closingCheck.body.revision + 1,
+      });
+      assert.equal(cancelled.status, 201, cancelled.body.message);
+      assert.equal(cancelled.body.revision, closingCheck.body.revision + 1);
+      if (delayedRead) {
+        await third.evaluate(() => {
+          window.dispatchEvent(new Event('offline'));
+          window.dispatchEvent(new Event('online'));
+        });
+        await closedLesson.waitFor();
+        releaseReadback.resolve();
+        await third.getByRole('heading', { level: 3 }).and(third.locator(':focus')).waitFor();
+      } else {
+        await retryAssessment.click();
+      }
+      await closedLesson.waitFor();
+    } finally {
+      releaseReadback.resolve();
+    }
+    assert.equal(await retryAssessment.count(), 0);
+    assert.equal(await assessmentAlert.count(), 0);
+    record('Cancellation after assessment took precedence over a replayed submission', { delayedRead });
+  }
+  await independentProfile.close();
+
   await realm.f.db.workspaceMembership.delete({ where: { uid_workspaceId: { uid, workspaceId } } });
   const revoked = await api(second, activity, uid);
   assert.equal(revoked.status, 404);

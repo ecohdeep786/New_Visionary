@@ -56,8 +56,16 @@ function LessonPosition({ locale, scope }) {
   useEffect(() => { if (saveState === 'conflict') conflict.current?.focus(); }, [saveState]);
   useEffect(() => { if (assessmentState === 'confirmed') resultHeading.current?.focus(); }, [assessmentState]);
   const data = read.data;
+  const closed = data?.session.status === 'cancelled';
   const activePosition = data?.resume?.teachingRevision === data?.session.revision ? data?.resume : null;
   const offset = activePosition?.offset;
+
+  useEffect(() => {
+    if (closed && assessmentState === 'retry') {
+      pendingAssessment.current = null;
+      setAssessmentState('idle');
+    }
+  }, [closed, assessmentState]);
 
   useEffect(() => {
     if (!offset || restored.current || !anchor.current || state !== 'ready') return;
@@ -94,10 +102,9 @@ function LessonPosition({ locale, scope }) {
   const { session, effectiveStep, question, lastAssessment } = data;
   const view = lessonViews.find(item => item.id === (selected ?? effectiveStep));
   const stale = state !== 'ready';
-  const closed = session.status === 'cancelled';
   const saving = saveState === 'saving';
   const assessing = assessmentState === 'sending';
-  const assessmentPending = assessing || assessmentState === 'retry';
+  const assessmentPending = !closed && (assessing || assessmentState === 'retry');
   const editsLocked = saving || assessmentPending || saveState === 'retry' || saveState === 'conflict';
   const editedChoice = question && choice?.checkId === question.checkId && choice.teachingRevision === session.revision;
   const answer = editedChoice ? choice.selection : activePosition?.answerDraft?.selection ?? null;
@@ -174,13 +181,19 @@ function LessonPosition({ locale, scope }) {
     try {
       const confirmed = await client.assess(command, controller.signal);
       const latest = await client.read(controller.signal);
-      if (controller.signal.aborted) return;
-      if (latest.session.revision < confirmed.revision ||
-          latest.session.revision === confirmed.revision && (latest.lastAssessment?.id !== confirmed.id ||
-            latest.lastAssessment.passed !== confirmed.passed)) throw Error('Assessment readback changed.');
       await cache.cancelQueries({ queryKey, exact: true });
       if (controller.signal.aborted) return;
-      cache.setQueryData(queryKey, latest);
+      const cached = cache.getQueryData(queryKey);
+      const cachedPositionIsNewer = cached?.session.revision === latest.session.revision && latest.session.status === 'active' &&
+        (cached.resume?.revision ?? 0) > (latest.resume?.revision ?? 0);
+      const cacheIsAhead = cached?.session.status === 'cancelled' || cached?.session.revision > latest.session.revision || cachedPositionIsNewer;
+      const current = cacheIsAhead ? cached : latest;
+      if (current.session.revision < confirmed.revision ||
+          current.session.status === 'active' && current.session.revision === confirmed.revision &&
+            (current.lastAssessment?.id !== confirmed.id || current.lastAssessment.passed !== confirmed.passed)) {
+        throw Error('Assessment readback changed.');
+      }
+      if (!cacheIsAhead) cache.setQueryData(queryKey, current);
       pendingAssessment.current = null;
       setSelected(null);
       setChoice(null);
@@ -264,7 +277,7 @@ function LessonPosition({ locale, scope }) {
           disabled={stale || saving || saveState === 'retry' || !assessmentPending && answer === null} onClick={submitAnswer}>
           {t(assessmentState === 'retry' ? 'Retry submission' : 'Submit answer')}
         </ProductAction>}
-      {assessmentState === 'retry' && <p className="v-muted" role="alert">{t('Your submission could not be confirmed. Retry to check its result.')}</p>}
+      {!closed && assessmentState === 'retry' && <p className="v-muted" role="alert">{t('Your submission could not be confirmed. Retry to check its result.')}</p>}
       {!stale && <p className="v-muted" role="status">{saving ? t('Saving…') : saveState === 'retry'
         ? t('The save could not be confirmed. You can retry without creating another save.')
         : activePosition && view.id === activePosition.step ? t('Saved to your account') : ''}</p>}
