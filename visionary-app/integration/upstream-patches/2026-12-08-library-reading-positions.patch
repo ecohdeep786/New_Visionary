@@ -1,5 +1,5 @@
 diff --git a/visionary-app/backend/upstream/backend/prisma/schema.prisma b/visionary-app/backend/upstream/backend/prisma/schema.prisma
-index febde317..13446f93 100644
+index febde317..0d5f98ee 100644
 --- a/visionary-app/backend/upstream/backend/prisma/schema.prisma
 +++ b/visionary-app/backend/upstream/backend/prisma/schema.prisma
 @@ -454,0 +455 @@ model Person {
@@ -14,8 +14,8 @@ index febde317..13446f93 100644
 +  revision    Int
 +  position    Json
 +  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
-+  person      Person   @relation(fields: [uid], references: [uid], onDelete: Cascade)
-+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
++  person      Person   @relation(fields: [uid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
++  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 +  commands    LibraryReadingCommand[]
 +
 +  @@id([uid, workspaceId, locale])
@@ -31,7 +31,7 @@ index febde317..13446f93 100644
 +  digest      String
 +  revision    Int
 +  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
-+  position    LibraryReadingPosition @relation(fields: [uid, workspaceId, locale], references: [uid, workspaceId, locale], onDelete: Cascade)
++  position    LibraryReadingPosition @relation(fields: [uid, workspaceId, locale], references: [uid, workspaceId, locale], onDelete: Cascade, onUpdate: NoAction)
 +
 +  @@index([uid, workspaceId, locale], map: "library_reading_commands_position_idx")
 +  @@map("library_reading_commands")
