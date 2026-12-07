@@ -408,6 +408,19 @@
       ],
       "state": "observed"
     },
+    "learningPracticeRead": {
+      "actor": "Verified current device session and expected account with a per-UID budget",
+      "workspace": "Personal owner membership rechecked around the bounded Firestore page",
+      "object": "Active due sessions in the current UID scope with a bounded sorted cursor",
+      "source": "Returns session references and recorded phases only",
+      "consent": "Owner-only learning state",
+      "stores": [
+        "learning",
+        "overview",
+        "auth"
+      ],
+      "state": "observed"
+    },
     "continuityNextRead": {
       "actor": "Verified UID and current expected device session with a bounded owner read budget",
       "workspace": "Explicit personal OWNER membership checked around the read, with SQL project owner scope checked in its transaction",
@@ -689,6 +702,13 @@
       "profile": "libraryRead",
       "controller": "LearningLibraryController",
       "sourceFile": "backend/upstream/backend/src/learning/library.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/account/learning/practice",
+      "profile": "learningPracticeRead",
+      "controller": "LearningPracticeController",
+      "sourceFile": "backend/upstream/backend/src/learning/learning-practice.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -1676,6 +1696,20 @@
       ]
     },
     {
+      "id": "learning-practice-queue",
+      "profile": "learningPracticeRead",
+      "datedCheckpointClassification": "connected",
+      "currentAuthorityNotEstablishedByCheckpoint": true,
+      "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
+      "registeredRoutes": [
+        "GET /api/account/learning/practice"
+      ],
+      "followUpSourceIds": [
+        "LEARN-10",
+        "SYNC-02"
+      ]
+    },
+    {
       "id": "learning-resume-position",
       "profile": "learningResumeWrite",
       "datedCheckpointClassification": "connected",
@@ -2051,6 +2085,10 @@
       "sha256Lf": "b2e623ff5b3aeadf2aee69d94243a1a1e55b82f23a4a4398ac4bb3d2508f89d7"
     },
     {
+      "file": "backend/upstream/backend/src/learning/learning-practice.controller.ts",
+      "sha256Lf": "e6e7af6fcbc8377b3619ec5adf84e3cc48cb2524cecccbe6697dbfd0fea5a8ee"
+    },
+    {
       "file": "backend/upstream/backend/src/learning/library.controller.ts",
       "sha256Lf": "92662da97ca40d6378bfe9dfba17984a33aaa9fbd16555ab9328fcff998fe4e9"
     },
@@ -2104,7 +2142,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sha256Lf": "d5c14fc32d55da0b3b50a2cac33e5de4cfad4e9dcce4abd073250d5243dd2437"
+      "sha256Lf": "dbd5571db74df541bb8382a45a1e5371da5c26f19258bfb7c685aaaf0c204a24"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/request-authority.ts",
@@ -2180,7 +2218,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.service.ts",
-      "sha256Lf": "9b6f3fbf02c7419e1b3195f5ecfe3e96eb3871351aaf92c492805955c38cfd63"
+      "sha256Lf": "5409b1d48ea557881d9af0d530e5db2f3f177a27155ddc43d4b8b7792ee3ce85"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.contract.ts",
@@ -2380,11 +2418,11 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "d64fe6819b644aadd8923858dc9d5be0fefccbed230e84d14906d4cabe0e315c"
+      "sha256Lf": "82c9ad807cd369030d84ec0400a2b082c6473e878778e11be97235652b4740c0"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "84ff9c69b424aafa639337382b4ba73633087cb23a946bb3e690b9f556735971"
+      "sha256Lf": "d3ec6fa942fbed88e70384a976752842939310c08ce3eb966bce6623d41100f3"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

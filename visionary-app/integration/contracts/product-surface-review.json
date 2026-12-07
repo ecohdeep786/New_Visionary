@@ -2725,6 +2725,20 @@
       "endpoints": ["GET /api/workspaces/:workspaceId/continuity/next"]
     },
     {
+      "id": "learning-practice-queue",
+      "state": "connected",
+      "execution": "server",
+      "routes": ["/dashboard/practice"],
+      "files": [
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx",
+        "frontend/src/hooks/usePracticeQueue.js",
+        "frontend/src/services/connectedLearning.js"
+      ],
+      "reason": "Checks the personal workspace owner and reads eligible active sessions in bounded pages sorted by update time. Each item opens the exact lesson.",
+      "followUp": ["LEARN-10", "SYNC-02"],
+      "endpoints": ["GET /api/account/learning/practice"]
+    },
+    {
       "id": "learning-resume-position",
       "state": "connected",
       "execution": "server",

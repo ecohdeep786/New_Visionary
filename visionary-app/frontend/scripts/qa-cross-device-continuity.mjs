@@ -326,11 +326,52 @@ try {
     { widths: [320, 390, 768, 1024, 1440] });
 
   if (process.argv.includes('--entry-audits')) await runEntryAudits();
+  const practicePath = '/api/account/learning/practice?' + new URLSearchParams({ workspaceId });
+  assert.deepEqual((await api(second, practicePath, uid)).body.items, []);
+  assert.equal((await api(second, practicePath + '&after=invalid', uid)).status, 400);
+  assert.equal((await api(second, '/api/account/learning/practice?workspaceId=' + randomUUID(), uid)).status, 404);
+  const pins = { version: 1, workspaceId, sourceVersion: 'local-qa-v1', criteriaVersion: 'local-qa-v1' };
+  for (let index = 1; index <= 21; index++) {
+    const session = await api(second, '/api/account/learning/sessions', uid, {
+      ...pins, commandId: randomUUID(), conceptId: 'queue-lesson-' + index,
+      provider: 'authored-sample', sourceId: 'sample:practice-queue',
+    });
+    assert.equal(session.status, 201, session.body.message);
+    const path = '/api/account/learning/sessions/' + session.body.sessionId;
+    const presented = await api(second, path + '/checks', uid, {
+      ...pins, commandId: randomUUID(), expectedRevision: session.body.revision, checkId: 'fraction-check',
+      strategy: 'worked_example', validation: 'passed', prompt: 'Which fraction equals one half?',
+      options: ['Two quarters', 'One third'], answerIndex: 0,
+    });
+    assert.equal(presented.status, 201, presented.body.message);
+    const assessed = await api(second, path + '/assessments', uid, {
+      ...pins, commandId: randomUUID(), expectedRevision: presented.body.revision, checkId: 'fraction-check', selection: 0,
+    });
+    assert.equal(assessed.body.phase, 'check_passed', assessed.body.message);
+  }
+  const page = await api(second, practicePath, uid);
+  assert.equal(page.body.items.length, 20);
+  assert.ok(page.body.nextCursor);
+  assert.deepEqual(Object.keys(page.body.items[0]).sort(), ['concept', 'phase', 'sessionId', 'updatedAt']);
+  const remainder = await api(second, practicePath + '&after=' + encodeURIComponent(page.body.nextCursor), uid);
+  assert.equal(remainder.body.items.length, 1);
+  assert.equal(remainder.body.nextCursor, null);
+  assert.equal(new Set([...page.body.items, ...remainder.body.items].map(item => item.sessionId)).size, 21);
+  await second.goto(realm.base + '/dashboard/practice');
+  const queue = second.locator('.v-practice-panel');
+  await queue.getByRole('heading', { name: 'Practice due' }).waitFor();
+  assert.equal(await queue.getByRole('link', { name: /^Queue Lesson/ }).count(), 20);
+  await queue.getByRole('button', { name: 'Show more' }).click();
+  await queue.getByRole('link', { name: /^Queue Lesson 1\b/ }).waitFor();
+  assert.equal(await queue.getByRole('link', { name: /^Queue Lesson/ }).count(), 21);
+  await second.screenshot({ path: join(evidence, 'server-practice-queue.png') });
+  record('Practice displayed all 21 assessed sessions across two server pages', { screenshot: 'server-practice-queue.png' });
   await realm.f.db.workspaceMembership.delete({ where: { uid_workspaceId: { uid, workspaceId } } });
   const revoked = await api(second, activity, uid);
   assert.equal(revoked.status, 404);
   assert.equal((await api(second, lessonReadPath, uid)).status, 404);
   assert.equal((await api(second, nextPath, uid)).status, 404);
+  assert.equal((await api(second, practicePath, uid)).status, 404);
   record('Completion readback and membership revocation', { revision: complete.body.revision, revokedStatus: revoked.status });
   receipt.apiContinuityPassed = true;
   receipt.passed = process.exitCode !== 1;

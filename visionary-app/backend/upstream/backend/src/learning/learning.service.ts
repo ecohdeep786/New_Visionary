@@ -169,6 +169,33 @@ export class LearningService {
     });
   }
 
+  async practice(uid: string, workspaceId: string, after?: { updatedAt: string; id: string }) {
+    return this.stored(async () => {
+      const due = ['check_passed', 'review_suggested'];
+      let query = this.sessions(this.accounts.getDatabase(), uid)
+        .where('workspaceId', '==', workspaceId).where('status', '==', 'active')
+        .where('loop.phase', 'in', due)
+        .orderBy('updatedAt', 'desc').orderBy(FieldPath.documentId(), 'desc');
+      if (after) query = query.startAfter(after.updatedAt, after.id);
+      const pageSize = 20;
+      const { docs } = await query.limit(pageSize + 1).get();
+      const items = docs.slice(0, pageSize).map(doc => {
+        const row = this.read(doc.data(), uid);
+        const timestamp = Date.parse(row.updatedAt);
+        if (row.workspaceId !== workspaceId || row.sessionId !== doc.id || !learningId.test(doc.id) ||
+            row.status !== 'active' || !due.includes(row.phase) ||
+            !Number.isFinite(timestamp) || new Date(timestamp).toISOString() !== row.updatedAt ||
+            typeof row.concept.conceptId !== 'string' || !row.concept.conceptId) {
+          throw new ServiceUnavailableException('The practice queue could not be confirmed.');
+        }
+        return { sessionId: doc.id, concept: row.concept.conceptId as string, updatedAt: row.updatedAt as string, phase: row.phase };
+      });
+      const last = items.at(-1);
+      const nextCursor = last && docs.length > pageSize ? last.updatedAt + '~' + last.sessionId : null;
+      return { version: 1, uid, workspaceId, items, nextCursor };
+    });
+  }
+
   async checkpointResume(uid: string, sessionId: string, command: ReturnType<typeof learningCheckpoint>) {
     return this.stored(async () => {
       const db = this.accounts.getDatabase();

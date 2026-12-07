@@ -73,8 +73,8 @@ test("Ask keeps the real lesson context and an honest composer", () => {
 
 test("Practice is the review queue from saved sessions, never invented questions", () => {
   assert.match(accountLearning, /<ConnectedPracticeQueue locale=\{locale\} \/>/);
-  assert.match(practice, /useConnectedLearningOverview/);
-  assert.match(practice, /sessions\.practiceDue/);
+  assert.match(practice, /usePracticeQueue/);
+  assert.match(practice, /sessions\.due/);
   assert.match(practice, /Practice questions open when the assessment service is connected/);
   assert.doesNotMatch(practice, /answerIndex|correct answer|question:/i);
 });
