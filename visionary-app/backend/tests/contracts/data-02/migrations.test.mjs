@@ -75,7 +75,7 @@ test('accepted empty-staging versions 1-4 upgrade to resource revision storage w
   assert.equal((await runner.applyAll()).applied,0);
 }));
 
-test('continuity upgrades a populated domain ledger and retains an earlier command receipt',()=>fixture(async f=>{
+test('continuity and reading positions upgrade a populated domain ledger and retain an earlier command receipt',()=>fixture(async f=>{
   const registry=canonicalMigrations(backend),store=f.store();
   const predecessor=registry.filter(migration=>migration.version<25);
   await new MigrationRunner(store,predecessor).applyAll();
@@ -84,7 +84,7 @@ test('continuity upgrades a populated domain ledger and retains an earlier comma
   await f.db.commandResult.create({data:{uid,commandId,kind:'previous-command',payloadDigest:'retained-fixture',
     status:'COMMITTED',revision:2},select:{id:true}});
   const receipts=await f.db.$queryRawUnsafe('SELECT * FROM "_visionary_migrations" ORDER BY version');
-  const runner=new MigrationRunner(store,registry);
+  const runner=new MigrationRunner(store,registry.filter(migration=>migration.version<=25));
   assert.equal((await runner.applyAll()).applied,1);
   assert.deepEqual(await f.db.$queryRawUnsafe('SELECT * FROM "_visionary_migrations" WHERE version<25 ORDER BY version'),receipts);
   const command=await f.db.commandResult.findUnique({where:{commandId}});
@@ -93,6 +93,19 @@ test('continuity upgrades a populated domain ledger and retains an earlier comma
   assert.equal(await f.db.activity.count(),0);
   assert.equal((await runner.applyAll()).applied,0);
   assert.equal((await runner.verify()).consistent,true);
+  const continuityReceipts=await f.db.$queryRawUnsafe('SELECT * FROM "_visionary_migrations" ORDER BY version');
+  const readingRunner=new MigrationRunner(store,registry);
+  const defaults=`ALTER DEFAULT PRIVILEGES FOR ROLE "${f.migrationRole}" IN SCHEMA "${f.schema}"`;
+  await f.admin.$executeRawUnsafe(`${defaults} GRANT UPDATE ON TABLES TO "${f.runtimeRole}"`);
+  await assert.rejects(readingRunner.applyAll(),/PRIVATE_READING_POSITION_RUNTIME_GRANTS_DENIED/);
+  assert.deepEqual(await f.db.$queryRawUnsafe('SELECT * FROM "_visionary_migrations" ORDER BY version'),continuityReceipts);
+  await f.admin.$executeRawUnsafe(`${defaults} REVOKE UPDATE ON TABLES FROM "${f.runtimeRole}"`);
+  assert.equal((await readingRunner.applyAll()).applied,1);
+  assert.deepEqual(await f.db.$queryRawUnsafe('SELECT * FROM "_visionary_migrations" WHERE version<26 ORDER BY version'),continuityReceipts);
+  assert.deepEqual(await f.db.commandResult.findUnique({where:{commandId}}),command);
+  assert.equal((await f.db.$queryRawUnsafe('SELECT count(*) AS count FROM library_reading_positions'))[0].count,0n);
+  assert.equal((await readingRunner.applyAll()).applied,0);
+  assert.equal((await readingRunner.verify()).consistent,true);
 }));
 
 test('actual runtime permits domain DML and denies DDL and migration receipts',()=>fixture(async f=>{

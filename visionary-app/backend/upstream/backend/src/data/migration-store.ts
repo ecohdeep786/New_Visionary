@@ -197,6 +197,10 @@ export class PostgresMigrationStore {
     return this.verifyPrivateRuntimeGrants(tx, ['activities', 'activity_checkpoints', 'activity_drafts'], 'PRIVATE_CONTINUITY_RUNTIME_GRANTS_DENIED');
   }
 
+  async verifyReadingPositionRuntimeGrants(tx: DataTransaction): Promise<void> {
+    return this.verifyPrivateRuntimeGrants(tx, ['library_reading_positions', 'library_reading_commands'], 'PRIVATE_READING_POSITION_RUNTIME_GRANTS_DENIED');
+  }
+
   private async verifyPrivateRuntimeGrants(tx: DataTransaction, tables: string[], denial: string): Promise<void> {
     const [result] = await tx.$queryRawUnsafe<{unsafe: boolean}[]>(`SELECT EXISTS (
       SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
