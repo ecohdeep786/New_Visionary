@@ -1,10 +1,12 @@
-import { BadRequestException, ConflictException, HttpException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ConflictException, HttpException, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { FieldPath, Firestore } from 'firebase-admin/firestore';
 import { createHash, randomUUID } from 'node:crypto';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { accountPath } from '../auth/firebase-product/account-storage';
 import { TeachingLoop, TeachingPolicyError, presentTeachingCheck, recordTeachingCheck, startTeachingLoop, teachingLoopState } from './teaching-policy';
 import { assessTeachingCheckCommand, cancelLearningSessionCommand, presentTeachingCheckCommand, startLearningSessionCommand } from './learning.contract';
+
+import { isSavedLearningPosition, learningCheckpoint, resumeStepFor, type SavedLearningPosition } from './learning-resume.contract';
 
 const digest = (value: string) => createHash('sha256').update(value).digest('hex');
 const now = () => new Date().toISOString();
@@ -15,6 +17,7 @@ const changed = () => new ConflictException('This learning activity changed on a
 // flag, model reply or elapsed time never creates trusted evidence.
 @Injectable()
 export class LearningService {
+  private readonly logger = new Logger(LearningService.name);
   constructor(private readonly accounts: FirebaseProductService) {}
   private sessions(db: Firestore, uid: string) { return db.collection(`${accountPath(uid)}/learningSessions`); }
   private commands(db: Firestore, uid: string) { return db.collection(`${accountPath(uid)}/learningCommands`); }
@@ -105,6 +108,94 @@ export class LearningService {
       const result = await query.limit(maximum + 1).get(), rows = result.docs.slice(0, maximum);
       return { version: 1, uid, items: rows.map(row => this.read(row.data(), uid)),
         nextCursor: result.docs.length > maximum ? rows.at(-1).id : null };
+    });
+  }
+
+
+  private resumeView(data: any, uid: string, workspaceId: string, sessionId: string, stored: unknown) {
+    if (data?.uid !== uid || data.workspaceId !== workspaceId || data.sessionId !== sessionId) {
+      throw new NotFoundException('This learning session is unavailable.');
+    }
+    const session = this.read(data, uid);
+    if (!['active', 'cancelled'].includes(session.status) || data.loop.sessionId !== sessionId ||
+        data.loop.uid !== uid || data.loop.workspaceId !== workspaceId || data.loop.conceptId !== session.concept.conceptId ||
+        data.loop.sourceVersion !== session.concept.sourceVersion || data.loop.criteriaVersion !== session.concept.criteriaVersion) {
+      throw new ServiceUnavailableException('Your saved position could not be checked.');
+    }
+    if (stored !== undefined && !isSavedLearningPosition(stored)) {
+      throw new ServiceUnavailableException('Your saved position could not be checked.');
+    }
+    const saved = stored as SavedLearningPosition | undefined;
+    const resume = saved ? { version: 1, revision: saved.revision, teachingRevision: saved.teachingRevision, step: saved.step,
+      position: { anchor: saved.position.anchor, offset: saved.position.offset }, updatedAt: saved.updatedAt } : null;
+    if (resume && resume.teachingRevision > session.revision) {
+      throw new ServiceUnavailableException('Your saved position could not be checked.');
+    }
+    const effectiveStep = resume?.teachingRevision === session.revision ? resume.step : resumeStepFor(session.phase);
+    return { version: 1, session, resume, effectiveStep };
+  }
+
+  async readResume(uid: string, workspaceId: string, sessionId: string) {
+    return this.stored(async () => {
+      const db = this.accounts.getDatabase();
+      const sessions = this.sessions(db, uid);
+      const response = await db.runTransaction(async tx => {
+        const [session, position] = await Promise.all([
+          tx.get(sessions.doc(sessionId)),
+          tx.get(db.collection(accountPath(uid) + '/learningSessions/' + sessionId + '/resume').doc('current')),
+        ]);
+        return this.resumeView(session.data(), uid, workspaceId, sessionId, position.data());
+      }, { readOnly: true });
+      this.logger.log('continuity.resume.read');
+      return response;
+    });
+  }
+
+  async checkpointResume(uid: string, sessionId: string, command: ReturnType<typeof learningCheckpoint>) {
+    return this.stored(async () => {
+      const db = this.accounts.getDatabase();
+      const sessions = this.sessions(db, uid);
+      const sessionRef = sessions.doc(sessionId);
+      const resumeRef = db.collection(accountPath(uid) + '/learningSessions/' + sessionId + '/resume').doc('current');
+      const receiptRef = db.collection(accountPath(uid) + '/learningSessions/' + sessionId + '/resumeCommands').doc(command.commandId);
+      const commandRef = this.commands(db, uid).doc(command.commandId);
+      const fingerprint = digest(JSON.stringify(['resume-checkpoint', sessionId, command]));
+      const result = await db.runTransaction(async tx => {
+        const [session, position, reservation, receipt] = await Promise.all([
+          tx.get(sessionRef), tx.get(resumeRef), tx.get(commandRef), tx.get(receiptRef),
+        ]);
+        const data = session.data();
+        const current = this.resumeView(data, uid, command.workspaceId, sessionId, position.data());
+        this.scope(data, command);
+
+        if (reservation.exists || receipt.exists) {
+          const prior = reservation.data();
+          const saved = receipt.data();
+          if (prior?.uid !== uid || prior.kind !== 'resume-checkpoint' || prior.sessionId !== sessionId ||
+              prior.fingerprint !== fingerprint || saved?.fingerprint !== fingerprint ||
+              saved.result?.session?.uid !== uid || saved.result?.session?.workspaceId !== command.workspaceId ||
+              saved.result?.session?.sessionId !== sessionId || !isSavedLearningPosition(saved.result?.resume)) {
+            throw new ConflictException('This learning command already has different content. Load your saved place and retry.');
+          }
+          return { ...saved.result, replayed: true };
+        }
+
+        if (current.session.status !== 'active' || current.session.revision !== command.expectedTeachingRevision ||
+            (current.resume?.revision ?? 0) !== command.expectedRevision) {
+          throw new ConflictException({ code: 'revision_conflict', message: 'This lesson changed on another device.',
+            currentRevision: current.resume?.revision ?? 0, resolution: ['reload_latest', 'keep_my_draft'] });
+        }
+        const at = now();
+        const saved: SavedLearningPosition = { version: 1, revision: command.expectedRevision + 1,
+          teachingRevision: current.session.revision, step: command.step, position: command.position, updatedAt: at };
+        const reply = { ...current, resume: saved, effectiveStep: saved.step, committedAt: at, replayed: false };
+        tx.set(resumeRef, saved);
+        tx.create(receiptRef, { fingerprint, result: reply });
+        tx.create(commandRef, { uid, commandId: command.commandId, kind: 'resume-checkpoint', fingerprint, sessionId, createdAt: at });
+        return reply;
+      });
+      this.logger.log(result.replayed ? 'continuity.resume.replay' : 'continuity.resume.commit');
+      return result;
     });
   }
 

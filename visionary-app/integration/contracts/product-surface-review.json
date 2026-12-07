@@ -1597,12 +1597,13 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Reopens one server-owned saved learning session and names the connected teaching view as not yet enabled; it simulates no lesson content and shows no answer key.",
+      "reason": "Reads one owner-scoped learning session by ID, saves the selected view and position with revision checks, and confirms the save with a separate server read. Live lesson content still requires reviewed sources and model services.",
       "followUp": [
         "SCOPE-06"
       ],
       "endpoints": [
-        "GET /api/account/learning/sessions"
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints"
       ]
     },
     "frontend/src/pages/dashboard/AccountLearning.jsx": {
@@ -2705,6 +2706,29 @@
         "SYNC-02"
       ],
       "endpoints": []
+    },
+    {
+      "id": "learning-resume-position",
+      "state": "connected",
+      "execution": "server",
+      "routes": [
+        "/dashboard/learn"
+      ],
+      "files": [
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
+        "frontend/src/pages/dashboard/AccountGuide.jsx",
+        "frontend/src/hooks/useLearningResume.js",
+        "frontend/src/services/learningResumeClient.js"
+      ],
+      "reason": "The personal Learn workspace reopens a session by ID, saves the selected view and scroll position without modifying the teaching revision, and confirms the write from Firestore. Live teaching and hosted acceptance remain separate.",
+      "followUp": [
+        "SYNC-02",
+        "LEARN-10"
+      ],
+      "endpoints": [
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints"
+      ]
     },
     {
       "id": "durable-teaching-loop-sessions",

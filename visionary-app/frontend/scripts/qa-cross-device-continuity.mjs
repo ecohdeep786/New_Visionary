@@ -140,6 +140,60 @@ try {
 
   await loginViaUi(second, realm.base, { email, password });
   assert.equal((await identityReady(second)).workspaceId, workspaceId);
+  const lesson = await api(first, '/api/account/learning/sessions', uid, {
+    version: 1, commandId: randomUUID(), workspaceId, conceptId: 'equivalent-fractions',
+    sourceVersion: 'local-qa-v1', criteriaVersion: 'local-qa-v1', provider: 'authored-sample', sourceId: 'sample:fractions',
+  });
+  assert.equal(lesson.status, 201, lesson.body.message);
+  const lessonPath = '/dashboard/learn?session=' + encodeURIComponent(lesson.body.sessionId);
+  const resumePath = '/api/account/learning/sessions/' + lesson.body.sessionId + '/resume';
+  const lessonReadPath = resumePath + '?' + new URLSearchParams({ workspaceId });
+  await first.goto(realm.base + '/dashboard/home');
+  await first.getByRole('link', { name: 'Continue learning', exact: true }).click();
+  await first.waitForURL(realm.base + lessonPath);
+  const lessonViews = first.getByRole('group', { name: 'Lesson view' });
+  const understanding = lessonViews.getByRole('button', { name: 'Understand', exact: true });
+  await understanding.waitFor();
+  assert.equal(await understanding.getAttribute('aria-pressed'), 'true');
+  await lessonViews.getByRole('button', { name: 'Practice', exact: true }).click();
+  await first.getByRole('button', { name: 'Save my place' }).click();
+  await first.getByRole('status').filter({ hasText: 'Saved to your account' }).waitFor();
+  const position = await api(first, lessonReadPath, uid);
+  assert.equal(position.status, 200, position.body.message);
+  assert.equal(position.body.resume.step, 'practice');
+  assert.equal(position.body.session.revision, 0);
+  assert.equal(position.body.resume.revision, 1);
+  const stalePosition = await api(second, resumePath + '/checkpoints', uid, {
+    version: 1, commandId: randomUUID(), workspaceId, expectedRevision: 0, expectedTeachingRevision: 0,
+    sourceVersion: 'local-qa-v1', criteriaVersion: 'local-qa-v1', step: 'review',
+    position: { anchor: 'lesson-view', offset: 0 },
+  });
+  assert.equal(stalePosition.status, 409);
+  await first.screenshot({ path: join(evidence, 'lesson-position-saved.png') });
+
+  await second.goto(realm.base + lessonPath);
+  const secondViews = second.getByRole('group', { name: 'Lesson view' });
+  const review = secondViews.getByRole('button', { name: 'Review', exact: true });
+  await review.click();
+  const advanced = await api(first, resumePath + '/checkpoints', uid, {
+    version: 1, commandId: randomUUID(), workspaceId, expectedRevision: 1, expectedTeachingRevision: 0,
+    sourceVersion: 'local-qa-v1', criteriaVersion: 'local-qa-v1', step: 'build',
+    position: { anchor: 'lesson-view', offset: 0 },
+  });
+  assert.equal(advanced.status, 200, advanced.body.message);
+  await second.getByRole('button', { name: 'Save my place' }).click();
+  await second.getByRole('alert').filter({ hasText: 'This lesson changed on another device.' }).waitFor();
+  assert.equal(await review.getAttribute('aria-pressed'), 'true');
+  await second.screenshot({ path: join(evidence, 'lesson-position-conflict.png') });
+  await second.getByRole('button', { name: 'Keep this view' }).click();
+  await second.getByRole('button', { name: 'Save my place' }).click();
+  await second.getByRole('status').filter({ hasText: 'Saved to your account' }).waitFor();
+  const resolution = await api(second, lessonReadPath, uid);
+  assert.equal(resolution.body.resume.step, 'review');
+  assert.equal(resolution.body.resume.revision, 3);
+  record('Stale editor kept its selected view and saved against the latest revision', { revision: 3,
+    screenshot: 'lesson-position-conflict.png' });
+
   await realm.f.db.buildProject.create({ data: { id: objectId, ownerUid: uid, workspaceId,
     createKey: randomUUID(), initialTitle: 'Browser QA project', title: 'Browser QA project' } });
   const activityRoot = '/api/workspaces/' + encodeURIComponent(workspaceId) + '/activities';
@@ -172,6 +226,38 @@ try {
   record('Activity read after profile A closes and profile B reloads', { revision: readBack.body.revision,
     requestId: readBack.requestId, replay: replay.body.replayed, staleStatus: stale.status });
 
+  await second.goto(realm.base + lessonPath);
+  const restoredView = second.getByRole('group', { name: 'Lesson view' }).getByRole('button', { name: 'Review', exact: true });
+  await restoredView.waitFor();
+  assert.equal(await restoredView.getAttribute('aria-pressed'), 'true');
+  await second.reload();
+  await restoredView.waitFor();
+  assert.equal(await restoredView.getAttribute('aria-pressed'), 'true');
+  await second.screenshot({ path: join(evidence, 'lesson-position-restored.png') });
+  record('Learn resumed the saved Review view in browser B after browser A closed', { revision: resolution.body.resume.revision,
+    teachingRevision: position.body.session.revision, staleStatus: stalePosition.status,
+    screenshots: ['lesson-position-saved.png', 'lesson-position-restored.png'] });
+
+  await second.getByRole('link', { name: 'Ask about this lesson', exact: true }).click();
+  const lessonContext = second.getByRole('region', { name: 'Equivalent Fractions' });
+  await lessonContext.getByRole('link', { name: 'Open lesson' }).click();
+  await restoredView.waitFor();
+  assert.equal(await restoredView.getAttribute('aria-pressed'), 'true');
+  for (const width of [320, 390, 768, 1024, 1440]) {
+    await second.setViewportSize({ width, height: 850 });
+    const geometry = await second.getByRole('region', { name: 'Equivalent Fractions' }).evaluate(panel => ({
+      overflow: panel.scrollWidth > panel.clientWidth + 1,
+      undersized: Array.from(panel.querySelectorAll('button,a')).filter(control => {
+        const rect = control.getBoundingClientRect();
+        return Math.min(rect.width, rect.height) < 44;
+      }).map(control => control.textContent.trim()),
+    }));
+    assert.equal(geometry.overflow, false, 'Lesson panel overflow at ' + width);
+    assert.deepEqual(geometry.undersized, [], 'Lesson controls below 44 pixels at ' + width);
+  }
+  record('Ask returned to the exact saved lesson and the lesson controls fit all target widths',
+    { widths: [320, 390, 768, 1024, 1440] });
+
   const complete = await api(second, activity + '/complete', uid, envelope(readBack.body.revision, {}));
   assert.equal(complete.status, 200, complete.body.message);
   assert.equal((await api(second, activity, uid)).body.activity.status, 'COMPLETED');
@@ -179,6 +265,7 @@ try {
   await realm.f.db.workspaceMembership.delete({ where: { uid_workspaceId: { uid, workspaceId } } });
   const revoked = await api(second, activity, uid);
   assert.equal(revoked.status, 404);
+  assert.equal((await api(second, lessonReadPath, uid)).status, 404);
   record('Completion readback and membership revocation', { revision: complete.body.revision, revokedStatus: revoked.status });
   receipt.apiContinuityPassed = true;
   receipt.passed = process.exitCode !== 1;

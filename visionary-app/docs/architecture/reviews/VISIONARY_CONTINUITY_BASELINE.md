@@ -45,3 +45,12 @@ The API uses the existing session, CSRF, membership and deletion checks. Server-
 - The standalone storage guard reports existing writes and direct imports. No legacy keys have been migrated or removed. AC-18 remains open.
 - The activity API exercises server portions of AC-03, AC-20 and AC-22. Conflict UI, the revoked-workspace fallback and the full release matrix remain open. The SQL next-action query, Firestore learning-resume bridge and routed frontend continuity are outstanding in WP-01. Later work packages are pending.
 - Hosted checks stopped at Google Cloud reauthentication for the configured development project. Hosted identity, runtime privileges, datastore and provider gates, the full eight journeys, and independent review have no acceptance receipt.
+
+## Signed-in lesson position checkpoint
+
+The Student Learn route now reads the owner-scoped lesson by ID, independently of the history page. The existing Home link and an explicit Ask lesson attachment reopen the same lesson record. The learner can choose a view and use **Save my place**. The screen waits for a separate read to confirm the saved view and position, and offers reload or keep-view recovery after a stale save.
+
+- `GET /api/account/learning/sessions/:sessionId/resume?workspaceId=…` reads the lesson and current position from Firestore. Current personal workspace membership is checked around the read.
+- `POST /api/account/learning/sessions/:sessionId/resume/checkpoints` checks CSRF, account, workspace, pinned source and criteria, and both revisions. Firestore writes the position and the immutable command receipt together. A replay returns its original revision, and a changed command or stale revision returns 409.
+- The Learn view restores the confirmed section and a bounded position. Its checkpoint stays separate from teaching, grading and approved source data. The routed UI identifies the content and model capabilities still in development.
+- Two local browser profiles verified saving, 409 conflict recovery, keeping the selected view, and restoring that view after closing and reloading. The API refuses the saved lesson after the test membership is revoked. Hosted acceptance and migration of browser-owned learning data remain open.

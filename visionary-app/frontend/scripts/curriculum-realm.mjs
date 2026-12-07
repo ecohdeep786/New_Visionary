@@ -31,15 +31,17 @@ export async function startCurriculumRealm({ root, workDir, config: override = {
 
   const emulatorDirectory = path.join(workDir, 'emulator-config');
   await mkdir(emulatorDirectory, { recursive: true });
+  const emulatorScratch = path.join(emulatorDirectory, 'scratch');
+  await mkdir(emulatorScratch, { recursive: true });
   await writeFile(path.join(emulatorDirectory, 'firebase.json'), JSON.stringify({
     firestore: { rules: path.join(emulatorDirectory, 'firestore.rules') },
-    emulators: { auth: { host: '127.0.0.1', port: Number(authHost.split(':')[1]) }, firestore: { host: '127.0.0.1', port: Number(firestoreHost.split(':')[1]) }, hub: { host: '127.0.0.1', port: hubPort }, singleProjectMode: true },
+    emulators: { ui: { enabled: false }, auth: { host: '127.0.0.1', port: Number(authHost.split(':')[1]) }, firestore: { host: '127.0.0.1', port: Number(firestoreHost.split(':')[1]) }, hub: { host: '127.0.0.1', port: hubPort }, singleProjectMode: true },
   }, null, 2));
   await writeFile(path.join(emulatorDirectory, 'firestore.rules'), "rules_version = '2';\nservice cloud.firestore { match /databases/{database}/documents { match /{document=**} { allow read, write: if true; } } }\n");
   await writeFile(path.join(emulatorDirectory, '.firebaserc'), JSON.stringify({ projects: { default: projectId } }));
   emulators = spawn('npx', ['--yes', 'firebase-tools@15.33.0', 'emulators:start', '--project', projectId, '--only', 'auth,firestore', '--config', path.join(emulatorDirectory, 'firebase.json')], {
     cwd: emulatorDirectory, shell: true, windowsHide: true,
-    env: { ...process.env, JAVA_HOME: javaHome, PATH: `${path.join(javaHome, 'bin')};${process.env.PATH}` }, stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...process.env, TEMP: emulatorScratch, TMP: emulatorScratch, TMPDIR: emulatorScratch, JAVA_HOME: javaHome, PATH: `${path.join(javaHome, 'bin')};${process.env.PATH}` }, stdio: ['ignore', 'pipe', 'pipe'],
   });
   emulators.stdout.on('data', chunk => { emulatorLog += chunk; }); emulators.stderr.on('data', chunk => { emulatorLog += chunk; });
   for (let attempt = 0; attempt < 240; attempt++) {

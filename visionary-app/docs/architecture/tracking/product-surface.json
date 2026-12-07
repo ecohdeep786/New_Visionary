@@ -5463,6 +5463,7 @@
         "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
         "frontend/src/hooks/useConnectedLearningOverview.js",
         "frontend/src/hooks/useCurriculumProgress.js",
+        "frontend/src/hooks/useLearningResume.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
         "frontend/src/lib/AuthContext.jsx",
@@ -5520,6 +5521,7 @@
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/journeyEligibility.ts",
         "frontend/src/services/journeys.ts",
+        "frontend/src/services/learningResumeClient.js",
         "frontend/src/services/legacyConnections.ts",
         "frontend/src/services/lessonObjective.ts",
         "frontend/src/services/organizationContentIntegrity.ts",
@@ -5557,7 +5559,11 @@
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:125:13",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:126:13",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:131:48",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:22:17",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:69:17",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:163:32",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:181:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:182:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:185:19",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:36:16",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:43:16",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:52:65",
@@ -5658,6 +5664,7 @@
         "workspace-role-switching",
         "content-catalog-source-choice",
         "learning-check-practice-progress",
+        "learning-resume-position",
         "durable-teaching-loop-sessions",
         "voice-and-visual-learning",
         "offline-and-two-device-learning",
@@ -6105,6 +6112,7 @@
         "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
         "frontend/src/hooks/useConnectedLearningOverview.js",
         "frontend/src/hooks/useCurriculumProgress.js",
+        "frontend/src/hooks/useLearningResume.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
         "frontend/src/lib/AuthContext.jsx",
@@ -6162,6 +6170,7 @@
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/journeyEligibility.ts",
         "frontend/src/services/journeys.ts",
+        "frontend/src/services/learningResumeClient.js",
         "frontend/src/services/legacyConnections.ts",
         "frontend/src/services/lessonObjective.ts",
         "frontend/src/services/organizationContentIntegrity.ts",
@@ -6199,7 +6208,11 @@
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:125:13",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:126:13",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:131:48",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:22:17",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:69:17",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:163:32",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:181:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:182:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:185:19",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:36:16",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:43:16",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:52:65",
@@ -6300,6 +6313,7 @@
         "workspace-role-switching",
         "content-catalog-source-choice",
         "learning-check-practice-progress",
+        "learning-resume-position",
         "durable-teaching-loop-sessions",
         "voice-and-visual-learning",
         "offline-and-two-device-learning",
@@ -6590,6 +6604,7 @@
         "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
         "frontend/src/hooks/useConnectedLearningOverview.js",
         "frontend/src/hooks/useCurriculumProgress.js",
+        "frontend/src/hooks/useLearningResume.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
         "frontend/src/lib/AuthContext.jsx",
@@ -6631,6 +6646,7 @@
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/journeyEligibility.ts",
         "frontend/src/services/journeys.ts",
+        "frontend/src/services/learningResumeClient.js",
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js"
       ],
@@ -6698,9 +6714,9 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:35:10",
-        "frontend/src/pages/dashboard/AccountGuide.jsx:88:37",
-        "frontend/src/pages/dashboard/AccountGuide.jsx:97:29",
-        "frontend/src/pages/dashboard/AccountGuide.jsx:102:70",
+        "frontend/src/pages/dashboard/AccountGuide.jsx:92:37",
+        "frontend/src/pages/dashboard/AccountGuide.jsx:101:29",
+        "frontend/src/pages/dashboard/AccountGuide.jsx:106:70",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -6710,6 +6726,7 @@
         "test-invoice-and-family",
         "feedback-receipt",
         "workspace-role-switching",
+        "learning-resume-position",
         "ask-guide-model-turn",
         "voice-and-visual-learning",
         "personal-curriculum"
@@ -11435,6 +11452,24 @@
       "handler": "present",
       "file": "backend/upstream/backend/src/learning/learning.controller.ts",
       "line": 38,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/account/learning/sessions/:sessionId/resume",
+      "controller": "LearningResumeController",
+      "handler": "read",
+      "file": "backend/upstream/backend/src/learning/learning-resume.controller.ts",
+      "line": 51,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/account/learning/sessions/:sessionId/resume/checkpoints",
+      "controller": "LearningResumeController",
+      "handler": "save",
+      "file": "backend/upstream/backend/src/learning/learning-resume.controller.ts",
+      "line": 60,
       "column": 3
     },
     {
@@ -17112,22 +17147,22 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:22:17",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:69:17",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 22,
+      "line": 69,
       "column": 17,
       "tag": "ProductAction",
       "events": [
         {
           "event": "onClick",
-          "expression": "{() => sessions.refetch()}"
+          "expression": "{() => read.refetch()}"
         }
       ],
       "calls": [
-        "sessions.refetch"
+        "read.refetch"
       ],
       "disabled": null,
-      "declarationSha256": "e713cfa433e70df46ecb03f57039c7e0c37d28985bd73c7b03c69b9a3f04a085",
+      "declarationSha256": "fdbf891a0beecbda6e1027cd68590190752b7b395d187c5721a4167e19fa10cf",
       "routeIds": [
         "/dashboard/learn",
         "/dashboard/practice"
@@ -17135,12 +17170,147 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reopens one server-owned saved learning session and names the connected teaching view as not yet enabled; it simulates no lesson content and shows no answer key.",
+      "classificationReason": "Reads one owner-scoped learning session by ID, saves the selected view and position with revision checks, and confirms the save with a separate server read. Live lesson content still requires reviewed sources and model services.",
       "followUp": [
         "SCOPE-06"
       ],
       "endpointEvidence": [
-        "GET /api/account/learning/sessions"
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:163:32",
+      "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
+      "line": 163,
+      "column": 32,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => select(item.id)}"
+        }
+      ],
+      "calls": [
+        "select"
+      ],
+      "disabled": "disabled={saving || saveState === 'retry' || saveState === 'conflict'}",
+      "declarationSha256": "a710968e8b7bb87c6c530a9a71883b20c14add1684fa59195e4e83292649cfe2",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads one owner-scoped learning session by ID, saves the selected view and position with revision checks, and confirms the save with a separate server read. Live lesson content still requires reviewed sources and model services.",
+      "followUp": [
+        "SCOPE-06"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:181:9",
+      "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
+      "line": 181,
+      "column": 9,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => resolveConflict(false)}"
+        }
+      ],
+      "calls": [
+        "resolveConflict"
+      ],
+      "disabled": null,
+      "declarationSha256": "2fde757ad6f765c93a03899a8bd27a55f172d9a190230cab3ab44e2ecd199d16",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads one owner-scoped learning session by ID, saves the selected view and position with revision checks, and confirms the save with a separate server read. Live lesson content still requires reviewed sources and model services.",
+      "followUp": [
+        "SCOPE-06"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:182:9",
+      "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
+      "line": 182,
+      "column": 9,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => resolveConflict(true)}"
+        }
+      ],
+      "calls": [
+        "resolveConflict"
+      ],
+      "disabled": "disabled={read.isFetching || read.isPaused}",
+      "declarationSha256": "d482f7db15b4dcd5bd390f5b7978b664c66bcc980c008a2f92542ebbea663858",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads one owner-scoped learning session by ID, saves the selected view and position with revision checks, and confirms the save with a separate server read. Live lesson content still requires reviewed sources and model services.",
+      "followUp": [
+        "SCOPE-06"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:185:19",
+      "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
+      "line": 185,
+      "column": 19,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{savePosition}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={stale}",
+      "declarationSha256": "08e7b3e8ce5304d7e24cd557003589f4614d150bcc7ee60f777d5e1283e98afa",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads one owner-scoped learning session by ID, saves the selected view and position with revision checks, and confirms the save with a separate server read. Live lesson content still requires reviewed sources and model services.",
+      "followUp": [
+        "SCOPE-06"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints"
       ],
       "hostedVerified": false
     },
@@ -38641,9 +38811,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:88:37",
+      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:92:37",
       "file": "frontend/src/pages/dashboard/AccountGuide.jsx",
-      "line": 88,
+      "line": 92,
       "column": 37,
       "tag": "textarea",
       "events": [],
@@ -38668,9 +38838,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:97:29",
+      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:101:29",
       "file": "frontend/src/pages/dashboard/AccountGuide.jsx",
-      "line": 97,
+      "line": 101,
       "column": 29,
       "tag": "ProductAction",
       "events": [
@@ -38700,9 +38870,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:102:70",
+      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:106:70",
       "file": "frontend/src/pages/dashboard/AccountGuide.jsx",
-      "line": 102,
+      "line": 106,
       "column": 70,
       "tag": "button",
       "events": [
@@ -61457,7 +61627,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "sourceSha256": "bbee4e88b0e92ea34334867c1a6759c1382fda46fedf37306d19e73d1365eb3c"
+      "sourceSha256": "bb34173022870ff7dfa3185e9cd0febfffe44c73296630a86248aea67036f7d0"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
@@ -62156,6 +62326,10 @@
       "sourceSha256": "dbe85ba0ba02b80e4187094c07a609ea6f0e69b4667d127f12dbb03b4ed434ff"
     },
     {
+      "file": "frontend/src/hooks/useLearningResume.js",
+      "sourceSha256": "410bc9e2b42b0236189a2e3d2e8b7ec05613c5069d5af917255c438a8cc708ae"
+    },
+    {
       "file": "frontend/src/hooks/useSignInMethods.js",
       "sourceSha256": "f99bccc00c99dd532d39f0e23b892cf6270a871dcdeae9b3952ff4b30d4b15cf"
     },
@@ -62245,7 +62419,7 @@
     },
     {
       "file": "frontend/src/lib/connectedSurfaceCopy.js",
-      "sourceSha256": "87401571ef7a36be99b5800a1838f4ba621daf4ef2396eff1d85329350dd7c0d"
+      "sourceSha256": "9d5a3c72d4a58ccb35ca628f33cbdbd8ce5a1bfa33e166c58a14b3c9a1fb63b0"
     },
     {
       "file": "frontend/src/lib/connectionAvailability.js",
@@ -62489,7 +62663,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountGuide.jsx",
-      "sourceSha256": "56b29ac88f941769fe5cb444678086f4b341f72ebe4580f20e38a86b87fc0fd7"
+      "sourceSha256": "f402eb402a9f8993b945b68ddc3c432b4d763476b50f71939ac88be843c0818e"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
@@ -62884,6 +63058,10 @@
       "sourceSha256": "20d3e0c05b8528633b85735051bb1e97a20a844c47be70811efe90131ca7ec95"
     },
     {
+      "file": "frontend/src/services/learningResumeClient.js",
+      "sourceSha256": "845ffb9b437e719b3d323b2faacf87103eb8bd693b922a49b92783acd07b280a"
+    },
+    {
       "file": "frontend/src/services/learningSessionClient.js",
       "sourceSha256": "c4c4759de7027ce06eaaf7165f10a410e02a36860d4f20be85e44097ef0b7b2e"
     },
@@ -63015,7 +63193,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sourceSha256": "d460353be1a0e4fbd621e1aee8e7764a705d61eb5443c3c26842e68978ed6aac"
+      "sourceSha256": "a57407415e711a0656ea4d3a7aa9becef5047338c5651509e37cc4b46370bd35"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.controller.ts",
@@ -63040,6 +63218,10 @@
     {
       "file": "backend/upstream/backend/src/learning/knowledge-projection.controller.ts",
       "sourceSha256": "84520838bc7477cdb606a67457f73630172f0d8ceecd2d6d3b05e240d65c9ff8"
+    },
+    {
+      "file": "backend/upstream/backend/src/learning/learning-resume.controller.ts",
+      "sourceSha256": "96f9660e26edd27d99e1d9348754db5021ab48d654fc77e5940c424aa37738e0"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.controller.ts",
@@ -64677,12 +64859,13 @@
         "profile": "authenticated-account",
         "state": "connected",
         "execution": "server",
-        "reason": "Reopens one server-owned saved learning session and names the connected teaching view as not yet enabled; it simulates no lesson content and shows no answer key.",
+        "reason": "Reads one owner-scoped learning session by ID, saves the selected view and position with revision checks, and confirms the save with a separate server read. Live lesson content still requires reviewed sources and model services.",
         "followUp": [
           "SCOPE-06"
         ],
         "endpoints": [
-          "GET /api/account/learning/sessions"
+          "GET /api/account/learning/sessions/:sessionId/resume",
+          "POST /api/account/learning/sessions/:sessionId/resume/checkpoints"
         ]
       },
       "frontend/src/pages/dashboard/AccountLearning.jsx": {
@@ -65787,6 +65970,29 @@
         "endpoints": []
       },
       {
+        "id": "learning-resume-position",
+        "state": "connected",
+        "execution": "server",
+        "routes": [
+          "/dashboard/learn"
+        ],
+        "files": [
+          "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
+          "frontend/src/pages/dashboard/AccountGuide.jsx",
+          "frontend/src/hooks/useLearningResume.js",
+          "frontend/src/services/learningResumeClient.js"
+        ],
+        "reason": "The personal Learn workspace reopens a session by ID, saves the selected view and scroll position without modifying the teaching revision, and confirms the write from Firestore. Live teaching and hosted acceptance remain separate.",
+        "followUp": [
+          "SYNC-02",
+          "LEARN-10"
+        ],
+        "endpoints": [
+          "GET /api/account/learning/sessions/:sessionId/resume",
+          "POST /api/account/learning/sessions/:sessionId/resume/checkpoints"
+        ]
+      },
+      {
         "id": "durable-teaching-loop-sessions",
         "state": "connected",
         "execution": "server",
@@ -66307,12 +66513,12 @@
   },
   "counts": {
     "routes": 69,
-    "registeredEndpoints": 84,
-    "controlDeclarations": 1535,
-    "routeReachableDeclarations": 806,
+    "registeredEndpoints": 86,
+    "controlDeclarations": 1539,
+    "routeReachableDeclarations": 810,
     "controlFiles": 205,
     "states": {
-      "connected": 642,
+      "connected": 646,
       "preview": 53,
       "missing": 74,
       "intentionally-unreleased": 766

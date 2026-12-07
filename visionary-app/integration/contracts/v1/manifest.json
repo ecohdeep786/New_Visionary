@@ -19,6 +19,8 @@
     "hosted integration and recovery"
   ],
   "currentRoutes": {
+    "GET /api/account/learning/sessions/:sessionId/resume": "existing-json",
+    "POST /api/account/learning/sessions/:sessionId/resume/checkpoints": "existing-json",
     "GET /api/workspaces/:workspaceId/activities": "existing-json",
     "GET /api/workspaces/:workspaceId/activities/:activityId": "existing-json",
     "GET /api/workspaces/:workspaceId/activities/:activityId/drafts/:draftId": "existing-json",

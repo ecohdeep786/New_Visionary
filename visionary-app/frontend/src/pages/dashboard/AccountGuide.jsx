@@ -9,6 +9,7 @@ import { roomCopy } from '@/lib/roomCopy';
 import { eligibleJourneys } from '@/services/journeyEligibility';
 import { useAuth } from '@/lib/AuthContext';
 import JourneyPreview from '@/components/dashboard/JourneyPreview';
+import { lessonAccessLost, useLearningResume } from '@/hooks/useLearningResume';
 import { useConnectedLearningOverview } from '@/hooks/useConnectedLearningOverview';
 import { useCurriculumProgress } from '@/hooks/useCurriculumProgress';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
@@ -46,12 +47,15 @@ export default function AccountGuide() {
   const sessions = useConnectedLearningOverview();
   const place = useCurriculumProgress(account.id, workspaceId);
   const requestedLearning = params.get('learning');
-  const requested = requestedLearning ? sessions.items.find(item => item.id === requestedLearning) : null;
+  const { read: requestedRead } = useLearningResume({ accountId: account.id, workspaceId, sessionId: requestedLearning });
+  const requestedAccessLost = requestedLearning && lessonAccessLost(requestedRead.error);
+  const requested = requestedLearning && !requestedAccessLost ? requestedRead.data?.session : null;
   const latest = sessions.latest;
   const saved = place.data?.progress || null;
-  const checking = connectedReadState(place) === 'pending' || connectedReadState(sessions) === 'pending';
-  const contextOffline = place.isPaused || sessions.isPaused;
-  const contextFailed = place.isError || sessions.isError || contextOffline;
+  const contextReads = requestedLearning ? [requestedRead] : [place, sessions];
+  const checking = contextReads.some(query => connectedReadState(query) === 'pending');
+  const contextOffline = contextReads.some(query => query.isPaused);
+  const contextFailed = !requestedAccessLost && contextReads.some(query => query.isError || query.isPaused);
   const unavailable = contextOffline
     ? { title: t('Learning state could not be checked.'), detail: t('Reconnect to check your saved learning.'), to: '', label: '' }
     : { title: t('Learning state could not be checked.'), detail: t('Your saved place and sessions are unavailable right now. Try again without losing your saved work.'), to: '', label: '' };
@@ -61,7 +65,7 @@ export default function AccountGuide() {
       ? requested
         ? { title: conceptLabel(requested.concept), detail: `${t(phaseKey(requested.phase, requested.status))} · ${t('Ask about this lesson')}`,
           to: `/dashboard/learn?session=${encodeURIComponent(requested.id)}`, label: t('Open lesson') }
-        : sessions.data
+        : requestedAccessLost
           ? { title: t('This learning session is unavailable'), detail: t('Open Learn to start another lesson or browse your curriculum.'), to: '/dashboard/learn', label: t('Back to Learn') }
           : unavailable
       : saved
@@ -73,10 +77,10 @@ export default function AccountGuide() {
           : contextFailed
             ? unavailable
             : { title: t('Ask a subject question in your own words.'), detail: t('Your lesson context appears here after you start learning.'), to: '', label: '' };
-  const retryContext = () => { void Promise.all([place.refetch(), sessions.refetch()]); };
-  const retrying = place.isFetching && !place.isPaused || sessions.isFetching && !sessions.isPaused;
+  const retryContext = () => { void Promise.all(contextReads.map(query => query.refetch())); };
+  const retrying = contextReads.some(query => query.isFetching && !query.isPaused);
   const contextWarning = contextOffline
-    ? saved || latest || requested ? t('Could not refresh. The sessions below are from the last successful check.') : t('Reconnect to check your saved learning.')
+    ? (requestedLearning ? requested : saved || latest) ? t('Could not refresh. The sessions below are from the last successful check.') : t('Reconnect to check your saved learning.')
     : t('Some saved learning could not be checked. Retry before relying on this context.');
   return <div lang={locale} className="guide-shell guide-premium guide-fresh"><section className="guide-conversation" aria-label={copy('Guide conversation')}>
     <header className="flex flex-wrap items-start justify-between gap-4"><h1 className="flex items-center gap-2 text-lg font-semibold"><GuideMark size={26} />Visionary Guide</h1>

@@ -44,13 +44,15 @@ test("Learn is the source-backed personal curriculum with a real place to return
   assert.match(curriculum, /className="pc-continue"/);
   assert.match(curriculum, /Read in the \{source\}/);
   assert.doesNotMatch(curriculum, /official textbook/i);
-  assert.match(resume, /useConnectedLearningOverview/);
-  assert.match(resume, /The connected teaching view is being prepared/);
-  assert.match(resume, /connectedReadState\(sessions\)/);
+  assert.match(resume, /useLearningResume/);
+  assert.doesNotMatch(resume, /useConnectedLearningOverview/);
+  assert.match(resume, /live lesson content is being prepared/);
+  assert.match(resume, /connectedReadState\(read\)/);
   assert.match(resume, /state === 'pending'/);
   assert.match(resume, /state === 'paused-empty'/);
-  assert.match(resume, /state === 'error-empty'\) return <ProductPanel role="alert" aria-labelledby="resume-error-title">/);
-  assert.match(resume, /onClick=\{\(\) => sessions.refetch\(\)\}/);
+  assert.match(resume, /if \(!data\) return <ProductPanel aria-labelledby="resume-error-title">/);
+  assert.match(resume, /onClick=\{\(\) => read.refetch\(\)\}/);
+  assert.match(resume, /await client.save[\s\S]+await client.read/);
   assert.doesNotMatch(resume, /answerIndex|correct answer|question:/i);
 });
 
@@ -59,8 +61,9 @@ test("Ask keeps the real lesson context and an honest composer", () => {
   assert.match(guide, /useCurriculumProgress/);
   assert.match(guide, /Lesson context/);
   assert.match(guide, /params.get\('learning'\)/);
-  assert.match(guide, /sessions.items.find\(item => item.id === requestedLearning\)/);
-  assert.match(guide, /requestedLearning[\s\S]*sessions.data[\s\S]*This learning session is unavailable/);
+  assert.match(guide, /useLearningResume\(\{ accountId: account.id, workspaceId, sessionId: requestedLearning \}\)/);
+  assert.doesNotMatch(guide, /sessions.items.find\(item => item.id === requestedLearning\)/);
+  assert.match(guide, /requestedLearning[\s\S]*requestedAccessLost[\s\S]*This learning session is unavailable/);
   assert.match(guide, /Ask about this lesson/);
   assert.match(guide, /Guide conversations are unavailable|disabled/);
   // Behaviour of a Guide that is not connected is not described as if it were.

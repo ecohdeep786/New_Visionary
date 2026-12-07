@@ -395,6 +395,32 @@
       ],
       "state": "observed"
     },
+    "learningResumeRead": {
+      "actor": "Verified UID and current expected device session with a bounded owner read budget",
+      "workspace": "Current personal workspace authority is rechecked before and after the Firestore read",
+      "object": "The stable learning session and saved position are read together under the same verified UID",
+      "source": "Only pinned source and criteria references are read. No lesson content grant follows",
+      "consent": "No parent, teacher, employer or model-processing grant follows",
+      "stores": [
+        "learning",
+        "overview",
+        "auth"
+      ],
+      "state": "observed"
+    },
+    "learningResumeWrite": {
+      "actor": "Verified UID and current expected device session, exact Origin and CSRF, bounded owner command budget",
+      "workspace": "Personal workspace ownership and membership are checked around the Firestore transaction",
+      "object": "One server-owned position and immutable receipt use separate resume and teaching revisions with guarded replay",
+      "source": "No content, answer key, verdict, or learning evidence is supplied through the position command",
+      "consent": "A private place in the learner account confers no sharing or provider rights",
+      "stores": [
+        "learning",
+        "overview",
+        "auth"
+      ],
+      "state": "observed"
+    },
     "learningRead": {
       "actor": "Current session/device and expected-account match",
       "workspace": "workspaceId is an owner-collection filter/tag, not a verified membership grant",
@@ -663,6 +689,13 @@
       "profile": "learningRead",
       "controller": "LearningController",
       "sourceFile": "backend/upstream/backend/src/learning/learning.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/account/learning/sessions/:sessionId/resume",
+      "profile": "learningResumeRead",
+      "controller": "LearningResumeController",
+      "sourceFile": "backend/upstream/backend/src/learning/learning-resume.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -957,6 +990,13 @@
       "profile": "learningWrite",
       "controller": "LearningController",
       "sourceFile": "backend/upstream/backend/src/learning/learning.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
+      "profile": "learningResumeWrite",
+      "controller": "LearningResumeController",
+      "sourceFile": "backend/upstream/backend/src/learning/learning-resume.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -1601,6 +1641,21 @@
       ]
     },
     {
+      "id": "learning-resume-position",
+      "profile": "learningResumeWrite",
+      "datedCheckpointClassification": "connected",
+      "currentAuthorityNotEstablishedByCheckpoint": true,
+      "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
+      "registeredRoutes": [
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints"
+      ],
+      "followUpSourceIds": [
+        "SYNC-02",
+        "LEARN-10"
+      ]
+    },
+    {
       "id": "durable-teaching-loop-sessions",
       "profile": "learningWrite",
       "datedCheckpointClassification": "connected",
@@ -1957,6 +2012,10 @@
       "sha256Lf": "65f077538052d5d15bf79fda17dc3a38941f06db97f147137920a3fa99774dff"
     },
     {
+      "file": "backend/upstream/backend/src/learning/learning-resume.controller.ts",
+      "sha256Lf": "96f9660e26edd27d99e1d9348754db5021ab48d654fc77e5940c424aa37738e0"
+    },
+    {
       "file": "backend/upstream/backend/src/learning/library.controller.ts",
       "sha256Lf": "92662da97ca40d6378bfe9dfba17984a33aaa9fbd16555ab9328fcff998fe4e9"
     },
@@ -2006,7 +2065,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sha256Lf": "d460353be1a0e4fbd621e1aee8e7764a705d61eb5443c3c26842e68978ed6aac"
+      "sha256Lf": "a57407415e711a0656ea4d3a7aa9becef5047338c5651509e37cc4b46370bd35"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/request-authority.ts",
@@ -2065,12 +2124,16 @@
       "sha256Lf": "b645910be49c66fe44933fa5ca935d00de494e06e3e09916877a4457402d0b61"
     },
     {
+      "file": "backend/upstream/backend/src/learning/learning-resume.contract.ts",
+      "sha256Lf": "c1db215b0fad89c03f7be251c258481425d97ea09a61946e44a560a629011cec"
+    },
+    {
       "file": "backend/upstream/backend/src/publication/topic-readings.ts",
       "sha256Lf": "5393451f6929fd2222513e65f3e9e3d66c9199c527c26d73e7f271fe765522a2"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.service.ts",
-      "sha256Lf": "7d69133e161a456df80e25ecbce5192c5f5bcca304a1481e099b9e40986f3909"
+      "sha256Lf": "ba08ce95f4a63ef4eccf94f7a144f7a7be37b2741cb94431c9f54edd6461a1fb"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.contract.ts",
@@ -2270,11 +2333,11 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "ab85bd09676186fb90c3d14f1d0cb8fc509a67072aebd94bd635d87ddb3751d0"
+      "sha256Lf": "c8a2d26d9b8100dd5ecb0c7e3086f7ad587c29a0c62757f23c69a4fbfcfe8060"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "aee5584ce0f91603b8e21354b880ef11fb820e7cdad4846b9da52ffac630ffe1"
+      "sha256Lf": "a7de0aa84c614487d3d4c15a6b6b8eb1e7a0bcc088a08be44870cdd70eef032c"
     },
     {
       "file": "integration/contracts/v1/openapi.json",
