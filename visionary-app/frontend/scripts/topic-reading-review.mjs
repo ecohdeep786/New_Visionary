@@ -22,13 +22,29 @@ try {
   let passage = {id:'1'.repeat(64),title:'পরীক্ষার ধারণা',contentType:'text/markdown',sourceVersion:'1',
     language:'bn',section:'পরীক্ষার অংশ',text:'# পরীক্ষার অংশ\n\n'+'এটি শুধুই পরীক্ষার জন্য। '.repeat(800)};
   let status = 200;
+  let bookmarkReadFails = true;
   let holdRead;
+  const bookmarkScope = {version:1,uid:holder.id,workspaceId:workspace.id,locale:'en'};
+  let bookmark = {...bookmarkScope,revision:0,position:null,status:'empty'};
   const writes = [];
-  await context.route('**/*',async route => {
+  const install = profile => profile.route('**/*',async route => {
     const url = new URL(route.request().url());
     if (url.origin !== origin) return route.abort();
     if (!url.pathname.startsWith('/api/')) return route.continue();
     if (route.request().method() !== 'GET') writes.push(url.pathname);
+    if (url.pathname === '/api/account/learning/library/position') {
+      if (route.request().method() === 'GET') {
+        if (bookmarkReadFails) return route.fulfill({status:503,json:{message:'Unavailable'}});
+        return route.fulfill({json:status === 404 && bookmark.revision
+          ? {...bookmarkScope,revision:bookmark.revision,position:null,status:'unavailable'} : bookmark});
+      }
+      const command = route.request().postDataJSON();
+      assert.equal(command.expectedRevision, bookmark.revision);
+      assert.equal(command.position.passageId, passage.id);
+      assert.equal(command.position.edition, pin);
+      bookmark = {...bookmarkScope,revision:bookmark.revision+1,position:command.position,status:'saved',title:passage.title};
+      return route.fulfill({json:{...bookmark,replayed:false}});
+    }
     if (url.pathname === '/api/account/learning/library') {
       const node = url.searchParams.get('node');
       const index = trail.findIndex(row=>row.id===node);
@@ -42,12 +58,13 @@ try {
       return route.fulfill({json:{version:1,uid:holder.id,workspaceId:workspace.id,locale:'en',node:'id-topic',after:null,
         trail,items:[],publication,reading:{after:null,next,passage},nextCursor:null}});
     }
-    const replies = {'/api/auth/me':holder,'/api/overview/workspaces':{items:[workspace],hasMore:false,nextCursor:null},
+    const replies = {'/api/auth/me':holder,'/api/auth/csrf':{token:'fixture-csrf-token'},
+      '/api/overview/workspaces':{items:[workspace],hasMore:false,nextCursor:null},
       '/api/account/learning/sessions':{version:1,uid:holder.id,workspaceId:workspace.id,items:[],nextCursor:null}};
     return route.fulfill({status:replies[url.pathname]?200:503,json:replies[url.pathname] || {message:'Unavailable'}});
   });
-  await page.goto(origin+'/dashboard/learn');
-  await page.getByRole('link',{name:'Browse library',exact:true}).click();
+  await install(context);
+  await page.goto(origin+'/dashboard/learn/sources');
   for (const entry of trail) await page.locator('.library-rows').getByRole('link',{name:new RegExp(entry.title)}).click();
   assert.equal(new URL(page.url()).searchParams.get('edition'),pin);
   const article = page.locator('.library-passage');
@@ -55,6 +72,37 @@ try {
   await article.getByRole('heading',{name:'পরীক্ষার অংশ'}).waitFor();
   assert.equal(await article.getAttribute('lang'),'bn');
   assert.equal(await page.getByRole('link',{name:'পরীক্ষার অধ্যায়'}).getAttribute('lang'),'bn');
+  const retryBookmark = page.getByRole('button',{name:'Try saved reading again'});
+  await retryBookmark.waitFor();
+  bookmarkReadFails = false;
+  await retryBookmark.click();
+  const saveReading = page.getByRole('button',{name:'Save reading position'});
+  await saveReading.waitFor();
+  await article.locator('.library-markdown p').evaluate(paragraph => {
+    const main = paragraph.closest('main');
+    const toolbar = main.querySelector('.library-reading-toolbar');
+    const line = main.getBoundingClientRect().top + toolbar.getBoundingClientRect().height;
+    main.scrollTo({top:main.scrollTop+paragraph.getBoundingClientRect().top-line+paragraph.offsetHeight*.45,behavior:'instant'});
+  });
+  await saveReading.click();
+  await page.getByText('Reading position saved to your account.').waitFor();
+  assert.ok(bookmark.position.fraction > 4000 && bookmark.position.fraction < 5000,
+    `Expected to save near the middle of the paragraph, received ${JSON.stringify(bookmark.position)}`);
+  const otherContext = await browser.newContext({viewport:{width:920,height:770}});
+  await install(otherContext);
+  const other = await otherContext.newPage();
+  await other.goto(origin+'/dashboard/learn/sources');
+  await other.getByRole('link',{name:'Open saved passage'}).click();
+  await other.waitForFunction(expected => {
+    const text = document.querySelector('.library-passage .library-markdown p');
+    const toolbar = document.querySelector('.library-reading-toolbar');
+    const main = document.querySelector('main');
+    if (!text || !toolbar || !main) return false;
+    const line = main.getBoundingClientRect().top + toolbar.getBoundingClientRect().height;
+    const rect = text.getBoundingClientRect();
+    return Math.abs((line-rect.top)/rect.height - expected) < .02;
+  }, bookmark.position.fraction / 10_000);
+  await otherContext.close();
   await onward.scrollIntoViewIfNeeded();
   await onward.focus();
   const before = await onward.boundingBox();
@@ -99,8 +147,11 @@ try {
   await page.evaluate(()=>window.dispatchEvent(new Event('visibilitychange')));
   await page.getByText('This selection could not be opened.').waitFor();
   assert.equal(await article.count(),0);
-  assert.deepEqual(writes,[]);
-  console.log('Passed Student passage revalidation, keyboard recovery, source language and withdrawal.');
+  await page.goto(origin+'/dashboard/learn/sources');
+  await page.getByText('Your saved passage is no longer available.').waitFor();
+  assert.equal(await page.getByRole('link',{name:'Open saved passage'}).count(),0);
+  assert.deepEqual(writes,['/api/account/learning/library/position']);
+  console.log('Passed Student passage revalidation, keyboard recovery, cross-profile reading position and withdrawal.');
 } finally {
   await browser.close();
 }

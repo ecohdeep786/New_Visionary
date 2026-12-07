@@ -1,16 +1,19 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, BookOpen, ChevronRight, LibraryBig } from 'lucide-react';
+import { ArrowLeft, Bookmark, BookOpen, ChevronRight, LibraryBig } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { createLearningClosure, listSavedLearning } from '@/services/connectedLearning';
 import { useLearningLibrary } from '@/hooks/useLearningLibrary';
+import { createReadingPositionClient, sameReadingPosition } from '@/services/learningLibrary';
+import ProductAction from '@/components/ui/ProductAction';
 import './learning-library.css';
 
 const sessions = createLearningClosure(() => firebaseAuth.currentProfile()?.id);
+const readings = createReadingPositionClient(() => firebaseAuth.currentProfile()?.id);
 const ReactMarkdown = lazy(() => import('react-markdown'));
 const root = '/dashboard/learn/sources';
 const headings = { stage: 'Stages', board: 'Boards', grade: 'Grades', source: 'Sources',
@@ -43,6 +46,7 @@ function LibraryContents({ accountId, locale }) {
   const node = params.get('node'), after = params.get('after'), sessionId = params.get('session');
   const edition = params.get('edition');
   const readingAfter = params.get('readingAfter');
+  const resumeReading = params.get('resumeReading') === '1';
   const savedAfter = params.get('savedAfter');
   const savedList = savedAfter ? root + '?savedAfter=' + encodeURIComponent(savedAfter) : root;
   const t = connectedSurfaceCopy(locale);
@@ -108,6 +112,13 @@ function LibraryContents({ accountId, locale }) {
   }, [page, rechecking, query.isFetching, scope, status]);
   const trail = page?.trail || [];
   const selected = trail.at(-1);
+  const bookmarkScope = { accountId, workspaceId, locale };
+  const bookmarkKey = ['account', accountId, 'library-position', workspaceId, locale];
+  const bookmark = useQuery({
+    queryKey: bookmarkKey, queryFn: ({signal}) => readings.read(bookmarkScope, signal),
+    enabled: ready && !sessionId && (!node || query.data?.trail.at(-1)?.kind === 'topic'),
+    retry: false, gcTime: 0, staleTime: 0, refetchOnWindowFocus: 'always', refetchOnReconnect: 'always',
+  });
   const parent = trail.at(-2);
   const back = parent ? address(parent.id, null, ['book','chapter'].includes(parent.kind) ? edition : null)
     : sessionId ? savedList : node ? root : '/dashboard/learn';
@@ -138,6 +149,7 @@ function LibraryContents({ accountId, locale }) {
     </nav>
     <h1 id="library-title" lang={pub?.language || locale} ref={heading} tabIndex={-1}>{title}</h1>
     {sessionId ? <SavedSource key={locationKey} accountId={accountId} workspaceId={workspaceId} sessionId={sessionId} ready={ready} workspaceStatus={status} retryWorkspace={retry} listAddress={savedList} t={t} /> : <>
+    {!node && ready && <SavedReading bookmark={bookmark} t={t} />}
     {!node && ready && <SavedSessions key={workspaceId} accountId={accountId} workspaceId={workspaceId} after={savedAfter} locale={locale} t={t} />}
     {!node && <h2>{t('Published sources')}</h2>}
     {pub && <dl className="library-source">{[
@@ -163,7 +175,10 @@ function LibraryContents({ accountId, locale }) {
           </small>}</span><ChevronRight size={18} aria-hidden="true" />
         </Link>
       </li>)}</ul></section>)}
-    {selected?.kind === 'topic' && <TopicReading reading={page.reading} node={node} edition={edition} locale={locale} t={t} />}
+    <TopicReading key={JSON.stringify([workspaceId, locale, node, edition, readingAfter, resumeReading])}
+      visible={selected?.kind === 'topic'} reading={selected?.kind === 'topic' ? page.reading : null}
+      node={node} edition={edition} locale={locale} t={t} bookmark={bookmark}
+      bookmarkScope={bookmarkScope} bookmarkKey={bookmarkKey} resumeReading={resumeReading} />
     {page && !page.checking && !groups.length && selected?.kind !== 'topic' && <div className="library-state">
       <LibraryBig size={32} strokeWidth={1.5} aria-hidden="true" />
       <p role="status">{t(after ? 'No more published sources on this page.' : node ? 'No published material in this selection.' : 'No published sources are available in this workspace.')}</p>
@@ -176,23 +191,166 @@ function LibraryContents({ accountId, locale }) {
   </section>;
 }
 
+function SavedReading({ bookmark, t }) {
+  if (bookmark.isSuccess && !bookmark.isFetching && bookmark.data.status === 'saved') {
+    const { position, title } = bookmark.data;
+    return <section className="library-bookmark" aria-labelledby="library-bookmark-title">
+      <h2 id="library-bookmark-title">{t('Continue reading')}</h2>
+      <p>{title}</p>
+      <ProductAction to={address(position.node, null, position.edition, position.readingAfter) + '&resumeReading=1'} variant="primary">
+        {t('Open saved passage')}
+      </ProductAction>
+    </section>;
+  }
+  if (bookmark.isSuccess && !bookmark.isFetching && bookmark.data.status === 'unavailable') {
+    return <p className="library-status" role="status">{t('Your saved passage is no longer available.')}</p>;
+  }
+  if (bookmark.isError && bookmark.error?.status !== 404) return <div className="library-bookmark">
+    <p role="status">{t('Your saved reading could not be checked.')}</p>
+    <ProductAction onClick={() => bookmark.refetch()} busy={bookmark.isFetching}>{t('Try saved reading again')}</ProductAction>
+  </div>;
+  return null;
+}
+
+function readingBlocks(article) {
+  const blocks = new Map();
+  for (const element of article.querySelectorAll('[data-reading-line]')) {
+    const line = Number(element.dataset.readingLine);
+    if (!blocks.has(line)) blocks.set(line, element);
+  }
+  return blocks;
+}
+
+function readingLine(article, toolbar) {
+  const main = article.closest('main') || document.scrollingElement;
+  return { main, line: main.getBoundingClientRect().top + toolbar.getBoundingClientRect().height };
+}
+
+function ReadingToolbar({ article, reading, node, edition, bookmark, bookmarkScope, bookmarkKey, resumeReading, t }) {
+  const cache = useQueryClient();
+  const toolbar = useRef(null);
+  const previous = useRef(null);
+  const pending = useRef(null);
+  const restored = useRef(false);
+  const savedRevision = useRef(null);
+  const [saveState, setSaveState] = useState('idle');
+  const passageId = reading?.passage?.id;
+  const confirmed = bookmark.isSuccess && !bookmark.isFetching ? bookmark.data : null;
+  const saved = confirmed?.position;
+  const applies = passageId && saved?.node === node && saved.edition === edition &&
+    saved.readingAfter === reading.after && saved.passageId === passageId;
+
+  useEffect(() => () => previous.current?.abort(), []);
+  useLayoutEffect(() => {
+    if (!resumeReading || !applies || restored.current) return;
+    const element = article.current;
+    if (!element || !toolbar.current) return;
+    const restore = () => {
+      if (element.querySelector('.library-markdown [role="status"]')) return;
+      const blocks = readingBlocks(element);
+      const sourceLine = [...blocks.keys()].filter(line => line <= saved.line).sort((a, b) => b - a)[0];
+      const block = blocks.get(sourceLine);
+      if (!block) return;
+      const { main, line } = readingLine(element, toolbar.current);
+      const rect = block.getBoundingClientRect();
+      main.scrollTop += rect.top - line + rect.height * saved.fraction / 10_000;
+      restored.current = true;
+      observer.disconnect();
+    };
+    const observer = new MutationObserver(restore);
+    observer.observe(element, { childList: true, subtree: true });
+    const frame = requestAnimationFrame(restore);
+    return () => { observer.disconnect(); cancelAnimationFrame(frame); };
+  }, [applies, article, resumeReading, saved]);
+
+  async function save() {
+    if (!passageId || !confirmed || previous.current || !article.current || !toolbar.current) return;
+    const { line } = readingLine(article.current, toolbar.current);
+    const blocks = [...readingBlocks(article.current)];
+    const anchor = blocks.find(([, block]) => block.getBoundingClientRect().bottom > line) ?? blocks.at(-1);
+    if (!anchor) return;
+    const [sourceLine, block] = anchor;
+    const rect = block.getBoundingClientRect();
+    const fraction = Math.max(0, Math.min(10_000, Math.round((line - rect.top) / Math.max(1, rect.height) * 10_000)));
+    const command = pending.current ?? { commandId: crypto.randomUUID(), expectedRevision: confirmed.revision,
+      position: { node, edition, readingAfter: reading.after, passageId, line: sourceLine, fraction } };
+    const controller = new AbortController();
+    previous.current = controller;
+    pending.current = command;
+    setSaveState('saving');
+    try {
+      const receipt = await readings.save(bookmarkScope, command, controller.signal);
+      const latest = await readings.read(bookmarkScope, controller.signal);
+      await cache.cancelQueries({ queryKey: bookmarkKey, exact: true });
+      if (controller.signal.aborted) return;
+      const cached = cache.getQueryState(bookmarkKey);
+      if ([401, 403, 404].includes(cached?.error?.status)) throw cached.error;
+      const current = cached?.data?.revision > latest.revision ||
+        cached?.data?.revision === latest.revision && cached.data.status === 'unavailable' ? cached.data : latest;
+      if (current === latest) cache.setQueryData(bookmarkKey, current);
+      pending.current = null;
+      if (current.revision === receipt.revision && sameReadingPosition(current.position, receipt.position)) {
+        savedRevision.current = current.revision;
+        setSaveState('saved');
+      } else setSaveState('conflict');
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      if (error.status === 409 || [401, 403, 404, 412].includes(error.status)) {
+        pending.current = null;
+        setSaveState(error.status === 409 ? 'conflict' : 'unavailable');
+        bookmark.refetch();
+      } else setSaveState('retry');
+    } finally {
+      previous.current = null;
+    }
+  }
+
+  if (!passageId || !confirmed && bookmark.error?.status === 404) return null;
+  if (!confirmed && (bookmark.isError || bookmark.isPaused)) return <div className="library-reading-toolbar" ref={toolbar}>
+    <span role="status">{t('Your saved reading could not be checked.')}</span>
+    <ProductAction onClick={() => bookmark.refetch()} busy={bookmark.isFetching && !bookmark.isPaused}>
+      {t('Try saved reading again')}
+    </ProductAction>
+  </div>;
+  const status = saveState === 'saved' && (confirmed?.revision !== savedRevision.current || !applies) ? 'idle' : saveState;
+  return <div className="library-reading-toolbar" ref={toolbar}>
+    <ProductAction onClick={save} busy={saveState === 'saving'} disabled={!confirmed}>
+      <Bookmark size={17} aria-hidden="true" />{t(saveState === 'retry' ? 'Retry reading save' : 'Save reading position')}
+    </ProductAction>
+    <span className="v-muted text-sm" role="status">{t({
+      saved: 'Reading position saved to your account.',
+      conflict: 'Your reading position changed. Save again to use this position.',
+      unavailable: 'This reading position could not be saved.',
+      retry: 'The reading save could not be confirmed. You can retry.',
+    }[status] ?? '')}</span>
+  </div>;
+}
+
 // A reviewed excerpt can contain Markdown. Render its text semantics without
 // fetching external images or directing a student to an unreviewed destination.
-const sectionHeading = ({children}) => <h3>{children}</h3>;
+const readingElement = Tag => function ReadingElement({node, children, ...props}) {
+  return <Tag {...props} data-reading-line={node?.position?.start.line}>{children}</Tag>;
+};
+const sectionHeading = readingElement('h3');
 const markdownElements = {h1:sectionHeading,h2:sectionHeading,h3:sectionHeading,h4:sectionHeading,h5:sectionHeading,h6:sectionHeading,
-  a:({children}) => <span>{children}</span>, img:({alt}) => alt || null};
+  p:readingElement('p'), li:readingElement('li'), pre:readingElement('pre'), blockquote:readingElement('blockquote'),
+  td:readingElement('td'), a:({children}) => <span>{children}</span>, img:({alt}) => alt || null};
 
-function TopicReading({ reading, node, edition, locale, t }) {
+function TopicReading({ visible, reading, node, edition, locale, t, bookmark, bookmarkScope, bookmarkKey, resumeReading }) {
+  const article = useRef(null);
   const passage = reading?.passage;
   const firstHeading = passage?.contentType === 'text/markdown' && /^#{1,6}[ \t]+([^\n]+)/.exec(passage.text)?.[1].trim();
-  return <>
-    {passage ? <article className="library-passage" lang={passage.language}>
-      <h2 tabIndex={-1}>{passage.title}</h2>
+  return <div className="library-reading" hidden={!visible}>
+    <ReadingToolbar article={article} reading={reading} node={node} edition={edition} bookmark={bookmark}
+      bookmarkScope={bookmarkScope} bookmarkKey={bookmarkKey} resumeReading={resumeReading} t={t} />
+    {passage ?
+      <article ref={article} className="library-passage" lang={passage.language}>
+      <h2 tabIndex={-1} data-reading-line="0">{passage.title}</h2>
       {passage.contentType === 'text/markdown'
         ? <div className="library-markdown"><Suspense fallback={<p lang={locale} role="status">{t('Opening passage…')}</p>}>
           <ReactMarkdown components={markdownElements}>{passage.text}</ReactMarkdown>
         </Suspense></div>
-        : <p>{passage.text}</p>}
+        : <p data-reading-line="1">{passage.text}</p>}
       {passage.section && passage.section !== firstHeading && <footer><span lang={locale}>{t('Source section')}</span> · {passage.section}</footer>}
     </article> : <p className="library-status" role="status">{t(!reading ? 'Reading is unavailable.' :
       reading.next ? 'More passages remain to check.' : reading.after ? 'No further reviewed passages.' :
@@ -201,7 +359,7 @@ function TopicReading({ reading, node, edition, locale, t }) {
       {reading.after && <Link to={address(node, null, edition)}>{t('First passage')}</Link>}
       {reading.next && <Link to={address(node, null, edition, reading.next)}>{t(passage ? 'Next passage' : 'Continue checking passages')}</Link>}
     </nav>}
-  </>;
+  </div>;
 }
 
 function SavedSessions({ accountId, workspaceId, after, locale, t }) {

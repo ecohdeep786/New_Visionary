@@ -73,6 +73,8 @@
     "POST /api/billing/webhooks/razorpay": "webhook",
     "POST /api/account/learning/sessions": "existing-json",
     "GET /api/account/learning/library": "existing-json",
+    "GET /api/account/learning/library/position": "existing-json",
+    "POST /api/account/learning/library/position": "existing-json",
     "GET /api/account/learning/curriculum": "curriculum-read",
     "GET /api/account/learning/curriculum/node": "curriculum-read",
     "POST /api/account/learning/curriculum/preparation": "curriculum-prepare",

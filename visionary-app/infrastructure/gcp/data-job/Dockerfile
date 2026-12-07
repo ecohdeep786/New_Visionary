@@ -27,6 +27,7 @@ COPY backend/upstream/backend/prisma/migrations/20261130000020_project_upload_in
 COPY backend/upstream/backend/prisma/migrations/20261130000021_build_revision_files/ ./prisma/migrations/20261130000021_build_revision_files/
 COPY backend/upstream/backend/prisma/migrations/20261130000022_curriculum_ingestion/ ./prisma/migrations/20261130000022_curriculum_ingestion/
 COPY backend/upstream/backend/prisma/migrations/20261207000025_continuity_kernel/ ./prisma/migrations/20261207000025_continuity_kernel/
+COPY backend/upstream/backend/prisma/migrations/20261208000026_library_reading_positions/ ./prisma/migrations/20261208000026_library_reading_positions/
 COPY backend/upstream/backend/src/data/ ./src/data/
 COPY infrastructure/gcp/data-job/tsconfig.json ./tsconfig.json
 RUN ./node_modules/.bin/prisma generate && ./node_modules/.bin/tsc -p tsconfig.json && npm prune --omit=dev --ignore-scripts --no-audit --no-fund
@@ -63,6 +64,7 @@ COPY --from=build --chown=node:node /build/prisma/migrations/20261130000020_proj
 COPY --from=build --chown=node:node /build/prisma/migrations/20261130000021_build_revision_files/ ./prisma/migrations/20261130000021_build_revision_files/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261130000022_curriculum_ingestion/ ./prisma/migrations/20261130000022_curriculum_ingestion/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261207000025_continuity_kernel/ ./prisma/migrations/20261207000025_continuity_kernel/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261208000026_library_reading_positions/ ./prisma/migrations/20261208000026_library_reading_positions/
 USER node
 ENTRYPOINT ["node", "dist/src/data/migration-command.js"]
 CMD ["plan"]

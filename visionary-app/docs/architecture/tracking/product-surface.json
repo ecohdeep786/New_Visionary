@@ -5731,6 +5731,7 @@
         "frontend/src/components/dashboard/guideIdentity.js",
         "frontend/src/components/dashboard/shellCopy.js",
         "frontend/src/components/dashboard/visionaryBotIcon.js",
+        "frontend/src/components/ui/ProductAction.jsx",
         "frontend/src/components/ui/dialog.jsx",
         "frontend/src/components/ui/dropdown-menu.jsx",
         "frontend/src/components/ui/sheet.jsx",
@@ -5828,22 +5829,25 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:130:10",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:134:7",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:137:18",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:151:44",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:152:11",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:158:9",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:172:17",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:173:21",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:201:25",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:202:24",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:222:101",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:226:7",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:231:17",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:232:45",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:259:90",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:262:7",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:141:10",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:145:7",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:148:18",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:163:44",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:164:11",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:170:9",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:187:17",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:188:21",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:210:5",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:311:5",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:317:5",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:359:25",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:360:24",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:380:101",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:384:7",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:389:17",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:390:45",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:417:90",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:420:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:118:17",
@@ -5852,6 +5856,7 @@
         "frontend/src/components/ui/dropdown-menu.jsx:63:3",
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
+        "frontend/src/components/ui/ProductAction.jsx:35:10",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -11461,7 +11466,25 @@
       "controller": "LearningLibraryController",
       "handler": "catalog",
       "file": "backend/upstream/backend/src/learning/library.controller.ts",
-      "line": 18,
+      "line": 19,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/account/learning/library/position",
+      "controller": "LearningLibraryController",
+      "handler": "position",
+      "file": "backend/upstream/backend/src/learning/library.controller.ts",
+      "line": 44,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/account/learning/library/position",
+      "controller": "LearningLibraryController",
+      "handler": "savePosition",
+      "file": "backend/upstream/backend/src/learning/library.controller.ts",
+      "line": 63,
       "column": 3
     },
     {
@@ -24773,9 +24796,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:130:10",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:141:10",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 130,
+      "line": 141,
       "column": 10,
       "tag": "section",
       "events": [
@@ -24802,14 +24825,16 @@
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
         "GET /api/account/learning/sessions/:sessionId",
-        "GET /api/account/learning/library"
+        "GET /api/account/learning/library",
+        "GET /api/account/learning/library/position",
+        "POST /api/account/learning/library/position"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:134:7",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:145:7",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 134,
+      "line": 145,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -24829,14 +24854,16 @@
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
         "GET /api/account/learning/sessions/:sessionId",
-        "GET /api/account/learning/library"
+        "GET /api/account/learning/library",
+        "GET /api/account/learning/library/position",
+        "POST /api/account/learning/library/position"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:137:18",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:148:18",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 137,
+      "line": 148,
       "column": 18,
       "tag": "Link",
       "events": [],
@@ -24856,14 +24883,16 @@
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
         "GET /api/account/learning/sessions/:sessionId",
-        "GET /api/account/learning/library"
+        "GET /api/account/learning/library",
+        "GET /api/account/learning/library/position",
+        "POST /api/account/learning/library/position"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:151:44",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:163:44",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 151,
+      "line": 163,
       "column": 44,
       "tag": "Link",
       "events": [],
@@ -24883,14 +24912,16 @@
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
         "GET /api/account/learning/sessions/:sessionId",
-        "GET /api/account/learning/library"
+        "GET /api/account/learning/library",
+        "GET /api/account/learning/library/position",
+        "POST /api/account/learning/library/position"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:152:11",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:164:11",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 152,
+      "line": 164,
       "column": 11,
       "tag": "button",
       "events": [
@@ -24918,14 +24949,16 @@
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
         "GET /api/account/learning/sessions/:sessionId",
-        "GET /api/account/learning/library"
+        "GET /api/account/learning/library",
+        "GET /api/account/learning/library/position",
+        "POST /api/account/learning/library/position"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:158:9",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:170:9",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 158,
+      "line": 170,
       "column": 9,
       "tag": "Link",
       "events": [],
@@ -24945,14 +24978,16 @@
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
         "GET /api/account/learning/sessions/:sessionId",
-        "GET /api/account/learning/library"
+        "GET /api/account/learning/library",
+        "GET /api/account/learning/library/position",
+        "POST /api/account/learning/library/position"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:172:17",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:187:17",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 172,
+      "line": 187,
       "column": 17,
       "tag": "Link",
       "events": [],
@@ -24972,14 +25007,16 @@
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
         "GET /api/account/learning/sessions/:sessionId",
-        "GET /api/account/learning/library"
+        "GET /api/account/learning/library",
+        "GET /api/account/learning/library/position",
+        "POST /api/account/learning/library/position"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:173:21",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:188:21",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 173,
+      "line": 188,
       "column": 21,
       "tag": "Link",
       "events": [],
@@ -24999,14 +25036,122 @@
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
         "GET /api/account/learning/sessions/:sessionId",
-        "GET /api/account/learning/library"
+        "GET /api/account/learning/library",
+        "GET /api/account/learning/library/position",
+        "POST /api/account/learning/library/position"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:201:25",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:210:5",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 201,
+      "line": 210,
+      "column": 5,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => bookmark.refetch()}"
+        }
+      ],
+      "calls": [
+        "bookmark.refetch"
+      ],
+      "disabled": null,
+      "declarationSha256": "0742cb6e224a2c250a2c7b56ea2d0b44749e1fcf8132b1a9d1458aacf773c915",
+      "routeIds": [
+        "/dashboard/learn/sources"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Current workspace and publication grants authorize signed-in browsing. The publisher flag is off by default. Saved sessions use their separate account-owned read.",
+      "followUp": [
+        "CONTENT-04"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/sessions",
+        "GET /api/account/learning/sessions/:sessionId",
+        "GET /api/account/learning/library",
+        "GET /api/account/learning/library/position",
+        "POST /api/account/learning/library/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:311:5",
+      "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
+      "line": 311,
+      "column": 5,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => bookmark.refetch()}"
+        }
+      ],
+      "calls": [
+        "bookmark.refetch"
+      ],
+      "disabled": null,
+      "declarationSha256": "10aa53681d745e48a75ccf09a4f95fb0938e25548376f2f6cd59b564af2a2e5e",
+      "routeIds": [
+        "/dashboard/learn/sources"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Current workspace and publication grants authorize signed-in browsing. The publisher flag is off by default. Saved sessions use their separate account-owned read.",
+      "followUp": [
+        "CONTENT-04"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/sessions",
+        "GET /api/account/learning/sessions/:sessionId",
+        "GET /api/account/learning/library",
+        "GET /api/account/learning/library/position",
+        "POST /api/account/learning/library/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:317:5",
+      "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
+      "line": 317,
+      "column": 5,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{save}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={!confirmed}",
+      "declarationSha256": "7ec9e22d1d0422c827ce69268ec52f465aa5a40fe0a096446a3d608dfe1055b7",
+      "routeIds": [
+        "/dashboard/learn/sources"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Current workspace and publication grants authorize signed-in browsing. The publisher flag is off by default. Saved sessions use their separate account-owned read.",
+      "followUp": [
+        "CONTENT-04"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/sessions",
+        "GET /api/account/learning/sessions/:sessionId",
+        "GET /api/account/learning/library",
+        "GET /api/account/learning/library/position",
+        "POST /api/account/learning/library/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:359:25",
+      "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
+      "line": 359,
       "column": 25,
       "tag": "Link",
       "events": [],
@@ -25026,14 +25171,16 @@
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
         "GET /api/account/learning/sessions/:sessionId",
-        "GET /api/account/learning/library"
+        "GET /api/account/learning/library",
+        "GET /api/account/learning/library/position",
+        "POST /api/account/learning/library/position"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:202:24",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:360:24",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 202,
+      "line": 360,
       "column": 24,
       "tag": "Link",
       "events": [],
@@ -25053,14 +25200,16 @@
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
         "GET /api/account/learning/sessions/:sessionId",
-        "GET /api/account/learning/library"
+        "GET /api/account/learning/library",
+        "GET /api/account/learning/library/position",
+        "POST /api/account/learning/library/position"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:222:101",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:380:101",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 222,
+      "line": 380,
       "column": 101,
       "tag": "button",
       "events": [
@@ -25087,14 +25236,16 @@
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
         "GET /api/account/learning/sessions/:sessionId",
-        "GET /api/account/learning/library"
+        "GET /api/account/learning/library",
+        "GET /api/account/learning/library/position",
+        "POST /api/account/learning/library/position"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:226:7",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:384:7",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 226,
+      "line": 384,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -25114,14 +25265,16 @@
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
         "GET /api/account/learning/sessions/:sessionId",
-        "GET /api/account/learning/library"
+        "GET /api/account/learning/library",
+        "GET /api/account/learning/library/position",
+        "POST /api/account/learning/library/position"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:231:17",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:389:17",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 231,
+      "line": 389,
       "column": 17,
       "tag": "Link",
       "events": [],
@@ -25141,14 +25294,16 @@
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
         "GET /api/account/learning/sessions/:sessionId",
-        "GET /api/account/learning/library"
+        "GET /api/account/learning/library",
+        "GET /api/account/learning/library/position",
+        "POST /api/account/learning/library/position"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:232:45",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:390:45",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 232,
+      "line": 390,
       "column": 45,
       "tag": "Link",
       "events": [],
@@ -25168,14 +25323,16 @@
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
         "GET /api/account/learning/sessions/:sessionId",
-        "GET /api/account/learning/library"
+        "GET /api/account/learning/library",
+        "GET /api/account/learning/library/position",
+        "POST /api/account/learning/library/position"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:259:90",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:417:90",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 259,
+      "line": 417,
       "column": 90,
       "tag": "Link",
       "events": [],
@@ -25195,14 +25352,16 @@
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
         "GET /api/account/learning/sessions/:sessionId",
-        "GET /api/account/learning/library"
+        "GET /api/account/learning/library",
+        "GET /api/account/learning/library/position",
+        "POST /api/account/learning/library/position"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:262:7",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:420:7",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 262,
+      "line": 420,
       "column": 7,
       "tag": "button",
       "events": [
@@ -25230,7 +25389,9 @@
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
         "GET /api/account/learning/sessions/:sessionId",
-        "GET /api/account/learning/library"
+        "GET /api/account/learning/library",
+        "GET /api/account/learning/library/position",
+        "POST /api/account/learning/library/position"
       ],
       "hostedVerified": false
     },
@@ -38996,6 +39157,7 @@
         "/dashboard#index",
         "/dashboard/home",
         "/dashboard/learn",
+        "/dashboard/learn/sources",
         "/dashboard/learn/:topicId",
         "/dashboard/practice",
         "/dashboard/build",
@@ -62327,7 +62489,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "sourceSha256": "00b0d7646e18a25349c41a178d6e13e0aea7c031a5aca73aeb64acbaa92b85dd"
+      "sourceSha256": "a7662f2575bb45a2c57b870214acc62ac475501dac12938f0591ed066963cdf4"
     },
     {
       "file": "frontend/src/components/dashboard/LearningMilestone.jsx",
@@ -63011,7 +63173,7 @@
     },
     {
       "file": "frontend/src/lib/connectedSurfaceCopy.js",
-      "sourceSha256": "711496b20a42f655ffbf3e6cce03b07767dabf5d020cccb81e2a1a3d035cffd3"
+      "sourceSha256": "37fe3d3e1b88e4168ccd76fa33a828b42ef751f2011a420f14e760046e3a4939"
     },
     {
       "file": "frontend/src/lib/connectionAvailability.js",
@@ -63643,7 +63805,7 @@
     },
     {
       "file": "frontend/src/services/learningLibrary.js",
-      "sourceSha256": "abf6be0560fb8d5eb269afe486b73f820a2147f047edbb2da73ac0e68c24b429"
+      "sourceSha256": "39a6e9a0db41264baeab769a9473e8b35bf0f9917057acb09763708d08d94492"
     },
     {
       "file": "frontend/src/services/learningPipelineService.ts",
@@ -63841,7 +64003,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/library.controller.ts",
-      "sourceSha256": "92662da97ca40d6378bfe9dfba17984a33aaa9fbd16555ab9328fcff998fe4e9"
+      "sourceSha256": "b966f8afaa0c184ecc36dff964c66904f1a7b08caf9af5d1f68bdf6bf81d5558"
     },
     {
       "file": "backend/upstream/backend/src/learning/personal-curriculum.controller.ts",
@@ -66162,7 +66324,9 @@
         "endpoints": [
           "GET /api/account/learning/sessions",
           "GET /api/account/learning/sessions/:sessionId",
-          "GET /api/account/learning/library"
+          "GET /api/account/learning/library",
+          "GET /api/account/learning/library/position",
+          "POST /api/account/learning/library/position"
         ]
       },
       "frontend/src/components/dashboard/PrivateProjectList.jsx": {
@@ -67025,7 +67189,9 @@
           "CONTENT-04"
         ],
         "endpoints": [
-          "GET /api/account/learning/library"
+          "GET /api/account/learning/library",
+          "GET /api/account/learning/library/position",
+          "POST /api/account/learning/library/position"
         ]
       },
       {
@@ -67181,12 +67347,12 @@
   },
   "counts": {
     "routes": 69,
-    "registeredEndpoints": 90,
-    "controlDeclarations": 1552,
-    "routeReachableDeclarations": 823,
+    "registeredEndpoints": 92,
+    "controlDeclarations": 1555,
+    "routeReachableDeclarations": 826,
     "controlFiles": 205,
     "states": {
-      "connected": 659,
+      "connected": 662,
       "preview": 53,
       "missing": 74,
       "intentionally-unreleased": 766

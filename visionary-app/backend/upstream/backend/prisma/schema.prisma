@@ -452,6 +452,7 @@ enum JobStatus {
 /// hashes, payment secrets, or billing authority.
 model Person {
   activities Activity[]
+  libraryReadingPositions LibraryReadingPosition[]
   buildProjects BuildProject[]
   uid            String              @id
   createdAt      DateTime            @default(now())
@@ -480,6 +481,7 @@ model Person {
 /// A workspace owned by one UID and shared with members via memberships.
 /// The owning UID is authoritative; memberships carry per-member roles/purposes.
 model Workspace {
+  libraryReadingPositions LibraryReadingPosition[]
   activities Activity[]
   buildProjects BuildProject[]
   id          String                @id @default(cuid())
@@ -1080,6 +1082,36 @@ model LibraryEntry {
   @@id([publicationId, digest, id])
   @@index([publicationId, digest, parentId, id], map: "library_entry_children")
   @@map("library_entries")
+}
+
+model LibraryReadingPosition {
+  uid         String
+  workspaceId String   @map("workspace_id")
+  locale      String
+  revision    Int
+  position    Json
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  person      Person   @relation(fields: [uid], references: [uid], onDelete: Cascade)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  commands    LibraryReadingCommand[]
+
+  @@id([uid, workspaceId, locale])
+  @@index([workspaceId], map: "library_reading_positions_workspace_idx")
+  @@map("library_reading_positions")
+}
+
+model LibraryReadingCommand {
+  commandId   String   @id @map("command_id")
+  uid         String
+  workspaceId String   @map("workspace_id")
+  locale      String
+  digest      String
+  revision    Int
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  position    LibraryReadingPosition @relation(fields: [uid, workspaceId, locale], references: [uid, workspaceId, locale], onDelete: Cascade)
+
+  @@index([uid, workspaceId, locale], map: "library_reading_commands_position_idx")
+  @@map("library_reading_commands")
 }
 
 model LibraryTopicReading {

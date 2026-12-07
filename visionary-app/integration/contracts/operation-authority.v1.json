@@ -355,6 +355,30 @@
       ],
       "state": "observed"
     },
+    "libraryPositionRead": {
+      "actor": "Current verified session/device, expected account and bounded read budget",
+      "workspace": "Live membership and tombstones in the reading transaction",
+      "object": "Account, workspace and locale scope the latest reading checkpoint",
+      "source": "Rechecks the exact passage with the current edition and source permission. Loses the pointer on withdrawal.",
+      "consent": "Private reading position",
+      "stores": [
+        "overview",
+        "auth"
+      ],
+      "state": "observed"
+    },
+    "libraryPositionWrite": {
+      "actor": "Current verified session/device, expected account, exact Origin and CSRF, bounded write budget",
+      "workspace": "Live membership and tombstones in the reading transaction",
+      "object": "An owned reading checkpoint and opaque command receipt commit together with expected revision",
+      "source": "Rechecks the current edition and passage before each save or replay",
+      "consent": "Private reading position",
+      "stores": [
+        "overview",
+        "auth"
+      ],
+      "state": "observed"
+    },
     "curriculumRead": {
       "actor": "Current verified session/device, expected account and per-UID read budget",
       "workspace": "Current personal workspace membership and deletion checks; shared organization workspaces do not inherit the learner context",
@@ -731,6 +755,13 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "GET /api/account/learning/library/position",
+      "profile": "libraryPositionRead",
+      "controller": "LearningLibraryController",
+      "sourceFile": "backend/upstream/backend/src/learning/library.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "GET /api/account/learning/practice",
       "profile": "learningPracticeRead",
       "controller": "LearningPracticeController",
@@ -1036,6 +1067,13 @@
       "profile": "knowledgeWrite",
       "controller": "KnowledgeProjectionController",
       "sourceFile": "backend/upstream/backend/src/learning/knowledge-projection.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/account/learning/library/position",
+      "profile": "libraryPositionWrite",
+      "controller": "LearningLibraryController",
+      "sourceFile": "backend/upstream/backend/src/learning/library.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -2009,7 +2047,9 @@
       "currentAuthorityNotEstablishedByCheckpoint": true,
       "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
       "registeredRoutes": [
-        "GET /api/account/learning/library"
+        "GET /api/account/learning/library",
+        "GET /api/account/learning/library/position",
+        "POST /api/account/learning/library/position"
       ],
       "followUpSourceIds": [
         "CONTENT-04"
@@ -2136,7 +2176,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/library.controller.ts",
-      "sha256Lf": "92662da97ca40d6378bfe9dfba17984a33aaa9fbd16555ab9328fcff998fe4e9"
+      "sha256Lf": "b966f8afaa0c184ecc36dff964c66904f1a7b08caf9af5d1f68bdf6bf81d5558"
     },
     {
       "file": "backend/upstream/backend/src/learning/personal-curriculum.controller.ts",
@@ -2253,6 +2293,10 @@
     {
       "file": "backend/upstream/backend/src/learning/topic-reading.ts",
       "sha256Lf": "b645910be49c66fe44933fa5ca935d00de494e06e3e09916877a4457402d0b61"
+    },
+    {
+      "file": "backend/upstream/backend/src/learning/library-reading-position.ts",
+      "sha256Lf": "960d59db99a56b9ed3fd48b98706d5179f3aed2057c2c8e75d2156f8ab6ae503"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-resume.contract.ts",
@@ -2468,11 +2512,11 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "0826bc7439a057696f9f43e4c734cd9a3eafc0d3a780d074f18e20524d399217"
+      "sha256Lf": "675ffdaae8c24300dd1a4a53720b2dc94f8442761c5b681e7aa2bb0ed8f4a357"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "ff40413ffe6dd5a5cdf5e24001f2f6675cdc935739af4a92ab7ce8a92f4f71df"
+      "sha256Lf": "630e250d0264bfbf4c59d136b03ecbfc650e0dbe893d7672c83d71f67a185643"
     },
     {
       "file": "integration/contracts/v1/openapi.json",
