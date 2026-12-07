@@ -463,7 +463,7 @@ try {
   const practicePanel = page.locator('.v-practice-panel');
   await practicePanel.getByRole('heading', { name: 'No practice due', exact: true }).waitFor({ timeout: 45_000 });
   assert.match(await practicePanel.innerText(), /Finish a lesson check to unlock practice\./);
-  assert.match(await practicePanel.innerText(), /Practice questions open when the assessment service is connected\./);
+  await page.getByRole('button', { name: 'Practice fractions', exact: true }).waitFor();
   for (const [scheme, width] of [['light', 390], ['dark', 390], ['light', 1440]]) {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
     await page.setViewportSize({ width, height: width === 1440 ? 1000 : 900 });

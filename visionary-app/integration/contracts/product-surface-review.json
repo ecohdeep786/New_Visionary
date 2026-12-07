@@ -1597,7 +1597,7 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Restores the owner’s saved lesson, draft and pinned example representation, including the open panel and model controls. Submitting a stored check confirms the server assessment from the current session.",
+      "reason": "Restores the owner’s saved lesson, draft, pinned representation and authored practice question, including pending choices and confirmed feedback.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -2384,7 +2384,7 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Shows active sessions with a passed check or suggested review from the authenticated practice queue.",
+      "reason": "Shows active sessions with a passed check or suggested review and offers the latest unfinished authored practice round from the authenticated queue.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -2738,7 +2738,7 @@
         "frontend/src/hooks/usePracticeQueue.js",
         "frontend/src/services/connectedLearning.js"
       ],
-      "reason": "Checks the personal workspace owner and reads eligible active sessions in bounded pages sorted by update time. Each item opens the exact lesson.",
+      "reason": "Checks the personal workspace owner and reads eligible active sessions in bounded pages sorted by update time. A recent unfinished authored exercise opens at its saved practice round.",
       "followUp": ["LEARN-10", "SYNC-02"],
       "endpoints": ["GET /api/account/learning/practice"]
     },
@@ -2756,7 +2756,7 @@
         "frontend/src/hooks/useLearningResume.js",
         "frontend/src/services/learningResumeClient.js"
       ],
-      "reason": "Personal Learn starts server-pinned examples and confirms the saved view, representation, scroll position and draft. Check submissions are scored in the teaching loop and read back through the durable assessment receipt.",
+      "reason": "Personal Learn starts server-pinned examples and confirms the saved view, representation, scroll position, draft and authored practice round. Practice feedback is read from a confirmed position and teaching assessments retain their own authority.",
       "followUp": [
         "SYNC-02",
         "LEARN-10"

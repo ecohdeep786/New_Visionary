@@ -58,6 +58,7 @@ export function createLearningSessionClient({ getAccountId, request = createAuth
       expected.sourceVersion !== undefined && receipt.concept.sourceVersion !== expected.sourceVersion ||
       expected.criteriaVersion !== undefined && receipt.concept.criteriaVersion !== expected.criteriaVersion ||
       expected.conceptId !== undefined && value.concept.conceptId !== expected.conceptId ||
+      expected.practice && value.startedInPractice !== true ||
       expected.authoredExample !== undefined && (value.authoredExample !== expected.authoredExample ||
         value.concept.provider !== 'Visionary authored samples' || value.concept.sourceId !== 'sample:math') ||
       expected.assessment && (!receipt.receipt || receipt.receipt.id !== expected.assessment.commandId ||
@@ -69,7 +70,7 @@ export function createLearningSessionClient({ getAccountId, request = createAuth
     startExample(input, signal) {
       return command('examples', { method: 'POST', body: input, signal },
         { workspaceId: input.workspaceId, conceptId: 'sample:' + input.example + ':concept', authoredExample: input.example,
-          sourceVersion: '2', criteriaVersion: '2' });
+          sourceVersion: '2', criteriaVersion: '2', practice: input.practice });
     },
     async get(sessionId) { return command(sessionPath(sessionId), {}, { sessionId }); },
     async present(sessionId, input) { return command(`${sessionPath(sessionId)}/checks`, { method: 'POST', body: input }, { sessionId, workspaceId: input.workspaceId, sourceVersion: input.sourceVersion, criteriaVersion: input.criteriaVersion }); },

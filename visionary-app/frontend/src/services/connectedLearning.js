@@ -26,7 +26,15 @@ export async function listPracticeQueue(uid, { workspaceId, after, signal, curre
   const last = items.at(-1);
   if (page.nextCursor !== null && (items.length !== 20 || page.nextCursor === after ||
       page.nextCursor !== last.updatedAt + '~' + last.id)) throw invalid();
-  return { items, nextCursor: page.nextCursor };
+  const current = page.currentPractice;
+  const currentUnavailable = page.currentPracticeUnavailable;
+  if (currentUnavailable !== undefined && (currentUnavailable !== true || after || current !== undefined)) throw invalid();
+  if (current !== undefined && (after || !current || typeof current.sessionId !== 'string' || !uuid.test(current.sessionId) ||
+      !['fractions', 'cube'].includes(current.example) || current.total !== 2 ||
+      !Number.isInteger(current.round) || current.round < 0 || current.round >= current.total)) throw invalid();
+  return { items, nextCursor: page.nextCursor, currentPracticeUnavailable: currentUnavailable, currentPractice: current && {
+    id: current.sessionId, example: current.example, round: current.round, total: current.total,
+  } };
 }
 
 export async function listSavedLearning(uid, { after, workspaceId, request = requestLearning } = {}) {

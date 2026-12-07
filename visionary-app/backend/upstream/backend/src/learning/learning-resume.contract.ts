@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { learningId } from './learning.contract';
+import { isPracticeProgress, practiceCommand, type PracticeProgress } from './learning-example-practice';
 
 export const resumeWorkspaceId = /^[A-Za-z0-9:._-]{1,128}$/;
 export const resumeSteps = ['explain', 'check', 'practice', 'build', 'review'] as const;
@@ -52,7 +53,7 @@ export function resumeStepFor(phase: string): ResumeStep {
 
 export function learningCheckpoint(input: unknown) {
   const value = fields(input, ['version', 'commandId', 'workspaceId', 'expectedRevision', 'expectedTeachingRevision',
-    'sourceVersion', 'criteriaVersion', 'step', 'position'], ['answerDraft', 'representation']);
+    'sourceVersion', 'criteriaVersion', 'step', 'position'], ['answerDraft', 'representation', 'practice']);
   const step = resumeSteps.find(candidate => candidate === value.step);
   if (value.version !== 1 || typeof value.commandId !== 'string' || !learningId.test(value.commandId) ||
       typeof value.workspaceId !== 'string' || !resumeWorkspaceId.test(value.workspaceId) ||
@@ -63,12 +64,15 @@ export function learningCheckpoint(input: unknown) {
       position.representationOpen !== undefined && typeof position.representationOpen !== 'boolean') throw invalid();
   const draft = answerDraft(value.answerDraft);
   const view = representation(value.representation);
+  const practice = practiceCommand(value.practice);
+  if (practice && practice.kind !== 'draft' && step !== 'practice') throw invalid();
   return { version: 1 as const, commandId: value.commandId, workspaceId: value.workspaceId,
     expectedRevision: value.expectedRevision, expectedTeachingRevision: value.expectedTeachingRevision,
     sourceVersion: value.sourceVersion, criteriaVersion: value.criteriaVersion, step,
     position: { anchor: 'lesson-view' as const, offset: position.offset,
       ...(typeof position.representationOpen === 'boolean' ? { representationOpen: position.representationOpen } : {}) },
     ...(view === undefined ? {} : { representation: view }),
+    ...(practice === undefined ? {} : { practice }),
     ...(draft === undefined ? {} : { answerDraft: draft }) };
 }
 
@@ -81,15 +85,18 @@ export type SavedLearningPosition = {
   updatedAt: string;
   answerDraft?: AnswerDraft;
   representation?: Representation;
+  practice?: PracticeProgress;
 };
 
 export function isSavedLearningPosition(value: unknown): value is SavedLearningPosition {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
-  const { version, revision: savedRevision, teachingRevision, step, position, updatedAt, answerDraft, representation: view } = value as SavedLearningPosition;
+  const { version, revision: savedRevision, teachingRevision, step, position, updatedAt,
+    answerDraft, representation: view, practice } = value as SavedLearningPosition;
   try { representation(view); } catch { return false; }
   return version === 1 && revision(savedRevision) && savedRevision > 0 && revision(teachingRevision) && resumeSteps.includes(step) &&
     position?.anchor === 'lesson-view' && Number.isInteger(position.offset) && position.offset >= 0 &&
     position.offset <= 100_000 && typeof updatedAt === 'string' && Number.isFinite(Date.parse(updatedAt)) &&
     (position.representationOpen === undefined || typeof position.representationOpen === 'boolean') &&
+    (practice === undefined || isPracticeProgress(practice)) &&
     (answerDraft === undefined || isAnswerDraft(answerDraft));
 }

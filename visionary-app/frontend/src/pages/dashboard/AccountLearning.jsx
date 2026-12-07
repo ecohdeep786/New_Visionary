@@ -18,16 +18,17 @@ import ConnectedPracticeQueue from '@/components/dashboard/ConnectedPracticeQueu
 import PersonalCurriculum from '@/components/dashboard/PersonalCurriculum';
 import { roomCopy } from '@/lib/roomCopy';
 import ProductAction from '@/components/ui/ProductAction';
+import ProductPanel from '@/components/ui/ProductPanel';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { createLearningSessionClient } from '@/services/learningSessionClient';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 
 const examples = [
-  ['fractions', 'Start a fractions example'],
-  ['cube', 'Start a cube example'],
+  ['fractions', 'Start a fractions example', 'Practice fractions'],
+  ['cube', 'Start a cube example', 'Practice cube volume'],
 ];
 
-function SavedExamples({ accountId, workspaceId, locale }) {
+function SavedExamples({ accountId, workspaceId, locale, practice = false }) {
   const t = connectedSurfaceCopy(locale);
   const navigate = useNavigate();
   const pending = useRef(new Map());
@@ -49,7 +50,8 @@ function SavedExamples({ accountId, workspaceId, locale }) {
     setActive(example);
     setFailed(null);
     try {
-      const receipt = await client.startExample({ version: 1, commandId, workspaceId, example }, controller.signal);
+      const receipt = await client.startExample({ version: 1, commandId, workspaceId, example,
+        ...(practice ? { practice: true } : {}) }, controller.signal);
       if (!controller.signal.aborted) navigate('/dashboard/learn?session=' + receipt.sessionId);
     } catch {
       if (!controller.signal.aborted) setFailed(example);
@@ -59,8 +61,8 @@ function SavedExamples({ accountId, workspaceId, locale }) {
     }
   }
 
-  return <>{examples.map(([id, label]) => <ProductAction key={id} onClick={() => open(id)}
-    disabled={!workspaceId || active !== null} busy={active === id}>{t(label)}</ProductAction>)}
+  return <>{examples.map(([id, label, practiceLabel]) => <ProductAction key={id} onClick={() => open(id)}
+    disabled={!workspaceId || active !== null} busy={active === id}>{t(practice ? practiceLabel : label)}</ProductAction>)}
     {failed && <p role="alert" className="v-muted w-full">{t('The example could not be opened. Choose it again to retry.')}</p>}
   </>;
 }
@@ -109,8 +111,17 @@ export default function AccountLearning({ practice = false }) {
       title={practice ? copy('Your next practice') : studentLearn ? copy('Learn') : foundational ? catalogue('Let’s learn') : copy('Your learning outline')}
       description={practice ? undefined : studentLearn ? copy('Your curriculum, subject by subject.') : professional ? copy('Connect a skill goal to concepts, practice and portfolio work.') : t.outline}
       icon={practice ? Target : BookOpen} />
-    {practice ? <ConnectedPracticeQueue locale={locale} /> : studentLearn ? (
-      resumeSession ? <ConnectedLessonResume locale={locale} sessionId={resumeSession} />
+    {practice ? <>
+      <ConnectedPracticeQueue locale={locale} />
+      {role === 'student' && <ProductPanel aria-labelledby="practice-example-title">
+        <h2 id="practice-example-title" className="text-xl font-medium">{connectedSurfaceCopy(locale)('Practice with an example')}</h2>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <SavedExamples key={JSON.stringify([account.id, ctx.workspaceId])} accountId={account.id}
+            workspaceId={ctx.workspaceId} locale={locale} practice />
+        </div>
+      </ProductPanel>}
+    </> : studentLearn ? (
+      resumeSession ? <ConnectedLessonResume locale={locale} sessionId={resumeSession} openPractice={params.get('step') === 'practice'} />
       : example === 'library' ? <>
         <AuthoredOutline locale={locale} library focusTarget={focusTarget} />
         <ProductAction onClick={() => showExample(false)}>{catalogue('Back to Learn')}</ProductAction>

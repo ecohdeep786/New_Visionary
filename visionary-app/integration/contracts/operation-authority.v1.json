@@ -412,7 +412,7 @@
       "actor": "Verified current device session and expected account with a per-UID budget",
       "workspace": "Personal owner membership rechecked around the bounded Firestore page",
       "object": "Active due sessions in the current UID scope with a bounded sorted cursor",
-      "source": "Returns session references and recorded phases only",
+      "source": "Returns session references, recorded phases and the latest unfinished authored practice round without answers",
       "consent": "Owner-only learning state",
       "stores": [
         "learning",
@@ -464,8 +464,8 @@
     "learningResumeWrite": {
       "actor": "Verified UID and current expected device session, exact Origin and CSRF, bounded owner command budget",
       "workspace": "Personal workspace ownership and membership are checked around the Firestore transaction",
-      "object": "Position, optional unsubmitted selection, authored example view and immutable receipt use separate resume and teaching revisions with guarded replay",
-      "source": "Draft selection binds to a retained current check. Representation bounds follow the server-owned example. Scoring remains in assessments",
+      "object": "Position, draft, authored-example view and practice use the resume revision with guarded replay",
+      "source": "Practice is scored from the server-owned example without writing to teaching assessments. Draft selections bind to a current question",
       "consent": "Owner-only learning state",
       "stores": [
         "learning",
@@ -2132,7 +2132,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-examples.controller.ts",
-      "sha256Lf": "3b0bfb591caf9277fd99dcf7324e24408a58495aa105596b991c7436a6d79c4a"
+      "sha256Lf": "c19bcf5edadf88e72b0b5e39742439d199bada54a519d38113944b152251eaf1"
     },
     {
       "file": "backend/upstream/backend/src/learning/library.controller.ts",
@@ -2256,7 +2256,11 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-resume.contract.ts",
-      "sha256Lf": "159d115809f596184c4268950d546cbcf95e4e5b4fd61fec712f93d14bbc5a69"
+      "sha256Lf": "7f6e27c9ac2d69624acdcce89290e861772c570a793c6b0a608e58e2d9e04be6"
+    },
+    {
+      "file": "backend/upstream/backend/src/learning/learning-example-practice.ts",
+      "sha256Lf": "571877abeb4888e3048d4e1c0ba45d8282c67c0be81851f361090371c7041645"
     },
     {
       "file": "backend/upstream/backend/src/publication/topic-readings.ts",
@@ -2264,7 +2268,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.service.ts",
-      "sha256Lf": "34cf116c63889d0d7d9b8df9f4b6937e1114b9829acc7dc726c6f14e02aa9005"
+      "sha256Lf": "48350bd4528289d0587eb856acf90430b955a17626c3c655eb47bc62f8eb8b21"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.contract.ts",
@@ -2464,7 +2468,7 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "86095d838b1b2b1029655d326e9d8a50127e090588e0c92d2f86e2a92c14374a"
+      "sha256Lf": "0826bc7439a057696f9f43e4c734cd9a3eafc0d3a780d074f18e20524d399217"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",

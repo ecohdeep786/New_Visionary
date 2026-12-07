@@ -577,6 +577,87 @@ try {
   await third.getByRole('img', { name: /Selected value 0\.75/ }).waitFor();
   record('A separate browser restored the saved point on the fractions number line', { point: 6 });
 
+  await second.goto(realm.base + '/dashboard/practice');
+  await second.getByRole('button', { name: 'Practice cube volume' }).click();
+  await second.waitForURL(/\/dashboard\/learn\?session=/);
+  const practiceUrl = second.url();
+  const practiceId = new URL(practiceUrl).searchParams.get('session');
+  const practiceResumePath = '/api/account/learning/sessions/' + practiceId + '/resume';
+  const practiceReadPath = practiceResumePath + '?' + new URLSearchParams({ workspaceId });
+  const practiceWritePath = practiceResumePath + '/checkpoints';
+  await second.getByText('Question 1 of 2', { exact: true }).waitFor();
+  await second.getByRole('radio', { name: '25', exact: true }).check();
+  await savePlace(second).click();
+  await savedPlace(second).waitFor();
+  const lessonSteps = second.getByRole('group', { name: 'Lesson view' });
+  await lessonSteps.getByRole('button', { name: 'Understand', exact: true }).click();
+  await savePlace(second).click();
+  await savedPlace(second).waitFor();
+  const draftPractice = await api(second, practiceReadPath, uid);
+  assert.equal(draftPractice.body.effectiveStep, 'explain');
+  assert.equal(draftPractice.body.session.revision, 0);
+  assert.deepEqual(draftPractice.body.resume.practice, { round: 0, selection: 0 });
+  assert.doesNotMatch(JSON.stringify(draftPractice.body), /answerIndex|"key":/);
+  assert.equal(draftPractice.body.practice.explanation, undefined);
+
+  const laterLesson = await api(second, '/api/account/learning/sessions', uid, {
+    ...pins, commandId: randomUUID(), conceptId: 'newer-non-practice-lesson', provider: 'authored-sample', sourceId: 'sample:newer',
+  });
+  assert.equal(laterLesson.status, 201);
+  await third.goto(realm.base + '/dashboard/practice');
+  await third.getByRole('link', { name: 'Resume practice' }).click();
+  await third.waitForURL(practiceUrl + '&step=practice');
+  const resumedSelection = third.getByRole('radio', { name: '25', exact: true });
+  await resumedSelection.waitFor();
+  assert.equal(await resumedSelection.isChecked(), true);
+  const practiceAction = { version: 1, commandId: randomUUID(), workspaceId, expectedRevision: draftPractice.body.resume.revision,
+    expectedTeachingRevision: 0, sourceVersion: '2', criteriaVersion: '2', step: 'practice',
+    position: { anchor: 'lesson-view', offset: 0 } };
+  assert.equal((await api(third, practiceWritePath, uid, {
+    ...practiceAction, practice: { kind: 'next', round: 0 },
+  })).status, 409);
+  assert.equal((await api(third, practiceWritePath, uid, {
+    ...practiceAction, practice: { kind: 'submit', round: 0, selection: 0, passed: true },
+  })).status, 400);
+  let practiceRetry;
+  await third.route('**' + practiceWritePath, async route => {
+    practiceRetry = route.request().postDataJSON();
+    const committed = await route.fetch();
+    assert.equal(committed.status(), 200);
+    await route.abort('failed');
+  }, { times: 1 });
+  await third.getByRole('button', { name: 'Check practice answer' }).click();
+  await third.getByRole('button', { name: 'Retry practice action' }).waitFor();
+  await second.reload();
+  await second.getByText('That answer was incorrect. Your answer is saved.', { exact: true }).waitFor();
+  const assessedPractice = await api(second, practiceReadPath, uid);
+  assert.equal(assessedPractice.body.resume.revision, draftPractice.body.resume.revision + 1);
+  assert.deepEqual(assessedPractice.body.resume.practice, { round: 0, selection: 0, passed: false });
+  assert.match(assessedPractice.body.practice.explanation.en, /5 × 5 × 5 = 125/);
+  assert.equal((await api(second, practiceWritePath, uid, {
+    ...practiceRetry, practice: { ...practiceRetry.practice, selection: 1 },
+  })).status, 409);
+  await third.getByRole('button', { name: 'Retry practice action' }).click();
+  await third.getByText('That answer was incorrect. Your answer is saved.', { exact: true }).waitFor();
+  await third.getByRole('button', { name: 'Next question' }).click();
+  await third.getByText('Question 2 of 2', { exact: true }).waitFor();
+  await second.reload();
+  await second.getByText('Question 2 of 2', { exact: true }).waitFor();
+  await second.getByRole('radio', { name: '6', exact: true }).check();
+  await second.getByRole('button', { name: 'Check practice answer' }).click();
+  await second.getByText('Correct. Your answer is saved.', { exact: true }).waitFor();
+  await second.getByRole('button', { name: 'Finish practice' }).click();
+  await second.getByText('Example practice complete.', { exact: true }).waitFor();
+  await third.reload();
+  await third.getByText('Example practice complete.', { exact: true }).waitFor();
+  const completedPractice = await api(third, practiceReadPath, uid);
+  assert.equal(completedPractice.body.session.revision, 0);
+  assert.deepEqual(completedPractice.body.resume.practice, { round: 2 });
+  assert.equal((await api(second, practicePath, uid)).body.currentPractice, undefined);
+  record('Practice restored the draft, graded answer, next round and completion across profiles', {
+    gradingReplayed: true, teachingRevision: completedPractice.body.session.revision, rounds: 2,
+  });
+
   for (const ordering of ['closed-before-readback', 'closed-during-readback', 'revoked-during-readback']) {
     const delayedRead = ordering !== 'closed-before-readback';
     const revokeAccess = ordering === 'revoked-during-readback';

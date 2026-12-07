@@ -5572,21 +5572,26 @@
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:125:13",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:126:13",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:131:48",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:105:17",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:281:32",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:292:11",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:296:29",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:300:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:305:34",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:319:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:320:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:323:19",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:328:9",
-        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:34:16",
-        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:41:16",
-        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:50:65",
-        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:55:9",
-        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:60:50",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:54:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:61:7",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:65:7",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:67:30",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:142:17",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:334:32",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:345:11",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:349:29",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:351:36",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:355:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:360:34",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:374:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:375:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:378:19",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:385:9",
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:36:16",
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:43:16",
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:59:65",
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:64:9",
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:72:74",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:112:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:113:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:116:51",
@@ -5663,16 +5668,16 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:35:10",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:62:43",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:116:9",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:117:23",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:123:9",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:126:13",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:127:41",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:129:67",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:132:13",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:137:74",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:137:202",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:64:58",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:127:9",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:128:23",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:134:9",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:137:13",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:138:41",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:140:67",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:143:13",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:148:74",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:148:202",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -6232,21 +6237,26 @@
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:125:13",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:126:13",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:131:48",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:105:17",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:281:32",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:292:11",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:296:29",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:300:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:305:34",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:319:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:320:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:323:19",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:328:9",
-        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:34:16",
-        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:41:16",
-        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:50:65",
-        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:55:9",
-        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:60:50",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:54:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:61:7",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:65:7",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:67:30",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:142:17",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:334:32",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:345:11",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:349:29",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:351:36",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:355:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:360:34",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:374:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:375:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:378:19",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:385:9",
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:36:16",
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:43:16",
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:59:65",
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:64:9",
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:72:74",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:112:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:113:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:116:51",
@@ -6323,16 +6333,16 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:35:10",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:62:43",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:116:9",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:117:23",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:123:9",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:126:13",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:127:41",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:129:67",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:132:13",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:137:74",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:137:202",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:64:58",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:127:9",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:128:23",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:134:9",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:137:13",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:138:41",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:140:67",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:143:13",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:148:74",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:148:202",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -17228,9 +17238,149 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:105:17",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:54:9",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 105,
+      "line": 54,
+      "column": 9,
+      "tag": "input",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{() => onSelect(index)}"
+        }
+      ],
+      "calls": [
+        "onSelect"
+      ],
+      "disabled": null,
+      "declarationSha256": "c9ad3af61f03096127a4ab80b876fd8f327d73f7460ec0db8c904e57d4ea5625",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores the owner’s saved lesson, draft, pinned representation and authored practice question, including pending choices and confirmed feedback.",
+      "followUp": [
+        "SCOPE-06"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
+        "POST /api/account/learning/sessions/:sessionId/resume/assessments"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:61:7",
+      "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
+      "line": 61,
+      "column": 7,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => onAction({ kind: 'next', round })}"
+        }
+      ],
+      "calls": [
+        "onAction"
+      ],
+      "disabled": "disabled={disabled}",
+      "declarationSha256": "bf598f55c7be54fc40884a80729cd006433de61b41a185580f18e150685a4b0f",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores the owner’s saved lesson, draft, pinned representation and authored practice question, including pending choices and confirmed feedback.",
+      "followUp": [
+        "SCOPE-06"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
+        "POST /api/account/learning/sessions/:sessionId/resume/assessments"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:65:7",
+      "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
+      "line": 65,
+      "column": 7,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => onAction({ kind: 'submit', round, selection })}"
+        }
+      ],
+      "calls": [
+        "onAction"
+      ],
+      "disabled": "disabled={disabled || selection === null}",
+      "declarationSha256": "28249bd06116834aa53e4fb9ea8e1e79e3397953dc16df84eaac672f24ab0d6e",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores the owner’s saved lesson, draft, pinned representation and authored practice question, including pending choices and confirmed feedback.",
+      "followUp": [
+        "SCOPE-06"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
+        "POST /api/account/learning/sessions/:sessionId/resume/assessments"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:67:30",
+      "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
+      "line": 67,
+      "column": 30,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => onSelect(null)}"
+        }
+      ],
+      "calls": [
+        "onSelect"
+      ],
+      "disabled": "disabled={disabled}",
+      "declarationSha256": "174457e271cd07da4bd17d97af752f25630c3348fc96ff14cd006c62f16316f5",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores the owner’s saved lesson, draft, pinned representation and authored practice question, including pending choices and confirmed feedback.",
+      "followUp": [
+        "SCOPE-06"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
+        "POST /api/account/learning/sessions/:sessionId/resume/assessments"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:142:17",
+      "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
+      "line": 142,
       "column": 17,
       "tag": "ProductAction",
       "events": [
@@ -17251,7 +17401,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Restores the owner’s saved lesson, draft and pinned example representation, including the open panel and model controls. Submitting a stored check confirms the server assessment from the current session.",
+      "classificationReason": "Restores the owner’s saved lesson, draft, pinned representation and authored practice question, including pending choices and confirmed feedback.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -17263,9 +17413,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:281:32",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:334:32",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 281,
+      "line": 334,
       "column": 32,
       "tag": "ProductAction",
       "events": [
@@ -17286,7 +17436,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Restores the owner’s saved lesson, draft and pinned example representation, including the open panel and model controls. Submitting a stored check confirms the server assessment from the current session.",
+      "classificationReason": "Restores the owner’s saved lesson, draft, pinned representation and authored practice question, including pending choices and confirmed feedback.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -17298,9 +17448,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:292:11",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:345:11",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 292,
+      "line": 345,
       "column": 11,
       "tag": "input",
       "events": [
@@ -17321,7 +17471,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Restores the owner’s saved lesson, draft and pinned example representation, including the open panel and model controls. Submitting a stored check confirms the server assessment from the current session.",
+      "classificationReason": "Restores the owner’s saved lesson, draft, pinned representation and authored practice question, including pending choices and confirmed feedback.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -17333,9 +17483,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:296:29",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:349:29",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 296,
+      "line": 349,
       "column": 29,
       "tag": "ProductAction",
       "events": [
@@ -17356,7 +17506,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Restores the owner’s saved lesson, draft and pinned example representation, including the open panel and model controls. Submitting a stored check confirms the server assessment from the current session.",
+      "classificationReason": "Restores the owner’s saved lesson, draft, pinned representation and authored practice question, including pending choices and confirmed feedback.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -17368,9 +17518,48 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:300:9",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:351:36",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 300,
+      "line": 351,
+      "column": 36,
+      "tag": "LessonPractice",
+      "events": [
+        {
+          "event": "onSelect",
+          "expression": "{selection => setPracticeChoice({ round: practice.round, selection })}"
+        },
+        {
+          "event": "onAction",
+          "expression": "{savePosition}"
+        }
+      ],
+      "calls": [
+        "setPracticeChoice"
+      ],
+      "disabled": "disabled={stale || editsLocked}",
+      "declarationSha256": "692ab06ccd6b0ce3fc8f1a2856fee74a9ec9ddaceefd864198eb5f7c6d7af9c3",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores the owner’s saved lesson, draft, pinned representation and authored practice question, including pending choices and confirmed feedback.",
+      "followUp": [
+        "SCOPE-06"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
+        "POST /api/account/learning/sessions/:sessionId/resume/assessments"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:355:9",
+      "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
+      "line": 355,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -17391,7 +17580,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Restores the owner’s saved lesson, draft and pinned example representation, including the open panel and model controls. Submitting a stored check confirms the server assessment from the current session.",
+      "classificationReason": "Restores the owner’s saved lesson, draft, pinned representation and authored practice question, including pending choices and confirmed feedback.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -17403,9 +17592,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:305:34",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:360:34",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 305,
+      "line": 360,
       "column": 34,
       "tag": "LearningRepresentation",
       "events": [
@@ -17426,7 +17615,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Restores the owner’s saved lesson, draft and pinned example representation, including the open panel and model controls. Submitting a stored check confirms the server assessment from the current session.",
+      "classificationReason": "Restores the owner’s saved lesson, draft, pinned representation and authored practice question, including pending choices and confirmed feedback.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -17438,9 +17627,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:319:9",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:374:9",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 319,
+      "line": 374,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -17461,7 +17650,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Restores the owner’s saved lesson, draft and pinned example representation, including the open panel and model controls. Submitting a stored check confirms the server assessment from the current session.",
+      "classificationReason": "Restores the owner’s saved lesson, draft, pinned representation and authored practice question, including pending choices and confirmed feedback.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -17473,9 +17662,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:320:9",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:375:9",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 320,
+      "line": 375,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -17496,7 +17685,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Restores the owner’s saved lesson, draft and pinned example representation, including the open panel and model controls. Submitting a stored check confirms the server assessment from the current session.",
+      "classificationReason": "Restores the owner’s saved lesson, draft, pinned representation and authored practice question, including pending choices and confirmed feedback.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -17508,20 +17697,22 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:323:19",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:378:19",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 323,
+      "line": 378,
       "column": 19,
       "tag": "ProductAction",
       "events": [
         {
           "event": "onClick",
-          "expression": "{savePosition}"
+          "expression": "{() => savePosition()}"
         }
       ],
-      "calls": [],
+      "calls": [
+        "savePosition"
+      ],
       "disabled": "disabled={stale || assessmentPending}",
-      "declarationSha256": "43f513d37e61036c22884a0ceb77917f61e84c2105dc79f23bac6dbd92c90f86",
+      "declarationSha256": "f5c7b8336c7d416a57102268f1b58e1ed79e23237a2afa3be9f99b965bbf7be0",
       "routeIds": [
         "/dashboard/learn",
         "/dashboard/practice"
@@ -17529,7 +17720,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Restores the owner’s saved lesson, draft and pinned example representation, including the open panel and model controls. Submitting a stored check confirms the server assessment from the current session.",
+      "classificationReason": "Restores the owner’s saved lesson, draft, pinned representation and authored practice question, including pending choices and confirmed feedback.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -17541,9 +17732,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:328:9",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:385:9",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 328,
+      "line": 385,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -17562,7 +17753,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Restores the owner’s saved lesson, draft and pinned example representation, including the open panel and model controls. Submitting a stored check confirms the server assessment from the current session.",
+      "classificationReason": "Restores the owner’s saved lesson, draft, pinned representation and authored practice question, including pending choices and confirmed feedback.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -17574,9 +17765,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:34:16",
+      "id": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:36:16",
       "file": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx",
-      "line": 34,
+      "line": 36,
       "column": 16,
       "tag": "ProductAction",
       "events": [
@@ -17597,7 +17788,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Shows active sessions with a passed check or suggested review from the authenticated practice queue.",
+      "classificationReason": "Shows active sessions with a passed check or suggested review and offers the latest unfinished authored practice round from the authenticated queue.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -17607,9 +17798,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:41:16",
+      "id": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:43:16",
       "file": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx",
-      "line": 41,
+      "line": 43,
       "column": 16,
       "tag": "ProductAction",
       "events": [
@@ -17630,7 +17821,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Shows active sessions with a passed check or suggested review from the authenticated practice queue.",
+      "classificationReason": "Shows active sessions with a passed check or suggested review and offers the latest unfinished authored practice round from the authenticated queue.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -17640,9 +17831,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:50:65",
+      "id": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:59:65",
       "file": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx",
-      "line": 50,
+      "line": 59,
       "column": 65,
       "tag": "Link",
       "events": [],
@@ -17656,7 +17847,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Shows active sessions with a passed check or suggested review from the authenticated practice queue.",
+      "classificationReason": "Shows active sessions with a passed check or suggested review and offers the latest unfinished authored practice round from the authenticated queue.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -17666,9 +17857,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:55:9",
+      "id": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:64:9",
       "file": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx",
-      "line": 55,
+      "line": 64,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -17689,7 +17880,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Shows active sessions with a passed check or suggested review from the authenticated practice queue.",
+      "classificationReason": "Shows active sessions with a passed check or suggested review and offers the latest unfinished authored practice round from the authenticated queue.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -17699,10 +17890,10 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:60:50",
+      "id": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:72:74",
       "file": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx",
-      "line": 60,
-      "column": 50,
+      "line": 72,
+      "column": 74,
       "tag": "ProductAction",
       "events": [
         {
@@ -17722,7 +17913,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Shows active sessions with a passed check or suggested review from the authenticated practice queue.",
+      "classificationReason": "Shows active sessions with a passed check or suggested review and offers the latest unfinished authored practice round from the authenticated queue.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -39240,10 +39431,10 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:62:43",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:64:58",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 62,
-      "column": 43,
+      "line": 64,
+      "column": 58,
       "tag": "ProductAction",
       "events": [
         {
@@ -39275,9 +39466,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:116:9",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:127:9",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 116,
+      "line": 127,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -39310,9 +39501,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:117:23",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:128:23",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 117,
+      "line": 128,
       "column": 23,
       "tag": "StudentExampleLesson",
       "events": [
@@ -39349,9 +39540,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:123:9",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:134:9",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 123,
+      "line": 134,
       "column": 9,
       "tag": "summary",
       "events": [],
@@ -39377,9 +39568,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:126:13",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:137:13",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 126,
+      "line": 137,
       "column": 13,
       "tag": "input",
       "events": [],
@@ -39405,9 +39596,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:127:41",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:138:41",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 127,
+      "line": 138,
       "column": 41,
       "tag": "summary",
       "events": [],
@@ -39433,9 +39624,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:129:67",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:140:67",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 129,
+      "line": 140,
       "column": 67,
       "tag": "input",
       "events": [],
@@ -39461,9 +39652,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:132:13",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:143:13",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 132,
+      "line": 143,
       "column": 13,
       "tag": "ProductAction",
       "events": [
@@ -39496,9 +39687,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:137:74",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:148:74",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 137,
+      "line": 148,
       "column": 74,
       "tag": "ProductAction",
       "events": [
@@ -39531,9 +39722,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:137:202",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:148:202",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 137,
+      "line": 148,
       "column": 202,
       "tag": "ProductAction",
       "events": [
@@ -62016,7 +62207,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "sourceSha256": "6e5d6a0a83837b52ae09ea8fff1bbe26fbbb1d1ae6437d1b4b86128b9c3544b4"
+      "sourceSha256": "64a5e5bc42063006963108ff457d6473a6066722d3c483a79c3ea5f378e61efa"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
@@ -62024,7 +62215,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx",
-      "sourceSha256": "df3286ca5a8fb84353114623a0210d14ac82e49d9bc6d50f97f16d94b1341d12"
+      "sourceSha256": "385eea346f353c0a2010a304bf1188900a98661a57a6e57ad9c6f97ac756e229"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedProfile.jsx",
@@ -62724,7 +62915,7 @@
     },
     {
       "file": "frontend/src/hooks/usePracticeQueue.js",
-      "sourceSha256": "8b2fc7c7e33dcbcdd184b7b92a4a2cd3b6c624167e1bd962698c417054e7ef0a"
+      "sourceSha256": "442eebfc6f2948ef6c2b03714d431b632b4896de062ac8e378fd619fdc189ea7"
     },
     {
       "file": "frontend/src/hooks/useProjectPosition.js",
@@ -62820,7 +63011,7 @@
     },
     {
       "file": "frontend/src/lib/connectedSurfaceCopy.js",
-      "sourceSha256": "65f844484d6bc9754f42a39d00fef602aa5c79533bb15a3153fadd8ee72f67cf"
+      "sourceSha256": "711496b20a42f655ffbf3e6cce03b07767dabf5d020cccb81e2a1a3d035cffd3"
     },
     {
       "file": "frontend/src/lib/connectionAvailability.js",
@@ -63068,7 +63259,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "sourceSha256": "aa2c724b42ed25052a6530e0654849eb4579c631d28888dbdcaaa9bae8f5ae1e"
+      "sourceSha256": "927273631a4e443d51dc0ebefcd2a4fad2f449b74434652b95d793bfd256a13d"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountPlans.jsx",
@@ -63388,7 +63579,7 @@
     },
     {
       "file": "frontend/src/services/connectedLearning.js",
-      "sourceSha256": "f9e07a40833d5631e645ba14c989524c68fa4d716b173057cb1e52b099fba511"
+      "sourceSha256": "fc88ff2ed1cea17b7cc236d37b42d1397d3748da7b61cee34a9956d889dbab9d"
     },
     {
       "file": "frontend/src/services/connectedWorkspaceContext.js",
@@ -63464,11 +63655,11 @@
     },
     {
       "file": "frontend/src/services/learningResumeClient.js",
-      "sourceSha256": "e26c827da46c6d115f68b4a8be365d9eb1eae85759b35ef70b4215f92e0a05a6"
+      "sourceSha256": "d702591ae5d009b14a93d3d8ca4959a4311e09323769bc6614e946dc459c9667"
     },
     {
       "file": "frontend/src/services/learningSessionClient.js",
-      "sourceSha256": "5080e46683bab8cbed8f26f2466cff67443a564535993a9d212ea20203d7174f"
+      "sourceSha256": "86f036e7316d8b9b3a8329cc5cf4395b5ed8f0daaca97139574dd8b07c0093bb"
     },
     {
       "file": "frontend/src/services/legacyConnections.ts",
@@ -63634,7 +63825,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-examples.controller.ts",
-      "sourceSha256": "3b0bfb591caf9277fd99dcf7324e24408a58495aa105596b991c7436a6d79c4a"
+      "sourceSha256": "c19bcf5edadf88e72b0b5e39742439d199bada54a519d38113944b152251eaf1"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-practice.controller.ts",
@@ -65280,7 +65471,7 @@
         "profile": "authenticated-account",
         "state": "connected",
         "execution": "server",
-        "reason": "Restores the owner’s saved lesson, draft and pinned example representation, including the open panel and model controls. Submitting a stored check confirms the server assessment from the current session.",
+        "reason": "Restores the owner’s saved lesson, draft, pinned representation and authored practice question, including pending choices and confirmed feedback.",
         "followUp": [
           "SCOPE-06"
         ],
@@ -66069,7 +66260,7 @@
         "profile": "authenticated-account",
         "state": "connected",
         "execution": "server",
-        "reason": "Shows active sessions with a passed check or suggested review from the authenticated practice queue.",
+        "reason": "Shows active sessions with a passed check or suggested review and offers the latest unfinished authored practice round from the authenticated queue.",
         "followUp": [
           "SCOPE-06"
         ],
@@ -66434,7 +66625,7 @@
           "frontend/src/hooks/usePracticeQueue.js",
           "frontend/src/services/connectedLearning.js"
         ],
-        "reason": "Checks the personal workspace owner and reads eligible active sessions in bounded pages sorted by update time. Each item opens the exact lesson.",
+        "reason": "Checks the personal workspace owner and reads eligible active sessions in bounded pages sorted by update time. A recent unfinished authored exercise opens at its saved practice round.",
         "followUp": [
           "LEARN-10",
           "SYNC-02"
@@ -66457,7 +66648,7 @@
           "frontend/src/hooks/useLearningResume.js",
           "frontend/src/services/learningResumeClient.js"
         ],
-        "reason": "Personal Learn starts server-pinned examples and confirms the saved view, representation, scroll position and draft. Check submissions are scored in the teaching loop and read back through the durable assessment receipt.",
+        "reason": "Personal Learn starts server-pinned examples and confirms the saved view, representation, scroll position, draft and authored practice round. Practice feedback is read from a confirmed position and teaching assessments retain their own authority.",
         "followUp": [
           "SYNC-02",
           "LEARN-10"
@@ -66991,11 +67182,11 @@
   "counts": {
     "routes": 69,
     "registeredEndpoints": 90,
-    "controlDeclarations": 1547,
-    "routeReachableDeclarations": 818,
+    "controlDeclarations": 1552,
+    "routeReachableDeclarations": 823,
     "controlFiles": 205,
     "states": {
-      "connected": 654,
+      "connected": 659,
       "preview": 53,
       "missing": 74,
       "intentionally-unreleased": 766

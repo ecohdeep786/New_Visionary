@@ -28,5 +28,7 @@ export function usePracticeQueue() {
       if (!distinct.has(item.id)) distinct.set(item.id, item);
     }
   }
-  return { ...read, data: accessLost ? undefined : read.data, due: [...distinct.values()] };
+  return { ...read, data: accessLost ? undefined : read.data, due: [...distinct.values()],
+    currentPractice: accessLost ? undefined : read.data?.pages[0]?.currentPractice,
+    currentPracticeUnavailable: !accessLost && read.data?.pages[0]?.currentPracticeUnavailable === true };
 }

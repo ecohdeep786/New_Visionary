@@ -19,13 +19,14 @@ export class LearningExamplesController extends ProductRequestAuthority {
     this.csrf(req);
     const invalid = () => new BadRequestException('Choose an available learning example.');
     if (!input || typeof input !== 'object' || Array.isArray(input) ||
-        Object.keys(input).some(key => !['version', 'commandId', 'workspaceId', 'example'].includes(key))) throw invalid();
-    const { version, commandId, workspaceId, example } = input as Record<string, unknown>;
+        Object.keys(input).some(key => !['version', 'commandId', 'workspaceId', 'example', 'practice'].includes(key))) throw invalid();
+    const { version, commandId, workspaceId, example, practice } = input as Record<string, unknown>;
     if (version !== 1 || typeof commandId !== 'string' || !learningId.test(commandId) ||
         typeof workspaceId !== 'string' || !resumeWorkspaceId.test(workspaceId) ||
-        (example !== 'fractions' && example !== 'cube')) throw invalid();
+        (example !== 'fractions' && example !== 'cube') || (practice !== undefined && practice !== true)) throw invalid();
     const { uid } = await this.commandAccount(req);
     await this.service.rateLimit('learning-example-start', uid, 30);
-    return this.workspaces.withOwner(uid, workspaceId, () => this.learning.startExample(uid, { commandId, workspaceId, example }));
+    return this.workspaces.withOwner(uid, workspaceId, () =>
+      this.learning.startExample(uid, { commandId, workspaceId, example, practice: practice === true }));
   }
 }

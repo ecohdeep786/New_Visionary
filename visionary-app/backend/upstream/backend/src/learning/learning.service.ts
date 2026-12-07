@@ -7,13 +7,13 @@ import { TeachingLoop, TeachingPolicyError, presentTeachingCheck, recordTeaching
 import { assessTeachingCheckCommand, cancelLearningSessionCommand, learningId, presentTeachingCheckCommand, startLearningSessionCommand } from './learning.contract';
 
 import { isSavedLearningPosition, learningCheckpoint, resumeStepFor, type SavedLearningPosition } from './learning-resume.contract';
+import { changePractice, practiceView, type AuthoredExample } from './learning-example-practice';
 
 const digest = (value: string) => createHash('sha256').update(value).digest('hex');
 const now = () => new Date().toISOString();
 const referenceText = (value: unknown, maximum: number): value is string =>
   typeof value === 'string' && value.trim().length > 0 && value.length <= maximum;
 const changed = () => new ConflictException('This learning activity changed on another device or tab. Load the saved activity before continuing.');
-type AuthoredExample = 'fractions' | 'cube';
 const authoredExampleOf = (value: unknown): AuthoredExample | undefined =>
   value === 'fractions' || value === 'cube' ? value : undefined;
 
@@ -77,18 +77,20 @@ export class LearningService {
     return this.startSession(uid, startLearningSessionCommand(input));
   }
 
-  startExample(uid: string, input: { commandId: string; workspaceId: string; example: AuthoredExample }) {
-    const { commandId, workspaceId, example } = input;
+  startExample(uid: string, input: { commandId: string; workspaceId: string; example: AuthoredExample; practice: boolean }) {
+    const { commandId, workspaceId, example, practice } = input;
     return this.startSession(uid, startLearningSessionCommand({
       version: 1, commandId, workspaceId, conceptId: 'sample:' + example + ':concept',
       provider: 'Visionary authored samples', sourceId: 'sample:math', sourceVersion: '2', criteriaVersion: '2',
-    }), example);
+    }), { id: example, practice });
   }
 
-  private async startSession(uid: string, command: ReturnType<typeof startLearningSessionCommand>, authoredExample?: AuthoredExample) {
+  private async startSession(uid: string, command: ReturnType<typeof startLearningSessionCommand>,
+    example?: { id: AuthoredExample; practice: boolean }) {
     return this.stored(async () => {
-      const kind = authoredExample ? 'start-example' : 'start';
-      const db = this.accounts.getDatabase(), fingerprint = digest(JSON.stringify(authoredExample ? [kind, command] : command));
+      const kind = example ? 'start-example' : 'start';
+      const fingerprint = digest(JSON.stringify(example ? [kind, command, ...(example.practice ? ['practice'] : [])] : command));
+      const db = this.accounts.getDatabase();
       const receiptRef = this.commands(db, uid).doc(command.commandId);
       return db.runTransaction(async tx => {
         const previous = await tx.get(receiptRef);
@@ -101,9 +103,14 @@ export class LearningService {
           concept: { conceptId: command.conceptId, provider: command.provider, sourceId: command.sourceId,
             sourceVersion: command.sourceVersion, criteriaVersion: command.criteriaVersion },
           status: 'active', createdAt: at, updatedAt: at, loop, check: null,
-          ...(authoredExample ? { authoredExample } : {}) };
-        const receipt = this.projection(data);
+          ...(example ? { authoredExample: example.id, ...(example.practice ? { practiceActive: true } : {}) } : {}) };
+        const receipt = this.projection(data, example?.practice ? { startedInPractice: true } : {});
         tx.create(sessionRef, data);
+        if (example?.practice) {
+          const initial: SavedLearningPosition = { version: 1, revision: 1, teachingRevision: 0, step: 'practice',
+            position: { anchor: 'lesson-view', offset: 0 }, updatedAt: at };
+          tx.create(sessionRef.collection('resume').doc('current'), initial);
+        }
         tx.set(receiptRef, { uid, commandId: command.commandId, kind, fingerprint, sessionId, receipt, createdAt: at });
         return receipt;
       });
@@ -158,12 +165,15 @@ export class LearningService {
       position: { anchor: saved.position.anchor, offset: saved.position.offset,
         ...(saved.position.representationOpen === undefined ? {} : { representationOpen: saved.position.representationOpen }) },
       updatedAt: saved.updatedAt, ...(saved.representation ? { representation: saved.representation } : {}),
+      ...(saved.practice ? { practice: saved.practice } : {}),
       ...(answerDraft ? { answerDraft } : {}) } : null;
     if (resume && resume.teachingRevision > session.revision) {
       throw new ServiceUnavailableException('Your saved position could not be checked.');
     }
     const effectiveStep = resume?.teachingRevision === session.revision ? resume.step : resumeStepFor(session.phase);
-    return { version: 1, session, resume, effectiveStep, ...(question ? { question } : {}) };
+    const practice = practiceView(session.authoredExample, saved?.practice);
+    return { version: 1, session, resume, effectiveStep, ...(question ? { question } : {}),
+      ...(session.status === 'active' && practice ? { practice } : {}) };
   }
 
   async readResume(uid: string, workspaceId: string, sessionId: string) {
@@ -212,6 +222,23 @@ export class LearningService {
     });
   }
 
+  private async latestPractice(uid: string, workspaceId: string) {
+    const db = this.accounts.getDatabase();
+    const query = this.sessions(db, uid).where('workspaceId', '==', workspaceId)
+      .where('status', '==', 'active').where('practiceActive', '==', true)
+      .orderBy('updatedAt', 'desc').orderBy(FieldPath.documentId(), 'desc').limit(1);
+    return db.runTransaction(async tx => {
+      const latest = (await tx.get(query)).docs[0];
+      if (!latest) return null;
+      const position = await tx.get(latest.ref.collection('resume').doc('current'));
+      const { session, practice } = this.resumeView(latest.data(), uid, workspaceId, latest.id, position.data());
+      if (!learningId.test(latest.id) || !session.authoredExample || !practice?.question) {
+        throw new ServiceUnavailableException('Your practice position could not be checked.');
+      }
+      return { sessionId: latest.id, example: session.authoredExample, round: practice.round, total: practice.total };
+    }, { readOnly: true });
+  }
+
   async practice(uid: string, workspaceId: string, after?: { updatedAt: string; id: string }) {
     return this.stored(async () => {
       const due = ['check_passed', 'review_suggested'];
@@ -221,7 +248,9 @@ export class LearningService {
         .orderBy('updatedAt', 'desc').orderBy(FieldPath.documentId(), 'desc');
       if (after) query = query.startAfter(after.updatedAt, after.id);
       const pageSize = 20;
-      const { docs } = await query.limit(pageSize + 1).get();
+      const continuation = after ? [] : [this.latestPractice(uid, workspaceId)];
+      const [{ docs }, [recent]] = await Promise.all([query.limit(pageSize + 1).get(), Promise.allSettled(continuation)]);
+      if (recent?.status === 'rejected') this.logger.warn('continuity.practice.resume.read_failure');
       const items = docs.slice(0, pageSize).map(doc => {
         const row = this.read(doc.data(), uid);
         const timestamp = Date.parse(row.updatedAt);
@@ -235,7 +264,9 @@ export class LearningService {
       });
       const last = items.at(-1);
       const nextCursor = last && docs.length > pageSize ? last.updatedAt + '~' + last.sessionId : null;
-      return { version: 1, uid, workspaceId, items, nextCursor };
+      return { version: 1, uid, workspaceId, items, nextCursor,
+        ...(recent?.status === 'fulfilled' && recent.value ? { currentPractice: recent.value } : {}),
+        ...(recent?.status === 'rejected' ? { currentPracticeUnavailable: true } : {}) };
     });
   }
 
@@ -287,14 +318,17 @@ export class LearningService {
             answerDraft.selection >= current.question.options.length)) throw changed();
         const representation = command.representation ?? current.resume?.representation;
         const representationOpen = command.position.representationOpen ?? current.resume?.position.representationOpen;
+        const practice = changePractice(authoredExample, current.resume?.practice, command.practice);
         const saved: SavedLearningPosition = { version: 1, revision: command.expectedRevision + 1,
           teachingRevision: current.session.revision, step: command.step, updatedAt: at,
           position: { ...command.position, ...(representationOpen === undefined ? {} : { representationOpen }) },
           ...(representation ? { representation } : {}),
+          ...(practice ? { practice } : {}),
           ...(answerDraft ? { answerDraft } : {}) };
-        const reply = { ...current, session: { ...current.session, updatedAt: at }, resume: saved,
-          effectiveStep: saved.step, committedAt: at, replayed: false };
-        tx.update(sessionRef, { updatedAt: at });
+        const reply = { ...this.resumeView({ ...data, updatedAt: at }, uid, command.workspaceId, sessionId, saved),
+          committedAt: at, replayed: false };
+        const practiceActive = Boolean(reply.practice?.question && (data.practiceActive === true || command.step === 'practice' || command.practice));
+        tx.update(sessionRef, { updatedAt: at, ...(authoredExample ? { practiceActive } : {}) });
         tx.set(resumeRef, saved);
         tx.create(receiptRef, { fingerprint, result: reply });
         tx.create(commandRef, { uid, commandId: command.commandId, kind: 'resume-checkpoint', fingerprint, sessionId, createdAt: at });

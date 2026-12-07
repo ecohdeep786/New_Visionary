@@ -71,11 +71,13 @@ test("Ask keeps the real lesson context and an honest composer", () => {
   assert.doesNotMatch(guide, /How Guide helps/);
 });
 
-test("Practice is the review queue from saved sessions, never invented questions", () => {
+test("Practice uses the server review queue and offers authored example sessions", () => {
   assert.match(accountLearning, /<ConnectedPracticeQueue locale=\{locale\} \/>/);
   assert.match(practice, /usePracticeQueue/);
   assert.match(practice, /sessions\.due/);
-  assert.match(practice, /Practice questions open when the assessment service is connected/);
+  assert.match(practice, /sessions\.currentPractice/);
+  assert.match(practice, /Practice questions for these lessons are still being prepared/);
+  assert.match(accountLearning, /Practice with an example/);
   assert.doesNotMatch(practice, /answerIndex|correct answer|question:/i);
 });
 
