@@ -450,7 +450,9 @@ try {
     lostResponseReplayed: true, changedPayloadStatus: 409, screenshot: 'assessed-learning-result.png',
   });
 
-  for (const delayedRead of [false, true]) {
+  for (const ordering of ['closed-before-readback', 'closed-during-readback', 'revoked-during-readback']) {
+    const delayedRead = ordering !== 'closed-before-readback';
+    const revokeAccess = ordering === 'revoked-during-readback';
     const closingSession = await api(second, '/api/account/learning/sessions', uid, {
       ...pins, commandId: randomUUID(), conceptId: 'fractions-on-a-number-line',
       provider: 'authored-sample', sourceId: 'sample:assessment-cancel',
@@ -474,8 +476,11 @@ try {
     const assessmentAlert = third.getByRole('alert').filter({ hasText: 'Your submission could not be confirmed.' });
     await assessmentAlert.waitFor();
     const retryAssessment = third.getByRole('button', { name: 'Retry submission' });
-    const closedLesson = third.getByText('This lesson is closed. Its history stays with your account.', { exact: true });
+    const terminalState = revokeAccess
+      ? third.getByRole('heading', { name: 'This learning session is unavailable' })
+      : third.getByText('This lesson is closed. Its history stays with your account.', { exact: true });
     const releaseReadback = Promise.withResolvers();
+    const completedReadback = Promise.withResolvers();
     try {
       if (delayedRead) {
         const captured = Promise.withResolvers();
@@ -485,6 +490,7 @@ try {
           captured.resolve(await beforeCancellation.json());
           await releaseReadback.promise;
           await route.fulfill({ response: beforeCancellation });
+          completedReadback.resolve();
         }, { times: 1 });
         await retryAssessment.click();
         const timeout = AbortSignal.timeout(10_000);
@@ -494,33 +500,42 @@ try {
         assert.equal(snapshot.session.status, 'active');
         assert.equal(snapshot.lastAssessment.passed, true);
       }
-      const cancelled = await api(second, closingPath + '/cancel', uid, {
-        ...pins, commandId: randomUUID(), expectedRevision: closingCheck.body.revision + 1,
-      });
-      assert.equal(cancelled.status, 201, cancelled.body.message);
-      assert.equal(cancelled.body.revision, closingCheck.body.revision + 1);
+      if (revokeAccess) {
+        await realm.f.db.workspaceMembership.delete({ where: { uid_workspaceId: { uid, workspaceId } } });
+      } else {
+        const cancelled = await api(second, closingPath + '/cancel', uid, {
+          ...pins, commandId: randomUUID(), expectedRevision: closingCheck.body.revision + 1,
+        });
+        assert.equal(cancelled.status, 201, cancelled.body.message);
+        assert.equal(cancelled.body.revision, closingCheck.body.revision + 1);
+      }
       if (delayedRead) {
         await third.evaluate(() => {
           window.dispatchEvent(new Event('offline'));
           window.dispatchEvent(new Event('online'));
         });
-        await closedLesson.waitFor();
+        await terminalState.waitFor();
         releaseReadback.resolve();
-        await third.getByRole('heading', { level: 3 }).and(third.locator(':focus')).waitFor();
+        await completedReadback.promise;
+        if (revokeAccess) {
+          await third.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        } else {
+          await third.getByRole('heading', { level: 3 }).and(third.locator(':focus')).waitFor();
+        }
       } else {
         await retryAssessment.click();
+        await terminalState.waitFor();
       }
-      await closedLesson.waitFor();
+      assert.equal(await terminalState.isVisible(), true);
     } finally {
       releaseReadback.resolve();
     }
     assert.equal(await retryAssessment.count(), 0);
     assert.equal(await assessmentAlert.count(), 0);
-    record('Cancellation after assessment took precedence over a replayed submission', { delayedRead });
+    record('Assessment replay respected the server’s current lesson state and access', { ordering });
   }
   await independentProfile.close();
 
-  await realm.f.db.workspaceMembership.delete({ where: { uid_workspaceId: { uid, workspaceId } } });
   const revoked = await api(second, activity, uid);
   assert.equal(revoked.status, 404);
   assert.equal((await api(second, lessonReadPath, uid)).status, 404);

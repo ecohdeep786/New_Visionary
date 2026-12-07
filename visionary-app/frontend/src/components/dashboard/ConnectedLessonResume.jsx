@@ -183,6 +183,8 @@ function LessonPosition({ locale, scope }) {
       const latest = await client.read(controller.signal);
       await cache.cancelQueries({ queryKey, exact: true });
       if (controller.signal.aborted) return;
+      const cachedError = cache.getQueryState(queryKey)?.error;
+      if (lessonAccessLost(cachedError)) throw cachedError;
       const cached = cache.getQueryData(queryKey);
       const cachedPositionIsNewer = cached?.session.revision === latest.session.revision && latest.session.status === 'active' &&
         (cached.resume?.revision ?? 0) > (latest.resume?.revision ?? 0);
