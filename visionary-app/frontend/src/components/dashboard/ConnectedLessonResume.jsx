@@ -112,7 +112,15 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   const data = read.data;
   const closed = data?.session.status === 'cancelled';
   const activePosition = data?.resume?.teachingRevision === data?.session.revision ? data?.resume : null;
-  const offset = activePosition?.offset;
+  const storedSession = data?.session;
+  const example = storedSession?.authoredExample && storedSession.sourceId === 'sample:math' && storedSession.provider === 'Visionary authored samples'
+    ? sample(locale).concepts.find(concept => concept.id === storedSession.concept &&
+        concept.id === 'sample:' + storedSession.authoredExample + ':concept' &&
+        concept.provenance.version === storedSession.sourceVersion && concept.provenance.version === storedSession.criteriaVersion)
+    : null;
+  const practice = example && !closed ? data.practice : undefined;
+  const displayedStep = selected ?? (practiceEntry && practice ? 'practice' : data?.effectiveStep);
+  const offset = activePosition?.step === displayedStep ? activePosition?.offset : undefined;
 
   useEffect(() => {
     if (!closed) return;
@@ -158,7 +166,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
       actions={<>{retry}{back}</>} />
   </ProductPanel>;
 
-  const { session, effectiveStep, question, lastAssessment } = data;
+  const { session, question, lastAssessment } = data;
   const stale = state !== 'ready';
   const saving = saveState === 'saving';
   const assessing = assessmentState === 'sending';
@@ -166,12 +174,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   const editsLocked = saving || assessmentPending || !closed && (saveState === 'retry' || saveState === 'conflict');
   const editedChoice = question && choice?.checkId === question.checkId && choice.teachingRevision === session.revision;
   const answer = editedChoice ? choice.selection : activePosition?.answerDraft?.selection ?? null;
-  const example = session.authoredExample && session.sourceId === 'sample:math' && session.provider === 'Visionary authored samples'
-    ? sample(locale).concepts.find(concept => concept.id === session.concept && concept.id === 'sample:' + session.authoredExample + ':concept' &&
-        concept.provenance.version === session.sourceVersion && concept.provenance.version === session.criteriaVersion)
-    : null;
-  const practice = example && !closed ? data.practice : undefined;
-  const view = lessonViews.find(item => item.id === (selected ?? (practiceEntry && practice ? 'practice' : effectiveStep)));
+  const view = lessonViews.find(item => item.id === displayedStep);
   const practiceStep = view.id === 'practice' ? practice : undefined;
   const editingPractice = practice?.question && practice.passed === undefined && practiceChoice?.round === practice.round;
   const practiceSelection = editingPractice ? practiceChoice.selection : practice?.selection ?? null;

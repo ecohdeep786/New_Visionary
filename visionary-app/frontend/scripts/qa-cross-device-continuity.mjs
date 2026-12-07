@@ -593,6 +593,13 @@ try {
   await lessonSteps.getByRole('button', { name: 'Understand', exact: true }).click();
   await savePlace(second).click();
   await savedPlace(second).waitFor();
+  const otherView = await api(second, practiceReadPath, uid);
+  const saveAwayFromPractice = await api(second, practiceWritePath, uid, {
+    version: 1, commandId: randomUUID(), workspaceId, expectedRevision: otherView.body.resume.revision,
+    expectedTeachingRevision: 0, sourceVersion: '2', criteriaVersion: '2', step: 'explain',
+    position: { anchor: 'lesson-view', offset: 600 },
+  });
+  assert.equal(saveAwayFromPractice.status, 200);
   const draftPractice = await api(second, practiceReadPath, uid);
   assert.equal(draftPractice.body.effectiveStep, 'explain');
   assert.equal(draftPractice.body.session.revision, 0);
@@ -604,12 +611,18 @@ try {
     ...pins, commandId: randomUUID(), conceptId: 'newer-non-practice-lesson', provider: 'authored-sample', sourceId: 'sample:newer',
   });
   assert.equal(laterLesson.status, 201);
+  await third.setViewportSize({ width: 390, height: 640 });
   await third.goto(realm.base + '/dashboard/practice');
   await third.getByRole('link', { name: 'Resume practice' }).click();
   await third.waitForURL(practiceUrl + '&step=practice');
   const resumedSelection = third.getByRole('radio', { name: '25', exact: true });
   await resumedSelection.waitFor();
   assert.equal(await resumedSelection.isChecked(), true);
+  const practiceScroll = await third.locator('main').evaluate(async element => {
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    return { offset: element.scrollTop, range: element.scrollHeight - element.clientHeight };
+  });
+  assert.ok(practiceScroll.range > 100 && practiceScroll.offset < 100, 'Practice must not restore the explanation scroll offset.');
   const practiceAction = { version: 1, commandId: randomUUID(), workspaceId, expectedRevision: draftPractice.body.resume.revision,
     expectedTeachingRevision: 0, sourceVersion: '2', criteriaVersion: '2', step: 'practice',
     position: { anchor: 'lesson-view', offset: 0 } };
