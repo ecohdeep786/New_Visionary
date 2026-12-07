@@ -4,7 +4,7 @@ import {
 import { Activity, ActivityStatus, Prisma } from '@prisma/client';
 import { createHash } from 'node:crypto';
 import { lockWorkspaceWriteScope } from '../file/file-store.sql';
-import { WorkspaceRuntimeConnection } from '../overview/workspace-runtime-connection';
+import { ProductProjects } from '../projects/product-projects';
 import { activityCommand, Operation } from './activity.contract';
 
 type Scope = Readonly<{ uid: string; workspaceId: string }>;
@@ -17,12 +17,13 @@ const json = (value: unknown): Prisma.InputJsonObject => JSON.parse(JSON.stringi
 @Injectable()
 export class ActivityService {
   private readonly logger = new Logger(ActivityService.name);
-  constructor(private readonly connection: WorkspaceRuntimeConnection) {}
+  constructor(private readonly projects: ProductProjects) {}
 
   private async scoped<T>(scope: Scope, run: (tx: Tx) => Promise<T>): Promise<T> {
     for (let attempt = 0; ; attempt++) {
       try {
-        return await this.connection.connect().client.$transaction(async tx => {
+        const client = await this.projects.continuityConnection();
+        return await client.$transaction(async tx => {
           const { uid, workspaceId } = scope;
           if (!await lockWorkspaceWriteScope(tx, uid, workspaceId)) throw unavailable();
           // An owner label or a former personal workspace cannot substitute for an active membership.
@@ -138,7 +139,8 @@ export class ActivityService {
           : await tx.activity.findUnique({ where: { uid_workspaceId_kind_objectType_objectId: identity } });
         if (current && current.objectId !== project.id) throw unavailable();
 
-        const previous = await tx.commandResult.findUnique({ where: { commandId: command.commandId } });
+        const previous = await tx.commandResult.findUnique({ where: { commandId: command.commandId },
+          select: { uid: true, workspaceId: true, kind: true, payloadDigest: true, status: true, resultJson: true } });
         if (previous) {
           const saved = previous.resultJson;
           if (previous.uid !== scope.uid || previous.workspaceId !== scope.workspaceId || previous.kind !== kind ||
@@ -193,7 +195,7 @@ export class ActivityService {
         }
 
         const saved = json({ ...await this.snapshot(tx, activity, project), committedAt: at.toISOString(), replayed: false });
-        await tx.commandResult.create({ data: {
+        await tx.commandResult.create({ select: { commandId: true }, data: {
           ...scope, commandId: command.commandId, kind, payloadDigest, status: 'COMMITTED', resultJson: saved,
           objectType: identity.objectType, objectId: project.id, expectedRevision: command.expectedRevision,
           revision: activity.revision, committedAt: at,

@@ -53,6 +53,12 @@ export class ProductProjects implements OnModuleDestroy {
     }
     return this.downloads;
   }
+  async continuityConnection() {
+    if (this.config.get('DATA_CONTINUITY_ENABLED') !== 'true') throw Error('Project continuity unavailable.');
+    await this.open();
+    if (!this.client) throw Error('Project database binding unavailable.');
+    return this.client;
+  }
   private async connectUploads(db: PrismaClient) {
     const target = workspaceCloudSqlTarget(this.config);
     const bucket = this.config.get<string>('DATA_PROJECT_UPLOAD_BUCKET');

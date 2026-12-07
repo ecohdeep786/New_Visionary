@@ -20,7 +20,8 @@ export class ActivityController extends ProductRequestAuthority {
     continuityId(workspaceId);
     if (write) this.csrf(req);
     const { uid } = await this.commandAccount(req, write);
-    if (this.config.get('DATA_CONTINUITY_ENABLED') !== 'true' || !activeProjectAccount(await this.service.me(uid))) {
+    if (this.config.get('DATA_CONTINUITY_ENABLED') !== 'true' || this.config.get('DATA_BUILD_PROJECTS_ENABLED') !== 'true' ||
+        !activeProjectAccount(await this.service.me(uid))) {
       throw new NotFoundException('Activity continuity is unavailable.');
     }
     await this.service.rateLimit(write ? 'activity-command' : 'activity-read', uid, write ? 45 : 120);

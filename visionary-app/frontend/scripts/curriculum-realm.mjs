@@ -92,7 +92,9 @@ export async function startCurriculumRealm({ root, workDir, config: override = {
     const { PrivateProjectService } = req('./dist/src/projects/project-service.js');
     process.env.DATA_BUILD_PROJECTS_ENABLED = 'true';
     const projects = new PrivateProjectService(f.runtime);
-    app.get(ProductProjects).open = async () => projects;
+    const projectRuntime = app.get(ProductProjects);
+    projectRuntime.open = async () => projects;
+    projectRuntime.continuityConnection = async () => f.runtime;
   }
   app.use(req('cookie-parser')()); app.setGlobalPrefix('api'); await app.listen(apiPort, '127.0.0.1');
   const admin = app.get(FirebaseAdminService).getAuth();

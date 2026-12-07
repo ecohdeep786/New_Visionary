@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { cp, mkdir, mkdtemp, readdir } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readdir, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -11,6 +11,7 @@ const require = createRequire(import.meta.url);
 const { stagingDatabase, backend, req } = require('../../backend/tests/contracts/data-02/postgres-fixture.cjs');
 const { ActivityService } = req('./dist/src/continuity/activity.service.js');
 const { activityCommand } = req('./dist/src/continuity/activity.contract.js');
+const { verifyProjectAuthority } = req('./dist/src/projects/product-projects.js');
 const uid = 'continuity-student-fixture';
 const workspaceId = 'continuity-workspace-fixture';
 const other = { uid: 'different-student-fixture', workspaceId };
@@ -74,7 +75,21 @@ test('migration and activity protocol against a disposable PostgreSQL schema', {
   assert.equal(legacy.revision, 1);
   assert.equal(legacy.objectType, null);
   assert.equal(legacy.expectedRevision, null);
-  await fixture.grantRuntime();
+  for (const file of ['grants.sql', 'continuity-grants.sql']) {
+    const sql = await readFile(new URL('../../infrastructure/gcp/project-api/' + file, import.meta.url), 'utf8');
+    const grants = sql.replace(/^--.*$/gm, '').replace(/\bproduct\b/g, '"' + fixture.schema + '"')
+      .replaceAll('PROJECT_ROLE', '"' + fixture.runtimeRole + '"');
+    for (const statement of grants.split(';').map(value => value.trim()).filter(Boolean)) {
+      await fixture.admin.$executeRawUnsafe(statement);
+    }
+  }
+  const database = new URL(fixture.config.runtimeUrl).pathname.slice(1);
+  await verifyProjectAuthority(fixture.runtime, fixture.runtimeRole, database, fixture.schema);
+  const [prohibited] = await fixture.runtime.$queryRaw`
+    SELECT has_table_privilege('activity_checkpoints','UPDATE,DELETE') AS "changesHistory",
+      has_table_privilege('command_results','UPDATE,DELETE') AS "changesReceipts",
+      has_column_privilege('command_results','error','SELECT') AS "readsErrors"`;
+  assert.deepEqual(prohibited, { changesHistory: false, changesReceipts: false, readsErrors: false });
   await db.workspace.create({ data: { id: workspaceId, uid, name: 'Continuity QA', slug: 'continuity-qa', isPersonal: true } });
   await db.workspace.create({ data: { id: 'another-workspace', uid, name: 'Other QA', slug: 'other-qa' } });
   await db.workspaceMembership.createMany({ data: [
@@ -87,11 +102,11 @@ test('migration and activity protocol against a disposable PostgreSQL schema', {
   } });
 
   // Separate Prisma clients stand in for two API instances. All reads are PostgreSQL readbacks.
-  const left = new ActivityService({ connect: () => ({ client: fixture.runtime }) });
+  const left = new ActivityService({ continuityConnection: async () => fixture.runtime });
   const { client } = require('../../backend/tests/contracts/data-01/postgres-fixture.cjs');
   const secondConnection = client(fixture.config.runtimeUrl);
   t.after(() => secondConnection.$disconnect());
-  const right = new ActivityService({ connect: () => ({ client: secondConnection }) });
+  const right = new ActivityService({ continuityConnection: async () => secondConnection });
   const ensure = envelope({ kind: 'BUILD', objectType: 'project' });
   const created = await left.command(scope, 'ensure', ensure);
   const id = created.activity.id;

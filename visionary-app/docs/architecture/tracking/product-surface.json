@@ -11818,7 +11818,7 @@
       "controller": "ActivityController",
       "handler": "list",
       "file": "backend/upstream/backend/src/continuity/activity.controller.ts",
-      "line": 30,
+      "line": 31,
       "column": 3
     },
     {
@@ -11827,7 +11827,7 @@
       "controller": "ActivityController",
       "handler": "ensure",
       "file": "backend/upstream/backend/src/continuity/activity.controller.ts",
-      "line": 60,
+      "line": 61,
       "column": 3
     },
     {
@@ -11836,7 +11836,7 @@
       "controller": "ActivityController",
       "handler": "read",
       "file": "backend/upstream/backend/src/continuity/activity.controller.ts",
-      "line": 42,
+      "line": 43,
       "column": 3
     },
     {
@@ -11845,7 +11845,7 @@
       "controller": "ActivityController",
       "handler": "abandon",
       "file": "backend/upstream/backend/src/continuity/activity.controller.ts",
-      "line": 81,
+      "line": 82,
       "column": 3
     },
     {
@@ -11854,7 +11854,7 @@
       "controller": "ActivityController",
       "handler": "checkpoint",
       "file": "backend/upstream/backend/src/continuity/activity.controller.ts",
-      "line": 67,
+      "line": 68,
       "column": 3
     },
     {
@@ -11863,7 +11863,7 @@
       "controller": "ActivityController",
       "handler": "complete",
       "file": "backend/upstream/backend/src/continuity/activity.controller.ts",
-      "line": 74,
+      "line": 75,
       "column": 3
     },
     {
@@ -11872,7 +11872,7 @@
       "controller": "ActivityController",
       "handler": "draft",
       "file": "backend/upstream/backend/src/continuity/activity.controller.ts",
-      "line": 88,
+      "line": 89,
       "column": 3
     },
     {
@@ -11881,7 +11881,7 @@
       "controller": "ActivityController",
       "handler": "readDraft",
       "file": "backend/upstream/backend/src/continuity/activity.controller.ts",
-      "line": 48,
+      "line": 49,
       "column": 3
     },
     {
@@ -63280,7 +63280,7 @@
     },
     {
       "file": "backend/upstream/backend/src/continuity/activity.controller.ts",
-      "sourceSha256": "a8e79cebda585c4878ab03323decad4a7750c43f819c0afe5f79c04b4ccf344c"
+      "sourceSha256": "fc3e4d47ceabf858b4e6b618ca99d631d7404923a30b3318ae8fecda0ffa59e9"
     },
     {
       "file": "backend/upstream/backend/src/continuity/continuity-query.controller.ts",

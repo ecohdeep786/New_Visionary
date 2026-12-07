@@ -296,8 +296,8 @@
       "state": "observed"
     },
     "activityRead": {
-      "actor": "Current verified session and expected account, onboarded adult, explicit continuity capability and per-account read budget",
-      "workspace": "Non-guest current membership and workspace/owner tombstone checks in the PostgreSQL transaction",
+      "actor": "Current verified session and expected account, onboarded adult, enabled project continuity and per-account read budget",
+      "workspace": "Current non-guest membership and tombstone checks inside the dedicated project runtime transaction",
       "object": "Current owner and workspace must match the existing private project and activity on read, including draft read",
       "source": "Checkpoint coordinates and private project metadata carry no curriculum or source grant",
       "consent": "The current owner alone can read their draft. No membership, sharing or model-processing grant follows",
@@ -308,8 +308,8 @@
       "state": "observed"
     },
     "activityWrite": {
-      "actor": "Current verified session and expected account, onboarded adult, exact Origin and CSRF, explicit continuity capability and per-account command budget",
-      "workspace": "Current non-guest membership checked with workspace and deletion locks in the PostgreSQL transaction",
+      "actor": "Current verified session and expected account, onboarded adult, exact Origin and CSRF, enabled project continuity and per-account budget",
+      "workspace": "Current non-guest membership checked with workspace and deletion locks in the dedicated project runtime transaction",
       "object": "Every command rechecks the private project and scoped activity, including replay. The receipt pins the whole command, expected revision and committed checkpoint",
       "source": "The draft references the exact current project revision and carries no source or publishing grant",
       "consent": "Private user draft. No guardian, employer, model processing or deployment access follows",
@@ -2096,7 +2096,7 @@
     },
     {
       "file": "backend/upstream/backend/src/continuity/activity.controller.ts",
-      "sha256Lf": "a8e79cebda585c4878ab03323decad4a7750c43f819c0afe5f79c04b4ccf344c"
+      "sha256Lf": "fc3e4d47ceabf858b4e6b618ca99d631d7404923a30b3318ae8fecda0ffa59e9"
     },
     {
       "file": "backend/upstream/backend/src/continuity/continuity-query.controller.ts",
@@ -2132,7 +2132,7 @@
     },
     {
       "file": "backend/upstream/backend/src/continuity/activity.service.ts",
-      "sha256Lf": "3a1d27878905cd744e0f1b8310adc9b8624f12d0a689c5119c21d8ea27177cf3"
+      "sha256Lf": "a7bcabe8a53ba21b6846a82485b5d4c8429f18443ebdd2e019a59e1efff08873"
     },
     {
       "file": "backend/upstream/backend/src/continuity/continuity-query.service.ts",
@@ -2260,7 +2260,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/product-projects.ts",
-      "sha256Lf": "d32f03f02378677e80d3823ea72605b916bee860789bece01f850b235b4a93ad"
+      "sha256Lf": "f786f34fac684e4ec45fb850a75a2d79b4613a5d5649255be0db0f3aaa8ea81b"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-types.ts",
