@@ -21,7 +21,6 @@ const receipt = {
 };
 const password = 'QA-' + randomBytes(16).toString('hex');
 const email = 'continuity-' + randomUUID() + '@example.test';
-const objectId = 'prj_' + randomUUID();
 let realm, browser;
 process.env.DATA_CONTINUITY_ENABLED = 'true';
 
@@ -106,7 +105,7 @@ async function onboard(page) {
 try {
   realm = await startCurriculumRealm({ root, workDir: evidence, databaseUrl, note: record,
     config: { base: 'http://127.0.0.1:4216', apiPort: 3016, authHost: '127.0.0.1:59146',
-      firestoreHost: '127.0.0.1:58146', hubPort: 44146, isolatedFrontendBuild: true } });
+      firestoreHost: '127.0.0.1:58146', hubPort: 44146, isolatedFrontendBuild: true, syntheticProjects: true } });
   await realm.admin.createUser({ email, password, emailVerified: true, displayName: 'Continuity learner' });
   browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--no-proxy-server'] });
   const a = await browser.newContext({ viewport: receipt.browserProfiles[0], reducedMotion: 'reduce' });
@@ -209,9 +208,17 @@ try {
   record('Stale editor kept its selected view and saved against the latest revision', { revision: 3,
     screenshot: 'lesson-position-conflict.png' });
 
-  await realm.f.db.buildProject.create({ data: { id: objectId, ownerUid: uid, workspaceId,
-    createKey: randomUUID(), initialTitle: 'Browser QA project', title: 'Browser QA project' } });
-  const activityRoot = '/api/workspaces/' + encodeURIComponent(workspaceId) + '/activities';
+  const workspaceRoot = '/api/workspaces/' + encodeURIComponent(workspaceId);
+  const projectTitle = 'Fraction teaching notes';
+  const project = await api(first, workspaceRoot + '/projects', uid, { commandId: randomUUID(), title: projectTitle });
+  assert.equal(project.status, 201, project.body.message);
+  const objectId = project.body.projectId;
+  const revision = await api(first, workspaceRoot + '/projects/' + objectId + '/revisions', uid, {
+    commandId: randomUUID(), baseRevision: 0,
+    draft: { title: projectTitle, body: 'Keep one worked example.', status: 'in-progress', milestones: [false, false, false] },
+  });
+  assert.equal(revision.status, 201, revision.body.message);
+  const activityRoot = workspaceRoot + '/activities';
   const envelope = (expectedRevision, payload) =>
     ({ version: 1, commandId: randomUUID(), expectedRevision, workspaceId, objectId, payload });
 
@@ -235,11 +242,38 @@ try {
   const replay = await api(second, activity + '/checkpoints', uid, checkpoint);
   assert.equal(replay.body.replayed, true);
   assert.equal(replay.body.checkpoint.id, saved.body.checkpoint.id);
+  const changedCommand = await api(second, activity + '/checkpoints', uid,
+    { ...checkpoint, payload: { stepKey: 'editor', position: { anchor: 'project-editor' } } });
+  assert.equal(changedCommand.status, 409);
   const stale = await api(second, activity + '/checkpoints', uid, envelope(created.body.revision, checkpoint.payload));
   assert.equal(stale.status, 409);
   assert.equal(stale.body.currentRevision, saved.body.revision);
   record('Activity read after profile A closes and profile B reloads', { revision: readBack.body.revision,
     requestId: readBack.requestId, replay: replay.body.replayed, staleStatus: stale.status });
+
+  const projectNext = await api(second, nextPath, uid);
+  assert.equal(projectNext.body.next.kind, 'BUILD', projectNext.body.message);
+  assert.equal(projectNext.body.next.step, 'history');
+  await second.goto(realm.base + '/dashboard/home');
+  const projectCard = second.getByRole('region', { name: projectTitle });
+  await projectCard.getByText('Version history', { exact: true }).waitFor();
+  await projectCard.getByRole('link', { name: 'Continue project' }).click();
+  await second.waitForURL(realm.base + projectNext.body.next.route);
+  const versionHistory = second.getByRole('button', { name: 'Version history', exact: true });
+  await second.getByRole('button', { name: 'Version history', exact: true, expanded: true }).waitFor();
+  await second.getByRole('textbox', { name: 'Your working document' }).waitFor();
+  await versionHistory.click();
+  await second.getByRole('button', { name: 'Save my place', exact: true }).click();
+  await second.getByRole('status').filter({ hasText: 'Saved to your account' }).waitFor();
+  const savedEditor = await api(second, activity, uid);
+  assert.equal(savedEditor.body.checkpoint.stepKey, 'editor');
+  assert.equal(savedEditor.body.revision, readBack.body.revision + 1);
+  record('Student Home opened the newest SQL project and restored its version history', {
+    activityRevision: savedEditor.body.revision, opened: 'history', saved: 'editor',
+  });
+  const complete = await api(second, activity + '/complete', uid, envelope(savedEditor.body.revision, {}));
+  assert.equal(complete.status, 200, complete.body.message);
+  assert.equal((await api(second, activity, uid)).body.activity.status, 'COMPLETED');
 
   const nextRequest = '**' + nextPath;
   await second.route(nextRequest, route => route.fulfill({
@@ -291,9 +325,6 @@ try {
   record('Ask returned to the exact saved lesson and the lesson controls fit all target widths',
     { widths: [320, 390, 768, 1024, 1440] });
 
-  const complete = await api(second, activity + '/complete', uid, envelope(readBack.body.revision, {}));
-  assert.equal(complete.status, 200, complete.body.message);
-  assert.equal((await api(second, activity, uid)).body.activity.status, 'COMPLETED');
   if (process.argv.includes('--entry-audits')) await runEntryAudits();
   await realm.f.db.workspaceMembership.delete({ where: { uid_workspaceId: { uid, workspaceId } } });
   const revoked = await api(second, activity, uid);

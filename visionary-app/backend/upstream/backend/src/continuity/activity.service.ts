@@ -87,11 +87,11 @@ export class ActivityService {
     });
   }
 
-  list(scope: Scope, filters: { status?: ActivityStatus; kind?: string; after?: string; limit: number }) {
+  list(scope: Scope, filters: { status?: ActivityStatus; kind?: string; objectId?: string; after?: string; limit: number }) {
     return this.scoped(scope, async tx => {
       if (filters.kind !== undefined && filters.kind !== 'BUILD') return { version: 1, items: [], nextCursor: null };
       const rows = await tx.activity.findMany({
-        where: { ...scope, kind: 'BUILD', objectType: 'project', status: filters.status,
+        where: { ...scope, kind: 'BUILD', objectType: 'project', status: filters.status, objectId: filters.objectId,
           ...(filters.after ? { id: { gt: filters.after } } : {}) },
         orderBy: { id: 'asc' }, take: filters.limit + 1,
       });
@@ -104,6 +104,24 @@ export class ActivityService {
       return { version: 1, items: page.filter(row => titles.has(row.objectId))
         .map(row => ({ ...row, title: titles.get(row.objectId) })),
         nextCursor: rows.length > filters.limit ? page.at(-1)?.id ?? null : null };
+    });
+  }
+
+  latestProject(scope: Scope) {
+    return this.scoped(scope, async tx => {
+      const [latest] = await tx.$queryRaw<{ id: string }[]>`
+        SELECT activity.id
+        FROM activities AS activity
+        JOIN build_projects AS project ON project.id = activity."objectId"
+          AND project.workspace_id = activity."workspaceId" AND project.owner_uid = activity.uid
+        WHERE activity.uid = ${scope.uid} AND activity."workspaceId" = ${scope.workspaceId}
+          AND activity.kind = 'BUILD' AND activity."objectType" = 'project'
+          AND activity.status IN ('IN_PROGRESS', 'WAITING') AND project.status <> 'completed'
+          AND (activity."currentStep" <> 'history' OR project.current_revision > 0)
+        ORDER BY activity."updatedAt" DESC, activity.id DESC LIMIT 1`;
+      if (!latest) return null;
+      const activity = await this.activity(tx, scope, latest.id);
+      return this.snapshot(tx, activity, await this.project(tx, scope, activity.objectId));
     });
   }
 

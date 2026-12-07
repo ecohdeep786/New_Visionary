@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { LearningService } from '../learning/learning.service';
 import { LearningWorkspaceAccess } from '../learning/learning-workspace-access';
 import { PersonalCurriculumService } from '../learning/personal-curriculum.service';
+import { ActivityService } from './activity.service';
 
 function lessonTitle(concept: string) {
   const parts = concept.split(':').filter(Boolean);
@@ -14,11 +15,24 @@ function lessonTitle(concept: string) {
 @Injectable()
 export class ContinuityQueryService {
   constructor(private readonly access: LearningWorkspaceAccess, private readonly learning: LearningService,
-    private readonly curriculum: PersonalCurriculumService, private readonly config: ConfigService) {}
+    private readonly curriculum: PersonalCurriculumService, private readonly config: ConfigService,
+    private readonly activities: ActivityService) {}
 
-  async next(uid: string, workspaceId: string) {
+  async next(uid: string, workspaceId: string, includeProjects: boolean) {
     const next = await this.access.withOwner(uid, workspaceId, async () => {
-      const active = await this.learning.latestResume(uid, workspaceId);
+      const [active, project] = await Promise.all([
+        this.learning.latestResume(uid, workspaceId),
+        includeProjects ? this.activities.latestProject({ uid, workspaceId }) : null,
+      ]);
+      if (project && (!active || project.activity.updatedAt.getTime() > Date.parse(active.session.updatedAt))) {
+        const { activity, checkpoint, object } = project;
+        if (!['editor', 'history'].includes(checkpoint.stepKey)) {
+          throw new ServiceUnavailableException('Your project position could not be checked.');
+        }
+        return { activityId: activity.id, kind: 'BUILD', title: object.title, step: checkpoint.stepKey, objectId: object.id,
+          route: '/dashboard/build?' + new URLSearchParams({ artifact: object.id, activity: activity.id, step: checkpoint.stepKey }),
+          reason: 'Your place is saved.', primaryLabel: 'Continue', updatedAt: activity.updatedAt.toISOString() };
+      }
       if (active) {
         const { session, effectiveStep } = active;
         return { activityId: session.sessionId, kind: 'LEARN', title: lessonTitle(session.concept.conceptId), step: effectiveStep,

@@ -4,6 +4,7 @@ import { Request } from 'express';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
 import { resumeWorkspaceId } from '../learning/learning-resume.contract';
+import { activeProjectAccount } from '../projects/project-types';
 import { ContinuityQueryService } from './continuity-query.service';
 
 @Controller('workspaces/:workspaceId/continuity')
@@ -21,7 +22,9 @@ export class ContinuityQueryController extends ProductRequestAuthority {
     const { uid } = await this.commandAccount(req, false);
     await this.service.rateLimit('continuity-next-read', uid, 90);
     try {
-      return await this.continuity.next(uid, workspaceId);
+      const includeProjects = this.config.get('DATA_CONTINUITY_ENABLED') === 'true' &&
+        this.config.get('DATA_BUILD_PROJECTS_ENABLED') === 'true' && activeProjectAccount(await this.service.me(uid));
+      return await this.continuity.next(uid, workspaceId, includeProjects);
     } catch (error) {
       if (error instanceof HttpException) throw error;
       throw new ServiceUnavailableException('Your saved learning could not be checked.');

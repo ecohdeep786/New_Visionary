@@ -2711,13 +2711,16 @@
       "id": "student-home-next-action",
       "state": "connected",
       "execution": "server",
-      "routes": ["/dashboard/home"],
+      "routes": ["/dashboard/home", "/dashboard/build"],
       "files": [
         "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
         "frontend/src/hooks/useContinuityNext.js",
-        "frontend/src/services/continuityClient.js"
+        "frontend/src/hooks/useProjectPosition.js",
+        "frontend/src/services/continuityClient.js",
+        "frontend/src/services/projectPositionClient.js"
       ],
-      "reason": "Personal Student Home reads the most recently updated active lesson with its current step from Firestore. If there is no active lesson it checks the published curriculum place. Failed reads show a retry state.",
+      "reason": "Personal Student Home compares the latest active Firestore lesson and the latest eligible private PostgreSQL project when enabled. Each destination reads and restores its current server position. The published curriculum place is checked when neither activity is active. Failed reads show a retry state.",
       "followUp": ["SYNC-02", "LEARN-10"],
       "endpoints": ["GET /api/workspaces/:workspaceId/continuity/next"]
     },

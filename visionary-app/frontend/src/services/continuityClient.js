@@ -1,10 +1,12 @@
 import { createAuthTransport } from '../api/firebase/authTransport.js';
 import { learningViews } from './learningResumeClient.js';
+import { projectActivityId, projectPositionSteps } from './projectPositionClient.js';
 
 const request = createAuthTransport({ basePath: '/api/workspaces' });
 const workspaceReference = /^[A-Za-z0-9:._-]{1,128}$/;
 const sessionReference = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const nodeReference = /^[A-Za-z0-9_:.~-]{1,600}$/;
+const projectId = /^prj_[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 const validText = (value, maximum) => typeof value === 'string' && value.length <= maximum && value.trim().length > 0;
 const unconfirmed = () => Object.assign(new Error('Your next activity could not be confirmed.'), { status: 503 });
 
@@ -23,6 +25,12 @@ function confirmedAction(reply, { accountId, workspaceId }) {
   if (kind === 'LEARN' && sessionReference.test(activityId) && learningViews.includes(step) &&
       route === '/dashboard/learn?' + new URLSearchParams({ session: activityId, step })) {
     return { kind, activityId, title, route, step };
+  }
+  const objectId = action.objectId;
+  if (kind === 'BUILD' && projectActivityId.test(activityId) && typeof objectId === 'string' && projectId.test(objectId) &&
+      projectPositionSteps.includes(step) &&
+      route === '/dashboard/build?' + new URLSearchParams({ artifact: objectId, activity: activityId, step })) {
+    return { kind, title, route, step };
   }
   if (kind === 'CURRICULUM' && nodeReference.test(activityId) && validText(subtitle, 3000) &&
       route === '/dashboard/learn?' + new URLSearchParams({ node: activityId })) {

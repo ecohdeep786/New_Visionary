@@ -85,6 +85,15 @@ export async function startCurriculumRealm({ root, workDir, config: override = {
   const { FirebaseProductModule } = req('./dist/src/auth/firebase-product/firebase-product.module.js');
   const { FirebaseAdminService } = req('./dist/src/auth/firebase/firebase-admin.service.js');
   app = await NestFactory.create(FirebaseProductModule, { logger: false });
+  if (config.syntheticProjects) {
+    // The live connector requires Cloud SQL. This realm uses the same project
+    // API and service with its disposable PostgreSQL runtime role.
+    const { ProductProjects } = req('./dist/src/projects/product-projects.js');
+    const { PrivateProjectService } = req('./dist/src/projects/project-service.js');
+    process.env.DATA_BUILD_PROJECTS_ENABLED = 'true';
+    const projects = new PrivateProjectService(f.runtime);
+    app.get(ProductProjects).open = async () => projects;
+  }
   app.use(req('cookie-parser')()); app.setGlobalPrefix('api'); await app.listen(apiPort, '127.0.0.1');
   const admin = app.get(FirebaseAdminService).getAuth();
 

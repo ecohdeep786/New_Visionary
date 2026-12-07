@@ -5043,6 +5043,7 @@
         "frontend/src/lib/privacyCopy.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/professionalCopy.js",
+        "frontend/src/lib/projectCopy.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/roleMentorCopy.js",
@@ -5063,7 +5064,8 @@
         "frontend/src/services/continuityClient.js",
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/learningResumeClient.js",
-        "frontend/src/services/organizationPolicy.js"
+        "frontend/src/services/organizationPolicy.js",
+        "frontend/src/services/projectPositionClient.js"
       ],
       "roles": [
         "student",
@@ -5089,18 +5091,18 @@
         "frontend/src/components/auth/AuthUI.jsx:201:7",
         "frontend/src/components/dashboard/AccountRoleHome.jsx:67:57",
         "frontend/src/components/dashboard/AccountRoleHome.jsx:112:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:19:10",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:52:45",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:55:24",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:55:163",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:66:30",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:68:48",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:80:9",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:93:165",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:102:11",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:104:90",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:127:11",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:131:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:20:10",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:57:45",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:60:24",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:60:163",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:71:30",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:75:48",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:87:9",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:100:165",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:109:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:111:90",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:134:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:138:11",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:112:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:113:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:116:51",
@@ -5265,6 +5267,7 @@
         "frontend/src/lib/privacyCopy.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/professionalCopy.js",
+        "frontend/src/lib/projectCopy.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/roleMentorCopy.js",
@@ -5285,7 +5288,8 @@
         "frontend/src/services/continuityClient.js",
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/learningResumeClient.js",
-        "frontend/src/services/organizationPolicy.js"
+        "frontend/src/services/organizationPolicy.js",
+        "frontend/src/services/projectPositionClient.js"
       ],
       "roles": [
         "student",
@@ -5311,18 +5315,18 @@
         "frontend/src/components/auth/AuthUI.jsx:201:7",
         "frontend/src/components/dashboard/AccountRoleHome.jsx:67:57",
         "frontend/src/components/dashboard/AccountRoleHome.jsx:112:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:19:10",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:52:45",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:55:24",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:55:163",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:66:30",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:68:48",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:80:9",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:93:165",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:102:11",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:104:90",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:127:11",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:131:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:20:10",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:57:45",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:60:24",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:60:163",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:71:30",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:75:48",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:87:9",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:100:165",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:109:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:111:90",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:134:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:138:11",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:112:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:113:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:116:51",
@@ -6371,6 +6375,7 @@
         "frontend/src/components/landing/SpotIllustration/scenes-portraits.jsx",
         "frontend/src/components/landing/SpotIllustration/scenes-primary.jsx",
         "frontend/src/components/landing/SpotIllustration/scenes-wide.jsx",
+        "frontend/src/components/ui/ProductAction.jsx",
         "frontend/src/components/ui/dialog.jsx",
         "frontend/src/components/ui/dropdown-menu.jsx",
         "frontend/src/components/ui/sheet.jsx",
@@ -6379,6 +6384,7 @@
         "frontend/src/domain/lessonObjective.ts",
         "frontend/src/domain/workspace.ts",
         "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
+        "frontend/src/hooks/useProjectPosition.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
         "frontend/src/lib/AuthContext.jsx",
@@ -6387,6 +6393,7 @@
         "frontend/src/lib/authReturnTo.js",
         "frontend/src/lib/billingIntent.js",
         "frontend/src/lib/classTabCopy.js",
+        "frontend/src/lib/connectedSurfaceCopy.js",
         "frontend/src/lib/connectionAvailability.js",
         "frontend/src/lib/dashboardNavigation.js",
         "frontend/src/lib/downloadText.js",
@@ -6424,6 +6431,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/privateProjectUploads.js",
         "frontend/src/services/privateProjects.js",
+        "frontend/src/services/projectPositionClient.js",
         "frontend/src/services/readSavedFile.js"
       ],
       "roles": [
@@ -6480,23 +6488,25 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:171:9",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:184:13",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:187:13",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:195:9",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:199:11",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:227:11",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:240:13",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:252:13",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:270:13",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:282:17",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:301:13",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:321:17",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:337:15",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:353:15",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:366:25",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:377:27",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:401:17",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:212:9",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:225:13",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:228:13",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:236:9",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:240:11",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:264:13",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:268:13",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:283:11",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:296:13",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:308:13",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:326:13",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:338:17",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:357:13",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:377:17",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:393:15",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:409:15",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:422:25",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:433:27",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:457:17",
         "frontend/src/components/dashboard/PrivateProjectFiles.jsx:195:9",
         "frontend/src/components/dashboard/PrivateProjectFiles.jsx:206:7",
         "frontend/src/components/dashboard/PrivateProjectFiles.jsx:220:11",
@@ -6529,21 +6539,22 @@
         "frontend/src/components/ui/dropdown-menu.jsx:63:3",
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
+        "frontend/src/components/ui/ProductAction.jsx:35:10",
         "frontend/src/pages/dashboard/AccountProjects.jsx:38:5",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:41:15",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:54:7",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:55:7",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:56:53",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:57:52",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:59:109",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:65:77",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:66:75",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:71:7",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:74:7",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:77:96",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:78:7",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:83:9",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:84:9",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:42:15",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:56:7",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:57:7",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:58:53",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:59:52",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:61:109",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:67:77",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:68:75",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:73:7",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:76:7",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:79:96",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:80:7",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:85:9",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:86:9",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -6553,6 +6564,7 @@
         "test-invoice-and-family",
         "feedback-receipt",
         "workspace-role-switching",
+        "student-home-next-action",
         "learn-to-build-private-project",
         "build-execution-public-apps",
         "professional-career-and-portfolio",
@@ -11545,7 +11557,7 @@
       "controller": "FirebaseProductController",
       "handler": "logout",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 82,
+      "line": 83,
       "column": 3
     },
     {
@@ -11554,7 +11566,7 @@
       "controller": "FirebaseProductController",
       "handler": "logoutAll",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 77,
+      "line": 78,
       "column": 3
     },
     {
@@ -11581,7 +11593,7 @@
       "controller": "FirebaseProductController",
       "handler": "onboarding",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 68,
+      "line": 69,
       "column": 3
     },
     {
@@ -11590,7 +11602,7 @@
       "controller": "FirebaseProductController",
       "handler": "introduction",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 74,
+      "line": 75,
       "column": 3
     },
     {
@@ -11599,7 +11611,7 @@
       "controller": "FirebaseProductController",
       "handler": "profile",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 71,
+      "line": 72,
       "column": 3
     },
     {
@@ -11815,7 +11827,7 @@
       "controller": "ActivityController",
       "handler": "ensure",
       "file": "backend/upstream/backend/src/continuity/activity.controller.ts",
-      "line": 59,
+      "line": 60,
       "column": 3
     },
     {
@@ -11824,7 +11836,7 @@
       "controller": "ActivityController",
       "handler": "read",
       "file": "backend/upstream/backend/src/continuity/activity.controller.ts",
-      "line": 41,
+      "line": 42,
       "column": 3
     },
     {
@@ -11833,7 +11845,7 @@
       "controller": "ActivityController",
       "handler": "abandon",
       "file": "backend/upstream/backend/src/continuity/activity.controller.ts",
-      "line": 80,
+      "line": 81,
       "column": 3
     },
     {
@@ -11842,7 +11854,7 @@
       "controller": "ActivityController",
       "handler": "checkpoint",
       "file": "backend/upstream/backend/src/continuity/activity.controller.ts",
-      "line": 66,
+      "line": 67,
       "column": 3
     },
     {
@@ -11851,7 +11863,7 @@
       "controller": "ActivityController",
       "handler": "complete",
       "file": "backend/upstream/backend/src/continuity/activity.controller.ts",
-      "line": 73,
+      "line": 74,
       "column": 3
     },
     {
@@ -11860,7 +11872,7 @@
       "controller": "ActivityController",
       "handler": "draft",
       "file": "backend/upstream/backend/src/continuity/activity.controller.ts",
-      "line": 87,
+      "line": 88,
       "column": 3
     },
     {
@@ -11869,7 +11881,7 @@
       "controller": "ActivityController",
       "handler": "readDraft",
       "file": "backend/upstream/backend/src/continuity/activity.controller.ts",
-      "line": 47,
+      "line": 48,
       "column": 3
     },
     {
@@ -11878,7 +11890,7 @@
       "controller": "ContinuityQueryController",
       "handler": "next",
       "file": "backend/upstream/backend/src/continuity/continuity-query.controller.ts",
-      "line": 15,
+      "line": 16,
       "column": 3
     },
     {
@@ -17686,9 +17698,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:19:10",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:20:10",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 19,
+      "line": 20,
       "column": 10,
       "tag": "Link",
       "events": [],
@@ -17714,9 +17726,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:52:45",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:57:45",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 52,
+      "line": 57,
       "column": 45,
       "tag": "Link",
       "events": [],
@@ -17743,9 +17755,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:55:24",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:60:24",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 55,
+      "line": 60,
       "column": 24,
       "tag": "ProductAction",
       "events": [
@@ -17778,9 +17790,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:55:163",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:60:163",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 55,
+      "line": 60,
       "column": 163,
       "tag": "Link",
       "events": [],
@@ -17807,16 +17819,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:66:30",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:71:30",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 66,
+      "line": 71,
       "column": 30,
       "tag": "Link",
       "events": [],
       "calls": [],
-      "destination": "/dashboard/learn",
       "disabled": null,
-      "declarationSha256": "c5dbe936a98a81cf10717a06b094a928bd4358458744a9e118a534a5f268bf14",
+      "declarationSha256": "a18e8308df525f9cf6ce1c6ccc3349808228a214d53d6782ecc359416970f506",
       "routeIds": [
         "/dashboard#index",
         "/dashboard/home"
@@ -17836,9 +17847,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:68:48",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:75:48",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 68,
+      "line": 75,
       "column": 48,
       "tag": "summary",
       "events": [],
@@ -17864,9 +17875,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:80:9",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:87:9",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 80,
+      "line": 87,
       "column": 9,
       "tag": "Link",
       "events": [],
@@ -17893,9 +17904,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:93:165",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:100:165",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 93,
+      "line": 100,
       "column": 165,
       "tag": "ProductAction",
       "events": [
@@ -17928,9 +17939,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:102:11",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:109:11",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 102,
+      "line": 109,
       "column": 11,
       "tag": "Link",
       "events": [],
@@ -17957,9 +17968,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:104:90",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:111:90",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 104,
+      "line": 111,
       "column": 90,
       "tag": "Link",
       "events": [],
@@ -17986,9 +17997,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:127:11",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:134:11",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 127,
+      "line": 134,
       "column": 11,
       "tag": "Link",
       "events": [],
@@ -18015,9 +18026,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:131:11",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:138:11",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 131,
+      "line": 138,
       "column": 11,
       "tag": "Link",
       "events": [],
@@ -26954,9 +26965,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:171:9",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:212:9",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 171,
+      "line": 212,
       "column": 9,
       "tag": "dialog",
       "events": [
@@ -26990,9 +27001,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:184:13",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:225:13",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 184,
+      "line": 225,
       "column": 13,
       "tag": "button",
       "events": [
@@ -27025,9 +27036,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:187:13",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:228:13",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 187,
+      "line": 228,
       "column": 13,
       "tag": "button",
       "events": [
@@ -27060,9 +27071,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:195:9",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:236:9",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 195,
+      "line": 236,
       "column": 9,
       "tag": "button",
       "events": [
@@ -27093,9 +27104,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:199:11",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:240:11",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 199,
+      "line": 240,
       "column": 11,
       "tag": "button",
       "events": [
@@ -27129,9 +27140,75 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:227:11",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:264:13",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 227,
+      "line": 264,
+      "column": 13,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{loadSavedPosition}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "d6417135cd6a46fbe571dbb2fc0226dc16bd970490ca286781131af123409b4b",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Current membership authorizes each read, conditional save and restore. The document in progress stays in memory until its owner saves it.",
+      "followUp": [
+        "BUILD-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id",
+        "GET /api/workspaces/:workspaceId/projects/:id/revisions",
+        "POST /api/workspaces/:workspaceId/projects/:id/revisions",
+        "POST /api/workspaces/:workspaceId/projects/:id/restore"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:268:13",
+      "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
+      "line": 268,
+      "column": 13,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{saveCurrentPosition}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={positionState === 'loading' || busy}",
+      "declarationSha256": "217c1f675c96a6e7298216e6cde7c7e0c723d3e71a8e2d3e94401f98261d1ada",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Current membership authorizes each read, conditional save and restore. The document in progress stays in memory until its owner saves it.",
+      "followUp": [
+        "BUILD-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id",
+        "GET /api/workspaces/:workspaceId/projects/:id/revisions",
+        "POST /api/workspaces/:workspaceId/projects/:id/revisions",
+        "POST /api/workspaces/:workspaceId/projects/:id/restore"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:283:11",
+      "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
+      "line": 283,
       "column": 11,
       "tag": "button",
       "events": [
@@ -27164,9 +27241,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:240:13",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:296:13",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 240,
+      "line": 296,
       "column": 13,
       "tag": "button",
       "events": [
@@ -27205,9 +27282,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:252:13",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:308:13",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 252,
+      "line": 308,
       "column": 13,
       "tag": "button",
       "events": [
@@ -27245,9 +27322,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:270:13",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:326:13",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 270,
+      "line": 326,
       "column": 13,
       "tag": "input",
       "events": [
@@ -27280,9 +27357,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:282:17",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:338:17",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 282,
+      "line": 338,
       "column": 17,
       "tag": "textarea",
       "events": [
@@ -27317,9 +27394,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:301:13",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:357:13",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 301,
+      "line": 357,
       "column": 13,
       "tag": "PrivateProjectFiles",
       "events": [
@@ -27355,9 +27432,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:321:17",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:377:17",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 321,
+      "line": 377,
       "column": 17,
       "tag": "input",
       "events": [
@@ -27391,9 +27468,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:337:15",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:393:15",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 337,
+      "line": 393,
       "column": 15,
       "tag": "select",
       "events": [
@@ -27426,9 +27503,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:353:15",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:409:15",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 353,
+      "line": 409,
       "column": 15,
       "tag": "button",
       "events": [
@@ -27462,9 +27539,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:366:25",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:422:25",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 366,
+      "line": 422,
       "column": 25,
       "tag": "summary",
       "events": [],
@@ -27490,9 +27567,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:377:27",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:433:27",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 377,
+      "line": 433,
       "column": 27,
       "tag": "button",
       "events": [
@@ -27528,9 +27605,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:401:17",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:457:17",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 401,
+      "line": 457,
       "column": 17,
       "tag": "button",
       "events": [
@@ -38453,6 +38530,7 @@
         "/dashboard/learn",
         "/dashboard/learn/:topicId",
         "/dashboard/practice",
+        "/dashboard/build",
         "/dashboard/ask",
         "/dashboard/class/:classId",
         "/dashboard/library",
@@ -39342,9 +39420,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:41:15",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:42:15",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 41,
+      "line": 42,
       "column": 15,
       "tag": "PrivateProjectEditor",
       "events": [
@@ -39357,7 +39435,7 @@
         "setParams"
       ],
       "disabled": null,
-      "declarationSha256": "cd687236e79d7ea1b02d0fc5fee8aa80062d72d5e0d9cd475442a8605fbe8c91",
+      "declarationSha256": "55cfd799204b39e5417ca520d768b88f6502b548667959c373b2be3274b16e37",
       "routeIds": [
         "/dashboard/build"
       ],
@@ -39374,9 +39452,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:54:7",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:56:7",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 54,
+      "line": 56,
       "column": 7,
       "tag": "button",
       "events": [
@@ -39406,9 +39484,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:55:7",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:57:7",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 55,
+      "line": 57,
       "column": 7,
       "tag": "button",
       "events": [],
@@ -39431,9 +39509,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:56:53",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:58:53",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 56,
+      "line": 58,
       "column": 53,
       "tag": "Link",
       "events": [],
@@ -39457,9 +39535,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:57:52",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:59:52",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 57,
+      "line": 59,
       "column": 52,
       "tag": "input",
       "events": [],
@@ -39482,9 +39560,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:59:109",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:61:109",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 59,
+      "line": 61,
       "column": 109,
       "tag": "textarea",
       "events": [],
@@ -39507,9 +39585,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:65:77",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:67:77",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 65,
+      "line": 67,
       "column": 77,
       "tag": "input",
       "events": [],
@@ -39532,9 +39610,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:66:75",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:68:75",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 66,
+      "line": 68,
       "column": 75,
       "tag": "select",
       "events": [],
@@ -39557,9 +39635,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:71:7",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:73:7",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 71,
+      "line": 73,
       "column": 7,
       "tag": "button",
       "events": [],
@@ -39582,9 +39660,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:74:7",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:76:7",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 74,
+      "line": 76,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -39608,9 +39686,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:77:96",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:79:96",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 77,
+      "line": 79,
       "column": 96,
       "tag": "input",
       "events": [],
@@ -39633,9 +39711,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:78:7",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:80:7",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 78,
+      "line": 80,
       "column": 7,
       "tag": "select",
       "events": [],
@@ -39658,9 +39736,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:83:9",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:85:9",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 83,
+      "line": 85,
       "column": 9,
       "tag": "button",
       "events": [
@@ -39690,9 +39768,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:84:9",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:86:9",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 84,
+      "line": 86,
       "column": 9,
       "tag": "Link",
       "events": [],
@@ -61624,7 +61702,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "sourceSha256": "e39112e37350ff0ae51781d43a1ec2c0226182fcb5cbca03da19ab7327e39d43"
+      "sourceSha256": "9baedbc64dd00d4f6a7ba66575eb4b2b9e72ddfdff7e26148e51ece98406ffbe"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx",
@@ -61800,7 +61878,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "sourceSha256": "98cf73c0f4e4ba6de831e0f9b0abbb7f656d1422c83149a4c9f4994a92e59c33"
+      "sourceSha256": "f7496a746d6e21dfc31acc296fb4b1b4fdcb31ee213b170d9fa7b98f70c37ed8"
     },
     {
       "file": "frontend/src/components/dashboard/PrivateProjectFiles.jsx",
@@ -62315,6 +62393,10 @@
       "sourceSha256": "410bc9e2b42b0236189a2e3d2e8b7ec05613c5069d5af917255c438a8cc708ae"
     },
     {
+      "file": "frontend/src/hooks/useProjectPosition.js",
+      "sourceSha256": "097dee0bab693dc52152c7516ff381f9edff84a53ef257b0c7c4fb9c5b48d5fe"
+    },
+    {
       "file": "frontend/src/hooks/useSignInMethods.js",
       "sourceSha256": "f99bccc00c99dd532d39f0e23b892cf6270a871dcdeae9b3952ff4b30d4b15cf"
     },
@@ -62404,7 +62486,7 @@
     },
     {
       "file": "frontend/src/lib/connectedSurfaceCopy.js",
-      "sourceSha256": "9d5a3c72d4a58ccb35ca628f33cbdbd8ce5a1bfa33e166c58a14b3c9a1fb63b0"
+      "sourceSha256": "12110b4fd13f6074bbcb092c1869c572c05b3351663c2dbc7ff32a86d1a07a90"
     },
     {
       "file": "frontend/src/lib/connectionAvailability.js",
@@ -62664,7 +62746,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "sourceSha256": "7a89084748ccb16749e46a3430fa050a62c0c1afa11c583d210a39207badbb05"
+      "sourceSha256": "4f57bbd4f5412afa3fa3bedfa4f38d1cd94d8f05cae17a28dd98e2b84c071c00"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountRelationships.jsx",
@@ -62992,7 +63074,7 @@
     },
     {
       "file": "frontend/src/services/continuityClient.js",
-      "sourceSha256": "252ec2bc1a96b7f6279786180d1f730a2b052d14439295e237011910e6de53d2"
+      "sourceSha256": "effe7bc21bf123348f65f124aec4b7985f309027e8450165b8f84e19c093dc3f"
     },
     {
       "file": "frontend/src/services/curriculumBridgeService.ts",
@@ -63124,11 +63206,15 @@
     },
     {
       "file": "frontend/src/services/privateProjects.js",
-      "sourceSha256": "165af216c227000d2fae7bf7ff811601c03cdb84da817c4fbc9ac89515af8cc4"
+      "sourceSha256": "24f8d72379adf0092745f607a2594e62a56a94f757ebffb1c57e77bf336e13a8"
     },
     {
       "file": "frontend/src/services/privateProjectUploads.js",
       "sourceSha256": "92306787c05f41a1d3d3ffc77b6dae19542ec69f26fb9a536ac3e8e7659ba737"
+    },
+    {
+      "file": "frontend/src/services/projectPositionClient.js",
+      "sourceSha256": "c3957051577e8b241f67fe83c9ba2f0ab82e06c3290f63eb0b6e795a61bb4f68"
     },
     {
       "file": "frontend/src/services/readSavedFile.js",
@@ -63178,7 +63264,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "sourceSha256": "a3cc492592ea92826db5168f643db3c2dbb2c1b88067970e88b7eb53c1f81362"
+      "sourceSha256": "10eac3fae21e5b85a390e967efb2a3eda0de6f4737c153d1bf44b7546bc51261"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
@@ -63194,11 +63280,11 @@
     },
     {
       "file": "backend/upstream/backend/src/continuity/activity.controller.ts",
-      "sourceSha256": "aa1e4df2734f9ccd4758d573cd68aaf67571990963cfbc4d460444a002227e00"
+      "sourceSha256": "a8e79cebda585c4878ab03323decad4a7750c43f819c0afe5f79c04b4ccf344c"
     },
     {
       "file": "backend/upstream/backend/src/continuity/continuity-query.controller.ts",
-      "sourceSha256": "0ab201d9ab8655146ec520b367e0b950c52de44ee4948b5ed21540dd18515744"
+      "sourceSha256": "e53d47e5bb1e7aa77c1d01bd8b0949e50ac7cb6f48a42924c2197b4d422d8dc9"
     },
     {
       "file": "backend/upstream/backend/src/feedback/feedback.controller.ts",
@@ -65967,14 +66053,18 @@
         "state": "connected",
         "execution": "server",
         "routes": [
-          "/dashboard/home"
+          "/dashboard/home",
+          "/dashboard/build"
         ],
         "files": [
           "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
+          "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
           "frontend/src/hooks/useContinuityNext.js",
-          "frontend/src/services/continuityClient.js"
+          "frontend/src/hooks/useProjectPosition.js",
+          "frontend/src/services/continuityClient.js",
+          "frontend/src/services/projectPositionClient.js"
         ],
-        "reason": "Personal Student Home reads the most recently updated active lesson with its current step from Firestore. If there is no active lesson it checks the published curriculum place. Failed reads show a retry state.",
+        "reason": "Personal Student Home compares the latest active Firestore lesson and the latest eligible private PostgreSQL project when enabled. Each destination reads and restores its current server position. The published curriculum place is checked when neither activity is active. Failed reads show a retry state.",
         "followUp": [
           "SYNC-02",
           "LEARN-10"
@@ -66528,11 +66618,11 @@
   "counts": {
     "routes": 69,
     "registeredEndpoints": 87,
-    "controlDeclarations": 1538,
-    "routeReachableDeclarations": 809,
+    "controlDeclarations": 1540,
+    "routeReachableDeclarations": 811,
     "controlFiles": 205,
     "states": {
-      "connected": 645,
+      "connected": 647,
       "preview": 53,
       "missing": 74,
       "intentionally-unreleased": 766

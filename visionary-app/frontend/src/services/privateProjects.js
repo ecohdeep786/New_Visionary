@@ -1,5 +1,6 @@
 import { readSavedFile } from './readSavedFile.js';
 import { privateProjectUploads } from './privateProjectUploads.js';
+import { projectPositionClient } from './projectPositionClient.js';
 import { createAuthTransport } from '../api/firebase/authTransport.js';
 
 const transport = createAuthTransport({ basePath: '/api' });
@@ -14,6 +15,7 @@ export function privateProjects(scope, currentAccount, active, request = transpo
   let uploadsEnabled = false;
   let revisionFilesEnabled = false;
   let downloadsEnabled = false;
+  let continuityEnabled = false;
   async function scopedRequest(path, options) {
     guard();
     const reply = await request(path, {
@@ -26,6 +28,7 @@ export function privateProjects(scope, currentAccount, active, request = transpo
   }
   const send = (path, body) => scopedRequest(path, {method: body ? 'POST' : 'GET', body});
   const root = '/workspaces/' + encodeURIComponent(workspaceId) + '/projects';
+  const position = projectPositionClient(workspaceId, personId, scopedRequest);
   const path = (id) => {
     if (!projectId(id)) throw Error('Invalid project.');
     return root + '/' + id;
@@ -89,6 +92,7 @@ export function privateProjects(scope, currentAccount, active, request = transpo
     return r;
   }
   return {
+    get position() { return continuityEnabled ? position : null; },
     files: privateProjectUploads(path, scopedRequest),
     get downloadsEnabled() { return downloadsEnabled; },
     async downloadFile(id, version, file, signal) {
@@ -108,6 +112,7 @@ export function privateProjects(scope, currentAccount, active, request = transpo
       uploadsEnabled = profile.workspace_features?.private_project_uploads === true;
       downloadsEnabled = uploadsEnabled && profile.workspace_features?.private_project_downloads === true;
       revisionFilesEnabled = uploadsEnabled && profile.workspace_features?.private_project_revision_files === true;
+      continuityEnabled = profile.workspace_features?.private_project_continuity === true;
       return profile.workspace_features?.private_projects === true;
     },
     async list({ search = '', status = 'all', after = null } = {}) {

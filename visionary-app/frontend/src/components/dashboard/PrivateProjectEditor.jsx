@@ -1,9 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useBlocker } from 'react-router-dom';
 import PrivateProjectFiles from './PrivateProjectFiles';
 import SavedFileDownload from './SavedFileDownload';
 import ProjectCriteria from './ProjectCriteria';
 import { projectCopy } from '@/lib/projectCopy';
+import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
+import { useProjectPosition } from '@/hooks/useProjectPosition';
+import ProductAction from '@/components/ui/ProductAction';
 
 const milestones = [
   'Define the idea and success criteria',
@@ -45,8 +48,9 @@ function SavedDetails({ draft, files, t, client, projectId, version }) {
   );
 }
 
-export default function PrivateProjectEditor({ client, id, locale, onBack }) {
+export default function PrivateProjectEditor({ client, id, activityId, locale, onBack }) {
   const t = projectCopy(locale);
+  const copy = connectedSurfaceCopy(locale);
   const [record, setRecord] = useState(null),
     [draft, setDraft] = useState(null);
   const [fileIds, setFileIds] = useState([]);
@@ -58,6 +62,12 @@ export default function PrivateProjectEditor({ client, id, locale, onBack }) {
     [history, setHistory] = useState(null);
   const [reload, setReload] = useState(0),
     lock = useRef(false);
+  const editorAnchor = useRef(null);
+  const historyAnchor = useRef(null);
+  const restored = useRef(false);
+  const requestedHistory = useRef(false);
+  const { current: position, state: positionState, reload: reloadPosition, save: savePosition } =
+    useProjectPosition(client.position, id, activityId);
   const dirty = record && (JSON.stringify(draft) !== JSON.stringify(fromRecord(record)) ||
     JSON.stringify(fileIds) !== JSON.stringify(savedFileIds(record)));
   useEffect(() => {
@@ -150,7 +160,7 @@ export default function PrivateProjectEditor({ client, id, locale, onBack }) {
       setBusy(false);
     }
   }
-  async function versions(after = 0) {
+  const versions = useCallback(async (after = 0) => {
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
@@ -163,6 +173,37 @@ export default function PrivateProjectEditor({ client, id, locale, onBack }) {
       lock.current = false;
       setBusy(false);
     }
+  }, [client, id]);
+  useEffect(() => {
+    if (!record || !position?.open || restored.current || positionState !== 'ready') return;
+    if (position.step === 'history' && record.project.currentRevision > 0 && !history) {
+      if (!requestedHistory.current) {
+        requestedHistory.current = true;
+        void versions();
+      }
+      return;
+    }
+    const target = position.step === 'history' && history ? historyAnchor.current : editorAnchor.current;
+    const main = target?.closest('main');
+    if (!main || !target) return;
+    restored.current = true;
+    if (position.step === 'editor' && history) setHistory(null);
+    if (activityId || position.offset || position.step === 'history') {
+      main.scrollTop += target.getBoundingClientRect().top - main.getBoundingClientRect().top + position.offset;
+    }
+  }, [activityId, history, position, positionState, record, versions]);
+
+  function saveCurrentPosition() {
+    const target = history ? historyAnchor.current : editorAnchor.current;
+    const main = target?.closest('main');
+    const offset = main ? Math.max(0, Math.round(main.getBoundingClientRect().top - target.getBoundingClientRect().top)) : 0;
+    void savePosition(history ? 'history' : 'editor', offset);
+  }
+
+  function loadSavedPosition() {
+    restored.current = false;
+    requestedHistory.current = false;
+    reloadPosition();
   }
   const blocked = busy || Boolean(pending) || Boolean(newer);
   return (
@@ -217,6 +258,21 @@ export default function PrivateProjectEditor({ client, id, locale, onBack }) {
           </button>
         )}
       </header>
+      {record && client.position && position?.open !== false && (
+        <div className="flex flex-wrap items-center gap-3">
+          {['unavailable', 'conflict'].includes(positionState) ? <>
+            <ProductAction onClick={loadSavedPosition}>{copy('Load saved place')}</ProductAction>
+            <p className="v-muted text-sm" role="alert">{copy(positionState === 'conflict'
+              ? 'This project position changed on another device.' : 'Your project position could not be checked.')}</p>
+          </> : <>
+            <ProductAction busy={positionState === 'saving'} disabled={positionState === 'loading' || busy}
+              onClick={saveCurrentPosition}>{copy(positionState === 'retry' ? 'Try again' : 'Save my place')}</ProductAction>
+            {['saved', 'retry'].includes(positionState) && <p className="v-muted text-sm" role="status">
+              {copy(positionState === 'saved' ? 'Saved to your account' : 'Your project position could not be checked.')}
+            </p>}
+          </>}
+        </div>
+      )}
       {message && (
         <p role="status" className="v-notice [overflow-wrap:anywhere]">
           {t(message, { name: unavailableFile?.name ?? '' })}
@@ -265,7 +321,7 @@ export default function PrivateProjectEditor({ client, id, locale, onBack }) {
       )}
       {draft && (
         <>
-          <label className="text-sm">
+          <label className="text-sm" ref={editorAnchor}>
             {t('Project title')}
             <input
               className="v-field mt-2"
@@ -349,7 +405,7 @@ export default function PrivateProjectEditor({ client, id, locale, onBack }) {
             </label>
           </section>
           {record.project.currentRevision > 0 && (
-            <section className="v-card">
+            <section className="v-card" ref={historyAnchor}>
               <button
                 className="v-button"
                 disabled={busy}

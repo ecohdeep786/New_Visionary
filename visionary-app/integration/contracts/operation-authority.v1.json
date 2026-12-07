@@ -410,11 +410,12 @@
     },
     "continuityNextRead": {
       "actor": "Verified UID and current expected device session with a bounded owner read budget",
-      "workspace": "Explicit personal OWNER membership and workspace state checked before and after accessing Firestore",
-      "object": "Latest active lesson and its saved position under the current account, or its published curriculum place when there is no active lesson",
-      "source": "Only a lesson label or a currently available curriculum node reference is returned",
+      "workspace": "Explicit personal OWNER membership checked around the read, with SQL project owner scope checked in its transaction",
+      "object": "Newest active private lesson or eligible private project when capabilities allow; published curriculum place when both are empty",
+      "source": "Bounded labels and stable object references only; no project body, evidence or source bytes",
       "consent": "No sharing or provider authority is inferred",
       "stores": [
+        "continuity",
         "learning",
         "overview",
         "auth"
@@ -2031,7 +2032,7 @@
   "sourceEvidence": [
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "sha256Lf": "a3cc492592ea92826db5168f643db3c2dbb2c1b88067970e88b7eb53c1f81362"
+      "sha256Lf": "10eac3fae21e5b85a390e967efb2a3eda0de6f4737c153d1bf44b7546bc51261"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/account.controller.ts",
@@ -2095,11 +2096,11 @@
     },
     {
       "file": "backend/upstream/backend/src/continuity/activity.controller.ts",
-      "sha256Lf": "aa1e4df2734f9ccd4758d573cd68aaf67571990963cfbc4d460444a002227e00"
+      "sha256Lf": "a8e79cebda585c4878ab03323decad4a7750c43f819c0afe5f79c04b4ccf344c"
     },
     {
       "file": "backend/upstream/backend/src/continuity/continuity-query.controller.ts",
-      "sha256Lf": "0ab201d9ab8655146ec520b367e0b950c52de44ee4948b5ed21540dd18515744"
+      "sha256Lf": "e53d47e5bb1e7aa77c1d01bd8b0949e50ac7cb6f48a42924c2197b4d422d8dc9"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
@@ -2131,11 +2132,11 @@
     },
     {
       "file": "backend/upstream/backend/src/continuity/activity.service.ts",
-      "sha256Lf": "0def286acdb0d48bb9e4f1f804d660b632616c3913cc373f3832b7542164dccb"
+      "sha256Lf": "3a1d27878905cd744e0f1b8310adc9b8624f12d0a689c5119c21d8ea27177cf3"
     },
     {
       "file": "backend/upstream/backend/src/continuity/continuity-query.service.ts",
-      "sha256Lf": "99b6003084b0fb2bf75433c0620a90509adcd94a7fa7e215e4b734464c008459"
+      "sha256Lf": "65e6bd55ea63f62d1f8343ee8173474e2117e91ab7f54cac2af80d79e5ee3a39"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-workspace-access.ts",
@@ -2379,7 +2380,7 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "291fc5b1b271cb15ed543d1b80de5e4ff1039e20f47a1d4eda47c1df0b49913f"
+      "sha256Lf": "d64fe6819b644aadd8923858dc9d5be0fefccbed230e84d14906d4cabe0e315c"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",

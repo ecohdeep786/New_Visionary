@@ -38,7 +38,9 @@ function ProjectAccess({scope}) {
     <button className="v-button" onClick={()=>{setAvailable(null);setAttempt(n=>n+1);}}>{projectCopy(locale)('Retry')}</button></div>;
   if(!available) return <ProjectPreview locale={locale}/>;
   const id=params.get('artifact');
-  return id ? <PrivateProjectEditor key={id} client={client} id={id} locale={locale} onBack={()=>setParams({})}/> :
+  const activityId = params.get('activity');
+  return id ? <PrivateProjectEditor key={JSON.stringify([id, activityId])} client={client} id={id} activityId={activityId}
+    locale={locale} onBack={()=>setParams({})}/> :
     <PrivateProjectList client={client} locale={locale} open={id=>setParams({artifact:id})}/>;
 }
 

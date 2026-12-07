@@ -8,6 +8,7 @@ import { onboardingLearningContext } from '@/lib/onboardingLearningContext';
 import { useConnectedLearningOverview } from '@/hooks/useConnectedLearningOverview';
 import { useContinuityNext } from '@/hooks/useContinuityNext';
 import { personalCurriculumCopy } from '@/lib/personalCurriculumCopy';
+import { projectCopy } from '@/lib/projectCopy';
 import { conceptLabel, lessonStepLabel, phaseKey } from '@/lib/learningSessionPresentation';
 import { dateLocale } from '@/lib/datetime';
 import ProductAction from '@/components/ui/ProductAction';
@@ -40,8 +41,12 @@ export default function ConnectedStudentHome({ account, active, locale }) {
   const checking = recommendation.isPending && !recommendation.isPaused;
   const action = recommendation.isError || recommendation.isPaused ? null : recommendation.data;
   const lesson = action?.kind === 'LEARN';
+  const project = action?.kind === 'BUILD';
   const firstStep = action?.kind === 'FIRST_STEP';
   const askHref = lesson ? `/dashboard/ask?learning=${encodeURIComponent(action.activityId)}` : '/dashboard/ask';
+  const projectDetail = project && projectCopy(locale)(action.step === 'history' ? 'Version history' : 'Your working document');
+  const primaryLabel = firstStep ? t('Start learning') : lesson ? t('Continue learning')
+    : project ? t('Continue project') : curriculumCopy('Continue');
 
   return <>
     <ProductPanel variant="soft" className="v-home-priority v-student-hero" aria-labelledby="student-next-step" data-role="student">
@@ -51,19 +56,21 @@ export default function ConnectedStudentHome({ account, active, locale }) {
             <h2 id="student-next-step">{curriculumCopy('Checking where you left off…')}</h2>
             <div className="v-home-actions"><Link className="v-home-secondary" to="/dashboard/learn">{t('Browse curriculum')}</Link></div></>
           : !action ? <ProductState icon={RotateCcw} titleId="student-next-step" title={t('Learning state could not be checked.')}
-            description={t('Your saved place and sessions are unavailable right now. Try again without losing your saved work.')} live="alert"
+            description={t('Try again to check your saved activity.')} live="alert"
             actions={<><ProductAction variant="primary" busy={recommendation.isFetching} onClick={() => recommendation.refetch()}>{t('Try again')}</ProductAction><Link className="v-home-secondary" to="/dashboard/learn">{t('Browse curriculum')}</Link></>} />
           : <>
             <p className="v-home-priority-label"><Sparkles size={16} aria-hidden="true" />{firstStep ? copy('Next for you') : t('Continue where you left off')}</p>
             <h2 id="student-next-step">{firstStep ? t('Start learning') : action.title}</h2>
             <p className="v-muted">{firstStep ? copy('Begin with one idea, explore it, then put it to use.')
-              : lesson ? t(lessonStepLabel[action.step]) : action.subtitle}</p>
+              : lesson ? t(lessonStepLabel[action.step]) : projectDetail || action.subtitle}</p>
             <div className="v-home-actions">
               <ProductAction variant="primary" to={action.route}>
-                {firstStep ? t('Start learning') : lesson ? t('Continue learning') : curriculumCopy('Continue')}
+                {primaryLabel}
                 <ArrowRight size={18} aria-hidden="true" />
               </ProductAction>
-              {!firstStep && <Link className="v-home-secondary" to="/dashboard/learn">{t('Browse curriculum')}</Link>}
+              {!firstStep && <Link className="v-home-secondary" to={project ? '/dashboard/build' : '/dashboard/learn'}>
+                {project ? projectCopy(locale)('Back to projects') : t('Browse curriculum')}
+              </Link>}
             </div>
             <details className="v-home-reason"><summary>{copy('Why this?')}</summary>
               <p>{firstStep ? t('Start with a subject from your curriculum, or explore a short example lesson first.')

@@ -31,11 +31,12 @@ export class ActivityController extends ProductRequestAuthority {
   @Header('Cache-Control', 'no-store')
   async list(@Req() req: Request, @Param('workspaceId') workspaceId: string,
     @Query('after') after?: string, @Query('limit') limit = '20',
-    @Query('status') status?: ActivityStatus, @Query('kind') kind?: ActivityKind) {
+    @Query('status') status?: ActivityStatus, @Query('kind') kind?: ActivityKind, @Query('objectId') objectId?: string) {
     const scope = await this.scope(req, workspaceId);
     if (!/^(?:[1-9]|[1-4][0-9]|50)$/.test(limit) || status !== undefined && !Object.values(ActivityStatus).includes(status) ||
         kind !== undefined && !Object.values(ActivityKind).includes(kind)) throw new BadRequestException('Invalid activity filter.');
-    return this.activities.list(scope, { after: after === undefined ? undefined : continuityId(after), limit: Number(limit), status, kind });
+    return this.activities.list(scope, { after: after === undefined ? undefined : continuityId(after), limit: Number(limit), status, kind,
+      objectId: objectId === undefined ? undefined : continuityId(objectId) });
   }
 
   @Get(':activityId')
