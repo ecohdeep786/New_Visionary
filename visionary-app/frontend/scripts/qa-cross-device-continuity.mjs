@@ -103,9 +103,12 @@ async function onboard(page) {
 }
 
 try {
+  const portOffset = Number(process.env.CONTINUITY_QA_PORT_OFFSET ?? 0);
+  assert.ok(Number.isInteger(portOffset) && portOffset >= 0 && portOffset <= 1000, 'Use a continuity test port offset from 0 to 1000.');
   realm = await startCurriculumRealm({ root, workDir: evidence, databaseUrl, note: record,
-    config: { base: 'http://127.0.0.1:4216', apiPort: 3016, authHost: '127.0.0.1:59146',
-      firestoreHost: '127.0.0.1:58146', hubPort: 44146, isolatedFrontendBuild: true, syntheticProjects: true } });
+    config: { base: 'http://127.0.0.1:' + (4216 + portOffset), apiPort: 3016 + portOffset,
+      authHost: '127.0.0.1:' + (59146 + portOffset), firestoreHost: '127.0.0.1:' + (58146 + portOffset),
+      hubPort: 44146 + portOffset, isolatedFrontendBuild: true, syntheticProjects: true } });
   await realm.admin.createUser({ email, password, emailVerified: true, displayName: 'Continuity learner' });
   browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--no-proxy-server'] });
   const a = await browser.newContext({ viewport: receipt.browserProfiles[0], reducedMotion: 'reduce' });
