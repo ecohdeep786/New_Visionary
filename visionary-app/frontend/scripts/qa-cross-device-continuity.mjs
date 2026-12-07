@@ -129,6 +129,7 @@ try {
   await onboard(first);
   const identity = await identityReady(first);
   const { personId: uid, workspaceId } = identity;
+  const nextPath = '/api/workspaces/' + encodeURIComponent(workspaceId) + '/continuity/next';
   const introduction = first.getByRole('button', { name: 'Skip introduction' });
   await introduction.waitFor();
   await first.screenshot({ path: join(evidence, 'student-home.png') });
@@ -140,6 +141,11 @@ try {
 
   await loginViaUi(second, realm.base, { email, password });
   assert.equal((await identityReady(second)).workspaceId, workspaceId);
+  const empty = await api(second, nextPath, uid);
+  assert.equal(empty.body.next.kind, 'FIRST_STEP');
+  assert.equal(empty.cache, 'no-store');
+  assert.equal((await api(second, nextPath.replace(workspaceId, randomUUID()), uid)).status, 404);
+  assert.equal((await api(second, nextPath, 'other-account')).status, 409);
   const lesson = await api(first, '/api/account/learning/sessions', uid, {
     version: 1, commandId: randomUUID(), workspaceId, conceptId: 'equivalent-fractions',
     sourceVersion: 'local-qa-v1', criteriaVersion: 'local-qa-v1', provider: 'authored-sample', sourceId: 'sample:fractions',
@@ -150,12 +156,18 @@ try {
   const lessonReadPath = resumePath + '?' + new URLSearchParams({ workspaceId });
   await first.goto(realm.base + '/dashboard/home');
   await first.getByRole('link', { name: 'Continue learning', exact: true }).click();
-  await first.waitForURL(realm.base + lessonPath);
+  await first.waitForURL(realm.base + lessonPath + '&step=explain');
   const lessonViews = first.getByRole('group', { name: 'Lesson view' });
   const understanding = lessonViews.getByRole('button', { name: 'Understand', exact: true });
   await understanding.waitFor();
   assert.equal(await understanding.getAttribute('aria-pressed'), 'true');
   await lessonViews.getByRole('button', { name: 'Practice', exact: true }).click();
+  const newer = await api(second, '/api/account/learning/sessions', uid, {
+    version: 1, commandId: randomUUID(), workspaceId, conceptId: 'triangle-angles',
+    sourceVersion: 'local-qa-v1', criteriaVersion: 'local-qa-v1', provider: 'authored-sample', sourceId: 'sample:angles',
+  });
+  assert.equal(newer.status, 201, newer.body.message);
+  assert.equal((await api(second, nextPath, uid)).body.next.activityId, newer.body.sessionId);
   await first.getByRole('button', { name: 'Save my place' }).click();
   await first.getByRole('status').filter({ hasText: 'Saved to your account' }).waitFor();
   const position = await api(first, lessonReadPath, uid);
@@ -163,6 +175,9 @@ try {
   assert.equal(position.body.resume.step, 'practice');
   assert.equal(position.body.session.revision, 0);
   assert.equal(position.body.resume.revision, 1);
+  const latest = await api(second, nextPath, uid);
+  assert.equal(latest.body.next.activityId, lesson.body.sessionId);
+  assert.equal(latest.body.next.route, lessonPath + '&step=practice');
   const stalePosition = await api(second, resumePath + '/checkpoints', uid, {
     version: 1, commandId: randomUUID(), workspaceId, expectedRevision: 0, expectedTeachingRevision: 0,
     sourceVersion: 'local-qa-v1', criteriaVersion: 'local-qa-v1', step: 'review',
@@ -226,7 +241,25 @@ try {
   record('Activity read after profile A closes and profile B reloads', { revision: readBack.body.revision,
     requestId: readBack.requestId, replay: replay.body.replayed, staleStatus: stale.status });
 
-  await second.goto(realm.base + lessonPath);
+  const nextRequest = '**' + nextPath;
+  await second.route(nextRequest, route => route.fulfill({
+    status: 503, contentType: 'application/json', body: '{"message":"Temporary read failure."}',
+  }), { times: 2 });
+  await second.goto(realm.base + '/dashboard/home');
+  const nextCard = second.getByRole('region', { name: 'Learning state could not be checked.' });
+  await nextCard.waitFor();
+  assert.equal(await nextCard.getByRole('link', { name: 'Start learning', exact: true }).count(), 0);
+  await nextCard.getByRole('button', { name: 'Try again' }).click();
+  const homeLesson = second.getByRole('region', { name: 'Equivalent Fractions' });
+  await homeLesson.getByText('Review', { exact: true }).waitFor();
+  await homeLesson.getByText('Why this?').click();
+  await homeLesson.getByText('Your place is saved to your account.').waitFor();
+  await second.screenshot({ path: join(evidence, 'student-home-saved-lesson.png') });
+  await homeLesson.getByRole('link', { name: 'Continue learning', exact: true }).click();
+  await second.waitForURL(realm.base + lessonPath + '&step=review');
+  record('Student Home retried a failed read and opened the most recently saved lesson view', {
+    step: 'review', exactRoute: true, savedReason: true, screenshot: 'student-home-saved-lesson.png',
+  });
   const restoredView = second.getByRole('group', { name: 'Lesson view' }).getByRole('button', { name: 'Review', exact: true });
   await restoredView.waitFor();
   assert.equal(await restoredView.getAttribute('aria-pressed'), 'true');
@@ -266,6 +299,7 @@ try {
   const revoked = await api(second, activity, uid);
   assert.equal(revoked.status, 404);
   assert.equal((await api(second, lessonReadPath, uid)).status, 404);
+  assert.equal((await api(second, nextPath, uid)).status, 404);
   record('Completion readback and membership revocation', { revision: complete.body.revision, revokedStatus: revoked.status });
   receipt.apiContinuityPassed = true;
   receipt.passed = process.exitCode !== 1;

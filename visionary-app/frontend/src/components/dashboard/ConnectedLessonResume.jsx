@@ -6,17 +6,17 @@ import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { connectedReadState } from '@/lib/connectedReadState';
-import { conceptLabel, phaseDescription } from '@/lib/learningSessionPresentation';
+import { conceptLabel, lessonStepLabel, phaseDescription } from '@/lib/learningSessionPresentation';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
 import ProductState from '@/components/ui/ProductState';
 
 const lessonViews = [
-  { id: 'explain', label: 'Understand', description: 'Explore the curriculum while live lesson content is being prepared.', to: '/dashboard/learn', action: 'Browse curriculum' },
-  { id: 'check', label: 'Check', description: 'New checks open when reviewed questions are available.' },
-  { id: 'practice', label: 'Practice', description: 'Review the practice queue for this workspace.', to: '/dashboard/practice', action: 'Open practice' },
-  { id: 'build', label: 'Build', description: 'Put what you learn to work in a project.', to: '/dashboard/build', action: 'Open Build' },
-  { id: 'review', label: 'Review', description: 'Use your saved history to choose what to revisit.', to: '/dashboard/practice', action: 'Open practice' },
+  { id: 'explain', description: 'Explore the curriculum while live lesson content is being prepared.', to: '/dashboard/learn', action: 'Browse curriculum' },
+  { id: 'check', description: 'New checks open when reviewed questions are available.' },
+  { id: 'practice', description: 'Review the practice queue for this workspace.', to: '/dashboard/practice', action: 'Open practice' },
+  { id: 'build', description: 'Put what you learn to work in a project.', to: '/dashboard/build', action: 'Open Build' },
+  { id: 'review', description: 'Use your saved history to choose what to revisit.', to: '/dashboard/practice', action: 'Open practice' },
 ];
 
 function readPosition(element) {
@@ -163,11 +163,11 @@ function LessonPosition({ locale, scope }) {
       {lessonViews.map(item => <ProductAction key={item.id} variant="quiet" aria-pressed={item.id === view.id}
         disabled={saving || saveState === 'retry' || saveState === 'conflict'}
         className={item.id === view.id ? 'bg-[var(--v-soft)]' : undefined} onClick={() => select(item.id)}>
-        {t(item.label)}
+        {t(lessonStepLabel[item.id])}
       </ProductAction>)}
     </div>
     <section ref={anchor} aria-labelledby="resume-view-title" className="mt-5 rounded-2xl bg-[var(--v-soft)] p-4 sm:p-5">
-      <h3 id="resume-view-title" className="text-lg font-medium">{t(view.label)}</h3>
+      <h3 id="resume-view-title" className="text-lg font-medium">{t(lessonStepLabel[view.id])}</h3>
       <p className="v-muted mt-2">{t(view.description)}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {view.to && <ProductAction variant="quiet" to={view.to}>{t(view.action)}<ArrowRight size={16} aria-hidden="true" /></ProductAction>}

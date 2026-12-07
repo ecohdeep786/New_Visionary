@@ -408,6 +408,19 @@
       ],
       "state": "observed"
     },
+    "continuityNextRead": {
+      "actor": "Verified UID and current expected device session with a bounded owner read budget",
+      "workspace": "Explicit personal OWNER membership and workspace state checked before and after accessing Firestore",
+      "object": "Latest active lesson and its saved position under the current account, or its published curriculum place when there is no active lesson",
+      "source": "Only a lesson label or a currently available curriculum node reference is returned",
+      "consent": "No sharing or provider authority is inferred",
+      "stores": [
+        "learning",
+        "overview",
+        "auth"
+      ],
+      "state": "observed"
+    },
     "learningResumeWrite": {
       "actor": "Verified UID and current expected device session, exact Origin and CSRF, bounded owner command budget",
       "workspace": "Personal workspace ownership and membership are checked around the Firestore transaction",
@@ -829,6 +842,13 @@
       "profile": "activityRead",
       "controller": "ActivityController",
       "sourceFile": "backend/upstream/backend/src/continuity/activity.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/continuity/next",
+      "profile": "continuityNextRead",
+      "controller": "ContinuityQueryController",
+      "sourceFile": "backend/upstream/backend/src/continuity/continuity-query.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -1641,6 +1661,20 @@
       ]
     },
     {
+      "id": "student-home-next-action",
+      "profile": "continuityNextRead",
+      "datedCheckpointClassification": "connected",
+      "currentAuthorityNotEstablishedByCheckpoint": true,
+      "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
+      "registeredRoutes": [
+        "GET /api/workspaces/:workspaceId/continuity/next"
+      ],
+      "followUpSourceIds": [
+        "SYNC-02",
+        "LEARN-10"
+      ]
+    },
+    {
       "id": "learning-resume-position",
       "profile": "learningResumeWrite",
       "datedCheckpointClassification": "connected",
@@ -2013,7 +2047,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-resume.controller.ts",
-      "sha256Lf": "96f9660e26edd27d99e1d9348754db5021ab48d654fc77e5940c424aa37738e0"
+      "sha256Lf": "b2e623ff5b3aeadf2aee69d94243a1a1e55b82f23a4a4398ac4bb3d2508f89d7"
     },
     {
       "file": "backend/upstream/backend/src/learning/library.controller.ts",
@@ -2064,8 +2098,12 @@
       "sha256Lf": "aa1e4df2734f9ccd4758d573cd68aaf67571990963cfbc4d460444a002227e00"
     },
     {
+      "file": "backend/upstream/backend/src/continuity/continuity-query.controller.ts",
+      "sha256Lf": "0ab201d9ab8655146ec520b367e0b950c52de44ee4948b5ed21540dd18515744"
+    },
+    {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sha256Lf": "a57407415e711a0656ea4d3a7aa9becef5047338c5651509e37cc4b46370bd35"
+      "sha256Lf": "d5c14fc32d55da0b3b50a2cac33e5de4cfad4e9dcce4abd073250d5243dd2437"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/request-authority.ts",
@@ -2094,6 +2132,14 @@
     {
       "file": "backend/upstream/backend/src/continuity/activity.service.ts",
       "sha256Lf": "0def286acdb0d48bb9e4f1f804d660b632616c3913cc373f3832b7542164dccb"
+    },
+    {
+      "file": "backend/upstream/backend/src/continuity/continuity-query.service.ts",
+      "sha256Lf": "99b6003084b0fb2bf75433c0620a90509adcd94a7fa7e215e4b734464c008459"
+    },
+    {
+      "file": "backend/upstream/backend/src/learning/learning-workspace-access.ts",
+      "sha256Lf": "062511ad63d718e3e0ce197668604e4a4b0885ab95ec083e041d2af91199f22c"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.service.ts",
@@ -2133,7 +2179,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.service.ts",
-      "sha256Lf": "ba08ce95f4a63ef4eccf94f7a144f7a7be37b2741cb94431c9f54edd6461a1fb"
+      "sha256Lf": "9b6f3fbf02c7419e1b3195f5ecfe3e96eb3871351aaf92c492805955c38cfd63"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.contract.ts",
@@ -2333,11 +2379,11 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "c8a2d26d9b8100dd5ecb0c7e3086f7ad587c29a0c62757f23c69a4fbfcfe8060"
+      "sha256Lf": "291fc5b1b271cb15ed543d1b80de5e4ff1039e20f47a1d4eda47c1df0b49913f"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "a7de0aa84c614487d3d4c15a6b6b8eb1e7a0bcc088a08be44870cdd70eef032c"
+      "sha256Lf": "84ff9c69b424aafa639337382b4ba73633087cb23a946bb3e690b9f556735971"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

@@ -19,6 +19,7 @@ const controllerPaths = [
   'consent/product-consent.controller.ts',
   'projects/projects.controller.ts',
   'continuity/activity.controller.ts',
+  'continuity/continuity-query.controller.ts',
   'overview/overview.controller.ts',
 ];
 

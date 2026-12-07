@@ -24,7 +24,8 @@ const copy = read("lib/connectedSurfaceCopy.js");
 test("Home renders the connected student dashboard from saved state", () => {
   assert.match(accountHome, /role === 'student'[\s\S]{0,120}<ConnectedStudentHome/);
   assert.match(home, /useConnectedLearningOverview/);
-  assert.match(home, /useCurriculumProgress\(account\.id, active\.id\)/);
+  assert.match(home, /useContinuityNext\(account\.id, active\.id\)/);
+  assert.match(home, /<ProductAction variant="primary" to=\{action.route\}>/);
   assert.match(home, /sessions\.active\.length/);
   assert.match(home, /sessions\.passed\.length/);
   assert.match(home, /sessions\.practiceDue\.length/);
@@ -129,7 +130,8 @@ test("the lesson to continue is the most recently updated active session, never 
 });
 
 test("Home never turns unknown or failed reads into empty learning records", () => {
-  assert.match(home, /const unavailable = !checking && !saved && !latest/);
+  assert.match(home, /recommendation\.isError \|\| recommendation\.isPaused \? null : recommendation\.data/);
+  assert.match(home, /const firstStep = action\?\.kind === 'FIRST_STEP'/);
   assert.match(home, /Learning state could not be checked/);
   assert.match(home, /sessions.data \? count\(value\) : '—'/);
   assert.match(home, /sessions.data\s+\? sessions.items.length/);

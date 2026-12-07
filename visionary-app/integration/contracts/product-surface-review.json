@@ -2708,6 +2708,20 @@
       "endpoints": []
     },
     {
+      "id": "student-home-next-action",
+      "state": "connected",
+      "execution": "server",
+      "routes": ["/dashboard/home"],
+      "files": [
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
+        "frontend/src/hooks/useContinuityNext.js",
+        "frontend/src/services/continuityClient.js"
+      ],
+      "reason": "Personal Student Home reads the most recently updated active lesson with its current step from Firestore. If there is no active lesson it checks the published curriculum place. Failed reads show a retry state.",
+      "followUp": ["SYNC-02", "LEARN-10"],
+      "endpoints": ["GET /api/workspaces/:workspaceId/continuity/next"]
+    },
+    {
       "id": "learning-resume-position",
       "state": "connected",
       "execution": "server",

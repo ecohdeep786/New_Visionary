@@ -4,7 +4,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { accountPath } from '../auth/firebase-product/account-storage';
 import { TeachingLoop, TeachingPolicyError, presentTeachingCheck, recordTeachingCheck, startTeachingLoop, teachingLoopState } from './teaching-policy';
-import { assessTeachingCheckCommand, cancelLearningSessionCommand, presentTeachingCheckCommand, startLearningSessionCommand } from './learning.contract';
+import { assessTeachingCheckCommand, cancelLearningSessionCommand, learningId, presentTeachingCheckCommand, startLearningSessionCommand } from './learning.contract';
 
 import { isSavedLearningPosition, learningCheckpoint, resumeStepFor, type SavedLearningPosition } from './learning-resume.contract';
 
@@ -142,7 +142,7 @@ export class LearningService {
       const response = await db.runTransaction(async tx => {
         const [session, position] = await Promise.all([
           tx.get(sessions.doc(sessionId)),
-          tx.get(db.collection(accountPath(uid) + '/learningSessions/' + sessionId + '/resume').doc('current')),
+          tx.get(sessions.doc(sessionId).collection('resume').doc('current')),
         ]);
         return this.resumeView(session.data(), uid, workspaceId, sessionId, position.data());
       }, { readOnly: true });
@@ -151,13 +151,31 @@ export class LearningService {
     });
   }
 
+  async latestResume(uid: string, workspaceId: string) {
+    return this.stored(async () => {
+      const db = this.accounts.getDatabase();
+      const query = this.sessions(db, uid).where('workspaceId', '==', workspaceId)
+        .where('status', '==', 'active').orderBy('updatedAt', 'desc').limit(1);
+      return db.runTransaction(async tx => {
+        const latest = (await tx.get(query)).docs[0];
+        if (!latest) return null;
+        const saved = latest.data();
+        if (!learningId.test(latest.id) || typeof saved.updatedAt !== 'string' || !Number.isFinite(Date.parse(saved.updatedAt))) {
+          throw new ServiceUnavailableException('Your recent lesson could not be confirmed.');
+        }
+        const position = await tx.get(latest.ref.collection('resume').doc('current'));
+        return this.resumeView(saved, uid, workspaceId, latest.id, position.data());
+      }, { readOnly: true });
+    });
+  }
+
   async checkpointResume(uid: string, sessionId: string, command: ReturnType<typeof learningCheckpoint>) {
     return this.stored(async () => {
       const db = this.accounts.getDatabase();
       const sessions = this.sessions(db, uid);
       const sessionRef = sessions.doc(sessionId);
-      const resumeRef = db.collection(accountPath(uid) + '/learningSessions/' + sessionId + '/resume').doc('current');
-      const receiptRef = db.collection(accountPath(uid) + '/learningSessions/' + sessionId + '/resumeCommands').doc(command.commandId);
+      const resumeRef = sessionRef.collection('resume').doc('current');
+      const receiptRef = sessionRef.collection('resumeCommands').doc(command.commandId);
       const commandRef = this.commands(db, uid).doc(command.commandId);
       const fingerprint = digest(JSON.stringify(['resume-checkpoint', sessionId, command]));
       const result = await db.runTransaction(async tx => {
@@ -188,7 +206,9 @@ export class LearningService {
         const at = now();
         const saved: SavedLearningPosition = { version: 1, revision: command.expectedRevision + 1,
           teachingRevision: current.session.revision, step: command.step, position: command.position, updatedAt: at };
-        const reply = { ...current, resume: saved, effectiveStep: saved.step, committedAt: at, replayed: false };
+        const reply = { ...current, session: { ...current.session, updatedAt: at }, resume: saved,
+          effectiveStep: saved.step, committedAt: at, replayed: false };
+        tx.update(sessionRef, { updatedAt: at });
         tx.set(resumeRef, saved);
         tx.create(receiptRef, { fingerprint, result: reply });
         tx.create(commandRef, { uid, commandId: command.commandId, kind: 'resume-checkpoint', fingerprint, sessionId, createdAt: at });

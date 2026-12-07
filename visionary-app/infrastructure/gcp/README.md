@@ -10,6 +10,7 @@ The public product uses the service-specific `--no-invoker-iam-check` setting be
 
 - `infrastructure/gcp/firebase-web-config.json` contains the six public Firebase Web SDK settings for `visionary-research`. It is client configuration, not a server secret; the build reads it directly, so production no longer depends on a local `.env.local` or a GitHub `FIREBASE_WEB_CONFIG` variable.
 - `firebase.json` and `.firebaserc` target the named Native Firestore database `default`. The deny-all client rules remain at `infrastructure/firebase/firestore.rules`.
+- Verify that the `learningSessions` index in `infrastructure/firebase/firestore.indexes.json` is ready before promoting a revision that serves Student Home continuity. Home reads the latest active session with this index and returns a retry state if Firestore cannot answer.
 - The private Firebase Admin service-account key is **not** in Git and is not needed by the hosted service. The Cloud Run runtime identity uses Application Default Credentials/IAM. The local key path remains only in ignored development configuration.
 - `.github/workflows/production.yml` hardcodes only non-secret project, service-account and Workload Identity Federation identifiers. No service-account key, private key, runtime secret or user record is committed.
 - `PRODUCTION_PUBLISH_ENABLED` and `PRODUCTION_DEPLOY_ENABLED` remain repository Actions variables because they are release switches, not source configuration. Set publish true and deploy false until the first baseline and edge are verified.

@@ -244,6 +244,7 @@
   },
   "currentRoutes": {
     "GET /api/account/learning/sessions/:sessionId/resume": "existing-json",
+    "GET /api/workspaces/:workspaceId/continuity/next": "existing-json",
     "POST /api/account/learning/sessions/:sessionId/resume/checkpoints": "existing-json",
     "GET /api/workspaces/:workspaceId/activities": "existing-json",
     "GET /api/workspaces/:workspaceId/activities/:activityId": "existing-json",

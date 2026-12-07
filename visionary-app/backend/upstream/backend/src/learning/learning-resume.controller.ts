@@ -1,19 +1,17 @@
-import { BadRequestException, Controller, ForbiddenException, Get, Header, HttpCode, HttpException, NotFoundException,
-  Param, Post, Query, Req, Body, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, Controller, Get, Header, HttpCode, Param, Post, Query, Req, Body } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Request } from 'express';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
-import { OverviewPolicyError } from '../overview/overview.service';
-import { ProductOverviewStore } from '../overview/product-overview.store';
 import { learningId } from './learning.contract';
 import { learningCheckpoint, resumeWorkspaceId } from './learning-resume.contract';
 import { LearningService } from './learning.service';
+import { LearningWorkspaceAccess } from './learning-workspace-access';
 
 @Controller('account/learning/sessions/:sessionId/resume')
 export class LearningResumeController extends ProductRequestAuthority {
   constructor(accounts: FirebaseProductService, config: ConfigService, private readonly learning: LearningService,
-    private readonly workspaces: ProductOverviewStore) {
+    private readonly workspaces: LearningWorkspaceAccess) {
     super(accounts, config);
   }
 
@@ -24,28 +22,9 @@ export class LearningResumeController extends ProductRequestAuthority {
     return workspaceId;
   }
 
-  private async confirmWorkspace(uid: string, workspaceId: string) {
-    try {
-      await this.workspaces.withWorkspace(uid, workspaceId, async (tx, role) => {
-        if (role !== 'OWNER' || !await tx.workspace.findFirst({
-          where: { id: workspaceId, uid, isPersonal: true, memberships: { some: { uid, role: 'OWNER' } } }, select: { id: true },
-        })) throw new NotFoundException('This learning session is unavailable.');
-      });
-    } catch (error) {
-      if (error instanceof HttpException) throw error;
-      if (error instanceof OverviewPolicyError) throw new ForbiddenException('This account is unavailable.');
-      throw new ServiceUnavailableException('Your learning workspace could not be confirmed.');
-    }
-  }
-
   private async scoped<T>(uid: string, workspaceId: string, write: boolean, operation: () => Promise<T>) {
     await this.service.rateLimit(write ? 'learning-position-write' : 'learning-position-read', uid, write ? 30 : 90);
-    await this.confirmWorkspace(uid, workspaceId);
-    const result = await operation();
-    // Workspace membership and learning use different owning stores. Recheck
-    // before showing the committed result or exposing a Firestore projection.
-    await this.confirmWorkspace(uid, workspaceId);
-    return result;
+    return this.workspaces.withOwner(uid, workspaceId, operation);
   }
 
   @Get()

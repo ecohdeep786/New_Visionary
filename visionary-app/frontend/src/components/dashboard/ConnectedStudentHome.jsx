@@ -6,9 +6,9 @@ import { homeCopy } from '@/lib/homeCopy';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { onboardingLearningContext } from '@/lib/onboardingLearningContext';
 import { useConnectedLearningOverview } from '@/hooks/useConnectedLearningOverview';
-import { useCurriculumProgress } from '@/hooks/useCurriculumProgress';
+import { useContinuityNext } from '@/hooks/useContinuityNext';
 import { personalCurriculumCopy } from '@/lib/personalCurriculumCopy';
-import { conceptLabel, phaseDescription, phaseKey } from '@/lib/learningSessionPresentation';
+import { conceptLabel, lessonStepLabel, phaseKey } from '@/lib/learningSessionPresentation';
 import { dateLocale } from '@/lib/datetime';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
@@ -30,42 +30,18 @@ export default function ConnectedStudentHome({ account, active, locale }) {
   const curriculumCopy = personalCurriculumCopy(locale);
   const copy = homeCopy(locale);
   const sessions = useConnectedLearningOverview();
+  const recommendation = useContinuityNext(account.id, active.id);
   // Counts describe the one loaded page of saved sessions; a further page is
   // shown as "n+" rather than implying a total.
   const count = value => sessions.more ? `${value}+` : value;
-  // The saved place in the personal curriculum comes from the same server-owned
-  // release as the outline; a saved lesson follows it, and a fresh start follows both.
-  const place = useCurriculumProgress(account.id, active.id);
   const context = onboardingLearningContext(account);
   const subjects = Array.isArray(context?.subjects) ? context.subjects.filter(Boolean) : [];
-  const latest = sessions.latest;
   const practiceDue = sessions.practiceDue.length;
-  const practiceReady = Boolean(latest && ['check_passed', 'review_suggested'].includes(latest.phase));
-  const askHref = latest ? `/dashboard/ask?learning=${encodeURIComponent(latest.id)}` : '/dashboard/ask';
-  const saved = place.data?.progress || null;
-  // Unknown and failed reads are not empty learning records. Preserve any valid
-  // saved state, but never replace an unavailable first read with a fresh start.
-  const waiting = query => query.isPending && !query.isPaused && !query.data;
-  const failed = query => query.isError || query.isPaused;
-  const checking = waiting(place) || waiting(sessions);
-  const unavailable = !checking && !saved && !latest && (failed(place) || failed(sessions));
-  const retrySavedState = () => { void Promise.all([place.refetch(), sessions.refetch()]); };
-  const opened = value => new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'medium' }).format(new Date(value));
-  const next = saved
-    ? { eyebrow: curriculumCopy('Continue where you left off'), title: saved.title,
-      detail: `${saved.trail.map(item => item.title).join(' › ')} · ${curriculumCopy('Opened on {date}', { date: opened(saved.updatedAt) })}`,
-      primary: { to: `/dashboard/learn?node=${encodeURIComponent(saved.nodeId)}`, label: curriculumCopy('Continue') },
-      secondary: { to: '/dashboard/learn', label: t('Browse curriculum') },
-      reason: curriculumCopy('Your place is saved to your account.') }
-    : latest
-      ? { eyebrow: t('Continue where you left off'), title: conceptLabel(latest.concept), detail: t(phaseDescription(latest.phase, latest.status)),
-        primary: { to: practiceReady ? '/dashboard/practice' : `/dashboard/learn?session=${encodeURIComponent(latest.id)}`, label: practiceReady ? t('Practice') : t('Continue learning') },
-        secondary: { to: practiceReady ? `/dashboard/learn?session=${encodeURIComponent(latest.id)}` : '/dashboard/learn', label: practiceReady ? t('Open lesson') : t('Browse curriculum') },
-        reason: t('Your place is saved. Continue when you are ready.') }
-      : { eyebrow: copy('Next for you'), title: t('Start learning'), detail: copy('Begin with one idea, explore it, then put it to use.'),
-        primary: { to: '/dashboard/learn', label: t('Start learning') },
-        secondary: { to: '/dashboard/learn', label: t('Browse curriculum') },
-        reason: t('Start with a subject from your curriculum, or explore a short example lesson first.') };
+  const checking = recommendation.isPending && !recommendation.isPaused;
+  const action = recommendation.isError || recommendation.isPaused ? null : recommendation.data;
+  const lesson = action?.kind === 'LEARN';
+  const firstStep = action?.kind === 'FIRST_STEP';
+  const askHref = lesson ? `/dashboard/ask?learning=${encodeURIComponent(action.activityId)}` : '/dashboard/ask';
 
   return <>
     <ProductPanel variant="soft" className="v-home-priority v-student-hero" aria-labelledby="student-next-step" data-role="student">
@@ -74,22 +50,25 @@ export default function ConnectedStudentHome({ account, active, locale }) {
           ? <><p className="v-home-priority-label"><Sparkles size={16} aria-hidden="true" />{copy('Next for you')}</p>
             <h2 id="student-next-step">{curriculumCopy('Checking where you left off…')}</h2>
             <div className="v-home-actions"><Link className="v-home-secondary" to="/dashboard/learn">{t('Browse curriculum')}</Link></div></>
-          : unavailable ? <ProductState icon={RotateCcw} titleId="student-next-step" title={t('Learning state could not be checked.')}
+          : !action ? <ProductState icon={RotateCcw} titleId="student-next-step" title={t('Learning state could not be checked.')}
             description={t('Your saved place and sessions are unavailable right now. Try again without losing your saved work.')} live="alert"
-            actions={<><ProductAction variant="primary" busy={place.isFetching || sessions.isFetching} onClick={retrySavedState}>{t('Try again')}</ProductAction><Link className="v-home-secondary" to="/dashboard/learn">{t('Browse curriculum')}</Link></>} />
+            actions={<><ProductAction variant="primary" busy={recommendation.isFetching} onClick={() => recommendation.refetch()}>{t('Try again')}</ProductAction><Link className="v-home-secondary" to="/dashboard/learn">{t('Browse curriculum')}</Link></>} />
           : <>
-            <p className="v-home-priority-label"><Sparkles size={16} aria-hidden="true" />{next.eyebrow}</p>
-            <h2 id="student-next-step">{next.title}</h2>
-            <p className="v-muted">{next.detail}</p>
+            <p className="v-home-priority-label"><Sparkles size={16} aria-hidden="true" />{firstStep ? copy('Next for you') : t('Continue where you left off')}</p>
+            <h2 id="student-next-step">{firstStep ? t('Start learning') : action.title}</h2>
+            <p className="v-muted">{firstStep ? copy('Begin with one idea, explore it, then put it to use.')
+              : lesson ? t(lessonStepLabel[action.step]) : action.subtitle}</p>
             <div className="v-home-actions">
-              <ProductAction variant="primary" to={next.primary.to}>{next.primary.label}<ArrowRight size={18} aria-hidden="true" /></ProductAction>
-              {next.primary.to !== next.secondary.to && <Link className="v-home-secondary" to={next.secondary.to}>{next.secondary.label}</Link>}
+              <ProductAction variant="primary" to={action.route}>
+                {firstStep ? t('Start learning') : lesson ? t('Continue learning') : curriculumCopy('Continue')}
+                <ArrowRight size={18} aria-hidden="true" />
+              </ProductAction>
+              {!firstStep && <Link className="v-home-secondary" to="/dashboard/learn">{t('Browse curriculum')}</Link>}
             </div>
             <details className="v-home-reason"><summary>{copy('Why this?')}</summary>
-              <p>{next.reason}</p>
-              <p>{[context?.board, context?.classLevel].filter(Boolean).join(' · ') || t('Your learning journey')} · {t('Saved sessions')}: {sessions.data ? count(sessions.saved) : '—'}</p>
+              <p>{firstStep ? t('Start with a subject from your curriculum, or explore a short example lesson first.')
+                : curriculumCopy('Your place is saved to your account.')}</p>
             </details>
-            {failed(place) && <div className="mt-4" role="alert"><p className="v-muted">{t('Some saved learning could not be checked. Retry before relying on this context.')}</p><ProductAction className="mt-3" busy={place.isFetching} onClick={() => place.refetch()}>{t('Try again')}</ProductAction></div>}
           </>}
       </div>
       <SpotIllustration subject="learn" className="v-home-priority-art" />
@@ -159,7 +138,7 @@ export default function ConnectedStudentHome({ account, active, locale }) {
 
     <section className="v-home-guide" aria-labelledby="student-guide-title">
       <GuideMark size={32} />
-      <div><h2 id="student-guide-title">{copy('Need help along the way?')}</h2><p className="v-muted">{latest ? t('Ask about this lesson') : t('Ask a subject question in your own words.')}</p></div>
+      <div><h2 id="student-guide-title">{copy('Need help along the way?')}</h2><p className="v-muted">{lesson ? t('Ask about this lesson') : t('Ask a subject question in your own words.')}</p></div>
       <ProductAction to={askHref}>{copy('Ask Visionary Guide')}<ArrowRight size={16} aria-hidden="true" /></ProductAction>
     </section>
     <p className="v-muted text-sm">{t('Your learning journey')} · {active?.name || ''}</p>

@@ -159,12 +159,13 @@ test('the journey offers a real place to return to and never a fabricated lesson
   // The save status is bound to the node whose link was activated.
   assert.match(component, /start\.variables\?\.node === selected\?\.id \? start : null/);
   assert.doesNotMatch(component, /Reconnect to check the library/);
-  assert.match(home, /useCurriculumProgress\(account\.id, active\.id\)/);
+  assert.match(home, /useContinuityNext\(account\.id, active\.id\)/);
   assert.match(home, /Checking where you left off/);
-  assert.match(home, /curriculumCopy\('Continue where you left off'\)[\s\S]{0,300}saved\.nodeId/);
+  assert.match(read('services/continuityClient.js'), /kind === 'CURRICULUM'[\s\S]{0,240}new URLSearchParams\(\{ node: activityId \}\)/);
   assert.doesNotMatch(home, /\/dashboard\/learn\/sources/);
   // A release that retires the saved node must not leave a stale place on screen.
   assert.match(read('hooks/useCurriculumProgress.js'), /refetchInterval: 30000/);
+  assert.match(read('hooks/useContinuityNext.js'), /refetchInterval: 30_000/);
   assert.match(component, /seenRelease\.current !== releaseKey\) place\.refetch\(\)/);
   assert.doesNotMatch(practice, /already saved/);
   assert.match(practice, /state === 'error-empty' && <ProductState[\s\S]{0,500}live="alert"/);
