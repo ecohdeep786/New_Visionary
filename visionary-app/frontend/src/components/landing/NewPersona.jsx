@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { personaAuthLink } from "@/lib/authReturnTo";
 import { Pause, Play } from "lucide-react";
 import { useCycleIndex, usePrefersReducedMotion } from "./system/hooks";
 import { HERO_SRCSETS, HERO_SIZES, HERO_AVIF_SOURCES } from "@/lib/heroVariants";
@@ -171,8 +172,10 @@ export default function NewPersona({
   audiences,
 }) {
   const index = useCycle(words?.length ?? 0, wordMs);
+  const { pathname } = useLocation();
+  const entry = personaAuthLink(ctaTo, pathname);
 
-  if (cast) return <AudienceHero cast={cast} audiences={audiences} ctaTo={ctaTo} ctaLabel={ctaLabel} />;
+  if (cast) return <AudienceHero cast={cast} audiences={audiences} ctaTo={entry} ctaLabel={ctaLabel} />;
 
   /* The persona product-page stage — the Vision Pro anatomy with the site's
      signature heading. The studio photograph fits the stage centered,
@@ -251,7 +254,7 @@ export default function NewPersona({
               {sub}
             </p>
           </div>
-          <CtaPair align="baseline" ctaTo={ctaTo} ctaLabel={ctaLabel} secondaryTo={secondaryTo} secondaryLabel={secondaryLabel} />
+          <CtaPair align="baseline" ctaTo={entry} ctaLabel={ctaLabel} secondaryTo={personaAuthLink(secondaryTo, pathname)} secondaryLabel={secondaryLabel} />
       </div>
     </section>
   );

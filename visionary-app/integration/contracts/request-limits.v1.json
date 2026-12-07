@@ -243,6 +243,14 @@
     }
   },
   "currentRoutes": {
+    "GET /api/workspaces/:workspaceId/activities": "existing-json",
+    "GET /api/workspaces/:workspaceId/activities/:activityId": "existing-json",
+    "GET /api/workspaces/:workspaceId/activities/:activityId/drafts/:draftId": "existing-json",
+    "POST /api/workspaces/:workspaceId/activities": "existing-json",
+    "POST /api/workspaces/:workspaceId/activities/:activityId/checkpoints": "existing-json",
+    "POST /api/workspaces/:workspaceId/activities/:activityId/complete": "existing-json",
+    "POST /api/workspaces/:workspaceId/activities/:activityId/abandon": "existing-json",
+    "POST /api/workspaces/:workspaceId/activities/:activityId/drafts": "existing-json",
     "GET /api/overview": "existing-json",
     "GET /api/overview/workspaces": "existing-json",
     "GET /api/overview/memberships": "existing-json",
@@ -338,7 +346,7 @@
     ],
     "observedRequestJsonBytes": 24576,
     "proposedResponseJsonBytes": 4096,
-    "rule": "currentRoutes enumerates only the 76 Nest controller routes. Production additionally registers these fixed-shape health/probe responses (HEAD has no response body). They retain global JSON parser ingress; probe-specific trust checks remain authoritative. Static assets and SPA fallback are non-JSON surfaces outside proposed JSON response caps. Proxy/edge/header/query/time budgets remain separate gates. No whole-operation server timer is installed by the production composition."
+    "rule": "currentRoutes enumerates only the registered Nest controller routes. Production additionally registers these fixed-shape health/probe responses (HEAD has no response body). They retain global JSON parser ingress; probe-specific trust checks remain authoritative. Static assets and SPA fallback are non-JSON surfaces outside proposed JSON response caps. Proxy/edge/header/query/time budgets remain separate gates. No whole-operation server timer is installed by the production composition."
   },
   "pagination": {
     "defaultItems": 20,

@@ -2,6 +2,23 @@
 // after sign-in, e.g. the MCP OAuth consent page). Keep the redirect
 // validation in one place — it is security-sensitive and easy to drift.
 import { billingPath, billingSelection } from './billingIntent.js';
+import { setupRoles } from './productSetup.js';
+
+export function setupRole(location = window.location) {
+  const values = new URLSearchParams(location.search).getAll('setupRole');
+  return values.length === 1 && Object.hasOwn(setupRoles, values[0]) ? values[0] : undefined;
+}
+
+function withSetupRole(path, role) {
+  if (!role || !Object.hasOwn(setupRoles, role)) return path;
+  return path + (path.includes('?') ? '&' : '?') + 'setupRole=' + encodeURIComponent(role);
+}
+
+export function personaAuthLink(path, pathname) {
+  if (path !== '/register' && path !== '/login' && path !== '/onboarding') return path;
+  const role = pathname.replace(/^\/|\/$/g, '');
+  return withSetupRole(path, role);
+}
 
 // Resolve ?returnTo= to a safe same-origin path, else the signed-in workspace.
 //
@@ -49,7 +66,7 @@ export function safeReturnTo(location = window.location) {
 export function authDestination(profile) {
   if (!profile?.id) throw Object.assign(new Error('Your saved account could not be loaded. Please retry.'), { code: 'auth/profile-unavailable' });
   const destination = safeReturnTo();
-  return profile.onboarding_complete === true ? destination : linkForDestination('/onboarding', destination);
+  return profile.onboarding_complete === true ? destination : withSetupRole(linkForDestination('/onboarding', destination), setupRole());
 }
 
 export function linkForDestination(path, destination) {
@@ -57,7 +74,7 @@ export function linkForDestination(path, destination) {
 }
 
 export function authLink(path) {
-  return linkForDestination(path, safeReturnTo());
+  return withSetupRole(linkForDestination(path, safeReturnTo()), setupRole());
 }
 
 // An email can be opened on a different browser. Keep private query data in the
@@ -68,17 +85,28 @@ export function emailContinueUrl() {
   let destination = /^\/dashboard\/[a-z-]+$/.test(target.pathname) ? target.pathname : "/dashboard/home";
   const selection = target.pathname === "/dashboard/subscription" && billingSelection(target.search);
   if (selection) destination = billingPath(selection.plan, selection.interval);
-  return new URL(linkForDestination("/login", destination), origin).href;
+  return new URL(withSetupRole(linkForDestination('/login', destination), setupRole()), origin).href;
+}
+
+function emailActionContinuation() {
+  const location = window.location;
+  const query = new URLSearchParams(location.search);
+  if (query.has('returnTo') || !query.has('continueUrl')) return location;
+  try {
+    const next = new URL(query.get('continueUrl'));
+    if (next.origin === location.origin && next.pathname === '/login') return next;
+  } catch {
+    // The email action can finish even if there is no valid continuation.
+  }
+  return undefined;
 }
 
 export function emailActionDestination() {
-  const query = new URLSearchParams(window.location.search);
-  if (query.has("returnTo") || !query.has("continueUrl")) return safeReturnTo();
-  try {
-    const next = new URL(query.get("continueUrl"));
-    if (next.origin === window.location.origin && next.pathname === "/login") return safeReturnTo(next);
-  } catch {
-    // A missing or malformed continuation still allows the email action itself.
-  }
-  return "/dashboard/home";
+  const continuation = emailActionContinuation();
+  return continuation ? safeReturnTo(continuation) : '/dashboard/home';
+}
+
+export function emailActionLink(path, destination = emailActionDestination()) {
+  const continuation = emailActionContinuation();
+  return withSetupRole(linkForDestination(path, destination), continuation && setupRole(continuation));
 }

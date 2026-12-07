@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { useAuth } from "@/lib/AuthContext";
 import { authErrorMessage, invalidEmailAction } from "@/lib/authErrors";
-import { emailActionDestination, linkForDestination } from "@/lib/authReturnTo";
+import { emailActionDestination, emailActionLink } from "@/lib/authReturnTo";
 import AuthLayout from "@/components/AuthLayout";
 import { primaryBtnClass, Spinner, InputField, GooglePasswordField } from "@/components/auth/AuthUI";
 
@@ -60,12 +60,12 @@ function PasswordReset({ code, destination }) {
     catch (cause) { setError(authErrorMessage(cause)); }
     finally { lock.current = false; setBusy(false); }
   }
-  const login = linkForDestination("/login", destination);
+  const login = emailActionLink("/login", destination);
   return <AuthLayout title={titles[state]} accountInfo={state === "ready" ? email : null}>
     <div className="identity-stack">
       {state === "checking" && <p role="status" className="identity-note flex items-center gap-2"><Spinner /> Checking the link from your email…</p>}
       {state === "invalid" && <><p className="identity-note">This link is missing, expired or already used. Request a new email to reset your password.</p>
-        <Link to={linkForDestination("/forgot-password", destination)} state={{ email }} className={primaryBtnClass + " identity-primary"}>Request new link</Link></>}
+        <Link to={emailActionLink("/forgot-password", destination)} state={{ email }} className={primaryBtnClass + " identity-primary"}>Request new link</Link></>}
       {state === "unavailable" && <><p role="alert" className="identity-error">We couldn’t check this link. Check your connection and try again.</p>
         <button type="button" className={primaryBtnClass + " identity-primary"} onClick={() => setAttempt(value => value + 1)}>Try again</button></>}
       {state === "ready" && <form onSubmit={submit} className="identity-form">

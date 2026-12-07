@@ -12,6 +12,10 @@
     "No client UID/role/workspace/consent flag, preview guard, signed URL, queue event, payer status or ML output independently grants authority."
   ],
   "stores": {
+    "continuity": {
+      "state": "observed",
+      "authority": "PostgreSQL activities, immutable activity_checkpoints, scoped activity_drafts and command_results commit in one transaction. The private project remains independently authoritative."
+    },
     "projects": {
       "state": "observed",
       "authority": "PostgreSQL build_projects and build_revisions under a separately bound project identity. Creation receipts, ownership and historical revisions are immutable to this role."
@@ -287,6 +291,30 @@
       "stores": [
         "projects",
         "projectFiles",
+        "auth"
+      ],
+      "state": "observed"
+    },
+    "activityRead": {
+      "actor": "Current verified session and expected account, onboarded adult, explicit continuity capability and per-account read budget",
+      "workspace": "Non-guest current membership and workspace/owner tombstone checks in the PostgreSQL transaction",
+      "object": "Current owner and workspace must match the existing private project and activity on read, including draft read",
+      "source": "Checkpoint coordinates and private project metadata carry no curriculum or source grant",
+      "consent": "The current owner alone can read their draft. No membership, sharing or model-processing grant follows",
+      "stores": [
+        "continuity",
+        "auth"
+      ],
+      "state": "observed"
+    },
+    "activityWrite": {
+      "actor": "Current verified session and expected account, onboarded adult, exact Origin and CSRF, explicit continuity capability and per-account command budget",
+      "workspace": "Current non-guest membership checked with workspace and deletion locks in the PostgreSQL transaction",
+      "object": "Every command rechecks the private project and scoped activity, including replay. The receipt pins the whole command, expected revision and committed checkpoint",
+      "source": "The draft references the exact current project revision and carries no source or publishing grant",
+      "consent": "Private user draft. No guardian, employer, model processing or deployment access follows",
+      "stores": [
+        "continuity",
         "auth"
       ],
       "state": "observed"
@@ -750,6 +778,27 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "GET /api/workspaces/:workspaceId/activities",
+      "profile": "activityRead",
+      "controller": "ActivityController",
+      "sourceFile": "backend/upstream/backend/src/continuity/activity.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/activities/:activityId",
+      "profile": "activityRead",
+      "controller": "ActivityController",
+      "sourceFile": "backend/upstream/backend/src/continuity/activity.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/activities/:activityId/drafts/:draftId",
+      "profile": "activityRead",
+      "controller": "ActivityController",
+      "sourceFile": "backend/upstream/backend/src/continuity/activity.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "GET /api/workspaces/:workspaceId/projects",
       "profile": "projectRead",
       "controller": "ProjectsController",
@@ -1041,6 +1090,41 @@
       "profile": "billingWebhook",
       "controller": "BillingController",
       "sourceFile": "backend/upstream/backend/src/billing/billing.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/activities",
+      "profile": "activityWrite",
+      "controller": "ActivityController",
+      "sourceFile": "backend/upstream/backend/src/continuity/activity.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/activities/:activityId/abandon",
+      "profile": "activityWrite",
+      "controller": "ActivityController",
+      "sourceFile": "backend/upstream/backend/src/continuity/activity.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/activities/:activityId/checkpoints",
+      "profile": "activityWrite",
+      "controller": "ActivityController",
+      "sourceFile": "backend/upstream/backend/src/continuity/activity.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/activities/:activityId/complete",
+      "profile": "activityWrite",
+      "controller": "ActivityController",
+      "sourceFile": "backend/upstream/backend/src/continuity/activity.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/activities/:activityId/drafts",
+      "profile": "activityWrite",
+      "controller": "ActivityController",
+      "sourceFile": "backend/upstream/backend/src/continuity/activity.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -1917,8 +2001,12 @@
       "sha256Lf": "c6777075de65521bde758ad789592ded3708da277c3fcbb8b89a60dbd38a50ed"
     },
     {
+      "file": "backend/upstream/backend/src/continuity/activity.controller.ts",
+      "sha256Lf": "aa1e4df2734f9ccd4758d573cd68aaf67571990963cfbc4d460444a002227e00"
+    },
+    {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sha256Lf": "4670bc5299540080ad1305ecf8b16a51cc7283fef3ab16313e2491663f79346e"
+      "sha256Lf": "d460353be1a0e4fbd621e1aee8e7764a705d61eb5443c3c26842e68978ed6aac"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/request-authority.ts",
@@ -1939,6 +2027,14 @@
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/identity-admission.ts",
       "sha256Lf": "b62c9f2f494f6dd2bc62f9a9e546c94b0edabf49de770f93b19731ed1474d51e"
+    },
+    {
+      "file": "backend/upstream/backend/src/continuity/activity.contract.ts",
+      "sha256Lf": "0bb5431e7b3b841584a1601a3966e960b4caab28c1a89a0fafd0d2e30def492c"
+    },
+    {
+      "file": "backend/upstream/backend/src/continuity/activity.service.ts",
+      "sha256Lf": "0def286acdb0d48bb9e4f1f804d660b632616c3913cc373f3832b7542164dccb"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.service.ts",
@@ -2178,7 +2274,7 @@
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "f9d79fea4d9d39dd8ddf71ae3b441a30cabf2cc45f9dcfa4f947e4b9598182df"
+      "sha256Lf": "aee5584ce0f91603b8e21354b880ef11fb820e7cdad4846b9da52ffac630ffe1"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

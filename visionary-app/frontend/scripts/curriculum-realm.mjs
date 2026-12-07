@@ -87,14 +87,15 @@ export async function startCurriculumRealm({ root, workDir, config: override = {
   const admin = app.get(FirebaseAdminService).getAuth();
 
   const vite = path.join(frontend, 'node_modules/vite/bin/vite.js');
+  const output = config.isolatedFrontendBuild ? ['--outDir', path.join(workDir, 'frontend-dist')] : [];
   const buildEnv = {
     ...process.env, VITE_FIREBASE_API_KEY: 'fake-api-key', VITE_FIREBASE_AUTH_DOMAIN: `${projectId}.firebaseapp.com`,
     VITE_FIREBASE_PROJECT_ID: projectId, VITE_FIREBASE_APP_ID: '1:000000000000:web:curriculumrealm',
     VITE_FIREBASE_EMULATOR_TEST_ENABLED: 'true', VITE_FIREBASE_AUTH_EMULATOR_URL: `http://${authHost}/`,
   };
-  const build = spawnSync(process.execPath, [vite, 'build'], { cwd: frontend, env: buildEnv, encoding: 'utf8', timeout: 180_000 });
+  const build = spawnSync(process.execPath, [vite, 'build', ...output], { cwd: frontend, env: buildEnv, encoding: 'utf8', timeout: 180_000 });
   assert.equal(build.status, 0, `${build.stdout}\n${build.stderr}`);
-  preview = spawn(process.execPath, [vite, 'preview', '--host', new URL(base).hostname, '--port', String(new URL(base).port), '--strictPort'], {
+  preview = spawn(process.execPath, [vite, 'preview', '--host', new URL(base).hostname, '--port', String(new URL(base).port), '--strictPort', ...output], {
     cwd: frontend, env: { ...buildEnv, VITE_FIREBASE_AUTH_EMULATOR_URL: `http://${authHost}`, VITE_PREVIEW_API_TARGET: `http://127.0.0.1:${apiPort}` },
     stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true,
   });

@@ -4,7 +4,7 @@ import { firebaseAuth } from '@/api/firebase/authAdapter';
 import AuthLayout from "@/components/AuthLayout";
 import { primaryBtnClass, Spinner } from "@/components/auth/AuthUI";
 import { authErrorMessage, invalidEmailAction } from "@/lib/authErrors";
-import { emailActionDestination, linkForDestination } from "@/lib/authReturnTo";
+import { emailActionDestination, emailActionLink } from "@/lib/authReturnTo";
 
 function VerificationAction({ code, destination }) {
   const pending = useRef(null);
@@ -34,7 +34,7 @@ function VerificationAction({ code, destination }) {
       {state === "invalid" && <p role="alert" className="identity-error">{message ? "This verification link is invalid, expired or already used." : "This link is incomplete."} Sign in to continue or request another verification email.</p>}
       {state === "unavailable" && <><p role="alert" className="identity-error">{message}</p>
         <button type="button" className={primaryBtnClass + " identity-primary"} onClick={() => setAttempt(value => value + 1)}>Try again</button></>}
-      {state !== "checking" && <Link to={linkForDestination("/login", destination)}
+      {state !== "checking" && <Link to={emailActionLink("/login", destination)}
         className={state === "unavailable" ? "identity-link" : primaryBtnClass + " identity-primary"}>Sign in</Link>}
     </div>
   </AuthLayout>;
@@ -47,7 +47,7 @@ export default function AuthAction() {
   const destination = emailActionDestination();
   if (mode === "resetPassword") {
     const path = code ? "/reset-password?oobCode=" + encodeURIComponent(code) : "/reset-password";
-    return <Navigate to={linkForDestination(path, destination)} replace />;
+    return <Navigate to={emailActionLink(path, destination)} replace />;
   }
   const verification = mode === "verifyEmail" ? code : null;
   return <VerificationAction key={verification || "incomplete"} code={verification} destination={destination} />;

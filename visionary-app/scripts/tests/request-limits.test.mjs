@@ -18,6 +18,7 @@ const controllerPaths = [
   'privacycore/privacy-policy.controller.ts',
   'consent/product-consent.controller.ts',
   'projects/projects.controller.ts',
+  'continuity/activity.controller.ts',
   'overview/overview.controller.ts',
 ];
 

@@ -12,11 +12,8 @@ import { color } from "@/components/landing/system/tokens";
    gliding one step per beat on a hairline ring, the language at 12 o’clock
    speaking its own subject question at the center. The reel auto-advances
    while on screen and goes silent off-screen.
-   FAP-83 law: the public showcase states the served set honestly. The dial
-   carries exactly the languages the product serves today (en/hi/bn — the
-   voice engine maps en/hi/bn to en-IN/hi-IN/bn-IN), the small print names
-   them, and the roadmap line covers what is coming; no "every language"
-   claim may appear in the section or its callers. */
+   FAP-83: the dial shows examples in English, Hindi, and Bengali. Its
+   caption describes current workspace language coverage and live voice availability. */
 
 const PremiumOrbitDots = React.memo(function PremiumOrbitDots({ chips, activeIndex, onSelect, reduced }) {
   const stepDeg = 360 / chips.length;
@@ -202,10 +199,10 @@ function PremiumLanguageSection({ chips, questions, eyebrow = "Your language", l
         <RevealItem idx={5}>
           <div className="mx-auto mt-10 w-full max-w-[860px] sm:mt-12">
             <p className="text-center font-normal tracking-[0] leading-[1.5] text-[14px]" style={{ color: color.muted }}>
-              Listening in {active.label} · understood in English, Hindi, and Bengali
+              Example in {active.label}
             </p>
             <p className="mt-1 text-center font-normal tracking-[0] leading-[1.5] text-[14px]" style={{ color: color.muted }}>
-              More languages are on the roadmap. Use voice or text in the way you’re comfortable.
+              Selected workspace screens support English, Hindi, and Bengali. Live voice is in development.
             </p>
           </div>
         </RevealItem>

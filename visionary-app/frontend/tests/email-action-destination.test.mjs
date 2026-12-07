@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { emailActionDestination, emailContinueUrl, linkForDestination } from "../src/lib/authReturnTo.js";
+import { authDestination, emailActionDestination, emailActionLink, emailContinueUrl, linkForDestination, personaAuthLink, setupRole } from "../src/lib/authReturnTo.js";
 
 const origin = "https://visionary.test";
 function visit(path) { globalThis.window = { location: new URL(path, origin) }; }
@@ -23,4 +23,29 @@ test("only a Visionary sign-in continuation restores the account destination", (
   assert.equal(new URL(emailContinueUrl()).searchParams.get("returnTo"), "/dashboard/subscription?plan=family&billing=annual");
   visit("/reset-password?returnTo=" + encodeURIComponent("/dashboard/learn"));
   assert.equal(emailActionDestination(), "/dashboard/learn");
+});
+
+test("persona intent survives email verification and stays a setup suggestion", () => {
+  for (const role of ["student", "teacher", "parent", "professional", "organization"]) {
+    const signup = personaAuthLink("/register", "/" + role);
+    assert.equal(signup, "/register?setupRole=" + role);
+    visit(signup);
+    const continuation = emailContinueUrl();
+    visit("/auth/action?continueUrl=" + encodeURIComponent(continuation));
+    visit(emailActionLink("/login"));
+    assert.equal(setupRole(), role);
+    assert.equal(authDestination({ id: "new-user" }), "/onboarding?setupRole=" + role);
+    assert.equal(authDestination({ id: "existing-user", onboarding_complete: true }), "/dashboard/home");
+  }
+});
+
+test("unknown or ambiguous role hints are ignored and workspace destinations are preserved", () => {
+  visit("/login?setupRole=constructor");
+  assert.equal(setupRole(), undefined);
+  visit("/login?setupRole=student&setupRole=organization");
+  assert.equal(setupRole(), undefined);
+  visit("/login?setupRole=teacher&returnTo=%2Fdashboard%2Fprofile");
+  assert.equal(authDestination({ id: "new-user" }), "/onboarding?returnTo=%2Fdashboard%2Fprofile&setupRole=teacher");
+  visit("/auth/action?continueUrl=" + encodeURIComponent("https://example.org/login?setupRole=teacher"));
+  assert.equal(emailActionLink("/login"), "/login");
 });

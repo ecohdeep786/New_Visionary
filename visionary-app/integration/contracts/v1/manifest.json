@@ -19,6 +19,14 @@
     "hosted integration and recovery"
   ],
   "currentRoutes": {
+    "GET /api/workspaces/:workspaceId/activities": "existing-json",
+    "GET /api/workspaces/:workspaceId/activities/:activityId": "existing-json",
+    "GET /api/workspaces/:workspaceId/activities/:activityId/drafts/:draftId": "existing-json",
+    "POST /api/workspaces/:workspaceId/activities": "existing-json",
+    "POST /api/workspaces/:workspaceId/activities/:activityId/checkpoints": "existing-json",
+    "POST /api/workspaces/:workspaceId/activities/:activityId/complete": "existing-json",
+    "POST /api/workspaces/:workspaceId/activities/:activityId/abandon": "existing-json",
+    "POST /api/workspaces/:workspaceId/activities/:activityId/drafts": "existing-json",
     "GET /api/overview": "existing-json",
     "GET /api/overview/workspaces": "existing-json",
     "GET /api/overview/memberships": "existing-json",

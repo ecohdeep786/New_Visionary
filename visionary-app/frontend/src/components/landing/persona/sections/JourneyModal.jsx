@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { personaAuthLink } from "@/lib/authReturnTo";
 import { PillButton } from "@/components/landing/system/ui";
 import ChevronIcon from "./ChevronIcon.jsx";
 import { color } from "@/components/landing/system/tokens";
@@ -14,6 +15,7 @@ import { color } from "@/components/landing/system/tokens";
    backdrop close it; focus is trapped and restored. */
 const JourneyModal = React.memo(function JourneyModal({ stage, onClose, modals, stageMeta, fallbackKey, secondaryLabel }) {
   const closeRef = useRef(null);
+  const { pathname } = useLocation();
   useEffect(() => {
     const previouslyFocused = document.activeElement;
     closeRef.current?.focus();
@@ -103,8 +105,8 @@ const JourneyModal = React.memo(function JourneyModal({ stage, onClose, modals, 
               {content.intro}
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <PillButton to={content.primary.to}>{content.primary.label}</PillButton>
-              <PillButton to={secondary.to} variant="outline">{secondary.label}</PillButton>
+              <PillButton to={personaAuthLink(content.primary.to, pathname)}>{content.primary.label}</PillButton>
+              <PillButton to={personaAuthLink(secondary.to, pathname)} variant="outline">{secondary.label}</PillButton>
             </div>
 
             <div className="mt-12 grid gap-x-12 gap-y-10 sm:grid-cols-2">
