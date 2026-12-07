@@ -10,6 +10,8 @@ import { isSavedLearningPosition, learningCheckpoint, resumeStepFor, type SavedL
 
 const digest = (value: string) => createHash('sha256').update(value).digest('hex');
 const now = () => new Date().toISOString();
+const referenceText = (value: unknown, maximum: number): value is string =>
+  typeof value === 'string' && value.trim().length > 0 && value.length <= maximum;
 const changed = () => new ConflictException('This learning activity changed on another device or tab. Load the saved activity before continuing.');
 
 // Owner-scoped durable teaching sessions. The server holds authored criteria,
@@ -126,13 +128,22 @@ export class LearningService {
       throw new ServiceUnavailableException('Your saved position could not be checked.');
     }
     const saved = stored as SavedLearningPosition | undefined;
+    const check = data.check;
+    const question = session.status === 'active' && session.phase === 'check' && referenceText(check?.checkId, 256) &&
+      referenceText(check.prompt, 512) && Array.isArray(check.options) && check.options.length === check.optionCount &&
+      check.options.length >= 2 && check.options.length <= 8 && check.options.every(option => referenceText(option, 256))
+      ? { checkId: check.checkId as string, prompt: check.prompt as string, options: check.options as string[] } : null;
+    const answerDraft = saved?.teachingRevision === session.revision && question &&
+      saved?.answerDraft?.checkId === question.checkId && saved.answerDraft.selection < question.options.length
+      ? saved.answerDraft : undefined;
     const resume = saved ? { version: 1, revision: saved.revision, teachingRevision: saved.teachingRevision, step: saved.step,
-      position: { anchor: saved.position.anchor, offset: saved.position.offset }, updatedAt: saved.updatedAt } : null;
+      position: { anchor: saved.position.anchor, offset: saved.position.offset }, updatedAt: saved.updatedAt,
+      ...(answerDraft ? { answerDraft } : {}) } : null;
     if (resume && resume.teachingRevision > session.revision) {
       throw new ServiceUnavailableException('Your saved position could not be checked.');
     }
     const effectiveStep = resume?.teachingRevision === session.revision ? resume.step : resumeStepFor(session.phase);
-    return { version: 1, session, resume, effectiveStep };
+    return { version: 1, session, resume, effectiveStep, ...(question ? { question } : {}) };
   }
 
   async readResume(uid: string, workspaceId: string, sessionId: string) {
@@ -231,8 +242,12 @@ export class LearningService {
             currentRevision: current.resume?.revision ?? 0, resolution: ['reload_latest', 'keep_my_draft'] });
         }
         const at = now();
+        const answerDraft = command.answerDraft === undefined ? current.resume?.answerDraft : command.answerDraft;
+        if (answerDraft && (!current.question || answerDraft.checkId !== current.question.checkId ||
+            answerDraft.selection >= current.question.options.length)) throw changed();
         const saved: SavedLearningPosition = { version: 1, revision: command.expectedRevision + 1,
-          teachingRevision: current.session.revision, step: command.step, position: command.position, updatedAt: at };
+          teachingRevision: current.session.revision, step: command.step, position: command.position, updatedAt: at,
+          ...(answerDraft ? { answerDraft } : {}) };
         const reply = { ...current, session: { ...current.session, updatedAt: at }, resume: saved,
           effectiveStep: saved.step, committedAt: at, replayed: false };
         tx.update(sessionRef, { updatedAt: at });
@@ -265,7 +280,8 @@ export class LearningService {
           sessionId, strategy: command.strategy, checkId: command.checkId, validation: 'passed' });
         const at = now();
         const updated = { ...data, loop: next, updatedAt: at,
-          check: { checkId: command.checkId, prompt: command.prompt, optionCount: command.options.length, answerIndex: command.answerIndex, strategy: command.strategy } };
+          check: { checkId: command.checkId, prompt: command.prompt, options: command.options,
+            optionCount: command.options.length, answerIndex: command.answerIndex, strategy: command.strategy } };
         const receipt = this.projection(updated);
         tx.set(sessionRef, updated);
         tx.set(receiptRef, { uid, commandId: command.commandId, kind: 'present', fingerprint, sessionId, receipt, createdAt: at });

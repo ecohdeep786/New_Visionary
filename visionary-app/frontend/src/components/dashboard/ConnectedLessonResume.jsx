@@ -7,6 +7,7 @@ import { useWorkspace } from '@/hooks/useWorkspace';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { connectedReadState } from '@/lib/connectedReadState';
 import { conceptLabel, lessonStepLabel, phaseDescription } from '@/lib/learningSessionPresentation';
+import { sameAnswerDraft } from '@/services/learningResumeClient';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
 import ProductState from '@/components/ui/ProductState';
@@ -40,6 +41,7 @@ function LessonPosition({ locale, scope }) {
   const { read, client, queryKey } = useLearningResume(scope);
   const state = connectedReadState(read);
   const [selected, setSelected] = useState(null);
+  const [choice, setChoice] = useState(null);
   const [saveState, setSaveState] = useState('idle');
   const pending = useRef(null);
   const write = useRef(null);
@@ -85,11 +87,18 @@ function LessonPosition({ locale, scope }) {
       actions={<>{retry}{back}</>} />
   </ProductPanel>;
 
-  const { session, effectiveStep } = data;
+  const { session, effectiveStep, question } = data;
   const view = lessonViews.find(item => item.id === (selected ?? effectiveStep));
   const stale = state !== 'ready';
   const closed = session.status === 'cancelled';
   const saving = saveState === 'saving';
+  const editedChoice = question && choice?.checkId === question.checkId && choice.teachingRevision === session.revision;
+  const answer = editedChoice ? choice.selection : activePosition?.answerDraft?.selection ?? null;
+
+  function selectAnswer(selection) {
+    setChoice({ checkId: question.checkId, teachingRevision: session.revision, selection });
+    setSaveState('idle');
+  }
 
   function select(id) {
     setSelected(id);
@@ -105,6 +114,7 @@ function LessonPosition({ locale, scope }) {
       expectedRevision: data.resume?.revision ?? 0, expectedTeachingRevision: session.revision,
       sourceVersion: session.sourceVersion, criteriaVersion: session.criteriaVersion,
       position: { anchor: 'lesson-view', offset: readPosition(anchor.current) },
+      ...(editedChoice ? { answerDraft: answer === null ? null : { checkId: question.checkId, selection: answer } } : {}),
     };
     pending.current = command;
     setSelected(view.id);
@@ -117,11 +127,13 @@ function LessonPosition({ locale, scope }) {
       pending.current = null;
       if (latest.resume?.revision !== committed.resume?.revision || latest.resume?.step !== committed.resume?.step ||
           latest.resume?.offset !== committed.resume?.offset || latest.session.revision !== command.expectedTeachingRevision ||
+          !sameAnswerDraft(latest.resume?.answerDraft, committed.resume?.answerDraft) ||
           latest.session.status !== 'active' || latest.session.sourceVersion !== command.sourceVersion ||
           latest.session.criteriaVersion !== command.criteriaVersion) {
         setSaveState('conflict');
       } else {
         setSelected(null);
+        setChoice(null);
         setSaveState('saved');
       }
     } catch (error) {
@@ -143,7 +155,10 @@ function LessonPosition({ locale, scope }) {
   async function resolveConflict(keepView) {
     const next = await read.refetch();
     if (next.isError) return;
-    if (!keepView) setSelected(null);
+    if (!keepView) {
+      setSelected(null);
+      setChoice(null);
+    }
     setSaveState('idle');
   }
 
@@ -168,7 +183,16 @@ function LessonPosition({ locale, scope }) {
     </div>
     <section ref={anchor} aria-labelledby="resume-view-title" className="mt-5 rounded-2xl bg-[var(--v-soft)] p-4 sm:p-5">
       <h3 id="resume-view-title" className="text-lg font-medium">{t(lessonStepLabel[view.id])}</h3>
-      <p className="v-muted mt-2">{t(view.description)}</p>
+      {view.id === 'check' && question ? <fieldset className="mt-3 min-w-0" disabled={stale || saving || saveState === 'retry' || saveState === 'conflict'}>
+        <legend className="font-medium break-words">{question.prompt}</legend>
+        {question.options.map((option, index) => <label key={index} className="flex min-h-11 items-center gap-3 py-2 text-sm">
+          <input type="radio" name={`check-${session.id}`} checked={answer === index} onChange={() => selectAnswer(index)} />
+          <span className="min-w-0 break-words">{option}</span>
+        </label>)}
+        <p className="v-muted mt-2 text-sm">{t('Save your place to keep your choice as a draft.')}</p>
+        {answer !== null && <ProductAction variant="quiet" onClick={() => selectAnswer(null)}
+          disabled={stale || saving || saveState === 'retry' || saveState === 'conflict'}>{t('Clear selection')}</ProductAction>}
+      </fieldset> : <p className="v-muted mt-2">{t(view.description)}</p>}
       <div className="mt-3 flex flex-wrap gap-2">
         {view.to && <ProductAction variant="quiet" to={view.to}>{t(view.action)}<ArrowRight size={16} aria-hidden="true" /></ProductAction>}
         <ProductAction variant="quiet" to={'/dashboard/ask?learning=' + encodeURIComponent(session.id)}>{t('Ask about this lesson')}</ProductAction>

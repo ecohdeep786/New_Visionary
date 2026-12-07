@@ -7,6 +7,7 @@ import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { onboardingLearningContext } from '@/lib/onboardingLearningContext';
 import { useConnectedLearningOverview } from '@/hooks/useConnectedLearningOverview';
 import { useContinuityNext } from '@/hooks/useContinuityNext';
+import { usePracticeQueue } from '@/hooks/usePracticeQueue';
 import { personalCurriculumCopy } from '@/lib/personalCurriculumCopy';
 import { projectCopy } from '@/lib/projectCopy';
 import { conceptLabel, lessonStepLabel, phaseKey } from '@/lib/learningSessionPresentation';
@@ -31,13 +32,21 @@ export default function ConnectedStudentHome({ account, active, locale }) {
   const curriculumCopy = personalCurriculumCopy(locale);
   const copy = homeCopy(locale);
   const sessions = useConnectedLearningOverview();
+  const practice = usePracticeQueue();
   const recommendation = useContinuityNext(account.id, active.id);
   // Counts describe the one loaded page of saved sessions; a further page is
   // shown as "n+" rather than implying a total.
-  const count = value => sessions.more ? `${value}+` : value;
+  const count = value => sessions.data ? sessions.more ? `${value}+` : value : '—';
   const context = onboardingLearningContext(account);
   const subjects = Array.isArray(context?.subjects) ? context.subjects.filter(Boolean) : [];
-  const practiceDue = sessions.practiceDue.length;
+  const practiceDue = practice.due.length;
+  const practiceConfirmed = Boolean(practice.data && !practice.isError && !practice.isPaused);
+  const practiceCount = practiceConfirmed ? practice.hasNextPage ? `${practiceDue}+` : practiceDue : '—';
+  const practiceSummary = !practiceConfirmed ? t('Practice availability could not be checked.')
+    : !practiceDue ? t('No practice due')
+      : practice.hasNextPage ? t('At least {count} lessons are ready for review.', { count: practiceDue })
+        : t(practiceDue === 1 ? '1 lesson is ready for review.' : '{count} lessons are ready for review.', { count: practiceDue });
+  const retryStats = () => { void Promise.all([sessions.refetch(), practice.refetch()]); };
   const checking = recommendation.isPending && !recommendation.isPaused;
   const action = recommendation.isError || recommendation.isPaused ? null : recommendation.data;
   const lesson = action?.kind === 'LEARN';
@@ -88,16 +97,16 @@ export default function ConnectedStudentHome({ account, active, locale }) {
       </div>
       <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
-          [sessions.active.length, t('Active lessons'), BookOpen],
-          [sessions.passed.length, t('Checks passed'), CheckCircle2],
-          [practiceDue, t('Practice due'), RotateCcw],
-          [sessions.saved, t('Saved sessions'), ClipboardCheck],
+          [count(sessions.active.length), t('Active lessons'), BookOpen],
+          [count(sessions.passed.length), t('Checks passed'), CheckCircle2],
+          [practiceCount, t('Practice due'), RotateCcw],
+          [count(sessions.saved), t('Saved sessions'), ClipboardCheck],
         ].map(([value, label, Icon]) => <div className="v-student-stat" key={label}>
           <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
-          <strong>{sessions.data ? count(value) : '—'}</strong><span>{label}</span>
+          <strong>{value}</strong><span>{label}</span>
         </div>)}
       </div>
-      {sessions.isError && <div className="mt-4" role="alert"><p className="v-muted">{t('Saved learning could not be loaded. Check your connection and retry.')}</p><ProductAction className="mt-3" busy={sessions.isFetching} onClick={() => sessions.refetch()}>{t('Try again')}</ProductAction></div>}
+      {(sessions.isError || practice.isError) && <div className="mt-4" role="alert"><p className="v-muted">{t('Saved learning could not be loaded. Check your connection and retry.')}</p><ProductAction className="mt-3" busy={sessions.isFetching || practice.isFetching} onClick={retryStats}>{t('Try again')}</ProductAction></div>}
       {sessions.isPaused && <p className="v-muted mt-4" role="status">{t('Reconnect to check your saved learning.')}</p>}
       {sessions.isPending && !sessions.isPaused && !sessions.data && <p className="v-muted mt-4" role="status">{t('Checking your saved sessions…')}</p>}
     </ProductPanel>
@@ -133,7 +142,7 @@ export default function ConnectedStudentHome({ account, active, locale }) {
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <Link className="v-student-action" to="/dashboard/practice">
             <RotateCcw size={20} aria-hidden="true" /><strong>{t('Practice due')}</strong>
-            <span>{!sessions.data ? t('Practice availability could not be checked.') : practiceDue ? t(practiceDue === 1 ? '1 lesson is ready for review.' : '{count} lessons are ready for review.', { count: practiceDue }) : t('No practice due')}</span>
+            <span>{practiceSummary}</span>
           </Link>
           <Link className="v-student-action" to="/dashboard/build">
             <Hammer size={20} aria-hidden="true" /><strong>Build</strong>

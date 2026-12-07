@@ -5014,6 +5014,7 @@
         "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
         "frontend/src/hooks/useConnectedLearningOverview.js",
         "frontend/src/hooks/useContinuityNext.js",
+        "frontend/src/hooks/usePracticeQueue.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
         "frontend/src/lib/AuthContext.jsx",
@@ -5091,18 +5092,18 @@
         "frontend/src/components/auth/AuthUI.jsx:201:7",
         "frontend/src/components/dashboard/AccountRoleHome.jsx:67:57",
         "frontend/src/components/dashboard/AccountRoleHome.jsx:112:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:20:10",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:57:45",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:60:24",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:60:163",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:71:30",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:75:48",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:87:9",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:100:165",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:109:11",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:111:90",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:134:11",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:138:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:21:10",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:66:45",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:69:24",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:69:163",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:80:30",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:84:48",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:96:9",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:109:187",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:118:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:120:90",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:143:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:147:11",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:112:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:113:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:116:51",
@@ -5239,6 +5240,7 @@
         "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
         "frontend/src/hooks/useConnectedLearningOverview.js",
         "frontend/src/hooks/useContinuityNext.js",
+        "frontend/src/hooks/usePracticeQueue.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
         "frontend/src/lib/AuthContext.jsx",
@@ -5316,18 +5318,18 @@
         "frontend/src/components/auth/AuthUI.jsx:201:7",
         "frontend/src/components/dashboard/AccountRoleHome.jsx:67:57",
         "frontend/src/components/dashboard/AccountRoleHome.jsx:112:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:20:10",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:57:45",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:60:24",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:60:163",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:71:30",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:75:48",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:87:9",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:100:165",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:109:11",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:111:90",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:134:11",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:138:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:21:10",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:66:45",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:69:24",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:69:163",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:80:30",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:84:48",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:96:9",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:109:187",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:118:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:120:90",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:143:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:147:11",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:112:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:113:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:116:51",
@@ -5569,11 +5571,13 @@
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:125:13",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:126:13",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:131:48",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:69:17",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:163:32",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:181:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:182:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:185:19",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:71:17",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:178:32",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:189:11",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:193:29",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:205:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:206:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:209:19",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:34:16",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:41:16",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:50:65",
@@ -6222,11 +6226,13 @@
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:125:13",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:126:13",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:131:48",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:69:17",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:163:32",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:181:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:182:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:185:19",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:71:17",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:178:32",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:189:11",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:193:29",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:205:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:206:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:209:19",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:34:16",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:41:16",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:50:65",
@@ -17194,9 +17200,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:69:17",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:71:17",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 69,
+      "line": 71,
       "column": 17,
       "tag": "ProductAction",
       "events": [
@@ -17217,7 +17223,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads one owner-scoped learning session by ID, saves the selected view and position with revision checks, and confirms the save with a separate server read. Live lesson content still requires reviewed sources and model services.",
+      "classificationReason": "Reads the exact owner-scoped session and saves the selected view, position and optional unsubmitted check choice with revision checks. A separate read confirms the saved state.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -17228,9 +17234,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:163:32",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:178:32",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 163,
+      "line": 178,
       "column": 32,
       "tag": "ProductAction",
       "events": [
@@ -17251,7 +17257,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads one owner-scoped learning session by ID, saves the selected view and position with revision checks, and confirms the save with a separate server read. Live lesson content still requires reviewed sources and model services.",
+      "classificationReason": "Reads the exact owner-scoped session and saves the selected view, position and optional unsubmitted check choice with revision checks. A separate read confirms the saved state.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -17262,9 +17268,77 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:181:9",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:189:11",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 181,
+      "line": 189,
+      "column": 11,
+      "tag": "input",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{() => selectAnswer(index)}"
+        }
+      ],
+      "calls": [
+        "selectAnswer"
+      ],
+      "disabled": null,
+      "declarationSha256": "038f87386f8c0e8c32a596b0a1b3dfc7ab464bea86d44d286dc12758c3cc9354",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads the exact owner-scoped session and saves the selected view, position and optional unsubmitted check choice with revision checks. A separate read confirms the saved state.",
+      "followUp": [
+        "SCOPE-06"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:193:29",
+      "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
+      "line": 193,
+      "column": 29,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => selectAnswer(null)}"
+        }
+      ],
+      "calls": [
+        "selectAnswer"
+      ],
+      "disabled": "disabled={stale || saving || saveState === 'retry' || saveState === 'conflict'}",
+      "declarationSha256": "a35b9924c261c546856013eae1c74ac6a7adf7a4274923d8b3e8c2b365f33e0a",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads the exact owner-scoped session and saves the selected view, position and optional unsubmitted check choice with revision checks. A separate read confirms the saved state.",
+      "followUp": [
+        "SCOPE-06"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:205:9",
+      "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
+      "line": 205,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -17285,7 +17359,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads one owner-scoped learning session by ID, saves the selected view and position with revision checks, and confirms the save with a separate server read. Live lesson content still requires reviewed sources and model services.",
+      "classificationReason": "Reads the exact owner-scoped session and saves the selected view, position and optional unsubmitted check choice with revision checks. A separate read confirms the saved state.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -17296,9 +17370,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:182:9",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:206:9",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 182,
+      "line": 206,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -17319,7 +17393,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads one owner-scoped learning session by ID, saves the selected view and position with revision checks, and confirms the save with a separate server read. Live lesson content still requires reviewed sources and model services.",
+      "classificationReason": "Reads the exact owner-scoped session and saves the selected view, position and optional unsubmitted check choice with revision checks. A separate read confirms the saved state.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -17330,9 +17404,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:185:19",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:209:19",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 185,
+      "line": 209,
       "column": 19,
       "tag": "ProductAction",
       "events": [
@@ -17351,7 +17425,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads one owner-scoped learning session by ID, saves the selected view and position with revision checks, and confirms the save with a separate server read. Live lesson content still requires reviewed sources and model services.",
+      "classificationReason": "Reads the exact owner-scoped session and saves the selected view, position and optional unsubmitted check choice with revision checks. A separate read confirms the saved state.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -17385,12 +17459,12 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Shows only server-confirmed review-suggested sessions. It does not render an answer key or invent a practice question; the assessment flow remains a separate gate.",
+      "classificationReason": "Shows active sessions with a passed check or suggested review from the authenticated practice queue.",
       "followUp": [
         "SCOPE-06"
       ],
       "endpointEvidence": [
-        "GET /api/account/learning/sessions"
+        "GET /api/account/learning/practice"
       ],
       "hostedVerified": false
     },
@@ -17418,12 +17492,12 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Shows only server-confirmed review-suggested sessions. It does not render an answer key or invent a practice question; the assessment flow remains a separate gate.",
+      "classificationReason": "Shows active sessions with a passed check or suggested review from the authenticated practice queue.",
       "followUp": [
         "SCOPE-06"
       ],
       "endpointEvidence": [
-        "GET /api/account/learning/sessions"
+        "GET /api/account/learning/practice"
       ],
       "hostedVerified": false
     },
@@ -17444,12 +17518,12 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Shows only server-confirmed review-suggested sessions. It does not render an answer key or invent a practice question; the assessment flow remains a separate gate.",
+      "classificationReason": "Shows active sessions with a passed check or suggested review from the authenticated practice queue.",
       "followUp": [
         "SCOPE-06"
       ],
       "endpointEvidence": [
-        "GET /api/account/learning/sessions"
+        "GET /api/account/learning/practice"
       ],
       "hostedVerified": false
     },
@@ -17477,12 +17551,12 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Shows only server-confirmed review-suggested sessions. It does not render an answer key or invent a practice question; the assessment flow remains a separate gate.",
+      "classificationReason": "Shows active sessions with a passed check or suggested review from the authenticated practice queue.",
       "followUp": [
         "SCOPE-06"
       ],
       "endpointEvidence": [
-        "GET /api/account/learning/sessions"
+        "GET /api/account/learning/practice"
       ],
       "hostedVerified": false
     },
@@ -17510,12 +17584,12 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Shows only server-confirmed review-suggested sessions. It does not render an answer key or invent a practice question; the assessment flow remains a separate gate.",
+      "classificationReason": "Shows active sessions with a passed check or suggested review from the authenticated practice queue.",
       "followUp": [
         "SCOPE-06"
       ],
       "endpointEvidence": [
-        "GET /api/account/learning/sessions"
+        "GET /api/account/learning/practice"
       ],
       "hostedVerified": false
     },
@@ -17753,9 +17827,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:20:10",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:21:10",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 20,
+      "line": 21,
       "column": 10,
       "tag": "Link",
       "events": [],
@@ -17769,21 +17843,22 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the owner-scoped saved learning sessions, the saved curriculum place and the onboarding subject context to present the student's real learning state. It creates no learning evidence or assessment.",
+      "classificationReason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
       ],
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
-        "GET /api/account/learning/curriculum/progress"
+        "GET /api/account/learning/practice",
+        "GET /api/workspaces/:workspaceId/continuity/next"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:57:45",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:66:45",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 57,
+      "line": 66,
       "column": 45,
       "tag": "Link",
       "events": [],
@@ -17798,21 +17873,22 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the owner-scoped saved learning sessions, the saved curriculum place and the onboarding subject context to present the student's real learning state. It creates no learning evidence or assessment.",
+      "classificationReason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
       ],
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
-        "GET /api/account/learning/curriculum/progress"
+        "GET /api/account/learning/practice",
+        "GET /api/workspaces/:workspaceId/continuity/next"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:60:24",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:69:24",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 60,
+      "line": 69,
       "column": 24,
       "tag": "ProductAction",
       "events": [
@@ -17833,21 +17909,22 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the owner-scoped saved learning sessions, the saved curriculum place and the onboarding subject context to present the student's real learning state. It creates no learning evidence or assessment.",
+      "classificationReason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
       ],
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
-        "GET /api/account/learning/curriculum/progress"
+        "GET /api/account/learning/practice",
+        "GET /api/workspaces/:workspaceId/continuity/next"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:60:163",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:69:163",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 60,
+      "line": 69,
       "column": 163,
       "tag": "Link",
       "events": [],
@@ -17862,21 +17939,22 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the owner-scoped saved learning sessions, the saved curriculum place and the onboarding subject context to present the student's real learning state. It creates no learning evidence or assessment.",
+      "classificationReason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
       ],
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
-        "GET /api/account/learning/curriculum/progress"
+        "GET /api/account/learning/practice",
+        "GET /api/workspaces/:workspaceId/continuity/next"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:71:30",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:80:30",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 71,
+      "line": 80,
       "column": 30,
       "tag": "Link",
       "events": [],
@@ -17890,21 +17968,22 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the owner-scoped saved learning sessions, the saved curriculum place and the onboarding subject context to present the student's real learning state. It creates no learning evidence or assessment.",
+      "classificationReason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
       ],
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
-        "GET /api/account/learning/curriculum/progress"
+        "GET /api/account/learning/practice",
+        "GET /api/workspaces/:workspaceId/continuity/next"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:75:48",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:84:48",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 75,
+      "line": 84,
       "column": 48,
       "tag": "summary",
       "events": [],
@@ -17918,21 +17997,22 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the owner-scoped saved learning sessions, the saved curriculum place and the onboarding subject context to present the student's real learning state. It creates no learning evidence or assessment.",
+      "classificationReason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
       ],
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
-        "GET /api/account/learning/curriculum/progress"
+        "GET /api/account/learning/practice",
+        "GET /api/workspaces/:workspaceId/continuity/next"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:87:9",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:96:9",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 87,
+      "line": 96,
       "column": 9,
       "tag": "Link",
       "events": [],
@@ -17947,34 +18027,33 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the owner-scoped saved learning sessions, the saved curriculum place and the onboarding subject context to present the student's real learning state. It creates no learning evidence or assessment.",
+      "classificationReason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
       ],
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
-        "GET /api/account/learning/curriculum/progress"
+        "GET /api/account/learning/practice",
+        "GET /api/workspaces/:workspaceId/continuity/next"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:100:165",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:109:187",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 100,
-      "column": 165,
+      "line": 109,
+      "column": 187,
       "tag": "ProductAction",
       "events": [
         {
           "event": "onClick",
-          "expression": "{() => sessions.refetch()}"
+          "expression": "{retryStats}"
         }
       ],
-      "calls": [
-        "sessions.refetch"
-      ],
+      "calls": [],
       "disabled": null,
-      "declarationSha256": "af225bf9c3b153ded03f7e5aac8e734a42cc501f848c40482dbbf44cca61b625",
+      "declarationSha256": "c768e62b4aeaa0cd2c35b4802bd97f044681b31f1406927792179ff40cc19dc7",
       "routeIds": [
         "/dashboard#index",
         "/dashboard/home"
@@ -17982,21 +18061,22 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the owner-scoped saved learning sessions, the saved curriculum place and the onboarding subject context to present the student's real learning state. It creates no learning evidence or assessment.",
+      "classificationReason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
       ],
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
-        "GET /api/account/learning/curriculum/progress"
+        "GET /api/account/learning/practice",
+        "GET /api/workspaces/:workspaceId/continuity/next"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:109:11",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:118:11",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 109,
+      "line": 118,
       "column": 11,
       "tag": "Link",
       "events": [],
@@ -18011,21 +18091,22 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the owner-scoped saved learning sessions, the saved curriculum place and the onboarding subject context to present the student's real learning state. It creates no learning evidence or assessment.",
+      "classificationReason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
       ],
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
-        "GET /api/account/learning/curriculum/progress"
+        "GET /api/account/learning/practice",
+        "GET /api/workspaces/:workspaceId/continuity/next"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:111:90",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:120:90",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 111,
+      "line": 120,
       "column": 90,
       "tag": "Link",
       "events": [],
@@ -18040,21 +18121,22 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the owner-scoped saved learning sessions, the saved curriculum place and the onboarding subject context to present the student's real learning state. It creates no learning evidence or assessment.",
+      "classificationReason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
       ],
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
-        "GET /api/account/learning/curriculum/progress"
+        "GET /api/account/learning/practice",
+        "GET /api/workspaces/:workspaceId/continuity/next"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:134:11",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:143:11",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 134,
+      "line": 143,
       "column": 11,
       "tag": "Link",
       "events": [],
@@ -18069,21 +18151,22 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the owner-scoped saved learning sessions, the saved curriculum place and the onboarding subject context to present the student's real learning state. It creates no learning evidence or assessment.",
+      "classificationReason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
       ],
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
-        "GET /api/account/learning/curriculum/progress"
+        "GET /api/account/learning/practice",
+        "GET /api/workspaces/:workspaceId/continuity/next"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:138:11",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:147:11",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 138,
+      "line": 147,
       "column": 11,
       "tag": "Link",
       "events": [],
@@ -18098,14 +18181,15 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the owner-scoped saved learning sessions, the saved curriculum place and the onboarding subject context to present the student's real learning state. It creates no learning evidence or assessment.",
+      "classificationReason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
       ],
       "endpointEvidence": [
         "GET /api/account/learning/sessions",
-        "GET /api/account/learning/curriculum/progress"
+        "GET /api/account/learning/practice",
+        "GET /api/workspaces/:workspaceId/continuity/next"
       ],
       "hostedVerified": false
     },
@@ -61741,7 +61825,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "sourceSha256": "3299c106ede325bc6416a97f14096c8f80bb7afd9866ebfa48f59384c08eec21"
+      "sourceSha256": "986ebff6353f46c8016d82bc1aabec45a1e79121557916cc0ef1ab12aea64eef"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
@@ -61757,7 +61841,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "sourceSha256": "9baedbc64dd00d4f6a7ba66575eb4b2b9e72ddfdff7e26148e51ece98406ffbe"
+      "sourceSha256": "a3f906b91674ab8c45f3bc8a02ca2b58e38ecfa60d22a85b91ce2b984513edae"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx",
@@ -62545,7 +62629,7 @@
     },
     {
       "file": "frontend/src/lib/connectedSurfaceCopy.js",
-      "sourceSha256": "d37fc402aea99e0c271d3534fa56ac9a591739e7d05d351ac938bc98655b7224"
+      "sourceSha256": "1fd6fdaadab04b35ea6b5146f5faf7fc4b56288db29cdf3ad0437fd346d159c3"
     },
     {
       "file": "frontend/src/lib/connectionAvailability.js",
@@ -63189,7 +63273,7 @@
     },
     {
       "file": "frontend/src/services/learningResumeClient.js",
-      "sourceSha256": "845ffb9b437e719b3d323b2faacf87103eb8bd693b922a49b92783acd07b280a"
+      "sourceSha256": "6fbe86451801af33a5831ba481a1838356be8b830ffe8fa34165338238803e4b"
     },
     {
       "file": "frontend/src/services/learningSessionClient.js",
@@ -65001,7 +65085,7 @@
         "profile": "authenticated-account",
         "state": "connected",
         "execution": "server",
-        "reason": "Reads one owner-scoped learning session by ID, saves the selected view and position with revision checks, and confirms the save with a separate server read. Live lesson content still requires reviewed sources and model services.",
+        "reason": "Reads the exact owner-scoped session and saves the selected view, position and optional unsubmitted check choice with revision checks. A separate read confirms the saved state.",
         "followUp": [
           "SCOPE-06"
         ],
@@ -65771,26 +65855,27 @@
         "profile": "authenticated-account",
         "state": "connected",
         "execution": "server",
-        "reason": "Reads the owner-scoped saved learning sessions, the saved curriculum place and the onboarding subject context to present the student's real learning state. It creates no learning evidence or assessment.",
+        "reason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
         "followUp": [
           "CONTENT-04",
           "SCOPE-06"
         ],
         "endpoints": [
           "GET /api/account/learning/sessions",
-          "GET /api/account/learning/curriculum/progress"
+          "GET /api/account/learning/practice",
+          "GET /api/workspaces/:workspaceId/continuity/next"
         ]
       },
       "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx": {
         "profile": "authenticated-account",
         "state": "connected",
         "execution": "server",
-        "reason": "Shows only server-confirmed review-suggested sessions. It does not render an answer key or invent a practice question; the assessment flow remains a separate gate.",
+        "reason": "Shows active sessions with a passed check or suggested review from the authenticated practice queue.",
         "followUp": [
           "SCOPE-06"
         ],
         "endpoints": [
-          "GET /api/account/learning/sessions"
+          "GET /api/account/learning/practice"
         ]
       }
     },
@@ -66141,10 +66226,12 @@
         "state": "connected",
         "execution": "server",
         "routes": [
+          "/dashboard/home",
           "/dashboard/practice"
         ],
         "files": [
           "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx",
+          "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
           "frontend/src/hooks/usePracticeQueue.js",
           "frontend/src/services/connectedLearning.js"
         ],
@@ -66170,7 +66257,7 @@
           "frontend/src/hooks/useLearningResume.js",
           "frontend/src/services/learningResumeClient.js"
         ],
-        "reason": "The personal Learn workspace reopens a session by ID, saves the selected view and scroll position without modifying the teaching revision, and confirms the write from Firestore. Live teaching and hosted acceptance remain separate.",
+        "reason": "The personal Learn workspace reopens a session by ID and confirms its saved view, scroll position and optional unsubmitted choice from Firestore. Assessment owns the separate teaching revision.",
         "followUp": [
           "SYNC-02",
           "LEARN-10"
@@ -66702,11 +66789,11 @@
   "counts": {
     "routes": 69,
     "registeredEndpoints": 88,
-    "controlDeclarations": 1541,
-    "routeReachableDeclarations": 812,
+    "controlDeclarations": 1543,
+    "routeReachableDeclarations": 814,
     "controlFiles": 205,
     "states": {
-      "connected": 648,
+      "connected": 650,
       "preview": 53,
       "missing": 74,
       "intentionally-unreleased": 766

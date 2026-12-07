@@ -357,6 +357,9 @@ try {
   assert.equal(remainder.body.items.length, 1);
   assert.equal(remainder.body.nextCursor, null);
   assert.equal(new Set([...page.body.items, ...remainder.body.items].map(item => item.sessionId)).size, 21);
+  await second.goto(realm.base + '/dashboard/home');
+  await second.getByRole('region', { name: 'At a glance' }).getByText('20+', { exact: true }).first().waitFor();
+  await second.getByText('At least 20 lessons are ready for review.', { exact: true }).waitFor();
   await second.goto(realm.base + '/dashboard/practice');
   const queue = second.locator('.v-practice-panel');
   await queue.getByRole('heading', { name: 'Practice due' }).waitFor();
@@ -366,6 +369,39 @@ try {
   assert.equal(await queue.getByRole('link', { name: /^Queue Lesson/ }).count(), 21);
   await second.screenshot({ path: join(evidence, 'server-practice-queue.png') });
   record('Practice displayed all 21 assessed sessions across two server pages', { screenshot: 'server-practice-queue.png' });
+
+  const unfinished = await api(second, '/api/account/learning/sessions', uid, {
+    ...pins, commandId: randomUUID(), conceptId: 'equal-parts', provider: 'authored-sample', sourceId: 'sample:draft',
+  });
+  const unfinishedPath = '/api/account/learning/sessions/' + unfinished.body.sessionId;
+  const outstanding = await api(second, unfinishedPath + '/checks', uid, {
+    ...pins, commandId: randomUUID(), expectedRevision: unfinished.body.revision, checkId: 'draft-check',
+    strategy: 'worked_example', validation: 'passed', prompt: 'Which fractions show the same amount?',
+    options: ['One half and two quarters', 'One half and one third'], answerIndex: 0,
+  });
+  assert.equal(outstanding.status, 201, outstanding.body.message);
+  const draftPage = '/dashboard/learn?session=' + unfinished.body.sessionId;
+  await second.goto(realm.base + draftPage);
+  await second.getByRole('radio', { name: 'One half and one third' }).check();
+  await second.getByRole('button', { name: 'Save my place' }).click();
+  await second.getByRole('status').filter({ hasText: 'Saved to your account' }).waitFor();
+  const independentProfile = await browser.newContext({ viewport: receipt.browserProfiles[0], reducedMotion: 'reduce' });
+  const third = await independentProfile.newPage();
+  await loginViaUi(third, realm.base, { email, password });
+  await third.goto(realm.base + draftPage);
+  const restoredChoice = third.getByRole('radio', { name: 'One half and one third' });
+  await restoredChoice.waitFor();
+  assert.equal(await restoredChoice.isChecked(), true);
+  const readDraft = await api(third, unfinishedPath + '/resume?' + new URLSearchParams({ workspaceId }), uid);
+  assert.deepEqual(readDraft.body.resume.answerDraft, { checkId: 'draft-check', selection: 1 });
+  assert.equal(readDraft.body.session.phase, 'check');
+  assert.equal(readDraft.body.session.revision, outstanding.body.revision);
+  assert.doesNotMatch(JSON.stringify(readDraft.body), /answerIndex|server_assessment/);
+  await third.screenshot({ path: join(evidence, 'restored-answer-draft.png') });
+  await independentProfile.close();
+  record('A separate profile restored an unsubmitted check choice without changing its teaching revision', {
+    screenshot: 'restored-answer-draft.png', teachingRevision: outstanding.body.revision,
+  });
   await realm.f.db.workspaceMembership.delete({ where: { uid_workspaceId: { uid, workspaceId } } });
   const revoked = await api(second, activity, uid);
   assert.equal(revoked.status, 404);

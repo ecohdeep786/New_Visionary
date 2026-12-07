@@ -398,9 +398,9 @@
     "learningResumeRead": {
       "actor": "Verified UID and current expected device session with a bounded owner read budget",
       "workspace": "Current personal workspace authority is rechecked before and after the Firestore read",
-      "object": "The stable learning session and saved position are read together under the same verified UID",
-      "source": "Only pinned source and criteria references are read. No lesson content grant follows",
-      "consent": "No parent, teacher, employer or model-processing grant follows",
+      "object": "Reads the scoped session, position and private selection under the same verified UID",
+      "source": "Offers the current retained prompt and choices only when the check remains open. Answer-key data stays in the assessment store",
+      "consent": "Owner-only learning state",
       "stores": [
         "learning",
         "overview",
@@ -438,9 +438,9 @@
     "learningResumeWrite": {
       "actor": "Verified UID and current expected device session, exact Origin and CSRF, bounded owner command budget",
       "workspace": "Personal workspace ownership and membership are checked around the Firestore transaction",
-      "object": "One server-owned position and immutable receipt use separate resume and teaching revisions with guarded replay",
-      "source": "No content, answer key, verdict, or learning evidence is supplied through the position command",
-      "consent": "A private place in the learner account confers no sharing or provider rights",
+      "object": "Position, optional unsubmitted selection and immutable receipt use separate resume and teaching revisions with guarded replay",
+      "source": "Draft selection binds to a retained current check ID and option count. Scoring remains in assessments",
+      "consent": "Owner-only learning state",
       "stores": [
         "learning",
         "overview",
@@ -2210,7 +2210,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-resume.contract.ts",
-      "sha256Lf": "c1db215b0fad89c03f7be251c258481425d97ea09a61946e44a560a629011cec"
+      "sha256Lf": "56b41972c7ca1362eea5c6900afc2082263fef434f40092e66ba88b55693e855"
     },
     {
       "file": "backend/upstream/backend/src/publication/topic-readings.ts",
@@ -2218,7 +2218,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.service.ts",
-      "sha256Lf": "5409b1d48ea557881d9af0d530e5db2f3f177a27155ddc43d4b8b7792ee3ce85"
+      "sha256Lf": "e2612dffaa8d973728fe23f6d80585be7b07cfe20fcebf08e1b36e6b744ffeca"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.contract.ts",
@@ -2418,7 +2418,7 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "82c9ad807cd369030d84ec0400a2b082c6473e878778e11be97235652b4740c0"
+      "sha256Lf": "a88f6ddc5f34ca34777906275104074da0e31ff893c611e38e007f6c81172b62"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",

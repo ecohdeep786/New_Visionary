@@ -218,7 +218,7 @@ try {
   assert.equal(scopedHistory.body.items.every(item => item.workspaceId === cbseIdentity.workspaceId), true);
   await step('learning history rejects unscoped reads and confirms its active workspace');
 
-  const failedHomeReads = ['**/api/account/learning/sessions?*', '**/api/workspaces/*/continuity/next'];
+  const failedHomeReads = ['**/api/account/learning/sessions?*', '**/api/account/learning/practice?*', '**/api/workspaces/*/continuity/next'];
   for (const pattern of failedHomeReads) await page.route(pattern, route => route.abort('internetdisconnected'));
   await page.goto(`${base}/dashboard/home`, { waitUntil: 'domcontentloaded' });
   await dismissIntroduction(page);
@@ -231,6 +231,7 @@ try {
   await failedHero.getByRole('heading', { name: 'Start learning', exact: true }).waitFor();
   await page.locator('.v-student-stats').getByRole('button', { name: 'Try again', exact: true }).click();
   await page.getByText('No saved learning yet', { exact: false }).waitFor();
+  await page.locator('.v-student-stat').filter({ hasText: 'Practice due' }).locator('strong').getByText('0', { exact: true }).waitFor();
   assert.deepEqual((await page.locator('.v-student-stat strong').allInnerTexts()).map(value => value.trim()), ['0', '0', '0', '0']);
   await step('Home failed reads never become empty records and retry reveals a genuine empty account');
 

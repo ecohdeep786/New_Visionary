@@ -7,9 +7,11 @@ export const learningViews = ['explain', 'check', 'practice', 'build', 'review']
 const phases = ['explain', 'check', 'check_passed', 'review_suggested'];
 const revision = value => Number.isSafeInteger(value) && value >= 0;
 const unconfirmed = () => Object.assign(new Error('Your saved place could not be confirmed.'), { status: 503 });
+const boundedText = (value, maximum) => typeof value === 'string' && value.trim() && value.length <= maximum;
+export const sameAnswerDraft = (left, right) => left?.checkId === right?.checkId && left?.selection === right?.selection;
 
 function confirmedView(value, { accountId, workspaceId, sessionId }) {
-  const { session, resume, effectiveStep } = value || {};
+  const { session, resume, effectiveStep, question } = value || {};
   if (value?.version !== 1 || session?.version !== 1 || session.uid !== accountId || session.workspaceId !== workspaceId ||
       session.sessionId !== sessionId || !['active', 'cancelled'].includes(session.status) || !revision(session.revision) ||
       !phases.includes(session.phase) || !learningViews.includes(effectiveStep) ||
@@ -22,12 +24,21 @@ function confirmedView(value, { accountId, workspaceId, sessionId }) {
       resume.position?.anchor !== 'lesson-view' || !Number.isInteger(resume.position.offset) ||
       resume.position.offset < 0 || resume.position.offset > 100_000 || !Number.isFinite(Date.parse(resume.updatedAt)) ||
       resume.teachingRevision === session.revision && resume.step !== effectiveStep)) throw unconfirmed();
+  if (question !== undefined && (!question || session.status !== 'active' || session.phase !== 'check' ||
+      !boundedText(question.checkId, 256) || !boundedText(question.prompt, 512) ||
+      !Array.isArray(question.options) || question.options.length < 2 || question.options.length > 8 ||
+      question.options.some(option => !boundedText(option, 256)))) throw unconfirmed();
+  const draft = resume?.answerDraft;
+  if (draft !== undefined && (!draft || !question || draft.checkId !== question.checkId || !Number.isInteger(draft.selection) ||
+      draft.selection < 0 || draft.selection >= question.options.length || resume.teachingRevision !== session.revision)) throw unconfirmed();
   return {
     session: { id: sessionId, concept: session.concept.conceptId, phase: session.phase, revision: session.revision,
       status: session.status, sourceVersion: session.concept.sourceVersion, criteriaVersion: session.concept.criteriaVersion },
     resume: resume && { revision: resume.revision, teachingRevision: resume.teachingRevision, step: resume.step,
-      offset: resume.position.offset, updatedAt: resume.updatedAt },
+      offset: resume.position.offset, updatedAt: resume.updatedAt,
+      ...(draft ? { answerDraft: { checkId: draft.checkId, selection: draft.selection } } : {}) },
     effectiveStep,
+    ...(question ? { question: { checkId: question.checkId, prompt: question.prompt, options: question.options } } : {}),
   };
 }
 
@@ -60,6 +71,7 @@ export function learningResumeClient(scope, currentAccount, transport = request)
       const saved = reply.resume;
       if (!saved || saved.revision !== command.expectedRevision + 1 || saved.teachingRevision !== command.expectedTeachingRevision ||
           saved.step !== command.step || saved.offset !== command.position.offset ||
+          command.answerDraft !== undefined && !sameAnswerDraft(saved.answerDraft, command.answerDraft) ||
           reply.session.sourceVersion !== command.sourceVersion || reply.session.criteriaVersion !== command.criteriaVersion) {
         throw unconfirmed();
       }

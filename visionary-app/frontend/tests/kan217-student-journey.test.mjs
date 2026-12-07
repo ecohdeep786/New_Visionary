@@ -28,7 +28,7 @@ test("Home renders the connected student dashboard from saved state", () => {
   assert.match(home, /<ProductAction variant="primary" to=\{action.route\}>/);
   assert.match(home, /sessions\.active\.length/);
   assert.match(home, /sessions\.passed\.length/);
-  assert.match(home, /sessions\.practiceDue\.length/);
+  assert.match(home, /practice\.due\.length/);
   assert.match(home, /sessions\.saved/);
   assert.doesNotMatch(home, /visionary_workspace_v2|localStorage|fictional/i);
 });
@@ -133,7 +133,7 @@ test("Home never turns unknown or failed reads into empty learning records", () 
   assert.match(home, /recommendation\.isError \|\| recommendation\.isPaused \? null : recommendation\.data/);
   assert.match(home, /const firstStep = action\?\.kind === 'FIRST_STEP'/);
   assert.match(home, /Learning state could not be checked/);
-  assert.match(home, /sessions.data \? count\(value\) : '—'/);
+  assert.match(home, /const count = value => sessions\.data/);
   assert.match(home, /sessions.data\s+\? sessions.items.length/);
   assert.match(home, /Practice availability could not be checked/);
   assert.doesNotMatch(home, /const settled/);

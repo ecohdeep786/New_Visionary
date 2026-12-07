@@ -1597,7 +1597,7 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Reads one owner-scoped learning session by ID, saves the selected view and position with revision checks, and confirms the save with a separate server read. Live lesson content still requires reviewed sources and model services.",
+      "reason": "Reads the exact owner-scoped session and saves the selected view, position and optional unsubmitted check choice with revision checks. A separate read confirms the saved state.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -2367,26 +2367,27 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Reads the owner-scoped saved learning sessions, the saved curriculum place and the onboarding subject context to present the student's real learning state. It creates no learning evidence or assessment.",
+      "reason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
       ],
       "endpoints": [
         "GET /api/account/learning/sessions",
-        "GET /api/account/learning/curriculum/progress"
+        "GET /api/account/learning/practice",
+        "GET /api/workspaces/:workspaceId/continuity/next"
       ]
     },
     "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Shows only server-confirmed review-suggested sessions. It does not render an answer key or invent a practice question; the assessment flow remains a separate gate.",
+      "reason": "Shows active sessions with a passed check or suggested review from the authenticated practice queue.",
       "followUp": [
         "SCOPE-06"
       ],
       "endpoints": [
-        "GET /api/account/learning/sessions"
+        "GET /api/account/learning/practice"
       ]
     }
   },
@@ -2728,9 +2729,10 @@
       "id": "learning-practice-queue",
       "state": "connected",
       "execution": "server",
-      "routes": ["/dashboard/practice"],
+      "routes": ["/dashboard/home", "/dashboard/practice"],
       "files": [
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
         "frontend/src/hooks/usePracticeQueue.js",
         "frontend/src/services/connectedLearning.js"
       ],
@@ -2751,7 +2753,7 @@
         "frontend/src/hooks/useLearningResume.js",
         "frontend/src/services/learningResumeClient.js"
       ],
-      "reason": "The personal Learn workspace reopens a session by ID, saves the selected view and scroll position without modifying the teaching revision, and confirms the write from Firestore. Live teaching and hosted acceptance remain separate.",
+      "reason": "The personal Learn workspace reopens a session by ID and confirms its saved view, scroll position and optional unsubmitted choice from Firestore. Assessment owns the separate teaching revision.",
       "followUp": [
         "SYNC-02",
         "LEARN-10"
