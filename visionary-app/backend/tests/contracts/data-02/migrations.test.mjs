@@ -75,6 +75,26 @@ test('accepted empty-staging versions 1-4 upgrade to resource revision storage w
   assert.equal((await runner.applyAll()).applied,0);
 }));
 
+test('continuity upgrades a populated domain ledger and retains an earlier command receipt',()=>fixture(async f=>{
+  const registry=canonicalMigrations(backend),store=f.store();
+  const predecessor=registry.filter(migration=>migration.version<25);
+  await new MigrationRunner(store,predecessor).applyAll();
+  const uid='retained-continuity-owner',commandId='retained-continuity-receipt';
+  await f.db.person.create({data:{uid}});
+  await f.db.commandResult.create({data:{uid,commandId,kind:'previous-command',payloadDigest:'retained-fixture',
+    status:'COMMITTED',revision:2},select:{id:true}});
+  const receipts=await f.db.$queryRawUnsafe('SELECT * FROM "_visionary_migrations" ORDER BY version');
+  const runner=new MigrationRunner(store,registry);
+  assert.equal((await runner.applyAll()).applied,1);
+  assert.deepEqual(await f.db.$queryRawUnsafe('SELECT * FROM "_visionary_migrations" WHERE version<25 ORDER BY version'),receipts);
+  const command=await f.db.commandResult.findUnique({where:{commandId}});
+  assert.equal(command.revision,2);
+  assert.equal(command.expectedRevision,null);
+  assert.equal(await f.db.activity.count(),0);
+  assert.equal((await runner.applyAll()).applied,0);
+  assert.equal((await runner.verify()).consistent,true);
+}));
+
 test('actual runtime permits domain DML and denies DDL and migration receipts',()=>fixture(async f=>{
   await new MigrationRunner(f.store(),canonical()).applyAll();await f.grantRuntime();
   await f.runtime.$executeRawUnsafe('INSERT INTO persons(uid,"updatedAt") VALUES($1,now())','synthetic-runtime');

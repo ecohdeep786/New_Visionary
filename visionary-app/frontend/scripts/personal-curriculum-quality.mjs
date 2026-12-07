@@ -218,7 +218,7 @@ try {
   assert.equal(scopedHistory.body.items.every(item => item.workspaceId === cbseIdentity.workspaceId), true);
   await step('learning history rejects unscoped reads and confirms its active workspace');
 
-  const failedHomeReads = ['**/api/account/learning/sessions?*', '**/api/account/learning/curriculum/progress?*'];
+  const failedHomeReads = ['**/api/account/learning/sessions?*', '**/api/workspaces/*/continuity/next'];
   for (const pattern of failedHomeReads) await page.route(pattern, route => route.abort('internetdisconnected'));
   await page.goto(`${base}/dashboard/home`, { waitUntil: 'domcontentloaded' });
   await dismissIntroduction(page);
@@ -229,6 +229,7 @@ try {
   for (const pattern of failedHomeReads) await page.unroute(pattern);
   await failedHero.getByRole('button', { name: 'Try again', exact: true }).click();
   await failedHero.getByRole('heading', { name: 'Start learning', exact: true }).waitFor();
+  await page.locator('.v-student-stats').getByRole('button', { name: 'Try again', exact: true }).click();
   await page.getByText('No saved learning yet', { exact: false }).waitFor();
   assert.deepEqual((await page.locator('.v-student-stat strong').allInnerTexts()).map(value => value.trim()), ['0', '0', '0', '0']);
   await step('Home failed reads never become empty records and retry reveals a genuine empty account');
@@ -391,12 +392,13 @@ try {
   });
   assert.equal(latestSession.status, 201);
   const askNodeId = nodeId();
-  for (const pattern of failedHomeReads) await page.route(pattern, route => route.abort('internetdisconnected'));
+  const failedGuideReads = ['**/api/account/learning/sessions?*', '**/api/account/learning/curriculum/progress?*'];
+  for (const pattern of failedGuideReads) await page.route(pattern, route => route.abort('internetdisconnected'));
   await page.goto(`${base}/dashboard/ask`, { waitUntil: 'domcontentloaded' });
   const failedContext = page.locator('.guide-context-card');
   await failedContext.getByRole('heading', { name: 'Learning state could not be checked.', exact: true }).waitFor();
   assert.equal(await page.getByText('Your lesson context appears here after you start learning.', { exact: true }).count(), 0);
-  for (const pattern of failedHomeReads) await page.unroute(pattern);
+  for (const pattern of failedGuideReads) await page.unroute(pattern);
   await failedContext.getByRole('button', { name: 'Try again', exact: true }).click();
   await failedContext.getByRole('heading', { name: 'Discovery of Cell', exact: true }).waitFor();
   await step('Guide failed context reads stay honest and restore the real lesson on retry');

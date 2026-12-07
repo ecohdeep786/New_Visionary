@@ -17,6 +17,7 @@ const additiveMigrations = new Map([
   [20, '55c1f847bcd5488f2c24ac48e17d7f280fc1f4936464cfb3482568052b2c18dc'],
   [21, '9540372a625ef723973170c08958c99018f35210c291be969e9fc7d8e538b9ef'],
   [22, '6b3d4855ba3f1ba8e25d67006f9f6373c300a6db965043fa6246654c807d8af1'],
+  [25, 'fbcd461ac07c9faeea0ef05c65598c6fef4bf1edffd60607229e648dc90ca96b'],
 ]);
 
 function reviewedAdditiveDdl(migration: RegisteredMigration): boolean {
@@ -77,6 +78,7 @@ export class MigrationRunner {
       if (pending.some(m => m.version === 20)) await this.store.verifyInspectionQueueRuntimeGrants(tx);
       if (pending.some(m => m.version === 21)) await this.store.verifyRevisionFileRuntimeGrants(tx);
       if (pending.some(m => m.version === 22)) await this.store.verifyCurriculumIngestionRuntimeGrants(tx);
+      if (pending.some(m => m.version === 25)) await this.store.verifyContinuityRuntimeGrants(tx);
       return {applied:pending.length,skipped:receipts.length,receipts:await this.store.appliedReceipts(tx)};
     });
   }

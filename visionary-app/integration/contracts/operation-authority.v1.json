@@ -2220,7 +2220,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspaces/workspace.repository.ts",
-      "sha256Lf": "f9923c3ad09b36c40ae166ed76cc0edaf8a25f2213ca39df67b364ea73ef652c"
+      "sha256Lf": "f0fe2c63aa5e4be469012ebb009c75e58916abdc893b8a232a44729f2f23b15b"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-upload-authority.ts",
@@ -2320,7 +2320,7 @@
     },
     {
       "file": "backend/upstream/backend/src/invitations/invitation-store.ts",
-      "sha256Lf": "ba3d9c610cf7615ab4393a114214e04131bc3311ef23eb20bee68e1f59691794"
+      "sha256Lf": "40e9ec01f501b8c1dc9339b93d2c976fc451ffa738cce0b83e048ee58107bb63"
     },
     {
       "file": "backend/upstream/backend/src/invitations/institution-approval.ts",
@@ -2344,7 +2344,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspaces/provision-store.ts",
-      "sha256Lf": "f5d66ac0cf832126e67dce64d8d3acb5e129e4c4b84d25279663457da4d1cb6e"
+      "sha256Lf": "152c213bbf8138226c10dd18894273e62bc58e77ea9232e6ae0798243426893b"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/firestore-provision-links.ts",
@@ -2352,7 +2352,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspaces/workspace-membership.service.ts",
-      "sha256Lf": "5959b17ed95c41950566e819ea3e22b5c1291e1ba6f47a79fb73034765ad1548"
+      "sha256Lf": "615909072b2dc3ca5462257174760e96eb0f38d70df64d4cc69d5173acd44e23"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/membership-revision.ts",

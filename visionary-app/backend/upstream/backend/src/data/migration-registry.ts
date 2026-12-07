@@ -69,6 +69,8 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
   const projects=readFileSync(resolve(backendRoot,'prisma/migrations/20261130000018_build_private_projects/migration.sql'),'utf8');
   const entryRevision=readFileSync(resolve(backendRoot,'prisma/migrations/20261130000013_library_entry_revision/migration.sql'),'utf8');
   const ingestion=readFileSync(resolve(backendRoot,'prisma/migrations/20261130000022_curriculum_ingestion/migration.sql'),'utf8');
+  const continuity=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261207000025_continuity_kernel/migration.sql'),'utf8'));
+  if (continuity[0]?.trim() !== 'BEGIN' || continuity.at(-1)?.trim() !== 'COMMIT') throw Error('INVALID_SQL_ARTIFACT');
   return [registerMigration({version:1,name:'data-01-workspace-domain',requires:[],statements:splitSql(sql),reversible:false}),
     registerMigration({version:2,name:'data-04-invitation-reissue',requires:[1],statements:splitSql(reissue),reversible:false}),
     registerMigration({version:3,name:'data-04-institution-approval',requires:[2],statements:splitSql(institution),reversible:false}),
@@ -90,5 +92,7 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
     registerMigration({version:19,name:'project-file-uploads',requires:[18],statements:splitSql(projectUploads),reversible:false}),
     registerMigration({version:20,name:'project-upload-inspections',requires:[19],statements:splitSql(inspections),reversible:false}),
     registerMigration({version:21,name:'build-revision-files',requires:[20],statements:splitSql(revisionFiles),reversible:false}),
-    registerMigration({version:22,name:'curriculum-ingestion',requires:[21],statements:splitSql(ingestion),reversible:false})];
+    registerMigration({version:22,name:'curriculum-ingestion',requires:[21],statements:splitSql(ingestion),reversible:false}),
+    // Versions 23 and 24 evolve the separate curriculum master. The data job owns the workspace domain.
+    registerMigration({version:25,name:'continuity-kernel',requires:[22],statements:continuity.slice(1,-1),reversible:false})];
 }

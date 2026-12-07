@@ -123,7 +123,7 @@ export class PostgresInvitationStore implements InvitationStore {
   }
   private async record(tx: Tx, uid: string, i: any, action: string, result: InvitationView) {
     const key = 'inv-v1-' + digest([action, i.id, uid]);
-    await tx.commandResult.create({ data: { uid, workspaceId: i.workspaceId, commandId: key,
+    await tx.commandResult.create({ select: { id: true }, data: { uid, workspaceId: i.workspaceId, commandId: key,
       kind: 'invitation.' + action, payloadDigest: digest([action, i.id, uid, i.tokenHash, i.role]), status: 'COMMITTED', committedAt: new Date(), resultJson: result as any } });
     await tx.auditEvent.create({ data: { uid, actorUid: uid, workspaceId: i.workspaceId, operation: 'invitation.' + action,
       actorType: 'user', resourceType: 'invitation', resourceId: i.id, outcome: 'SUCCESS' } });
@@ -214,7 +214,8 @@ export class PostgresInvitationStore implements InvitationStore {
     id: string; workspaceId: string; tokenHash: string; role: string;
   }) {
     const { id, workspaceId, tokenHash, role } = invitation;
-    const receipt = await tx.commandResult.findUnique({ where: { commandId: 'inv-v1-' + digest(['accepted', id, uid]) } });
+    const receipt = await tx.commandResult.findUnique({ where: { commandId: 'inv-v1-' + digest(['accepted', id, uid]) },
+      select: { uid: true, workspaceId: true, kind: true, status: true, payloadDigest: true } });
     if (!receipt || receipt.uid !== uid || receipt.workspaceId !== workspaceId || receipt.kind !== 'invitation.accepted' ||
         receipt.status !== 'COMMITTED' || receipt.payloadDigest !== digest(['accepted', id, uid, tokenHash, role])) {
       throw new InvitationPolicyError('conflict');

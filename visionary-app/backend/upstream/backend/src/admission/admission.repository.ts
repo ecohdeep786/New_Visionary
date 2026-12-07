@@ -141,7 +141,8 @@ export class AdmissionRepository {
         if (c.operation === 'link.confirm' && (!this.reviewers.has(link.reviewerUid) || !link.expiresAt || now >= link.expiresAt)) deny();
       }
       const row = isAge ? assurance : link;
-      const prior = await tx.commandResult.findUnique({ where: { commandId: c.commandId } });
+      const prior = await tx.commandResult.findUnique({ where: { commandId: c.commandId },
+        select: { uid: true, kind: true, payloadDigest: true, status: true, revision: true } });
       // Current reviewer/relationship authority is checked before receipt replay.
       if (prior) {
         if (prior.uid !== c.subjectUid || prior.kind !== 'admission.' + c.operation || prior.payloadDigest !== digest || prior.status !== 'COMMITTED') throw new AdmissionError('conflict');
@@ -186,7 +187,7 @@ export class AdmissionRepository {
       await tx.auditEvent.create({ data: { uid: c.subjectUid, actorUid: verifiedActorUid, actorType: isAge || c.operation === 'link.review' ? 'operator' : 'user',
         operation: 'admission.' + c.operation, resourceType: isAge ? 'admission-assurance' : 'guardian-admission-link', resourceId: c.subjectUid, outcome: 'SUCCESS' } });
       await tx.outboxEvent.create({ data: { uid: c.subjectUid, topic: 'admission.changed', payload: { policy: ADMISSION_POLICY, revision, kind: isAge ? 'assurance' : 'guardian-link' } } });
-      await tx.commandResult.create({ data: { uid: c.subjectUid, commandId: c.commandId, kind: 'admission.' + c.operation, payloadDigest: digest,
+      await tx.commandResult.create({ select: { id: true }, data: { uid: c.subjectUid, commandId: c.commandId, kind: 'admission.' + c.operation, payloadDigest: digest,
         // Retain minimal historical review metadata when current assurance is
         // superseded. No raw document/DOB is collected or returned to callers.
         status: 'COMMITTED', revision, resultJson: { revision, policy: ADMISSION_POLICY, actorUid: verifiedActorUid,
