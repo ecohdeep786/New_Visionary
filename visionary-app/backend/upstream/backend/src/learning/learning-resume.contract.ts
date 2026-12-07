@@ -19,6 +19,17 @@ function fields(value: unknown, keys: readonly string[], optional: readonly stri
 }
 
 type AnswerDraft = { checkId: string; selection: number };
+type Representation = { mode: 'model' | 'text'; size: number; rotation: number; point?: number };
+const integer = (value: unknown, min: number, max: number): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
+
+function representation(value: unknown): Representation | undefined {
+  if (value === undefined) return undefined;
+  const { mode, size, rotation, point } = fields(value, ['mode', 'size', 'rotation'], ['point']);
+  if ((mode !== 'model' && mode !== 'text') || !integer(size, 1, 8) || !integer(rotation, 0, 360) ||
+      point !== undefined && !integer(point, 0, 16)) throw invalid();
+  return { mode, size, rotation, ...(typeof point === 'number' ? { point } : {}) };
+}
 
 function isAnswerDraft(value: unknown): value is AnswerDraft {
   if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length !== 2) return false;
@@ -41,20 +52,23 @@ export function resumeStepFor(phase: string): ResumeStep {
 
 export function learningCheckpoint(input: unknown) {
   const value = fields(input, ['version', 'commandId', 'workspaceId', 'expectedRevision', 'expectedTeachingRevision',
-    'sourceVersion', 'criteriaVersion', 'step', 'position'], ['answerDraft']);
+    'sourceVersion', 'criteriaVersion', 'step', 'position'], ['answerDraft', 'representation']);
   const step = resumeSteps.find(candidate => candidate === value.step);
   if (value.version !== 1 || typeof value.commandId !== 'string' || !learningId.test(value.commandId) ||
       typeof value.workspaceId !== 'string' || !resumeWorkspaceId.test(value.workspaceId) ||
       !revision(value.expectedRevision) || !revision(value.expectedTeachingRevision) ||
       !reference(value.sourceVersion) || !reference(value.criteriaVersion) || !step) throw invalid();
-  const position = fields(value.position, ['anchor', 'offset']);
-  if (position.anchor !== 'lesson-view' || typeof position.offset !== 'number' ||
-      !Number.isInteger(position.offset) || position.offset < 0 || position.offset > 100_000) throw invalid();
+  const position = fields(value.position, ['anchor', 'offset'], ['representationOpen']);
+  if (position.anchor !== 'lesson-view' || !integer(position.offset, 0, 100_000) ||
+      position.representationOpen !== undefined && typeof position.representationOpen !== 'boolean') throw invalid();
   const draft = answerDraft(value.answerDraft);
+  const view = representation(value.representation);
   return { version: 1 as const, commandId: value.commandId, workspaceId: value.workspaceId,
     expectedRevision: value.expectedRevision, expectedTeachingRevision: value.expectedTeachingRevision,
     sourceVersion: value.sourceVersion, criteriaVersion: value.criteriaVersion, step,
-    position: { anchor: 'lesson-view' as const, offset: position.offset },
+    position: { anchor: 'lesson-view' as const, offset: position.offset,
+      ...(typeof position.representationOpen === 'boolean' ? { representationOpen: position.representationOpen } : {}) },
+    ...(view === undefined ? {} : { representation: view }),
     ...(draft === undefined ? {} : { answerDraft: draft }) };
 }
 
@@ -63,16 +77,19 @@ export type SavedLearningPosition = {
   revision: number;
   teachingRevision: number;
   step: ResumeStep;
-  position: { anchor: 'lesson-view'; offset: number };
+  position: { anchor: 'lesson-view'; offset: number; representationOpen?: boolean };
   updatedAt: string;
   answerDraft?: AnswerDraft;
+  representation?: Representation;
 };
 
 export function isSavedLearningPosition(value: unknown): value is SavedLearningPosition {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
-  const { version, revision: savedRevision, teachingRevision, step, position, updatedAt, answerDraft } = value as SavedLearningPosition;
+  const { version, revision: savedRevision, teachingRevision, step, position, updatedAt, answerDraft, representation: view } = value as SavedLearningPosition;
+  try { representation(view); } catch { return false; }
   return version === 1 && revision(savedRevision) && savedRevision > 0 && revision(teachingRevision) && resumeSteps.includes(step) &&
     position?.anchor === 'lesson-view' && Number.isInteger(position.offset) && position.offset >= 0 &&
     position.offset <= 100_000 && typeof updatedAt === 'string' && Number.isFinite(Date.parse(updatedAt)) &&
+    (position.representationOpen === undefined || typeof position.representationOpen === 'boolean') &&
     (answerDraft === undefined || isAnswerDraft(answerDraft));
 }

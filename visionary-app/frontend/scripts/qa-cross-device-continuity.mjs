@@ -450,6 +450,130 @@ try {
     lostResponseReplayed: true, changedPayloadStatus: 409, screenshot: 'assessed-learning-result.png',
   });
 
+  const examplesPath = '/api/account/learning/examples';
+  const exampleRequest = { version: 1, commandId: randomUUID(), workspaceId, example: 'cube' };
+  assert.equal((await api(second, examplesPath, uid, exampleRequest, { token: false })).status, 403);
+  assert.equal((await api(second, examplesPath, uid, { ...exampleRequest, workspaceId: randomUUID() })).status, 404);
+  assert.equal((await api(second, examplesPath, uid, { ...exampleRequest, sourceVersion: 'unreviewed' })).status, 400);
+  const lookalike = await api(second, '/api/account/learning/sessions', uid, {
+    version: 1, commandId: randomUUID(), workspaceId, conceptId: 'sample:cube:concept',
+    provider: 'Visionary authored samples', sourceId: 'sample:math', sourceVersion: '2', criteriaVersion: '2',
+  });
+  assert.equal(lookalike.status, 201);
+  const lookalikePath = '/api/account/learning/sessions/' + lookalike.body.sessionId + '/resume';
+  assert.equal((await api(second, lookalikePath + '?' + new URLSearchParams({ workspaceId }), uid)).body.session.authoredExample, undefined);
+  await second.goto(realm.base + '/dashboard/learn');
+  await second.locator('.v-learning-options summary').click();
+  const cubeExample = second.getByRole('button', { name: 'Start a cube example' });
+  let exampleCommand;
+  await second.route('**' + examplesPath, async route => {
+    exampleCommand = route.request().postDataJSON();
+    const committed = await route.fetch();
+    assert.equal(committed.status(), 201);
+    await route.abort('failed');
+  }, { times: 1 });
+  await cubeExample.click();
+  await second.getByRole('alert').filter({ hasText: 'The example could not be opened.' }).waitFor();
+  await cubeExample.click();
+  await second.waitForURL(/\/dashboard\/learn\?session=/);
+  const cubeUrl = second.url();
+  const cubeId = new URL(cubeUrl).searchParams.get('session');
+  const replayedExample = await api(second, examplesPath, uid, exampleCommand);
+  assert.equal(replayedExample.body.sessionId, cubeId);
+  assert.equal(replayedExample.body.concept.sourceId, 'sample:math');
+  assert.equal(replayedExample.body.authoredExample, 'cube');
+  assert.equal((await api(second, examplesPath, uid, { ...exampleCommand, example: 'fractions' })).status, 409);
+  const cubeResume = '/api/account/learning/sessions/' + cubeId + '/resume';
+  const cubeRead = cubeResume + '?' + new URLSearchParams({ workspaceId });
+  assert.equal((await api(second, '/api/account/learning/sessions/' + cubeId + '/checks', uid, {
+    version: 1, commandId: randomUUID(), workspaceId, expectedRevision: 0,
+    sourceVersion: '2', criteriaVersion: '2', checkId: 'unreviewed-check',
+    strategy: 'worked_example', validation: 'passed', prompt: 'An unreviewed question',
+    options: ['Option one', 'Option two'], answerIndex: 0,
+  })).status, 400);
+  const savePlace = page => page.getByRole('button', { name: 'Save my place' });
+  const savedPlace = page => page.getByRole('status').filter({ hasText: 'Saved to your account' });
+  const representation = page => page.getByRole('button', { name: 'Concept representation', exact: true });
+  await representation(second).click();
+  await savePlace(second).click();
+  await savedPlace(second).waitFor();
+  assert.deepEqual((await api(second, cubeRead, uid)).body.resume.representation, { mode: 'model', size: 3, rotation: 25 });
+  await second.getByRole('slider', { name: /^Rotation:/ }).fill('135');
+  await second.getByRole('slider', { name: /^Side length:/ }).fill('5');
+  assert.equal(await savedPlace(second).count(), 0);
+  await savePlace(second).click();
+  await savedPlace(second).waitFor();
+  const savedCube = await api(second, cubeRead, uid);
+  assert.deepEqual(savedCube.body.resume.representation, { mode: 'model', size: 5, rotation: 135 });
+  assert.equal(savedCube.body.resume.position.representationOpen, true);
+  assert.equal(savedCube.body.session.revision, 0);
+  const legacyPosition = { version: 1, commandId: randomUUID(), workspaceId, expectedRevision: savedCube.body.resume.revision,
+    expectedTeachingRevision: 0, sourceVersion: '2', criteriaVersion: '2', step: 'explain',
+    position: { anchor: 'lesson-view', offset: 0 } };
+  assert.equal((await api(second, cubeResume + '/checkpoints', uid, {
+    ...legacyPosition, representation: { mode: 'model', size: 5, rotation: 361 },
+  })).status, 400);
+  const preserved = await api(second, cubeResume + '/checkpoints', uid, legacyPosition);
+  assert.equal(preserved.status, 200);
+  assert.deepEqual(preserved.body.resume.representation, savedCube.body.resume.representation);
+  assert.equal(preserved.body.resume.position.representationOpen, true);
+  await third.goto(cubeUrl);
+  assert.equal(await representation(third).getAttribute('aria-expanded'), 'true');
+  await third.getByRole('img', { name: /Cube with side 5 units, volume 125 cubic units, rotated 135 degrees/ }).waitFor();
+  await third.reload();
+  await third.getByRole('img', { name: /Cube with side 5 units, volume 125 cubic units, rotated 135 degrees/ }).waitFor();
+  await third.screenshot({ path: join(evidence, 'saved-cube-representation.png') });
+  await third.getByRole('button', { name: 'Read description' }).click();
+  await representation(third).click();
+  await savePlace(third).click();
+  await savedPlace(third).waitFor();
+  await second.reload();
+  assert.equal(await representation(second).getAttribute('aria-expanded'), 'false');
+  await representation(second).click();
+  assert.equal(await second.getByRole('button', { name: 'Read description' }).getAttribute('aria-pressed'), 'true');
+  record('A separate browser restored the exact cube rotation, side length, mode and panel', {
+    teachingRevision: savedCube.body.session.revision, rotation: 135, sideLength: 5, screenshot: 'saved-cube-representation.png',
+  });
+  await second.route('**' + cubeResume + '/checkpoints', async route => {
+    const committed = await route.fetch();
+    assert.equal(committed.status(), 200);
+    await route.abort('failed');
+  }, { times: 1 });
+  await savePlace(second).click();
+  const unconfirmedSave = second.getByRole('status').filter({ hasText: 'The save could not be confirmed.' });
+  await unconfirmedSave.waitFor();
+  assert.equal((await api(third, '/api/account/learning/sessions/' + cubeId + '/cancel', uid, {
+    version: 1, commandId: randomUUID(), workspaceId, expectedRevision: 0, sourceVersion: '2', criteriaVersion: '2',
+  })).status, 201);
+  await second.evaluate(() => {
+    window.dispatchEvent(new Event('offline'));
+    window.dispatchEvent(new Event('online'));
+  });
+  await second.getByText('This lesson is closed. Its history stays with your account.', { exact: true }).waitFor();
+  assert.equal(await unconfirmedSave.count(), 0);
+  record('A closed example superseded the save retry on another browser', { closed: true });
+
+  await second.goto(realm.base + '/dashboard/learn');
+  await second.locator('.v-learning-options summary').click();
+  await second.getByRole('button', { name: 'Start a fractions example' }).click();
+  await second.waitForURL(/\/dashboard\/learn\?session=/);
+  await representation(second).click();
+  await second.getByRole('slider', { name: /^Selected equal parts:/ }).fill('6');
+  await savePlace(second).click();
+  await savedPlace(second).waitFor();
+  const fractionsId = new URL(second.url()).searchParams.get('session');
+  const fractionsResume = '/api/account/learning/sessions/' + fractionsId + '/resume';
+  const fractionsRead = fractionsResume + '?' + new URLSearchParams({ workspaceId });
+  const savedPoint = await api(second, fractionsRead, uid);
+  assert.equal(savedPoint.body.resume.representation.point, 6);
+  assert.equal((await api(second, fractionsResume + '/checkpoints', uid, {
+    ...legacyPosition, commandId: randomUUID(), expectedRevision: savedPoint.body.resume.revision,
+    representation: { ...savedPoint.body.resume.representation, point: 9 },
+  })).status, 400);
+  await third.goto(second.url());
+  await third.getByRole('img', { name: /Selected value 0\.75/ }).waitFor();
+  record('A separate browser restored the saved point on the fractions number line', { point: 6 });
+
   for (const ordering of ['closed-before-readback', 'closed-during-readback', 'revoked-during-readback']) {
     const delayedRead = ordering !== 'closed-before-readback';
     const revokeAccess = ordering === 'revoked-during-readback';
@@ -542,6 +666,7 @@ try {
   assert.equal((await api(second, nextPath, uid)).status, 404);
   assert.equal((await api(second, practicePath, uid)).status, 404);
   assert.equal((await api(second, submitPath, uid, lostCommand)).status, 404);
+  assert.equal((await api(second, examplesPath, uid, exampleCommand)).status, 404);
   record('Completion readback and membership revocation', { revision: complete.body.revision, revokedStatus: revoked.status });
   receipt.apiContinuityPassed = true;
   receipt.passed = process.exitCode !== 1;

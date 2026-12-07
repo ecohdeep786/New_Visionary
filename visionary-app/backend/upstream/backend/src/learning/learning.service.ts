@@ -13,6 +13,9 @@ const now = () => new Date().toISOString();
 const referenceText = (value: unknown, maximum: number): value is string =>
   typeof value === 'string' && value.trim().length > 0 && value.length <= maximum;
 const changed = () => new ConflictException('This learning activity changed on another device or tab. Load the saved activity before continuing.');
+type AuthoredExample = 'fractions' | 'cube';
+const authoredExampleOf = (value: unknown): AuthoredExample | undefined =>
+  value === 'fractions' || value === 'cube' ? value : undefined;
 
 // Owner-scoped durable teaching sessions. The server holds authored criteria,
 // assesses every answer itself and keeps bounded loop revisions; a browser
@@ -41,9 +44,11 @@ export class LearningService {
   }
   private projection(data: any, extra: Record<string, unknown> = {}) {
     const loop = data.loop as TeachingLoop;
+    const authoredExample = authoredExampleOf(data.authoredExample);
     return { version: 1, uid: data.uid, sessionId: data.sessionId, workspaceId: data.workspaceId, status: data.status,
       concept: { conceptId: data.concept.conceptId, provider: data.concept.provider, sourceId: data.concept.sourceId,
         sourceVersion: data.concept.sourceVersion, criteriaVersion: data.concept.criteriaVersion },
+      ...(authoredExample ? { authoredExample } : {}),
       phase: loop.phase, revision: loop.revision, failedChecks: loop.failedChecks, maxFailedChecks: loop.maxFailedChecks,
       previousStrategy: loop.previousStrategy, checkPassed: loop.phase === 'check_passed', reviewSuggested: loop.phase === 'review_suggested',
       check: data.check ? { checkId: data.check.checkId, strategy: data.check.strategy, optionCount: data.check.optionCount } : null,
@@ -69,13 +74,25 @@ export class LearningService {
   }
 
   async start(uid: string, input: unknown) {
-    const command = startLearningSessionCommand(input);
+    return this.startSession(uid, startLearningSessionCommand(input));
+  }
+
+  startExample(uid: string, input: { commandId: string; workspaceId: string; example: AuthoredExample }) {
+    const { commandId, workspaceId, example } = input;
+    return this.startSession(uid, startLearningSessionCommand({
+      version: 1, commandId, workspaceId, conceptId: 'sample:' + example + ':concept',
+      provider: 'Visionary authored samples', sourceId: 'sample:math', sourceVersion: '2', criteriaVersion: '2',
+    }), example);
+  }
+
+  private async startSession(uid: string, command: ReturnType<typeof startLearningSessionCommand>, authoredExample?: AuthoredExample) {
     return this.stored(async () => {
-      const db = this.accounts.getDatabase(), fingerprint = digest(JSON.stringify(command));
+      const kind = authoredExample ? 'start-example' : 'start';
+      const db = this.accounts.getDatabase(), fingerprint = digest(JSON.stringify(authoredExample ? [kind, command] : command));
       const receiptRef = this.commands(db, uid).doc(command.commandId);
       return db.runTransaction(async tx => {
         const previous = await tx.get(receiptRef);
-        if (previous.exists) return this.replay(previous.data(), uid, 'start', fingerprint);
+        if (previous.exists) return this.replay(previous.data(), uid, kind, fingerprint);
         // Explicit identifier: the client and controller validate one opaque UUID shape.
         const sessionId = randomUUID(), sessionRef = this.sessions(db, uid).doc(sessionId), at = now();
         const loop = startTeachingLoop({ uid, workspaceId: command.workspaceId, conceptId: command.conceptId,
@@ -83,10 +100,11 @@ export class LearningService {
         const data = { schemaVersion: 1, uid, sessionId, workspaceId: command.workspaceId,
           concept: { conceptId: command.conceptId, provider: command.provider, sourceId: command.sourceId,
             sourceVersion: command.sourceVersion, criteriaVersion: command.criteriaVersion },
-          status: 'active', createdAt: at, updatedAt: at, loop, check: null };
+          status: 'active', createdAt: at, updatedAt: at, loop, check: null,
+          ...(authoredExample ? { authoredExample } : {}) };
         const receipt = this.projection(data);
         tx.create(sessionRef, data);
-        tx.set(receiptRef, { uid, commandId: command.commandId, kind: 'start', fingerprint, sessionId, receipt, createdAt: at });
+        tx.set(receiptRef, { uid, commandId: command.commandId, kind, fingerprint, sessionId, receipt, createdAt: at });
         return receipt;
       });
     });
@@ -137,7 +155,9 @@ export class LearningService {
       saved?.answerDraft?.checkId === question.checkId && saved.answerDraft.selection < question.options.length
       ? saved.answerDraft : undefined;
     const resume = saved ? { version: 1, revision: saved.revision, teachingRevision: saved.teachingRevision, step: saved.step,
-      position: { anchor: saved.position.anchor, offset: saved.position.offset }, updatedAt: saved.updatedAt,
+      position: { anchor: saved.position.anchor, offset: saved.position.offset,
+        ...(saved.position.representationOpen === undefined ? {} : { representationOpen: saved.position.representationOpen }) },
+      updatedAt: saved.updatedAt, ...(saved.representation ? { representation: saved.representation } : {}),
       ...(answerDraft ? { answerDraft } : {}) } : null;
     if (resume && resume.teachingRevision > session.revision) {
       throw new ServiceUnavailableException('Your saved position could not be checked.');
@@ -235,6 +255,14 @@ export class LearningService {
         const data = session.data();
         const current = this.resumeView(data, uid, command.workspaceId, sessionId, position.data());
         this.scope(data, command);
+        const { authoredExample } = current.session;
+        const view = command.representation;
+        if ((!authoredExample && (view || command.position.representationOpen !== undefined)) ||
+            (authoredExample === 'cube' && view?.point !== undefined) ||
+            (authoredExample === 'fractions' && view &&
+              ((view.point ?? 0) > 8 || view.size !== 3 || view.rotation !== 25))) {
+          throw new BadRequestException('This model view is unavailable for this lesson.');
+        }
 
         if (reservation.exists || receipt.exists) {
           const prior = reservation.data();
@@ -257,8 +285,12 @@ export class LearningService {
         const answerDraft = command.answerDraft === undefined ? current.resume?.answerDraft : command.answerDraft;
         if (answerDraft && (!current.question || answerDraft.checkId !== current.question.checkId ||
             answerDraft.selection >= current.question.options.length)) throw changed();
+        const representation = command.representation ?? current.resume?.representation;
+        const representationOpen = command.position.representationOpen ?? current.resume?.position.representationOpen;
         const saved: SavedLearningPosition = { version: 1, revision: command.expectedRevision + 1,
-          teachingRevision: current.session.revision, step: command.step, position: command.position, updatedAt: at,
+          teachingRevision: current.session.revision, step: command.step, updatedAt: at,
+          position: { ...command.position, ...(representationOpen === undefined ? {} : { representationOpen }) },
+          ...(representation ? { representation } : {}),
           ...(answerDraft ? { answerDraft } : {}) };
         const reply = { ...current, session: { ...current.session, updatedAt: at }, resume: saved,
           effectiveStep: saved.step, committedAt: at, replayed: false };
@@ -286,6 +318,9 @@ export class LearningService {
         if (!stored.exists) throw new NotFoundException('This learning session is unavailable.');
         const data = stored.data(), loop = this.active(data, uid);
         this.scope(data, command);
+        if (authoredExampleOf(data.authoredExample)) {
+          throw new BadRequestException('Reviewed checks are unavailable for this example.');
+        }
         if (command.expectedRevision !== loop.revision) throw changed();
         const next = presentTeachingCheck(loop, { uid, workspaceId: data.workspaceId, conceptId: data.concept.conceptId,
           sourceVersion: data.concept.sourceVersion, criteriaVersion: data.concept.criteriaVersion,

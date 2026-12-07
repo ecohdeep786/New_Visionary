@@ -57,12 +57,20 @@ export function createLearningSessionClient({ getAccountId, request = createAuth
       expected.workspaceId !== undefined && receipt.workspaceId !== expected.workspaceId ||
       expected.sourceVersion !== undefined && receipt.concept.sourceVersion !== expected.sourceVersion ||
       expected.criteriaVersion !== undefined && receipt.concept.criteriaVersion !== expected.criteriaVersion ||
+      expected.conceptId !== undefined && value.concept.conceptId !== expected.conceptId ||
+      expected.authoredExample !== undefined && (value.authoredExample !== expected.authoredExample ||
+        value.concept.provider !== 'Visionary authored samples' || value.concept.sourceId !== 'sample:math') ||
       expected.assessment && (!receipt.receipt || receipt.receipt.id !== expected.assessment.commandId ||
         receipt.receipt.checkId !== expected.assessment.checkId)) throw confirmation();
     return receipt;
   };
   return {
     start(input) { return command('sessions', { method: 'POST', body: input }, { workspaceId: input.workspaceId, sourceVersion: input.sourceVersion, criteriaVersion: input.criteriaVersion }); },
+    startExample(input, signal) {
+      return command('examples', { method: 'POST', body: input, signal },
+        { workspaceId: input.workspaceId, conceptId: 'sample:' + input.example + ':concept', authoredExample: input.example,
+          sourceVersion: '2', criteriaVersion: '2' });
+    },
     async get(sessionId) { return command(sessionPath(sessionId), {}, { sessionId }); },
     async present(sessionId, input) { return command(`${sessionPath(sessionId)}/checks`, { method: 'POST', body: input }, { sessionId, workspaceId: input.workspaceId, sourceVersion: input.sourceVersion, criteriaVersion: input.criteriaVersion }); },
     async assess(sessionId, input) { return command(`${sessionPath(sessionId)}/assessments`, { method: 'POST', body: input }, { sessionId, workspaceId: input.workspaceId, sourceVersion: input.sourceVersion, criteriaVersion: input.criteriaVersion, assessment: { commandId: input.commandId, checkId: input.checkId } }); },

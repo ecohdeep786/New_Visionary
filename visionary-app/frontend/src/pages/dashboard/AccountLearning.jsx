@@ -4,7 +4,7 @@ import WorkspaceDetails from '@/components/dashboard/WorkspaceDetails';
 import { workspacePresentationCopy } from '@/lib/workspacePresentationCopy';
 import AuthoredOutline, { StudentExampleLesson } from '@/components/dashboard/AuthoredOutline';
 import UnavailableRecord from '@/components/dashboard/UnavailableRecord';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, BookOpen, Target } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
@@ -18,6 +18,52 @@ import ConnectedPracticeQueue from '@/components/dashboard/ConnectedPracticeQueu
 import PersonalCurriculum from '@/components/dashboard/PersonalCurriculum';
 import { roomCopy } from '@/lib/roomCopy';
 import ProductAction from '@/components/ui/ProductAction';
+import { firebaseAuth } from '@/api/firebase/authAdapter';
+import { createLearningSessionClient } from '@/services/learningSessionClient';
+import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
+
+const examples = [
+  ['fractions', 'Start a fractions example'],
+  ['cube', 'Start a cube example'],
+];
+
+function SavedExamples({ accountId, workspaceId, locale }) {
+  const t = connectedSurfaceCopy(locale);
+  const navigate = useNavigate();
+  const pending = useRef(new Map());
+  const running = useRef(null);
+  const [active, setActive] = useState(null);
+  const [failed, setFailed] = useState(null);
+
+  useEffect(() => () => running.current?.abort(), []);
+
+  async function open(example) {
+    if (running.current || firebaseAuth.currentProfile()?.id !== accountId) return;
+    const client = createLearningSessionClient({
+      getAccountId: () => firebaseAuth.currentProfile()?.id === accountId ? accountId : null,
+    });
+    const commandId = pending.current.get(example) ?? crypto.randomUUID();
+    pending.current.set(example, commandId);
+    const controller = new AbortController();
+    running.current = controller;
+    setActive(example);
+    setFailed(null);
+    try {
+      const receipt = await client.startExample({ version: 1, commandId, workspaceId, example }, controller.signal);
+      if (!controller.signal.aborted) navigate('/dashboard/learn?session=' + receipt.sessionId);
+    } catch {
+      if (!controller.signal.aborted) setFailed(example);
+    } finally {
+      running.current = null;
+      if (!controller.signal.aborted) setActive(null);
+    }
+  }
+
+  return <>{examples.map(([id, label]) => <ProductAction key={id} onClick={() => open(id)}
+    disabled={!workspaceId || active !== null} busy={active === id}>{t(label)}</ProductAction>)}
+    {failed && <p role="alert" className="v-muted w-full">{t('The example could not be opened. Choose it again to retry.')}</p>}
+  </>;
+}
 
 export default function AccountLearning({ practice = false }) {
   const { account } = useAuth();
@@ -89,6 +135,9 @@ export default function AccountLearning({ practice = false }) {
     </>}
     <WorkspaceDetails title={workspacePresentationCopy(locale)('learn')} className="v-learning-options">
       <div className="flex flex-wrap gap-3">{studentLearn && !example && <ProductAction onClick={() => showExample(true)}>{copy('Try an example lesson')}</ProductAction>}{!practice && !professional && <ProductAction onClick={() => showExample('library')}>{catalogue('Try examples from more books')}</ProductAction>}</div>
+      {studentLearn && !resumeSession && !example && <div className="mt-3 flex flex-wrap gap-3">
+        <SavedExamples key={JSON.stringify([account.id, ctx.workspaceId])} accountId={account.id} workspaceId={ctx.workspaceId} locale={locale} />
+      </div>}
       <ConnectedLearningHistory accountId={account.id} embedded />
     </WorkspaceDetails>
   </div>;

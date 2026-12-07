@@ -29,7 +29,7 @@ function CubePrediction({ size, disabled, labels, cubic, onTrySide }) {
  </details>;
 }
 
-export default function LearningRepresentation({ descriptors, value, preferText, disabled, onChange, temporary=false, contentLocale='en' }) {
+export default function LearningRepresentation({ descriptors, value, preferText, disabled, onChange, temporary=false, accountSave=false, contentLocale='en' }) {
  const {data:workspace}=useWorkspace();
  const locale=workspace?.preferences.interfaceLocale||'en',labels=learningSurfaceCopy(locale);
  const engagement=representationEngagementCopy(locale);
@@ -48,7 +48,7 @@ export default function LearningRepresentation({ descriptors, value, preferText,
   catch (problem) { setError(problem.message || labels.saveError); return false; }
  }
  return <section className="v-representation" aria-label={labels.representation} lang={locale}>
-  <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="text-base font-medium">{labels.another}</h3><p className="v-muted mt-1">{temporary?labels.temporary:labels.saved}</p></div>{visual && <div className="flex flex-wrap gap-2" role="group" aria-label={labels.mode}><button type="button" className="v-button" aria-pressed={mode === 'model'} disabled={disabled} onClick={() => save({ mode: 'model' })}>{cube?labels.cube:selected.kind==='number-line'?labels.line:labels.chart}</button><button ref={descriptionControl} type="button" className="v-button" aria-pressed={mode === 'text'} disabled={disabled} onClick={() => save({ mode: 'text' })}>{labels.description}</button></div>}</div>
+  <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="text-base font-medium">{labels.another}</h3><p className="v-muted mt-1">{accountSave?labels.accountSave:temporary?labels.temporary:labels.saved}</p></div>{visual && <div className="flex flex-wrap gap-2" role="group" aria-label={labels.mode}><button type="button" className="v-button" aria-pressed={mode === 'model'} disabled={disabled} onClick={() => save({ mode: 'model' })}>{cube?labels.cube:selected.kind==='number-line'?labels.line:labels.chart}</button><button ref={descriptionControl} type="button" className="v-button" aria-pressed={mode === 'text'} disabled={disabled} onClick={() => save({ mode: 'text' })}>{labels.description}</button></div>}</div>
   {error && <p role="alert" className="v-notice v-error mt-3">{error}</p>}
   {cube && mode === 'model' ? <div className="v-cube-exploration mt-4 grid gap-4 lg:grid-cols-[1fr_1fr]">
    <div className="v-cube-observe"><p className="v-exploration-label mb-3">01 · {engagement.observe}</p><div className="cube-stage" role="img" aria-label={labels.cubeDescription(size,size**3,rotation)}><div className="learning-cube" aria-hidden="true" style={{transform:`rotateX(-18deg) rotateY(${rotation}deg) scale(${0.6 + size / 10})`}}>{faces.map((transform, index) => <span key={transform} style={{transform}}>{index === 0 ? size : ''}</span>)}</div></div><p className="v-muted mt-3">{engagement.observeHint}</p></div>

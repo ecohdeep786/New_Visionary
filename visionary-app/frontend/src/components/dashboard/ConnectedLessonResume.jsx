@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, Bookmark, BookOpen, CloudOff, RotateCcw } from 'lucide-react';
+import { ArrowRight, Bookmark, BookOpen, ChevronDown, CloudOff, RotateCcw } from 'lucide-react';
 import { lessonAccessLost, useLearningResume } from '@/hooks/useLearningResume';
 import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
+import { learningCatalogueCopy } from '@/lib/learningCatalogueCopy';
 import { connectedReadState } from '@/lib/connectedReadState';
 import { conceptLabel, lessonStepLabel, phaseDescription } from '@/lib/learningSessionPresentation';
-import { sameAnswerDraft } from '@/services/learningResumeClient';
+import { sample } from '@/lib/authoredExamples';
+import { sameAnswerDraft, sameRepresentation } from '@/services/learningResumeClient';
+import LearningRepresentation from '@/components/dashboard/LearningRepresentation';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
 import ProductState from '@/components/ui/ProductState';
@@ -27,14 +30,26 @@ function readPosition(element) {
   return Math.min(100_000, Math.max(0, Math.round(offset)));
 }
 
-export default function ConnectedLessonResume({ locale, sessionId }) {
-  const { account } = useAuth();
-  const { ctx } = useWorkspace();
-  return <LessonPosition key={JSON.stringify([account.id, ctx.workspaceId, sessionId])}
-    locale={locale} scope={{ accountId: account.id, workspaceId: ctx.workspaceId, sessionId }} />;
+async function newestLessonRead(cache, queryKey, latest, signal) {
+  await cache.cancelQueries({ queryKey, exact: true });
+  if (signal.aborted) return null;
+  const cachedError = cache.getQueryState(queryKey)?.error;
+  if (lessonAccessLost(cachedError)) throw cachedError;
+  const cached = cache.getQueryData(queryKey);
+  const cachedPositionIsNewer = cached?.session.revision === latest.session.revision && latest.session.status === 'active' &&
+    (cached.resume?.revision ?? 0) > (latest.resume?.revision ?? 0);
+  const cacheIsAhead = cached?.session.status === 'cancelled' || cached?.session.revision > latest.session.revision || cachedPositionIsNewer;
+  return cacheIsAhead ? cached : latest;
 }
 
-function LessonPosition({ locale, scope }) {
+export default function ConnectedLessonResume({ locale, sessionId }) {
+  const { account } = useAuth();
+  const { ctx, data } = useWorkspace();
+  return <LessonPosition key={JSON.stringify([account.id, ctx.workspaceId, sessionId])}
+    locale={locale} preferText={Boolean(data?.preferences?.lowBandwidth)} scope={{ accountId: account.id, workspaceId: ctx.workspaceId, sessionId }} />;
+}
+
+function LessonPosition({ locale, preferText, scope }) {
   const t = connectedSurfaceCopy(locale);
   const cache = useQueryClient();
   const { workspaceId } = scope;
@@ -42,6 +57,8 @@ function LessonPosition({ locale, scope }) {
   const state = connectedReadState(read);
   const [selected, setSelected] = useState(null);
   const [choice, setChoice] = useState(null);
+  const [representationEdits, setRepresentationEdits] = useState(null);
+  const [openEdit, setOpenEdit] = useState(null);
   const [saveState, setSaveState] = useState('idle');
   const [assessmentState, setAssessmentState] = useState('idle');
   const pending = useRef(null);
@@ -61,11 +78,16 @@ function LessonPosition({ locale, scope }) {
   const offset = activePosition?.offset;
 
   useEffect(() => {
-    if (closed && assessmentState === 'retry') {
+    if (!closed) return;
+    if (assessmentState === 'retry') {
       pendingAssessment.current = null;
       setAssessmentState('idle');
     }
-  }, [closed, assessmentState]);
+    if (saveState === 'retry' || saveState === 'conflict') {
+      pending.current = null;
+      setSaveState('idle');
+    }
+  }, [closed, assessmentState, saveState]);
 
   useEffect(() => {
     if (!offset || restored.current || !anchor.current || state !== 'ready') return;
@@ -105,9 +127,22 @@ function LessonPosition({ locale, scope }) {
   const saving = saveState === 'saving';
   const assessing = assessmentState === 'sending';
   const assessmentPending = !closed && (assessing || assessmentState === 'retry');
-  const editsLocked = saving || assessmentPending || saveState === 'retry' || saveState === 'conflict';
+  const editsLocked = saving || assessmentPending || !closed && (saveState === 'retry' || saveState === 'conflict');
   const editedChoice = question && choice?.checkId === question.checkId && choice.teachingRevision === session.revision;
   const answer = editedChoice ? choice.selection : activePosition?.answerDraft?.selection ?? null;
+  const example = session.authoredExample && session.sourceId === 'sample:math' && session.provider === 'Visionary authored samples'
+    ? sample(locale).concepts.find(concept => concept.id === session.concept && concept.id === 'sample:' + session.authoredExample + ':concept' &&
+        concept.provenance.version === session.sourceVersion && concept.provenance.version === session.criteriaVersion)
+    : null;
+  const initialPoint = example?.representations[0]?.numberLine?.initial;
+  const savedRepresentation = data.resume?.representation ?? { mode: preferText ? 'text' : 'model', size: 3, rotation: 25,
+    ...(initialPoint === undefined ? {} : { point: initialPoint }) };
+  const representation = { ...savedRepresentation, ...representationEdits };
+  const savedOpen = data.resume?.representationOpen ?? false;
+  const representationOpen = openEdit ?? savedOpen;
+  const editedRepresentation = !sameRepresentation(representation, savedRepresentation);
+  const editedDisclosure = representationOpen !== savedOpen;
+  const dirty = editedRepresentation || editedDisclosure || Boolean(editedChoice && answer !== (activePosition?.answerDraft?.selection ?? null));
 
   function selectAnswer(selection) {
     setChoice({ checkId: question.checkId, teachingRevision: session.revision, selection });
@@ -127,8 +162,10 @@ function LessonPosition({ locale, scope }) {
       version: 1, commandId: crypto.randomUUID(), workspaceId, step: view.id,
       expectedRevision: data.resume?.revision ?? 0, expectedTeachingRevision: session.revision,
       sourceVersion: session.sourceVersion, criteriaVersion: session.criteriaVersion,
-      position: { anchor: 'lesson-view', offset: readPosition(anchor.current) },
+      position: { anchor: 'lesson-view', offset: readPosition(anchor.current),
+        ...(example && editedDisclosure ? { representationOpen } : {}) },
       ...(editedChoice ? { answerDraft: answer === null ? null : { checkId: question.checkId, selection: answer } } : {}),
+      ...(example && (!data.resume?.representation || editedRepresentation) ? { representation } : {}),
     };
     pending.current = command;
     setSelected(view.id);
@@ -136,18 +173,24 @@ function LessonPosition({ locale, scope }) {
     try {
       const committed = await client.save(command, controller.signal);
       const latest = await client.read(controller.signal);
-      if (controller.signal.aborted) return;
-      cache.setQueryData(queryKey, latest);
+      const current = await newestLessonRead(cache, queryKey, latest, controller.signal);
+      if (!current) return;
+      if (current === latest) cache.setQueryData(queryKey, current);
       pending.current = null;
-      if (latest.resume?.revision !== committed.resume?.revision || latest.resume?.step !== committed.resume?.step ||
-          latest.resume?.offset !== committed.resume?.offset || latest.session.revision !== command.expectedTeachingRevision ||
-          !sameAnswerDraft(latest.resume?.answerDraft, committed.resume?.answerDraft) ||
-          latest.session.status !== 'active' || latest.session.sourceVersion !== command.sourceVersion ||
-          latest.session.criteriaVersion !== command.criteriaVersion) {
+      if (current.session.status === 'cancelled') {
+        setSaveState('idle');
+      } else if (current.resume?.revision !== committed.resume?.revision || current.resume?.step !== committed.resume?.step ||
+          current.resume?.offset !== committed.resume?.offset || current.session.revision !== command.expectedTeachingRevision ||
+          !sameAnswerDraft(current.resume?.answerDraft, committed.resume?.answerDraft) ||
+          !sameRepresentation(current.resume?.representation, committed.resume?.representation) ||
+          current.resume?.representationOpen !== committed.resume?.representationOpen ||
+          current.session.sourceVersion !== command.sourceVersion || current.session.criteriaVersion !== command.criteriaVersion) {
         setSaveState('conflict');
       } else {
         setSelected(null);
         setChoice(null);
+        setRepresentationEdits(null);
+        setOpenEdit(null);
         setSaveState('saved');
       }
     } catch (error) {
@@ -181,21 +224,14 @@ function LessonPosition({ locale, scope }) {
     try {
       const confirmed = await client.assess(command, controller.signal);
       const latest = await client.read(controller.signal);
-      await cache.cancelQueries({ queryKey, exact: true });
-      if (controller.signal.aborted) return;
-      const cachedError = cache.getQueryState(queryKey)?.error;
-      if (lessonAccessLost(cachedError)) throw cachedError;
-      const cached = cache.getQueryData(queryKey);
-      const cachedPositionIsNewer = cached?.session.revision === latest.session.revision && latest.session.status === 'active' &&
-        (cached.resume?.revision ?? 0) > (latest.resume?.revision ?? 0);
-      const cacheIsAhead = cached?.session.status === 'cancelled' || cached?.session.revision > latest.session.revision || cachedPositionIsNewer;
-      const current = cacheIsAhead ? cached : latest;
+      const current = await newestLessonRead(cache, queryKey, latest, controller.signal);
+      if (!current) return;
       if (current.session.revision < confirmed.revision ||
           current.session.status === 'active' && current.session.revision === confirmed.revision &&
             (current.lastAssessment?.id !== confirmed.id || current.lastAssessment.passed !== confirmed.passed)) {
         throw Error('Assessment readback changed.');
       }
-      if (!cacheIsAhead) cache.setQueryData(queryKey, current);
+      if (current === latest) cache.setQueryData(queryKey, current);
       pendingAssessment.current = null;
       setSelected(null);
       setChoice(null);
@@ -220,6 +256,8 @@ function LessonPosition({ locale, scope }) {
     if (!keepView) {
       setSelected(null);
       setChoice(null);
+      setRepresentationEdits(null);
+      setOpenEdit(null);
     }
     setSaveState('idle');
   }
@@ -227,7 +265,8 @@ function LessonPosition({ locale, scope }) {
   return <ProductPanel aria-labelledby="resume-session-title">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
-        <h2 id="resume-session-title" className="break-words text-2xl font-medium">{conceptLabel(session.concept)}</h2>
+        {example && <p className="v-muted mb-1 text-sm">{learningCatalogueCopy(locale)('Visionary example')}</p>}
+        <h2 id="resume-session-title" className="break-words text-2xl font-medium">{example?.title ?? conceptLabel(session.concept)}</h2>
         <p className="v-muted mt-2" role="status">{t(closed || session.phase === 'check_passed' || session.phase === 'review_suggested'
           ? phaseDescription(session.phase, session.status)
           : lastAssessment ? 'That choice did not pass the check.'
@@ -256,14 +295,25 @@ function LessonPosition({ locale, scope }) {
         <p className="v-muted mt-2 text-sm">{t('Save your place to keep your choice as a draft.')}</p>
         {answer !== null && <ProductAction variant="quiet" onClick={() => selectAnswer(null)}
           disabled={stale || editsLocked}>{t('Clear selection')}</ProductAction>}
-      </fieldset> : <p className="v-muted mt-2">{t(view.description)}</p>}
+      </fieldset> : <p className="v-muted mt-2">{view.id === 'explain' && example ? example.explanation : t(view.description)}</p>}
+      {example && !closed && <div className="mt-4">
+        <ProductAction aria-expanded={representationOpen} aria-controls="resume-representation" disabled={stale || editsLocked}
+          onClick={() => setOpenEdit(!representationOpen)}>
+          {t('Concept representation')}<ChevronDown size={16} aria-hidden="true" className={representationOpen ? 'rotate-180' : ''} />
+        </ProductAction>
+        <div id="resume-representation" className="mt-3" hidden={!representationOpen}>
+          {representationOpen && <LearningRepresentation accountSave descriptors={example.representations} contentLocale={example.locale}
+            value={representation} disabled={stale || editsLocked}
+            onChange={patch => setRepresentationEdits(previous => ({ ...previous, ...patch }))} />}
+        </div>
+      </div>}
       <div className="mt-3 flex flex-wrap gap-2">
         {view.to && <ProductAction variant="quiet" to={view.to}>{t(view.action)}<ArrowRight size={16} aria-hidden="true" /></ProductAction>}
         <ProductAction variant="quiet" to={'/dashboard/ask?learning=' + encodeURIComponent(session.id)}>{t('Ask about this lesson')}</ProductAction>
       </div>
     </section>
 
-    {saveState === 'conflict' ? <div className="v-notice mt-4" tabIndex={-1} ref={conflict}>
+    {!closed && saveState === 'conflict' ? <div className="v-notice mt-4" tabIndex={-1} ref={conflict}>
       <p role="alert">{t('This lesson changed on another device. Your selected view is still here.')}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <ProductAction busy={read.isFetching && !read.isPaused} onClick={() => resolveConflict(false)}>{t('Load saved place')}</ProductAction>
@@ -280,9 +330,10 @@ function LessonPosition({ locale, scope }) {
           {t(assessmentState === 'retry' ? 'Retry submission' : 'Submit answer')}
         </ProductAction>}
       {!closed && assessmentState === 'retry' && <p className="v-muted" role="alert">{t('Your submission could not be confirmed. Retry to check its result.')}</p>}
-      {!stale && <p className="v-muted" role="status">{saving ? t('Saving…') : saveState === 'retry'
+      {!stale && !closed && <p className="v-muted" role="status">{saving ? t('Saving…') : saveState === 'retry'
         ? t('The save could not be confirmed. You can retry without creating another save.')
-        : activePosition && view.id === activePosition.step ? t('Saved to your account') : ''}</p>}
+        : dirty ? t('Changes to your view are ready to save.')
+          : activePosition && view.id === activePosition.step ? t('Saved to your account') : ''}</p>}
       {stale && retry}
     </div>}
   </ProductPanel>;

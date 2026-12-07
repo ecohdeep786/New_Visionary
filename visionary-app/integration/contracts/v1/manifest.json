@@ -21,6 +21,7 @@
   "currentRoutes": {
     "GET /api/account/learning/sessions/:sessionId/resume": "existing-json",
     "GET /api/account/learning/practice": "existing-json",
+    "POST /api/account/learning/examples": "existing-json",
     "GET /api/workspaces/:workspaceId/continuity/next": "existing-json",
     "POST /api/account/learning/sessions/:sessionId/resume/checkpoints": "existing-json",
     "POST /api/account/learning/sessions/:sessionId/resume/assessments": "existing-json",

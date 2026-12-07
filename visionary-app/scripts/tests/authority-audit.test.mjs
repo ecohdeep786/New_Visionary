@@ -13,7 +13,7 @@ const route = name => mapping.registered.find(row => row.route === name);
 const mutation = change => { const value = structuredClone(mapping); change(value); return value; };
 
 test('committed source inventory is complete and reproducible', () => {
-  assert.deepEqual(verifyMapping(mapping), { registered:89, infrastructure:6, proposed:12, future:15, productGroups:39 });
+  assert.deepEqual(verifyMapping(mapping), { registered:90, infrastructure:6, proposed:12, future:15, productGroups:39 });
   assert.equal(route('GET /api/workspaces/:workspaceId/projects/:id/revisions').profile, 'projectRead');
   assert.equal(route('POST /api/workspaces/:workspaceId/projects/:id/restore').profile, 'projectWrite');
   assert.equal(route('POST /api/account/workspaces/leave').profile, 'workspaceLeave');
@@ -72,6 +72,7 @@ test('overview pages retain actual SQL authority, deletion and owner boundaries'
 });
 test('learning workspace/source/rubric limitations remain explicit rather than false grants', () => {
   assert.equal(route('POST /api/account/learning/sessions').profile,'learningWrite');
+  assert.equal(route('POST /api/account/learning/examples').profile,'learningExampleStart');
   assert.match(mapping.profiles.learningRead.workspace,/not a verified membership/);
   assert.match(mapping.profiles.learningWrite.source,/bounded client input/);
   assert.match(mapping.gaps.find(x=>x.id==='criteria-provenance').detail,/answerIndex/);

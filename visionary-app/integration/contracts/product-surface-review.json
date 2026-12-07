@@ -1597,7 +1597,7 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Restores the owner’s saved lesson and draft. Submitting a stored check uses the server assessment and confirms its result from the current session.",
+      "reason": "Restores the owner’s saved lesson, draft and pinned example representation, including the open panel and model controls. Submitting a stored check confirms the server assessment from the current session.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -1608,10 +1608,11 @@
       ]
     },
     "frontend/src/pages/dashboard/AccountLearning.jsx": {
-      "profile": "client-presentation",
+      "profile": "authenticated-account",
       "state": "connected",
-      "execution": "client",
-      "reason": "Presents onboarding-personalized curriculum, clearly separated authored examples and a separate server-owned learning history.",
+      "execution": "server",
+      "reason": "Presents personalized curriculum, offers scoped server sessions for authored examples, and routes to the learner’s saved history and practice.",
+      "endpoints": ["POST /api/account/learning/examples"],
       "followUp": [
         "SCOPE-06",
         "PLAT-01",
@@ -2751,15 +2752,17 @@
       "files": [
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
         "frontend/src/pages/dashboard/AccountGuide.jsx",
+        "frontend/src/pages/dashboard/AccountLearning.jsx",
         "frontend/src/hooks/useLearningResume.js",
         "frontend/src/services/learningResumeClient.js"
       ],
-      "reason": "The personal Learn workspace confirms its saved view, scroll position and draft. Check submissions are scored in the teaching loop and read back through the durable assessment receipt.",
+      "reason": "Personal Learn starts server-pinned examples and confirms the saved view, representation, scroll position and draft. Check submissions are scored in the teaching loop and read back through the durable assessment receipt.",
       "followUp": [
         "SYNC-02",
         "LEARN-10"
       ],
       "endpoints": [
+        "POST /api/account/learning/examples",
         "GET /api/account/learning/sessions/:sessionId/resume",
         "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
         "POST /api/account/learning/sessions/:sessionId/resume/assessments"

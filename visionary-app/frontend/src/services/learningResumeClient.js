@@ -9,6 +9,12 @@ const revision = value => Number.isSafeInteger(value) && value >= 0;
 const unconfirmed = () => Object.assign(new Error('Your saved place could not be confirmed.'), { status: 503 });
 const boundedText = (value, maximum) => typeof value === 'string' && value.trim() && value.length <= maximum;
 export const sameAnswerDraft = (left, right) => left?.checkId === right?.checkId && left?.selection === right?.selection;
+export const sameRepresentation = (left, right) => left?.mode === right?.mode && left?.size === right?.size &&
+  left?.rotation === right?.rotation && left?.point === right?.point;
+const integer = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
+const validRepresentation = value => value && (value.mode === 'model' || value.mode === 'text') &&
+  integer(value.size, 1, 8) && integer(value.rotation, 0, 360) &&
+  (value.point === undefined || integer(value.point, 0, 16));
 const confirmedAssessment = (assessment, phase) =>
   sessionReference.test(assessment?.id ?? '') && boundedText(assessment?.checkId, 256) &&
   ['explain', 'check_passed', 'review_suggested'].includes(phase) && assessment.passed === (phase === 'check_passed');
@@ -35,11 +41,25 @@ function confirmedView(value, { accountId, workspaceId, sessionId }) {
   if (draft !== undefined && (!draft || !question || draft.checkId !== question.checkId || !Number.isInteger(draft.selection) ||
       draft.selection < 0 || draft.selection >= question.options.length || resume.teachingRevision !== session.revision)) throw unconfirmed();
   if (lastAssessment !== undefined && (session.status !== 'active' || !confirmedAssessment(lastAssessment, session.phase))) throw unconfirmed();
+  const representation = resume?.representation;
+  const representationOpen = resume?.position.representationOpen;
+  const { authoredExample } = session;
+  if (representation !== undefined && !validRepresentation(representation) ||
+      representationOpen !== undefined && typeof representationOpen !== 'boolean') throw unconfirmed();
+  if (authoredExample !== undefined && !['fractions', 'cube'].includes(authoredExample) ||
+      !authoredExample && (representation !== undefined || representationOpen !== undefined) ||
+      authoredExample === 'cube' && representation?.point !== undefined ||
+      authoredExample === 'fractions' && representation &&
+        ((representation.point ?? 0) > 8 || representation.size !== 3 || representation.rotation !== 25)) throw unconfirmed();
   return {
     session: { id: sessionId, concept: session.concept.conceptId, phase: session.phase, revision: session.revision,
-      status: session.status, sourceVersion: session.concept.sourceVersion, criteriaVersion: session.concept.criteriaVersion },
+      status: session.status, sourceVersion: session.concept.sourceVersion, criteriaVersion: session.concept.criteriaVersion,
+      provider: session.concept.provider, sourceId: session.concept.sourceId, authoredExample },
     resume: resume && { revision: resume.revision, teachingRevision: resume.teachingRevision, step: resume.step,
       offset: resume.position.offset, updatedAt: resume.updatedAt,
+      ...(representationOpen === undefined ? {} : { representationOpen }),
+      ...(representation ? { representation: { mode: representation.mode, size: representation.size, rotation: representation.rotation,
+        ...(representation.point === undefined ? {} : { point: representation.point }) } } : {}),
       ...(draft ? { answerDraft: { checkId: draft.checkId, selection: draft.selection } } : {}) },
     effectiveStep,
     ...(question ? { question: { checkId: question.checkId, prompt: question.prompt, options: question.options } } : {}),
@@ -76,6 +96,8 @@ export function learningResumeClient(scope, currentAccount, transport = request)
       const saved = reply.resume;
       if (!saved || saved.revision !== command.expectedRevision + 1 || saved.teachingRevision !== command.expectedTeachingRevision ||
           saved.step !== command.step || saved.offset !== command.position.offset ||
+          command.position.representationOpen !== undefined && saved.representationOpen !== command.position.representationOpen ||
+          command.representation !== undefined && !sameRepresentation(saved.representation, command.representation) ||
           command.answerDraft !== undefined && !sameAnswerDraft(saved.answerDraft, command.answerDraft) ||
           reply.session.sourceVersion !== command.sourceVersion || reply.session.criteriaVersion !== command.criteriaVersion) {
         throw unconfirmed();

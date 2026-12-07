@@ -5534,6 +5534,7 @@
         "frontend/src/services/journeyEligibility.ts",
         "frontend/src/services/journeys.ts",
         "frontend/src/services/learningResumeClient.js",
+        "frontend/src/services/learningSessionClient.js",
         "frontend/src/services/legacyConnections.ts",
         "frontend/src/services/lessonObjective.ts",
         "frontend/src/services/organizationContentIntegrity.ts",
@@ -5571,14 +5572,16 @@
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:125:13",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:126:13",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:131:48",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:83:17",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:242:32",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:253:11",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:257:29",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:269:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:270:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:273:19",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:278:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:105:17",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:281:32",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:292:11",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:296:29",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:300:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:305:34",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:319:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:320:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:323:19",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:328:9",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:34:16",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:41:16",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:50:65",
@@ -5629,8 +5632,8 @@
         "frontend/src/components/dashboard/LearningRepresentation.jsx:21:28",
         "frontend/src/components/dashboard/LearningRepresentation.jsx:23:4",
         "frontend/src/components/dashboard/LearningRepresentation.jsx:27:17",
-        "frontend/src/components/dashboard/LearningRepresentation.jsx:51:299",
-        "frontend/src/components/dashboard/LearningRepresentation.jsx:51:516",
+        "frontend/src/components/dashboard/LearningRepresentation.jsx:51:330",
+        "frontend/src/components/dashboard/LearningRepresentation.jsx:51:547",
         "frontend/src/components/dashboard/LearningRepresentation.jsx:55:367",
         "frontend/src/components/dashboard/LearningRepresentation.jsx:55:630",
         "frontend/src/components/dashboard/LearningRepresentation.jsx:55:822",
@@ -5660,15 +5663,16 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:35:10",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:70:9",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:71:23",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:77:9",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:80:13",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:81:41",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:83:67",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:86:13",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:91:74",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:91:202",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:62:43",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:116:9",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:117:23",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:123:9",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:126:13",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:127:41",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:129:67",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:132:13",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:137:74",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:137:202",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -6190,6 +6194,7 @@
         "frontend/src/services/journeyEligibility.ts",
         "frontend/src/services/journeys.ts",
         "frontend/src/services/learningResumeClient.js",
+        "frontend/src/services/learningSessionClient.js",
         "frontend/src/services/legacyConnections.ts",
         "frontend/src/services/lessonObjective.ts",
         "frontend/src/services/organizationContentIntegrity.ts",
@@ -6227,14 +6232,16 @@
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:125:13",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:126:13",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:131:48",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:83:17",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:242:32",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:253:11",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:257:29",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:269:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:270:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:273:19",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:278:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:105:17",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:281:32",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:292:11",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:296:29",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:300:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:305:34",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:319:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:320:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:323:19",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:328:9",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:34:16",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:41:16",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:50:65",
@@ -6285,8 +6292,8 @@
         "frontend/src/components/dashboard/LearningRepresentation.jsx:21:28",
         "frontend/src/components/dashboard/LearningRepresentation.jsx:23:4",
         "frontend/src/components/dashboard/LearningRepresentation.jsx:27:17",
-        "frontend/src/components/dashboard/LearningRepresentation.jsx:51:299",
-        "frontend/src/components/dashboard/LearningRepresentation.jsx:51:516",
+        "frontend/src/components/dashboard/LearningRepresentation.jsx:51:330",
+        "frontend/src/components/dashboard/LearningRepresentation.jsx:51:547",
         "frontend/src/components/dashboard/LearningRepresentation.jsx:55:367",
         "frontend/src/components/dashboard/LearningRepresentation.jsx:55:630",
         "frontend/src/components/dashboard/LearningRepresentation.jsx:55:822",
@@ -6316,15 +6323,16 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:35:10",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:70:9",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:71:23",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:77:9",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:80:13",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:81:41",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:83:67",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:86:13",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:91:74",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:91:202",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:62:43",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:116:9",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:117:23",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:123:9",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:126:13",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:127:41",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:129:67",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:132:13",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:137:74",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:137:202",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -11399,6 +11407,15 @@
       "handler": "start",
       "file": "backend/upstream/backend/src/learning/personal-curriculum.controller.ts",
       "line": 75,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/account/learning/examples",
+      "controller": "LearningExamplesController",
+      "handler": "start",
+      "file": "backend/upstream/backend/src/learning/learning-examples.controller.ts",
+      "line": 16,
       "column": 3
     },
     {
@@ -17211,9 +17228,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:83:17",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:105:17",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 83,
+      "line": 105,
       "column": 17,
       "tag": "ProductAction",
       "events": [
@@ -17234,7 +17251,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Restores the owner’s saved lesson and draft. Submitting a stored check uses the server assessment and confirms its result from the current session.",
+      "classificationReason": "Restores the owner’s saved lesson, draft and pinned example representation, including the open panel and model controls. Submitting a stored check confirms the server assessment from the current session.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -17246,9 +17263,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:242:32",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:281:32",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 242,
+      "line": 281,
       "column": 32,
       "tag": "ProductAction",
       "events": [
@@ -17269,7 +17286,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Restores the owner’s saved lesson and draft. Submitting a stored check uses the server assessment and confirms its result from the current session.",
+      "classificationReason": "Restores the owner’s saved lesson, draft and pinned example representation, including the open panel and model controls. Submitting a stored check confirms the server assessment from the current session.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -17281,9 +17298,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:253:11",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:292:11",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 253,
+      "line": 292,
       "column": 11,
       "tag": "input",
       "events": [
@@ -17304,7 +17321,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Restores the owner’s saved lesson and draft. Submitting a stored check uses the server assessment and confirms its result from the current session.",
+      "classificationReason": "Restores the owner’s saved lesson, draft and pinned example representation, including the open panel and model controls. Submitting a stored check confirms the server assessment from the current session.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -17316,9 +17333,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:257:29",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:296:29",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 257,
+      "line": 296,
       "column": 29,
       "tag": "ProductAction",
       "events": [
@@ -17339,7 +17356,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Restores the owner’s saved lesson and draft. Submitting a stored check uses the server assessment and confirms its result from the current session.",
+      "classificationReason": "Restores the owner’s saved lesson, draft and pinned example representation, including the open panel and model controls. Submitting a stored check confirms the server assessment from the current session.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -17351,9 +17368,79 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:269:9",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:300:9",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 269,
+      "line": 300,
+      "column": 9,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => setOpenEdit(!representationOpen)}"
+        }
+      ],
+      "calls": [
+        "setOpenEdit"
+      ],
+      "disabled": "disabled={stale || editsLocked}",
+      "declarationSha256": "2726d26c43298b10a54f93a97b099448d94272a2cdac27a5d40255fa3395cb0e",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores the owner’s saved lesson, draft and pinned example representation, including the open panel and model controls. Submitting a stored check confirms the server assessment from the current session.",
+      "followUp": [
+        "SCOPE-06"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
+        "POST /api/account/learning/sessions/:sessionId/resume/assessments"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:305:34",
+      "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
+      "line": 305,
+      "column": 34,
+      "tag": "LearningRepresentation",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{patch => setRepresentationEdits(previous => ({ ...previous, ...patch }))}"
+        }
+      ],
+      "calls": [
+        "setRepresentationEdits"
+      ],
+      "disabled": "disabled={stale || editsLocked}",
+      "declarationSha256": "8fc6d748f221a20400e185a537e9c13b640d9b964c5160c143ab967389039872",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores the owner’s saved lesson, draft and pinned example representation, including the open panel and model controls. Submitting a stored check confirms the server assessment from the current session.",
+      "followUp": [
+        "SCOPE-06"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
+        "POST /api/account/learning/sessions/:sessionId/resume/assessments"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:319:9",
+      "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
+      "line": 319,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -17374,7 +17461,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Restores the owner’s saved lesson and draft. Submitting a stored check uses the server assessment and confirms its result from the current session.",
+      "classificationReason": "Restores the owner’s saved lesson, draft and pinned example representation, including the open panel and model controls. Submitting a stored check confirms the server assessment from the current session.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -17386,9 +17473,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:270:9",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:320:9",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 270,
+      "line": 320,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -17409,7 +17496,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Restores the owner’s saved lesson and draft. Submitting a stored check uses the server assessment and confirms its result from the current session.",
+      "classificationReason": "Restores the owner’s saved lesson, draft and pinned example representation, including the open panel and model controls. Submitting a stored check confirms the server assessment from the current session.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -17421,9 +17508,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:273:19",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:323:19",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 273,
+      "line": 323,
       "column": 19,
       "tag": "ProductAction",
       "events": [
@@ -17442,7 +17529,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Restores the owner’s saved lesson and draft. Submitting a stored check uses the server assessment and confirms its result from the current session.",
+      "classificationReason": "Restores the owner’s saved lesson, draft and pinned example representation, including the open panel and model controls. Submitting a stored check confirms the server assessment from the current session.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -17454,9 +17541,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:278:9",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:328:9",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 278,
+      "line": 328,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -17475,7 +17562,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Restores the owner’s saved lesson and draft. Submitting a stored check uses the server assessment and confirms its result from the current session.",
+      "classificationReason": "Restores the owner’s saved lesson, draft and pinned example representation, including the open panel and model controls. Submitting a stored check confirms the server assessment from the current session.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -25148,10 +25235,10 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningRepresentation.jsx:51:299",
+      "id": "frontend/src/components/dashboard/LearningRepresentation.jsx:51:330",
       "file": "frontend/src/components/dashboard/LearningRepresentation.jsx",
       "line": 51,
-      "column": 299,
+      "column": 330,
       "tag": "button",
       "events": [
         {
@@ -25182,10 +25269,10 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningRepresentation.jsx:51:516",
+      "id": "frontend/src/components/dashboard/LearningRepresentation.jsx:51:547",
       "file": "frontend/src/components/dashboard/LearningRepresentation.jsx",
       "line": 51,
-      "column": 516,
+      "column": 547,
       "tag": "button",
       "events": [
         {
@@ -39153,9 +39240,44 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:70:9",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:62:43",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 70,
+      "line": 62,
+      "column": 43,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => open(id)}"
+        }
+      ],
+      "calls": [
+        "open"
+      ],
+      "disabled": "disabled={!workspaceId || active !== null}",
+      "declarationSha256": "310d1cf660d8572d9dac4b28c755499ade45ea6fbeb628b75e7e6f01a54decef",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Presents personalized curriculum, offers scoped server sessions for authored examples, and routes to the learner’s saved history and practice.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01",
+        "CONTENT-01"
+      ],
+      "endpointEvidence": [
+        "POST /api/account/learning/examples"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:116:9",
+      "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
+      "line": 116,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -39173,22 +39295,24 @@
         "/dashboard/learn",
         "/dashboard/practice"
       ],
-      "reviewProfile": "client-presentation",
+      "reviewProfile": "authenticated-account",
       "state": "connected",
-      "execution": "client",
-      "classificationReason": "Presents onboarding-personalized curriculum, clearly separated authored examples and a separate server-owned learning history.",
+      "execution": "server",
+      "classificationReason": "Presents personalized curriculum, offers scoped server sessions for authored examples, and routes to the learner’s saved history and practice.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01",
         "CONTENT-01"
       ],
-      "endpointEvidence": [],
+      "endpointEvidence": [
+        "POST /api/account/learning/examples"
+      ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:71:23",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:117:23",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 71,
+      "line": 117,
       "column": 23,
       "tag": "StudentExampleLesson",
       "events": [
@@ -39210,22 +39334,24 @@
         "/dashboard/learn",
         "/dashboard/practice"
       ],
-      "reviewProfile": "client-presentation",
+      "reviewProfile": "authenticated-account",
       "state": "connected",
-      "execution": "client",
-      "classificationReason": "Presents onboarding-personalized curriculum, clearly separated authored examples and a separate server-owned learning history.",
+      "execution": "server",
+      "classificationReason": "Presents personalized curriculum, offers scoped server sessions for authored examples, and routes to the learner’s saved history and practice.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01",
         "CONTENT-01"
       ],
-      "endpointEvidence": [],
+      "endpointEvidence": [
+        "POST /api/account/learning/examples"
+      ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:77:9",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:123:9",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 77,
+      "line": 123,
       "column": 9,
       "tag": "summary",
       "events": [],
@@ -39236,22 +39362,24 @@
         "/dashboard/learn",
         "/dashboard/practice"
       ],
-      "reviewProfile": "client-presentation",
+      "reviewProfile": "authenticated-account",
       "state": "connected",
-      "execution": "client",
-      "classificationReason": "Presents onboarding-personalized curriculum, clearly separated authored examples and a separate server-owned learning history.",
+      "execution": "server",
+      "classificationReason": "Presents personalized curriculum, offers scoped server sessions for authored examples, and routes to the learner’s saved history and practice.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01",
         "CONTENT-01"
       ],
-      "endpointEvidence": [],
+      "endpointEvidence": [
+        "POST /api/account/learning/examples"
+      ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:80:13",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:126:13",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 80,
+      "line": 126,
       "column": 13,
       "tag": "input",
       "events": [],
@@ -39262,22 +39390,24 @@
         "/dashboard/learn",
         "/dashboard/practice"
       ],
-      "reviewProfile": "client-presentation",
+      "reviewProfile": "authenticated-account",
       "state": "connected",
-      "execution": "client",
-      "classificationReason": "Presents onboarding-personalized curriculum, clearly separated authored examples and a separate server-owned learning history.",
+      "execution": "server",
+      "classificationReason": "Presents personalized curriculum, offers scoped server sessions for authored examples, and routes to the learner’s saved history and practice.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01",
         "CONTENT-01"
       ],
-      "endpointEvidence": [],
+      "endpointEvidence": [
+        "POST /api/account/learning/examples"
+      ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:81:41",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:127:41",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 81,
+      "line": 127,
       "column": 41,
       "tag": "summary",
       "events": [],
@@ -39288,22 +39418,24 @@
         "/dashboard/learn",
         "/dashboard/practice"
       ],
-      "reviewProfile": "client-presentation",
+      "reviewProfile": "authenticated-account",
       "state": "connected",
-      "execution": "client",
-      "classificationReason": "Presents onboarding-personalized curriculum, clearly separated authored examples and a separate server-owned learning history.",
+      "execution": "server",
+      "classificationReason": "Presents personalized curriculum, offers scoped server sessions for authored examples, and routes to the learner’s saved history and practice.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01",
         "CONTENT-01"
       ],
-      "endpointEvidence": [],
+      "endpointEvidence": [
+        "POST /api/account/learning/examples"
+      ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:83:67",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:129:67",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 83,
+      "line": 129,
       "column": 67,
       "tag": "input",
       "events": [],
@@ -39314,22 +39446,24 @@
         "/dashboard/learn",
         "/dashboard/practice"
       ],
-      "reviewProfile": "client-presentation",
+      "reviewProfile": "authenticated-account",
       "state": "connected",
-      "execution": "client",
-      "classificationReason": "Presents onboarding-personalized curriculum, clearly separated authored examples and a separate server-owned learning history.",
+      "execution": "server",
+      "classificationReason": "Presents personalized curriculum, offers scoped server sessions for authored examples, and routes to the learner’s saved history and practice.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01",
         "CONTENT-01"
       ],
-      "endpointEvidence": [],
+      "endpointEvidence": [
+        "POST /api/account/learning/examples"
+      ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:86:13",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:132:13",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 86,
+      "line": 132,
       "column": 13,
       "tag": "ProductAction",
       "events": [
@@ -39347,22 +39481,24 @@
         "/dashboard/learn",
         "/dashboard/practice"
       ],
-      "reviewProfile": "client-presentation",
+      "reviewProfile": "authenticated-account",
       "state": "connected",
-      "execution": "client",
-      "classificationReason": "Presents onboarding-personalized curriculum, clearly separated authored examples and a separate server-owned learning history.",
+      "execution": "server",
+      "classificationReason": "Presents personalized curriculum, offers scoped server sessions for authored examples, and routes to the learner’s saved history and practice.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01",
         "CONTENT-01"
       ],
-      "endpointEvidence": [],
+      "endpointEvidence": [
+        "POST /api/account/learning/examples"
+      ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:91:74",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:137:74",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 91,
+      "line": 137,
       "column": 74,
       "tag": "ProductAction",
       "events": [
@@ -39380,22 +39516,24 @@
         "/dashboard/learn",
         "/dashboard/practice"
       ],
-      "reviewProfile": "client-presentation",
+      "reviewProfile": "authenticated-account",
       "state": "connected",
-      "execution": "client",
-      "classificationReason": "Presents onboarding-personalized curriculum, clearly separated authored examples and a separate server-owned learning history.",
+      "execution": "server",
+      "classificationReason": "Presents personalized curriculum, offers scoped server sessions for authored examples, and routes to the learner’s saved history and practice.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01",
         "CONTENT-01"
       ],
-      "endpointEvidence": [],
+      "endpointEvidence": [
+        "POST /api/account/learning/examples"
+      ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:91:202",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:137:202",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 91,
+      "line": 137,
       "column": 202,
       "tag": "ProductAction",
       "events": [
@@ -39413,16 +39551,18 @@
         "/dashboard/learn",
         "/dashboard/practice"
       ],
-      "reviewProfile": "client-presentation",
+      "reviewProfile": "authenticated-account",
       "state": "connected",
-      "execution": "client",
-      "classificationReason": "Presents onboarding-personalized curriculum, clearly separated authored examples and a separate server-owned learning history.",
+      "execution": "server",
+      "classificationReason": "Presents personalized curriculum, offers scoped server sessions for authored examples, and routes to the learner’s saved history and practice.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01",
         "CONTENT-01"
       ],
-      "endpointEvidence": [],
+      "endpointEvidence": [
+        "POST /api/account/learning/examples"
+      ],
       "hostedVerified": false
     },
     {
@@ -61876,7 +62016,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "sourceSha256": "9ecf81647bbd095e4fb317f07fe288e652216cffb398b6f439db173327c43b19"
+      "sourceSha256": "6e5d6a0a83837b52ae09ea8fff1bbe26fbbb1d1ae6437d1b4b86128b9c3544b4"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
@@ -62008,7 +62148,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/LearningRepresentation.jsx",
-      "sourceSha256": "271b5b41c0c85274c407764d352f7ad22f0e649b94ca9866e034ea33ce7f9c9a"
+      "sourceSha256": "bcab1dd109a1026ff70b2c64bab0af043c9d9fc2a2d49e0153c999559d39c8c6"
     },
     {
       "file": "frontend/src/components/dashboard/LearningSubjectShelf.jsx",
@@ -62680,7 +62820,7 @@
     },
     {
       "file": "frontend/src/lib/connectedSurfaceCopy.js",
-      "sourceSha256": "bed2547e89860a5ccb317421438a442084b6ca3a5e0e860e4bd168776196e19c"
+      "sourceSha256": "65f844484d6bc9754f42a39d00fef602aa5c79533bb15a3153fadd8ee72f67cf"
     },
     {
       "file": "frontend/src/lib/connectionAvailability.js",
@@ -62764,7 +62904,7 @@
     },
     {
       "file": "frontend/src/lib/learningSurfaceCopy.js",
-      "sourceSha256": "289a8a8f96a4e5012d604ed6286285ba2ca8517d2696ce011fa5723699ff3da7"
+      "sourceSha256": "5ec450256fcfda430efeb9d7839c9e134c4e95b8a8af92f2d3b154250b66fceb"
     },
     {
       "file": "frontend/src/lib/legacyLearningCopy.js",
@@ -62928,7 +63068,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "sourceSha256": "c54763e40a60b9b5a016cae2dbc77e766ec618e891336ab9671abd8cefd21572"
+      "sourceSha256": "aa2c724b42ed25052a6530e0654849eb4579c631d28888dbdcaaa9bae8f5ae1e"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountPlans.jsx",
@@ -63324,11 +63464,11 @@
     },
     {
       "file": "frontend/src/services/learningResumeClient.js",
-      "sourceSha256": "230cc896d3ec28d2ca28a0f896398cd36cc6f68bf112072b9dc8c0a8dc186b23"
+      "sourceSha256": "e26c827da46c6d115f68b4a8be365d9eb1eae85759b35ef70b4215f92e0a05a6"
     },
     {
       "file": "frontend/src/services/learningSessionClient.js",
-      "sourceSha256": "c4c4759de7027ce06eaaf7165f10a410e02a36860d4f20be85e44097ef0b7b2e"
+      "sourceSha256": "5080e46683bab8cbed8f26f2466cff67443a564535993a9d212ea20203d7174f"
     },
     {
       "file": "frontend/src/services/legacyConnections.ts",
@@ -63462,7 +63602,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sourceSha256": "dbd5571db74df541bb8382a45a1e5371da5c26f19258bfb7c685aaaf0c204a24"
+      "sourceSha256": "1fc01d2bb9bd58135ab1b12adc52fda9b513f54ec5c18a0f6b1c2209345b0bd3"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.controller.ts",
@@ -63491,6 +63631,10 @@
     {
       "file": "backend/upstream/backend/src/learning/knowledge-projection.controller.ts",
       "sourceSha256": "84520838bc7477cdb606a67457f73630172f0d8ceecd2d6d3b05e240d65c9ff8"
+    },
+    {
+      "file": "backend/upstream/backend/src/learning/learning-examples.controller.ts",
+      "sourceSha256": "3b0bfb591caf9277fd99dcf7324e24408a58495aa105596b991c7436a6d79c4a"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-practice.controller.ts",
@@ -65136,7 +65280,7 @@
         "profile": "authenticated-account",
         "state": "connected",
         "execution": "server",
-        "reason": "Restores the owner’s saved lesson and draft. Submitting a stored check uses the server assessment and confirms its result from the current session.",
+        "reason": "Restores the owner’s saved lesson, draft and pinned example representation, including the open panel and model controls. Submitting a stored check confirms the server assessment from the current session.",
         "followUp": [
           "SCOPE-06"
         ],
@@ -65147,10 +65291,13 @@
         ]
       },
       "frontend/src/pages/dashboard/AccountLearning.jsx": {
-        "profile": "client-presentation",
+        "profile": "authenticated-account",
         "state": "connected",
-        "execution": "client",
-        "reason": "Presents onboarding-personalized curriculum, clearly separated authored examples and a separate server-owned learning history.",
+        "execution": "server",
+        "reason": "Presents personalized curriculum, offers scoped server sessions for authored examples, and routes to the learner’s saved history and practice.",
+        "endpoints": [
+          "POST /api/account/learning/examples"
+        ],
         "followUp": [
           "SCOPE-06",
           "PLAT-01",
@@ -66306,15 +66453,17 @@
         "files": [
           "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
           "frontend/src/pages/dashboard/AccountGuide.jsx",
+          "frontend/src/pages/dashboard/AccountLearning.jsx",
           "frontend/src/hooks/useLearningResume.js",
           "frontend/src/services/learningResumeClient.js"
         ],
-        "reason": "The personal Learn workspace confirms its saved view, scroll position and draft. Check submissions are scored in the teaching loop and read back through the durable assessment receipt.",
+        "reason": "Personal Learn starts server-pinned examples and confirms the saved view, representation, scroll position and draft. Check submissions are scored in the teaching loop and read back through the durable assessment receipt.",
         "followUp": [
           "SYNC-02",
           "LEARN-10"
         ],
         "endpoints": [
+          "POST /api/account/learning/examples",
           "GET /api/account/learning/sessions/:sessionId/resume",
           "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
           "POST /api/account/learning/sessions/:sessionId/resume/assessments"
@@ -66841,12 +66990,12 @@
   },
   "counts": {
     "routes": 69,
-    "registeredEndpoints": 89,
-    "controlDeclarations": 1544,
-    "routeReachableDeclarations": 815,
+    "registeredEndpoints": 90,
+    "controlDeclarations": 1547,
+    "routeReachableDeclarations": 818,
     "controlFiles": 205,
     "states": {
-      "connected": 651,
+      "connected": 654,
       "preview": 53,
       "missing": 74,
       "intentionally-unreleased": 766

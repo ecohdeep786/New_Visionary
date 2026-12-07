@@ -21,6 +21,7 @@ import { FeedbackService } from '../../feedback/feedback.service';
 import { LearningLibraryController } from '../../learning/library.controller';
 import { LearningResumeController } from '../../learning/learning-resume.controller';
 import { LearningPracticeController } from '../../learning/learning-practice.controller';
+import { LearningExamplesController } from '../../learning/learning-examples.controller';
 import { LearningWorkspaceAccess } from '../../learning/learning-workspace-access';
 import { LearningController } from '../../learning/learning.controller';
 import { LearningService } from '../../learning/learning.service';
@@ -47,7 +48,7 @@ import { ProductOverviewStore } from '../../overview/product-overview.store';
   controllers: [
     ActivityController, ContinuityQueryController, ProjectsController, WorkspaceMembershipController, OverviewController,
     ProductConsentController, ProductInvitationController, PrivacyPolicyController, FirebaseProductController, BillingController,
-    AccountController, FeedbackController, KnowledgeProjectionController, LearningController, LearningResumeController, LearningPracticeController,
+    AccountController, FeedbackController, KnowledgeProjectionController, LearningController, LearningResumeController, LearningPracticeController, LearningExamplesController,
     LearningLibraryController, PersonalCurriculumController, PersonalWorkspaceController,
   ],
   providers: [
