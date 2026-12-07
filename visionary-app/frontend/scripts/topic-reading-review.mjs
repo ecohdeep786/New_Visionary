@@ -22,7 +22,8 @@ try {
   let passage = {id:'1'.repeat(64),title:'পরীক্ষার ধারণা',contentType:'text/markdown',sourceVersion:'1',
     language:'bn',section:'পরীক্ষার অংশ',text:'# পরীক্ষার অংশ\n\n'+'এটি শুধুই পরীক্ষার জন্য। '.repeat(800)};
   let status = 200;
-  let bookmarkReadFails = true;
+  let bookmarkReadStatus = 503;
+  let holdBookmarkRead;
   let holdRead;
   const bookmarkScope = {version:1,uid:holder.id,workspaceId:workspace.id,locale:'en'};
   let bookmark = {...bookmarkScope,revision:0,position:null,status:'empty'};
@@ -34,7 +35,14 @@ try {
     if (route.request().method() !== 'GET') writes.push(url.pathname);
     if (url.pathname === '/api/account/learning/library/position') {
       if (route.request().method() === 'GET') {
-        if (bookmarkReadFails) return route.fulfill({status:503,json:{message:'Unavailable'}});
+        if (bookmarkReadStatus !== 200) return route.fulfill({status:bookmarkReadStatus,json:{message:'Unavailable'}});
+        if (holdBookmarkRead) {
+          const delayed = bookmark;
+          const release = holdBookmarkRead;
+          holdBookmarkRead = null;
+          await release();
+          return route.fulfill({json:delayed});
+        }
         return route.fulfill({json:status === 404 && bookmark.revision
           ? {...bookmarkScope,revision:bookmark.revision,position:null,status:'unavailable'} : bookmark});
       }
@@ -74,7 +82,7 @@ try {
   assert.equal(await page.getByRole('link',{name:'পরীক্ষার অধ্যায়'}).getAttribute('lang'),'bn');
   const retryBookmark = page.getByRole('button',{name:'Try saved reading again'});
   await retryBookmark.waitFor();
-  bookmarkReadFails = false;
+  bookmarkReadStatus = 200;
   await retryBookmark.click();
   const saveReading = page.getByRole('button',{name:'Save reading position'});
   await saveReading.waitFor();
@@ -150,8 +158,40 @@ try {
   await page.goto(origin+'/dashboard/learn/sources');
   await page.getByText('Your saved passage is no longer available.').waitFor();
   assert.equal(await page.getByRole('link',{name:'Open saved passage'}).count(),0);
-  assert.deepEqual(writes,['/api/account/learning/library/position']);
-  console.log('Passed Student passage revalidation, keyboard recovery, cross-profile reading position and withdrawal.');
+  status = 200;
+  await page.goto(origin+'/dashboard/learn/sources?'+new URLSearchParams({node:'id-topic',edition:pin}));
+  await page.waitForFunction(() => Array.from(document.querySelectorAll('button')).some(button =>
+    button.textContent === 'Save reading position' && !button.disabled));
+  // Delay the first post-save readback while a background check loses access.
+  let releaseOlderRead;
+  const gate = new Promise(resolve => { releaseOlderRead = resolve; });
+  const olderReadStarted = new Promise(resolve => {
+    holdBookmarkRead = () => { resolve(); return gate; };
+  });
+  await saveReading.click();
+  await olderReadStarted;
+  bookmarkReadStatus = 409;
+  await page.evaluate(()=>window.dispatchEvent(new Event('visibilitychange')));
+  await retryBookmark.waitFor();
+  const denialRecheck = page.waitForResponse(response =>
+    response.url().includes('/api/account/learning/library/position?') && response.status() === 409);
+  releaseOlderRead();
+  await denialRecheck;
+  await retryBookmark.waitFor();
+  assert.equal(await page.getByText('Reading position saved to your account.').count(),0);
+  bookmarkReadStatus = 200;
+  await page.goto(origin+'/dashboard/learn/sources');
+  const openSaved = page.getByRole('link',{name:'Open saved passage'});
+  await openSaved.waitFor();
+  await context.setOffline(true);
+  await page.waitForFunction(()=>!navigator.onLine);
+  await page.evaluate(()=>window.dispatchEvent(new Event('visibilitychange')));
+  await retryBookmark.waitFor();
+  assert.equal(await openSaved.count(),0);
+  await context.setOffline(false);
+  await openSaved.waitFor();
+  assert.deepEqual(writes,Array(2).fill('/api/account/learning/library/position'));
+  console.log('Passed Student passage revalidation, keyboard recovery, cross-profile reading position, withdrawal and stale-account recovery.');
 } finally {
   await browser.close();
 }

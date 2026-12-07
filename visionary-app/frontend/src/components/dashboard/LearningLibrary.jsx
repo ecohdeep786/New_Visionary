@@ -118,6 +118,7 @@ function LibraryContents({ accountId, locale }) {
     queryKey: bookmarkKey, queryFn: ({signal}) => readings.read(bookmarkScope, signal),
     enabled: ready && !sessionId && (!node || query.data?.trail.at(-1)?.kind === 'topic'),
     retry: false, gcTime: 0, staleTime: 0, refetchOnWindowFocus: 'always', refetchOnReconnect: 'always',
+    refetchInterval: query => query.state.data?.status === 'saved' && !query.state.error ? 30_000 : false,
   });
   const parent = trail.at(-2);
   const back = parent ? address(parent.id, null, ['book','chapter'].includes(parent.kind) ? edition : null)
@@ -192,7 +193,8 @@ function LibraryContents({ accountId, locale }) {
 }
 
 function SavedReading({ bookmark, t }) {
-  if (bookmark.isSuccess && !bookmark.isFetching && bookmark.data.status === 'saved') {
+  const confirmed = bookmark.isSuccess && bookmark.fetchStatus === 'idle' ? bookmark.data : null;
+  if (confirmed?.status === 'saved') {
     const { position, title } = bookmark.data;
     return <section className="library-bookmark" aria-labelledby="library-bookmark-title">
       <h2 id="library-bookmark-title">{t('Continue reading')}</h2>
@@ -202,10 +204,10 @@ function SavedReading({ bookmark, t }) {
       </ProductAction>
     </section>;
   }
-  if (bookmark.isSuccess && !bookmark.isFetching && bookmark.data.status === 'unavailable') {
+  if (confirmed?.status === 'unavailable') {
     return <p className="library-status" role="status">{t('Your saved passage is no longer available.')}</p>;
   }
-  if (bookmark.isError && bookmark.error?.status !== 404) return <div className="library-bookmark">
+  if (bookmark.isPaused || bookmark.isError && bookmark.error?.status !== 404) return <div className="library-bookmark">
     <p role="status">{t('Your saved reading could not be checked.')}</p>
     <ProductAction onClick={() => bookmark.refetch()} busy={bookmark.isFetching}>{t('Try saved reading again')}</ProductAction>
   </div>;
@@ -235,7 +237,7 @@ function ReadingToolbar({ article, reading, node, edition, bookmark, bookmarkSco
   const savedRevision = useRef(null);
   const [saveState, setSaveState] = useState('idle');
   const passageId = reading?.passage?.id;
-  const confirmed = bookmark.isSuccess && !bookmark.isFetching ? bookmark.data : null;
+  const confirmed = bookmark.isSuccess && bookmark.fetchStatus === 'idle' ? bookmark.data : null;
   const saved = confirmed?.position;
   const applies = passageId && saved?.node === node && saved.edition === edition &&
     saved.readingAfter === reading.after && saved.passageId === passageId;
@@ -278,13 +280,15 @@ function ReadingToolbar({ article, reading, node, edition, bookmark, bookmarkSco
     previous.current = controller;
     pending.current = command;
     setSaveState('saving');
+    let receiptReceived = false;
     try {
       const receipt = await readings.save(bookmarkScope, command, controller.signal);
+      receiptReceived = true;
       const latest = await readings.read(bookmarkScope, controller.signal);
       await cache.cancelQueries({ queryKey: bookmarkKey, exact: true });
       if (controller.signal.aborted) return;
       const cached = cache.getQueryState(bookmarkKey);
-      if ([401, 403, 404].includes(cached?.error?.status)) throw cached.error;
+      if ([401, 403, 404, 409].includes(cached?.error?.status)) throw cached.error;
       const current = cached?.data?.revision > latest.revision ||
         cached?.data?.revision === latest.revision && cached.data.status === 'unavailable' ? cached.data : latest;
       if (current === latest) cache.setQueryData(bookmarkKey, current);
@@ -297,7 +301,7 @@ function ReadingToolbar({ article, reading, node, edition, bookmark, bookmarkSco
       if (controller.signal.aborted) return;
       if (error.status === 409 || [401, 403, 404, 412].includes(error.status)) {
         pending.current = null;
-        setSaveState(error.status === 409 ? 'conflict' : 'unavailable');
+        setSaveState(error.status === 409 && !receiptReceived ? 'conflict' : 'unavailable');
         bookmark.refetch();
       } else setSaveState('retry');
     } finally {
