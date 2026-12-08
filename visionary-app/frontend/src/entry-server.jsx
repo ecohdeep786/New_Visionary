@@ -36,17 +36,19 @@ async function projectPage(url, accountId, workspaceId, read) {
   return result;
 }
 
-async function learningPage(url, account, workspaceId, read) {
+async function learningPage(url, account, workspace, read) {
   const { pathname, searchParams } = url;
+  const workspaceId = workspace.id;
+  const personalOwner = workspace.isPersonal && workspace.role === 'OWNER';
   const uid = account.id;
   const currentAccount = () => uid;
   const request = (path, options) => read('/account/learning' + path, options);
   const history = after => listSavedLearning(uid, { workspaceId, after, request });
   const curriculum = createPersonalCurriculum(currentAccount, read);
-  const home = ['/dashboard', '/dashboard/', '/dashboard/home'].includes(pathname) && account.identity === 'student';
-  const learn = pathname === '/dashboard/learn';
-  const practice = pathname === '/dashboard/practice';
-  const ask = pathname === '/dashboard/ask';
+  const home = personalOwner && ['/dashboard', '/dashboard/', '/dashboard/home'].includes(pathname) && account.identity === 'student';
+  const learn = personalOwner && pathname === '/dashboard/learn';
+  const practice = personalOwner && pathname === '/dashboard/practice';
+  const ask = personalOwner && pathname === '/dashboard/ask';
   const explore = pathname === '/dashboard/explore';
   const library = pathname === '/dashboard/learn/sources';
   const sessionId = searchParams.get(ask ? 'learning' : 'session');
@@ -118,14 +120,20 @@ async function pageSession(url, read) {
   try {
     const client = createConnectedWorkspaces(() => uid, read);
     const workspaces = [];
-    for await (const rows of workspacePages(client.list, uid)) workspaces.push(...rows);
+    let firstPage;
+    for await (const page of workspacePages(client.list, uid)) {
+      firstPage ??= page;
+      workspaces.push(...page.items);
+    }
     const personal = workspaces.find(row => row.isPersonal && row.role === 'OWNER');
     if (!personal) return session;
     const preference = await client.preferences(uid);
-    const workspaceId = workspaces.find(row => row.id === preference.lastWorkspaceId)?.id || personal.id;
-    session.workspace = { status: 'ready', workspaces, activeId: workspaceId, preferenceRevision: preference.revision, error: '' };
-    if (url.pathname === '/dashboard/build') session.build = await projectPage(url, uid, workspaceId, read);
-    session.queries = await learningPage(url, account, workspaceId, read);
+    const active = workspaces.find(row => row.id === preference.lastWorkspaceId) || personal;
+    session.workspace = { status: 'ready', workspaces, activeId: active.id, preferenceRevision: preference.revision, error: '' };
+    if (url.pathname === '/dashboard/build') session.build = await projectPage(url, uid, active.id, read);
+    session.queries = url.pathname === '/dashboard/workspaces'
+      ? [{ key: ['account', uid, 'workspaces', null, personal.id], data: firstPage }]
+      : await learningPage(url, account, active, read);
   } catch (error) {
     session.workspace = { status: 'unavailable', workspaces: [], activeId: null, error: workspaceErrorCopy(error) };
   }

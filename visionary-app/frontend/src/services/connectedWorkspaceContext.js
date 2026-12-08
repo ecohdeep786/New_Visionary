@@ -23,7 +23,7 @@ export function createConnectedWorkspaceContext({ getAccountId, workspaces = cre
 
 	async function collectPages(accountId, check) {
 		const rows = new Map();
-		for await (const items of workspacePages(workspaces.list, accountId)) {
+		for await (const { items } of workspacePages(workspaces.list, accountId)) {
 			check();
 			for (const row of items) rows.set(row.id, row);
 		}

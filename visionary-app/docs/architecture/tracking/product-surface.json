@@ -62500,7 +62500,7 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "054c7628172df24f331c25d3a74862366487771edc627fd08f02f0825a560171"
+      "sourceSha256": "836bb8a157616783130af26f387b425fc923f373817ee0886262cbc771c4887a"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
@@ -63200,11 +63200,11 @@
     },
     {
       "file": "frontend/src/services/connectedWorkspaceContext.js",
-      "sourceSha256": "7c085461d6ca1df2b25ad8ef83bc9e2e6f3b3c0d120f3c59017e684dd8b27fd4"
+      "sourceSha256": "dc59113afa5e33db6101cfe30029a0343c76de6b3ce60dc7bf09cf5cf70fb846"
     },
     {
       "file": "frontend/src/services/connectedWorkspaces.js",
-      "sourceSha256": "708b8c694955baaa0e7142dac592e7cbb5fe055c2ca0ee877d13b5260f56406f"
+      "sourceSha256": "42766749238a1092f05d0b43a739f90a30ba459d1080dc6c16a19f72b1e8ef45"
     },
     {
       "file": "frontend/src/services/consentClient.js",

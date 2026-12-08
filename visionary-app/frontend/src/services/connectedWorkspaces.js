@@ -12,7 +12,7 @@ export async function* workspacePages(list, accountId) {
   do {
     const page = await list(accountId, cursor);
     if (page.next && seen.has(page.next)) throw new Error('Workspace records could not be confirmed.');
-    yield page.items;
+    yield page;
     cursor = page.next;
     if (cursor) seen.add(cursor);
   } while (cursor);
@@ -56,7 +56,7 @@ export function createConnectedWorkspaces(getAccountId, transport = request) {
   }
 
   async function find(accountId, id, { personal = false } = {}) {
-    for await (const items of workspacePages(list, accountId)) {
+    for await (const { items } of workspacePages(list, accountId)) {
       const match = items.find(row => row.id === id && (!personal || row.isPersonal && row.role === 'OWNER'));
       if (match) return match;
     }

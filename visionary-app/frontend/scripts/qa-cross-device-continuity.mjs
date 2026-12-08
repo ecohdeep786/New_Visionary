@@ -66,15 +66,20 @@ async function runEntryAudits() {
     FONT_REVIEW_URL: realm.base, FONT_EVIDENCE_DIR: join(evidence, 'fonts'),
     DESIGN_REVIEW_URL: realm.base, DESIGN_EVIDENCE_DIR: join(evidence, 'design'),
   };
-  const audits = { navigation: 'navigation-quality-review.mjs', fonts: 'font-surface-review.mjs',
-    design: 'design-quality-review.mjs' };
-  const reports = await Promise.all(Object.entries(audits).map(([name, script]) => new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [join(root, 'frontend', 'scripts', script)], {
-      cwd: join(root, 'frontend'), env: auditEnv, stdio: 'inherit', windowsHide: true,
+  function audit(name, script, env = auditEnv) {
+    return new Promise((resolve, reject) => {
+      const child = spawn(process.execPath, [join(root, 'frontend', 'scripts', script)], {
+        cwd: join(root, 'frontend'), env, stdio: 'inherit', windowsHide: true,
+      });
+      child.once('error', reject);
+      child.once('close', status => resolve({ name, status }));
     });
-    child.once('error', reject);
-    child.once('close', status => resolve({ name, status }));
-  })));
+  }
+  const reports = await Promise.all([audit('fonts', 'font-surface-review.mjs'), audit('design', 'design-quality-review.mjs')]);
+  // The navigation checks change the test account's server language. Finish
+  // the English layout measurements before switching that account across locales.
+  await nextAccountWindow();
+  reports.push(await audit('navigation', 'navigation-quality-review.mjs', { ...auditEnv, NAVIGATION_LOCALE_SWITCH: '1' }));
   for (const report of reports) record('Frontend QA ' + report.name, { exitCode: report.status });
   if (reports.some(report => report.status !== 0)) process.exitCode = 1;
 }
@@ -205,9 +210,15 @@ try {
     const html = await response.text();
     const state = /<script type="application\/json" id="visionary-server-state">([^<]+)<\/script>/.exec(html);
     assert.ok(state);
-    return JSON.parse(state[1]).workspace;
+    const rows = await second.evaluate(markup => Array.from(new DOMParser().parseFromString(markup, 'text/html')
+      .querySelectorAll('.membership-row'), row => ({ name: row.querySelector('strong')?.textContent,
+        current: Boolean(row.querySelector('.membership-current')) })), html.slice(0, state.index));
+    return { workspace: JSON.parse(state[1]).workspace, rows };
   };
-  assert.equal((await readDocument()).activeId, group.id);
+  const sharedDocument = await readDocument();
+  assert.equal(sharedDocument.workspace.activeId, group.id);
+  assert.deepEqual(sharedDocument.rows.filter(row => row.current).map(row => row.name), ['Study group']);
+  assert.ok(sharedDocument.rows.some(row => row.name === 'Personal workspace'));
   await second.reload();
   await second.waitForFunction(() => document.querySelector('.workspace-switcher button')?.textContent.includes('Study group'));
   await second.screenshot({ path: join(evidence, 'workspace-restored.png') });
@@ -216,11 +227,14 @@ try {
   assert.equal(afterLeave.body.lastWorkspaceId, null);
   assert.equal(afterLeave.body.revision, 1);
   assert.equal((await api(second, preferencesPath, uid, savedCommand, patch)).status, 404);
-  assert.equal((await readDocument()).activeId, workspaceId);
+  const personalDocument = await readDocument();
+  assert.equal(personalDocument.workspace.activeId, workspaceId);
+  assert.deepEqual(personalDocument.rows, [{ name: 'Personal workspace', current: true }]);
   await second.reload();
   await second.waitForFunction(() => document.querySelector('.workspace-switcher button')?.textContent.includes('Personal workspace'));
   record('Workspace restored in SSR and a second device after reload, with access rechecked after revocation', {
-    activeTabPreserved: true, replayed: true, staleWriteStatus: 409, revokedStatus: 404, screenshot: 'workspace-restored.png',
+    activeTabPreserved: true, visibleServerRenderedMemberships: true, replayed: true,
+    staleWriteStatus: 409, revokedStatus: 404, screenshot: 'workspace-restored.png',
   });
   const lesson = await api(first, '/api/account/learning/sessions', uid, {
     version: 1, commandId: randomUUID(), workspaceId, conceptId: 'equivalent-fractions',
