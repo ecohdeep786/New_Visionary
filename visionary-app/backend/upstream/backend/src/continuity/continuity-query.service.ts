@@ -20,7 +20,7 @@ export class ContinuityQueryService {
 
   async next(uid: string, workspaceId: string, includeProjects: boolean) {
     const next = await this.access.withOwner(uid, workspaceId, async () => {
-      const [active, project] = await Promise.all([
+      const [{ active, incomplete }, project] = await Promise.all([
         this.learning.latestResume(uid, workspaceId),
         includeProjects ? this.activities.latestProject({ uid, workspaceId }) : null,
       ]);
@@ -50,6 +50,7 @@ export class ContinuityQueryService {
           route: '/dashboard/learn?' + new URLSearchParams({ node: progress.nodeId }),
           reason: 'Your place is saved.', primaryLabel: 'Continue', updatedAt: progress.updatedAt };
       }
+      if (incomplete) throw new ServiceUnavailableException('Your recent lesson could not be confirmed.');
       return { activityId: null, kind: 'FIRST_STEP', title: 'Start learning', route: '/dashboard/learn',
         reason: 'No saved lesson or curriculum place.', primaryLabel: 'Start learning', updatedAt: null };
     });

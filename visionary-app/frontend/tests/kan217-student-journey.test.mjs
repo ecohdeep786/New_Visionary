@@ -18,6 +18,7 @@ const history = read("components/dashboard/ConnectedLearningHistory.jsx");
 const guide = read("pages/dashboard/AccountGuide.jsx");
 const accountHome = read("components/dashboard/AccountRoleHome.jsx");
 const accountLearning = read("pages/dashboard/AccountLearning.jsx");
+const teaching = read("pages/dashboard/TeachingRooms.jsx");
 const overview = read("hooks/useConnectedLearningOverview.js");
 const copy = read("lib/connectedSurfaceCopy.js");
 
@@ -79,9 +80,25 @@ test("Practice uses the server review queue", () => {
   assert.match(practice, /usePracticeQueue/);
   assert.match(practice, /sessions\.due/);
   assert.match(practice, /sessions\.currentPractice/);
-  assert.match(practice, /Practice questions for these lessons are still being prepared/);
+  assert.match(practice, /Practice questions are unavailable for these lessons/);
   assert.doesNotMatch(accountLearning, /Practice with an example|SavedExamples/);
   assert.doesNotMatch(practice, /answerIndex|correct answer|question:/i);
+});
+
+test("Teacher Prepare and Growth link to published content", () => {
+  assert.match(teaching, /to="\/dashboard\/explore"/);
+  assert.doesNotMatch(teaching, /listJourneys|JourneyPreview|guide-example-card/);
+});
+
+test("practice verifies cursor progress when an entire page contains archived samples", async () => {
+  const { listPracticeQueue } = await import("../src/services/connectedLearning.js");
+  const uid = "student", workspaceId = "personal";
+  const nextCursor = "2026-12-01T00:00:00.000Z~50188663-ad5a-4d4e-bde3-803697ac8409";
+  const page = { version: 1, uid, workspaceId, items: [], archivedScanned: 20, nextCursor };
+  const input = { workspaceId, currentAccount: () => uid, request: async () => page };
+  assert.equal((await listPracticeQueue(uid, input)).nextCursor, nextCursor);
+  await assert.rejects(listPracticeQueue(uid, { ...input, after: nextCursor }));
+  await assert.rejects(listPracticeQueue(uid, { ...input, request: async () => ({ ...page, archivedScanned: 19 }) }));
 });
 
 test("the new journey copy is trilingual", () => {

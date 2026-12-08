@@ -59,8 +59,8 @@ export default function AccountLearning({ practice = false }) {
       {!practice && student && !resumeSession && explore}
     </WorkspaceIntro>
     {content}
-    <WorkspaceDetails title={workspacePresentationCopy(locale)('learn')} className="v-learning-options">
+    {personal && <WorkspaceDetails title={workspacePresentationCopy(locale)('learn')} className="v-learning-options">
       <ConnectedLearningHistory accountId={account.id} embedded />
-    </WorkspaceDetails>
+    </WorkspaceDetails>}
   </div>;
 }

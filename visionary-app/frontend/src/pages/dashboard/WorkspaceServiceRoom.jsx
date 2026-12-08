@@ -11,7 +11,7 @@ import TeachingRooms from './TeachingRooms';
 import OrganizationRooms from './OrganizationRooms';
 
 export default function WorkspaceServiceRoom({ area }) {
-  const { ctx: { role, locale } } = useWorkspace();
+  const { ctx: { role, locale }, active } = useWorkspace();
   const { account } = useAuth();
   if (area === 'library' && role === 'organization') return <OrganizationRooms area="library" />;
   if (area === 'library' || area === 'growth') return <TeachingRooms key={area} area={area} />;
@@ -29,6 +29,6 @@ export default function WorkspaceServiceRoom({ area }) {
       <p className="v-muted mt-3">{roomCopy(locale).unavailable}</p>
       <details className="v-evidence-source-notes"><summary>{sources[locale] || sources.en}</summary><p className="v-muted mt-3">{t('accuracy')}</p></details>
     </section>
-    <ConnectedLearningHistory accountId={account.id} embedded />
+    {active?.isPersonal && active.role === 'OWNER' && <ConnectedLearningHistory accountId={account.id} embedded />}
   </div>;
 }

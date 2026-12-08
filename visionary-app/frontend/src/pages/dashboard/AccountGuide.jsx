@@ -60,6 +60,8 @@ export default function AccountGuide() {
             to: `/dashboard/learn?session=${encodeURIComponent(latest.id)}`, label: t('Open lesson') }
           : contextFailed
             ? unavailable
+            : sessions.more
+              ? { title: t('Saved learning'), detail: '', to: '/dashboard/progress', label: t('View history') }
             : { title: t('Browse curriculum'), detail: t('Your lesson context appears here after you start learning.'), to: '/dashboard/learn', label: t('Back to Learn') };
   const retryContext = () => { void Promise.all(contextReads.map(query => query.refetch())); };
   const retrying = contextReads.some(query => query.isFetching && !query.isPaused);

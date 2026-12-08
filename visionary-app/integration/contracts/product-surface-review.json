@@ -1982,7 +1982,7 @@
       "profile": "client-presentation",
       "state": "intentionally-unreleased",
       "execution": "client",
-      "reason": "Presents teaching workspaces, authored examples and availability of classroom actions.",
+      "reason": "Presents teaching workspaces, published source navigation and availability of classroom actions.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"

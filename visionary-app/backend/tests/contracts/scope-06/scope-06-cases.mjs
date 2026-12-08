@@ -15,8 +15,8 @@ export const schemaCases = [
 ];
 export const runtimeScope = {
   ownerUid: 'scope06-owner', workspaceId: 'demo-adult:student',
-  conceptId: 'fractions-equivalent', provider: 'authored-sample',
-  sourceId: 'sample:fractions', sourceVersion: 'content-v1', criteriaVersion: 'rubric-v1',
+  conceptId: 'fractions-equivalent', provider: 'Curriculum provider',
+  sourceId: 'curriculum:fractions', sourceVersion: 'content-v1', criteriaVersion: 'rubric-v1',
 };
 export const runtimeCases = [
   { id: 'owner', actorUid: 'scope06-owner', sessionCurrent: true, workspaceId: 'demo-adult:student', expectedRevision: 1, selection: 0, status: 201 },

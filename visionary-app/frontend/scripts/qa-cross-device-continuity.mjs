@@ -646,17 +646,20 @@ try {
   assert.deepEqual(assessedPractice.body.resume.practice, { round: 0, selection: 0, passed: false });
   assert.match(assessedPractice.body.practice.explanation.en, /5 × 5 × 5 = 125/);
   const workspaceOverview = response => new URL(response.url()).pathname === '/api/overview/workspaces';
-  const [workspaceRead] = await Promise.all([second.waitForResponse(workspaceOverview), second.reload()]);
-  // Several profiles share the synthetic learner's per-minute overview quota.
-  if (workspaceRead.status() === 429) {
-    const retryWorkspace = second.getByRole('button', { name: 'Retry workspace', exact: true });
-    await retryWorkspace.waitFor();
-    await delay(60_250 - Date.now() % 60_000);
-    const [retriedWorkspace] = await Promise.all([second.waitForResponse(workspaceOverview), retryWorkspace.click()]);
-    assert.equal(retriedWorkspace.status(), 200);
-  } else {
-    assert.equal(workspaceRead.status(), 200);
+  async function openWithWorkspace(page, open) {
+    const [workspaceRead] = await Promise.all([page.waitForResponse(workspaceOverview), open()]);
+    // Several profiles share the synthetic learner's per-minute overview quota.
+    if (workspaceRead.status() === 429) {
+      const retryWorkspace = page.getByRole('button', { name: 'Retry workspace', exact: true });
+      await retryWorkspace.waitFor();
+      await delay(60_250 - Date.now() % 60_000);
+      const [retriedWorkspace] = await Promise.all([page.waitForResponse(workspaceOverview), retryWorkspace.click()]);
+      assert.equal(retriedWorkspace.status(), 200);
+    } else {
+      assert.equal(workspaceRead.status(), 200);
+    }
   }
+  await openWithWorkspace(second, () => second.reload());
   await second.getByText('That answer was incorrect. Your answer is saved.', { exact: true }).waitFor();
   assert.equal((await api(second, practiceWritePath, uid, {
     ...practiceRetry, practice: { ...practiceRetry.practice, selection: 1 },
@@ -697,7 +700,7 @@ try {
       options: ['One half', 'One third'], answerIndex: 0,
     });
     assert.equal(closingCheck.status, 201, closingCheck.body.message);
-    await third.goto(realm.base + '/dashboard/learn?session=' + closingSession.body.sessionId);
+    await openWithWorkspace(third, () => third.goto(realm.base + '/dashboard/learn?session=' + closingSession.body.sessionId));
     await third.getByRole('radio', { name: 'One half', exact: true }).check();
     await third.route('**' + closingPath + '/resume/assessments', async route => {
       const committed = await route.fetch();

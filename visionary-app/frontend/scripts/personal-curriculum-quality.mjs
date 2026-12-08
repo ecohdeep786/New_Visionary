@@ -187,6 +187,7 @@ try {
     firestoreHost: process.env.CURRICULUM_FIRESTORE_HOST || curriculumRealmDefaults.firestoreHost,
     hubPort: Number(process.env.CURRICULUM_HUB_PORT || curriculumRealmDefaults.hubPort),
     projectId: process.env.CURRICULUM_PROJECT_ID || curriculumRealmDefaults.projectId,
+    isolatedFrontendBuild: true,
   }, databaseUrl: process.env.DATA_TEST_DATABASE_URL, note: step });
   ({ app, f } = realm);
   const { admin, bundles, importCurriculumBundle } = realm;
@@ -458,7 +459,11 @@ try {
   assert.equal(await practicePanel.getByRole('heading', { name: 'No practice due', exact: true }).count(), 0);
   await context.setOffline(false);
   const retryPractice = practicePanel.getByRole('button', { name: 'Try again', exact: true });
-  if (await retryPractice.count()) await retryPractice.click();
+  if (await retryPractice.isVisible()) {
+    await retryPractice.click({ timeout: 1500 }).catch(error => {
+      if (error.name !== 'TimeoutError') throw error;
+    });
+  }
   await practicePanel.getByRole('heading', { name: 'No practice due', exact: true }).waitFor({ timeout: 45_000 });
   await step('offline practice with no confirmed data is neither loading nor an empty queue');
 

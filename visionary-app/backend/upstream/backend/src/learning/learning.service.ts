@@ -17,6 +17,9 @@ const referenceText = (value: unknown, maximum: number): value is string =>
 const changed = () => new ConflictException('This learning activity changed on another device or tab. Load the saved activity before continuing.');
 const authoredExampleOf = (value: unknown): AuthoredExample | undefined =>
   value === 'fractions' || value === 'cube' ? value : undefined;
+const examplePin = (concept?: { conceptId?: unknown; provider?: unknown; sourceId?: unknown }) =>
+  [concept?.conceptId, concept?.sourceId].some(value => typeof value === 'string' && /^sample:/i.test(value)) ||
+  (typeof concept?.provider === 'string' && /^(authored-sample|visionary authored samples)$/i.test(concept.provider.trim()));
 
 // Owner-scoped durable teaching sessions. The server holds authored criteria,
 // assesses every answer itself and keeps bounded loop revisions; a browser
@@ -29,8 +32,8 @@ export class LearningService {
     this.fixtureMode = config?.get('NODE_ENV') === 'test' && config.get('FIREBASE_PROJECT_KIND') === 'emulator';
   }
 
-  private archivedExample(data: { authoredExample?: unknown }) {
-    return !this.fixtureMode && Boolean(authoredExampleOf(data.authoredExample));
+  private archivedExample(data: { authoredExample?: unknown; concept?: Parameters<typeof examplePin>[0] }) {
+    return !this.fixtureMode && (Boolean(authoredExampleOf(data.authoredExample)) || examplePin(data.concept));
   }
   private sessions(db: Firestore, uid: string) { return db.collection(`${accountPath(uid)}/learningSessions`); }
   private commands(db: Firestore, uid: string) { return db.collection(`${accountPath(uid)}/learningCommands`); }
@@ -48,7 +51,10 @@ export class LearningService {
   private replay(data: any, uid: string, kind: string, fingerprint: string, sessionId?: string) {
     if (!data || data.uid !== uid || data.kind !== kind || data.fingerprint !== fingerprint ||
       data.receipt?.uid !== uid || data.receipt?.sessionId !== data.sessionId || sessionId !== undefined && data.sessionId !== sessionId) throw new ConflictException('This learning command already has different content. Load the saved activity and retry.');
-    return data.receipt;
+    if (!this.archivedExample(data.receipt)) return data.receipt;
+    if (kind !== 'cancel') throw new NotFoundException('This learning session is unavailable.');
+    const { authoredExample, ...receipt } = data.receipt;
+    return { ...receipt, archivedExample: true };
   }
   private projection(data: any, extra: Record<string, unknown> = {}) {
     const loop = data.loop as TeachingLoop;
@@ -71,6 +77,7 @@ export class LearningService {
   }
   private active(data: any, uid: string) {
     if (data.uid !== uid) throw new ServiceUnavailableException('Learning progress is unavailable.');
+    if (this.archivedExample(data)) throw new NotFoundException('This learning session is unavailable.');
     let loop: TeachingLoop;
     try { loop = teachingLoopState(data.loop); }
     catch { throw new ServiceUnavailableException('Learning progress could not be confirmed. Load your saved activity.'); }
@@ -83,7 +90,9 @@ export class LearningService {
   }
 
   async start(uid: string, input: unknown) {
-    return this.startSession(uid, startLearningSessionCommand(input));
+    const command = startLearningSessionCommand(input);
+    if (!this.fixtureMode && examplePin(command)) throw new NotFoundException('This learning activity is unavailable.');
+    return this.startSession(uid, command);
   }
 
   startExample(uid: string, input: { commandId: string; workspaceId: string; example: AuthoredExample; practice: boolean }) {
@@ -221,16 +230,23 @@ export class LearningService {
       const query = this.sessions(db, uid).where('workspaceId', '==', workspaceId)
         .where('status', '==', 'active').orderBy('updatedAt', 'desc').limit(limit);
       return db.runTransaction(async tx => {
-        const { docs } = await tx.get(query);
-        const latest = docs.find(item => !this.archivedExample(item.data()));
-        if (!latest && docs.length === limit) throw new ServiceUnavailableException('Your recent lesson could not be confirmed.');
-        if (!latest) return null;
-        const saved = latest.data();
-        if (!learningId.test(latest.id) || typeof saved.updatedAt !== 'string' || !Number.isFinite(Date.parse(saved.updatedAt))) {
-          throw new ServiceUnavailableException('Your recent lesson could not be confirmed.');
+        let page = query;
+        for (let batch = 0; batch < 4; batch++) {
+          const { docs } = await tx.get(page);
+          const latest = docs.find(item => !this.archivedExample(item.data()));
+          if (latest) {
+            const saved = latest.data();
+            if (!learningId.test(latest.id) || typeof saved.updatedAt !== 'string' || !Number.isFinite(Date.parse(saved.updatedAt))) {
+              throw new ServiceUnavailableException('Your recent lesson could not be confirmed.');
+            }
+            const position = await tx.get(latest.ref.collection('resume').doc('current'));
+            return { active: this.resumeView(saved, uid, workspaceId, latest.id, position.data()), incomplete: false };
+          }
+          const last = docs.at(-1);
+          if (!last || docs.length < limit) return { active: null, incomplete: false };
+          page = query.startAfter(last);
         }
-        const position = await tx.get(latest.ref.collection('resume').doc('current'));
-        return this.resumeView(saved, uid, workspaceId, latest.id, position.data());
+        return { active: null, incomplete: true };
       }, { readOnly: true });
     });
   }
@@ -273,11 +289,15 @@ export class LearningService {
             typeof row.concept.conceptId !== 'string' || !row.concept.conceptId) {
           throw new ServiceUnavailableException('The practice queue could not be confirmed.');
         }
-        return { sessionId: doc.id, concept: row.concept.conceptId as string, updatedAt: row.updatedAt as string, phase: row.phase };
+        return { sessionId: doc.id, concept: row.concept.conceptId as string, updatedAt: row.updatedAt as string, phase: row.phase,
+          archived: this.archivedExample(doc.data()) };
       });
       const last = items.at(-1);
       const nextCursor = last && docs.length > pageSize ? last.updatedAt + '~' + last.sessionId : null;
-      return { version: 1, uid, workspaceId, items, nextCursor,
+      const liveItems = items.filter(item => !item.archived).map(({ archived, ...item }) => item);
+      const archivedScanned = items.length - liveItems.length;
+      return { version: 1, uid, workspaceId, items: liveItems, nextCursor,
+        ...(archivedScanned ? { archivedScanned } : {}),
         ...(recent?.status === 'fulfilled' && recent.value ? { currentPractice: recent.value } : {}),
         ...(recent?.status === 'rejected' ? { currentPracticeUnavailable: true } : {}) };
     });
