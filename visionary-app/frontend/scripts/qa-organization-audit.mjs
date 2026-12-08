@@ -136,7 +136,8 @@ try {
   await api(a, path(unapproved, 'audit'), 'GET', undefined, 404);
   const scoped = await api(a, path(revocable, 'audit'));
   assert.ok(scoped.entries.some(row => row.actorKind === 'reviewer' && row.actorName === null));
-  const withdrawn = await db.$executeRaw`UPDATE institution_approvals SET "revokedAt"=CURRENT_TIMESTAMP
+  const withdrawn = await db.$executeRaw`UPDATE institution_approvals
+    SET "revokedAt"=timezone('UTC',CURRENT_TIMESTAMP), "revokedByUid"='disposable-reviewer'
     WHERE id=${revocable+'-approval'} AND "workspaceId"=${revocable} AND "administratorUid"=${a.uid} AND "revokedAt" IS NULL`;
   assert.equal(withdrawn, 1);
   await api(a, path(revocable, 'audit'), 'GET', undefined, 404);
