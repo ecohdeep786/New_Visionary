@@ -21,6 +21,8 @@ const assertAccountUid = (uid: unknown) => {
 @Injectable()
 export class FirebaseProductService implements OnModuleDestroy {
   private firestore?: Firestore;
+  private databaseIdentity?: Promise<void>;
+  private identityValidUntil = 0;
   constructor(private readonly admin: FirebaseAdminService, private readonly config: ConfigService) {}
   signInMethods() {
     return { email: true, google: true, phone: this.config.get('AUTH_PHONE_SIGNIN_ENABLED') === 'true' };
@@ -39,8 +41,25 @@ export class FirebaseProductService implements OnModuleDestroy {
     return this.firestore ||= getFirestore(this.admin.getAuth().app, this.config.get<string>('FIRESTORE_DATABASE_ID') || '(default)');
   }
   private async database<T>(operation: () => Promise<T>): Promise<T> {
-    try { return await operation(); }
+    try { await this.confirmDatabaseIdentity(); return await operation(); }
     catch (error) { if (error instanceof HttpException) throw error; throw new ServiceUnavailableException('Account storage is unavailable. Retry without changing your setup.'); }
+  }
+  // A cold Firestore channel starts credential discovery in the background.
+  // Verify the workload identity first so a missing credential is returned as
+  // an unavailable dependency and the HTTP process can continue serving.
+  async confirmDatabaseIdentity() {
+    if (this.config.get('NODE_ENV') !== 'production' && !['staging', 'production'].includes(this.config.get('FIREBASE_PROJECT_KIND'))) return;
+    if (Date.now() < this.identityValidUntil) return;
+    if (!this.databaseIdentity) {
+      const credential = this.admin.getAuth().app.options.credential;
+      if (!credential) throw new ServiceUnavailableException('Account storage is unavailable.');
+      this.databaseIdentity = credential.getAccessToken().then(token => {
+        if (!token.access_token || !Number.isFinite(token.expires_in) || token.expires_in <= 0) throw Error();
+        this.identityValidUntil = Date.now() + Math.max(0, Math.min(300, token.expires_in - 30)) * 1000;
+      }).catch(() => { throw new ServiceUnavailableException('Account storage is unavailable.'); })
+        .finally(() => { this.databaseIdentity = undefined; });
+    }
+    await this.databaseIdentity;
   }
   getDatabase() { return this.db(); }
   private async verified(operation: () => Promise<any>) {

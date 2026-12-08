@@ -171,6 +171,7 @@ export function productionReadiness(
       }, { maxWait: 1_500, timeout: 3_000 });
     },
     async firestore() {
+      await accounts.confirmDatabaseIdentity();
       const db = accounts.getDatabase();
       if (config.get('DATA_CONTINUITY_ENABLED') === 'true') await checkLearningIndexes(db);
       else await db.doc('visionary_operational_checks/readiness').get();

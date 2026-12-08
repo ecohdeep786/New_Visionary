@@ -6,6 +6,28 @@ const { FirebaseProductService } = req('./dist/src/auth/firebase-product/firebas
 const { onboardingProfile } = req('./dist/src/auth/firebase-product/profile.js');
 const hash = v => createHash('sha256').update(v).digest('hex');
 
+test('hosted Firestore calls share the workload identity check and recover after credential discovery fails', async () => {
+  let attempts = 0;
+  const first = Promise.withResolvers();
+  const credential = { getAccessToken() {
+    attempts += 1;
+    return attempts === 1 ? first.promise : Promise.resolve({ access_token: 'synthetic', expires_in: 1800 });
+  } };
+  const admin = { getAuth: () => ({ app: { options: { credential } } }) };
+  const service = new FirebaseProductService(admin, new ConfigService({ NODE_ENV: 'production',
+    FIREBASE_PROJECT_KIND: 'production', AUTH_RATE_LIMIT_KEY: 'test-only-account-identity-check-key' }));
+  let databaseCalls = 0;
+  service.db = () => { databaseCalls += 1; throw Error('The database must stay cold'); };
+  const requests = [service.confirmDatabaseIdentity(), service.rateLimit('test', 'learner', 1)];
+  assert.equal(attempts, 1);
+  first.reject(Error('credential details must stay private'));
+  for (const request of requests) await assert.rejects(request, error => error.getStatus() === 503 && !error.message.includes('credential details'));
+  assert.equal(databaseCalls, 0);
+  await Promise.all([service.confirmDatabaseIdentity(), service.confirmDatabaseIdentity()]);
+  await service.confirmDatabaseIdentity();
+  assert.equal(attempts, 2);
+});
+
 function fixture() {
   const rows = new Map(); let queue = Promise.resolve();
   const doc = id => ({ id, get: async () => ({ exists: rows.has(id), data: () => rows.get(id) }), delete: async () => rows.delete(id) });

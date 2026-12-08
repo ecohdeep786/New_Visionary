@@ -27,10 +27,21 @@ try {
     (async()=>{if(process.getuid()===0)throw Error('Root runtime');let ready=false;for(let n=0;n<25;n++){try{const r=await fetcher(production.origin+'/api/health');if(r.status===200){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,500));}
     if(!ready)throw Error('Startup failed');await publicChecks('${commit}',fetcher,undefined,{email:true,google:true,phone:true});
     const telemetryResponse=await fetcher(production.origin+'/api/auth/methods?qa=kan51-synthetic-private-marker');if(telemetryResponse.status!==200)throw Error('Telemetry smoke request failed');await telemetryResponse.text();
-    for(const path of ['/.env','/%2eenv','/.git/config']){const r=await fetcher(production.origin+path);if(r.status!==404)throw Error('Private path boundary: '+path);}
+    for(const path of ['/.env','/%2eenv','/.git/config','/.vite/manifest.json','/server/entry-server.cjs','/entry-server.cjs']){const r=await fetcher(production.origin+path);if(r.status!==404)throw Error('Private path boundary: '+path);}
     for(const path of ['/api/fixtures','/api/__e2e/bootstrap','/api/legacy/login']){const r=await fetcher(production.origin+path);if(r.status!==404||!(r.headers.get('content-type')||'').includes('application/json'))throw Error('Fixture/legacy API boundary: '+path);}
-    const fs=require('node:fs'),a=require('node:assert/strict');a.deepEqual(fs.readdirSync('/app').sort(),['backend','public']);a.deepEqual(fs.readdirSync('/app/backend').sort(),['dist','node_modules','web-realm.sha256']);
-    for(const path of ['/app/backend/dist','/app/backend/node_modules','/app/backend/web-realm.sha256','/app/public']){a.equal(fs.statSync(path).uid,0);a.throws(()=>fs.accessSync(path,fs.constants.W_OK));}
+    const fs=require('node:fs'),a=require('node:assert/strict');
+    a.deepEqual(fs.readdirSync('/app').sort(),['backend','public','server']);
+    a.deepEqual(fs.readdirSync('/app/backend').sort(),['dist','node_modules','web-realm.sha256']);
+    a.deepEqual(fs.readdirSync('/app/server'),['entry-server.cjs']);
+    for(const path of ['/app/backend/dist','/app/backend/node_modules','/app/backend/web-realm.sha256','/app/public','/app/server','/app/server/entry-server.cjs']){a.equal(fs.statSync(path).uid,0);a.throws(()=>fs.accessSync(path,fs.constants.W_OK));}
+    const login=await fetcher(production.origin+'/login');
+    a.equal(login.status,200);a.match(await login.text(),/<h1[^>]*>Sign in to Visionary</);
+    const learn=await fetcher(production.origin+'/dashboard/learn',{redirect:'manual'});
+    a.equal(learn.status,302);a.equal(new URL(learn.headers.get('location'),production.origin).pathname,'/login');
+    a.match(learn.headers.get('cache-control'),/no-store/);
+    const candidate=await fetcher(production.origin+'/__deploy-check');
+    a.equal(candidate.status,503);a.equal((await candidate.json()).ready,false);
+    a.equal((await fetcher(production.origin+'/api/health')).status,200);
     const {boundProductionHttp,productionRuntimeSettings}=require('./dist/src/platform/production-runtime.js');const server=require('node:http').createServer();boundProductionHttp(server);
     a.equal(server.headersTimeout,15000);a.equal(server.requestTimeout,30000);a.equal(server.keepAliveTimeout,5000);a.equal(server.maxRequestsPerSocket,100);server.close();
     a.equal(productionRuntimeSettings({get:k=>({...process.env,PORT:'8080'})[k]},fs.readFileSync('/app/backend/web-realm.sha256','utf8').trim()).port,8080);
