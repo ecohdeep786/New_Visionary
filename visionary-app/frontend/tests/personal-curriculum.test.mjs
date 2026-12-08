@@ -109,7 +109,10 @@ test('a ready preparation response includes the canonical selection and release'
 
 const place = {nodeId: chapter.id, kind: 'chapter', title: 'Cell', trail: [{id: subject.id, title: 'Science'}, {id: book.id, title: book.title}, {id: chapter.id, title: 'Cell'}], startedAt: '2026-12-04T10:00:00.000Z', updatedAt: '2026-12-04T10:00:00.000Z'};
 const placeResponse = (progress = place, revision = 1) => ({ version: 1, uid: 'u1', workspaceId: 'personal', revision, progress });
-const committedPlace = (receipt = placeResponse()) => ({ ...receipt, replayed: false, committedAt: place.updatedAt });
+const committedPlace = (receipt = placeResponse()) => ({
+  ...receipt, replayed: false, committedAt: place.updatedAt,
+  progress: { nodeId: receipt.progress.nodeId, startedAt: receipt.progress.startedAt, updatedAt: receipt.progress.updatedAt },
+});
 const placeCommand = { commandId: '002f33ff-6704-43e8-a8be-10d22caab643', nodeId: chapter.id, expectedRevision: 0 };
 test('a saved place is read without selectors and an empty place is a complete answer', async () => {
   const {calls, transport} = fixture('progress', {progress: placeResponse()});
@@ -167,6 +170,16 @@ test('a retry preserves its command and a superseding readback is treated as a c
   await assert.rejects(client.start('u1', 'personal', placeCommand),
     error => error.status === 409 && error.code === 'revision_conflict');
   assert.deepEqual(attempts, Array(2).fill({version: 1, workspaceId: 'personal', ...placeCommand}));
+});
+
+test('an explicit replacement uses the same scoped command and requires the empty revision', async () => {
+  const { calls, transport } = fixture('progress', { progress: placeResponse() });
+  const client = createPersonalCurriculum(() => 'u1', transport);
+  const replacement = { ...placeCommand, replaceUnconfirmed: true };
+  await assert.rejects(client.start('u1', 'personal', { ...replacement, expectedRevision: 1 }), /could not be verified/);
+  assert.equal(calls.length, 0);
+  await client.start('u1', 'personal', replacement);
+  assert.equal(calls.find(([, options]) => options.method === 'POST')[1].body.replaceUnconfirmed, true);
 });
 
 test('an account change before starting never posts the place', async () => {

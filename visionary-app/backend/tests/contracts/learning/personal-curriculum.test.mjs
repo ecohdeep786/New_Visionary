@@ -353,14 +353,15 @@ test('a saved place stores only an opaque node reference and re-derives titles f
   const command = placeCommand('cell');
   const first = await service.start('uid', 'personal', command);
   assert.equal(first.revision, 1); assert.equal(first.replayed, false);
-  assert.equal(first.progress.nodeId, 'cell'); assert.equal(first.progress.kind, 'chapter'); assert.equal(first.progress.title, 'Cell');
-  assert.deepEqual(first.progress.trail, [{id: 'science', title: 'Science'}, {id: 'science-book', title: 'Science-Textbook for class IX'}, {id: 'cell', title: 'Cell'}]);
+  assert.equal(first.progress.nodeId, 'cell');
+  assert.deepEqual(Object.keys(first.progress).sort(), ['nodeId', 'startedAt', 'updatedAt']);
   const stored = docs.get('visionary_accounts/uid/learningCurriculumProgress/personal');
   assert.deepEqual(Object.keys(stored).sort(), ['nodeId', 'releaseId', 'revision', 'startedAt', 'uid', 'updatedAt', 'version', 'workspaceId']);
   assert.equal(Object.hasOwn(stored, 'title'), false); assert.equal(Object.hasOwn(stored, 'trail'), false);
   const readback = await service.progress('uid', 'personal');
   assert.equal(readback.revision, first.revision);
-  assert.deepEqual(readback.progress, first.progress);
+  assert.equal(readback.progress.kind, 'chapter'); assert.equal(readback.progress.title, 'Cell');
+  assert.deepEqual(readback.progress.trail, [{id: 'science', title: 'Science'}, {id: 'science-book', title: 'Science-Textbook for class IX'}, {id: 'cell', title: 'Cell'}]);
   const receipt = docs.get(`visionary_accounts/uid/learningCommands/${command.commandId}`);
   assert.deepEqual(receipt.receipt, stored);
   // Starting the same chapter again is a no-op: the original date is kept.
@@ -394,19 +395,23 @@ test('a node retired by a newer release leaves no saved place; an unconfirmed re
   const key = 'visionary_accounts/uid/learningCurriculumProgress/personal';
   const noPlace = {version: 1, uid: 'uid', workspaceId: 'personal', revision: 1, progress: null};
   const {db, docs} = placeStore();
-  await serviceFor(profile(), {db, chapterNode: chapterNode()}).service.start('uid', 'personal', placeCommand('cell'));
+  const command = placeCommand('cell');
+  const original = await serviceFor(profile(), {db, chapterNode: chapterNode()}).service.start('uid', 'personal', command);
   // The newer current release for this account no longer contains the saved chapter.
-  assert.deepEqual(await serviceFor(profile(), {db}).service.progress('uid', 'personal'), noPlace);
+  const retired = serviceFor(profile(), {db}).service;
+  assert.deepEqual(await retired.progress('uid', 'personal'), noPlace);
+  assert.deepEqual(await retired.start('uid', 'personal', command), { ...original, replayed: true });
   // No release for this account at all: the stored place still cannot be confirmed.
   assert.deepEqual(await serviceFor(profile(), {db, release: false}).service.progress('uid', 'personal'), noPlace);
   docs.set(key, {version: 1, uid: 'someone-else', workspaceId: 'personal', nodeId: 'cell', startedAt: now.toISOString(), updatedAt: now.toISOString()});
-  const unconfirmed = error => error.getStatus() === 503 && /could not be confirmed/.test(error.message);
+  const unconfirmed = error => error.getStatus() === 503 && error.getResponse().code === 'curriculum_place_unconfirmed';
   await assert.rejects(serviceFor(profile(), {db}).service.progress('uid', 'personal'), unconfirmed);
-  // A verified start replaces the unconfirmed record instead of failing forever.
+  // Replacing an unconfirmed record requires a separate, explicit command.
   const current = serviceFor(profile(), {db, chapterNode: chapterNode('tissue', 'Tissues')});
-  assert.equal((await current.service.start('uid', 'personal', placeCommand('tissue'))).progress.title, 'Tissues');
+  await assert.rejects(current.service.start('uid', 'personal', placeCommand('tissue')), unconfirmed);
+  assert.equal((await current.service.start('uid', 'personal', { ...placeCommand('tissue'), replaceUnconfirmed: true })).progress.nodeId, 'tissue');
   assert.equal(docs.get(key).uid, 'uid');
-  assert.equal((await current.service.progress('uid', 'personal')).progress.nodeId, 'tissue');
+  assert.equal((await current.service.progress('uid', 'personal')).progress.title, 'Tissues');
 });
 
 test('a stale device or a replay cannot move a newer place back to an earlier chapter', async () => {

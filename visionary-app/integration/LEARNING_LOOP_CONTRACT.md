@@ -52,7 +52,9 @@ Exact command replay returns the original stored receipt (HTTP 200) only for the
 
 `POST /api/account/learning/curriculum/progress` takes `version: 1`, the workspace and node, a lowercase UUIDv4 `commandId`, and `expectedRevision` from the last successful read. The server rechecks the account, personal workspace, and published node. It writes the place and command receipt in the same Firestore transaction. A new command against an older revision receives HTTP 409 and the current revision. Repeating an identical command returns its original revision and commit time. Reopening the same node in the same release preserves the saved revision and opening time.
 
-Learn retains the same command while confirming an uncertain save. It shows success after a separate GET confirms the committed revision and node. A device that has changed the place in the meantime supplies the latest location through the same GET used by Home and Progress.
+The POST receipt carries the original node reference, revision and timestamps. The separate GET rechecks the current curriculum and supplies presentation fields such as titles and ancestry. Learn retains the command while confirming an uncertain save. It shows success after the GET confirms the same revision and node.
+
+An unconfirmable stored place returns HTTP 503 with `curriculum_place_unconfirmed`. Learn can offer an explicit replacement of that place. The replacement command includes `replaceUnconfirmed: true` and expects revision zero. The transaction requires the unconfirmed record to still exist. A place another device has already recovered is preserved.
 
 ## Verification and remaining gates
 

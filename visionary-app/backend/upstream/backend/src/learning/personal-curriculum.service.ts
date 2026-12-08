@@ -12,9 +12,12 @@ type Release = {
   grade?: { name: string; sortOrder: number } | null; exam: string | null; state: string | null;
 };
 type Selection = CurriculumSelection & { key: string };
-type CurriculumPlaceCommand = { nodeId: string; commandId: string; expectedRevision: number };
+type CurriculumPlaceCommand = { nodeId: string; commandId: string; expectedRevision: number; replaceUnconfirmed?: boolean };
 type StoredPlace = { nodeId: string; releaseId: string; startedAt: string; updatedAt: string; revision: number };
 const placeCommandKind = 'curriculum-place';
+const unconfirmedPlace = () => new ServiceUnavailableException({
+  code: 'curriculum_place_unconfirmed', message: 'Your saved place could not be confirmed.',
+});
 
 const limits = { subjects: 100, books: 50, chapters: 200, topics: 500, concepts: 1000, prerequisites: 100 };
 function bounded<T>(rows: T[], maximum: number): T[] {
@@ -224,7 +227,7 @@ export class PersonalCurriculumService {
   }
   private savedPlace(value: any, uid: string, workspaceId: string) {
     const saved = this.storedPlace(value, uid, workspaceId);
-    if (!saved) throw new ServiceUnavailableException('Your saved place could not be confirmed.');
+    if (!saved) throw unconfirmedPlace();
     return saved;
   }
   private placeView(saved: StoredPlace, view: { node: any; trail: any[] }) {
@@ -236,12 +239,11 @@ export class PersonalCurriculumService {
 
   /** A command and its place commit share the existing account transaction. */
   async start(uid: string, workspaceId: string, command: CurriculumPlaceCommand) {
-    const { nodeId, commandId, expectedRevision } = command;
-    const view = await this.node(uid, workspaceId, nodeId);
-    if (!['chapter', 'topic', 'concept'].includes(view.node.kind)) throw new BadRequestException('Start learning from a chapter or topic.');
+    const { nodeId, commandId, expectedRevision, replaceUnconfirmed = false } = command;
+    await this.authorizePersonalWorkspace(uid, workspaceId);
     const ref = this.progressDocument(uid, workspaceId);
     const receiptRef = ref.firestore.collection(`${accountPath(uid)}/learningCommands`).doc(commandId);
-    const fingerprint = createHash('sha256').update(JSON.stringify([workspaceId, nodeId, expectedRevision])).digest('hex');
+    const fingerprint = createHash('sha256').update(JSON.stringify([workspaceId, nodeId, expectedRevision, replaceUnconfirmed])).digest('hex');
     const at = new Date().toISOString();
     const commit = await ref.firestore.runTransaction(async tx => {
       const [current, previous] = await Promise.all([tx.get(ref), tx.get(receiptRef)]);
@@ -256,12 +258,15 @@ export class PersonalCurriculumService {
       }
       const existing = current.exists ? this.storedPlace(current.data(), uid, workspaceId) : null;
       const revision = existing?.revision ?? 0;
-      if (revision !== expectedRevision) {
+      if (revision !== expectedRevision || replaceUnconfirmed && (!current.exists || existing)) {
         throw new ConflictException({
           code: 'revision_conflict', message: 'Your saved place changed on another device. Check the latest place before saving.',
           currentRevision: revision,
         });
       }
+      if (current.exists && !existing && !replaceUnconfirmed) throw unconfirmedPlace();
+      const view = await this.node(uid, workspaceId, nodeId);
+      if (!['chapter', 'topic', 'concept'].includes(view.node.kind)) throw new BadRequestException('Start learning from a chapter or topic.');
       const same = existing?.nodeId === nodeId && existing.releaseId === view.release.id;
       const saved = same ? existing : { nodeId, releaseId: view.release.id, startedAt: at, updatedAt: at, revision: revision + 1 };
       const receipt = { version: 1, uid, workspaceId, ...saved };
@@ -269,13 +274,18 @@ export class PersonalCurriculumService {
       tx.create(receiptRef, { uid, workspaceId, commandId, kind: placeCommandKind, fingerprint, receipt, createdAt: at });
       return { saved, committedAt: at, replayed: false };
     });
-    return { version: 1, uid, workspaceId, revision: commit.saved.revision, committedAt: commit.committedAt,
-      replayed: commit.replayed, progress: this.placeView(commit.saved, view) };
+    const { revision, startedAt, updatedAt } = commit.saved;
+    return { version: 1, uid, workspaceId, revision, committedAt: commit.committedAt,
+      replayed: commit.replayed, progress: { nodeId, startedAt, updatedAt } };
+  }
+
+  private authorizePersonalWorkspace(uid: string, workspaceId: string) {
+    // The workspace is authorized before anything stored for it is read.
+    return this.store.withWorkspace(uid, workspaceId, (tx, role) => this.personalWorkspace(tx, uid, workspaceId, role));
   }
 
   async progress(uid: string, workspaceId: string) {
-    // The workspace is authorized before anything stored for it is read.
-    await this.store.withWorkspace(uid, workspaceId, async (tx, role) => { await this.personalWorkspace(tx, uid, workspaceId, role); });
+    await this.authorizePersonalWorkspace(uid, workspaceId);
     const stored = await this.progressDocument(uid, workspaceId).get();
     if (!stored.exists) return { version: 1, uid, workspaceId, revision: 0, progress: null };
     const saved = this.savedPlace(stored.data(), uid, workspaceId);

@@ -82,12 +82,15 @@ export class PersonalCurriculumController extends ProductRequestAuthority {
     if (raw.version !== 1 || typeof raw.nodeId !== 'string' || !nodeReference.test(raw.nodeId) ||
         typeof raw.commandId !== 'string' || !learningId.test(raw.commandId) ||
         typeof raw.expectedRevision !== 'number' || !Number.isSafeInteger(raw.expectedRevision) ||
-        raw.expectedRevision < 0 || raw.expectedRevision >= Number.MAX_SAFE_INTEGER) {
+        raw.expectedRevision < 0 || raw.expectedRevision >= Number.MAX_SAFE_INTEGER ||
+        raw.replaceUnconfirmed !== undefined && (raw.replaceUnconfirmed !== true || raw.expectedRevision !== 0)) {
       throw new BadRequestException('Invalid learning place request. Refresh the page before saving your place.');
     }
     const { nodeId, commandId, expectedRevision } = raw;
-    const workspaceId = this.workspace(raw, ['version', 'workspaceId', 'nodeId', 'commandId', 'expectedRevision']);
+    const workspaceId = this.workspace(raw, ['version', 'workspaceId', 'nodeId', 'commandId', 'expectedRevision', 'replaceUnconfirmed']);
     const { uid } = await this.commandAccount(req);
-    return this.run(uid, () => this.curriculum.start(uid, workspaceId, { nodeId, commandId, expectedRevision }));
+    return this.run(uid, () => this.curriculum.start(uid, workspaceId, {
+      nodeId, commandId, expectedRevision, replaceUnconfirmed: raw.replaceUnconfirmed === true,
+    }));
   }
 }

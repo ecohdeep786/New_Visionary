@@ -112,6 +112,7 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale }) {
   function recordPlace() {
     // The official document opens natively. A retry of an unconfirmed save
     // keeps the command that the server may already have committed.
+    if (place.error?.code === 'curriculum_place_unconfirmed') return;
     const previous = start.variables?.command;
     if (previous?.nodeId === nodeId && start.isPending) return;
     if (previous?.nodeId === nodeId && start.isError && start.error?.status !== 409 &&
@@ -120,6 +121,14 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale }) {
       return;
     }
     submitPlace({ nodeId, commandId: crypto.randomUUID(), expectedRevision: place.data?.revision });
+  }
+  function replaceUnconfirmedPlace() {
+    const previous = start.variables?.command;
+    if (start.isError && previous?.nodeId === nodeId && previous.replaceUnconfirmed && start.error?.status !== 409) {
+      submitPlace(previous);
+      return;
+    }
+    submitPlace({ nodeId, commandId: crypto.randomUUID(), expectedRevision: 0, replaceUnconfirmed: true });
   }
   const preparationKey = data => data ? `${accountId}:${workspaceId}:${data.selection?.kind}:${data.selection?.board || data.selection?.exam || ''}:${data.selection?.classLevel || ''}:${data.selection?.medium || ''}` : '';
   useEffect(() => {
@@ -225,6 +234,10 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale }) {
     placeStatus = { role: 'alert', text: t('Your saved place changed on another device. Check where you left off before saving here again.'),
       action: saved && saved.nodeId !== nodeId ? <ProductAction to={address(saved.nodeId)}>{t('Open saved place')}</ProductAction>
         : <ProductAction busy={place.isFetching} onClick={() => place.refetch()}>{t('Check saved place')}</ProductAction> };
+  } else if (!place.isPaused && (place.error?.code === 'curriculum_place_unconfirmed' ||
+      starting?.error?.code === 'curriculum_place_unconfirmed')) {
+    placeStatus = { role: 'alert', text: t('Your saved place needs attention. You can set this topic as your new place.'),
+      action: <ProductAction onClick={replaceUnconfirmedPlace}>{t('Replace saved place')}</ProductAction> };
   } else if (savedHere) placeStatus = { role: 'status', text: `${t('Your place is saved to your account.')} ${t('Opened on {date}', { date: openedDate(locale, saved.updatedAt) })}` };
   else if (starting && !starting.variables.signal.aborted && (starting.isError || starting.isSuccess)) {
     placeStatus = { role: 'alert', text: t('Your saved place could not be confirmed.'), action:
