@@ -2527,7 +2527,7 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "85e7e4fdc83355d3532f84db60bde8102307aca1eb001237b3e0383ad3dfacb6"
+      "sha256Lf": "98d71c2d8db765e94fe4c09b5e97457add429f05646941cac2decbfe6bdcdfb1"
     },
     {
       "file": "integration/contracts/product-surface-review.json",

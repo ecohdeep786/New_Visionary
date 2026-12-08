@@ -61,17 +61,21 @@ test('a rejected SQL probe is unavailable with only the dependency name in telem
 test('Cloud Storage checks object metadata within the allowed prefix without writes', async () => {
   const bucket = 'staging-file-quarantine';
   const { signal } = new AbortController();
-  const accessToken = async () => 'test-identity';
   const provider = (status, body) => async (url, init) => {
+    assert.equal(init.signal, signal);
+    assert.equal(init.redirect, 'error');
+    if (typeof url === 'string') {
+      assert.equal(url, 'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token');
+      assert.equal(init.headers['Metadata-Flavor'], 'Google');
+      return identityResponse();
+    }
     assert.equal(url.href, 'https://storage.googleapis.com/storage/v1/b/staging-file-quarantine/o/file-01%2Freadiness?fields=kind');
     assert.equal(init.method, undefined);
     assert.equal(init.headers.Authorization, 'Bearer test-identity');
-    assert.equal(init.redirect, 'error');
-    assert.equal(init.signal, signal);
     return Response.json(body, { status });
   };
-  await checkCloudStorage(bucket, accessToken, signal, provider(200, { kind: 'storage#object' }));
-  await checkCloudStorage(bucket, accessToken, signal, provider(404, {
+  await checkCloudStorage(bucket, signal, provider(200, { kind: 'storage#object' }));
+  await checkCloudStorage(bucket, signal, provider(404, {
     error: { code: 404, message: 'No such object: staging-file-quarantine/file-01/readiness' },
   }));
   for (const [status, body] of [
@@ -80,6 +84,37 @@ test('Cloud Storage checks object metadata within the allowed prefix without wri
     [404, { error: { code: 404, message: 'No such object: other-bucket/file-01/readiness' } }],
     [200, {}],
   ]) {
-    await assert.rejects(checkCloudStorage(bucket, accessToken, signal, provider(status, body)), /Cloud Storage is unavailable/);
+    await assert.rejects(checkCloudStorage(bucket, signal, provider(status, body)), /Cloud Storage is unavailable/);
   }
+  await assert.rejects(checkCloudStorage(bucket, signal, async () => Response.json({ access_token: 'untrusted' })),
+    /Cloud Storage identity is unavailable/);
+});
+
+function identityResponse() {
+  return Response.json({ access_token: 'test-identity' }, { headers: { 'Metadata-Flavor': 'Google' } });
+}
+
+test('a stalled workload-token request aborts and a fresh probe recovers', async () => {
+  let lookups = 0;
+  let storageReads = 0;
+  const check = createReadinessCheck({
+    cloudSql: healthy,
+    firestore: healthy,
+    cloudStorage: signal => checkCloudStorage('staging-file-quarantine', signal, async (url, init) => {
+      if (url instanceof URL) {
+        storageReads += 1;
+        return Response.json({ kind: 'storage#object' });
+      }
+      if (++lookups > 1) return identityResponse();
+      return new Promise((_, reject) =>
+        init.signal.addEventListener('abort', () => reject(init.signal.reason), { once: true }));
+    }),
+  }, () => {}, { timeoutMs: 10, reuseMs: 0 });
+
+  assert.equal(await check(), false);
+  assert.equal(storageReads, 0);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(await check(), true);
+  assert.equal(lookups, 2);
+  assert.equal(storageReads, 1);
 });

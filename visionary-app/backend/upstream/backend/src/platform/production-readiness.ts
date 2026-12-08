@@ -1,5 +1,4 @@
 import type { ConfigService } from '@nestjs/config';
-import { GoogleAuth } from 'google-auth-library';
 import type { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import type { WorkspaceRuntimeConnection } from '../overview/workspace-runtime-connection';
 import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-identity';
@@ -59,18 +58,30 @@ export function createReadinessCheck(
 
 export async function checkCloudStorage(
   bucket: string,
-  accessToken: () => Promise<string | null>,
   signal: AbortSignal,
   request: typeof fetch = fetch,
 ) {
+  // Use the Cloud Run workload's access token, with the same deadline as
+  // the storage request. The default credential discovery can wait without
+  // a timeout on managed compute.
+  const identity = await request('http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token', {
+    headers: { 'Metadata-Flavor': 'Google' },
+    cache: 'no-store',
+    redirect: 'error',
+    signal,
+  });
+  if (!identity.ok || identity.headers.get('Metadata-Flavor') !== 'Google') {
+    await identity.body?.cancel();
+    throw Error('Cloud Storage identity is unavailable.');
+  }
+  const token = (await identity.json()).access_token;
+  if (typeof token !== 'string' || !token) throw Error('Cloud Storage identity is unavailable.');
+
   // This reserved key is outside the upload key format but inside the
   // runtime's existing object-read prefix. The probe never creates an object.
   const object = 'file-01/readiness';
   const url = new URL('https://storage.googleapis.com/storage/v1/b/' + bucket + '/o/' + encodeURIComponent(object));
   url.searchParams.set('fields', 'kind');
-  const token = await accessToken();
-  signal.throwIfAborted();
-  if (!token) throw Error('Cloud Storage identity is unavailable.');
   const result = await request(url, {
     headers: { Authorization: 'Bearer ' + token },
     cache: 'no-store',
@@ -94,7 +105,6 @@ export function productionReadiness(
   workspace: WorkspaceRuntimeConnection,
   accounts: FirebaseProductService,
 ) {
-  const auth = new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/devstorage.read_only'] });
   return createReadinessCheck({
     async cloudSql() {
       const { client, identity } = workspace.connect();
@@ -110,7 +120,7 @@ export function productionReadiness(
       const { project } = workspaceCloudSqlTarget(config);
       const bucket = config.get<string>('DATA_PROJECT_UPLOAD_BUCKET');
       if (bucket !== project + '-file-quarantine') throw Error('Cloud Storage binding is unavailable.');
-      await checkCloudStorage(bucket, () => auth.getAccessToken(), signal);
+      await checkCloudStorage(bucket, signal);
     },
   }, unavailable => console.log(JSON.stringify({
     event: 'product.dependencies.readiness',
