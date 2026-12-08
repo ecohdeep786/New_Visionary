@@ -7163,7 +7163,7 @@
         "frontend/src/pages/dashboard/TeachingRooms.jsx:28:7",
         "frontend/src/pages/dashboard/TeachingRooms.jsx:35:7",
         "frontend/src/pages/dashboard/TeachingRooms.jsx:37:67",
-        "frontend/src/pages/dashboard/WorkspaceServiceRoom.jsx:37:11",
+        "frontend/src/pages/dashboard/WorkspaceServiceRoom.jsx:38:11",
         "frontend/src/pages/dashboard/WorkspaceServiceRoom.jsx:70:5"
       ],
       "operations": [
@@ -10802,7 +10802,7 @@
         "frontend/src/pages/dashboard/TeachingRooms.jsx:28:7",
         "frontend/src/pages/dashboard/TeachingRooms.jsx:35:7",
         "frontend/src/pages/dashboard/TeachingRooms.jsx:37:67",
-        "frontend/src/pages/dashboard/WorkspaceServiceRoom.jsx:37:11",
+        "frontend/src/pages/dashboard/WorkspaceServiceRoom.jsx:38:11",
         "frontend/src/pages/dashboard/WorkspaceServiceRoom.jsx:70:5"
       ],
       "operations": [
@@ -11005,7 +11005,7 @@
         "frontend/src/pages/dashboard/TeachingRooms.jsx:28:7",
         "frontend/src/pages/dashboard/TeachingRooms.jsx:35:7",
         "frontend/src/pages/dashboard/TeachingRooms.jsx:37:67",
-        "frontend/src/pages/dashboard/WorkspaceServiceRoom.jsx:37:11",
+        "frontend/src/pages/dashboard/WorkspaceServiceRoom.jsx:38:11",
         "frontend/src/pages/dashboard/WorkspaceServiceRoom.jsx:70:5"
       ],
       "operations": [
@@ -11213,7 +11213,7 @@
         "frontend/src/pages/dashboard/TeachingRooms.jsx:28:7",
         "frontend/src/pages/dashboard/TeachingRooms.jsx:35:7",
         "frontend/src/pages/dashboard/TeachingRooms.jsx:37:67",
-        "frontend/src/pages/dashboard/WorkspaceServiceRoom.jsx:37:11",
+        "frontend/src/pages/dashboard/WorkspaceServiceRoom.jsx:38:11",
         "frontend/src/pages/dashboard/WorkspaceServiceRoom.jsx:70:5"
       ],
       "operations": [
@@ -53166,9 +53166,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/WorkspaceServiceRoom.jsx:37:11",
+      "id": "frontend/src/pages/dashboard/WorkspaceServiceRoom.jsx:38:11",
       "file": "frontend/src/pages/dashboard/WorkspaceServiceRoom.jsx",
-      "line": 37,
+      "line": 38,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -62877,7 +62877,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/WorkspaceServiceRoom.jsx",
-      "sourceSha256": "0044e5a11ba2ec305f70c8e50d910af2d6c90c3b9b156db76cfc90d9d2ea0736"
+      "sourceSha256": "1069e9593a42f84fc93b8344a61926b2728896ff46afbc40964aba053f34b2e8"
     },
     {
       "file": "frontend/src/pages/dashboard/WorkspaceTools.jsx",

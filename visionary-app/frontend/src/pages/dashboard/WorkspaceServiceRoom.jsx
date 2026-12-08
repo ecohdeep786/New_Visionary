@@ -23,6 +23,7 @@ function CurriculumPlace({ accountId, workspaceId, locale }) {
   const common = connectedSurfaceCopy(locale);
   const title = t('Continue where you left off');
   const titleId = 'progress-curriculum-place';
+  const saved = place.data?.progress;
 
   let content;
   if (place.isPaused || place.isError) {
@@ -37,17 +38,16 @@ function CurriculumPlace({ accountId, workspaceId, locale }) {
         : <ProductAction busy={place.isFetching && !place.isPaused} onClick={() => place.refetch()}>{common('Try again')}</ProductAction>;
     content = <ProductState title={title} titleId={titleId} description={description}
       live={place.isPaused ? 'status' : 'alert'} actions={action} />;
-  } else if (place.isPending) {
+  } else if (place.isPending || (!saved && place.isFetching)) {
     content = <ProductState title={title} titleId={titleId} description={t('Checking where you left off…')} live="status" />;
-  } else if (!place.data.progress) {
+  } else if (!saved) {
     content = <ProductState title={title} titleId={titleId} description={t('Open the official source for a chapter or topic to save your place here.')}
       actions={<ProductAction to="/dashboard/learn">{common('Browse curriculum')}</ProductAction>} />;
   } else {
-    const saved = place.data.progress;
     const trail = saved.trail.slice(0, -1).map(item => item.title).join(' › ');
     const opened = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'medium' }).format(new Date(saved.updatedAt));
     content = <ProductState title={title} titleId={titleId}
-      actions={<ProductAction variant="primary" to={`/dashboard/learn?node=${encodeURIComponent(saved.nodeId)}`}>
+      actions={<ProductAction variant="primary" busy={place.isFetching} to={`/dashboard/learn?node=${encodeURIComponent(saved.nodeId)}`}>
         {t('Continue')}<ArrowRight size={16} aria-hidden="true" />
       </ProductAction>}>
       <p className="mt-3 text-lg font-semibold break-words">{saved.title}</p>
@@ -56,7 +56,7 @@ function CurriculumPlace({ accountId, workspaceId, locale }) {
     </ProductState>;
   }
 
-  return <ProductPanel variant="soft" aria-labelledby={titleId}>{content}</ProductPanel>;
+  return <ProductPanel variant="soft" aria-labelledby={titleId} aria-busy={place.isFetching}>{content}</ProductPanel>;
 }
 
 export default function WorkspaceServiceRoom({ area }) {

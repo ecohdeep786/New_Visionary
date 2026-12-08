@@ -203,7 +203,8 @@ test('signed-in Progress reads the personal curriculum place and keeps the exist
   assert.match(page, /useCurriculumProgress\(accountId, workspaceId\)/);
   assert.match(page, /\/dashboard\/learn\?node=\$\{encodeURIComponent\(saved\.nodeId\)\}/);
   assert.match(page, /<ConnectedLearningHistory accountId=\{account\.id\} embedded/);
-  assert.ok(page.indexOf('place.isPaused || place.isError') < page.indexOf('!place.data.progress'));
+  assert.match(page, /place\.isPending \|\| \(!saved && place\.isFetching\)[\s\S]{0,260}else if \(!saved\)/);
+  assert.match(page, /<ProductAction variant="primary" busy=\{place\.isFetching\}/);
   assert.doesNotMatch(page, /<(?:select|input) disabled|localStorage|learningPipelineService/);
 });
 
