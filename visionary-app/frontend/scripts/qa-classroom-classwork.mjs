@@ -356,7 +356,7 @@ try {
   const pending = expectStatus(await read(firstTeacher, queuePath + '?learner=' + rosterLearner.enrollmentId));
   assert.deepEqual(pending.items.map(item => [item.submissionId, item.revision, item.hasDraft]), [[submissionId, 1, false]]);
   const queueFilters = tp.getByRole('form', { name: 'Review queue filters' });
-  await queueFilters.getByLabel('Assignment', { exact: true }).selectOption(assignmentId);
+  await queueFilters.getByRole('combobox', { name: 'Assignment', exact: true }).selectOption(assignmentId);
   await button(tp, 'Filter queue').click();
   await tp.waitForURL(url => url.searchParams.get('filterAssignment') === assignmentId);
   await tp.getByRole('region', { name: 'Review queue' }).getByRole('link', { name: new RegExp(title) }).click();

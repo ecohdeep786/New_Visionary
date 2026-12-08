@@ -83,7 +83,7 @@ const DASHBOARD_ROUTES = {
   support: ['Support', 'pages/dashboard/Support'],
   ...Object.fromEntries(['child', 'reports', 'connections', 'people'].map(path => [path, ['Relationships', 'pages/dashboard/AccountRelationships']])),
   ...Object.fromEntries(['classes', 'prepare', 'class/:classId'].map(path => [path, ['AccountClassroom', 'pages/dashboard/AccountClassroom']])),
-  learners: ['TeachingRooms', 'pages/dashboard/TeachingRooms'],
+  learners: ['AccountLearners', 'pages/dashboard/AccountLearners'],
   ...Object.fromEntries(['curriculum', 'insights', 'analytics', 'cohorts'].map(path => [path, ['OrganizationRooms', 'pages/dashboard/OrganizationRooms']])),
   'learn/:topicId': ['AccountLearning','pages/dashboard/AccountLearning'],
   ...Object.fromEntries(['library','growth','progress'].map(path => [path, ['ServiceRoom','pages/dashboard/WorkspaceServiceRoom']])),
