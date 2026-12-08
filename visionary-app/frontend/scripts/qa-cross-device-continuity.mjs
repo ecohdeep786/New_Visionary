@@ -4,6 +4,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { liveIdentity, loginViaUi } from './qa-session.mjs';
@@ -650,7 +651,18 @@ try {
   assert.equal(assessedPractice.body.resume.revision, draftPractice.body.resume.revision + 1);
   assert.deepEqual(assessedPractice.body.resume.practice, { round: 0, selection: 0, passed: false });
   assert.match(assessedPractice.body.practice.explanation.en, /5 × 5 × 5 = 125/);
-  await second.reload();
+  const workspaceOverview = response => new URL(response.url()).pathname === '/api/overview/workspaces';
+  const [workspaceRead] = await Promise.all([second.waitForResponse(workspaceOverview), second.reload()]);
+  // Several profiles share the synthetic learner's per-minute overview quota.
+  if (workspaceRead.status() === 429) {
+    const retryWorkspace = second.getByRole('button', { name: 'Retry workspace', exact: true });
+    await retryWorkspace.waitFor();
+    await delay(60_250 - Date.now() % 60_000);
+    const [retriedWorkspace] = await Promise.all([second.waitForResponse(workspaceOverview), retryWorkspace.click()]);
+    assert.equal(retriedWorkspace.status(), 200);
+  } else {
+    assert.equal(workspaceRead.status(), 200);
+  }
   await second.getByText('That answer was incorrect. Your answer is saved.', { exact: true }).waitFor();
   assert.equal((await api(second, practiceWritePath, uid, {
     ...practiceRetry, practice: { ...practiceRetry.practice, selection: 1 },

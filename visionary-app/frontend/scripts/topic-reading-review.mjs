@@ -36,8 +36,10 @@ try {
     if (url.origin !== origin) return route.abort();
     if (!url.pathname.startsWith('/api/')) return route.continue();
     if (route.request().method() !== 'GET') writes.push(url.pathname);
-    if (url.searchParams.get('workspaceId') === shared.id &&
-        /\/api\/account\/(?:continuity|learning\/(?:curriculum|practice|sessions))/.test(url.pathname)) {
+    const sharedNext = url.pathname === `/api/workspaces/${shared.id}/continuity/next`;
+    const sharedLearning = url.searchParams.get('workspaceId') === shared.id &&
+      /\/api\/account\/learning\/(?:curriculum|practice|sessions)(?:\/|$)/.test(url.pathname);
+    if (sharedNext || sharedLearning) {
       mismatchedLearningRequests.push(url.pathname);
     }
     if (url.pathname === '/api/account/learning/library/position') {
@@ -227,7 +229,7 @@ try {
   await context.setOffline(false);
   await openSaved.waitFor();
   assert.deepEqual(writes,Array(2).fill('/api/account/learning/library/position'));
-  console.log('Passed Student passage revalidation, keyboard recovery, cross-profile reading position, withdrawal and stale-account recovery.');
+  console.log('Passed Explore recovery, shared workspace boundaries, cross-profile reading, withdrawal and stale-account recovery.');
 } finally {
   await browser.close();
 }

@@ -13,6 +13,7 @@
     "src/concurrency/**/*.ts",
     "src/data/**/*.ts",
     "src/learning/library-read.ts",
+    "src/learning/library-reading-position.ts",
     "src/publication/sql-publisher.ts",
     "src/publication/library-grants.ts",
     "src/consent/**/*.ts",
