@@ -1,7 +1,9 @@
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import * as workspace from '../src/services/workspaceService.ts';
-import { inspectLocalMigration, planLocalMigrationMapping } from '../src/services/localMigrationService.ts';
+import { inspectLocalMigration, planLocalMigrationMapping, reviewDeviceLessons,
+ removeConfirmedDeviceLessons } from '../src/services/localMigrationService.ts';
+import { assertLegacyLearningAvailable, quarantineDeviceLessons } from '../src/services/legacyStorageGuard.ts';
 
 const memory = new Map();
 let writes = 0;
@@ -16,6 +18,33 @@ globalThis.window = { dispatchEvent() {} };
 globalThis.CustomEvent ??= class { constructor(type) { this.type = type; } };
 const ctx = (personId = 'demo-adult', role = 'student', signal) => ({ personId, workspaceId: `${personId}:${role}`, role, locale: 'en', signal });
 const edit = (key, change) => { const value = JSON.parse(memory.get(key)); change(value); memory.set(key, JSON.stringify(value)); };
+
+test('the transfer reader excludes other identities and a changed device copy survives cleanup', () => {
+ const key = 'visionary_learning_pipeline_v1';
+ const source = 'demo-adult:student';
+ const neighbor = 'demo-teacher:teacher';
+ const draft = { id: 'lesson-1', conceptId: 'fractions', title: 'Fraction practice', stage: 'practice', locale: 'en',
+  updatedAt: '2026-11-30T10:00:00.000Z', practiceRound: 2 };
+ const foreign = { ...draft, id: 'other', title: 'Another person’s draft' };
+ const original = { version: 1, spaces: { [source]: { units: [draft] }, [neighbor]: { units: [foreign] } } };
+ memory.set(key, JSON.stringify(original));
+ const review = reviewDeviceLessons('demo-adult', 'student');
+ assert.deepEqual(review.rows, [draft]);
+ assert.equal(review.blocked, 0);
+ edit(key, value => { value.spaces[source].units[0].title = 'A newer draft'; });
+ assert.equal(removeConfirmedDeviceLessons(review, [draft.id]), false);
+ assert.equal(JSON.parse(memory.get(key)).spaces[source].units[0].title, 'A newer draft');
+ memory.set(key, JSON.stringify(original));
+ assert.equal(removeConfirmedDeviceLessons(review, [foreign.id]), false);
+ assert.equal(removeConfirmedDeviceLessons(review, [draft.id]), true);
+ assert.deepEqual(JSON.parse(memory.get(key)).spaces, { [neighbor]: { units: [foreign] } });
+});
+
+test('quarantine blocks old lesson access for only the account with a confirmed transfer', () => {
+ quarantineDeviceLessons('transfer-finished-user');
+ assert.throws(() => assertLegacyLearningAvailable('transfer-finished-user'), /saved to your account/);
+ assert.doesNotThrow(() => assertLegacyLearningAvailable('another-account'));
+});
 
 beforeEach(() => { memory.clear(); writes = 0; workspace.configureMock({ latency: 0, fault: 'none' }); workspace.seedDemo('adult'); });
 

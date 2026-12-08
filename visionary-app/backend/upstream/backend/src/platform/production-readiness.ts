@@ -112,6 +112,21 @@ export async function checkWorkspacePreferenceAccess(tx: Prisma.TransactionClien
   if (!access?.allowed) throw Error('Workspace preferences are unavailable.');
 }
 
+export async function checkLocalMigrationAccess(tx: Prisma.TransactionClient) {
+  const [access] = await tx.$queryRaw<{ allowed: boolean }[]>`
+    WITH tables(name) AS (VALUES ('local_migrations'), ('local_migration_batches'), ('local_migration_items')),
+    writable(table_name, column_name) AS (VALUES ('local_migrations','commitCommandId'), ('local_migrations','receiptDigest'),
+      ('local_migrations','completedAt'), ('local_migration_batches','appliedAt')),
+    log(column_name) AS (VALUES ('id'), ('uid'), ('workspaceId'), ('operation'), ('actorType'), ('resourceType'), ('resourceId'), ('outcome'), ('createdAt'))
+    SELECT (SELECT bool_and(has_table_privilege(name,'SELECT') AND has_table_privilege(name,'INSERT')
+      AND NOT has_table_privilege(name,'UPDATE,DELETE,TRUNCATE,TRIGGER')) FROM tables)
+      AND (SELECT bool_and(has_column_privilege(table_name,column_name,'UPDATE')) FROM writable)
+      AND (SELECT bool_and(has_column_privilege('audit_events',column_name,'INSERT')) FROM log)
+      AND has_column_privilege('audit_events','id','SELECT')
+      AND NOT has_any_column_privilege('local_migration_items','UPDATE') AS allowed`;
+  if (!access?.allowed) throw Error('Device transfer is unavailable.');
+}
+
 export async function checkProjectContinuityAccess(tx: Prisma.TransactionClient) {
   const [access] = await tx.$queryRaw<{ allowed: boolean }[]>`
     WITH writable(table_name, column_name) AS (VALUES
@@ -168,6 +183,7 @@ export function productionReadiness(
         await tx.$queryRaw`SELECT set_config('statement_timeout', '2500', true)`;
         await assertWorkspaceRuntimeIdentity(tx, identity);
         await checkWorkspacePreferenceAccess(tx);
+        if (config.get('DATA_LOCAL_MIGRATION_ENABLED') === 'true') await checkLocalMigrationAccess(tx);
         if (config.get('DATA_PERSONAL_CURRICULUM_ENABLED') === 'true') await checkPublishedCurriculum(tx);
       }, { maxWait: 1_500, timeout: 3_000 });
     },

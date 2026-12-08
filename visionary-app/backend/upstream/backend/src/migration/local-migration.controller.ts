@@ -1,0 +1,60 @@
+import { BadRequestException, Body, Controller, Get, Header, HttpCode, NotFoundException, Param, Post, Query, Req } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import type { Request } from 'express';
+import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
+import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
+import { learningId } from '../learning/learning.contract';
+import { migrationBatch, migrationCommit, migrationSession, migrationStatusQuery } from './local-migration.contract';
+import { LocalMigrationService } from './local-migration.service';
+
+@Controller('account/migration/local')
+export class LocalMigrationController extends ProductRequestAuthority {
+  constructor(accounts: FirebaseProductService, config: ConfigService, private readonly migrations: LocalMigrationService) {
+    super(accounts, config);
+  }
+
+  private async actor(req: Request, operation: string, limit: number, write = false) {
+    if (this.config.get('DATA_LOCAL_MIGRATION_ENABLED') !== 'true') throw new NotFoundException('Device transfer is unavailable.');
+    if (write) this.csrf(req);
+    const { uid } = await this.commandAccount(req, write);
+    await this.service.rateLimit('device-transfer-' + operation, uid, limit);
+    const account = await this.service.me(uid);
+    if (!account.onboarding_complete || !['student', 'professional'].includes(account.identity)) throw new NotFoundException('Device transfer is unavailable for this workspace.');
+    return { uid, role: account.identity };
+  }
+
+  private migrationId(value: string) {
+    if (!learningId.test(value)) throw new BadRequestException('Invalid device transfer reference.');
+    return value;
+  }
+
+  @Get('status')
+  @Header('Cache-Control', 'no-store')
+  async status(@Req() req: Request, @Query() query: Record<string, unknown>) {
+    const { uid, role } = await this.actor(req, 'status', 60);
+    return this.migrations.read(uid, role, migrationStatusQuery(query));
+  }
+
+  @Post('sessions')
+  @Header('Cache-Control', 'no-store')
+  async begin(@Req() req: Request, @Body() input: unknown) {
+    const { uid, role } = await this.actor(req, 'start', 12, true);
+    return this.migrations.begin(uid, migrationSession(input, uid, role));
+  }
+
+  @Post(':migrationId/batches')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async batch(@Req() req: Request, @Param('migrationId') migrationId: string, @Body() input: unknown) {
+    const { uid, role } = await this.actor(req, 'batch', 24, true);
+    return this.migrations.batch(uid, role, this.migrationId(migrationId), migrationBatch(input));
+  }
+
+  @Post(':migrationId/commit')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async commit(@Req() req: Request, @Param('migrationId') migrationId: string, @Body() input: unknown) {
+    const { uid, role } = await this.actor(req, 'commit', 12, true);
+    return this.migrations.commit(uid, role, this.migrationId(migrationId), migrationCommit(input));
+  }
+}

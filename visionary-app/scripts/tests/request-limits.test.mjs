@@ -22,6 +22,7 @@ const controllerPaths = [
   'continuity/activity.controller.ts',
   'continuity/continuity-query.controller.ts',
   'preferences/account-preference.controller.ts',
+  'migration/local-migration.controller.ts',
   'overview/overview.controller.ts',
 ];
 

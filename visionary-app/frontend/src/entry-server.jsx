@@ -11,6 +11,7 @@ import { continuityClient } from './services/continuityClient';
 import { privateProjects } from './services/privateProjects';
 import { createLearningClosure, listPracticeQueue, listRecentLearning, listSavedLearning } from './services/connectedLearning';
 import { learningResumeClient } from './services/learningResumeClient';
+import { localMigrationClient } from './services/localMigrationClient';
 import { createLearningLibrary, createReadingPositionClient } from './services/learningLibrary';
 import { accountLocale, workspaceErrorCopy } from './hooks/ConnectedWorkspaceProvider';
 
@@ -79,6 +80,10 @@ async function learningPage(url, account, workspace, read) {
     add('personal-curriculum', [node || 'root'], node ? curriculum.node(uid, workspaceId, node) : curriculum.overview(uid, workspaceId));
   }
   if (home) add('recent-curriculum-reading', [], curriculum.progress(uid, workspaceId, undefined, { includeRecent: true }));
+  if (personalOwner && pathname === '/dashboard/settings' && ['student', 'professional'].includes(account.identity)) {
+    const transfer = localMigrationClient(uid, workspaceId, currentAccount, (path, options) => read('/account/migration/local' + path, options));
+    add('device-transfer', [], transfer.status());
+  }
   if ((ask || (learn && account.identity === 'student')) && !sessionId) add('personal-curriculum-place', [], curriculum.progress(uid, workspaceId));
   if (library || explore) {
     const locale = accountLocale(account);

@@ -36,7 +36,7 @@ type Representation = { mode: 'model' | 'text'; size: number; rotation: number; 
 const integer = (value: unknown, min: number, max: number): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
 
-function representation(value: unknown): Representation | undefined {
+export function lessonRepresentation(value: unknown): Representation | undefined {
   if (value === undefined) return undefined;
   const { mode, size, rotation, point } = fields(value, ['mode', 'size', 'rotation'], ['point']);
   if ((mode !== 'model' && mode !== 'text') || !integer(size, 1, 8) || !integer(rotation, 0, 360) ||
@@ -75,7 +75,7 @@ export function learningCheckpoint(input: unknown) {
   if (position.anchor !== 'lesson-view' || !integer(position.offset, 0, 100_000) ||
       position.representationOpen !== undefined && typeof position.representationOpen !== 'boolean') throw invalid();
   const draft = answerDraft(value.answerDraft);
-  const view = representation(value.representation);
+  const view = lessonRepresentation(value.representation);
   const practice = practiceCommand(value.practice);
   if (practice && practice.kind !== 'draft' && step !== 'practice') throw invalid();
   return { version: 1 as const, commandId: value.commandId, workspaceId: value.workspaceId,
@@ -104,7 +104,7 @@ export function isSavedLearningPosition(value: unknown): value is SavedLearningP
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const { version, revision: savedRevision, teachingRevision, step, position, updatedAt,
     answerDraft, representation: view, practice } = value as SavedLearningPosition;
-  try { representation(view); } catch { return false; }
+  try { lessonRepresentation(view); } catch { return false; }
   return version === 1 && revision(savedRevision) && savedRevision > 0 && revision(teachingRevision) && resumeSteps.includes(step) &&
     position?.anchor === 'lesson-view' && Number.isInteger(position.offset) && position.offset >= 0 &&
     position.offset <= 100_000 && typeof updatedAt === 'string' && Number.isFinite(Date.parse(updatedAt)) &&

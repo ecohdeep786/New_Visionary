@@ -67,6 +67,7 @@ export async function listRecentLearning(uid, { workspaceId, after, signal, curr
   const items = page.items.map(row => {
     if (!row || typeof row.sessionId !== 'string' || !uuid.test(row.sessionId) || seen.has(row.sessionId) || !validTime(row.updatedAt) ||
         typeof row.concept !== 'string' || !row.concept.trim() || row.concept.length > 256 ||
+        (row.title !== undefined && (typeof row.title !== 'string' || !row.title.trim() || row.title.length > 160)) ||
         !['active', 'cancelled'].includes(row.status) || !['explain', 'check', 'check_passed', 'review_suggested'].includes(row.phase) ||
         (row.archivedExample !== undefined && row.archivedExample !== true)) throw invalid();
     const cursor = row.updatedAt + '~' + row.sessionId;
@@ -74,6 +75,7 @@ export async function listRecentLearning(uid, { workspaceId, after, signal, curr
     previous = cursor;
     seen.add(row.sessionId);
     return { id: row.sessionId, concept: row.concept, updatedAt: row.updatedAt, status: row.status, phase: row.phase,
+      ...(row.title !== undefined ? { title: row.title } : {}),
       ...(row.archivedExample ? { archivedExample: true } : {}) };
   });
   if (page.nextCursor !== null && (items.length !== 20 || page.nextCursor !== previous)) throw invalid();

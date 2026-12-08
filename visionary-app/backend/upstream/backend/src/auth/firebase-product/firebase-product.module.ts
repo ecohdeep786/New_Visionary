@@ -24,6 +24,8 @@ import { LearningPracticeController } from '../../learning/learning-practice.con
 import { LearningHistoryController } from '../../learning/learning-history.controller';
 import { LearningExamplesController } from '../../learning/learning-examples.controller';
 import { LearningWorkspaceAccess } from '../../learning/learning-workspace-access';
+import { LocalMigrationController } from '../../migration/local-migration.controller';
+import { LocalMigrationService } from '../../migration/local-migration.service';
 import { LearningController } from '../../learning/learning.controller';
 import { LearningService } from '../../learning/learning.service';
 import { PersonalCurriculumController } from '../../learning/personal-curriculum.controller';
@@ -52,14 +54,14 @@ import { ProductOverviewStore } from '../../overview/product-overview.store';
     AccountPreferenceController, ActivityController, ContinuityQueryController, ProjectsController, WorkspaceMembershipController, OverviewController,
     ProductConsentController, ProductInvitationController, PrivacyPolicyController, FirebaseProductController, BillingController,
     AccountController, FeedbackController, KnowledgeProjectionController, LearningController, LearningResumeController, LearningPracticeController, LearningExamplesController,
-    LearningLibraryController, LearningHistoryController, PersonalCurriculumController, PersonalWorkspaceController,
+    LearningLibraryController, LearningHistoryController, LocalMigrationController, PersonalCurriculumController, PersonalWorkspaceController,
   ],
   providers: [
     AccountPreferenceService, ActivityService, ContinuityQueryService, ProductProjects, WorkspaceRuntimeConnection, WorkspaceMembershipService, ProductOverviewStore,
     { provide: OverviewService, useFactory: (store: ProductOverviewStore) => new OverviewService(store), inject: [ProductOverviewStore] },
     ProductConsentService, ProductInvitationService, PrivacyPolicyService, FirebaseProductService, BillingService, BillingRepository,
     RazorpayProvider, FeedbackService, KnowledgeProjectionService, LearningService, LearningWorkspaceAccess, PersonalCurriculumService,
-    PersonalWorkspaceService,
+    LocalMigrationService, PersonalWorkspaceService,
   ],
 })
 export class FirebaseProductModule {}

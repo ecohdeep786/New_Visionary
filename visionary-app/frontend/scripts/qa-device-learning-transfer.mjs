@@ -1,0 +1,267 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+import { liveIdentity, loginViaUi } from './qa-session.mjs';
+import { startCurriculumRealm } from './curriculum-realm.mjs';
+import backendFixture from '../../backend/tests/contracts/data-01/postgres-fixture.cjs';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const databaseUrl = process.env.DATA_TEST_DATABASE_URL;
+assert.ok(databaseUrl, 'Use the disposable PostgreSQL database.');
+const evidence = await mkdtemp(join(tmpdir(), 'visionary-learning-transfer-'));
+const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+const result = { commit, environment: 'disposable PostgreSQL and Firebase emulators', steps: [], screenshots: [], passed: false };
+const password = 'Transfer-' + randomBytes(16).toString('hex');
+const draftTitle = 'Fractions lesson draft';
+const migrationPrefix = '/api/account/migration/local';
+const snapshotKey = 'visionary_learning_pipeline_v1';
+const scope = workspaceId => '?' + new URLSearchParams({ workspaceId });
+const record = step => { result.steps.push(step); console.log(step); };
+let realm, browser, first, second;
+
+async function api(page, path, uid, body) {
+  return page.evaluate(async ({ path, uid, body }) => {
+    const headers = { Accept: 'application/json', 'X-Visionary-Account': uid };
+    if (body) {
+      const token = await fetch('/api/auth/csrf', { cache: 'no-store' }).then(response => response.json());
+      headers['X-CSRF-Token'] = token.token;
+      headers['Content-Type'] = 'application/json';
+    }
+    const response = await fetch(path, { method: body ? 'POST' : 'GET', headers, cache: 'no-store',
+      ...(body ? { body: JSON.stringify(body) } : {}) });
+    return { status: response.status, body: await response.json() };
+  }, { path, uid, body });
+}
+
+async function onboard(page, name) {
+  const learner = page.getByRole('button', { name: /I am a Learner/ });
+  await learner.click();
+  const next = page.getByRole('button', { name: 'Continue', exact: true }).last();
+  await next.click();
+  await page.getByLabel('What should we call you?').fill(name);
+  await page.getByLabel('Your age range').selectOption('adult');
+  await next.click();
+  await page.getByRole('button', { name: /^School\b/ }).click();
+  await page.getByLabel('Preferred learning language').selectOption('English');
+  await next.click();
+  await page.getByLabel('School board').selectOption('CBSE');
+  await page.getByLabel('Class', { exact: true }).selectOption('Class 9');
+  await next.click();
+  await page.getByRole('button', { name: 'Start using Visionary' }).click();
+  await page.waitForURL(/\/dashboard\/home/);
+  await page.locator('.workspace-shell').waitFor();
+  const identity = await workspaceReady(page);
+  const skip = page.getByRole('button', { name: 'Skip introduction' });
+  if (await skip.isVisible()) await skip.click();
+  return identity;
+}
+
+async function workspaceReady(page) {
+  for (let attempt = 0; attempt < 48; attempt++) {
+    const identity = await liveIdentity(page);
+    if (identity?.personId && identity.workspaceId) return identity;
+    await delay(250);
+  }
+  throw Error('The personal workspace did not become ready.');
+}
+
+async function capture(page, name) {
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: join(evidence, name) });
+  result.screenshots.push(name);
+}
+
+async function narrowPrivileges(f) {
+  const { checkLocalMigrationAccess } = backendFixture.req('./dist/src/platform/production-readiness.js');
+  const name = '"' + f.schema + '"';
+  const role = '"' + f.runtimeRole + '"';
+  const tables = ['local_migrations', 'local_migration_batches', 'local_migration_items'].map(table => name + '.' + table);
+  await f.admin.$executeRawUnsafe('REVOKE ALL ON ' + tables.join(', ') + ' FROM ' + role);
+  await f.admin.$executeRawUnsafe('REVOKE INSERT ON ' + name + '.audit_events FROM ' + role);
+  const grants = await readFile(join(root, 'infrastructure/gcp/local-migration/grants.sql'), 'utf8');
+  for (const statement of grants.replace(/^--.*$/gm, '').split(';').filter(part => part.trim())) {
+    await f.admin.$executeRawUnsafe(statement.replaceAll('product.', name + '.').replaceAll('WORKSPACE_ROLE', role));
+  }
+  await f.runtime.$transaction(checkLocalMigrationAccess);
+  await f.admin.$executeRawUnsafe('REVOKE UPDATE ("appliedAt") ON ' + tables[1] + ' FROM ' + role);
+  await assert.rejects(f.runtime.$transaction(checkLocalMigrationAccess), /Device transfer is unavailable/);
+  await f.admin.$executeRawUnsafe('GRANT UPDATE ("appliedAt") ON ' + tables[1] + ' TO ' + role);
+  record('Readiness requires the ledger grants and rejects a missing update column');
+}
+
+try {
+  process.env.DATA_LOCAL_MIGRATION_ENABLED = 'true';
+  process.env.DATA_CONTINUITY_ENABLED = 'true';
+  const shift = Number(process.env.DEVICE_TRANSFER_QA_OFFSET || 0);
+  assert.ok(Number.isInteger(shift) && shift >= 0 && shift <= 1000);
+  await mkdir(evidence, { recursive: true });
+  realm = await startCurriculumRealm({ root, workDir: evidence, databaseUrl, note: record,
+    config: { base: 'http://127.0.0.1:' + (4267 + shift), apiPort: 3067 + shift,
+      authHost: '127.0.0.1:' + (59267 + shift), firestoreHost: '127.0.0.1:' + (58267 + shift),
+      hubPort: 44267 + shift, isolatedFrontendBuild: true, syntheticProjects: true, productionDocumentsCommit: commit } });
+  await narrowPrivileges(realm.f);
+  const email = randomUUID() + '@example.test', outsider = randomUUID() + '@example.test';
+  for (const address of [email, outsider]) await realm.admin.createUser({ email: address, password, emailVerified: true });
+  browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--no-proxy-server'] });
+  const open = async (viewport, address) => {
+    const context = await browser.newContext({ viewport, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    page.setDefaultTimeout(40_000);
+    await loginViaUi(page, realm.base, { email: address, password });
+    return page;
+  };
+  const desktop = { width: 1440, height: 950 }, phone = { width: 390, height: 844 };
+  first = await open(desktop, email);
+  const { personId: uid, workspaceId } = await onboard(first, 'Transfer learner');
+  second = await open(phone, email);
+  assert.equal((await workspaceReady(second)).workspaceId, workspaceId);
+  const isolated = await open(desktop, outsider);
+  const stranger = await onboard(isolated, 'Other learner');
+  const sourceWorkspaceId = uid + ':student', foreignWorkspaceId = stranger.personId + ':student';
+  const question = { id: 'fraction-check', prompt: 'Which fraction equals one half?', options: ['One third', 'Two quarters', 'One tenth'], answerIndex: 1, source: 'database' };
+  const owned = { id: randomUUID(), conceptId: 'mathematics:fractions', title: draftTitle, locale: 'en', stage: 'practice',
+    updatedAt: '2026-09-10T08:15:00.000Z', practiceRound: 2, checkPassed: false, difficulty: 1, question,
+    answerDraft: { round: 2, questionVersion: JSON.stringify(question), index: 1 },
+    representation: { mode: 'model', size: 5, rotation: 135 }, explanation: 'Two quarters of one whole equal a half.' };
+  const localUnits = [owned, ...Array.from({ length: 5 }, (_, index) => ({ ...owned, id: randomUUID(), title: 'Practice draft ' + (index + 1) }))];
+  const blocked = { ...owned, id: randomUUID(), title: 'Submitted practice from the device',
+    answer: { index: 1, correct: true, id: randomUUID() } };
+  const privateNeighbor = { ...owned, id: randomUUID(), title: 'Other learner private draft' };
+  const raw = { version: 1, spaces: { [sourceWorkspaceId]: { units: [...localUnits, blocked] }, [foreignWorkspaceId]: { units: [privateNeighbor] } } };
+  await first.evaluate(({ uid, stranger, sourceWorkspaceId, foreignWorkspaceId, snapshotKey, raw }) => {
+    localStorage.setItem('visionary_workspace_v2', JSON.stringify({
+      version: 2, people: [{ id: uid, roles: ['student'] }, { id: stranger, roles: ['student'] }], relationships: [],
+      workspaces: [{ id: sourceWorkspaceId, personId: uid, role: 'student' }, { id: foreignWorkspaceId, personId: stranger, role: 'student' }],
+      data: {}, active: {},
+    }));
+    localStorage.setItem(snapshotKey, JSON.stringify(raw));
+  }, { uid, stranger: stranger.personId, sourceWorkspaceId, foreignWorkspaceId, snapshotKey, raw });
+  const checkSource = () => first.evaluate(key => JSON.parse(localStorage.getItem(key)), snapshotKey);
+  const statusPath = migrationPrefix + '/status' + scope(workspaceId);
+
+  const serverSettings = 'http://127.0.0.1:' + realm.apiPort + '/dashboard/settings';
+  const html = await first.request.get(serverSettings, { headers: { Accept: 'text/html' } });
+  assert.equal(html.status(), 200);
+  const document = (await html.text()).split('id="visionary-server-state"')[0];
+  assert.match(document, /Move lessons from this device/);
+  assert.ok(!document.includes(draftTitle));
+  await first.goto(realm.base + '/dashboard/settings');
+  const panel = first.getByRole('region', { name: 'Move lessons from this device' });
+  await panel.getByRole('button', { name: 'Review device lessons' }).click();
+  await panel.getByText(draftTitle, { exact: true }).waitFor();
+  assert.equal(await panel.getByText(privateNeighbor.title, { exact: true }).count(), 0);
+  assert.equal(await panel.getByText(blocked.title, { exact: true }).count(), 0);
+  assert.equal((await api(first, statusPath, uid)).body.transfer, null);
+  assert.deepEqual(await checkSource(), raw);
+  await panel.scrollIntoViewIfNeeded();
+  await capture(first, 'device-transfer-review.png');
+  record('Server-rendered Settings offered private review without uploading device records');
+
+  let interrupted;
+  await first.route('**' + migrationPrefix + '/*/batches', async route => {
+    const response = await route.fetch();
+    interrupted = { path: new URL(route.request().url()).pathname, body: route.request().postDataJSON(), applied: await response.json(), status: response.status() };
+    await route.abort('failed');
+  }, { times: 1 });
+  await panel.getByRole('button', { name: 'Move reviewed lessons' }).click();
+  await panel.getByRole('alert').filter({ hasText: /interrupted/ }).waitFor();
+  assert.equal(interrupted?.status, 200, JSON.stringify(interrupted?.applied?.message));
+  assert.equal(interrupted.applied.replayed, false);
+  assert.equal(interrupted.applied.counts.learningUnits, 5);
+  assert.ok(!JSON.stringify(interrupted.body).includes('answerIndex') && !JSON.stringify(interrupted.body).includes(privateNeighbor.title));
+  assert.deepEqual(await checkSource(), raw);
+  assert.equal((await api(first, statusPath, uid)).body.transfer.status, 'in_progress');
+  const migrationBase = interrupted.path.replace(/\/batches$/, '');
+  const early = await api(first, migrationBase + '/commit', uid, {
+    version: 1, commandId: randomUUID(), sourceDigest: interrupted.body.sourceDigest,
+  });
+  assert.equal(early.status, 409);
+  await capture(first, 'transfer-retry-keeps-original.png');
+  record('An applied batch with a lost response preserved the device copy and blocked early completion');
+
+  const exact = await api(first, interrupted.path, uid, interrupted.body);
+  assert.equal(exact.status, 200, JSON.stringify(exact.body.message));
+  assert.equal(exact.body.replayed, true);
+  assert.deepEqual(exact.body.mapping, interrupted.applied.mapping);
+  const changed = structuredClone(interrupted.body);
+  changed.records.learningUnits[0].title = 'A different lesson';
+  assert.equal((await api(first, interrupted.path, uid, changed)).status, 409);
+  assert.equal((await api(isolated, interrupted.path, stranger.personId, interrupted.body)).status, 404);
+  assert.equal((await api(isolated, statusPath, stranger.personId)).status, 404);
+  record('Replaying the same command returned the same object IDs, and changed or foreign requests were rejected');
+
+  await first.reload();
+  const restoredPanel = first.getByRole('region', { name: 'Move lessons from this device' });
+  await restoredPanel.getByText('A transfer was started. Review this device to continue.').waitFor();
+  await restoredPanel.getByRole('button', { name: 'Review device lessons' }).click();
+  await restoredPanel.getByRole('button', { name: 'Move reviewed lessons' }).click();
+  await restoredPanel.getByText('Moved 6 lesson drafts to your account.', { exact: true }).waitFor();
+  const complete = await api(first, statusPath, uid);
+  assert.equal(complete.body.transfer.status, 'complete');
+  assert.match(complete.body.transfer.receiptDigest, /^sha256:[a-f0-9]{64}$/);
+  const local = await checkSource();
+  assert.deepEqual(local.spaces[sourceWorkspaceId].units, [blocked]);
+  assert.deepEqual(local.spaces[foreignWorkspaceId].units, [privateNeighbor]);
+  const ledgers = await realm.f.db.localMigration.findMany({ where: { uid }, include: { items: true, batches: true } });
+  assert.equal(ledgers.length, 1);
+  assert.equal(ledgers[0].items.length, 6);
+  assert.equal(new Set(ledgers[0].items.map(item => item.objectId)).size, 6);
+  assert.equal(ledgers[0].batches.length, 2);
+  const audit = await realm.f.db.auditEvent.findMany({ where: { uid, resourceType: 'local_migration' }, select: { operation: true } });
+  assert.deepEqual(audit.map(item => item.operation).sort(), ['device_transfer.batch_applied', 'device_transfer.batch_applied', 'device_transfer.completed', 'device_transfer.consented']);
+  record('Reload resumed the transfer, verified six reads and removed only the reviewed rows after the server receipt');
+
+  const sessionId = exact.body.mapping[owned.id];
+  const lessonPath = '/dashboard/learn?' + new URLSearchParams({ session: sessionId });
+  const resumePath = '/api/account/learning/sessions/' + sessionId + '/resume';
+  const secondSsr = await second.request.get('http://127.0.0.1:' + realm.apiPort + lessonPath, { headers: { Accept: 'text/html' } });
+  const lessonHtml = (await secondSsr.text()).split('id="visionary-server-state"')[0];
+  assert.match(lessonHtml, /Fractions lesson draft/);
+  assert.match(lessonHtml, /Practice round 3/);
+  assert.ok(!lessonHtml.includes('"answerIndex"'));
+  await second.goto(realm.base + lessonPath);
+  await second.getByRole('heading', { name: draftTitle }).waitFor();
+  await second.getByRole('radio', { name: 'Two quarters' }).waitFor();
+  assert.equal(await second.getByRole('radio', { name: 'Two quarters' }).isChecked(), true);
+  assert.equal(await second.getByRole('button', { name: 'Submit answer' }).count(), 0);
+  const view = await api(second, resumePath + scope(workspaceId), uid);
+  assert.deepEqual(view.body.resume.representation, owned.representation);
+  assert.equal(view.body.imported.savedAt, owned.updatedAt);
+  assert.equal((await api(isolated, resumePath + scope(stranger.workspaceId), stranger.personId)).status, 404);
+  await second.getByText('Saved model settings', { exact: true }).click();
+  await second.getByText('135°', { exact: true }).waitFor();
+  await capture(second, 'imported-draft-phone.png');
+  const attempt = await api(second, resumePath + '/assessments', uid, { version: 1, commandId: randomUUID(), workspaceId,
+    expectedRevision: 0, sourceVersion: 'device-transfer-v1', criteriaVersion: 'unassessed', checkId: question.id, selection: 1 });
+  assert.equal(attempt.status, 409);
+  await second.getByRole('radio', { name: 'One third' }).check();
+  await second.getByRole('button', { name: 'Save my place', exact: true }).last().click();
+  await second.getByText('Saved to your account', { exact: true }).waitFor();
+  await first.goto(realm.base + lessonPath);
+  await first.getByRole('radio', { name: 'One third' }).waitFor();
+  assert.equal(await first.getByRole('radio', { name: 'One third' }).isChecked(), true);
+  await capture(first, 'edited-device-draft-desktop.png');
+  record('A second browser reopened the exact draft and model settings, then saved a new ungraded selection back to the first browser');
+  await realm.f.db.workspaceMembership.update({ where: { uid_workspaceId: { uid, workspaceId } }, data: { role: 'MEMBER' } });
+  assert.equal((await api(first, statusPath, uid)).status, 404);
+  assert.equal((await api(first, interrupted.path, uid, interrupted.body)).status, 404);
+  assert.equal((await api(second, resumePath + scope(workspaceId), uid)).status, 404);
+  record('Loss of personal-workspace ownership blocked receipt, replay and draft reads');
+  result.passed = true;
+} finally {
+  if (!result.passed) {
+    for (const [page, file] of [[first, 'failure-desktop.png'], [second, 'failure-phone.png']]) {
+      await page?.screenshot({ path: join(evidence, file), timeout: 3000 }).catch(() => {});
+    }
+  }
+  await browser?.close();
+  await realm?.close();
+  await writeFile(join(evidence, 'receipt.json'), JSON.stringify(result, null, 2) + '\n');
+  console.log('Evidence:', join(evidence, 'receipt.json'));
+}

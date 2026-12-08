@@ -205,6 +205,10 @@ export class PostgresMigrationStore {
     return this.verifyPrivateRuntimeGrants(tx, ['account_preferences'], 'ACCOUNT_PREFERENCE_DEFAULT_GRANTS_DENIED');
   }
 
+  async verifyLocalMigrationRuntimeGrants(tx: DataTransaction): Promise<void> {
+    return this.verifyPrivateRuntimeGrants(tx, ['local_migrations', 'local_migration_batches', 'local_migration_items'], 'LOCAL_MIGRATION_DEFAULT_GRANTS_DENIED');
+  }
+
   private async verifyPrivateRuntimeGrants(tx: DataTransaction, tables: string[], denial: string): Promise<void> {
     const [result] = await tx.$queryRawUnsafe<{unsafe: boolean}[]>(`SELECT EXISTS (
       SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace

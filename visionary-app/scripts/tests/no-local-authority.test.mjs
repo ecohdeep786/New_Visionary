@@ -51,7 +51,13 @@ function authorityViolations(source, name) {
   function visit(node) {
     const method = property(node);
     if (method && storage(node.expression)) {
-      if (writes.has(method) && name !== cache) report(node, 'localStorage.' + method + ' outside the read-through cache');
+      const call = node.parent;
+      let enclosing = call.parent;
+      while (enclosing && !ts.isFunctionDeclaration(enclosing)) enclosing = enclosing.parent;
+      const verifiedCleanup = name === migration && ['setItem', 'removeItem'].includes(method) &&
+        enclosing?.name?.text === 'removeConfirmedDeviceLessons' && ts.isCallExpression(call) &&
+        call.arguments[0] && ts.isIdentifier(call.arguments[0]) && call.arguments[0].text === 'learningKey';
+      if (writes.has(method) && name !== cache && !verifiedCleanup) report(node, 'localStorage.' + method + ' outside the read-through cache or confirmed transfer cleanup');
       // The migration reader and read-through cache own reads. Treating other
       // reads as violations also catches a legacy key hidden in a constant.
       if ((method === 'getItem' || method === 'key') && name !== migration && name !== cache) {

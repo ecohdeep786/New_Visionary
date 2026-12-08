@@ -39,7 +39,7 @@ export class ContinuityQueryService {
       const lesson = active ?? due;
       if (lesson) {
         const { session, effectiveStep } = lesson;
-        return { activityId: session.sessionId, kind: active ? 'LEARN' : 'PRACTICE', title: lessonTitle(session.concept.conceptId), step: effectiveStep,
+        return { activityId: session.sessionId, kind: active ? 'LEARN' : 'PRACTICE', title: session.title ?? lessonTitle(session.concept.conceptId), step: effectiveStep,
           route: '/dashboard/learn?' + new URLSearchParams({ session: session.sessionId, step: effectiveStep }),
           reason: active ? 'Your place is saved.' : 'Your lesson is ready for review.',
           primaryLabel: active ? 'Continue' : 'Review lesson', updatedAt: session.updatedAt };

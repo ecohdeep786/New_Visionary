@@ -56,7 +56,7 @@ export default function AccountGuide() {
         ? { title: saved.title, detail: `${saved.trail.map(item => item.title).join(' › ')} · ${t('Ask about this lesson')}`,
           to: `/dashboard/learn?node=${encodeURIComponent(saved.nodeId)}`, label: curriculumCopy('Continue') }
         : latest
-          ? { title: conceptLabel(latest.concept), detail: `${t(phaseKey(latest.phase, latest.status))} · ${t('Ask about this lesson')}`,
+          ? { title: latest.title ?? conceptLabel(latest.concept), detail: `${t(phaseKey(latest.phase, latest.status))} · ${t('Ask about this lesson')}`,
             to: `/dashboard/learn?session=${encodeURIComponent(latest.id)}`, label: t('Open lesson') }
           : contextFailed
             ? unavailable

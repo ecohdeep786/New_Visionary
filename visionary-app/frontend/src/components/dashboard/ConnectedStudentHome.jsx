@@ -23,7 +23,7 @@ function RecentLearning({ sessions, accountId, workspaceId, locale }) {
   const t = connectedSurfaceCopy(locale);
   const denied = [sessions.error?.status, place.error?.status].some(status => [401, 403, 404].includes(status));
   const rows = (denied ? [] : sessions.items).map(item => ({
-    to: '/dashboard/learn?' + new URLSearchParams({ session: item.id }), title: conceptLabel(item.concept),
+    to: '/dashboard/learn?' + new URLSearchParams({ session: item.id }), title: item.title ?? conceptLabel(item.concept),
     detail: t(phaseKey(item.phase, item.status)), updatedAt: item.updatedAt,
   }));
   if (!denied && !place.isError && !place.isPaused && place.data) {

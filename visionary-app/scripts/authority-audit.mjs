@@ -9,6 +9,7 @@ const target = 'integration/contracts/operation-authority.v1.json';
 const read = file => fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n');
 const controllerFiles = [
   'learning/learning-history.controller.ts',
+  'migration/local-migration.controller.ts',
   'auth/firebase-product/firebase-product.controller.ts', 'auth/firebase-product/account.controller.ts',
   'billing/billing.controller.ts', 'feedback/feedback.controller.ts',
   'learning/learning-resume.controller.ts', 'learning/learning-practice.controller.ts', 'learning/learning-examples.controller.ts', 'learning/library.controller.ts', 'learning/personal-curriculum.controller.ts', 'learning/learning.controller.ts', 'learning/knowledge-projection.controller.ts',
@@ -27,6 +28,7 @@ const provenanceFiles = [...controllerFiles, ...[
   'continuity/continuity-query.service.ts', 'learning/learning-workspace-access.ts',
   'preferences/account-preference.service.ts',
   'preferences/account-preference.store.ts',
+  'migration/local-migration.contract.ts', 'migration/local-migration.service.ts',
   'billing/billing.service.ts', 'billing/billing.repository.ts', 'billing/razorpay.provider.ts',
   'feedback/feedback.service.ts', 'learning/library-read.ts', 'learning/library-access.ts', 'learning/topic-reading.ts', 'learning/library-reading-position.ts',
   'learning/learning-resume.contract.ts', 'learning/learning-example-practice.ts', 'publication/topic-readings.ts', 'learning/learning.service.ts', 'learning/learning.contract.ts',
@@ -50,6 +52,7 @@ const provenanceFiles = [...controllerFiles, ...[
 
 const profile = (actor, workspace, object, source, consent, stores, state = 'observed') => ({ actor, workspace, object, source, consent, stores, state });
 export const profiles = {
+  deviceTransfer: profile('Verified device session, expected UID, consented manifest and request budgets. Writes require exact Origin and CSRF.', 'The transfer checks current personal workspace ownership and the account role before writes and readback.', 'Batches reserve fixed digests and stable object IDs. Only the account can read its transfer and lesson drafts.', 'Private device lesson drafts retain their saved fields without establishing a verified assessment or a published source.', 'Explicit review and transfer to the same authenticated owner. Cloud readback is required before device cleanup.', ['auth', 'overview', 'learning']),
   learningHistoryRead: profile('Verified device session and expected account with a bounded read budget', 'The server verifies personal workspace ownership before and after the read', 'Returns the current account’s saved sessions ordered by update time and session ID', 'Returns titles or concept references, phases and timestamps without learner answers', 'Private learning history', ['learning', 'overview', 'auth']),
   public: profile('Anonymous public caller; no authenticated identity inferred', 'No workspace grant', 'Public methods/catalog/static status only', 'No private content/source access', 'No private-data consent inferred', ['none']),
   csrf: profile('Anonymous bootstrap; random CSRF cookie/token is not identity', 'No workspace grant', 'Current browser CSRF cookie only', 'Not applicable', 'Not consent to product/provider processing', ['none']),
@@ -155,6 +158,8 @@ const assignments = {
   learningResumeRead: ['GET /api/account/learning/sessions/:sessionId/resume'],
   learningPracticeRead: ['GET /api/account/learning/practice'],
   learningHistoryRead: ['GET /api/account/learning/history'],
+  deviceTransfer: ['GET /api/account/migration/local/status', 'POST /api/account/migration/local/sessions',
+    'POST /api/account/migration/local/:migrationId/batches', 'POST /api/account/migration/local/:migrationId/commit'],
   learningExampleStart: ['POST /api/account/learning/examples'],
   continuityNextRead: ['GET /api/workspaces/:workspaceId/continuity/next'],
   learningResumeWrite: ['POST /api/account/learning/sessions/:sessionId/resume/checkpoints'],
@@ -178,6 +183,7 @@ const groupProfiles = {
   'learning-resume-position': 'learningResumeWrite',
   'learning-practice-queue': 'learningPracticeRead',
   'recent-learning-history': 'learningHistoryRead',
+  'device-learning-transfer': 'deviceTransfer',
   'student-home-next-action': 'continuityNextRead',
   'ask-guide-model-turn': 'domain', 'voice-and-visual-learning': 'domain', 'learn-to-build-private-project': 'projectWrite', 'private-project-file-transfer': 'projectUploadWrite', 'private-project-saved-file-download': 'projectDownload',
   'build-execution-public-apps': 'domain', 'stage-change-bridge-continuity': 'profileStage', 'teacher-private-growth': 'privateCoaching',

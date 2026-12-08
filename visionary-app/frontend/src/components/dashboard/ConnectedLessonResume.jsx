@@ -8,6 +8,7 @@ import { useWorkspace } from '@/hooks/useWorkspace';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { learningCatalogueCopy } from '@/lib/learningCatalogueCopy';
 import { connectedReadState } from '@/lib/connectedReadState';
+import { deviceTransferCopy } from '@/lib/deviceTransferCopy';
 import { conceptLabel, lessonStepLabel, phaseDescription } from '@/lib/learningSessionPresentation';
 import { sample } from '@/lib/authoredExamples';
 import { sameAnswerDraft, samePracticeProgress, sameRepresentation } from '@/services/learningResumeClient';
@@ -196,7 +197,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
       actions={<>{retry}{back}</>} />
   </ProductPanel>;
 
-  const { session, question, lastAssessment } = data;
+  const { session, question, lastAssessment, imported } = data;
   const stale = state !== 'ready';
   const saving = saveState === 'saving';
   const assessing = assessmentState === 'sending';
@@ -205,6 +206,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   const editedChoice = question && choice?.checkId === question.checkId && choice.teachingRevision === session.revision;
   const answer = editedChoice ? choice.selection : activePosition?.answerDraft?.selection ?? null;
   const view = lessonViews.find(item => item.id === displayedStep);
+  const questionVisible = question && (view.id === 'check' || imported && view.id === 'practice');
   const practiceStep = view.id === 'practice' ? practice : undefined;
   const editingPractice = practice?.question && practice.passed === undefined && practiceChoice?.round === practice.round;
   const practiceSelection = editingPractice ? practiceChoice.selection : practice?.selection ?? null;
@@ -300,6 +302,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   }
 
   async function submitAnswer() {
+    if (imported) return;
     if (write.current || closed || stale || saveState === 'conflict' || saveState === 'retry') return;
     const command = pendingAssessment.current ?? (question && answer !== null ? {
       version: 1, commandId: crypto.randomUUID(), workspaceId, checkId: question.checkId, selection: answer,
@@ -362,8 +365,11 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
         {example && <p className="v-muted mb-1 text-sm">{learningCatalogueCopy(locale)('Visionary example')}</p>}
-        <h2 id="resume-session-title" className="break-words text-2xl font-medium">{example?.title ?? conceptLabel(session.concept)}</h2>
-        <p className="v-muted mt-2" role="status">{t(closed || session.phase === 'check_passed' || session.phase === 'review_suggested'
+        {imported && <p className="v-muted mb-1 text-sm">{deviceTransferCopy(locale, 'Imported lesson draft')}</p>}
+        <h2 id="resume-session-title" className="break-words text-2xl font-medium" lang={imported?.locale}>{imported?.title ?? example?.title ?? conceptLabel(session.concept)}</h2>
+        <p className="v-muted mt-2" role="status">{imported && !closed
+          ? deviceTransferCopy(locale, 'Your earlier draft is saved to your account. This lesson has no verified assessment.')
+          : t(closed || session.phase === 'check_passed' || session.phase === 'review_suggested'
           ? phaseDescription(session.phase, session.status)
           : lastAssessment ? 'That choice did not pass the check.'
             : 'Choose the part of this lesson you want to return to.')}</p>
@@ -382,18 +388,33 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
     </div>
     <section ref={anchor} aria-labelledby="resume-view-title" className="mt-5 rounded-2xl bg-[var(--v-soft)] p-4 sm:p-5">
       <h3 id="resume-view-title" ref={resultHeading} tabIndex={-1} className="text-lg font-medium">{t(lessonStepLabel[view.id])}</h3>
-      {view.id === 'check' && question ? <fieldset className="mt-3 min-w-0" disabled={stale || editsLocked}>
+      {imported?.stage === 'practice' && view.id === 'practice' && <p className="v-muted mt-2">
+        {deviceTransferCopy(locale, 'Practice round {round}', { round: imported.practiceRound + 1 })}
+      </p>}
+      {questionVisible ? <fieldset className="mt-3 min-w-0" disabled={closed || stale || editsLocked}>
         <legend className="font-medium break-words">{question.prompt}</legend>
         {question.options.map((option, index) => <label key={index} className="flex min-h-11 items-center gap-3 py-2 text-sm">
           <input type="radio" name={`check-${session.id}`} checked={answer === index} onChange={() => selectAnswer(index)} />
           <span className="min-w-0 break-words">{option}</span>
         </label>)}
-        <p className="v-muted mt-2 text-sm">{t('Your choice is saved as a draft until you submit it.')}</p>
+        {!imported && <p className="v-muted mt-2 text-sm">{t('Your choice is saved as a draft until you submit it.')}</p>}
         {answer !== null && <ProductAction variant="quiet" onClick={() => selectAnswer(null)}
           disabled={stale || editsLocked}>{t('Clear selection')}</ProductAction>}
       </fieldset> : practiceStep ? <LessonPractice practice={practice} selection={practiceSelection} locale={locale} t={t}
         disabled={stale || editsLocked} onSelect={selection => { beginEdit(); setPracticeChoice({ round: practice.round, selection }); }} onAction={savePosition} />
-        : <p className="v-muted mt-2">{view.id === 'explain' && example ? example.explanation : t(view.description)}</p>}
+        : view.id === 'explain' && imported?.explanation ? <div className="mt-3">
+          <p className="text-sm font-medium">{deviceTransferCopy(locale, 'Saved explanation')}</p>
+          <p className="mt-2 whitespace-pre-wrap break-words" lang={imported.locale}>{imported.explanation}</p>
+        </div> : <p className="v-muted mt-2">{view.id === 'explain' && example ? example.explanation : t(view.description)}</p>}
+      {imported && data.resume?.representation && <details className="mt-4">
+        <summary className="v-inline-disclosure">{deviceTransferCopy(locale, 'Saved model settings')}</summary>
+        <dl className="mt-2 grid gap-1">
+          <div><dt className="inline font-medium">{deviceTransferCopy(locale, 'Mode')} </dt><dd className="inline">{deviceTransferCopy(locale, representation.mode === 'model' ? 'Model' : 'Text')}</dd></div>
+          <div><dt className="inline font-medium">{deviceTransferCopy(locale, 'Size')} </dt><dd className="inline">{representation.size}</dd></div>
+          <div><dt className="inline font-medium">{deviceTransferCopy(locale, 'Rotation')} </dt><dd className="inline">{representation.rotation}°</dd></div>
+          {representation.point !== undefined && <div><dt className="inline font-medium">{deviceTransferCopy(locale, 'Position')} </dt><dd className="inline">{representation.point}</dd></div>}
+        </dl>
+      </details>}
       {example && !closed && <div className="mt-4">
         <ProductAction aria-expanded={representationOpen} aria-controls="resume-representation" disabled={stale || editsLocked}
           onClick={() => { beginEdit(); setOpenEdit(!representationOpen); }}>
@@ -418,13 +439,13 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
         <ProductAction disabled={read.isFetching || read.isPaused} onClick={() => resolveConflict(true)}>{t('Keep this view')}</ProductAction>
       </div>
     </div> : <div className="mt-4 flex flex-wrap items-center gap-3">
-      {!closed && <ProductAction variant={saveState === 'retry' || !(assessmentPending || question && view.id === 'check' || practiceStep?.question) ? 'primary' : 'secondary'}
+      {!closed && <ProductAction variant={saveState === 'retry' || imported || !(assessmentPending || question && view.id === 'check' || practiceStep?.question) ? 'primary' : 'secondary'}
         disabled={restoring || stale || assessmentPending} busy={saving} onClick={() => savePosition()}>
         <Bookmark size={16} aria-hidden="true" />{t(saveState === 'retry'
           ? pending.current?.practice && pending.current.practice.kind !== 'draft' ? 'Retry practice action' : 'Retry saving position'
           : 'Save my place')}
       </ProductAction>}
-      {!closed && (assessmentPending || question && view.id === 'check') &&
+      {!closed && !imported && (assessmentPending || question && view.id === 'check') &&
         <ProductAction variant="primary" busy={assessing}
           disabled={restoring || stale || saving || saveState === 'retry' || !assessmentPending && answer === null} onClick={submitAnswer}>
           {t(assessmentState === 'retry' ? 'Retry submission' : 'Submit answer')}

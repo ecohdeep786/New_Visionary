@@ -1,0 +1,116 @@
+import { BadRequestException } from '@nestjs/common';
+import { createHash } from 'node:crypto';
+import { learningId } from '../learning/learning.contract';
+import { lessonRepresentation, resumeWorkspaceId } from '../learning/learning-resume.contract';
+
+export const migrationBatchSize = 5;
+export const migrationBatchLimit = 8;
+const reference = /^[A-Za-z0-9:._~-]{1,180}$/;
+const digest = /^sha256:[a-f0-9]{64}$/;
+const roles = ['student', 'professional'] as const;
+const stages = ['explain', 'check', 'practice', 'build', 'completed'] as const;
+const locales = ['en', 'hi', 'bn'] as const;
+type Role = typeof roles[number];
+
+const invalid = () => new BadRequestException('This device transfer contains unsupported or invalid records.');
+const fields = (input: unknown, required: string[], optional: string[] = []) => {
+  if (!input || typeof input !== 'object' || Array.isArray(input) ||
+      required.some(key => !Object.prototype.hasOwnProperty.call(input, key)) ||
+      Object.keys(input).some(key => !required.includes(key) && !optional.includes(key))) throw invalid();
+  return input as Record<string, unknown>;
+};
+const id = (input: unknown, pattern = reference) => {
+  if (typeof input !== 'string' || !pattern.test(input)) throw invalid();
+  return input;
+};
+const integer = (input: unknown, min: number, max: number) => {
+  if (typeof input !== 'number' || !Number.isSafeInteger(input) || input < min || input > max) throw invalid();
+  return input;
+};
+const text = (input: unknown, limit: number) => {
+  if (typeof input !== 'string' || !input.trim() || input.length > limit) throw invalid();
+  return input;
+};
+const enumValue = <T extends string>(input: unknown, values: readonly T[]) => {
+  const value = values.find(candidate => input === candidate);
+  if (!value) throw invalid();
+  return value;
+};
+const timestamp = (input: unknown) => {
+  if (typeof input !== 'string' || input.length !== 24 || !Number.isFinite(Date.parse(input)) ||
+      new Date(input).toISOString() !== input) throw invalid();
+  return input;
+};
+
+export const migrationDigest = (input: unknown) => 'sha256:' + createHash('sha256').update(JSON.stringify(input)).digest('hex');
+export function migrationObjectId(uid: string, sourceWorkspaceId: string, sourceId: string) {
+  const value = migrationDigest(['legacy-learning-v1', uid, sourceWorkspaceId, sourceId]).slice(7);
+  return `${value.slice(0, 8)}-${value.slice(8, 12)}-4${value.slice(13, 16)}-8${value.slice(17, 20)}-${value.slice(20, 32)}`;
+}
+
+export function migrationStatusQuery(input: unknown) {
+  const { workspaceId, sourceDigest } = fields(input, ['workspaceId'], ['sourceDigest']);
+  return { workspaceId: id(workspaceId, resumeWorkspaceId),
+    ...(sourceDigest === undefined ? {} : { sourceDigest: id(sourceDigest, digest) }) };
+}
+
+export function migrationSession(input: unknown, uid: string, profileRole: string) {
+  const value = fields(input, ['version', 'commandId', 'sourcePersonId', 'sourceDigest', 'targets', 'batches']);
+  if (value.version !== 1 || value.sourcePersonId !== uid ||
+      !Array.isArray(value.targets) || value.targets.length !== 1 ||
+      !Array.isArray(value.batches) || !value.batches.length || value.batches.length > migrationBatchLimit) throw invalid();
+  const target = fields(value.targets[0], ['sourceWorkspaceId', 'targetWorkspaceId', 'role']);
+  const role: Role = enumValue(target.role, roles);
+  if (role !== profileRole || target.sourceWorkspaceId !== uid + ':' + role) throw invalid();
+  const mapping = { sourceWorkspaceId: id(target.sourceWorkspaceId), targetWorkspaceId: id(target.targetWorkspaceId, resumeWorkspaceId), role };
+  const batches = value.batches.map((row, index) => {
+    const { batchIndex, digest: entryDigest, count } = fields(row, ['batchIndex', 'digest', 'count']);
+    if (batchIndex !== index) throw invalid();
+    return { batchIndex, digest: id(entryDigest, digest), count: integer(count, 1, migrationBatchSize) };
+  });
+  const sourceDigest = id(value.sourceDigest, digest);
+  if (sourceDigest !== migrationDigest([1, uid, mapping, batches])) throw invalid();
+  return { commandId: id(value.commandId, learningId), sourceDigest, ...mapping, batches };
+}
+
+export function migrationUnit(input: unknown) {
+  const value = fields(input, ['id', 'conceptId', 'title', 'stage', 'locale', 'updatedAt', 'practiceRound'],
+    ['explanation', 'source', 'question', 'selection', 'representation']);
+  const source = value.source === undefined ? undefined : fields(value.source, ['provider', 'sourceId', 'version']);
+  const question = value.question === undefined ? undefined : fields(value.question, ['id', 'prompt', 'options']);
+  if (question && (!Array.isArray(question.options) || question.options.length < 2 || question.options.length > 8)) throw invalid();
+  const savedQuestion = question && { id: id(question.id), prompt: text(question.prompt, 512),
+    options: (question.options as unknown[]).map(option => text(option, 240)) };
+  if (value.selection !== undefined && !savedQuestion) throw invalid();
+  const selection = savedQuestion && value.selection !== undefined ? integer(value.selection, 0, savedQuestion.options.length - 1) : undefined;
+  const representation = lessonRepresentation(value.representation);
+  return { id: id(value.id), conceptId: id(value.conceptId), title: text(value.title, 160),
+    stage: enumValue(value.stage, stages), locale: enumValue(value.locale, locales), updatedAt: timestamp(value.updatedAt),
+    practiceRound: integer(value.practiceRound, 0, 99),
+    ...(value.explanation === undefined ? {} : { explanation: text(value.explanation, 1800) }),
+    ...(source === undefined ? {} : { source: { provider: text(source.provider, 160), sourceId: text(source.sourceId, 256), version: text(source.version, 160) } }),
+    ...(savedQuestion ? { question: savedQuestion } : {}), ...(selection === undefined ? {} : { selection }),
+    ...(representation ? { representation } : {}) };
+}
+
+export function migrationBatch(input: unknown) {
+  const value = fields(input, ['version', 'commandId', 'batchIndex', 'sourceDigest', 'sourceWorkspaceId', 'targetWorkspaceId', 'records']);
+  const { learningUnits } = fields(value.records, ['learningUnits']);
+  if (value.version !== 1 || !Array.isArray(learningUnits) || !learningUnits.length || learningUnits.length > migrationBatchSize) throw invalid();
+  const units = learningUnits.map(migrationUnit);
+  if (new Set(units.map(unit => unit.id)).size !== units.length) throw invalid();
+  return { commandId: id(value.commandId, learningId), batchIndex: integer(value.batchIndex, 0, migrationBatchLimit - 1),
+    sourceDigest: id(value.sourceDigest, digest), sourceWorkspaceId: id(value.sourceWorkspaceId),
+    targetWorkspaceId: id(value.targetWorkspaceId, resumeWorkspaceId), units };
+}
+
+export function migrationCommit(input: unknown) {
+  const { version, commandId, sourceDigest } = fields(input, ['version', 'commandId', 'sourceDigest']);
+  if (version !== 1) throw invalid();
+  return { commandId: id(commandId, learningId), sourceDigest: id(sourceDigest, digest) };
+}
+
+export type LegacyLearningUnit = ReturnType<typeof migrationUnit>;
+export type LocalMigrationPlan = ReturnType<typeof migrationSession>;
+export type LocalMigrationBatchCommand = ReturnType<typeof migrationBatch>;
+export type LocalMigrationCommit = ReturnType<typeof migrationCommit>;

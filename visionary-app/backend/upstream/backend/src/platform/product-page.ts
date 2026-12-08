@@ -13,6 +13,7 @@ import { LearningController } from '../learning/learning.controller';
 import { LearningResumeController } from '../learning/learning-resume.controller';
 import { LearningPracticeController } from '../learning/learning-practice.controller';
 import { LearningHistoryController } from '../learning/learning-history.controller';
+import { LocalMigrationController } from '../migration/local-migration.controller';
 import { LearningLibraryController } from '../learning/library.controller';
 
 type PageRead = (path: string, options?: { accountId?: string }) => Promise<unknown>;
@@ -37,6 +38,7 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
   const lessons = app.get(LearningResumeController);
   const practice = app.get(LearningPracticeController);
   const history = app.get(LearningHistoryController);
+  const migration = app.get(LocalMigrationController);
   const library = app.get(LearningLibraryController);
   return async (req: Request): Promise<RenderedPage> => {
     const url = new URL(origin);
@@ -71,6 +73,7 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
         }
         if (resource.pathname === '/overview/workspaces') return await overview.workspaces(scoped, query.after, query.limit);
         if (resource.pathname === '/account/preferences') return await preferences.read(scoped);
+        if (resource.pathname === '/account/migration/local/status') return await migration.status(scoped, query);
         if (resource.pathname === '/account/learning/curriculum') return await curriculum.overview(scoped, query);
         if (resource.pathname === '/account/learning/curriculum/node') return await curriculum.node(scoped, query);
         if (resource.pathname === '/account/learning/curriculum/progress') return await curriculum.progress(scoped, query);

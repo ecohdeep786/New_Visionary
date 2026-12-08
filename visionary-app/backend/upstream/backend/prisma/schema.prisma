@@ -452,6 +452,7 @@ enum JobStatus {
 /// hashes, payment secrets, or billing authority.
 model Person {
   preferences AccountPreference?
+  localMigrations LocalMigration[]
   activities Activity[]
   libraryReadingPositions LibraryReadingPosition[]
   buildProjects BuildProject[]
@@ -483,6 +484,7 @@ model Person {
 /// The owning UID is authoritative; memberships carry per-member roles/purposes.
 model Workspace {
   lastActiveFor AccountPreference[]
+  localMigrations LocalMigration[]
   libraryReadingPositions LibraryReadingPosition[]
   activities Activity[]
   buildProjects BuildProject[]
@@ -522,6 +524,59 @@ model AccountPreference {
 
   @@index([lastWorkspaceId])
   @@map("account_preferences")
+}
+
+/// One consented transfer manifest. Content stays in the owning domain.
+model LocalMigration {
+  id                String   @id
+  uid               String
+  workspaceId       String
+  sourceWorkspaceId String
+  role              String
+  sourceDigest      String
+  commandId         String
+  manifest          Json
+  commitCommandId   String?
+  receiptDigest     String?
+  createdAt         DateTime @default(now()) @db.Timestamp(3)
+  completedAt       DateTime? @db.Timestamp(3)
+  person            Person @relation(fields: [uid], references: [uid], onDelete: Cascade)
+  workspace         Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  batches           LocalMigrationBatch[]
+  items             LocalMigrationItem[]
+
+  @@unique([uid, sourceDigest])
+  @@unique([uid, commandId])
+  @@index([uid, workspaceId, createdAt])
+  @@map("local_migrations")
+}
+
+model LocalMigrationBatch {
+  migrationId String
+  batchIndex  Int
+  commandId   String
+  appliedAt   DateTime? @db.Timestamp(3)
+  migration   LocalMigration @relation(fields: [migrationId], references: [id], onDelete: Cascade)
+  items       LocalMigrationItem[]
+
+  @@id([migrationId, batchIndex])
+  @@unique([migrationId, commandId])
+  @@map("local_migration_batches")
+}
+
+model LocalMigrationItem {
+  migrationId String
+  batchIndex  Int
+  sourceId    String
+  kind        String
+  objectId    String
+  fingerprint String
+  migration   LocalMigration @relation(fields: [migrationId], references: [id], onDelete: Cascade)
+  batch       LocalMigrationBatch @relation(fields: [migrationId, batchIndex], references: [migrationId, batchIndex], onDelete: Cascade)
+
+  @@id([migrationId, kind, sourceId])
+  @@index([migrationId, batchIndex])
+  @@map("local_migration_items")
 }
 
 /// Explicit membership linking a person to a workspace with a role/purpose.

@@ -88,7 +88,7 @@ test('the production CLI command carries the derived rollout policy into pinned 
     assert.ok(!actual.some(arg => arg.startsWith('--set-env-vars=') || arg.startsWith('--set-secrets=')));
     assert.ok(actual.includes('--ingress=internal-and-cloud-load-balancing'));
     const environment = actual.find(arg => arg.startsWith('--update-env-vars='));
-    for (const feature of ['WORKSPACE_PROVISIONING', 'OVERVIEW', 'PERSONAL_CURRICULUM', 'PUBLISHED_LIBRARY', 'BUILD_PROJECTS', 'CONTINUITY']) {
+    for (const feature of ['WORKSPACE_PROVISIONING', 'OVERVIEW', 'PERSONAL_CURRICULUM', 'PUBLISHED_LIBRARY', 'BUILD_PROJECTS', 'CONTINUITY', 'LOCAL_MIGRATION']) {
       assert.ok(environment.includes('DATA_' + feature + '_ENABLED=true'));
     }
     assert.match(environment, /AUTH_SESSION_POLICY_VERSION=1/);

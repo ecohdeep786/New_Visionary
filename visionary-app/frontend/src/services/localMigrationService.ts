@@ -141,3 +141,117 @@ export function planLocalMigrationMapping(ctx: RequestContext, proposedTargetPer
  return { sourcePersonId: ctx.personId, proposedTargetPersonId: proposedTargetPersonId.trim(), workspaces,
   requiresServerVerification: true, requiresUserConfirmation: true, transferPerformed: false };
 }
+
+const learningKey = 'visionary_learning_pipeline_v1';
+const workspaceKey = 'visionary_workspace_v2';
+const legacyReference = /^[A-Za-z0-9:._~-]{1,180}$/;
+const legacyStages = ['explain', 'check', 'practice', 'build', 'completed'] as const;
+const legacyLocales = ['en', 'hi', 'bn'] as const;
+const boundedText = (value: unknown, length: number): value is string => typeof value === 'string' && Boolean(value.trim()) && value.length <= length;
+const boundedInteger = (value: unknown, min: number, max: number): value is number =>
+ typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
+
+function reviewLesson(value: unknown) {
+ if (!object(value)) return null;
+ const { id, conceptId, title, locale, stage, updatedAt, practiceRound, explanation } = value;
+ if (typeof id !== 'string' || !legacyReference.test(id) || typeof conceptId !== 'string' || !legacyReference.test(conceptId) ||
+     !boundedText(title, 160) || !legacyLocales.includes(locale as typeof legacyLocales[number]) ||
+     !legacyStages.includes(stage as typeof legacyStages[number]) ||
+     typeof updatedAt !== 'string' || updatedAt.length !== 24 || !Number.isFinite(Date.parse(updatedAt)) ||
+     new Date(updatedAt).toISOString() !== updatedAt || !boundedInteger(practiceRound, 0, 99) ||
+     explanation !== undefined && !boundedText(explanation, 1800)) return null;
+ // Preserve the original for reconciliation if it contains submitted work,
+ // a separate reference or an in-flight command.
+ if (value.answer || value.checkPassed || value.practicePassed || value.pending || value.response || value.classId || value.artifactId ||
+     value.conversationId || Object.keys(value).some(key => key.startsWith('durable')) ||
+     (value.attempts !== undefined && (!Array.isArray(value.attempts) || value.attempts.length > 0))) return null;
+ const question = value.question;
+ if (question !== undefined && (!object(question) || typeof question.id !== 'string' || !legacyReference.test(question.id) ||
+     !boundedText(question.prompt, 512) || !Array.isArray(question.options) || question.options.length < 2 ||
+     question.options.length > 8 || !question.options.every(option => boundedText(option, 240)))) return null;
+ const savedQuestion = object(question) ? { id: question.id as string, prompt: question.prompt as string, options: question.options as string[] } : undefined;
+ const answer = value.answerDraft;
+ if (answer !== undefined && (!savedQuestion || !object(answer) || answer.round !== practiceRound ||
+     answer.questionVersion !== JSON.stringify(question) || !boundedInteger(answer.index, 0, savedQuestion.options.length - 1))) return null;
+ const selection = object(answer) ? answer.index as number : undefined;
+ const view = value.representation;
+ if (view !== undefined && (!object(view) || !['model', 'text'].includes(view.mode as string) || !boundedInteger(view.size, 1, 8) ||
+     !boundedInteger(view.rotation, 0, 360) || view.point !== undefined && !boundedInteger(view.point, 0, 16))) return null;
+ const representation = object(view) ? { mode: view.mode as string, size: view.size as number, rotation: view.rotation as number,
+   ...(view.point === undefined ? {} : { point: view.point as number }) } : undefined;
+ const context = value.sourceContext;
+ const provenance = object(context) ? context.provenance : undefined;
+ if (context !== undefined && (!object(provenance) || !boundedText(provenance.provider, 160) || !boundedText(provenance.sourceId, 256) ||
+     !boundedText(provenance.version, 160))) return null;
+ const source = object(provenance) ? { provider: provenance.provider as string, sourceId: provenance.sourceId as string, version: provenance.version as string } : undefined;
+ return { id, conceptId, title, stage, locale, updatedAt, practiceRound,
+   ...(explanation === undefined ? {} : { explanation }), ...(source ? { source } : {}),
+   ...(savedQuestion ? { question: savedQuestion } : {}), ...(selection === undefined ? {} : { selection }),
+   ...(representation ? { representation } : {}) };
+}
+
+/** Opened by explicit review after the server confirms the target workspace. */
+export function reviewDeviceLessons(uid: string, role: 'student' | 'professional') {
+ const sourceWorkspaceId = uid + ':' + role;
+ const empty = { sourceWorkspaceId, rows: [] as NonNullable<ReturnType<typeof reviewLesson>>[],
+   blocked: 0, workspaceBytes: null, learningBytes: null };
+ const workspaceBytes = localStorage.getItem(workspaceKey);
+ if (!workspaceBytes) return empty;
+ const db = readWorkspaceDb();
+ const owners = db.people.filter(person => person?.id === uid);
+ const spaces = db.workspaces.filter(workspace => workspace?.id === sourceWorkspaceId);
+ if (!owners.length && !spaces.some(workspace => workspace.personId === uid)) return empty;
+ if (owners.length !== 1 || !owners[0].roles?.includes(role) ||
+     spaces.length !== 1 || spaces[0].personId !== uid || spaces[0].role !== role || spaces[0].organizationId) {
+   return { ...empty, blocked: 1 };
+ }
+ const learningBytes = localStorage.getItem(learningKey);
+ if (!learningBytes) return empty;
+ const saved = JSON.parse(learningBytes);
+ if (!object(saved) || saved.version !== 1 || !object(saved.spaces)) throw new Error('Device lessons could not be read.');
+ const space = Object.hasOwn(saved.spaces, sourceWorkspaceId) ? saved.spaces[sourceWorkspaceId] : undefined;
+ if (space === undefined) return empty;
+ if (!object(space) || !Array.isArray(space.units)) throw new Error('Device lessons could not be read.');
+ const seen = new Map<string, number>();
+ for (const row of space.units) {
+   if (object(row) && typeof row.id === 'string') seen.set(row.id, (seen.get(row.id) || 0) + 1);
+ }
+ const rows = [];
+ let blocked = 0;
+ for (const raw of space.units) {
+   const row = reviewLesson(raw);
+   if (row && seen.get(row.id) === 1) rows.push(row);
+   else blocked++;
+ }
+ return { sourceWorkspaceId, rows, blocked, workspaceBytes, learningBytes };
+}
+
+export type DeviceLessonReview = ReturnType<typeof reviewDeviceLessons>;
+
+export function currentDeviceLessonReview(review: DeviceLessonReview) {
+ try {
+   return review.learningBytes !== null && review.learningBytes === localStorage.getItem(learningKey) &&
+     review.workspaceBytes === localStorage.getItem(workspaceKey);
+ } catch {
+   return false;
+ }
+}
+
+/** Only the reviewed rows with a confirmed receipt are eligible for cleanup.
+ * A mixed-account key keeps every other row and any workspace selection. */
+export function removeConfirmedDeviceLessons(review: DeviceLessonReview, transferredIds: string[]) {
+ if (!review.learningBytes || !currentDeviceLessonReview(review) ||
+     transferredIds.some(id => !review.rows.some(row => row.id === id))) return false;
+ try {
+   const saved = JSON.parse(review.learningBytes);
+   const space = saved.spaces[review.sourceWorkspaceId];
+   const confirmed = new Set(transferredIds);
+   space.units = space.units.filter((row: { id?: string } | null) => !confirmed.has(row?.id || ''));
+   if (!space.units.length && Object.keys(space).length === 1) delete saved.spaces[review.sourceWorkspaceId];
+   if (Object.keys(saved.spaces).length) localStorage.setItem(learningKey, JSON.stringify(saved));
+   else localStorage.removeItem(learningKey);
+   return true;
+ } catch {
+   return false;
+ }
+}

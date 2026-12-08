@@ -44,7 +44,7 @@ function confirmedPractice(practice, retained, authoredExample, status) {
 }
 
 function confirmedView(value, { accountId, workspaceId, sessionId }) {
-  const { session, resume, effectiveStep, question, lastAssessment } = value || {};
+  const { session, resume, effectiveStep, question, lastAssessment, imported } = value || {};
   if (value?.version !== 1 || session?.version !== 1 || session.uid !== accountId || session.workspaceId !== workspaceId ||
       session.sessionId !== sessionId || !['active', 'cancelled'].includes(session.status) || !revision(session.revision) ||
       !phases.includes(session.phase) || !learningViews.includes(effectiveStep) ||
@@ -57,7 +57,16 @@ function confirmedView(value, { accountId, workspaceId, sessionId }) {
       resume.position?.anchor !== 'lesson-view' || !Number.isInteger(resume.position.offset) ||
       resume.position.offset < 0 || resume.position.offset > 100_000 || !Number.isFinite(Date.parse(resume.updatedAt)) ||
       resume.teachingRevision === session.revision && resume.step !== effectiveStep)) throw unconfirmed();
-  if (question !== undefined && (!question || session.status !== 'active' || session.phase !== 'check' ||
+  if (imported !== undefined && (!imported || !/^sha256:[a-f0-9]{64}$/.test(imported.fingerprint) ||
+      !boundedText(imported.title, 160) || session.title !== imported.title || session.phase !== 'explain' || session.revision !== 0 ||
+      session.concept.conceptId !== 'device-transfer:' + sessionId || session.concept.sourceVersion !== 'device-transfer-v1' ||
+      session.concept.criteriaVersion !== 'unassessed' || session.authoredExample || lastAssessment || !resume ||
+      !['explain', 'check', 'practice', 'build', 'completed'].includes(imported.stage) ||
+      !['en', 'hi', 'bn'].includes(imported.locale) || !integer(imported.practiceRound, 0, 99) ||
+      !Number.isFinite(Date.parse(imported.savedAt)) || (imported.explanation !== undefined && !boundedText(imported.explanation, 1800)) ||
+      (imported.source !== undefined && (!boundedText(imported.source?.provider, 160) || !boundedText(imported.source?.sourceId, 256) ||
+        !boundedText(imported.source?.version, 160))))) throw unconfirmed();
+  if (question !== undefined && (!question || !imported && (session.status !== 'active' || session.phase !== 'check') ||
       !boundedText(question.checkId, 256) || !boundedText(question.prompt, 512) ||
       !Array.isArray(question.options) || question.options.length < 2 || question.options.length > 8 ||
       question.options.some(option => !boundedText(option, 256)))) throw unconfirmed();
@@ -71,7 +80,7 @@ function confirmedView(value, { accountId, workspaceId, sessionId }) {
   if (representation !== undefined && !validRepresentation(representation) ||
       representationOpen !== undefined && typeof representationOpen !== 'boolean') throw unconfirmed();
   if (authoredExample !== undefined && !['fractions', 'cube'].includes(authoredExample) ||
-      !authoredExample && (representation !== undefined || representationOpen !== undefined) ||
+      !authoredExample && !imported && (representation !== undefined || representationOpen !== undefined) ||
       authoredExample === 'cube' && representation?.point !== undefined ||
       authoredExample === 'fractions' && representation &&
         ((representation.point ?? 0) > 8 || representation.size !== 3 || representation.rotation !== 25)) throw unconfirmed();
@@ -87,6 +96,10 @@ function confirmedView(value, { accountId, workspaceId, sessionId }) {
         ...(representation.point === undefined ? {} : { point: representation.point }) } } : {}),
       ...(draft ? { answerDraft: { checkId: draft.checkId, selection: draft.selection } } : {}) },
     effectiveStep,
+    ...(imported ? { imported: { fingerprint: imported.fingerprint, title: imported.title, stage: imported.stage,
+      locale: imported.locale, practiceRound: imported.practiceRound, savedAt: imported.savedAt,
+      explanation: imported.explanation, source: imported.source && { provider: imported.source.provider,
+        sourceId: imported.source.sourceId, version: imported.source.version } } } : {}),
     ...(practice ? { practice } : {}),
     ...(question ? { question: { checkId: question.checkId, prompt: question.prompt, options: question.options } } : {}),
     ...(lastAssessment ? { lastAssessment: { id: lastAssessment.id, checkId: lastAssessment.checkId, passed: lastAssessment.passed } } : {}),

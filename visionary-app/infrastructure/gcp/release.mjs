@@ -59,7 +59,7 @@ export function releaseDeployArgs({ commit, image, suffix, globalSignOut }) {
   if (typeof globalSignOut !== 'boolean') throw Error('An explicit rollout policy is required.');
   const environment = { ...releaseEnvironment(commit, globalSignOut), DATA_WORKSPACE_PROVISIONING_ENABLED: 'true',
     DATA_OVERVIEW_ENABLED: 'true', DATA_PERSONAL_CURRICULUM_ENABLED: 'true', DATA_PUBLISHED_LIBRARY_ENABLED: 'true',
-    DATA_BUILD_PROJECTS_ENABLED: 'true', DATA_CONTINUITY_ENABLED: 'true' };
+    DATA_BUILD_PROJECTS_ENABLED: 'true', DATA_CONTINUITY_ENABLED: 'true', DATA_LOCAL_MIGRATION_ENABLED: 'true' };
   return ['run', 'deploy', production.service, '--image=' + image, '--revision-suffix=' + suffix, '--no-traffic', '--tag=' + production.tag,
     '--ingress=internal-and-cloud-load-balancing', '--service-account=' + production.runtime, '--min-instances=0', '--max-instances=1', '--cpu=1', '--memory=512Mi', '--concurrency=20', '--timeout=30s', '--no-cpu-boost', '--cpu-throttling', '--execution-environment=gen2', '--port=8080', environmentFlag(environment, { update: true }), '--update-secrets=AUTH_RATE_LIMIT_KEY=' + production.secret + ':' + production.secretVersion];
 }

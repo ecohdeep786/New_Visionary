@@ -1,4 +1,5 @@
 import type { RequestContext, Locale, Artifact } from '../domain/workspace.ts';
+import { assertLegacyLearningAvailable } from './legacyStorageGuard.ts';
 import { workspaceIdentity, workspaceNow, snapshot, saveArtifact, newConversation, updateConversation, appendTeachingTurn } from './workspaceService.ts';
 import { getContentRepository, getSavedConceptOrigin, SAMPLE_SELECTION, type ContentSelection, type ContentQuestion, type ContentProvenance, type ContentConcept } from './contentRepository.ts';
 import { getTeachingInterface, type TeachingResponse, type TeachingMode } from './teachingInterface.ts';
@@ -77,9 +78,9 @@ function validDurableState(unit:LearningUnit){
  return true;
 }
 function own(db:Store,ctx:RequestContext){guard(ctx);const existing=db.spaces[ctx.workspaceId];if(existing!==undefined&&(!existing||typeof existing!=='object'||Array.isArray(existing)||!Array.isArray(existing.units)||existing.units.some(unit=>!unit||typeof unit.id!=='string'||!unit.id||typeof unit.conceptId!=='string'||typeof unit.title!=='string'||!validSourceContext(unit.sourceContext)||!validDurableState(unit))||new Set(existing.units.map(unit=>unit.id)).size!==existing.units.length||(existing.selection!==undefined&&(!existing.selection||['board','classLevel','subject'].some(key=>typeof existing.selection![key as keyof ContentSelection]!=='string')))||(existing.syllabusId!==undefined&&typeof existing.syllabusId!=='string')))throw Error('Saved learning activities are incomplete or ambiguous. Original records were kept; retry after restoring a valid saved copy.');return existing??(db.spaces[ctx.workspaceId]={units:[]});}
-function write(db:Store,ctx:RequestContext){guard(ctx);try{localStorage.setItem(KEY,JSON.stringify(db));}catch{throw Error('Learning changes could not be saved. Keep this page open and retry.');}if(typeof window!=='undefined')window.dispatchEvent(new CustomEvent('visionary:learning-change'));}
-function save(ctx:RequestContext,unit:LearningUnit){const db=read();const data=own(db,ctx);const index=data.units.findIndex(u=>u.id===unit.id);unit.updatedAt=now();if(index<0)data.units.push(unit);else data.units[index]=unit;write(db,ctx);return structuredClone(unit);}
-export function getLearningWorkspace(ctx:RequestContext){return structuredClone(own(read(),ctx));}
+function write(db:Store,ctx:RequestContext){assertLegacyLearningAvailable(ctx.personId);guard(ctx);try{localStorage.setItem(KEY,JSON.stringify(db));}catch{throw Error('Learning changes could not be saved. Keep this page open and retry.');}if(typeof window!=='undefined')window.dispatchEvent(new CustomEvent('visionary:learning-change'));}
+function save(ctx:RequestContext,unit:LearningUnit){assertLegacyLearningAvailable(ctx.personId);const db=read();const data=own(db,ctx);const index=data.units.findIndex(u=>u.id===unit.id);unit.updatedAt=now();if(index<0)data.units.push(unit);else data.units[index]=unit;write(db,ctx);return structuredClone(unit);}
+export function getLearningWorkspace(ctx:RequestContext){assertLegacyLearningAvailable(ctx.personId);return structuredClone(own(read(),ctx));}
 export function getLearningUnit(ctx:RequestContext,id:string){const unit=getLearningWorkspace(ctx).units.find(u=>u.id===id);if(!unit)throw Error('This learning activity is unavailable in this workspace.');return unit;}
 /** An awaited response must not replace work saved by another tab or action. */
 function assertCurrentLearningUnit(ctx:RequestContext,expected:LearningUnit){
@@ -122,7 +123,7 @@ export function reviewLearningExplanation(ctx:RequestContext,id:string){
 }
 export function getLearningForConversation(ctx:RequestContext,id:string){return getLearningWorkspace(ctx).units.find(u=>u.conversationId===id);}
 function curriculumFields(ctx:RequestContext,unit?:LearningUnit){const selected=unit?.sourceContext?.selection||getLearningWorkspace(ctx).selection;return selected?{board:selected.board,classLevel:selected.classLevel}:{};}
-export async function selectLearningSyllabus(ctx:RequestContext,selection:ContentSelection){const syllabus=await getContentRepository(ctx).getSyllabus(selection.board,selection.classLevel,selection.subject);const db=read();Object.assign(own(db,ctx),{selection,syllabusId:syllabus.id});write(db,ctx);emitInteractionEvent(ctx,{app:'LEARN',action:'view',sessionId:syllabus.id,language:ctx.locale,board:selection.board,classLevel:selection.classLevel});return syllabus;}
+export async function selectLearningSyllabus(ctx:RequestContext,selection:ContentSelection){assertLegacyLearningAvailable(ctx.personId);const syllabus=await getContentRepository(ctx).getSyllabus(selection.board,selection.classLevel,selection.subject);assertLegacyLearningAvailable(ctx.personId);const db=read();Object.assign(own(db,ctx),{selection,syllabusId:syllabus.id});write(db,ctx);emitInteractionEvent(ctx,{app:'LEARN',action:'view',sessionId:syllabus.id,language:ctx.locale,board:selection.board,classLevel:selection.classLevel});return syllabus;}
 /** Explicit bridge from older cube entry points into the single saved learning activity. */
 export async function openCubeLearningSample(ctx:RequestContext){
  if(ctx.role!=='student')throw Error('Open a student workspace to use this authored cube activity.');

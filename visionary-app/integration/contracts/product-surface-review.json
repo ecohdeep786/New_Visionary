@@ -1948,16 +1948,21 @@
       ]
     },
     "frontend/src/pages/dashboard/Settings.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Settings combines account preferences, device security and the authorized personal-workspace transfer entry.",
+      "followUp": ["SYNC-02", "SCOPE-04"],
+      "endpoints": ["GET /api/account/migration/local/status"]
+    },
+    "frontend/src/components/continuity/MigrationReview.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Reviews compatible drafts from the signed-in person's older browser copy. Writes require the confirmed manifest, server membership and an immutable receipt before source cleanup.",
+      "followUp": ["SYNC-02", "SCOPE-04"],
+      "endpoints": ["GET /api/account/migration/local/status", "POST /api/account/migration/local/sessions",
+        "POST /api/account/migration/local/:migrationId/batches", "POST /api/account/migration/local/:migrationId/commit"]
     },
     "frontend/src/pages/dashboard/StudentClasses.jsx": {
       "profile": "local-domain-workflow",
@@ -2724,6 +2729,18 @@
       "reason": "Loads a bounded page of recent sessions in verified activity order within the learner's personal workspace. Home also displays the learner's published reading place.",
       "followUp": ["SYNC-02", "LEARN-10"],
       "endpoints": ["GET /api/account/learning/history"]
+    },
+    {
+      "id": "device-learning-transfer",
+      "state": "connected",
+      "execution": "server",
+      "routes": ["/dashboard/settings", "/dashboard/learn"],
+      "files": ["frontend/src/components/continuity/MigrationReview.jsx", "frontend/src/pages/dashboard/Settings.jsx",
+        "frontend/src/services/localMigrationClient.ts", "frontend/src/components/dashboard/ConnectedLessonResume.jsx"],
+      "reason": "Moves compatible lesson drafts after owner review, deduplicates the import and reads each restored lesson from the server before issuing a completion receipt.",
+      "followUp": ["SYNC-02", "SCOPE-04"],
+      "endpoints": ["GET /api/account/migration/local/status", "POST /api/account/migration/local/sessions",
+        "POST /api/account/migration/local/:migrationId/batches", "POST /api/account/migration/local/:migrationId/commit"]
     },
     {
       "id": "learning-practice-queue",
