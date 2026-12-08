@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
@@ -61,12 +61,13 @@ function People({ client, personId, workspaceId, locale, title, t, view }) {
   return <div className="v-page" lang={locale}>
     <header><h1 className="v-title">{title}</h1>{value && <p className="v-muted mt-2">{value.workspaceName}</p>}</header>
     <ProductPanel className="v-filter-bar">
-      <label className="block text-sm">{t('Workspace role')}
-        <select className="v-field mt-2" value={view.role} onChange={event => navigate(orgPeopleURL({ role: event.target.value, after: null }))}>
+      <div>
+        <label className="block text-sm" htmlFor="organization-people-role">{t('Workspace role')}</label>
+        <select id="organization-people-role" className="v-field mt-2" value={view.role} onChange={event => navigate(orgPeopleURL({ role: event.target.value, after: null }))}>
           <option value="all">{t('All roles')}</option>
           {organizationRoles.map(role => <option value={role} key={role}>{t(roleNames[role])}</option>)}
         </select>
-      </label>
+      </div>
     </ProductPanel>
     {query.isPending && <p className="v-muted" role="status">{t('Loading organization records…')}</p>}
     {value && <ProductPanel aria-labelledby="organization-members">
@@ -110,23 +111,26 @@ function Audit({ client, personId, workspaceId, locale, title, t, selection }) {
     setPending(true);
     setStatus(null);
     try {
-      const before = value && !reload ? value : await client.audit(position, work.signal);
-      const samePosition = JSON.stringify(before.position) === JSON.stringify(position);
-      if (reload || !samePosition) {
-        const key = JSON.stringify([before.revision, position]);
-        const commandId = retry.current?.key === key ? retry.current.id : crypto.randomUUID();
-        retry.current = { key, id: commandId };
-        await client.save({ commandId, expectedRevision: before.revision, position }, work.signal);
+      let committed = false;
+      if (position) {
+        const before = value && !reload ? value : await client.audit(position, work.signal);
+        if (reload || JSON.stringify(before.position) !== JSON.stringify(position)) {
+          const key = JSON.stringify([before.revision, position]);
+          const commandId = retry.current?.key === key ? retry.current.id : crypto.randomUUID();
+          retry.current = { key, id: commandId };
+          await client.save({ commandId, expectedRevision: before.revision, position }, work.signal);
+          committed = true;
+        }
       }
-      const next = await client.audit(reload || !samePosition ? null : position, work.signal);
+      const next = await client.audit(committed ? null : position, work.signal);
       cache.setQueryData(orgAuditKey(personId, workspaceId, next.position), next);
       cache.removeQueries({ queryKey: orgAuditKey(personId, workspaceId, null), exact: true });
       navigate(orgAuditURL(next.position), { replace: reload, preventScrollReset: true });
       retry.current = null;
-      setStatus({ label: reload || !samePosition ? 'Saved to your account' : 'Audit refreshed' });
+      setStatus({ label: committed ? 'Saved to your account' : 'Audit refreshed' });
     } catch (cause) {
       if (work.signal.aborted) return;
-      setStatus({ failed: true, label: denied(cause) ? 'Choose an approved organization workspace with administrator access.'
+      setStatus({ failed: true, conflict: cause?.status === 409, label: denied(cause) ? 'Choose an approved organization workspace with administrator access.'
         : cause?.status === 409 ? 'The saved view changed. Refresh the audit and try again.'
           : 'Your audit view could not be saved. Try again.' });
       if (denied(cause)) void query.refetch();
@@ -138,7 +142,6 @@ function Audit({ client, personId, workspaceId, locale, title, t, selection }) {
 
   const shown = value?.position ?? selection ?? firstAuditPosition;
   const reset = { ...shown, cursor: null, eventId: null };
-  const selected = value?.entries.find(row => row.id === shown.eventId);
   const apply = event => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -157,42 +160,58 @@ function Audit({ client, personId, workspaceId, locale, title, t, selection }) {
     {value?.pageExpired && <p role="status" className="v-notice">{t('The saved page expired. These are the latest events for your saved filters.')}</p>}
     {value && <ProductPanel className="v-filter-bar">
       <form key={shown.period + shown.source} onSubmit={apply} className="flex flex-wrap items-end gap-4">
-        <label className="block text-sm">{t('Period')}<select name="period" className="v-field mt-2" defaultValue={shown.period}>
-          {auditPeriods.map(days => <option key={days} value={days}>{t('Last {days} days', { days })}</option>)}</select></label>
-        <label className="block text-sm">{t('Action source')}<select name="source" className="v-field mt-2" defaultValue={shown.source}>
-          {auditSources.map(source => <option key={source} value={source}>{t(sourceNames[source])}</option>)}</select></label>
+        <div><label className="block text-sm" htmlFor="organization-audit-period">{t('Period')}</label>
+          <select id="organization-audit-period" name="period" className="v-field mt-2" defaultValue={shown.period}>
+            {auditPeriods.map(days => <option key={days} value={days}>{t('Last {days} days', { days })}</option>)}
+          </select></div>
+        <div><label className="block text-sm" htmlFor="organization-audit-source">{t('Action source')}</label>
+          <select id="organization-audit-source" name="source" className="v-field mt-2" defaultValue={shown.source}>
+            {auditSources.map(source => <option key={source} value={source}>{t(sourceNames[source])}</option>)}
+          </select></div>
         <ProductAction type="submit" variant="primary" busy={pending}>{t('Apply filters')}</ProductAction>
         <ProductAction onClick={() => save(reset, true)} disabled={pending}>{t('Refresh audit')}</ProductAction>
       </form>
     </ProductPanel>}
-    {status && <p className={status.failed ? 'v-notice v-error' : 'v-muted'} role={status.failed ? 'alert' : 'status'}>{t(status.label)}</p>}
+    {status && <div>
+      <p className={status.failed ? 'v-notice v-error' : 'v-muted'} role={status.failed ? 'alert' : 'status'}>{t(status.label)}</p>
+      {status.conflict && <ProductAction className="mt-3" disabled={pending} onClick={() => save(null, true)}>{t('Load saved view')}</ProductAction>}
+    </div>}
     {value && <ProductPanel aria-labelledby="organization-audit-history">
       <h2 className="text-lg font-medium" id="organization-audit-history">{t('Audit history')}</h2>
       <p className="v-muted mt-2 mb-4">{t('Records through {date} UTC', { date: timeLabel(locale, value.asOf) })}</p>
       {value.entries.length ? <table className="w-full text-left text-sm">
         <thead><tr className="v-muted"><th scope="col" className="pb-3 pr-3">{t('Action')}</th><th scope="col" className="pb-3 pr-3">{t('Date')}</th><th scope="col" className="pb-3">{t('Details')}</th></tr></thead>
-        <tbody>{value.entries.map(row => <tr key={row.id} className="border-t">
-          <th scope="row" className="py-3 pr-3 font-medium">{t(auditActions[row.operation])}</th>
-          <td className="py-3 pr-3"><time dateTime={row.at}>{dateLabel(locale, row.at)}</time></td>
-          <td className="py-3"><ProductAction aria-expanded={row.id === shown.eventId} disabled={pending}
-            onClick={() => save({ ...shown, eventId: row.id === shown.eventId ? null : row.id })}>
-            {t(row.id === shown.eventId ? 'Close details' : 'View details')}
-          </ProductAction></td>
-        </tr>)}</tbody>
+        <tbody>{value.entries.map(row => {
+          const expanded = row.id === shown.eventId;
+          return <Fragment key={row.id}>
+            <tr className="border-t">
+              <th scope="row" className="py-3 pr-3 font-medium">{t(auditActions[row.operation])}</th>
+              <td className="py-3 pr-3"><time dateTime={row.at}>{dateLabel(locale, row.at)}</time></td>
+              <td className="py-3"><ProductAction aria-expanded={expanded} aria-controls={expanded ? 'organization-event-details' : undefined}
+                disabled={pending} onClick={() => save({ ...shown, eventId: expanded ? null : row.id })}>
+                {t(expanded ? 'Close details' : 'View details')}
+              </ProductAction></td>
+            </tr>
+            {expanded && <tr><td colSpan={3} className="pb-4"><EventDetails event={row} t={t} /></td></tr>}
+          </Fragment>;
+        })}</tbody>
       </table> : <p className="v-muted">{t('No recorded actions match this period and source.')}</p>}
-      {selected && <div className="mt-4 rounded-xl border p-4" aria-label={t('Event details')}>
-        <h3 className="font-medium">{t(auditActions[selected.operation])}</h3>
-        <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-3">
-          <div><dt className="v-muted">{t('Actor')}</dt><dd>{selected.actorName || t(actorNames[selected.actorKind])}</dd></div>
-          <div><dt className="v-muted">{t('Target')}</dt><dd>{t(targetNames[selected.target])}</dd></div>
-          <div><dt className="v-muted">{t('Outcome')}</dt><dd>{t(outcomes[selected.outcome])}</dd></div>
-        </dl>
-        {selected.reference && <p className="v-muted mt-3 break-all text-sm">{t('Reference {id}', { id: selected.reference })}</p>}
-      </div>}
       {(value.newer || value.older) && <nav className="mt-4 flex flex-wrap gap-3" aria-label={t('Audit pages')}>
         {value.newer && <ProductAction disabled={pending} onClick={() => save({ ...shown, cursor: value.newer, eventId: null })}>{t('Newer events')}</ProductAction>}
         {value.older && <ProductAction disabled={pending} onClick={() => save({ ...shown, cursor: value.older, eventId: null })}>{t('Older events')}</ProductAction>}
       </nav>}
     </ProductPanel>}
   </div>;
+}
+
+function EventDetails({ event, t }) {
+  return <section className="rounded-xl border p-4" id="organization-event-details" aria-label={t('Event details')}>
+    <h3 className="font-medium">{t(auditActions[event.operation])}</h3>
+    <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-3">
+      <div><dt className="v-muted">{t('Actor')}</dt><dd>{event.actorName || t(actorNames[event.actorKind])}</dd></div>
+      <div><dt className="v-muted">{t('Target')}</dt><dd>{t(targetNames[event.target])}</dd></div>
+      <div><dt className="v-muted">{t('Outcome')}</dt><dd>{t(outcomes[event.outcome])}</dd></div>
+    </dl>
+    {event.reference && <p className="v-muted mt-3 break-all text-sm">{t('Reference {id}', { id: event.reference })}</p>}
+  </section>;
 }

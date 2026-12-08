@@ -788,6 +788,22 @@
           "afterSha256": "a26c8a850d6aa3da4365a0891439c6c48f612c33c1d439fdedc1fccaa5641821"
         }
       ]
+    },
+    {
+      "id": "2026-12-09-organization-audit",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, section 6.9 and WP-08.",
+      "reason": "Persist the organization audit position under its current membership and institution approval.",
+      "diff": "integration/upstream-patches/2026-12-09-organization-audit.patch",
+      "diffSha256": "16adec99a12cfabbc8560735e7337312993d1e27860287815df6df9fcd1b7d2b",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "a26c8a850d6aa3da4365a0891439c6c48f612c33c1d439fdedc1fccaa5641821",
+          "afterSha256": "8811889dea6a180839d437809794684ffd99d0775de51f2e975bf2765390bd11"
+        }
+      ]
     }
   ]
 }
