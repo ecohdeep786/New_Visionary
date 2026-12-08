@@ -3,10 +3,11 @@ import { ConfigService } from '@nestjs/config';
 import type { Request } from 'express';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
-import { assignmentDraft, assignmentPublish, classroomActor, classroomId, classroomPage, classroomReceipt, classroomStudyVersion,
+import { assignmentDraft, assignmentPublish, classroomActor, classroomCurriculumQuery, classroomId, classroomPage, classroomReceipt, classroomStudyVersion,
   classroomUnavailable, createClassroom, gradebookPreference, gradebookQuery, joinClassroom, releaseReview, reviewDraft, studyAttempt,
   studyPosition, workDraft, type ClassroomActor } from './classroom-contract';
 import { ClassroomGradebookService } from './classroom-gradebook.service';
+import { ClassroomCurriculumService } from './classroom-curriculum';
 import { ClassroomService } from './classroom.service';
 import { ClassworkStudyService } from './classwork-study.service';
 import { ClassworkService } from './classwork.service';
@@ -15,7 +16,7 @@ import { ClassworkService } from './classwork.service';
 export class ClassroomController extends ProductRequestAuthority {
   constructor(accounts: FirebaseProductService, config: ConfigService, private readonly classrooms: ClassroomService,
     private readonly classwork: ClassworkService, private readonly gradebooks: ClassroomGradebookService,
-    private readonly studies: ClassworkStudyService) { super(accounts, config); }
+    private readonly studies: ClassworkStudyService, private readonly curriculum: ClassroomCurriculumService) { super(accounts, config); }
 
   private async actor(req: Request, workspace: string, write = false): Promise<ClassroomActor> {
     if (write) this.csrf(req);
@@ -31,6 +32,19 @@ export class ClassroomController extends ProductRequestAuthority {
   @Header('Cache-Control', 'no-store')
   async list(@Req() req: Request, @Param('workspaceId') workspace: string, @Query() query: Record<string, unknown>) {
     return this.classrooms.list(await this.actor(req, workspace), classroomPage(query));
+  }
+
+  @Get('classroom/library')
+  @Header('Cache-Control', 'no-store')
+  async library(@Req() req: Request, @Param('workspaceId') workspace: string, @Query() query: Record<string, unknown>) {
+    return this.curriculum.browse(await this.actor(req, workspace), classroomCurriculumQuery(query));
+  }
+
+  @Get('classes/:classId/library')
+  @Header('Cache-Control', 'no-store')
+  async classLibrary(@Req() req: Request, @Param('workspaceId') workspace: string,
+    @Param('classId') id: string, @Query() query: Record<string, unknown>) {
+    return this.curriculum.resources(await this.actor(req, workspace), classroomId(id), classroomPage(query));
   }
 
   @Post('classes')

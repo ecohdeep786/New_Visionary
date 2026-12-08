@@ -7,12 +7,14 @@ import UnavailableRecord from '@/components/dashboard/UnavailableRecord';
 import { roomCopy } from '@/lib/roomCopy';
 import ConnectedLearningHistory from '@/components/dashboard/ConnectedLearningHistory';
 import WorkspaceIntro from '@/components/dashboard/WorkspaceIntro';
+import ClassroomCurriculumLibrary from '@/components/dashboard/ClassroomCurriculumLibrary';
 import TeachingRooms from './TeachingRooms';
 import OrganizationRooms from './OrganizationRooms';
 
 export default function WorkspaceServiceRoom({ area }) {
   const { ctx: { role, locale }, active } = useWorkspace();
   const { account } = useAuth();
+  if (area === 'library' && role === 'teacher') return <ClassroomCurriculumLibrary />;
   if (area === 'library' && role === 'organization') return <OrganizationRooms area="library" />;
   if (area === 'library' || area === 'growth') return <TeachingRooms key={area} area={area} />;
   if (area !== 'progress') return <UnavailableRecord area={area} />;

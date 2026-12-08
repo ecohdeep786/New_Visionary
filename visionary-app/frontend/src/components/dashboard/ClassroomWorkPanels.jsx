@@ -1,13 +1,15 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import ProductAction from '@/components/ui/ProductAction';
 import { useClassroomDraft } from '@/hooks/useClassroomDraft';
 import { useClassroomCommand } from '@/hooks/useClassroomCommand';
 import ClassroomDraftStatus from './ClassroomDraftStatus';
 import ClassroomPracticeEditor, { completePractice, normalizePractice } from './ClassroomPracticeEditor';
+import { AssignedCurriculum, CurriculumPicker } from './ClassroomCurriculumLibrary';
 import { classroomLink } from '@/services/classroomClient';
+import { curriculumReference, sameCurriculum } from '@/services/classroomCurriculum';
 
 const assignmentValues = row => ({ title: row.title, instructions: row.instructions, maxPoints: row.maxPoints,
-  practice: normalizePractice(row.practice) });
+  practice: normalizePractice(row.practice), curriculum: curriculumReference(row.curriculum?.reference) });
 const answerValues = row => ({ answer: row.answer, step: row.step });
 const reviewValues = row => ({ feedback: row.feedback, points: row.points });
 const draftState = (row, pick) => {
@@ -50,23 +52,36 @@ function ConfirmClassroomAction({ label, confirmation, detail, disabled, busy, o
 export function AssignmentDraftPanel({ assignment, client, t, reload }) {
   const id = assignment.assignmentId;
   const instructionsId = useId();
+  const [storedCurriculum, setStoredCurriculum] = useState(assignment.draft.curriculum ?? null);
+  const [pickedCurriculum, setPickedCurriculum] = useState(null);
   const initial = draftState(assignment.draft, assignmentValues);
   const editor = useClassroomDraft(initial, {
     normalize: normalizeAssignment,
     validate: value => Boolean(value.title.trim() && eligiblePoints(value.maxPoints) &&
       new TextEncoder().encode(JSON.stringify(normalizePractice(value.practice))).length <= 12000),
     write: (value, commandId, expectedRevision) => client.saveAssignment(id, { ...value, commandId, expectedRevision }),
-    read: async () => draftState((await client.assignment(id)).draft, assignmentValues),
+    read: async () => {
+      const { draft } = await client.assignment(id);
+      setStoredCurriculum(draft.curriculum ?? null);
+      return draftState(draft, assignmentValues);
+    },
   });
   const action = useClassroomCommand();
   const valid = editor.value.title.trim() && eligiblePoints(editor.value.maxPoints);
   const readyToPublish = completePractice(editor.value.practice);
+  const material = [storedCurriculum, pickedCurriculum].find(item => sameCurriculum(item?.reference ?? null, editor.value.curriculum));
+  const sourceAvailable = !editor.value.curriculum || material?.status === 'ready';
+  function attach(next) {
+    setPickedCurriculum(next);
+    editor.setValue({ ...editor.value, curriculum: next?.reference ?? null });
+  }
   async function publish() {
     const expectedRevision = editor.saved.revision;
     await action.run('publish:' + expectedRevision, async commandId => {
       const receipt = await client.publish(id, { commandId, expectedRevision });
       const stored = await client.assignment(id);
-      if (stored.published?.version !== receipt.assignmentVersion || stored.published.draftRevision !== expectedRevision) throw Error();
+      if (stored.published?.version !== receipt.assignmentVersion || stored.published.draftRevision !== expectedRevision ||
+          !sameCurriculum(stored.published.curriculum?.reference ?? null, editor.saved.value.curriculum)) throw Error();
       reload();
     });
   }
@@ -87,6 +102,16 @@ export function AssignmentDraftPanel({ assignment, client, t, reload }) {
       value={editor.value.maxPoints} disabled={action.busy}
       onChange={event => editor.setValue({ ...editor.value, maxPoints: event.target.value === '' ? '' : Number(event.target.value) })} /></label>
     {!valid && <p role="status">{t('Enter a title and a point total between 1 and 10,000.')}</p>}
+    <div className="v-classroom-card">
+      <h3>{t('Curriculum attachment')}</h3>
+      <AssignedCurriculum curriculum={material} t={t} />
+      <div className="v-classroom-actions">
+        <CurriculumPicker client={client} disabled={action.busy} onAttach={attach} t={t} />
+        {editor.value.curriculum && <ProductAction disabled={action.busy} onClick={() => attach(null)}>
+          {t('Remove curriculum topic')}
+        </ProductAction>}
+      </div>
+    </div>
     <ClassroomPracticeEditor questions={editor.value.practice} disabled={action.busy} t={t}
       onChange={practice => editor.setValue({ ...editor.value, practice })} />
     {!editor.canSave && valid && <p role="status">{t('Shorten the rehearsal text to save the draft.')}</p>}
@@ -95,8 +120,8 @@ export function AssignmentDraftPanel({ assignment, client, t, reload }) {
     <ConfirmClassroomAction label={t('Publish version')} confirmation={t('Publish assignment version?')}
       detail={t('Learners in this class will be able to open this version.')}
       busy={action.busy} t={t}
-      disabled={!valid || !readyToPublish || editor.unsettled || editor.phase === 'conflict' || !editor.saved.value.instructions.trim() ||
-        published?.draftRevision === editor.saved.revision} onConfirm={publish} />
+      disabled={!valid || !readyToPublish || !sourceAvailable || editor.unsettled || editor.phase === 'conflict' ||
+        !editor.saved.value.instructions.trim() || published?.draftRevision === editor.saved.revision} onConfirm={publish} />
     <ResultNotice action={action} t={t} />
   </section>;
 }
@@ -117,6 +142,7 @@ export function PublishedClasswork({ assignment, client, t, onOpen }) {
     <p className="v-muted">{t('Published version {number}', { number: version.version })} ·{' '}
       {t('{total} points', { total: version.maxPoints })}</p>
     <p className="v-classroom-prose">{version.instructions}</p>
+    <AssignedCurriculum curriculum={version.curriculum} t={t} />
     <ProductAction variant="primary" busy={action.busy} onClick={begin}>{t('Open classwork')}</ProductAction>
     <ResultNotice action={action} t={t} />
   </section>;
@@ -242,6 +268,7 @@ export function ClassroomSubmissionPanel({ view, client, t, reload, onStep }) {
       <p role="status">{t(classroomStateName[submission.state])} · {t('Published version {number}', { number: assignment.version })}</p>
       {view.learnerName && <p>{view.learnerName}</p>}
       <p className="v-classroom-prose">{assignment.instructions}</p>
+      <AssignedCurriculum curriculum={assignment.curriculum} t={t} />
       {role === 'learner' && <ProductAction to={classroomLink(view.classroom.classId, { assignment: assignment.assignmentId,
         submission: submission.submissionId, step: 'study' })}>{t('Private study')}</ProductAction>}
     </header>

@@ -101,6 +101,34 @@ try {
   const firstFeedback = 'Explain which observation supports your conclusion.';
   const lastFeedback = 'You connected the visible boundary and nucleus to specific observations.';
   const { page: tp, me: tm } = firstTeacher;
+  const catalogPath = '/classroom/library';
+  const release = expectStatus(await read(firstTeacher, catalogPath)).releases
+    .find(item => item.board === 'CBSE' && /\b9\b/.test(item.grade) && item.medium === 'en');
+  assert.ok(release, 'Load the reviewed Class 9 curriculum into the disposable database.');
+  const releaseQuery = '?' + new URLSearchParams({ release: release.id });
+  const getMaterial = async name => {
+    let after;
+    do {
+      const { topics, nextAfter } = expectStatus(await read(firstTeacher, catalogPath + '?' +
+        new URLSearchParams({ release: release.id, q: name, ...(after && { after }) })));
+      const topic = topics.find(item => item.title === name);
+      if (topic) return expectStatus(await read(firstTeacher, catalogPath + releaseQuery + '&topic=' + encodeURIComponent(topic.id))).material;
+      after = nextAfter;
+    } while (after);
+    assert.fail('Published topic is missing: ' + name);
+  };
+  const material = await getMaterial('Discovery of Cell');
+  const nextMaterial = await getMaterial('Cell');
+  await openServerPage(tp, base + '/dashboard/library', 'Published curriculum');
+  await link(tp, [release.board, release.grade, release.exam, release.state].filter(Boolean).join(' · ')).click();
+  await tp.getByLabel('Find a topic').fill(material.topic.title);
+  await button(tp, 'Search topics').click();
+  await link(tp, material.topic.title).click();
+  const topicUrl = tp.url();
+  assert.equal(new URL(topicUrl).searchParams.get('topic'), material.reference.topicId);
+  await openServerPage(tp, topicUrl, material.topic.title);
+  assert.equal(await tp.getByRole('link', { name: /^Open official / }).getAttribute('href'), material.source.officialUrl);
+  await openServerPage(tp, base + '/dashboard/classes', 'Create a class');
   await tp.getByLabel('Class name').fill(className);
   await tp.getByLabel('Subject (optional)').fill('Science');
   await button(tp, 'Create class').click();
@@ -133,10 +161,27 @@ try {
     await fields.getByLabel('Correct choice').selectOption(String(item.answerIndex));
     await fields.getByLabel('Explanation (optional)').fill(item.explanation);
   }
+  await button(tp, 'Choose curriculum topic').click();
+  const picker = tp.getByRole('dialog', { name: 'Published curriculum' });
+  await button(picker, [release.board, release.grade, release.exam, release.state].filter(Boolean).join(' · ')).click();
+  await picker.getByLabel('Find a topic').fill(material.topic.title);
+  await button(picker, 'Search topics').click();
+  await button(picker, material.topic.title).click();
+  await picker.getByText(material.topic.title, { exact: true }).waitFor();
+  await tp.screenshot({ path: join(evidence, 'teacher-published-curriculum-picker.png'), animations: 'disabled' });
+  await button(picker, 'Attach this topic').click();
   await saved(tp);
   const draft = expectStatus(await read(firstTeacher, assignmentPath));
   assert.equal(draft.draft.instructions, instructions);
   assert.deepEqual(draft.draft.practice.map(({ id, ...item }) => item), authored);
+  assert.deepEqual(draft.draft.curriculum.reference, material.reference);
+  const rejected = await call(tp, api(firstTeacher, assignmentPath + '/draft'), tm.personId, {
+    version: 1, commandId: randomUUID(), expectedRevision: draft.draft.revision,
+    title, instructions, maxPoints: draft.draft.maxPoints,
+    curriculum: { ...material.reference, digest: '0'.repeat(64) },
+  });
+  assert.equal(expectStatus(rejected, 409).code, 'curriculum_source_changed');
+  assert.deepEqual(expectStatus(await read(firstTeacher, assignmentPath)).draft, draft.draft);
   assert.equal(draft.published, null);
   const preparationHome = await openServerPage(tp, base + '/dashboard/home', 'Continue preparation');
   assert.ok(!preparationHome.includes(instructions));
@@ -149,11 +194,14 @@ try {
   const { page: lp, me: lm } = firstLearner;
   const homePath = '/continuity/next';
   assert.notEqual(lm.workspaceId, tm.workspaceId);
+  assert.equal((await read(firstLearner, catalogPath)).status, 404);
+  assert.equal((await read(firstLearner, classPath + '/library')).status, 404);
   assert.equal((await read(firstLearner, classPath)).status, 404);
   await lp.getByLabel('Join code').fill(joinCode);
   await button(lp, 'Join class').click();
   await heading(lp, className).waitFor();
   assert.equal((await read(firstLearner, assignmentPath)).status, 404);
+  assert.deepEqual(expectStatus(await read(firstLearner, classPath + '/library')).items, []);
   const learnerClass = expectStatus(await read(firstLearner, classPath));
   assert.equal(learnerClass.classroom.joinCode, undefined);
   assert.equal((await read(firstLearner, classPath + '/roster')).status, 404);
@@ -165,6 +213,15 @@ try {
   const published = await command(tp, api(firstTeacher, assignmentPath + '/publish'), 'Publish version', 'Publish assignment version?');
   await tp.getByText('Published version 1', { exact: true }).waitFor();
   assert.deepEqual(expectStatus(await call(tp, api(firstTeacher, assignmentPath + '/publish'), tm.personId, published.request)), published.data);
+  assert.deepEqual(expectStatus(await read(firstTeacher, assignmentPath)).published.curriculum.reference, material.reference);
+  const classLibraryUrl = classUrl + '?tab=library';
+  await openServerPage(lp, classLibraryUrl, material.topic.title);
+  const classMaterials = expectStatus(await read(firstLearner, classPath + '/library')).items;
+  assert.equal(classMaterials[0].submissionId, null);
+  assert.deepEqual(classMaterials[0].curriculum.reference, material.reference);
+  assert.equal(await lp.getByRole('link', { name: /^Open official / }).getAttribute('href'), material.source.officialUrl);
+  await lp.screenshot({ path: join(evidence, 'learner-class-library.png'), animations: 'disabled' });
+  mark('A teacher attached a published topic from the database. Learner SSR revealed the exact source only after publication. A stale source reference was rejected and the original draft was preserved.');
   await openServerPage(lp, base + '/dashboard/home', 'Class assignments');
   await lp.getByRole('region', { name: 'Class assignments' }).getByRole('link', { name: new RegExp(title) }).click();
   await heading(lp, title).waitFor();
@@ -212,6 +269,7 @@ try {
   const studyPath = submissionPath + '/study';
   const studyUrl = mobile.url();
   const privateStudy = expectStatus(await read(secondLearner, studyPath));
+  assert.deepEqual(privateStudy.curriculum.reference, material.reference);
   assert.equal(privateStudy.draft.question, question);
   assert.equal(privateStudy.draft.position, 1);
   assert.equal(privateStudy.draft.choice, 0);
@@ -280,6 +338,9 @@ try {
 
   const secondTeacher = await device(teacher);
   const desktop = secondTeacher.page;
+  const restoredAssignment = await openServerPage(desktop,
+    classUrl + '?assignment=' + assignmentId, material.topic.title);
+  assert.ok(restoredAssignment.includes(material.source.officialUrl));
   await openServerPage(desktop, gradebookUrl, title);
   const restoredFilters = desktop.getByRole('form', { name: 'Gradebook filters' });
   assert.equal(await restoredFilters.getByLabel('Assignment', { exact: true }).inputValue(), assignmentId);
@@ -348,7 +409,7 @@ try {
   const isolatedPath = '/classes/' + isolated.id;
   const access = expectStatus(await read(secondTeacher, isolatedPath));
   const unstarted = expectStatus(await write(secondTeacher, isolatedPath + '/assignments', {
-    title: 'Enrollment visibility check', instructions: 'Compare two observations.', maxPoints: 10,
+    title: 'Enrollment visibility check', instructions: 'Compare two observations.', maxPoints: 10, curriculum: material.reference,
   }));
   expectStatus(await write(secondTeacher, '/assignments/' + unstarted.id + '/publish', { expectedRevision: unstarted.revision }));
   const enrollment = expectStatus(await write(secondLearner, '/classes/join', { code: access.classroom.joinCode }));
@@ -363,6 +424,7 @@ try {
   assert.equal(roster.items.length, 1);
   expectStatus(await write(secondTeacher, isolatedPath + '/roster/' + roster.items[0].enrollmentId + '/revoke', {}));
   assert.equal((await read(secondLearner, isolatedPath)).status, 404);
+  assert.equal((await read(secondLearner, isolatedPath + '/library')).status, 404);
   assert.equal((await read(secondLearner, isolatedStudy)).status, 404);
   assert.equal((await write(secondLearner, '/classes/join', { code: access.classroom.joinCode })).status, 404);
   const afterRemoval = expectStatus(await read(secondLearner, homePath));
@@ -372,6 +434,7 @@ try {
 
   const demonstration = expectStatus(await write(secondTeacher, classPath + '/assignments', {
     title: 'Compare two microscope samples', instructions: 'Compare the visible boundaries in two cell samples.', maxPoints: 10,
+    curriculum: material.reference,
     practice: authored.map(item => ({ ...item, id: randomUUID() })),
   }));
   const demoAssignmentPath = '/assignments/' + demonstration.id;
@@ -390,6 +453,7 @@ try {
   const nextPrompt = 'Which detail helps you compare the two cell samples?';
   const edited = expectStatus(await write(secondTeacher, demoAssignmentPath + '/draft', {
     title: 'Compare two microscope samples', instructions: 'Compare the visible boundaries in two cell samples.', maxPoints: 10,
+    curriculum: nextMaterial.reference,
     practice: authored.map((item, index) => ({ ...item, id: randomUUID(), prompt: index === 1 ? nextPrompt : item.prompt })),
     expectedRevision: demonstration.revision,
   }));
@@ -397,18 +461,28 @@ try {
   const pinned = expectStatus(await read(secondLearner, demoStudyPath));
   assert.equal(pinned.questions[1].prompt, authored[1].prompt);
   assert.equal(pinned.assignmentVersion, 1);
+  assert.deepEqual(pinned.curriculum.reference, material.reference);
+  assert.deepEqual(expectStatus(await read(secondLearner, demoAssignmentPath)).published.curriculum.reference, material.reference);
+  const teacherMaterials = expectStatus(await read(secondTeacher, classPath + '/library')).items;
+  assert.deepEqual(teacherMaterials.find(item => item.assignmentId === demonstration.id).curriculum.reference, nextMaterial.reference);
+  const pinnedMaterials = expectStatus(await read(secondLearner, classPath + '/library')).items;
+  assert.deepEqual(pinnedMaterials.find(item => item.assignmentId === demonstration.id).curriculum.reference, material.reference);
+  assert.equal(pinnedMaterials.find(item => item.assignmentId === demonstration.id).submissionId, demo.id);
   const beforeAdopt = expectStatus(await read(secondLearner, '/submissions/' + demo.id));
   expectStatus(await write(secondLearner, '/submissions/' + demo.id + '/adopt', { expectedRevision: beforeAdopt.draft.revision }));
   const archived = expectStatus(await read(secondLearner, demoStudyPath + '?assignmentVersion=1'));
   assert.equal(archived.historic, true);
   assert.equal(archived.draft.question, demoQuestion);
   assert.equal(archived.draft.choice, 1);
+  assert.deepEqual(archived.curriculum.reference, material.reference);
   const obsolete = await write(secondLearner, demoStudyPath, {
     assignmentVersion: 1, expectedRevision: archived.draft.revision, question: 'Obsolete edit', mode: 'question', position: 1, choice: 1,
   });
   assert.equal(expectStatus(obsolete, 409).code, 'study_version_changed');
   const currentStudy = expectStatus(await read(secondLearner, demoStudyPath));
   assert.equal(currentStudy.assignmentVersion, 2);
+  assert.deepEqual(currentStudy.curriculum.reference, nextMaterial.reference);
+  assert.equal(expectStatus(await read(secondLearner, '/submissions/' + demo.id)).draft.answer, answer);
   assert.equal(currentStudy.questions[1].prompt, nextPrompt);
   const moved = expectStatus(await write(secondLearner, demoStudyPath, {
     assignmentVersion: 2, expectedRevision: currentStudy.draft.revision, question: demoQuestion, mode: 'practice', position: 1, choice: null,
@@ -426,6 +500,7 @@ try {
   mark('Publishing a new assignment left the prior rehearsal pinned to its source. Adopting the new version kept earlier study read-only and restored the new position from Home.');
   proof.homeUrl = base + '/dashboard/home';
   proof.resumeUrl = demoUrl.href;
+  proof.libraryUrl = classLibraryUrl;
   proof.passed = true;
 } finally {
   await writeFile(join(evidence, 'result.json'), JSON.stringify(proof, null, 2) + '\n');

@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { classroomConflict, classroomRevisionConflict, classroomUnavailable, completePracticeQuestions, type ClassroomActor,
-  type PracticeQuestion, type studyAttempt, type studyPosition } from './classroom-contract';
+  type CurriculumReference, type PracticeQuestion, type studyAttempt, type studyPosition } from './classroom-contract';
 import { ClassroomDatabase, type ClassroomTx } from './classroom-database';
+import { assignedCurriculum } from './classroom-curriculum';
 import { classEnvelope, classRole, classroomCommand, scopedSubmission } from './classroom-scope';
 
 type Study = { question: string; mode: 'question' | 'practice'; position: number; choice: number | null;
@@ -21,8 +22,8 @@ async function scopedStudy(tx: ClassroomTx, actor: ClassroomActor, submissionId:
     SELECT question,mode,position,selected_option AS choice,revision,round,updated_at AS "updatedAt" FROM classwork_studies
     WHERE submission_id=${submissionId}::uuid AND assignment_version=${version}`;
   if (historic && !stored) throw classroomUnavailable();
-  const [source] = await tx.$queryRaw<{ title: string; instructions: string; practice: PracticeQuestion[] }[]>`
-    SELECT title,instructions,practice_questions AS practice FROM assignment_versions
+  const [source] = await tx.$queryRaw<{ title: string; instructions: string; practice: PracticeQuestion[]; curriculum: CurriculumReference | null }[]>`
+    SELECT title,instructions,practice_questions AS practice,curriculum_link AS curriculum FROM assignment_versions
     WHERE assignment_id=${submission.assignment_id}::uuid AND version_no=${version}`;
   if (!source || !completePracticeQuestions(source.practice)) throw classroomUnavailable();
   return { submission, classroom, source, version, historic, current: stored ?? initial };
@@ -54,6 +55,7 @@ export class ClassworkStudyService {
         title: source.title, instructions: source.instructions, assignmentVersion: version, activeVersion: submission.assignment_version, historic,
         savedVersions: [...new Set([submission.assignment_version, version, ...saved.map(row => row.version)])].sort((a, b) => b - a),
         draft: { ...current, updatedAt: current.updatedAt?.toISOString() ?? null },
+        curriculum: await assignedCurriculum(tx, source.curriculum),
         questions: source.practice.map(({ id, prompt, options }) => ({ id, prompt, options })),
         attempts: entries.map(entry => ({ ...entry, attemptedAt: entry.attemptedAt.toISOString() })),
         result: result ? { ...result, attemptedAt: result.attemptedAt.toISOString(),

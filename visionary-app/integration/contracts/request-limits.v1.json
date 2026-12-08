@@ -357,6 +357,8 @@
     "GET /api/workspaces/:workspaceId/classes/:classId": "existing-json",
     "GET /api/workspaces/:workspaceId/classes/:classId/roster": "existing-json",
     "GET /api/workspaces/:workspaceId/classes/:classId/gradebook": "existing-json",
+    "GET /api/workspaces/:workspaceId/classes/:classId/library": "existing-json",
+    "GET /api/workspaces/:workspaceId/classroom/library": "existing-json",
     "GET /api/workspaces/:workspaceId/assignments/:assignmentId": "existing-json",
     "GET /api/workspaces/:workspaceId/submissions/:submissionId": "existing-json",
     "POST /api/workspaces/:workspaceId/classes": "existing-json",

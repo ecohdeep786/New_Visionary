@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { classroomConflict, classroomRevisionConflict, classroomUnavailable, type ClassroomActor,
   type ClassroomStep, type assignmentPublish, type workDraft, type reviewDraft, type releaseReview } from './classroom-contract';
 import { ClassroomDatabase, type ClassroomTx } from './classroom-database';
+import { requireCurriculum, versionWithCurriculum } from './classroom-curriculum';
 import { assignmentById, assignmentVersion, classEnvelope, classRole, classView, classroomCommand, scopedAssignment,
   scopedSubmission, type SubmissionRow } from './classroom-scope';
 
@@ -38,6 +39,8 @@ export class ClassworkService {
       if (prior && prior.learner_workspace_id !== actor.workspaceId) throw classroomUnavailable();
       return classroomCommand(tx, actor, 'start_classwork', assignmentId, input, async () => {
         if (prior) return { id: prior.id, assignmentVersion: prior.assignment_version };
+        const version = await assignmentVersion(tx, assignmentId, assignment.current_version);
+        await requireCurriculum(tx, version.curriculumReference, false);
         const id = randomUUID();
         await tx.$executeRaw`INSERT INTO submissions(id,classroom_id,assignment_id,learner_uid,learner_workspace_id,assignment_version)
           VALUES (${id}::uuid,${classroom.id}::uuid,${assignmentId}::uuid,${actor.uid},${actor.workspaceId},${assignment.current_version})`;
@@ -51,7 +54,7 @@ export class ClassworkService {
     return this.db.transaction(async tx => {
       const { classroom, submission } = await scopedSubmission(tx, actor, id, false);
       const current = await assignmentById(tx, submission.assignment_id);
-      const assignment = await assignmentVersion(tx, submission.assignment_id, submission.assignment_version);
+      const assignment = await versionWithCurriculum(tx, submission.assignment_id, submission.assignment_version);
       const [learner] = await tx.$queryRaw<{ learner_name: string }[]>`SELECT learner_name FROM classroom_enrollments
         WHERE classroom_id=${classroom.id}::uuid AND learner_uid=${submission.learner_uid} AND revoked_at IS NULL`;
       if (!learner) throw classroomUnavailable();
@@ -105,6 +108,8 @@ export class ClassworkService {
         if (draft.revision !== input.expectedRevision) throw classroomRevisionConflict();
         const assignment = await assignmentById(tx, submission.assignment_id);
         if (assignment.current_version !== submission.assignment_version) {
+          const version = await assignmentVersion(tx, submission.assignment_id, assignment.current_version);
+          await requireCurriculum(tx, version.curriculumReference, false);
           await tx.$executeRaw`UPDATE submissions SET assignment_version=${assignment.current_version} WHERE id=${id}::uuid`;
           await tx.$executeRaw`UPDATE classwork_drafts SET step='understand',revision=revision+1,updated_at=clock_timestamp()
             WHERE submission_id=${id}::uuid`;

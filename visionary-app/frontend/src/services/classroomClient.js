@@ -1,4 +1,5 @@
 import { createAuthTransport } from '../api/firebase/authTransport.js';
+import { confirmedAssignedCurriculum, confirmedCatalog, curriculumCatalogParams } from './classroomCurriculum.js';
 
 const transport = createAuthTransport({ basePath: '/api' });
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
@@ -27,7 +28,7 @@ export function classroomLink(classId, params = {}) {
 export function classroomSelection(params) {
   const isStudy = params.get('step') === 'study';
   return {
-    tab: ['assignments', 'roster', 'gradebook'].includes(params.get('tab')) ? params.get('tab') : 'assignments',
+    tab: ['assignments', 'roster', 'gradebook', 'library'].includes(params.get('tab')) ? params.get('tab') : 'assignments',
     assignmentId: params.get('assignment'),
     submissionId: params.get('submission'),
     study: isStudy,
@@ -47,7 +48,8 @@ function classView(value, role) {
 
 function published(value, target) {
   return value?.assignmentId === target && number(value.version) && number(value.draftRevision) && valid(value.title, 1, 180) &&
-    valid(value.instructions, 1, 12000) && points(value.maxPoints) && value.maxPoints > 0 && date(value.publishedAt);
+    valid(value.instructions, 1, 12000) && points(value.maxPoints) && value.maxPoints > 0 && date(value.publishedAt) &&
+    confirmedAssignedCurriculum(value.curriculum);
 }
 
 const validChoices = value => Array.isArray(value) && value.length >= 2 && value.length <= 4;
@@ -69,7 +71,7 @@ function confirmedStudy(reply, submissionId, requested) {
       !number(reply.assignmentVersion) || !number(reply.activeVersion, reply.assignmentVersion) ||
       reply.historic !== (reply.assignmentVersion !== reply.activeVersion) ||
       (requested == null ? reply.historic : reply.assignmentVersion !== Number(requested)) ||
-      !valid(reply.title, 1, 180) || !valid(reply.instructions, 1, 12000) ||
+      !valid(reply.title, 1, 180) || !valid(reply.instructions, 1, 12000) || !confirmedAssignedCurriculum(reply.curriculum) ||
       !Array.isArray(reply.savedVersions) || reply.savedVersions.length > 14 ||
       !reply.savedVersions.every(version => number(version) && version <= reply.activeVersion) ||
       !reply.savedVersions.includes(reply.activeVersion) || !reply.savedVersions.includes(reply.assignmentVersion)) throw unconfirmed();
@@ -138,6 +140,20 @@ export function classroomClient(scope, active, currentAccount, request = transpo
       if (role !== 'teacher' || reply.classId !== classId) throw unconfirmed();
       return page(reply, reply.items, item => classroomId(item?.enrollmentId) && valid(item.name, 1, 100) && date(item.joinedAt));
     },
+    async curriculumCatalog(selection, signal) {
+      if (role !== 'teacher') throw unavailable();
+      const params = curriculumCatalogParams(selection);
+      const reply = await send('/classroom/library' + (params.size ? '?' + params : ''), { signal });
+      if (!confirmedCatalog(reply, selection)) throw unconfirmed();
+      return reply;
+    },
+    async classLibrary(classId, after, signal) {
+      const reply = await send(classPath(classId) + '/library' + query(after), { signal });
+      if (reply.classId !== classId) throw unconfirmed();
+      return page(reply, reply.items, item => classroomId(item?.assignmentId) && valid(item.title, 1, 180) &&
+        number(item.version) && cursor(item.submissionId) && (role !== 'teacher' || item.submissionId === null) &&
+        item.curriculum != null && confirmedAssignedCurriculum(item.curriculum));
+    },
     async gradebook(classId, after, signal, filters = null) {
       const params = new URLSearchParams({ ...(after && { after: id(after) }), ...gradebookParams(filters) });
       const reply = await send(classPath(classId) + '/gradebook' + (params.size ? '?' + params : ''), { signal });
@@ -158,7 +174,10 @@ export function classroomClient(scope, active, currentAccount, request = transpo
           (role === 'teacher' ? !number(reply.draft?.revision) || !valid(reply.draft.title, 1, 180) ||
             !valid(reply.draft.instructions, 0, 12000) || !points(reply.draft.maxPoints) || !reply.draft.maxPoints : reply.draft !== undefined))
         throw unconfirmed();
-      if (role === 'teacher') confirmedQuestions(reply.draft.practice, true);
+      if (role === 'teacher') {
+        confirmedQuestions(reply.draft.practice, true);
+        if (!confirmedAssignedCurriculum(reply.draft.curriculum)) throw unconfirmed();
+      }
       if (reply.published?.practice !== undefined) throw unconfirmed();
       return reply;
     },
@@ -209,15 +228,16 @@ export async function loadClassroomPage(client, classId, selection, signal) {
   const detail = await client.detail(classId, null, signal);
   const teacher = detail.role === 'teacher';
   if (selection.study && (teacher || !selection.submissionId)) throw unavailable();
-  const [roster, gradebook, assignment, submission, study] = await Promise.all([
+  const [roster, gradebook, assignment, submission, study, library] = await Promise.all([
     teacher && selection.tab === 'roster' && client.roster(classId, null, signal),
     teacher && selection.tab === 'gradebook' && client.gradebook(classId, null, signal, selection.gradebookFilters),
     selection.assignmentId && !selection.submissionId && client.assignment(selection.assignmentId, signal),
     selection.submissionId && client.submission(selection.submissionId, signal),
     selection.study && client.study(selection.submissionId, selection.studyVersion, signal),
+    selection.tab === 'library' && client.classLibrary(classId, null, signal),
   ]);
   if (assignment && assignment.classroom.classId !== classId || submission && (submission.classroom.classId !== classId ||
       selection.assignmentId && submission.assignment.assignmentId !== selection.assignmentId)) throw unavailable();
   if (study && (study.classId !== classId || study.assignmentId !== submission?.assignment.assignmentId)) throw unavailable();
-  return { detail, roster, gradebook, assignment, submission, study };
+  return { detail, roster, gradebook, assignment, submission, study, library };
 }

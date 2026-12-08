@@ -5,6 +5,7 @@ import { useClassroomDraft } from '@/hooks/useClassroomDraft';
 import { useClassroomCommand } from '@/hooks/useClassroomCommand';
 import { classroomLink } from '@/services/classroomClient';
 import ClassroomDraftStatus from './ClassroomDraftStatus';
+import { AssignedCurriculum } from './ClassroomCurriculumLibrary';
 
 const values = draft => ({ question: draft.question, mode: draft.mode, position: draft.position, choice: draft.choice });
 
@@ -29,6 +30,7 @@ export default function ClassroomStudyPanel({ study, submission, client, t }) {
         <summary>{t('Instructions')}</summary>
         <p className="v-details-body v-classroom-prose">{current.instructions}</p>
       </details>
+      <AssignedCurriculum curriculum={current.curriculum} t={t} />
     </header>
     {current.historic ? <section className="v-card v-classroom-card">
       <h3>{t('Study from an earlier version')}</h3>

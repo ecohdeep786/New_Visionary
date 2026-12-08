@@ -9,6 +9,7 @@ export function useClassroomDraft(initial, { write, read, validate = valid, norm
   const [saved, setSaved] = useState(initial);
   const [value, setValue] = useState(initial.value);
   const [phase, setPhase] = useState('ready');
+  const [conflictCode, setConflictCode] = useState('');
   const pending = useRef(null);
   const busy = useRef(false);
   const active = useRef(true);
@@ -44,7 +45,10 @@ export function useClassroomDraft(initial, { write, read, validate = valid, norm
       const current = await read();
       if (current.revision !== receipt.revision || !equal(current.value, attempt.value)) {
         pending.current = null;
-        if (active.current) setPhase('conflict');
+        if (active.current) {
+          setConflictCode('');
+          setPhase('conflict');
+        }
         return;
       }
       pending.current = null;
@@ -56,6 +60,7 @@ export function useClassroomDraft(initial, { write, read, validate = valid, norm
       if (active.current) {
         if (failure?.status === 409) {
           pending.current = null;
+          setConflictCode(failure.code);
           setPhase('conflict');
         } else setPhase('retry');
       }
@@ -84,5 +89,5 @@ export function useClassroomDraft(initial, { write, read, validate = valid, norm
     } finally { busy.current = false; }
   }
 
-  return { value, setValue, saved, phase, dirty, unsettled, canSave, save, resolve, blocker, leavePrompt };
+  return { value, setValue, saved, phase, conflictCode, dirty, unsettled, canSave, save, resolve, blocker, leavePrompt };
 }

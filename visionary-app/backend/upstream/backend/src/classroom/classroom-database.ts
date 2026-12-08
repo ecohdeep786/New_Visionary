@@ -39,8 +39,11 @@ export async function verifyClassroomAccess(tx: ClassroomTx) {
     WITH relations(name) AS (VALUES ('classrooms'),('classroom_enrollments'),('assignments'),('assignment_versions'),('submissions'),
       ('classwork_drafts'),('submission_revisions'),('submission_review_drafts'),('submission_reviews'),('classroom_commands'),
       ('classwork_studies'),('classwork_study_attempts'),('classroom_gradebook_preferences')),
+    catalog(name) AS (VALUES ('curriculum_releases'),('curriculum_sources'),('board_master'),('grade_master'),
+      ('subject_master'),('book_master'),('chapter_master'),('topic_master')),
     allowed_updates(name,col) AS (VALUES ('classrooms','name'),('classroom_enrollments','revoked_at'),
-      ('assignments','title'),('assignments','instructions'),('assignments','max_points'),('assignments','draft_revision'),('assignments','practice_questions'),
+      ('assignments','title'),('assignments','instructions'),('assignments','max_points'),('assignments','draft_revision'),
+      ('assignments','practice_questions'),('assignments','curriculum_link'),
       ('assignments','current_version'),('assignments','updated_at'),('submissions','assignment_version'),
       ('submissions','current_revision'),('submissions','state'),('classwork_drafts','revision'),('classwork_drafts','answer'),
       ('classwork_drafts','step'),('classwork_drafts','updated_at'),('submission_review_drafts','revision'),
@@ -52,6 +55,8 @@ export async function verifyClassroomAccess(tx: ClassroomTx) {
     SELECT (SELECT bool_and(has_table_privilege(name,'SELECT') AND has_table_privilege(name,'INSERT')
         AND NOT has_table_privilege(name,'UPDATE,DELETE,TRUNCATE,TRIGGER')) FROM relations)
       AND (SELECT bool_and(has_column_privilege(name,col,'UPDATE')) FROM allowed_updates)
+      AND (SELECT bool_and(has_table_privilege(name,'SELECT') AND NOT has_any_column_privilege(name,'INSERT,UPDATE')
+        AND NOT has_table_privilege(name,'DELETE,TRUNCATE,TRIGGER')) FROM catalog)
       AND NOT EXISTS (SELECT 1 FROM relations rel JOIN pg_attribute a ON a.attrelid=rel.name::regclass
         WHERE a.attnum>0 AND NOT a.attisdropped AND has_column_privilege(a.attrelid,a.attnum,'UPDATE')
           AND NOT EXISTS (SELECT 1 FROM allowed_updates r WHERE r.name=rel.name AND r.col=a.attname)) AS allowed`;

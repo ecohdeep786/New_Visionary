@@ -10,12 +10,14 @@ Rehearsal questions authored by the teacher publish with the assignment version.
 
 Gradebook saves the teacher's status and assignment filters for the current class. An explicit filter in a link changes the displayed view until the teacher applies the selection. Saving filters uses a revision check, and the next sign-in restores the confirmed selection.
 
+Teachers can browse current published curriculum in the workspace Library and attach a topic to an assignment draft. Publishing preserves the exact release, topic and source digest. The Class Library, classwork and private study resolve that reference from the curriculum database. Existing learner work keeps its original attachment until the learner explicitly adopts a newer assignment version. If a source changes or is withdrawn, the original response and study remain available and the source link is hidden.
+
 ## Release checks
 
-- Apply migrations 33 and 34 through the existing data job. Apply [the scoped grants](./grants.sql) to the reviewed workspace API role for the selected environment.
+- Apply migrations 33 through 35 through the existing data job. Apply [the scoped grants](./grants.sql) to the reviewed workspace API role for the selected environment.
 - Set `DATA_CLASSROOM_ENABLED=true` for the authenticated product service after verifying the selected database target and grants. The production readiness check verifies the runtime role can append the required records and update only mutable columns.
-- Verify the teacher and learner journey in the target environment. Check rehearsal resume and scoring, saved Gradebook filters, private study visibility, stale writes, and access after enrollment revocation.
+- Verify the teacher and learner journey in the target environment. Check rehearsal resume and scoring, saved Gradebook filters, the exact published curriculum attachment, stale writes, and access after enrollment revocation.
 
 ## Disposable browser verification
 
-[qa-classroom-classwork.mjs](../../../frontend/scripts/qa-classroom-classwork.mjs) takes an evidence directory and runs against the loopback SSR preview at `http://127.0.0.1:5197` using PostgreSQL and Firebase emulators. Supply `VISIONARY_CLASSROOM_QA_TEACHER_EMAIL`, `VISIONARY_CLASSROOM_QA_TEACHER_PASSWORD`, `VISIONARY_CLASSROOM_QA_LEARNER_EMAIL` and `VISIONARY_CLASSROOM_QA_LEARNER_PASSWORD` for verified disposable `example.test` accounts. The learner needs a completed adult student profile. The script can finish the teacher fixture's profile through the onboarding API. Set `VISIONARY_CLASSROOM_QA_COMMIT` to require the exact application revision on the server-rendered pages.
+[qa-classroom-classwork.mjs](../../../frontend/scripts/qa-classroom-classwork.mjs) takes an evidence directory and runs against the loopback SSR preview at `http://127.0.0.1:5197` using PostgreSQL and Firebase emulators. Seed the reviewed English CBSE Class 9 release with the Cell chapter. Supply `VISIONARY_CLASSROOM_QA_TEACHER_EMAIL`, `VISIONARY_CLASSROOM_QA_TEACHER_PASSWORD`, `VISIONARY_CLASSROOM_QA_LEARNER_EMAIL` and `VISIONARY_CLASSROOM_QA_LEARNER_PASSWORD` for verified disposable `example.test` accounts. The learner needs a completed adult student profile. The script can finish the teacher fixture's profile through the onboarding API. Set `VISIONARY_CLASSROOM_QA_COMMIT` to require the exact application revision on the server-rendered pages.

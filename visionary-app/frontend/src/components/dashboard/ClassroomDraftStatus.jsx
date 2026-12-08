@@ -5,7 +5,8 @@ export default function ClassroomDraftStatus({ draft, copy: t }) {
   return <>
     <div className="v-classroom-actions">
       {phase === 'conflict' ? <>
-        <p role="alert">{t('This draft changed on another device.')}</p>
+        <p role="alert">{t(draft.conflictCode === 'curriculum_source_changed' ?
+          'The curriculum source changed. Choose the topic again to save this draft.' : 'This draft changed on another device.')}</p>
         <ProductAction onClick={() => resolve(false)}>{t('Load saved draft')}</ProductAction>
         <ProductAction onClick={() => resolve(true)}>{t('Keep my edits')}</ProductAction>
       </> : <>

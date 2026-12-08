@@ -10,6 +10,7 @@ import ProductAction from '@/components/ui/ProductAction';
 import { AssignmentDraftPanel, ClassroomSubmissionPanel, PublishedClasswork, classroomStateName } from '@/components/dashboard/ClassroomWorkPanels';
 import ClassroomGradebook from '@/components/dashboard/ClassroomGradebook';
 import ClassroomStudyPanel from '@/components/dashboard/ClassroomStudyPanel';
+import { ClassroomLibrary } from '@/components/dashboard/ClassroomCurriculumLibrary';
 import '@/styles/classroom.css';
 
 const unavailable = failure => [400, 401, 403, 404, 409].includes(failure?.status);
@@ -159,10 +160,11 @@ function ClassroomRoom({ view, selection, client, t, reload, onStep }) {
   const classId = classroom.classId;
   const teacher = role === 'teacher';
   const open = useNavigate();
-  const tab = teacher ? selection.tab : 'assignments';
-  const panels = teacher ? ['assignments', 'roster', 'gradebook'] : ['assignments'];
-  const label = { assignments: 'Assignments', roster: 'Roster', gradebook: 'Gradebook' };
-  const onOpenWork = stored => open(classroomLink(classId, { assignment: stored.assignment.assignmentId,
+  const tab = teacher || selection.tab === 'library' ? selection.tab : 'assignments';
+  const panels = teacher ? ['assignments', 'roster', 'gradebook', 'library'] : ['assignments', 'library'];
+  const label = { assignments: 'Assignments', roster: 'Roster', gradebook: 'Gradebook', library: 'Library' };
+  const returnLabel = tab === 'gradebook' ? 'Back to gradebook' : tab === 'library' ? 'Back to class library' : 'Back to assignments';
+  const onOpenWork = stored => open(classroomLink(classId, { tab, assignment: stored.assignment.assignmentId,
     submission: stored.submission.submissionId, step: stored.draft?.step }));
   return <>
     <div className="v-classroom-actions"><ProductAction to="/dashboard/classes">{t('Back to classes')}</ProductAction>
@@ -171,26 +173,28 @@ function ClassroomRoom({ view, selection, client, t, reload, onStep }) {
       <h1 className="v-title">{classroom.name}</h1>
       {classroom.subject && <p className="v-muted">{classroom.subject}</p>}
     </header>
-    {teacher && <nav className="v-classroom-actions" aria-label={t('Classroom sections')}>
+    <nav className="v-classroom-actions" aria-label={t('Classroom sections')}>
       {panels.map(item => <Link key={item} to={classroomLink(classId, { tab: item })}
         className="v-button" aria-current={tab === item ? 'page' : undefined}>{t(label[item])}</Link>)}
-    </nav>}
+    </nav>
     {view.study ? <ClassroomStudyPanel key={JSON.stringify([view.study.submissionId, view.study.assignmentVersion])}
       study={view.study} submission={view.submission} client={client} t={t} /> : view.submission ? <>
       <ProductAction to={classroomLink(classId, { tab, ...gradebookParams(tab === 'gradebook' ? selection.gradebookFilters : null) })}>
-        {t(tab === 'gradebook' ? 'Back to gradebook' : 'Back to assignments')}
+        {t(returnLabel)}
       </ProductAction>
       <ClassroomSubmissionPanel key={JSON.stringify([view.submission.submission.submissionId, view.submission.submission.state])}
         view={view.submission} client={client} t={t} reload={reload} onStep={onStep} />
     </> : view.assignment ? <>
-      <ProductAction to={classroomLink(classId)}>{t('Back to assignments')}</ProductAction>
+      <ProductAction to={classroomLink(classId, { tab })}>{t(returnLabel)}</ProductAction>
       {teacher ? <AssignmentDraftPanel key={view.assignment.assignmentId} assignment={view.assignment} client={client} t={t} reload={reload} />
         : <PublishedClasswork key={view.assignment.assignmentId} assignment={view.assignment} client={client} t={t} onOpen={onOpenWork} />}
     </> : tab === 'roster' && view.roster ? <Roster key={classId} roster={view.roster} classroom={classroom} client={client} t={t} reload={reload} />
       : tab === 'gradebook' && view.gradebook ? <ClassroomGradebook
         key={JSON.stringify([classId, view.gradebook.filters, view.gradebook.preference.revision])}
         gradebook={view.gradebook} detail={view.detail} explicit={Boolean(selection.gradebookFilters)} client={client} t={t} reload={reload} />
-        : <AssignmentList key={classId} detail={view.detail} client={client} t={t} />}
+        : tab === 'library' && view.library
+          ? <ClassroomLibrary key={classId} library={view.library} classroom={classroom} client={client} t={t} />
+          : <AssignmentList key={classId} detail={view.detail} client={client} t={t} />}
   </>;
 }
 

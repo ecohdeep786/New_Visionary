@@ -1,0 +1,8 @@
+diff --git a/visionary-app/backend/upstream/backend/prisma/schema.prisma b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+index 4bfad1d8..7c97d86c 100644
+--- a/visionary-app/backend/upstream/backend/prisma/schema.prisma
++++ b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+@@ -1447,0 +1448 @@ model ClassroomAssignment {
++  curriculumLink Json? @map("curriculum_link")
+@@ -1467,0 +1469 @@ model ClassroomAssignmentVersion {
++  curriculumLink Json? @map("curriculum_link")

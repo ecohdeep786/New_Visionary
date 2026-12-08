@@ -97,7 +97,7 @@ test('the checked inventory includes every current declaration without granting 
   const classroom = surface.review.operations.find(o => o.id === 'classroom-assignment-submission');
   assert.equal(classroom.state, 'connected');
   assert.equal(classroom.execution, 'server');
-  const classroomRoutes = surface.endpoints.filter(e => /^\/api\/workspaces\/:workspaceId\/(classes|assignments|submissions)(\/|$)/.test(e.path));
+  const classroomRoutes = surface.endpoints.filter(e => /^\/api\/workspaces\/:workspaceId\/(classes|classroom|assignments|submissions)(\/|$)/.test(e.path));
   assert.deepEqual(classroomRoutes.map(e => e.method + ' ' + e.path).sort(), classroom.endpoints.toSorted());
   assert.ok(surface.endpoints.every(e => projectRoutes.includes(e) || classroomRoutes.includes(e) ||
     e.path.startsWith('/api/account/learning/') || !/learn|model|project|classroom/.test(e.path)));

@@ -3,6 +3,7 @@ import { BadRequestException, ConflictException, NotFoundException } from '@nest
 export type ClassroomActor = { uid: string; workspaceId: string; role: 'teacher' | 'learner'; name: string };
 export type ClassroomStep = 'understand' | 'respond' | 'review' | 'revise';
 export type PracticeQuestion = { id: string; prompt: string; options: string[]; answerIndex: number | null; explanation: string };
+export type CurriculumReference = { releaseId: string; topicId: string; digest: string };
 export const gradebookStatuses = ['all', 'submitted', 'returned', 'graded'] as const;
 type GradebookStatus = typeof gradebookStatuses[number];
 export const classroomUnavailable = () => new NotFoundException({
@@ -51,6 +52,33 @@ function text(value: unknown, length: number, multiline: boolean, required = fal
 function integer(value: unknown, lower: number, upper = 2147483646) {
   if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < lower || value > upper) throw invalid();
   return value;
+}
+
+const releaseIdentifier = /^[a-z0-9][a-z0-9-]{0,179}$/;
+const topicIdentifier = /^[A-Za-z0-9_.:~-]{1,600}$/;
+function curriculumId(value: unknown, pattern: RegExp) {
+  if (typeof value !== 'string' || !pattern.test(value)) throw invalid();
+  return value;
+}
+
+function curriculumReference(value: unknown): CurriculumReference | null {
+  if (value === null) return null;
+  if (!value || typeof value !== 'object' || Array.isArray(value) ||
+      Object.keys(value).sort().join(',') !== 'digest,releaseId,topicId') throw invalid();
+  const row = value as Record<string, unknown>;
+  return { releaseId: curriculumId(row.releaseId, releaseIdentifier), topicId: curriculumId(row.topicId, topicIdentifier),
+    digest: curriculumId(row.digest, /^[a-f0-9]{64}$/) };
+}
+
+export function classroomCurriculumQuery(query: Record<string, unknown>) {
+  const { release, topic, q, after } = query;
+  if (Object.keys(query).some(key => !['release','topic','q','after'].includes(key)) ||
+      topic !== undefined && (release === undefined || q !== undefined || after !== undefined) ||
+      q !== undefined && release === undefined) throw invalid();
+  return { releaseId: release === undefined ? null : curriculumId(release, releaseIdentifier),
+    topicId: topic === undefined ? null : curriculumId(topic, topicIdentifier),
+    query: q === undefined ? '' : text(q, 100, false),
+    after: after === undefined ? null : curriculumId(after, release === undefined ? releaseIdentifier : topicIdentifier) };
 }
 
 function command(value: unknown, fields: string[]) {
@@ -143,11 +171,14 @@ export function assignmentDraft(value: unknown, create = false) {
   const fields = ['title', 'instructions', 'maxPoints'];
   const withPractice = value !== null && typeof value === 'object' && Object.prototype.hasOwnProperty.call(value, 'practice');
   if (withPractice) fields.push('practice');
+  const withCurriculum = value !== null && typeof value === 'object' && Object.prototype.hasOwnProperty.call(value, 'curriculum');
+  if (withCurriculum) fields.push('curriculum');
   const { row, commandId } = command(value, create ? fields : [...fields, 'expectedRevision']);
   return {
     commandId, title: text(row.title, 180, false, true), instructions: text(row.instructions, 12000, true),
     maxPoints: integer(row.maxPoints, 1, 10000), expectedRevision: create ? 0 : integer(row.expectedRevision, 1),
     ...(withPractice && { practice: practiceQuestions(row.practice) }),
+    ...(withCurriculum && { curriculum: curriculumReference(row.curriculum) }),
   };
 }
 

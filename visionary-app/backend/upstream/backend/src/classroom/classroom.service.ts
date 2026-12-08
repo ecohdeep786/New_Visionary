@@ -4,7 +4,8 @@ import { randomUUID } from 'node:crypto';
 import { classroomConflict, classroomRevisionConflict, classroomUnavailable, completePracticeQuestions, type ClassroomActor,
   type createClassroom, type joinClassroom, type assignmentDraft, type assignmentPublish } from './classroom-contract';
 import { ClassroomDatabase, lockClassroomScopes } from './classroom-database';
-import { assignmentVersion, classEnvelope, classHostAuthority, classRole, classView, classroomCommand, enrollmentAuthority,
+import { assignedCurriculum, requireCurriculum, sameCurriculumReference, versionWithCurriculum } from './classroom-curriculum';
+import { classEnvelope, classHostAuthority, classRole, classView, classroomCommand, enrollmentAuthority,
   lockClassroom, scopedAssignment, scopedClassroom, type ClassroomRow } from './classroom-scope';
 
 const cursor = (id: string | null) => id ?? '00000000-0000-0000-0000-000000000000';
@@ -61,12 +62,14 @@ export class ClassroomService {
     return this.db.transaction(async tx => {
       const classroom = await scopedClassroom(tx, actor, classId, false);
       const teacher = actor.role === 'teacher';
-      const assignments = await tx.$queryRaw<{ id: string; title: string; current_version: number; draft_revision: number; published_draft: number | null;
+      const assignments = await tx.$queryRaw<{ id: string; title: string; current_version: number | null; draft_revision: number; published_draft: number | null;
         submission_id: string | null; state: string | null }[]>`
-        SELECT a.id,${teacher ? Prisma.sql`a.title` : Prisma.sql`v.title`} AS title,a.current_version,a.draft_revision,
+        SELECT a.id,${teacher ? Prisma.sql`a.title` : Prisma.sql`v.title`} AS title,v.version_no AS current_version,a.draft_revision,
           v.draft_revision AS published_draft,s.id AS submission_id,s.state
-        FROM assignments a LEFT JOIN assignment_versions v ON v.assignment_id=a.id AND v.version_no=a.current_version
+        FROM assignments a
         LEFT JOIN submissions s ON s.assignment_id=a.id AND s.learner_uid=${actor.uid} AND s.learner_workspace_id=${actor.workspaceId}
+        LEFT JOIN assignment_versions v ON v.assignment_id=a.id
+          AND v.version_no=${teacher ? Prisma.sql`a.current_version` : Prisma.sql`coalesce(s.assignment_version,a.current_version)`}
         WHERE a.classroom_id=${classId}::uuid AND a.id>${cursor(after)}::uuid
           ${teacher ? Prisma.empty : Prisma.sql`AND v.version_no IS NOT NULL`} ORDER BY a.id LIMIT ${pageSize + 1}`;
       return { ...classEnvelope(actor), classroom: classView(actor, classroom),
@@ -109,10 +112,15 @@ export class ClassroomService {
   assignment(actor: ClassroomActor, id: string) {
     return this.db.transaction(async tx => {
       const { classroom, assignment } = await scopedAssignment(tx, actor, id, false);
-      const published = assignment.current_version ? await assignmentVersion(tx, id, assignment.current_version) : null;
+      const [started] = actor.role === 'learner' ? await tx.$queryRaw<{ assignment_version: number }[]>`
+        SELECT assignment_version FROM submissions WHERE assignment_id=${id}::uuid
+          AND learner_uid=${actor.uid} AND learner_workspace_id=${actor.workspaceId}` : [];
+      const version = started?.assignment_version ?? assignment.current_version;
+      const published = version ? await versionWithCurriculum(tx, id, version) : null;
       return { ...classEnvelope(actor), classroom: classView(actor, classroom), assignmentId: id, published,
         ...(actor.role === 'teacher' && { draft: { title: assignment.title, instructions: assignment.instructions,
-          maxPoints: assignment.max_points, revision: assignment.draft_revision, practice: assignment.practice_questions } }) };
+          maxPoints: assignment.max_points, revision: assignment.draft_revision, practice: assignment.practice_questions,
+          curriculum: await assignedCurriculum(tx, assignment.curriculum_link) } }) };
     });
   }
 
@@ -121,9 +129,11 @@ export class ClassroomService {
     return this.db.transaction(async tx => {
       await scopedClassroom(tx, actor, classId, true);
       return classroomCommand(tx, actor, 'create_assignment', classId, input, async () => {
+        await requireCurriculum(tx, input.curriculum ?? null, true);
         const id = randomUUID();
-        await tx.$executeRaw`INSERT INTO assignments(id,classroom_id,title,instructions,max_points,practice_questions)
-          VALUES (${id}::uuid,${classId}::uuid,${input.title},${input.instructions},${input.maxPoints},${JSON.stringify(input.practice ?? [])}::jsonb)`;
+        await tx.$executeRaw`INSERT INTO assignments(id,classroom_id,title,instructions,max_points,practice_questions,curriculum_link)
+          VALUES (${id}::uuid,${classId}::uuid,${input.title},${input.instructions},${input.maxPoints},
+            ${JSON.stringify(input.practice ?? [])}::jsonb,${input.curriculum ? JSON.stringify(input.curriculum) : null}::jsonb)`;
         return { id, revision: 1 };
       });
     });
@@ -135,9 +145,12 @@ export class ClassroomService {
       const { assignment } = await scopedAssignment(tx, actor, id, true);
       return classroomCommand(tx, actor, 'save_assignment', id, input, async () => {
         if (assignment.draft_revision !== input.expectedRevision) throw classroomRevisionConflict();
+        const curriculum = input.curriculum === undefined ? assignment.curriculum_link : input.curriculum;
+        if (!sameCurriculumReference(curriculum, assignment.curriculum_link)) await requireCurriculum(tx, curriculum, true);
         const [saved] = await tx.$queryRaw<{ draft_revision: number }[]>`
           UPDATE assignments SET title=${input.title},instructions=${input.instructions},max_points=${input.maxPoints},
             practice_questions=${JSON.stringify(input.practice ?? assignment.practice_questions)}::jsonb,
+            curriculum_link=${curriculum ? JSON.stringify(curriculum) : null}::jsonb,
             draft_revision=draft_revision+1,updated_at=clock_timestamp() WHERE id=${id}::uuid RETURNING draft_revision`;
         return { id, revision: saved.draft_revision };
       });
@@ -157,10 +170,12 @@ export class ClassroomService {
         const [existing] = await tx.$queryRaw<{ version_no: number }[]>`SELECT version_no FROM assignment_versions
           WHERE assignment_id=${id}::uuid AND draft_revision=${input.expectedRevision}`;
         if (existing) return { id, assignmentVersion: existing.version_no };
+        await requireCurriculum(tx, assignment.curriculum_link, false);
         const version = assignment.current_version + 1;
-        await tx.$executeRaw`INSERT INTO assignment_versions(assignment_id,version_no,draft_revision,title,instructions,max_points,practice_questions)
+        await tx.$executeRaw`INSERT INTO assignment_versions(assignment_id,version_no,draft_revision,title,instructions,max_points,practice_questions,curriculum_link)
           VALUES (${id}::uuid,${version},${assignment.draft_revision},${assignment.title},${assignment.instructions},${assignment.max_points},
-            ${JSON.stringify(assignment.practice_questions)}::jsonb)`;
+            ${JSON.stringify(assignment.practice_questions)}::jsonb,
+            ${assignment.curriculum_link ? JSON.stringify(assignment.curriculum_link) : null}::jsonb)`;
         await tx.$executeRaw`UPDATE assignments SET current_version=${version} WHERE id=${id}::uuid`;
         return { id, assignmentVersion: version };
       });

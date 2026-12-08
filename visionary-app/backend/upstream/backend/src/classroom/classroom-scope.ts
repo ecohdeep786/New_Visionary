@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { fileScope } from '../file/file-store.sql';
-import { classroomConflict, classroomUnavailable, type ClassroomActor, type PracticeQuestion } from './classroom-contract';
+import { classroomConflict, classroomUnavailable, type ClassroomActor, type CurriculumReference, type PracticeQuestion } from './classroom-contract';
 import { lockClassroomScopes, type ClassroomScope, type ClassroomTx } from './classroom-database';
 
 export type ClassroomRow = {
@@ -9,13 +9,13 @@ export type ClassroomRow = {
 };
 export type AssignmentRow = {
   id: string; classroom_id: string; title: string; instructions: string; max_points: number;
-  draft_revision: number; current_version: number; practice_questions: PracticeQuestion[];
+  draft_revision: number; current_version: number; practice_questions: PracticeQuestion[]; curriculum_link: CurriculumReference | null;
 };
 export type SubmissionRow = { id: string; classroom_id: string; assignment_id: string; learner_uid: string; learner_workspace_id: string;
   assignment_version: number; current_revision: number; state: 'draft' | 'submitted' | 'returned' | 'graded' };
 export type AssignmentVersionRow = {
   assignment_id: string; version_no: number; draft_revision: number; title: string; instructions: string;
-  max_points: number; published_at: Date;
+  max_points: number; published_at: Date; curriculum_link: CurriculumReference | null;
 };
 type Receipt = { id: string; revision?: number; assignmentVersion?: number; state?: string };
 const classFields = Prisma.sql`id,workspace_id,teacher_uid,name,subject,join_code,created_at`;
@@ -59,7 +59,7 @@ export async function scopedClassroom(tx: ClassroomTx, actor: ClassroomActor, id
 }
 
 export async function assignmentById(tx: ClassroomTx, id: string) {
-  const [row] = await tx.$queryRaw<AssignmentRow[]>`SELECT id,classroom_id,title,instructions,max_points,draft_revision,current_version,practice_questions
+  const [row] = await tx.$queryRaw<AssignmentRow[]>`SELECT id,classroom_id,title,instructions,max_points,draft_revision,current_version,practice_questions,curriculum_link
     FROM assignments WHERE id=${id}::uuid`;
   if (!row) throw classroomUnavailable();
   return row;
@@ -92,11 +92,12 @@ export async function scopedAssignment(tx: ClassroomTx, actor: ClassroomActor, i
 }
 
 export async function assignmentVersion(tx: ClassroomTx, id: string, version: number) {
-  const [row] = await tx.$queryRaw<AssignmentVersionRow[]>`SELECT assignment_id,version_no,draft_revision,title,instructions,max_points,published_at
+  const [row] = await tx.$queryRaw<AssignmentVersionRow[]>`SELECT assignment_id,version_no,draft_revision,title,instructions,max_points,published_at,curriculum_link
     FROM assignment_versions WHERE assignment_id=${id}::uuid AND version_no=${version}`;
   if (!row) throw classroomUnavailable();
   return { assignmentId: row.assignment_id, version: row.version_no, draftRevision: row.draft_revision,
-    title: row.title, instructions: row.instructions, maxPoints: row.max_points, publishedAt: row.published_at.toISOString() };
+    title: row.title, instructions: row.instructions, maxPoints: row.max_points, publishedAt: row.published_at.toISOString(),
+    curriculumReference: row.curriculum_link };
 }
 
 // Call only after current authority is confirmed. Receipts contain record coordinates, never private draft text.

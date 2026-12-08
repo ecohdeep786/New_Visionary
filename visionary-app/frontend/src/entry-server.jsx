@@ -13,6 +13,7 @@ import { sourceRevisionParameter } from './services/projectSourceClient';
 import { preloadProjectRuns } from './services/projectRunClient';
 import { deploymentAddress, readProjectRelease } from './services/projectDeploymentClient';
 import { classroomClient, classroomRole, classroomSelection, loadClassroomPage } from './services/classroomClient';
+import { curriculumCatalogSelection } from './services/classroomCurriculum';
 import { createLearningClosure, listPracticeQueue, listRecentLearning, listSavedLearning } from './services/connectedLearning';
 import { learningResumeClient } from './services/learningResumeClient';
 import { localMigrationClient } from './services/localMigrationClient';
@@ -176,6 +177,15 @@ async function pageSession(url, read) {
           data => ({ workspaceId: active.id, data }),
           error => [400, 401, 403, 404, 409].includes(error?.status) ? unavailable : { workspaceId: active.id, retry: true });
       }
+    }
+    if (url.pathname === '/dashboard/library' && account.identity === 'teacher') {
+      const scope = { personId: uid, workspaceId: active.id, role: 'teacher' };
+      const classes = classroomClient(scope, () => true, () => uid, read);
+      session.classroomCatalog = await classes.curriculumCatalog(curriculumCatalogSelection(url.searchParams)).then(
+        data => ({ workspaceId: active.id, data }),
+        error => ({ workspaceId: active.id, ...([400, 401, 403, 404, 409].includes(error?.status)
+          ? { unavailable: true } : { retry: true }) }),
+      );
     }
     if (url.pathname === '/dashboard/build') session.build = await projectPage(url, uid, active.id, read);
     if (url.pathname === '/dashboard/build/release') {

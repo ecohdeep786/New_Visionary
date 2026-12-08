@@ -1445,6 +1445,7 @@ model ClassroomAssignment {
   title          String
   instructions   String
   practiceQuestions Json @default("[]") @map("practice_questions")
+  curriculumLink Json? @map("curriculum_link")
   maxPoints      Int @map("max_points")
   draftRevision  Int @default(1) @map("draft_revision")
   currentVersion Int @default(0) @map("current_version")
@@ -1465,6 +1466,7 @@ model ClassroomAssignmentVersion {
   title         String
   instructions  String
   practiceQuestions Json @default("[]") @map("practice_questions")
+  curriculumLink Json? @map("curriculum_link")
   maxPoints     Int @map("max_points")
   publishedAt   DateTime @default(dbgenerated("clock_timestamp()")) @map("published_at") @db.Timestamptz(6)
   assignment    ClassroomAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade, onUpdate: NoAction)
