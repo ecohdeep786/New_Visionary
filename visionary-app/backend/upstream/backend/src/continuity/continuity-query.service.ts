@@ -64,6 +64,7 @@ export class ContinuityQueryService {
     const latest = recent.filter(value => value !== null).sort(recentOrder)[0];
     const queue = classroom?.queue ?? [];
     const next = latest ?? (options.identity === 'teacher' ? queue[0] : null) ?? lessonAction(lessons?.due ?? null, 'PRACTICE')
+      ?? queue.find(item => item.kind === 'CLASSROOM_ASSIGNMENT' && item.dueSoon)
       ?? await this.startingPoint(uid, workspaceId, scope === 'personal', options.identity);
     if (scope !== await this.access.currentScope(uid, workspaceId)) {
       throw new ServiceUnavailableException('Your workspace changed. Check your saved activities again.');

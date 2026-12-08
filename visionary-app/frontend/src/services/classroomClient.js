@@ -1,5 +1,6 @@
 import { createAuthTransport } from '../api/firebase/authTransport.js';
 import { confirmedAssignedCurriculum, confirmedCatalog, curriculumCatalogParams } from './classroomCurriculum.js';
+import { calendarDueDate, confirmedReleasedGrade, confirmedRubric, confirmedRubricScores } from './classroomAssessment.js';
 
 const transport = createAuthTransport({ basePath: '/api' });
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
@@ -74,7 +75,7 @@ function classView(value, role) {
 function published(value, target) {
   return value?.assignmentId === target && number(value.version) && number(value.draftRevision) && valid(value.title, 1, 180) &&
     valid(value.instructions, 1, 12000) && points(value.maxPoints) && value.maxPoints > 0 && date(value.publishedAt) &&
-    confirmedAssignedCurriculum(value.curriculum);
+    confirmedAssignedCurriculum(value.curriculum) && calendarDueDate(value.dueDate) && confirmedRubric(value.rubric, value.maxPoints);
 }
 
 const validChoices = value => Array.isArray(value) && value.length >= 2 && value.length <= 4;
@@ -158,6 +159,7 @@ export function classroomClient(scope, active, currentAccount, request = transpo
       if (!classView(reply.classroom, role) || reply.classroom.classId !== classId ||
           (role === 'teacher' ? !number(reply.learnerCount, 0) : reply.learnerCount !== undefined)) throw unconfirmed();
       return page(reply, reply.assignments, item => classroomId(item?.assignmentId) && valid(item.title, 1, 180) &&
+        calendarDueDate(item.dueDate) &&
         (item.version === null ? role === 'teacher' : number(item.version)) && (role === 'teacher'
           ? typeof item.draftChanged === 'boolean' : cursor(item.submissionId) && (item.state === null || classroomStates.includes(item.state))));
     },
@@ -229,7 +231,8 @@ export function classroomClient(scope, active, currentAccount, request = transpo
         throw unconfirmed();
       if (role === 'teacher') {
         confirmedQuestions(reply.draft.practice, true);
-        if (!confirmedAssignedCurriculum(reply.draft.curriculum)) throw unconfirmed();
+        if (!confirmedAssignedCurriculum(reply.draft.curriculum) || !calendarDueDate(reply.draft.dueDate) ||
+            !confirmedRubric(reply.draft.rubric, reply.draft.maxPoints, true)) throw unconfirmed();
       }
       if (reply.published?.practice !== undefined) throw unconfirmed();
       return reply;
@@ -249,11 +252,13 @@ export function classroomClient(scope, active, currentAccount, request = transpo
           (role === 'teacher' ? draft !== null || !valid(reply.learnerName, 1, 100) : reviewDraft !== null || reply.learnerName !== null) ||
           (draft !== null && (!number(draft?.revision) || !valid(draft.answer, 0, 12000) || !classroomSteps.includes(draft.step) || !date(draft.updatedAt))) ||
           (reviewDraft !== null && (!number(reviewDraft?.revision, 0) || !valid(reviewDraft.feedback, 0, 6000) ||
+            !confirmedRubricScores(reviewDraft.rubricScores, assignment.rubric) ||
+            (assignment.rubric.length > 0 && reviewDraft.points !== null) ||
             (reviewDraft.points !== null && (!points(reviewDraft.points) || reviewDraft.points > assignment.maxPoints)))) ||
           !Array.isArray(history) || history.length > 10 || !history.every(row =>
             number(row?.revision) && number(row.assignmentVersion) && valid(row.answer, 1, 12000) && date(row.submittedAt) &&
-            (row.review === null || ['returned','graded'].includes(row.review?.decision) && valid(row.review.feedback, 0, 6000) &&
-              (row.review.points === null || points(row.review.points)) && date(row.review.releasedAt)))) throw unconfirmed();
+            (row.review === null || row.review && valid(row.review.feedback, 0, 6000) &&
+              confirmedReleasedGrade(row.review) && date(row.review.releasedAt)))) throw unconfirmed();
       return reply;
     },
     create: command => write('/classes', command),

@@ -1,16 +1,18 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { classroomConflict, classroomRevisionConflict, classroomUnavailable, type ClassroomActor,
-  type ClassroomStep, type assignmentPublish, type workDraft, type reviewDraft, type releaseReview } from './classroom-contract';
+  type ClassroomStep, type RubricCriterion, type RubricScore, type assignmentPublish, type workDraft, type reviewDraft,
+  type releaseReview } from './classroom-contract';
 import { ClassroomDatabase, type ClassroomTx } from './classroom-database';
 import { requireCurriculum, versionWithCurriculum } from './classroom-curriculum';
 import { assignmentById, assignmentVersion, classEnvelope, classRole, classView, classroomCommand, scopedAssignment,
   scopedSubmission, type SubmissionRow } from './classroom-scope';
 
 type DraftRow = { revision: number; answer: string; step: ClassroomStep; updated_at: Date };
-type ReviewRow = { revision: number; feedback: string; points: number | null; updated_at: Date };
+type ReviewRow = { revision: number; feedback: string; points: number | null; rubric_scores: RubricScore[]; updated_at: Date };
 type HistoryRow = { revision_no: number; assignment_version: number; answer: string; submitted_at: Date;
-  decision: 'returned' | 'graded' | null; feedback: string | null; points: number | null; released_at: Date | null };
+  decision: 'returned' | 'graded' | null; feedback: string | null; points: number | null; released_at: Date | null;
+  rubric_scores: RubricScore[] | null; rubric: RubricCriterion[]; max_points: number };
 const unavailableState = () => classroomConflict('classwork_state_changed', 'The submission status changed. Reopen the saved work.');
 const writable = (submission: SubmissionRow) => submission.state === 'draft' || submission.state === 'returned';
 
@@ -21,9 +23,32 @@ async function learnerDraft(tx: ClassroomTx, id: string) {
 }
 
 async function teacherDraft(tx: ClassroomTx, id: string, revision: number) {
-  const [row] = await tx.$queryRaw<ReviewRow[]>`SELECT revision,feedback,points,updated_at FROM submission_review_drafts
+  const [row] = await tx.$queryRaw<ReviewRow[]>`SELECT revision,feedback,points,rubric_scores,updated_at FROM submission_review_drafts
     WHERE submission_id=${id}::uuid AND submission_revision=${revision}`;
   return row;
+}
+
+function scoresForRubric(rubric: RubricCriterion[], scores: RubricScore[]) {
+  const criteria = new Map(rubric.map(row => [row.id, row]));
+  const byId = new Map(scores.map(row => [row.criterionId, row]));
+  if (byId.size !== scores.length || scores.some(row => {
+    const criterion = criteria.get(row.criterionId);
+    return !criterion || !Number.isSafeInteger(row.points) || row.points < 0 || row.points > criterion.maxPoints;
+  })) throw classroomConflict('rubric_scores_invalid', 'Check the scores against the published rubric.');
+  return rubric.flatMap(criterion => {
+    const score = byId.get(criterion.id);
+    return score ? [{ criterionId: score.criterionId, points: score.points }] : [];
+  });
+}
+
+function releasedReview(row: HistoryRow) {
+  if (!row.decision) return null;
+  const scores = new Map((row.rubric_scores ?? []).map(score => [score.criterionId, score.points]));
+  return { decision: row.decision, feedback: row.feedback, points: row.points, maxPoints: row.max_points,
+    releasedAt: row.released_at?.toISOString(),
+    rubricScores: row.rubric.filter(criterion => scores.has(criterion.id)).map(criterion => ({
+      criterionId: criterion.id, label: criterion.label, maxPoints: criterion.maxPoints, points: scores.get(criterion.id)!,
+    })) };
 }
 
 @Injectable()
@@ -59,8 +84,10 @@ export class ClassworkService {
         WHERE classroom_id=${classroom.id}::uuid AND learner_uid=${submission.learner_uid} AND revoked_at IS NULL`;
       if (!learner) throw classroomUnavailable();
       const history = await tx.$queryRaw<HistoryRow[]>`
-        SELECT r.revision_no,r.assignment_version,r.answer,r.submitted_at,v.decision,v.feedback,v.points,v.released_at
-        FROM submission_revisions r LEFT JOIN submission_reviews v
+        SELECT r.revision_no,r.assignment_version,r.answer,r.submitted_at,v.decision,v.feedback,v.points,v.released_at,
+          v.rubric_scores,a.rubric,a.max_points
+        FROM submission_revisions r JOIN assignment_versions a ON a.assignment_id=r.assignment_id AND a.version_no=r.assignment_version
+        LEFT JOIN submission_reviews v
           ON v.submission_id=r.submission_id AND v.submission_revision=r.revision_no
         WHERE r.submission_id=${id}::uuid ORDER BY r.revision_no DESC LIMIT 10`;
       const draft = actor.role === 'learner' && writable(submission) ? await learnerDraft(tx, id) : null;
@@ -74,10 +101,9 @@ export class ClassworkService {
         draft: draft ? { revision: draft.revision, answer: draft.answer, step: draft.step, updatedAt: draft.updated_at.toISOString() } : null,
         reviewDraft: actor.role === 'teacher' && submission.state === 'submitted'
           ? { revision: review?.revision ?? 0, feedback: review?.feedback ?? '', points: review?.points ?? null,
-              updatedAt: review?.updated_at.toISOString() ?? null } : null,
+              rubricScores: review?.rubric_scores ?? [], updatedAt: review?.updated_at.toISOString() ?? null } : null,
         history: history.map(row => ({ revision: row.revision_no, assignmentVersion: row.assignment_version,
-          answer: row.answer, submittedAt: row.submitted_at.toISOString(), review: row.decision ?
-            { decision: row.decision, feedback: row.feedback, points: row.points, releasedAt: row.released_at?.toISOString() } : null })),
+          answer: row.answer, submittedAt: row.submitted_at.toISOString(), review: releasedReview(row) })),
       };
     });
   }
@@ -147,15 +173,18 @@ export class ClassworkService {
       return classroomCommand(tx, actor, 'save_review', id, input, async () => {
         if (submission.state !== 'submitted' || submission.current_revision !== input.submissionRevision) throw unavailableState();
         const version = await assignmentVersion(tx, submission.assignment_id, submission.assignment_version);
+        if (version.rubric.length && input.points !== null)
+          throw classroomConflict('rubric_scores_invalid', 'Score the published criteria to calculate the grade.');
         if (input.points !== null && input.points > version.maxPoints)
           throw classroomConflict('review_points_invalid', 'Points exceed the published maximum.');
         const prior = await teacherDraft(tx, id, submission.current_revision);
         if ((prior?.revision ?? 0) !== input.expectedRevision) throw classroomRevisionConflict();
+        const scores = scoresForRubric(version.rubric, input.rubricScores ?? prior?.rubric_scores ?? []);
         const revision = input.expectedRevision + 1;
-        await tx.$executeRaw`INSERT INTO submission_review_drafts(submission_id,submission_revision,revision,feedback,points)
-          VALUES (${id}::uuid,${submission.current_revision},${revision},${input.feedback},${input.points}::integer)
+        await tx.$executeRaw`INSERT INTO submission_review_drafts(submission_id,submission_revision,revision,feedback,points,rubric_scores)
+          VALUES (${id}::uuid,${submission.current_revision},${revision},${input.feedback},${input.points}::integer,${JSON.stringify(scores)}::jsonb)
           ON CONFLICT(submission_id,submission_revision) DO UPDATE SET revision=EXCLUDED.revision,feedback=EXCLUDED.feedback,
-            points=EXCLUDED.points,updated_at=clock_timestamp()`;
+            points=EXCLUDED.points,rubric_scores=EXCLUDED.rubric_scores,updated_at=clock_timestamp()`;
         return { id, revision };
       });
     });
@@ -171,11 +200,19 @@ export class ClassworkService {
         if (!draft || draft.revision !== input.expectedRevision) throw classroomRevisionConflict();
         if (decision === 'returned' && !draft.feedback.trim())
           throw classroomConflict('review_feedback_required', 'Save feedback before returning the submission.');
-        if (decision === 'graded' && draft.points === null)
-          throw classroomConflict('review_points_required', 'Save a point total before releasing the grade.');
-        const points = decision === 'returned' ? null : draft.points;
-        await tx.$executeRaw`INSERT INTO submission_reviews(submission_id,submission_revision,decision,feedback,points)
-          VALUES (${id}::uuid,${input.submissionRevision},${decision},${draft.feedback},${points}::integer)`;
+        let points: number | null = null;
+        let scores: RubricScore[] = [];
+        if (decision === 'graded') {
+          const version = await assignmentVersion(tx, submission.assignment_id, submission.assignment_version);
+          scores = scoresForRubric(version.rubric, draft.rubric_scores);
+          if (scores.length !== version.rubric.length)
+            throw classroomConflict('rubric_scores_required', 'Score every published criterion before releasing the grade.');
+          points = version.rubric.length ? scores.reduce((total, score) => total + score.points, 0) : draft.points;
+          if (points === null || points > version.maxPoints)
+            throw classroomConflict('review_points_required', 'Save a valid point total before releasing the grade.');
+        }
+        await tx.$executeRaw`INSERT INTO submission_reviews(submission_id,submission_revision,decision,feedback,points,rubric_scores)
+          VALUES (${id}::uuid,${input.submissionRevision},${decision},${draft.feedback},${points}::integer,${JSON.stringify(scores)}::jsonb)`;
         await tx.$executeRaw`UPDATE submissions SET state=${decision} WHERE id=${id}::uuid`;
         if (decision === 'returned') await tx.$executeRaw`UPDATE classwork_drafts SET step='revise',revision=revision+1,
           updated_at=clock_timestamp() WHERE submission_id=${id}::uuid`;

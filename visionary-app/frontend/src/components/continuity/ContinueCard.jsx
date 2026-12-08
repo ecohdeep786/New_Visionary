@@ -5,6 +5,7 @@ import SpotIllustration from '@/components/landing/SpotIllustration';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
 import ProductState from '@/components/ui/ProductState';
+import { AssignmentDueDate } from '@/components/dashboard/ClassroomAssessment';
 import { useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
 import { classroomHomeKinds } from '@/services/continuityClient';
 import { classroomCopy } from '@/lib/classroomCopy';
@@ -49,6 +50,7 @@ function ClassroomQueue({ action, role, locale }) {
           <div className="v-home-row-copy">
             <p className="v-home-row-title">{item.title}</p>
             <p className="v-muted">{item.subtitle}</p>
+            <AssignmentDueDate dueDate={item.dueDate} locale={locale} t={t} />
           </div>
           <span className="v-home-row-action"><span className="sr-only">{t(classroomLabel(item))}</span>
             <ArrowRight size={18} aria-hidden="true" />
@@ -126,10 +128,12 @@ export default function ContinueCard({ role, locale, priority, recommendation })
             <Link className="v-home-secondary" to={browse.path}>{browse.label}</Link>
           </>} /> : <>
           <p className="v-home-priority-label"><Sparkles size={16} aria-hidden="true" />{
-            firstStep ? copy('Next for you') : action.queued ? classes('Awaiting review') : t(due ? 'Practice due' : 'Continue where you left off')
+            firstStep ? copy('Next for you') : action.dueSoon ? classes('Assignment due soon')
+              : action.queued ? classes('Awaiting review') : t(due ? 'Practice due' : 'Continue where you left off')
           }</p>
           <h2 id="home-next-step">{roleStart ? priority.title : firstStep ? t('Start learning') : ask ? guide('Ask draft') : action.title}</h2>
           {detail && <p className="v-muted">{detail}{action.kind === 'CLASSWORK' && <> · {classes(classworkStep[action.step])}</>}</p>}
+          <AssignmentDueDate dueDate={action.dueDate} locale={locale} t={classes} />
           {targetName && <p className="v-muted">{t('Workspace: {name}', { name: targetName })}</p>}
           <div className="v-home-actions">
             <ProductAction variant="primary" to={targetWorkspace ? undefined : action.route}

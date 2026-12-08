@@ -19,6 +19,7 @@ const controllerPaths = [
   'privacycore/privacy-policy.controller.ts',
   'consent/product-consent.controller.ts',
   'projects/projects.controller.ts',
+  'classroom/classroom.controller.ts',
   'continuity/activity.controller.ts',
   'continuity/continuity-query.controller.ts',
   'preferences/account-preference.controller.ts',
@@ -45,6 +46,8 @@ test('policy proposals remain distinct from observed enforcement and cover regis
   assert.deepEqual(routes.sort(), Object.keys(policy.currentRoutes).sort(), 'Route inventory drift');
   for (const profile of Object.values({ ...policy.currentRoutes, ...policy.proposedOperations })) assert.ok(policy.profiles[profile]);
   assert.equal(policy.currentRoutes['POST /api/billing/webhooks/razorpay'], 'webhook');
+  assert.equal(policy.currentRoutes['POST /api/workspaces/:workspaceId/classes/:classId/assignments'], 'classroom-assignment-command');
+  assert.equal(policy.currentRoutes['POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft'], 'classroom-assignment-command');
   assert.equal(policy.files.inlineBase64Allowed, false);
   const production = read(`${backend}platform/production-http.ts`);
   for (const route of ['/healthz', '/api/health', '/api/ready', '/__deploy-check']) assert.ok(production.includes(`'${route}'`));
@@ -58,13 +61,18 @@ test('policy proposals remain distinct from observed enforcement and cover regis
 test('observed parser order, byte budgets, field units and deadline stay source-grounded', () => {
   const startup = read(`${backend}main-auth.ts`);
   const raw = startup.indexOf("raw({ type: 'application/json', limit: '256kb' })");
-  const json = startup.indexOf("json({ limit: '24kb' })");
+  const json = startup.indexOf('app.use(productJson)');
   assert.ok(raw >= 0 && json > raw);
   const production = read(`${backend}platform/production-http.ts`);
   const productionRaw = production.indexOf("raw({ type: 'application/json', limit: '256kb' })");
-  const productionJson = production.indexOf("json({ limit: '24kb' })");
+  const productionJson = production.indexOf('app.use(productJson)');
   assert.ok(productionRaw >= 0 && productionJson > productionRaw, 'Production parser budgets/order changed');
   assert.equal(policy.observed.normalJsonBytes, 24 * 1024);
+  assert.equal(policy.observed.classroomAssignmentJsonBytes, 56 * 1024);
+  assert.equal(policy.profiles['classroom-assignment-command'].requestBytes, policy.observed.classroomAssignmentJsonBytes);
+  const parsers = read(`${backend}platform/product-json.ts`);
+  assert.match(parsers, /defaultJson = json\(\{ limit: '24kb' \}\)/);
+  assert.match(parsers, /classroomAssignmentJson = json\(\{ limit: '56kb' \}\)/);
   assert.equal(policy.observed.webhookRawBytes, 256 * 1024);
   assert.match(read('frontend/src/api/firebase/authTransport.js'), /timeoutMs = 20000/);
   assert.match(read('frontend/src/services/backendTransport.ts'), /selected\.timeoutMs \?\? 20000/);

@@ -1,10 +1,11 @@
 import { existsSync } from 'node:fs';
 import { isAbsolute, join, extname } from 'node:path';
-import { static as serveStatic, json, raw } from 'express';
+import { static as serveStatic, raw } from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import type { RenderedPage } from './product-page';
 import * as cookieParser from 'cookie-parser';
 import { AUTH_SESSION_POLICY_VERSION } from '../auth/firebase-product/session-policy';
+import { productJson } from './product-json';
 
 type RequestTelemetry = {
   event: 'product.api.request';
@@ -58,7 +59,7 @@ export function configureProductionHttp(app: any, options: {
     res.set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Permissions-Policy': 'camera=(), geolocation=(), microphone=()', 'Cross-Origin-Opener-Policy': 'same-origin-allow-popups', 'Cross-Origin-Resource-Policy': 'same-origin', 'Content-Security-Policy': csp, 'Strict-Transport-Security': 'max-age=31536000' }); next();
   });
   app.use('/api/billing/webhooks/razorpay', raw({ type: 'application/json', limit: '256kb' }));
-  app.use(json({ limit: '24kb' })); app.use(cookieParser());
+  app.use(productJson); app.use(cookieParser());
   // Admission/overload responses carry explicit retry timing. Deliberate
   // throttling (429) and dependency failure (503) are typed by the services;
   // this composition adds Retry-After exactly once without changing status or

@@ -56,6 +56,42 @@
   max-width: 8rem;
 }
 
+.v-classroom-assignment-meta {
+  gap: 0.375rem 0.75rem;
+  margin-top: 0.25rem;
+}
+
+.v-classroom-state {
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--v-line);
+  border-radius: 999px;
+  font-size: 0.875rem;
+}
+
+.v-classroom-criterion {
+  border: 1px solid var(--v-line);
+  border-radius: 0.75rem;
+  padding: 0.75rem;
+}
+
+.v-classroom-criterion legend {
+  padding-inline: 0.375rem;
+  font-weight: 600;
+}
+
+.v-classroom-score-results {
+  display: grid;
+  gap: 0.375rem;
+  margin-top: 0.5rem;
+}
+
+.v-classroom-score-results > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+
 .v-classroom-code,
 .v-classroom-prose {
   overflow-wrap: anywhere;

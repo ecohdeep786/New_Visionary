@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
-import { classroomConflict, classroomRevisionConflict, classroomUnavailable, completePracticeQuestions, type ClassroomActor,
+import { classroomConflict, classroomRevisionConflict, classroomUnavailable, completePracticeQuestions, completeRubric, type ClassroomActor,
   type createClassroom, type joinClassroom, type assignmentDraft, type assignmentPublish } from './classroom-contract';
 import { ClassroomDatabase, lockClassroomScopes } from './classroom-database';
 import { assignedCurriculum, requireCurriculum, sameCurriculumReference, versionWithCurriculum } from './classroom-curriculum';
@@ -66,9 +66,10 @@ export class ClassroomService {
         SELECT count(*)::integer AS count FROM classroom_enrollments e
         WHERE e.classroom_id=${classId}::uuid AND e.revoked_at IS NULL AND (${enrollmentAuthority})` : [];
       const assignments = await tx.$queryRaw<{ id: string; title: string; current_version: number | null; draft_revision: number; published_draft: number | null;
-        submission_id: string | null; state: string | null }[]>`
+        submission_id: string | null; state: string | null; due_date: string | null }[]>`
         SELECT a.id,${teacher ? Prisma.sql`a.title` : Prisma.sql`v.title`} AS title,v.version_no AS current_version,a.draft_revision,
-          v.draft_revision AS published_draft,s.id AS submission_id,s.state
+          v.draft_revision AS published_draft,s.id AS submission_id,s.state,
+          to_char(CASE WHEN v.version_no IS NULL THEN a.due_date ELSE v.due_date END,'YYYY-MM-DD') AS due_date
         FROM assignments a
         LEFT JOIN submissions s ON s.assignment_id=a.id AND s.learner_uid=${actor.uid} AND s.learner_workspace_id=${actor.workspaceId}
         LEFT JOIN assignment_versions v ON v.assignment_id=a.id
@@ -78,7 +79,7 @@ export class ClassroomService {
       return { ...classEnvelope(actor), classroom: classView(actor, classroom),
         ...(roster && { learnerCount: roster.count }),
         assignments: assignments.slice(0, pageSize).map(row => ({ assignmentId: row.id, title: row.title,
-          version: row.current_version || null, ...(teacher ? { draftChanged: row.draft_revision !== row.published_draft }
+          version: row.current_version || null, dueDate: row.due_date, ...(teacher ? { draftChanged: row.draft_revision !== row.published_draft }
             : { submissionId: row.submission_id, state: row.state }) })),
         nextAfter: assignments.length > pageSize ? assignments[pageSize - 1].id : null };
     });
@@ -124,6 +125,7 @@ export class ClassroomService {
       return { ...classEnvelope(actor), classroom: classView(actor, classroom), assignmentId: id, published,
         ...(actor.role === 'teacher' && { draft: { title: assignment.title, instructions: assignment.instructions,
           maxPoints: assignment.max_points, revision: assignment.draft_revision, practice: assignment.practice_questions,
+          dueDate: assignment.due_date, rubric: assignment.rubric,
           curriculum: await assignedCurriculum(tx, assignment.curriculum_link) } }) };
     });
   }
@@ -135,9 +137,10 @@ export class ClassroomService {
       return classroomCommand(tx, actor, 'create_assignment', classId, input, async () => {
         await requireCurriculum(tx, input.curriculum ?? null, true);
         const id = randomUUID();
-        await tx.$executeRaw`INSERT INTO assignments(id,classroom_id,title,instructions,max_points,practice_questions,curriculum_link)
+        await tx.$executeRaw`INSERT INTO assignments(id,classroom_id,title,instructions,max_points,practice_questions,curriculum_link,due_date,rubric)
           VALUES (${id}::uuid,${classId}::uuid,${input.title},${input.instructions},${input.maxPoints},
-            ${JSON.stringify(input.practice ?? [])}::jsonb,${input.curriculum ? JSON.stringify(input.curriculum) : null}::jsonb)`;
+            ${JSON.stringify(input.practice ?? [])}::jsonb,${input.curriculum ? JSON.stringify(input.curriculum) : null}::jsonb,
+            ${input.dueDate ?? null}::date,${JSON.stringify(input.rubric ?? [])}::jsonb)`;
         return { id, revision: 1 };
       });
     });
@@ -150,11 +153,13 @@ export class ClassroomService {
       return classroomCommand(tx, actor, 'save_assignment', id, input, async () => {
         if (assignment.draft_revision !== input.expectedRevision) throw classroomRevisionConflict();
         const curriculum = input.curriculum === undefined ? assignment.curriculum_link : input.curriculum;
+        const dueDate = input.dueDate === undefined ? assignment.due_date : input.dueDate;
         if (!sameCurriculumReference(curriculum, assignment.curriculum_link)) await requireCurriculum(tx, curriculum, true);
         const [saved] = await tx.$queryRaw<{ draft_revision: number }[]>`
           UPDATE assignments SET title=${input.title},instructions=${input.instructions},max_points=${input.maxPoints},
             practice_questions=${JSON.stringify(input.practice ?? assignment.practice_questions)}::jsonb,
             curriculum_link=${curriculum ? JSON.stringify(curriculum) : null}::jsonb,
+            due_date=${dueDate}::date,rubric=${JSON.stringify(input.rubric ?? assignment.rubric)}::jsonb,
             draft_revision=draft_revision+1,updated_at=clock_timestamp() WHERE id=${id}::uuid RETURNING draft_revision`;
         return { id, revision: saved.draft_revision };
       });
@@ -171,15 +176,19 @@ export class ClassroomService {
         if (!completePracticeQuestions(assignment.practice_questions)) {
           throw classroomConflict('practice_incomplete', 'Finish each rehearsal question before publishing.');
         }
+        if (!completeRubric(assignment.rubric, assignment.max_points)) {
+          throw classroomConflict('rubric_incomplete', 'Name each criterion and match the rubric points to the assignment total.');
+        }
         const [existing] = await tx.$queryRaw<{ version_no: number }[]>`SELECT version_no FROM assignment_versions
           WHERE assignment_id=${id}::uuid AND draft_revision=${input.expectedRevision}`;
         if (existing) return { id, assignmentVersion: existing.version_no };
         await requireCurriculum(tx, assignment.curriculum_link, false);
         const version = assignment.current_version + 1;
-        await tx.$executeRaw`INSERT INTO assignment_versions(assignment_id,version_no,draft_revision,title,instructions,max_points,practice_questions,curriculum_link)
+        await tx.$executeRaw`INSERT INTO assignment_versions(assignment_id,version_no,draft_revision,title,instructions,max_points,practice_questions,
+          curriculum_link,due_date,rubric)
           VALUES (${id}::uuid,${version},${assignment.draft_revision},${assignment.title},${assignment.instructions},${assignment.max_points},
-            ${JSON.stringify(assignment.practice_questions)}::jsonb,
-            ${assignment.curriculum_link ? JSON.stringify(assignment.curriculum_link) : null}::jsonb)`;
+            ${JSON.stringify(assignment.practice_questions)}::jsonb,${assignment.curriculum_link ? JSON.stringify(assignment.curriculum_link) : null}::jsonb,
+            ${assignment.due_date}::date,${JSON.stringify(assignment.rubric)}::jsonb)`;
         await tx.$executeRaw`UPDATE assignments SET current_version=${version} WHERE id=${id}::uuid`;
         return { id, assignmentVersion: version };
       });

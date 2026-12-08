@@ -772,6 +772,22 @@
           "afterSha256": "1984bc3ad67d50060500fcce3e53cf50be17f526ffdb0bcc14aebef17ad1c056"
         }
       ]
+    },
+    {
+      "id": "2026-12-09-classroom-assessment",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, section 6.6 and WP-05.",
+      "reason": "Preserve published assignment deadlines, rubric criteria and released review scores.",
+      "diff": "integration/upstream-patches/2026-12-09-classroom-assessment.patch",
+      "diffSha256": "dc286788060ba8816759ec7a654894ad8586a7bef1729518fb94976be7f16d92",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "1984bc3ad67d50060500fcce3e53cf50be17f526ffdb0bcc14aebef17ad1c056",
+          "afterSha256": "a26c8a850d6aa3da4365a0891439c6c48f612c33c1d439fdedc1fccaa5641821"
+        }
+      ]
     }
   ]
 }

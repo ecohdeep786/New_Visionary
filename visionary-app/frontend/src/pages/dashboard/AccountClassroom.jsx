@@ -7,7 +7,8 @@ import { classroomCopy } from '@/lib/classroomCopy';
 import { useClassroomCommand } from '@/hooks/useClassroomCommand';
 import { useClassroomClient } from '@/hooks/useClassroomClient';
 import ProductAction from '@/components/ui/ProductAction';
-import { AssignmentDraftPanel, ClassroomSubmissionPanel, PublishedClasswork, classroomStateName } from '@/components/dashboard/ClassroomWorkPanels';
+import { AssignmentDraftPanel, ClassroomSubmissionPanel, PublishedClasswork, learnerClassworkStateName } from '@/components/dashboard/ClassroomWorkPanels';
+import { AssignmentDueDate } from '@/components/dashboard/ClassroomAssessment';
 import ClassroomGradebook from '@/components/dashboard/ClassroomGradebook';
 import ClassroomReviewQueue from '@/components/dashboard/ClassroomReviewQueue';
 import ClassroomStudyPanel from '@/components/dashboard/ClassroomStudyPanel';
@@ -175,7 +176,7 @@ function ClassroomRoom({ view, selection, client, locale, t, reload, onStep }) {
   const submission = view.submission && <div className="v-classroom-card">
     <ProductAction to={returnTo}>{t(returnLabel)}</ProductAction>
     <ClassroomSubmissionPanel key={JSON.stringify([view.submission.submission.submissionId, view.submission.submission.state])}
-      view={view.submission} client={client} t={t} reload={reload} onStep={onStep} />
+      view={view.submission} client={client} locale={locale} t={t} reload={reload} onStep={onStep} />
   </div>;
   return <>
     <div className="v-classroom-actions"><ProductAction to="/dashboard/classes">{t('Back to classes')}</ProductAction>
@@ -211,18 +212,18 @@ function ClassroomRoom({ view, selection, client, locale, t, reload, onStep }) {
       : submission || (view.assignment ? <>
       <ProductAction to={classroomLink(classId, { tab })}>{t(returnLabel)}</ProductAction>
       {teacher ? <AssignmentDraftPanel key={view.assignment.assignmentId} assignment={view.assignment} client={client} t={t} reload={reload} />
-        : <PublishedClasswork key={view.assignment.assignmentId} assignment={view.assignment} client={client} t={t} onOpen={onOpenWork} />}
+        : <PublishedClasswork key={view.assignment.assignmentId} assignment={view.assignment} client={client} locale={locale} t={t} onOpen={onOpenWork} />}
     </> : tab === 'roster' && view.roster ? <Roster key={classId} roster={view.roster} classroom={classroom} client={client} t={t} reload={reload} />
       : tab === 'gradebook' && view.gradebook ? <ClassroomGradebook
         key={JSON.stringify([classId, view.gradebook.filters, view.gradebook.preference.revision])}
         gradebook={view.gradebook} detail={view.detail} explicit={Boolean(selection.gradebookFilters)} client={client} t={t} reload={reload} />
         : tab === 'library' && view.library
           ? <ClassroomLibrary key={classId} library={view.library} classroom={classroom} client={client} t={t} />
-          : <AssignmentList key={classId} detail={view.detail} client={client} t={t} />)}
+          : <AssignmentList key={classId} detail={view.detail} client={client} locale={locale} t={t} />)}
   </>;
 }
 
-function AssignmentList({ detail, client, t }) {
+function AssignmentList({ detail, client, locale, t }) {
   const { classroom, role } = detail;
   const [additional, setAdditional] = useState(null);
   const action = useClassroomCommand();
@@ -242,9 +243,12 @@ function AssignmentList({ detail, client, t }) {
         {items.map(item => <li key={item.assignmentId}>
           <Link to={classroomLink(classroom.classId, { assignment: item.assignmentId, submission: item.submissionId })}
             className="v-action-link">{item.title}</Link>
-          <div className="v-muted">{item.version ? t('Published version {number}', { number: item.version }) : t('Unpublished draft')}
-            {item.version && item.draftChanged && <> · {t('Unpublished changes')}</>}
-            {item.state && <> · {t(classroomStateName[item.state])}</>}</div>
+          <div className="v-classroom-actions v-classroom-assignment-meta">
+            <span className="v-muted">{item.version ? t('Published version {number}', { number: item.version }) : t('Unpublished draft')}
+              {item.version && item.draftChanged && <> · {t('Unpublished changes')}</>}</span>
+            {role === 'learner' && <span className="v-classroom-state">{t(learnerClassworkStateName[item.state] ?? 'Not started')}</span>}
+            <AssignmentDueDate dueDate={item.dueDate} locale={locale} t={t} />
+          </div>
         </li>)}
       </ul> : <p className="v-muted">{t('No assignments yet.')}</p>}
       {after && <ProductAction busy={action.busy} onClick={more}>{t('Load more assignments')}</ProductAction>}

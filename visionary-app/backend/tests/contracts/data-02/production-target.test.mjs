@@ -71,7 +71,7 @@ test('actual command executes and verifies durable canonical migration with quot
   try{
     const env={DATA_DATABASE_MODE:'synthetic',DATA_MIGRATION_DATABASE_URL:f.config.migrationUrl,DATA_RUNTIME_DATABASE_URL:f.config.runtimeUrl,
       DATA_MIGRATION_ROLE:f.migrationRole,DATA_RUNTIME_ROLE:f.runtimeRole,DATA_DATABASE_SCHEMA:f.schema,VISIONARY_RELEASE_COMMIT:source};
-    const plan=await runMigrationCommand('plan',env,backend);assert.deepEqual(plan.versions,[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,25,26,27,28,29,30,31,32,33,34,35]);
+    const plan=await runMigrationCommand('plan',env,backend);assert.deepEqual(plan.versions,[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,25,26,27,28,29,30,31,32,33,34,35,36]);
     const result=await runMigrationCommand('apply',env,backend);assert.equal(result.status,'verified');
     const fresh=await runMigrationCommand('verify',env,backend);assert.equal(fresh.registryDigest,result.registryDigest);
     assert.equal((await f.db.$queryRawUnsafe('SELECT "appliedBy" FROM "_visionary_migrations"'))[0].appliedBy,f.migrationRole);
@@ -81,19 +81,27 @@ test('actual command executes and verifies durable canonical migration with quot
     const classroomId = randomUUID();
     const assignmentId = randomUUID();
     const reference = { releaseId: 'reviewed-release', topicId: 'a'.repeat(600), digest: 'f'.repeat(64) };
+    const rubric = [{ id: randomUUID(), label: 'Evidence', description: 'Cite an observation.', maxPoints: 10 }];
+    const dueDate = '2028-02-29';
     await f.db.$executeRaw`INSERT INTO classrooms(id,workspace_id,teacher_uid,name,subject,join_code)
       VALUES (${classroomId}::uuid,${workspace.id},${uid},'Migration check','',${randomUUID()}::uuid)`;
-    await f.db.$executeRaw`INSERT INTO assignments(id,classroom_id,title,instructions,max_points,curriculum_link)
-      VALUES (${assignmentId}::uuid,${classroomId}::uuid,'Topic attachment','Read the assigned topic.',10,${JSON.stringify(reference)}::jsonb)`;
-    await f.db.$executeRaw`INSERT INTO assignment_versions(assignment_id,version_no,draft_revision,title,instructions,max_points,curriculum_link)
-      SELECT id,1,draft_revision,title,instructions,max_points,curriculum_link FROM assignments WHERE id=${assignmentId}::uuid`;
+    await f.db.$executeRaw`INSERT INTO assignments(id,classroom_id,title,instructions,max_points,curriculum_link,due_date,rubric)
+      VALUES (${assignmentId}::uuid,${classroomId}::uuid,'Topic attachment','Read the assigned topic.',10,${JSON.stringify(reference)}::jsonb,
+        ${dueDate}::date,${JSON.stringify(rubric)}::jsonb)`;
+    await f.db.$executeRaw`INSERT INTO assignment_versions(assignment_id,version_no,draft_revision,title,instructions,max_points,curriculum_link,due_date,rubric)
+      SELECT id,1,draft_revision,title,instructions,max_points,curriculum_link,due_date,rubric FROM assignments WHERE id=${assignmentId}::uuid`;
     const badLink = JSON.stringify({ ...reference, topicId: reference.topicId + 'b' });
     for (const query of [
       () => f.db.$executeRaw`UPDATE assignments SET curriculum_link=${badLink}::jsonb WHERE id=${assignmentId}::uuid`,
       () => f.db.$executeRaw`UPDATE assignment_versions SET curriculum_link=${badLink}::jsonb WHERE assignment_id=${assignmentId}::uuid`,
     ]) await assert.rejects(query, error => error.meta?.code === '23514');
-    const [stored] = await f.db.$queryRaw`SELECT curriculum_link FROM assignment_versions WHERE assignment_id=${assignmentId}::uuid`;
+    await assert.rejects(f.db.$executeRaw`UPDATE assignments SET rubric='{}'::jsonb WHERE id=${assignmentId}::uuid`,
+      error => error.meta?.code === '23514');
+    const [stored] = await f.db.$queryRaw`SELECT curriculum_link,to_char(due_date,'YYYY-MM-DD') AS "dueDate",rubric
+      FROM assignment_versions WHERE assignment_id=${assignmentId}::uuid`;
     assert.deepEqual(stored.curriculum_link, reference);
+    assert.equal(stored.dueDate, dueDate);
+    assert.deepEqual(stored.rubric, rubric);
     await assert.rejects(runMigrationCommand('rollback',env,backend),/ROLLBACK_DENIED/);
   }finally{await f.close();}
 });

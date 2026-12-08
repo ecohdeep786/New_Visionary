@@ -2,6 +2,7 @@ import { createAuthTransport } from '../api/firebase/authTransport.js';
 import { learningViews } from './learningResumeClient.js';
 import { projectActivityId, projectPositionSteps } from './projectPositionClient.js';
 import { classroomId, classroomLink, classroomRole, classroomSteps } from './classroomClient.js';
+import { calendarDueDate } from './classroomAssessment.js';
 
 const request = createAuthTransport({ basePath: '/api/workspaces' });
 const workspaceReference = /^[A-Za-z0-9:._-]{1,128}$/;
@@ -22,7 +23,7 @@ function workspaceTarget(action, workspaceId) {
 }
 
 function classroomAction(action, scope) {
-  const { kind, activityId, title, subtitle, route, step, updatedAt, classId, assignmentId, submissionId, queued } = action;
+  const { kind, activityId, title, subtitle, route, step, updatedAt, classId, assignmentId, submissionId, queued, dueDate, dueSoon } = action;
   if (!classroomId(classId) || !classroomId(assignmentId) || !validText(subtitle, 100) ||
       (submissionId !== null && !classroomId(submissionId)) || activityId !== (submissionId ?? assignmentId)) throw unconfirmed();
   const role = classroomRole(scope.identity);
@@ -32,13 +33,16 @@ function classroomAction(action, scope) {
   if (role !== (learner ? 'learner' : 'teacher') || Boolean(submissionId) !== (review || kind === 'CLASSWORK') ||
       (kind === 'CLASSWORK' ? step !== 'study' && !classroomSteps.includes(step) : step !== expectedStep) ||
       (kind === 'CLASSROOM_ASSIGNMENT' && queued !== true) ||
+      (dueDate !== undefined && (!learner || typeof dueDate !== 'string' || !calendarDueDate(dueDate))) ||
+      (dueSoon !== undefined && (dueSoon !== true || kind !== 'CLASSROOM_ASSIGNMENT' || !dueDate)) ||
       (queued !== undefined && (queued !== true || (!review && kind !== 'CLASSROOM_ASSIGNMENT') || action.targetWorkspaceId !== undefined))) throw unconfirmed();
   const params = { assignment: assignmentId, ...(submissionId && { submission: submissionId }), step };
   const expected = review
     ? [classroomLink(classId, { tab: 'review', ...params }), classroomLink(classId, { tab: 'gradebook', ...params })]
     : [classroomLink(classId, params)];
   if (!expected.includes(route)) throw unconfirmed();
-  return { kind, activityId, title, subtitle, route, step, updatedAt, ...(queued && { queued: true }), ...workspaceTarget(action, scope.workspaceId) };
+  return { kind, activityId, title, subtitle, route, step, updatedAt, ...(queued && { queued: true }),
+    ...(dueDate && { dueDate }), ...(dueSoon && { dueSoon: true }), ...workspaceTarget(action, scope.workspaceId) };
 }
 
 function confirmedAction(action, scope) {

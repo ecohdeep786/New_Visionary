@@ -441,8 +441,8 @@
       "actor": "Current verified expected account, onboarded adult, enabled classroom runtime and per-account read budget",
       "workspace": "SQL current viewer workspace, class owner workspace and enrollment are checked with membership and deletion locks",
       "object": "Teacher owns the class and sees submitted work only. Enrolled learners see published assignments, their own drafts and released reviews",
-      "source": "Teacher-authored assignment versions contain their own instructions. Classroom admission grants no curriculum rights",
-      "consent": "Explicit class enrollment permits these class records only. Private reviews and draft submissions stay with their authors",
+      "source": "Instructions, deadlines and scoring criteria come from the pinned assignment version",
+      "consent": "Explicit class enrollment permits access to authorized records. Private feedback and criterion scores stay with the teacher until release",
       "stores": [
         "classroom",
         "auth"
@@ -453,8 +453,8 @@
       "actor": "Current verified expected account, onboarded adult, exact Origin and CSRF, enabled runtime and per-account command budget",
       "workspace": "Current class owner and enrollment are checked while SQL locks the affected workspace and person records",
       "object": "Version-fenced private drafts, explicit immutable publish, submit, review and scoped idempotency receipts commit in PostgreSQL",
-      "source": "Publication pins the exact authored draft. Submission and review pin the assignment and response revision",
-      "consent": "Enrollment grants access to classwork only. Feedback and points reach the learner on explicit release",
+      "source": "Publication pins the deadline and rubric. The server scores the grade from the rubric attached to the submitted revision",
+      "consent": "Enrollment permits access to classwork. Feedback, released points and the published criterion breakdown reach the learner on explicit release",
       "stores": [
         "classroom",
         "auth"
@@ -3045,11 +3045,15 @@
     },
     {
       "file": "backend/upstream/backend/src/continuity/continuity-query.service.ts",
-      "sha256Lf": "c5d62235afc596d7a75df40660c60b7be3e0d5059582faaa512c811af3f0e9b9"
+      "sha256Lf": "be1bb7d1e5688175e21de24d4b41e103a7b45968cfd64d9e762f4a8f5dddb68e"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-workspace-access.ts",
       "sha256Lf": "e936c2b1974fdb725c7e867d46bc6ae06e6e8f38538ae2c0dff0df88849f601d"
+    },
+    {
+      "file": "backend/upstream/backend/src/platform/product-json.ts",
+      "sha256Lf": "a238fcf64ce8e496875f6743a6b35bdce9d52411feab618233acf92f169426de"
     },
     {
       "file": "backend/upstream/backend/src/preferences/account-preference.service.ts",
@@ -3109,27 +3113,27 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-contract.ts",
-      "sha256Lf": "3e0487f6481fa5dda6eed1e63036612292721c630700c304dbadb838c1ff7374"
+      "sha256Lf": "ca8e7b294372ff94eef0c4bf117ccfc309588870621ce1d0e8376e8f77d31720"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-database.ts",
-      "sha256Lf": "a829dbc304a3ab52d6441dd8f158dd14ea40bee26cab3cf8c48d250f2fb8608c"
+      "sha256Lf": "fb226970aece96882d1371e6bb471d40b76c1f1707b4ebb60603ee1898a8c519"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-scope.ts",
-      "sha256Lf": "4498b213ac187902c5e72b191156b2dc265f01a8b632623023c4799828967bbb"
+      "sha256Lf": "729773051a5406d8beb322d6c4d497a6c353ea3b7acdd3b20afe1594bc5364aa"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom.service.ts",
-      "sha256Lf": "8cdb8baa417d7638764bcbf3582d5c5578ad24137bac2ae97cb25b06389c858a"
+      "sha256Lf": "bb2e4c13ac74d677fb64533ed20c17da0f2ddd65a6dcc484d4fcf0e95e18d344"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classwork.service.ts",
-      "sha256Lf": "d1d50653e7c2ef1cd41f75a33399106d941265471151b5a2c10b46ac58ded5a6"
+      "sha256Lf": "120a83a7d6114b350d55ac4dc0545543aa997d1c6037b17bc03a4d898dfb5b43"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-home.service.ts",
-      "sha256Lf": "3a9c75328f549403b429e9851e8678727f82da82e167a846bc66c12edc5a4735"
+      "sha256Lf": "665206d5bb1c520cd18304aa3faccc8708ead1225e806678269c92e49f350475"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-gradebook.service.ts",
@@ -3385,7 +3389,7 @@
     },
     {
       "file": "backend/upstream/backend/src/main-auth.ts",
-      "sha256Lf": "6e90518e1fa053504ce2f73ddff15eed432e846dbbbc040a476454dbf4adc52d"
+      "sha256Lf": "99e5bd5aa1b2921e9f5a40345e7bc3f4fe2a49f712b9bf11876dfa065cc79c7f"
     },
     {
       "file": "backend/upstream/backend/src/main-product.ts",
@@ -3393,7 +3397,7 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-http.ts",
-      "sha256Lf": "95f5e5cabef7b4bf9fe861feb9dec79514857befb502f6ecae6826568262ff0b"
+      "sha256Lf": "b4d1b587639c283a677ff6615e4b81cb5019806443971076c6a3217f264e963f"
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
@@ -3401,11 +3405,11 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "e219ccb12fc57d2202cff40204514ddc0773dec16aa242047969d438ca1010f6"
+      "sha256Lf": "a7ac70503a73925f4054b21c1cac09ddc8ac61c7a0e15a3234ade2e945dda71d"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "d555f252520b09548ebfe971e8dfdd46f6adec6d8535c668e35472ca4109f500"
+      "sha256Lf": "60b1bbdab4c5d08b751931a0ccf087c31dbcd80c5019bb1c8d0c1d602f8de691"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

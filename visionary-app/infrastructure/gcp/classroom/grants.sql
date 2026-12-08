@@ -5,10 +5,10 @@ GRANT SELECT, INSERT ON product.classrooms, product.classroom_enrollments, produ
   product.classwork_study_attempts, product.classroom_gradebook_preferences TO WORKSPACE_ROLE;
 GRANT UPDATE (name) ON product.classrooms TO WORKSPACE_ROLE;
 GRANT UPDATE (revoked_at) ON product.classroom_enrollments TO WORKSPACE_ROLE;
-GRANT UPDATE (title,instructions,max_points,draft_revision,current_version,updated_at,practice_questions,curriculum_link) ON product.assignments TO WORKSPACE_ROLE;
+GRANT UPDATE (title,instructions,max_points,draft_revision,current_version,updated_at,practice_questions,curriculum_link,due_date,rubric) ON product.assignments TO WORKSPACE_ROLE;
 GRANT UPDATE (assignment_version,current_revision,state) ON product.submissions TO WORKSPACE_ROLE;
 GRANT UPDATE (revision,answer,step,updated_at) ON product.classwork_drafts TO WORKSPACE_ROLE;
-GRANT UPDATE (revision,feedback,points,updated_at) ON product.submission_review_drafts TO WORKSPACE_ROLE;
+GRANT UPDATE (revision,feedback,points,rubric_scores,updated_at) ON product.submission_review_drafts TO WORKSPACE_ROLE;
 GRANT UPDATE (question,mode,position,selected_option,revision,round,updated_at) ON product.classwork_studies TO WORKSPACE_ROLE;
 GRANT UPDATE (assignment_id,status,revision,updated_at) ON product.classroom_gradebook_preferences TO WORKSPACE_ROLE;
 GRANT SELECT(uid), UPDATE("updatedAt") ON product.persons TO WORKSPACE_ROLE;

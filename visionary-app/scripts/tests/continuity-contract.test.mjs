@@ -98,6 +98,78 @@ test('Home compares saved Classroom work, limits review queues and gives current
   assert.deepEqual(result.secondary, [pending]);
 });
 
+test('Home chooses an approaching assignment after saved work and due practice', async () => {
+  const { ContinuityQueryService } = req('./dist/src/continuity/continuity-query.service.js');
+  const upcoming = { kind: 'CLASSROOM_ASSIGNMENT', activityId: 'due-soon', route: '/dashboard/class/due', dueDate: '2026-12-12',
+    dueSoon: true, queued: true, updatedAt: '2026-12-08T11:00:00Z' };
+  const unscheduled = { kind: 'CLASSROOM_ASSIGNMENT', activityId: 'no-deadline', route: '/dashboard/class/unscheduled',
+    queued: true, updatedAt: '2026-12-08T12:00:00Z' };
+  const lesson = { session: { sessionId: 'saved-lesson', title: 'Current lesson', updatedAt: '2026-12-08T10:00:00Z' },
+    effectiveStep: 'explain' };
+  let active = lesson;
+  let due = lesson;
+  let queue = [upcoming, unscheduled];
+  const service = new ContinuityQueryService(
+    { currentScope: async () => 'personal' },
+    { latestResume: async () => ({ active, due }) },
+    { progress: async () => ({ progress: null }) },
+    { get: () => 'true' }, {}, { latestDraft: async () => null },
+    { read: async () => ({ recent: null, queue, teaching: null }) },
+  );
+  const options = { includeProjects: false, identity: 'student', classroom: { uid, workspaceId, role: 'learner' } };
+  assert.equal((await service.next(uid, workspaceId, options)).next.kind, 'LEARN');
+  active = null;
+  assert.equal((await service.next(uid, workspaceId, options)).next.kind, 'PRACTICE');
+  due = null;
+  const requested = await service.next(uid, workspaceId, options);
+  assert.equal(requested.next, upcoming);
+  assert.deepEqual(requested.secondary, [unscheduled]);
+  queue = [unscheduled];
+  assert.equal((await service.next(uid, workspaceId, options)).next.kind, 'FIRST_STEP');
+});
+
+test('assignment commands validate calendar dates and reject duplicate or out-of-shape scores', () => {
+  const { assignmentDraft, completeRubric, reviewDraft } = req('./dist/src/classroom/classroom-contract.js');
+  const rubric = [{ id: randomUUID(), label: 'Observation', description: '', maxPoints: 10 }];
+  const draft = { version: 1, commandId: randomUUID(), title: 'Scored work', instructions: 'Describe an observation.',
+    maxPoints: 10, expectedRevision: 1, dueDate: '2028-02-29', rubric };
+  assert.equal(assignmentDraft(draft).dueDate, '2028-02-29');
+  assert.deepEqual(assignmentDraft(draft).rubric, rubric);
+  for (const date of ['2027-02-29', '0000-01-01', '2026-12-09T12:00:00Z', '2026-1-01']) {
+    assert.throws(() => assignmentDraft({ ...draft, dueDate: date }), rejectsStatus(400));
+  }
+  assert.equal(completeRubric(rubric, 10), true);
+  assert.equal(completeRubric(rubric, 9), false);
+  const score = { criterionId: rubric[0].id, points: 0 };
+  const review = { version: 1, commandId: randomUUID(), submissionRevision: 1, expectedRevision: 0, feedback: '', points: null };
+  assert.deepEqual(reviewDraft({ ...review, rubricScores: [score] }).rubricScores, [score]);
+  assert.throws(() => reviewDraft({ ...review, rubricScores: [score, score] }), rejectsStatus(400));
+});
+
+test('the assignment body budget covers authored criteria and other routes retain 24 KiB', async t => {
+  const express = req('express');
+  const { productJson } = req('./dist/src/platform/product-json.js');
+  const app = express();
+  app.use(productJson);
+  app.use((_request, response) => response.sendStatus(204));
+  app.use((error, _request, response, _next) => response.sendStatus(error.status ?? 500));
+  const server = await new Promise(resolve => { const listening = app.listen(0, '127.0.0.1', () => resolve(listening)); });
+  t.after(() => new Promise(resolve => {
+    server.close(resolve);
+    server.closeAllConnections();
+  }));
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const send = async (path, length) => (await fetch(base + path, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: 'a'.repeat(length) }),
+  })).status;
+  const assignment = '/api/workspaces/workspace/assignments/' + randomUUID() + '/draft';
+  const create = '/api/workspaces/workspace/classes/' + randomUUID() + '/assignments';
+  assert.equal(await send(assignment, 40 * 1024), 204);
+  assert.equal(await send(create, 40 * 1024), 204);
+  assert.equal(await send(assignment, 56 * 1024), 413);
+  assert.equal(await send('/api/account/preferences', 25 * 1024), 413);
+});
+
 test('workspace selection survives an API restart with read-only membership grants', async t => {
   const f = await stagingDatabase();
   t.after(() => f.close());

@@ -12,6 +12,7 @@
   },
   "observed": {
     "normalJsonBytes": 24576,
+    "classroomAssignmentJsonBytes": 57344,
     "webhookRawBytes": 262144,
     "clientDefaultDeadlineMs": 20000,
     "backendTransportConfigurableDeadlineMaxMs": 120000,
@@ -34,6 +35,15 @@
     "projectUploadPartContentType": "application/octet-stream"
   },
   "profiles": {
+    "classroom-assignment-command": {
+      "requestBytes": 57344,
+      "responseBytes": 262144,
+      "depth": 8,
+      "arrayItems": 100,
+      "objectKeys": 100,
+      "clientDeadlineMs": 20000,
+      "serverDeadlineMs": 18000
+    },
     "existing-json": {
       "requestBytes": 24576,
       "responseBytes": 262144,
@@ -366,8 +376,8 @@
     "POST /api/workspaces/:workspaceId/classes": "existing-json",
     "POST /api/workspaces/:workspaceId/classes/join": "existing-json",
     "POST /api/workspaces/:workspaceId/classes/:classId/roster/:enrollmentId/revoke": "existing-json",
-    "POST /api/workspaces/:workspaceId/classes/:classId/assignments": "existing-json",
-    "POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft": "existing-json",
+    "POST /api/workspaces/:workspaceId/classes/:classId/assignments": "classroom-assignment-command",
+    "POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft": "classroom-assignment-command",
     "POST /api/workspaces/:workspaceId/assignments/:assignmentId/publish": "existing-json",
     "POST /api/workspaces/:workspaceId/assignments/:assignmentId/submissions": "existing-json",
     "POST /api/workspaces/:workspaceId/submissions/:submissionId/draft": "existing-json",

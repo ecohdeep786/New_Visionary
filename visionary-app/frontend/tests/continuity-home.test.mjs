@@ -35,3 +35,14 @@ test('Home admits private review links and bounded queues only for the teacher',
   await assert.rejects(next('teacher', review, { teaching: { ...teaching, pendingReviews: -1 } }), { status: 503 });
   await assert.rejects(next('teacher', review, { uid: 'switched-account' }), { status: 503 });
 });
+
+test('Home keeps the calendar date and admits urgency only for a published assignment', async () => {
+  const published = { ...work, kind: 'CLASSROOM_ASSIGNMENT', activityId: assignmentId, submissionId: null, step: 'understand',
+    route: visit + new URLSearchParams({ assignment: assignmentId, step: 'understand' }),
+    queued: true, dueDate: '2028-02-29', dueSoon: true };
+  const confirmed = await next('student', published);
+  assert.equal(confirmed.dueDate, published.dueDate);
+  assert.equal(confirmed.dueSoon, true);
+  await assert.rejects(next('student', { ...published, dueDate: '2027-02-29' }), { status: 503 });
+  await assert.rejects(next('student', { ...work, dueDate: published.dueDate, dueSoon: true }), { status: 503 });
+});

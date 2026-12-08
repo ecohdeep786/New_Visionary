@@ -100,6 +100,13 @@ try {
   const nextAnswer = 'The boundary was rigid and rectangular. I used the stain to distinguish each nucleus.';
   const firstFeedback = 'Explain which observation supports your conclusion.';
   const lastFeedback = 'You connected the visible boundary and nucleus to specific observations.';
+  const day = 24 * 60 * 60 * 1000;
+  const dueDate = new Date(Date.now() + day).toISOString().slice(0, 10);
+  const changedDate = new Date(Date.now() + 11 * day).toISOString().slice(0, 10);
+  const criteria = [
+    { label: 'Observation', description: 'Describe a feature visible in the sample.', maxPoints: 6 },
+    { label: 'Reasoning', description: 'Use that feature to support your conclusion.', maxPoints: 4 },
+  ];
   const { page: tp, me: tm } = firstTeacher;
   const catalogPath = '/classroom/library';
   const release = expectStatus(await read(firstTeacher, catalogPath)).releases
@@ -146,6 +153,15 @@ try {
   const assignmentId = new URL(tp.url()).searchParams.get('assignment');
   const assignmentPath = '/assignments/' + assignmentId;
   await tp.getByLabel('Instructions').fill(instructions);
+  await tp.getByLabel('Due date (optional)', { exact: true }).fill(dueDate);
+  await tp.getByText('Scoring rubric', { exact: true }).click();
+  for (const [index, item] of criteria.entries()) {
+    await button(tp, 'Add criterion').click();
+    const fields = tp.getByRole('group', { name: 'Criterion ' + (index + 1), exact: true });
+    await fields.getByLabel('Criterion name', { exact: true }).fill(item.label);
+    await fields.getByLabel('Scoring guidance (optional)', { exact: true }).fill(item.description);
+    await fields.getByLabel('Criterion points', { exact: true }).fill(String(item.maxPoints));
+  }
   await tp.getByText('Rehearsal questions', { exact: true }).click();
   const authored = [
     { prompt: 'Which tool makes cell boundaries easier to see?', options: ['Stopwatch', 'Microscope', 'Thermometer'],
@@ -178,6 +194,9 @@ try {
     throw error;
   }
   const draft = expectStatus(await read(firstTeacher, assignmentPath));
+  assert.equal(draft.draft.dueDate, dueDate);
+  const rubric = draft.draft.rubric;
+  assert.deepEqual(rubric.map(({ id, ...criterion }) => criterion), criteria);
   assert.equal(draft.draft.instructions, instructions);
   assert.deepEqual(draft.draft.practice.map(({ id, ...item }) => item), authored);
   assert.deepEqual(draft.draft.curriculum.reference, material.reference);
@@ -238,7 +257,10 @@ try {
   const published = await command(tp, api(firstTeacher, assignmentPath + '/publish'), 'Publish version', 'Publish assignment version?');
   await tp.getByText('Published version 1', { exact: true }).waitFor();
   assert.deepEqual(expectStatus(await call(tp, api(firstTeacher, assignmentPath + '/publish'), tm.personId, published.request)), published.data);
-  assert.deepEqual(expectStatus(await read(firstTeacher, assignmentPath)).published.curriculum.reference, material.reference);
+  const storedVersion = expectStatus(await read(firstTeacher, assignmentPath)).published;
+  assert.deepEqual(storedVersion.curriculum.reference, material.reference);
+  assert.equal(storedVersion.dueDate, dueDate);
+  assert.deepEqual(storedVersion.rubric, rubric);
   const classLibraryUrl = classUrl + '?tab=library';
   await openServerPage(lp, classLibraryUrl, material.topic.title);
   const classMaterials = expectStatus(await read(firstLearner, classPath + '/library')).items;
@@ -247,9 +269,18 @@ try {
   assert.equal(await lp.getByRole('link', { name: /^Open official / }).getAttribute('href'), material.source.officialUrl);
   await lp.screenshot({ path: join(evidence, 'learner-class-library.png'), animations: 'disabled' });
   mark('A teacher attached a published topic from the database. Learner SSR revealed the exact source only after publication. A stale source reference was rejected and the original draft was preserved.');
-  await openServerPage(lp, base + '/dashboard/home', 'Class assignments');
-  await lp.getByRole('region', { name: 'Class assignments' }).getByRole('link', { name: new RegExp(title) }).click();
+  const assignedHome = expectStatus(await read(firstLearner, homePath));
+  const dueAction = [assignedHome.next, ...assignedHome.secondary].find(item => item.assignmentId === assignmentId);
+  assert.equal(dueAction.dueDate, dueDate);
+  assert.equal(dueAction.dueSoon, true);
+  await openServerPage(lp, base + '/dashboard/home', title);
+  if (assignedHome.next.assignmentId === assignmentId) await link(lp, 'View assignment').click();
+  else await lp.getByRole('region', { name: 'Class assignments' }).getByRole('link', { name: new RegExp(title) }).click();
   await heading(lp, title).waitFor();
+  await lp.locator('time[datetime="' + dueDate + '"]').waitFor();
+  await lp.getByText('Scoring rubric', { exact: true }).click();
+  await lp.getByText(criteria[0].description, { exact: true }).waitFor();
+  await lp.screenshot({ path: join(evidence, 'learner-deadline-and-rubric.png'), animations: 'disabled' });
   await button(lp, 'Open classwork').click();
   await button(lp, 'Respond').click();
   await lp.getByLabel('Your response').fill(firstAnswer);
@@ -363,6 +394,7 @@ try {
   await heading(tp, 'Teacher review draft').waitFor();
   assert.equal(await tp.getByText(firstAnswer, { exact: true }).count(), 1);
   await tp.getByLabel('Feedback', { exact: true }).fill(firstFeedback);
+  await tp.getByLabel('Observation score', { exact: true }).fill('4');
   await saved(tp);
   const pendingDraft = expectStatus(await read(firstTeacher, queuePath)).items[0];
   assert.equal(pendingDraft.hasDraft, true);
@@ -372,6 +404,9 @@ try {
   const beforeRelease = expectStatus(await read(secondLearner, submissionPath));
   assert.equal(beforeRelease.reviewDraft, null);
   assert.equal(beforeRelease.history[0].review, null);
+  const partial = expectStatus(await read(firstTeacher, submissionPath)).reviewDraft;
+  assert.deepEqual(partial.rubricScores, [{ criterionId: rubric[0].id, points: 4 }]);
+  assert.equal(partial.points, null);
   await tp.context().close();
   mark('A separate mobile sign-in continued the exact response and step from SSR Home, then submitted once. The teacher saved a private review.');
 
@@ -380,6 +415,7 @@ try {
   const restoredAssignment = await openServerPage(desktop,
     classUrl + '?assignment=' + assignmentId, material.topic.title);
   assert.ok(restoredAssignment.includes(material.source.officialUrl));
+  assert.equal(await desktop.getByLabel('Due date (optional)', { exact: true }).inputValue(), dueDate);
   await openServerPage(desktop, gradebookUrl, title);
   const restoredFilters = desktop.getByRole('form', { name: 'Gradebook filters' });
   assert.equal(await restoredFilters.getByLabel('Assignment', { exact: true }).inputValue(), assignmentId);
@@ -406,10 +442,16 @@ try {
   await teacherResume.click();
   try {
     assert.equal(await desktop.getByLabel('Feedback', { exact: true }).inputValue({ timeout: 8000 }), firstFeedback);
+    assert.equal(await desktop.getByLabel('Observation score', { exact: true }).inputValue(), '4');
   } catch (failure) {
     console.error('Review restore:', { url: desktop.url(), main: (await desktop.locator('main').innerText()).slice(0, 1500) });
     throw failure;
   }
+  assert.equal(await button(desktop, 'Release grade').isEnabled(), false);
+  const partialGrade = await call(desktop, api(secondTeacher, submissionPath + '/finalize'), tm.personId, {
+    version: 1, commandId: randomUUID(), submissionRevision: 1, expectedRevision: partial.revision,
+  });
+  assert.equal(expectStatus(partialGrade, 409).code, 'rubric_scores_required');
   await desktop.screenshot({ path: join(evidence, 'teacher-review-resume.png'), animations: 'disabled' });
   await command(desktop, api(secondTeacher, submissionPath + '/return'), 'Return for revision');
   assert.deepEqual(expectStatus(await read(secondTeacher, queuePath)).items, []);
@@ -426,8 +468,16 @@ try {
   await command(mobile, api(secondLearner, submissionPath + '/revisions'), 'Submit revision', 'Submit this response?');
   await openServerPage(desktop, reviewUrl, nextAnswer);
   await desktop.getByLabel('Feedback', { exact: true }).fill(lastFeedback);
-  await desktop.getByLabel('Points').fill('8');
+  await desktop.getByLabel('Observation score', { exact: true }).fill('5');
+  await desktop.getByLabel('Reasoning score', { exact: true }).fill('3');
   await saved(desktop);
+  const scoredDraft = expectStatus(await read(secondTeacher, submissionPath)).reviewDraft;
+  const overLimit = await call(desktop, api(secondTeacher, submissionPath + '/reviews'), tm.personId, {
+    version: 1, commandId: randomUUID(), submissionRevision: 2, expectedRevision: scoredDraft.revision, feedback: lastFeedback,
+    points: null, rubricScores: [{ criterionId: rubric[0].id, points: 7 }],
+  });
+  assert.equal(expectStatus(overLimit, 409).code, 'rubric_scores_invalid');
+  assert.deepEqual(expectStatus(await read(secondTeacher, submissionPath)).reviewDraft, scoredDraft);
   const released = await command(desktop, api(secondTeacher, submissionPath + '/finalize'), 'Release grade');
   assert.deepEqual(expectStatus(await call(desktop, api(secondTeacher, submissionPath + '/finalize'), tm.personId, released.request)), released.data);
   await openServerPage(mobile, resumeUrl, lastFeedback);
@@ -438,12 +488,19 @@ try {
     [2, nextAnswer, 8], [1, firstAnswer, null],
   ]);
   assert.equal(result.history[1].review.feedback, firstFeedback);
+  assert.deepEqual(result.history[1].review.rubricScores, []);
+  assert.deepEqual(result.history[0].review.rubricScores, rubric.map(({ id, label, maxPoints }, index) => ({
+    criterionId: id, label, maxPoints, points: [5, 3][index],
+  })));
   assert.equal(expectStatus(await read(secondTeacher, classPath + '/gradebook')).items.length, 0);
   assert.deepEqual(expectStatus(await read(secondTeacher, queuePath)).items, []);
   const grades = expectStatus(await read(secondTeacher, classPath + '/gradebook?status=graded&filterAssignment=' + assignmentId));
   assert.equal(grades.preference.status, 'submitted');
   assert.deepEqual(grades.items.map(row => [row.submissionId, row.state, row.revision, row.points]), [[submissionId, 'graded', 2, 8]]);
   await mobile.screenshot({ path: join(evidence, 'learner-released-grade.png'), animations: 'disabled' });
+  await mobile.getByText('5 of 6 points', { exact: true }).waitFor();
+  assert.equal((await mobile.locator('time[datetime="' + dueDate + '"]').count()) > 0, true);
+  mark('Published dates and scoring criteria restored across sessions. A complete rubric released the server-calculated total and showed the learner only the released scores.');
   mark('An independent teacher session restored Gradebook filters and the review draft. A stale filter write was rejected. The completed grade left the Submitted filter and appeared under Graded.');
 
   const write = (actor, path, data) => call(actor.page, api(actor, path), actor.me.personId, { version: 1, commandId: randomUUID(), ...data });
@@ -480,7 +537,7 @@ try {
 
   const demonstration = expectStatus(await write(secondTeacher, classPath + '/assignments', {
     title: 'Compare two microscope samples', instructions: 'Compare the visible boundaries in two cell samples.', maxPoints: 10,
-    curriculum: material.reference,
+    curriculum: material.reference, dueDate, rubric,
     practice: authored.map(item => ({ ...item, id: randomUUID() })),
   }));
   const demoAssignmentPath = '/assignments/' + demonstration.id;
@@ -497,9 +554,10 @@ try {
     assignmentVersion: 1, expectedRevision: study.revision, question: demoQuestion, mode: 'practice', position: 1, choice: 1,
   }));
   const nextPrompt = 'Which detail helps you compare the two cell samples?';
+  const nextRubric = [{ id: randomUUID(), label: 'Comparison', description: 'Compare both visible samples.', maxPoints: 10 }];
   const edited = expectStatus(await write(secondTeacher, demoAssignmentPath + '/draft', {
     title: 'Compare two microscope samples', instructions: 'Compare the visible boundaries in two cell samples.', maxPoints: 10,
-    curriculum: nextMaterial.reference,
+    curriculum: nextMaterial.reference, dueDate: changedDate, rubric: nextRubric,
     practice: authored.map((item, index) => ({ ...item, id: randomUUID(), prompt: index === 1 ? nextPrompt : item.prompt })),
     expectedRevision: demonstration.revision,
   }));
@@ -515,6 +573,8 @@ try {
   assert.deepEqual(pinnedMaterials.find(item => item.assignmentId === demonstration.id).curriculum.reference, material.reference);
   assert.equal(pinnedMaterials.find(item => item.assignmentId === demonstration.id).submissionId, demo.id);
   const beforeAdopt = expectStatus(await read(secondLearner, '/submissions/' + demo.id));
+  assert.equal(beforeAdopt.assignment.dueDate, dueDate);
+  assert.deepEqual(beforeAdopt.assignment.rubric, rubric);
   expectStatus(await write(secondLearner, '/submissions/' + demo.id + '/adopt', { expectedRevision: beforeAdopt.draft.revision }));
   const archived = expectStatus(await read(secondLearner, demoStudyPath + '?assignmentVersion=1'));
   assert.equal(archived.historic, true);
@@ -528,7 +588,10 @@ try {
   const currentStudy = expectStatus(await read(secondLearner, demoStudyPath));
   assert.equal(currentStudy.assignmentVersion, 2);
   assert.deepEqual(currentStudy.curriculum.reference, nextMaterial.reference);
-  assert.equal(expectStatus(await read(secondLearner, '/submissions/' + demo.id)).draft.answer, answer);
+  const adopted = expectStatus(await read(secondLearner, '/submissions/' + demo.id));
+  assert.equal(adopted.draft.answer, answer);
+  assert.equal(adopted.assignment.dueDate, changedDate);
+  assert.deepEqual(adopted.assignment.rubric, nextRubric);
   assert.equal(currentStudy.questions[1].prompt, nextPrompt);
   const moved = expectStatus(await write(secondLearner, demoStudyPath, {
     assignmentVersion: 2, expectedRevision: currentStudy.draft.revision, question: demoQuestion, mode: 'practice', position: 1, choice: null,
@@ -550,7 +613,7 @@ try {
   proof.learnersUrl = learnersUrl;
   const previewTask = expectStatus(await write(secondTeacher, classPath + '/assignments', {
     title: 'Explain your microscope evidence', instructions: 'Use an observed detail to explain the difference between the two samples.',
-    maxPoints: 10, curriculum: nextMaterial.reference,
+    maxPoints: 10, curriculum: nextMaterial.reference, dueDate, rubric,
   }));
   const previewAssignment = '/assignments/' + previewTask.id;
   expectStatus(await write(secondTeacher, previewAssignment + '/publish', { expectedRevision: previewTask.revision }));
@@ -560,13 +623,16 @@ try {
   expectStatus(await write(secondLearner, previewWorkPath + '/revisions', { expectedRevision: checkpoint.revision }));
   expectStatus(await write(secondTeacher, previewWorkPath + '/reviews', {
     expectedRevision: 0, submissionRevision: 1, feedback: firstFeedback, points: null,
+    rubricScores: [{ criterionId: rubric[0].id, points: 4 }],
   }));
   proof.reviewQueueUrl = classUrl + '?' + new URLSearchParams({ tab: 'review', assignment: previewTask.id, submission: previewWork.id });
   await openServerPage(desktop, proof.reviewQueueUrl, nextAnswer);
   assert.equal(await desktop.getByLabel('Feedback', { exact: true }).inputValue(), firstFeedback);
+  assert.equal(await desktop.getByLabel('Observation score', { exact: true }).inputValue(), '4');
   await desktop.screenshot({ path: join(evidence, 'teacher-review-queue.png'), animations: 'disabled' });
   await openServerPage(desktop, learnersUrl, rosterLearner.name);
   await desktop.screenshot({ path: join(evidence, 'teacher-learners.png'), animations: 'disabled' });
+  proof.gradedRubricUrl = resumeUrl;
   mark('Learners showed only active scoped enrollments. The review queue admitted submitted work, shared no private draft text and restored the teacher’s feedback from another sign-in.');
   proof.passed = true;
 } finally {

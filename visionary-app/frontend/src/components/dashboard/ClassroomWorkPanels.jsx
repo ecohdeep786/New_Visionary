@@ -5,22 +5,28 @@ import { useClassroomCommand } from '@/hooks/useClassroomCommand';
 import ClassroomDraftStatus from './ClassroomDraftStatus';
 import ClassroomPracticeEditor, { completePractice, normalizePractice } from './ClassroomPracticeEditor';
 import { AssignedCurriculum, CurriculumPicker } from './ClassroomCurriculumLibrary';
+import { AssignmentDueDate, RubricEditor, RubricScoring, ScoringRubric } from './ClassroomAssessment';
 import { classroomLink } from '@/services/classroomClient';
 import { curriculumReference, sameCurriculum } from '@/services/classroomCurriculum';
+import { calendarDueDate, completeRubric, confirmedRubric, confirmedRubricScores, normalizeRubric, normalizeScores } from '@/services/classroomAssessment';
 
 const assignmentValues = row => ({ title: row.title, instructions: row.instructions, maxPoints: row.maxPoints,
-  practice: normalizePractice(row.practice), curriculum: curriculumReference(row.curriculum?.reference) });
+  practice: normalizePractice(row.practice), curriculum: curriculumReference(row.curriculum?.reference),
+  dueDate: row.dueDate, rubric: normalizeRubric(row.rubric) });
 const answerValues = row => ({ answer: row.answer, step: row.step });
-const reviewValues = row => ({ feedback: row.feedback, points: row.points });
+const reviewValues = row => ({ feedback: row.feedback, points: row.points, rubricScores: normalizeScores(row.rubricScores) });
 const draftState = (row, pick) => {
   if (!row) throw Error('The server draft is unavailable.');
   return { revision: row.revision, value: pick(row) };
 };
 const eligiblePoints = points => Number.isSafeInteger(points) && points >= 1 && points <= 10000;
-const normalizeAssignment = value => ({ ...value, title: value.title.trim(), practice: normalizePractice(value.practice) });
+const normalizeAssignment = value => ({ ...value, title: value.title.trim(), practice: normalizePractice(value.practice),
+  rubric: normalizeRubric(value.rubric) });
+const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
 export const classroomStateName = {
   draft: 'Draft', submitted: 'Submitted', returned: 'Returned for revision', graded: 'Graded',
 };
+export const learnerClassworkStateName = { ...classroomStateName, draft: 'Draft saved', graded: 'Reviewed' };
 const stepName = { understand: 'Understand', respond: 'Respond', review: 'Review', revise: 'Revise' };
 
 function ResultNotice({ action, t }) {
@@ -58,6 +64,7 @@ export function AssignmentDraftPanel({ assignment, client, t, reload }) {
   const editor = useClassroomDraft(initial, {
     normalize: normalizeAssignment,
     validate: value => Boolean(value.title.trim() && eligiblePoints(value.maxPoints) &&
+      calendarDueDate(value.dueDate) && confirmedRubric(normalizeRubric(value.rubric), value.maxPoints, true) &&
       new TextEncoder().encode(JSON.stringify(normalizePractice(value.practice))).length <= 12000),
     write: (value, commandId, expectedRevision) => client.saveAssignment(id, { ...value, commandId, expectedRevision }),
     read: async () => {
@@ -69,6 +76,7 @@ export function AssignmentDraftPanel({ assignment, client, t, reload }) {
   const action = useClassroomCommand();
   const valid = editor.value.title.trim() && eligiblePoints(editor.value.maxPoints);
   const readyToPublish = completePractice(editor.value.practice);
+  const rubricReady = completeRubric(editor.value.rubric, editor.value.maxPoints);
   const material = [storedCurriculum, pickedCurriculum].find(item => sameCurriculum(item?.reference ?? null, editor.value.curriculum));
   const sourceAvailable = !editor.value.curriculum || material?.status === 'ready';
   function attach(next) {
@@ -81,6 +89,8 @@ export function AssignmentDraftPanel({ assignment, client, t, reload }) {
       const receipt = await client.publish(id, { commandId, expectedRevision });
       const stored = await client.assignment(id);
       if (stored.published?.version !== receipt.assignmentVersion || stored.published.draftRevision !== expectedRevision ||
+          stored.published.dueDate !== editor.saved.value.dueDate ||
+          !same(normalizeRubric(stored.published.rubric), editor.saved.value.rubric) ||
           !sameCurriculum(stored.published.curriculum?.reference ?? null, editor.saved.value.curriculum)) throw Error();
       reload();
     });
@@ -103,9 +113,14 @@ export function AssignmentDraftPanel({ assignment, client, t, reload }) {
       <textarea id={instructionsId} className="v-field v-classroom-text" maxLength={3000} value={editor.value.instructions}
         disabled={action.busy} onChange={event => editor.setValue({ ...editor.value, instructions: event.target.value })} />
     </div>
-    <label>{t('Maximum points')}<input className="v-field v-classroom-points" type="number" min={1} max={10000}
-      value={editor.value.maxPoints} disabled={action.busy}
-      onChange={event => editor.setValue({ ...editor.value, maxPoints: event.target.value === '' ? '' : Number(event.target.value) })} /></label>
+    <div className="v-classroom-fields">
+      <label>{t('Maximum points')}<input className="v-field v-classroom-points" type="number" min={1} max={10000}
+        value={editor.value.maxPoints} disabled={action.busy}
+        onChange={event => editor.setValue({ ...editor.value, maxPoints: event.target.value === '' ? '' : Number(event.target.value) })} /></label>
+      <label>{t('Due date (optional)')}<input className="v-field" type="date" min="0001-01-01" max="9999-12-31"
+        value={editor.value.dueDate ?? ''} disabled={action.busy}
+        onChange={event => editor.setValue({ ...editor.value, dueDate: event.target.value || null })} /></label>
+    </div>
     {!valid && <p role="status">{t('Enter a title and a point total between 1 and 10,000.')}</p>}
     <div className="v-classroom-card">
       <h3>{t('Curriculum attachment')}</h3>
@@ -117,21 +132,24 @@ export function AssignmentDraftPanel({ assignment, client, t, reload }) {
         </ProductAction>}
       </div>
     </div>
+    <RubricEditor rubric={editor.value.rubric} maxPoints={editor.value.maxPoints} disabled={action.busy} t={t}
+      onChange={rubric => editor.setValue({ ...editor.value, rubric })} />
     <ClassroomPracticeEditor questions={editor.value.practice} disabled={action.busy} t={t}
       onChange={practice => editor.setValue({ ...editor.value, practice })} />
-    {!editor.canSave && valid && <p role="status">{t('Shorten the rehearsal text to save the draft.')}</p>}
+    {!editor.canSave && valid && <p role="status">{t('Check the deadline, criterion points and draft text before saving.')}</p>}
     {!readyToPublish && <p className="v-muted">{t('Complete each rehearsal question before publishing.')}</p>}
+    {!rubricReady && <p className="v-muted">{t('Name each criterion and match the rubric points to the assignment total.')}</p>}
     <ClassroomDraftStatus draft={editor} copy={t} />
     <ConfirmClassroomAction label={t('Publish version')} confirmation={t('Publish assignment version?')}
       detail={t('Learners in this class will be able to open this version.')}
       busy={action.busy} t={t}
-      disabled={!valid || !readyToPublish || !sourceAvailable || editor.unsettled || editor.phase === 'conflict' ||
+      disabled={!valid || !readyToPublish || !rubricReady || !sourceAvailable || editor.unsettled || editor.phase === 'conflict' ||
         !editor.saved.value.instructions.trim() || published?.draftRevision === editor.saved.revision} onConfirm={publish} />
     <ResultNotice action={action} t={t} />
   </section>;
 }
 
-export function PublishedClasswork({ assignment, client, t, onOpen }) {
+export function PublishedClasswork({ assignment, client, locale, t, onOpen }) {
   const action = useClassroomCommand();
   const version = assignment.published;
   async function begin() {
@@ -146,7 +164,9 @@ export function PublishedClasswork({ assignment, client, t, onOpen }) {
     <h2>{version.title}</h2>
     <p className="v-muted">{t('Published version {number}', { number: version.version })} ·{' '}
       {t('{total} points', { total: version.maxPoints })}</p>
+    <AssignmentDueDate dueDate={version.dueDate} locale={locale} t={t} />
     <p className="v-classroom-prose">{version.instructions}</p>
+    <ScoringRubric rubric={version.rubric} t={t} />
     <AssignedCurriculum curriculum={version.curriculum} t={t} />
     <ProductAction variant="primary" busy={action.busy} onClick={begin}>{t('Open classwork')}</ProductAction>
     <ResultNotice action={action} t={t} />
@@ -224,12 +244,18 @@ function TeacherDraft({ view, client, t, reload }) {
   const id = submission.submissionId;
   const feedbackId = useId();
   const submissionRevision = submission.revision;
+  const rubric = assignment.rubric;
   const editor = useClassroomDraft(draftState(reviewDraft, reviewValues), {
-    validate: value => value.points === null || Number.isSafeInteger(value.points) && value.points >= 0 && value.points <= assignment.maxPoints,
+    validate: value => confirmedRubricScores(value.rubricScores, rubric) &&
+      (value.points === null || Number.isSafeInteger(value.points) && value.points >= 0 && value.points <= assignment.maxPoints),
     write: (value, commandId, expectedRevision) => client.saveReview(id, { ...value, commandId, expectedRevision, submissionRevision }),
     read: async () => draftState((await client.submission(id)).reviewDraft, reviewValues),
   });
   const action = useClassroomCommand();
+  const savedScores = editor.saved.value.rubricScores;
+  const gradePoints = rubric.length ? savedScores.length === rubric.length
+    ? savedScores.reduce((total, score) => total + score.points, 0) : null
+    : editor.saved.value.points;
   async function release(decision) {
     const expectedRevision = editor.saved.revision;
     await action.run(decision + ':' + expectedRevision, async commandId => {
@@ -239,41 +265,48 @@ function TeacherDraft({ view, client, t, reload }) {
       const check = current.history[0]?.review;
       if (receipt.state !== decision || current.submission.state !== decision || current.submission.revision !== submissionRevision ||
           check?.feedback !== editor.saved.value.feedback ||
-          (decision === 'graded' ? check.points !== editor.saved.value.points : check.points !== null)) throw Error();
+          check.points !== (decision === 'graded' ? gradePoints : null) ||
+          !same(normalizeScores(check.rubricScores), decision === 'graded' ? savedScores : [])) throw Error();
       reload();
     });
   }
   const blocked = editor.unsettled || editor.phase === 'conflict' || !editor.saved.revision;
   return <section className="v-card v-classroom-card" aria-label={t('Teacher review draft')}>
     <h3>{t('Teacher review draft')}</h3>
+    {rubric.length > 0 && <RubricScoring rubric={rubric} scores={editor.value.rubricScores} disabled={action.busy} t={t}
+      onChange={rubricScores => editor.setValue({ ...editor.value, rubricScores })} />}
     <div className="v-classroom-field">
       <label htmlFor={feedbackId}>{t('Feedback')}</label>
       <textarea id={feedbackId} className="v-field v-classroom-text" maxLength={1500} value={editor.value.feedback}
         disabled={action.busy} onChange={event => editor.setValue({ ...editor.value, feedback: event.target.value })} />
     </div>
-    <label>{t('Points')}<input className="v-field v-classroom-points" type="number" min={0} max={assignment.maxPoints} step={1}
+    {!rubric.length && <label>{t('Points')}<input className="v-field v-classroom-points" type="number" min={0} max={assignment.maxPoints} step={1}
       value={editor.value.points ?? ''} disabled={action.busy}
-      onChange={event => editor.setValue({ ...editor.value, points: event.target.value === '' ? null : Number(event.target.value) })} /></label>
+      onChange={event => editor.setValue({ ...editor.value, points: event.target.value === '' ? null : Number(event.target.value) })} /></label>}
+    {!editor.canSave && <p role="status">{t('Enter whole scores within each point limit.')}</p>}
     <ClassroomDraftStatus draft={editor} copy={t} />
     <div className="v-classroom-actions">
       <ProductAction disabled={blocked || !editor.saved.value.feedback.trim()} busy={action.busy}
         onClick={() => release('returned')}>{t('Return for revision')}</ProductAction>
-      <ProductAction variant="primary" disabled={blocked || editor.saved.value.points === null} busy={action.busy}
+      <ProductAction variant="primary" disabled={blocked || gradePoints === null} busy={action.busy}
         onClick={() => release('graded')}>{t('Release grade')}</ProductAction>
     </div>
     <ResultNotice action={action} t={t} />
   </section>;
 }
 
-export function ClassroomSubmissionPanel({ view, client, t, reload, onStep }) {
+export function ClassroomSubmissionPanel({ view, client, locale, t, reload, onStep }) {
   const { submission, assignment, history, role } = view;
   return <section className="v-classroom-card" aria-label={t('Classwork')}>
     <header className="v-card v-classroom-card">
       <h2>{assignment.title}</h2>
-      <p role="status">{t(classroomStateName[submission.state])} · {t('Published version {number}', { number: assignment.version })}</p>
+      <p role="status">{t((role === 'learner' ? learnerClassworkStateName : classroomStateName)[submission.state])}
+        {' · '}{t('Published version {number}', { number: assignment.version })}</p>
+      <AssignmentDueDate dueDate={assignment.dueDate} locale={locale} t={t} />
       {view.learnerName && <p>{view.learnerName}</p>}
       <p className="v-classroom-prose">{assignment.instructions}</p>
       <AssignedCurriculum curriculum={assignment.curriculum} t={t} />
+      {role === 'learner' && <ScoringRubric rubric={assignment.rubric} t={t} />}
       {role === 'learner' && <ProductAction to={classroomLink(view.classroom.classId, { assignment: assignment.assignmentId,
         submission: submission.submissionId, step: 'study' })}>{t('Private study')}</ProductAction>}
     </header>
@@ -286,7 +319,12 @@ export function ClassroomSubmissionPanel({ view, client, t, reload, onStep }) {
           {item.review && <div className="v-classroom-feedback">
             <h5>{t('Teacher feedback')}</h5>
             <p className="v-classroom-prose">{item.review.feedback}</p>
-            {item.review.points !== null && <p>{t('{points} of {total} points', { points: item.review.points, total: assignment.maxPoints })}</p>}
+            {item.review.points !== null && <p>{t('{points} of {total} points', { points: item.review.points, total: item.review.maxPoints })}</p>}
+            {item.review.rubricScores.length > 0 && <dl className="v-classroom-score-results">
+              {item.review.rubricScores.map(score => <div key={score.criterionId}>
+                <dt>{score.label}</dt><dd>{t('{points} of {total} points', { points: score.points, total: score.maxPoints })}</dd>
+              </div>)}
+            </dl>}
           </div>}
         </article>)}
       </section>}

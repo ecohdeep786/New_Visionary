@@ -4,6 +4,8 @@ export type ClassroomActor = { uid: string; workspaceId: string; role: 'teacher'
 export type ClassroomStep = 'understand' | 'respond' | 'review' | 'revise';
 export type PracticeQuestion = { id: string; prompt: string; options: string[]; answerIndex: number | null; explanation: string };
 export type CurriculumReference = { releaseId: string; topicId: string; digest: string };
+export type RubricCriterion = { id: string; label: string; description: string; maxPoints: number };
+export type RubricScore = { criterionId: string; points: number };
 export const gradebookStatuses = ['all', 'submitted', 'returned', 'graded'] as const;
 type GradebookStatus = typeof gradebookStatuses[number];
 export const classroomUnavailable = () => new NotFoundException({
@@ -88,6 +90,48 @@ function command(value: unknown, fields: string[]) {
   const row = value as Record<string, unknown>;
   if (row.version !== 1) throw invalid();
   return { row, commandId: classroomId(row.commandId) };
+}
+
+function optionalFields(value: unknown, names: string[]) {
+  return value !== null && typeof value === 'object'
+    ? names.filter(name => Object.prototype.hasOwnProperty.call(value, name)) : [];
+}
+
+function calendarDate(value: unknown) {
+  if (value === null) return null;
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000')) throw invalid();
+  const date = new Date(value + 'T00:00:00Z');
+  if (!Number.isFinite(date.valueOf()) || date.toISOString().slice(0, 10) !== value) throw invalid();
+  return value;
+}
+
+function assignmentRubric(input: unknown): RubricCriterion[] {
+  if (!Array.isArray(input) || input.length > 12) throw invalid();
+  const rows = input.map(value => {
+    if (!value || typeof value !== 'object' || Array.isArray(value) ||
+        Object.keys(value).sort().join(',') !== 'description,id,label,maxPoints') throw invalid();
+    return { id: classroomId(value.id), label: text(value.label, 120, false),
+      description: text(value.description, 800, true), maxPoints: integer(value.maxPoints, 1, 10000) };
+  });
+  if (new Set(rows.map(row => row.id)).size !== rows.length || Buffer.byteLength(JSON.stringify(rows)) > 12000) throw invalid();
+  return rows;
+}
+
+export function completeRubric(rubric: RubricCriterion[], maxPoints: number) {
+  return !rubric.length || rubric.every(criterion => criterion.label) &&
+    new Set(rubric.map(criterion => criterion.label.toLowerCase())).size === rubric.length &&
+    rubric.reduce((total, criterion) => total + criterion.maxPoints, 0) === maxPoints;
+}
+
+function assessmentScores(input: unknown): RubricScore[] {
+  if (!Array.isArray(input) || input.length > 12) throw invalid();
+  const rows = input.map(value => {
+    if (!value || typeof value !== 'object' || Array.isArray(value) ||
+        Object.keys(value).sort().join(',') !== 'criterionId,points') throw invalid();
+    return { criterionId: classroomId(value.criterionId), points: integer(value.points, 0, 10000) };
+  });
+  if (new Set(rows.map(row => row.criterionId)).size !== rows.length) throw invalid();
+  return rows;
 }
 
 function practiceQuestions(input: unknown): PracticeQuestion[] {
@@ -189,17 +233,16 @@ export function classroomReceipt(value: unknown) {
 }
 
 export function assignmentDraft(value: unknown, create = false) {
-  const fields = ['title', 'instructions', 'maxPoints'];
-  const withPractice = value !== null && typeof value === 'object' && Object.prototype.hasOwnProperty.call(value, 'practice');
-  if (withPractice) fields.push('practice');
-  const withCurriculum = value !== null && typeof value === 'object' && Object.prototype.hasOwnProperty.call(value, 'curriculum');
-  if (withCurriculum) fields.push('curriculum');
+  const optional = optionalFields(value, ['practice', 'curriculum', 'dueDate', 'rubric']);
+  const fields = ['title', 'instructions', 'maxPoints', ...optional];
   const { row, commandId } = command(value, create ? fields : [...fields, 'expectedRevision']);
   return {
     commandId, title: text(row.title, 180, false, true), instructions: text(row.instructions, 12000, true),
     maxPoints: integer(row.maxPoints, 1, 10000), expectedRevision: create ? 0 : integer(row.expectedRevision, 1),
-    ...(withPractice && { practice: practiceQuestions(row.practice) }),
-    ...(withCurriculum && { curriculum: curriculumReference(row.curriculum) }),
+    ...(optional.includes('practice') && { practice: practiceQuestions(row.practice) }),
+    ...(optional.includes('curriculum') && { curriculum: curriculumReference(row.curriculum) }),
+    ...(optional.includes('dueDate') && { dueDate: calendarDate(row.dueDate) }),
+    ...(optional.includes('rubric') && { rubric: assignmentRubric(row.rubric) }),
   };
 }
 
@@ -216,9 +259,11 @@ export function workDraft(value: unknown) {
 }
 
 export function reviewDraft(value: unknown) {
-  const { row, commandId } = command(value, ['submissionRevision', 'expectedRevision', 'feedback', 'points']);
+  const optional = optionalFields(value, ['rubricScores']);
+  const { row, commandId } = command(value, ['submissionRevision', 'expectedRevision', 'feedback', 'points', ...optional]);
   return { commandId, submissionRevision: integer(row.submissionRevision, 1), expectedRevision: integer(row.expectedRevision, 0),
-    feedback: text(row.feedback, 6000, true), points: row.points === null ? null : integer(row.points, 0, 10000) };
+    feedback: text(row.feedback, 6000, true), points: row.points === null ? null : integer(row.points, 0, 10000),
+    ...(optional.length && { rubricScores: assessmentScores(row.rubricScores) }) };
 }
 
 export function releaseReview(value: unknown) {

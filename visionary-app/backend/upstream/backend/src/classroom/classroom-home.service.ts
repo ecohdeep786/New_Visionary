@@ -7,11 +7,13 @@ import { classHostAuthority, enrollmentAuthority } from './classroom-scope';
 type ClassroomHomeKind = 'CLASSWORK' | 'CLASSROOM_PREPARATION' | 'CLASSROOM_REVIEW' | 'CLASSROOM_ASSIGNMENT';
 type ClassroomHomeStep = ClassroomStep | 'prepare' | 'study';
 type WorkRow = { classId: string; assignmentId: string; submissionId: string | null; workspaceId: string;
-  title: string; classroomName: string; kind: ClassroomHomeKind; step: ClassroomHomeStep; updatedAt: Date };
+  title: string; classroomName: string; kind: ClassroomHomeKind; step: ClassroomHomeStep; updatedAt: Date;
+  dueDate?: string | null; dueSoon?: boolean };
 
 const viewerWorkspaces = (uid: string) => Prisma.sql`
   SELECT id FROM workspaces WHERE uid=${uid}
   UNION SELECT "workspaceId" FROM workspace_memberships WHERE uid=${uid} AND role IN ('ADMIN','MEMBER')`;
+const today = Prisma.sql`(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date`;
 
 function action(row: WorkRow, currentWorkspace: string) {
   const review = row.kind === 'CLASSROOM_REVIEW';
@@ -20,6 +22,8 @@ function action(row: WorkRow, currentWorkspace: string) {
   return { kind: row.kind, activityId: row.submissionId ?? row.assignmentId, classId: row.classId,
     assignmentId: row.assignmentId, submissionId: row.submissionId, title: row.title, subtitle: row.classroomName,
     step: row.step, updatedAt: row.updatedAt.toISOString(),
+    ...(row.dueDate && { dueDate: row.dueDate }),
+    ...(row.dueSoon && { dueSoon: true }),
     ...(row.workspaceId === currentWorkspace ? {} : { targetWorkspaceId: row.workspaceId }),
     route: '/dashboard/class/' + row.classId + '?' + query };
 }
@@ -30,7 +34,7 @@ async function learnerHome(tx: ClassroomTx, actor: ClassroomActor) {
     SELECT s.classroom_id AS "classId",s.assignment_id AS "assignmentId",s.id AS "submissionId",
       e.learner_workspace_id AS "workspaceId",v.title,c.name AS "classroomName",'CLASSWORK' AS kind,
       CASE WHEN st.updated_at>d.updated_at THEN 'study' ELSE d.step END AS step,
-      GREATEST(st.updated_at,d.updated_at) AS "updatedAt"
+      GREATEST(st.updated_at,d.updated_at) AS "updatedAt",to_char(v.due_date,'YYYY-MM-DD') AS "dueDate"
     FROM classroom_enrollments e
     JOIN classrooms c ON c.id=e.classroom_id
     JOIN submissions s ON s.classroom_id=e.classroom_id AND s.learner_uid=e.learner_uid
@@ -44,7 +48,8 @@ async function learnerHome(tx: ClassroomTx, actor: ClassroomActor) {
     ORDER BY (e.learner_workspace_id=${workspaceId}) DESC,"updatedAt" DESC,s.id DESC LIMIT 1`;
   const assignments = await tx.$queryRaw<WorkRow[]>`
     SELECT c.id AS "classId",a.id AS "assignmentId",NULL::uuid AS "submissionId",e.learner_workspace_id AS "workspaceId",
-      v.title,c.name AS "classroomName",'CLASSROOM_ASSIGNMENT' AS kind,'understand' AS step,v.published_at AS "updatedAt"
+      v.title,c.name AS "classroomName",'CLASSROOM_ASSIGNMENT' AS kind,'understand' AS step,v.published_at AS "updatedAt",
+      to_char(v.due_date,'YYYY-MM-DD') AS "dueDate",coalesce(v.due_date BETWEEN ${today} AND ${today}+7,false) AS "dueSoon"
     FROM classroom_enrollments e
     JOIN classrooms c ON c.id=e.classroom_id
     JOIN assignments a ON a.classroom_id=c.id
@@ -52,7 +57,8 @@ async function learnerHome(tx: ClassroomTx, actor: ClassroomActor) {
     WHERE e.learner_uid=${uid} AND e.learner_workspace_id=${workspaceId} AND e.revoked_at IS NULL
       AND (${classHostAuthority})
       AND NOT EXISTS (SELECT 1 FROM submissions s WHERE s.assignment_id=a.id AND s.learner_uid=e.learner_uid)
-    ORDER BY v.published_at DESC,a.id DESC LIMIT 4`;
+    ORDER BY "dueSoon" DESC,CASE WHEN v.due_date BETWEEN ${today} AND ${today}+7 THEN v.due_date END,
+      v.published_at DESC,a.id DESC LIMIT 4`;
   return { recent: recent ? action(recent, workspaceId) : null,
     queue: assignments.map(row => ({ ...action(row, workspaceId), queued: true })), teaching: null };
 }

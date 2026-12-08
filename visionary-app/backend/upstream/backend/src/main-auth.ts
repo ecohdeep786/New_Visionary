@@ -1,14 +1,15 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import * as cookieParser from 'cookie-parser';
-import { json, raw } from 'express';
+import { raw } from 'express';
 import { FirebaseProductModule } from './auth/firebase-product/firebase-product.module';
+import { productJson } from './platform/product-json';
 
 async function bootstrap() {
   // Connected identity + test billing server; no legacy JWT/Prisma/model startup.
   const app = await NestFactory.create(FirebaseProductModule, { bodyParser: false });
   app.use('/api/billing/webhooks/razorpay', raw({ type: 'application/json', limit: '256kb' }));
-  app.use(json({ limit: '24kb' }));
+  app.use(productJson);
   app.use(cookieParser());
   app.use((_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Content-Type-Options', 'nosniff'); next(); });
   app.setGlobalPrefix('api');
