@@ -1,0 +1,88 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useBlocker } from 'react-router-dom';
+
+const equal = (left, right) => JSON.stringify(left) === JSON.stringify(right);
+const unchanged = value => value;
+const valid = () => true;
+
+export function useClassroomDraft(initial, { write, read, validate = valid, normalize = unchanged }) {
+  const [saved, setSaved] = useState(initial);
+  const [value, setValue] = useState(initial.value);
+  const [phase, setPhase] = useState('ready');
+  const pending = useRef(null);
+  const busy = useRef(false);
+  const active = useRef(true);
+  const canSave = validate(value);
+  const dirty = !equal(normalize(value), saved.value);
+  const unsettled = dirty || phase === 'saving' || phase === 'retry';
+  const blocker = useBlocker(unsettled);
+  const leavePrompt = useRef(null);
+  useEffect(() => {
+    active.current = true;
+    return () => { active.current = false; };
+  }, []);
+  useEffect(() => {
+    const dialog = leavePrompt.current;
+    if (blocker.state === 'blocked' && dialog && !dialog.open) dialog.showModal();
+    else if (blocker.state !== 'blocked' && dialog?.open) dialog.close();
+  }, [blocker.state]);
+  useEffect(() => {
+    if (!unsettled) return;
+    const warn = event => { event.preventDefault(); event.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [unsettled]);
+
+  const save = useCallback(async () => {
+    if (busy.current || (!pending.current && (!dirty || !canSave)) || phase === 'conflict') return;
+    const attempt = pending.current ?? { value: normalize(value), commandId: crypto.randomUUID(), revision: saved.revision };
+    pending.current = attempt;
+    busy.current = true;
+    setPhase('saving');
+    try {
+      const receipt = await write(attempt.value, attempt.commandId, attempt.revision);
+      const current = await read();
+      if (current.revision !== receipt.revision || !equal(current.value, attempt.value)) {
+        pending.current = null;
+        if (active.current) setPhase('conflict');
+        return;
+      }
+      pending.current = null;
+      if (active.current) {
+        setSaved(current);
+        setPhase('saved');
+      }
+    } catch (failure) {
+      if (active.current) {
+        if (failure?.status === 409) {
+          pending.current = null;
+          setPhase('conflict');
+        } else setPhase('retry');
+      }
+    } finally { busy.current = false; }
+  }, [canSave, dirty, normalize, phase, read, saved.revision, value, write]);
+
+  useEffect(() => {
+    if (!dirty || !canSave || !['ready', 'saved'].includes(phase)) return;
+    const timer = setTimeout(save, 650);
+    return () => clearTimeout(timer);
+  }, [canSave, dirty, phase, save]);
+
+  async function resolve(keep) {
+    if (busy.current) return;
+    busy.current = true;
+    setPhase('saving');
+    try {
+      const current = await read();
+      if (!active.current) return;
+      pending.current = null;
+      setSaved(current);
+      if (!keep) setValue(current.value);
+      setPhase('saved');
+    } catch {
+      if (active.current) setPhase('conflict');
+    } finally { busy.current = false; }
+  }
+
+  return { value, setValue, saved, phase, dirty, unsettled, canSave, save, resolve, blocker, leavePrompt };
+}

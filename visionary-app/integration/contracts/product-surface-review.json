@@ -2012,6 +2012,69 @@
         "PLAT-01"
       ]
     },
+    "frontend/src/pages/dashboard/AccountClassroom.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Renders current teacher and enrolled learner classroom data and admits scoped server commands.",
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/classes",
+        "GET /api/workspaces/:workspaceId/classes/:classId",
+        "GET /api/workspaces/:workspaceId/classes/:classId/roster",
+        "GET /api/workspaces/:workspaceId/classes/:classId/gradebook",
+        "GET /api/workspaces/:workspaceId/assignments/:assignmentId",
+        "GET /api/workspaces/:workspaceId/submissions/:submissionId",
+        "POST /api/workspaces/:workspaceId/classes",
+        "POST /api/workspaces/:workspaceId/classes/join",
+        "POST /api/workspaces/:workspaceId/classes/:classId/roster/:enrollmentId/revoke",
+        "POST /api/workspaces/:workspaceId/classes/:classId/assignments"
+      ]
+    },
+    "frontend/src/components/dashboard/ClassroomWorkPanels.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Edits saved assignment, response and review drafts and verifies explicit publication, submission and grade release.",
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/assignments/:assignmentId",
+        "GET /api/workspaces/:workspaceId/submissions/:submissionId",
+        "POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft",
+        "POST /api/workspaces/:workspaceId/assignments/:assignmentId/publish",
+        "POST /api/workspaces/:workspaceId/assignments/:assignmentId/submissions",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/draft",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/adopt",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/revisions",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/reviews",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/return",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/finalize"
+      ]
+    },
+    "frontend/src/components/dashboard/ClassroomDraftStatus.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Shows confirmed save state, stale revision recovery and editor exit controls.",
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/draft",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/reviews"
+      ]
+    },
     "frontend/src/pages/dashboard/TeachingRooms.jsx": {
       "profile": "client-presentation",
       "state": "intentionally-unreleased",
@@ -3089,25 +3152,45 @@
     },
     {
       "id": "classroom-assignment-submission",
-      "state": "intentionally-unreleased",
-      "execution": "browser-local",
+      "state": "connected",
+      "execution": "server",
       "routes": [
         "/dashboard/classes",
         "/dashboard/class/:classId",
-        "/dashboard/learners",
-        "/dashboard/prepare",
-        "/dashboard/library"
+        "/dashboard/prepare"
       ],
       "files": [
-        "frontend/src/pages/dashboard/TeachingRooms.jsx"
+        "frontend/src/pages/dashboard/AccountClassroom.jsx",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx"
       ],
-      "reason": "Classroom screens require a scoped server roster and assignment service before they can accept submissions.",
+      "reason": "PostgreSQL records class enrollment, immutable assignment versions and response revisions, and explicitly released feedback. SSR restores authorized work. Hosted acceptance remains pending.",
       "followUp": [
         "ROLE-01",
         "ROLE-02",
-        "ROLE-03"
+        "SYNC-02"
       ],
-      "endpoints": []
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/classes",
+        "GET /api/workspaces/:workspaceId/classes/:classId",
+        "GET /api/workspaces/:workspaceId/classes/:classId/roster",
+        "GET /api/workspaces/:workspaceId/classes/:classId/gradebook",
+        "GET /api/workspaces/:workspaceId/assignments/:assignmentId",
+        "GET /api/workspaces/:workspaceId/submissions/:submissionId",
+        "POST /api/workspaces/:workspaceId/classes",
+        "POST /api/workspaces/:workspaceId/classes/join",
+        "POST /api/workspaces/:workspaceId/classes/:classId/roster/:enrollmentId/revoke",
+        "POST /api/workspaces/:workspaceId/classes/:classId/assignments",
+        "POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft",
+        "POST /api/workspaces/:workspaceId/assignments/:assignmentId/publish",
+        "POST /api/workspaces/:workspaceId/assignments/:assignmentId/submissions",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/draft",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/adopt",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/revisions",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/reviews",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/return",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/finalize"
+      ]
     },
     {
       "id": "parent-support-and-summary",

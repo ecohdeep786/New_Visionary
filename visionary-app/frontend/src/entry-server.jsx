@@ -12,6 +12,7 @@ import { privateProjects } from './services/privateProjects';
 import { sourceRevisionParameter } from './services/projectSourceClient';
 import { preloadProjectRuns } from './services/projectRunClient';
 import { deploymentAddress, readProjectRelease } from './services/projectDeploymentClient';
+import { classroomClient, classroomRole, classroomSelection, loadClassroomPage } from './services/classroomClient';
 import { createLearningClosure, listPracticeQueue, listRecentLearning, listSavedLearning } from './services/connectedLearning';
 import { learningResumeClient } from './services/learningResumeClient';
 import { localMigrationClient } from './services/localMigrationClient';
@@ -162,6 +163,18 @@ async function pageSession(url, read) {
     const preference = await client.preferences(uid);
     const active = workspaces.find(row => row.id === preference.lastWorkspaceId) || personal;
     session.workspace = { status: 'ready', workspaces, activeId: active.id, preferenceRevision: preference.revision, error: '' };
+    const classPath = /^\/dashboard\/class\/([^/]+)$/.exec(url.pathname);
+    if (classPath || ['/dashboard/classes', '/dashboard/prepare'].includes(url.pathname)) {
+      const scope = { personId: uid, workspaceId: active.id, role: account.identity };
+      const unavailable = { workspaceId: active.id, unavailable: true };
+      if (!classroomRole(scope.role)) session.classroom = unavailable;
+      else {
+        const classes = classroomClient(scope, () => true, () => uid, read);
+        session.classroom = await loadClassroomPage(classes, classPath?.[1], classroomSelection(url.searchParams)).then(
+          data => ({ workspaceId: active.id, data }),
+          error => [400, 401, 403, 404, 409].includes(error?.status) ? unavailable : { workspaceId: active.id, retry: true });
+      }
+    }
     if (url.pathname === '/dashboard/build') session.build = await projectPage(url, uid, active.id, read);
     if (url.pathname === '/dashboard/build/release') {
       const address = deploymentAddress(url.searchParams);

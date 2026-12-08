@@ -1,0 +1,164 @@
+import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { randomUUID } from 'node:crypto';
+import { classroomConflict, classroomRevisionConflict, classroomUnavailable, type ClassroomActor,
+  type createClassroom, type joinClassroom, type assignmentDraft, type assignmentPublish } from './classroom-contract';
+import { ClassroomDatabase, lockClassroomScopes } from './classroom-database';
+import { assignmentVersion, classEnvelope, classHostAuthority, classRole, classView, classroomCommand, enrollmentAuthority,
+  lockClassroom, scopedAssignment, scopedClassroom, type ClassroomRow } from './classroom-scope';
+
+const cursor = (id: string | null) => id ?? '00000000-0000-0000-0000-000000000000';
+const pageSize = 20;
+
+@Injectable()
+export class ClassroomService {
+  constructor(private readonly db: ClassroomDatabase) {}
+
+  list(actor: ClassroomActor, after: string | null) {
+    return this.db.transaction(async tx => {
+      await lockClassroomScopes(tx, [actor]);
+      const scope = actor.role === 'teacher'
+        ? Prisma.sql`c.teacher_uid=${actor.uid} AND c.workspace_id=${actor.workspaceId}`
+        : Prisma.sql`EXISTS (SELECT 1 FROM classroom_enrollments e WHERE e.classroom_id=c.id AND e.learner_uid=${actor.uid}
+            AND e.learner_workspace_id=${actor.workspaceId} AND e.revoked_at IS NULL) AND (${classHostAuthority})`;
+      const rows = await tx.$queryRaw<ClassroomRow[]>`SELECT c.* FROM classrooms c WHERE (${scope})
+        AND c.id>${cursor(after)}::uuid ORDER BY c.id LIMIT ${pageSize + 1}`;
+      return { ...classEnvelope(actor), items: rows.slice(0, pageSize).map(row => classView(actor, row)),
+        nextAfter: rows.length > pageSize ? rows[pageSize - 1].id : null };
+    });
+  }
+
+  create(actor: ClassroomActor, input: ReturnType<typeof createClassroom>) {
+    classRole(actor, 'teacher');
+    return this.db.transaction(async tx => {
+      await lockClassroomScopes(tx, [actor]);
+      return classroomCommand(tx, actor, 'create_class', null, input, async () => {
+        const id = randomUUID();
+        await tx.$executeRaw`INSERT INTO classrooms(id,workspace_id,teacher_uid,name,subject,join_code)
+          VALUES (${id}::uuid,${actor.workspaceId},${actor.uid},${input.name},${input.subject},${randomUUID()}::uuid)`;
+        return { id };
+      });
+    });
+  }
+
+  join(actor: ClassroomActor, input: ReturnType<typeof joinClassroom>) {
+    classRole(actor, 'learner');
+    return this.db.transaction(async tx => {
+      const [candidate] = await tx.$queryRaw<ClassroomRow[]>`SELECT * FROM classrooms WHERE join_code=${input.code}::uuid`;
+      const classroom = await lockClassroom(tx, actor, candidate, true);
+      const [prior] = await tx.$queryRaw<{ learner_workspace_id: string; revoked_at: Date | null }[]>`
+        SELECT learner_workspace_id,revoked_at FROM classroom_enrollments WHERE classroom_id=${classroom.id}::uuid AND learner_uid=${actor.uid}`;
+      if (prior && (prior.revoked_at || prior.learner_workspace_id !== actor.workspaceId)) throw classroomUnavailable();
+      return classroomCommand(tx, actor, 'join_class', classroom.id, input, async () => {
+        if (!prior) await tx.$executeRaw`INSERT INTO classroom_enrollments(id,classroom_id,learner_uid,learner_workspace_id,learner_name)
+          VALUES (${randomUUID()}::uuid,${classroom.id}::uuid,${actor.uid},${actor.workspaceId},${actor.name})`;
+        return { id: classroom.id };
+      });
+    });
+  }
+
+  detail(actor: ClassroomActor, classId: string, after: string | null) {
+    return this.db.transaction(async tx => {
+      const classroom = await scopedClassroom(tx, actor, classId, false);
+      const teacher = actor.role === 'teacher';
+      const assignments = await tx.$queryRaw<{ id: string; title: string; current_version: number; draft_revision: number; published_draft: number | null;
+        submission_id: string | null; state: string | null }[]>`
+        SELECT a.id,${teacher ? Prisma.sql`a.title` : Prisma.sql`v.title`} AS title,a.current_version,a.draft_revision,
+          v.draft_revision AS published_draft,s.id AS submission_id,s.state
+        FROM assignments a LEFT JOIN assignment_versions v ON v.assignment_id=a.id AND v.version_no=a.current_version
+        LEFT JOIN submissions s ON s.assignment_id=a.id AND s.learner_uid=${actor.uid} AND s.learner_workspace_id=${actor.workspaceId}
+        WHERE a.classroom_id=${classId}::uuid AND a.id>${cursor(after)}::uuid
+          ${teacher ? Prisma.empty : Prisma.sql`AND v.version_no IS NOT NULL`} ORDER BY a.id LIMIT ${pageSize + 1}`;
+      return { ...classEnvelope(actor), classroom: classView(actor, classroom),
+        assignments: assignments.slice(0, pageSize).map(row => ({ assignmentId: row.id, title: row.title,
+          version: row.current_version || null, ...(teacher ? { draftChanged: row.draft_revision !== row.published_draft }
+            : { submissionId: row.submission_id, state: row.state }) })),
+        nextAfter: assignments.length > pageSize ? assignments[pageSize - 1].id : null };
+    });
+  }
+
+  roster(actor: ClassroomActor, classId: string, after: string | null) {
+    classRole(actor, 'teacher');
+    return this.db.transaction(async tx => {
+      await scopedClassroom(tx, actor, classId, false);
+      const rows = await tx.$queryRaw<{ id: string; learner_name: string; joined_at: Date }[]>`
+        SELECT e.id,e.learner_name,e.joined_at FROM classroom_enrollments e
+        WHERE e.classroom_id=${classId}::uuid AND e.revoked_at IS NULL AND (${enrollmentAuthority})
+          AND e.id>${cursor(after)}::uuid ORDER BY e.id LIMIT ${pageSize + 1}`;
+      return { ...classEnvelope(actor), classId, items: rows.slice(0, pageSize).map(row => ({
+        enrollmentId: row.id, name: row.learner_name, joinedAt: row.joined_at.toISOString() })),
+      nextAfter: rows.length > pageSize ? rows[pageSize - 1].id : null };
+    });
+  }
+
+  revoke(actor: ClassroomActor, classId: string, id: string, input: { commandId: string }) {
+    classRole(actor, 'teacher');
+    return this.db.transaction(async tx => {
+      await scopedClassroom(tx, actor, classId, true);
+      const [row] = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM classroom_enrollments
+        WHERE classroom_id=${classId}::uuid AND id=${id}::uuid`;
+      if (!row) throw classroomUnavailable();
+      return classroomCommand(tx, actor, 'revoke_enrollment', id, input, async () => {
+        await tx.$executeRaw`UPDATE classroom_enrollments SET revoked_at=clock_timestamp()
+          WHERE classroom_id=${classId}::uuid AND id=${id}::uuid AND revoked_at IS NULL`;
+        return { id, state: 'revoked' };
+      });
+    });
+  }
+
+  assignment(actor: ClassroomActor, id: string) {
+    return this.db.transaction(async tx => {
+      const { classroom, assignment } = await scopedAssignment(tx, actor, id, false);
+      const published = assignment.current_version ? await assignmentVersion(tx, id, assignment.current_version) : null;
+      return { ...classEnvelope(actor), classroom: classView(actor, classroom), assignmentId: id, published,
+        ...(actor.role === 'teacher' && { draft: { title: assignment.title, instructions: assignment.instructions,
+          maxPoints: assignment.max_points, revision: assignment.draft_revision } }) };
+    });
+  }
+
+  createAssignment(actor: ClassroomActor, classId: string, input: ReturnType<typeof assignmentDraft>) {
+    classRole(actor, 'teacher');
+    return this.db.transaction(async tx => {
+      await scopedClassroom(tx, actor, classId, true);
+      return classroomCommand(tx, actor, 'create_assignment', classId, input, async () => {
+        const id = randomUUID();
+        await tx.$executeRaw`INSERT INTO assignments(id,classroom_id,title,instructions,max_points)
+          VALUES (${id}::uuid,${classId}::uuid,${input.title},${input.instructions},${input.maxPoints})`;
+        return { id, revision: 1 };
+      });
+    });
+  }
+
+  saveAssignment(actor: ClassroomActor, id: string, input: ReturnType<typeof assignmentDraft>) {
+    classRole(actor, 'teacher');
+    return this.db.transaction(async tx => {
+      const { assignment } = await scopedAssignment(tx, actor, id, true);
+      return classroomCommand(tx, actor, 'save_assignment', id, input, async () => {
+        if (assignment.draft_revision !== input.expectedRevision) throw classroomRevisionConflict();
+        const [saved] = await tx.$queryRaw<{ draft_revision: number }[]>`
+          UPDATE assignments SET title=${input.title},instructions=${input.instructions},max_points=${input.maxPoints},
+            draft_revision=draft_revision+1,updated_at=clock_timestamp() WHERE id=${id}::uuid RETURNING draft_revision`;
+        return { id, revision: saved.draft_revision };
+      });
+    });
+  }
+
+  publish(actor: ClassroomActor, id: string, input: ReturnType<typeof assignmentPublish>) {
+    classRole(actor, 'teacher');
+    return this.db.transaction(async tx => {
+      const { assignment } = await scopedAssignment(tx, actor, id, true);
+      return classroomCommand(tx, actor, 'publish_assignment', id, input, async () => {
+        if (assignment.draft_revision !== input.expectedRevision) throw classroomRevisionConflict();
+        if (!assignment.instructions.trim()) throw classroomConflict('assignment_incomplete', 'Add instructions before publishing.');
+        const [existing] = await tx.$queryRaw<{ version_no: number }[]>`SELECT version_no FROM assignment_versions
+          WHERE assignment_id=${id}::uuid AND draft_revision=${input.expectedRevision}`;
+        if (existing) return { id, assignmentVersion: existing.version_no };
+        const version = assignment.current_version + 1;
+        await tx.$executeRaw`INSERT INTO assignment_versions(assignment_id,version_no,draft_revision,title,instructions,max_points)
+          VALUES (${id}::uuid,${version},${assignment.draft_revision},${assignment.title},${assignment.instructions},${assignment.max_points})`;
+        await tx.$executeRaw`UPDATE assignments SET current_version=${version} WHERE id=${id}::uuid`;
+        return { id, assignmentVersion: version };
+      });
+    });
+  }
+}

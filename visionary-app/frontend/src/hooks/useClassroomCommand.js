@@ -1,0 +1,32 @@
+import { useEffect, useRef, useState } from 'react';
+
+export function useClassroomCommand() {
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const pending = useRef(null);
+  const lock = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+  async function run(key, perform) {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    setNotice('');
+    if (pending.current?.key !== key) pending.current = { key, commandId: crypto.randomUUID() };
+    try {
+      await perform(pending.current.commandId);
+      pending.current = null;
+    } catch (error) {
+      if ([400, 401, 403, 404, 409].includes(error?.status)) pending.current = null;
+      if (mounted.current) setNotice(error?.status === 409 ? 'The classroom record changed. Refresh and try again.'
+        : 'The classroom change could not be confirmed. Retry to check the same command.');
+    } finally {
+      lock.current = false;
+      if (mounted.current) setBusy(false);
+    }
+  }
+  return { busy, notice, run };
+}

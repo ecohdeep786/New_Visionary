@@ -1,4 +1,5 @@
 import type { ConfigService } from '@nestjs/config';
+import { verifyClassroomAccess } from '../classroom/classroom-database';
 import type { Prisma } from '@prisma/client';
 import { FieldPath, type Firestore } from 'firebase-admin/firestore';
 import type { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
@@ -205,6 +206,7 @@ export function productionReadiness(
         await checkWorkspacePreferenceAccess(tx);
         if (config.get('DATA_LOCAL_MIGRATION_ENABLED') === 'true') await checkLocalMigrationAccess(tx);
         if (config.get('DATA_GUIDE_ENABLED') === 'true') await checkGuideAccess(tx);
+        if (config.get('DATA_CLASSROOM_ENABLED') === 'true') await verifyClassroomAccess(tx);
         if (config.get('DATA_PERSONAL_CURRICULUM_ENABLED') === 'true') await checkPublishedCurriculum(tx);
       }, { maxWait: 1_500, timeout: 3_000 });
     },

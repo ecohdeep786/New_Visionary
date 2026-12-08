@@ -123,6 +123,7 @@ const Relationships = page(import.meta.glob('/src/pages/dashboard/AccountRelatio
 const Explore = page(import.meta.glob('/src/pages/dashboard/Explore.jsx'))
 const Career = page(import.meta.glob('/src/pages/dashboard/AccountCareer.jsx'))
 const TeachingRooms = page(import.meta.glob('/src/pages/dashboard/TeachingRooms.jsx'))
+const AccountClassroom = page(import.meta.glob('/src/pages/dashboard/AccountClassroom.jsx'))
 const OrganizationRooms = page(import.meta.glob('/src/pages/dashboard/OrganizationRooms.jsx'))
 const ServiceRoom = page(import.meta.glob('/src/pages/dashboard/WorkspaceServiceRoom.jsx'))
 const Profile = page(import.meta.glob('/src/components/dashboard/ConnectedProfile.jsx'))
@@ -228,7 +229,7 @@ export const productRoutes = createRoutesFromElements(
           <Route path="build/release" element={<AccountBuildRelease />} />
           <Route path="ask" element={<AccountGuide />} />
           <Route path="subscription" element={<Subscription />} />
-          <Route path="class/:classId" element={<ServiceRoom area="class" />} />
+          <Route path="class/:classId" element={<AccountClassroom />} />
           <Route path="profile" element={<Profile />} />
           <Route path="settings" element={<Settings />} />
           <Route path="connections" element={<Relationships />} />
@@ -240,7 +241,9 @@ export const productRoutes = createRoutesFromElements(
           <Route path="people" element={<Relationships people />} />
           <Route path="explore" element={<Explore />} />
           <Route path="career" element={<Career />} />
-          {['classes', 'prepare', 'learners'].map(area => <Route key={area} path={area} element={<TeachingRooms area={area} />} />)}
+          <Route path="classes" element={<AccountClassroom />} />
+          <Route path="prepare" element={<AccountClassroom prepare />} />
+          <Route path="learners" element={<TeachingRooms area="learners" />} />
           {['curriculum', 'insights', 'analytics', 'cohorts'].map(area => <Route key={area} path={area} element={<OrganizationRooms area={area} />} />)}
           <Route path="notifications" element={<WorkspaceUpdates />} />
           <Route path="audit" element={<WorkspaceUpdates audit />} />

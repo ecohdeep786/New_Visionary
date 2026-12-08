@@ -1,0 +1,244 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { chromium } from 'playwright-core';
+import { liveIdentity, loginViaUi } from './qa-session.mjs';
+
+const base = 'http://127.0.0.1:5197';
+const evidence = process.argv[2];
+const commit = process.env.VISIONARY_CLASSROOM_QA_COMMIT;
+const teacher = {
+  email: process.env.VISIONARY_CLASSROOM_QA_TEACHER_EMAIL,
+  password: process.env.VISIONARY_CLASSROOM_QA_TEACHER_PASSWORD,
+};
+const learner = {
+  email: process.env.VISIONARY_CLASSROOM_QA_LEARNER_EMAIL,
+  password: process.env.VISIONARY_CLASSROOM_QA_LEARNER_PASSWORD,
+};
+assert.ok(evidence, 'Provide an evidence directory for the disposable Classroom exercise.');
+for (const account of [teacher, learner]) {
+  assert.ok(account.email?.endsWith('@example.test') && account.password, 'Use disposable Firebase emulator identities.');
+}
+assert.notEqual(teacher.email, learner.email);
+await mkdir(evidence, { recursive: true });
+
+const browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--no-proxy-server'] });
+const proof = { environment: 'Disposable PostgreSQL and Firebase emulators with the product SSR renderer', commit: commit ?? null, steps: [], passed: false };
+const mark = step => { proof.steps.push(step); console.log(step); };
+const button = (page, name) => page.getByRole('button', { name, exact: true });
+const heading = (page, name) => page.getByRole('heading', { name, exact: true });
+const link = (page, name) => page.getByRole('link', { name, exact: true });
+const saved = page => page.getByText('Saved to your account', { exact: true }).waitFor();
+const api = (device, path) => '/api/workspaces/' + device.me.workspaceId + path;
+const read = (device, path) => call(device.page, api(device, path), device.me.personId);
+
+async function call(page, path, uid, data) {
+  const headers = { Accept: 'application/json', 'X-Visionary-Account': uid };
+  const target = base + path;
+  const response = data === undefined ? await page.request.get(target, { headers }) : await page.request.post(target, {
+    headers: { ...headers, 'X-CSRF-Token': (await (await page.request.get(base + '/api/auth/csrf')).json()).token, Origin: base },
+    data,
+  });
+  return { status: response.status(), body: await response.json() };
+}
+
+function expectStatus(result, status = 200) {
+  const detail = JSON.stringify({ status: result.status, code: result.body?.code, message: result.body?.message });
+  assert.equal(result.status, status, detail);
+  return result.body;
+}
+
+async function device(account, viewport = { width: 1440, height: 940 }) {
+  const page = await browser.newPage({ viewport });
+  page.on('pageerror', error => console.error('Browser error:', error.message));
+  await loginViaUi(page, base, account);
+  const profile = await (await page.request.get(base + '/api/auth/me?passive=1')).json();
+  assert.equal(profile.email, account.email);
+  if (account === teacher && !profile.onboarding_complete) {
+    expectStatus(await call(page, '/api/auth/onboarding', profile.id, {
+      full_name: 'Preview science teacher', age_band: 'adult', identity: 'teacher', teacher_category: 'school',
+      board: 'CBSE', medium: 'English', teacher_role: 'subject_teacher', preferred_language: 'en',
+    }), 201);
+    expectStatus(await call(page, '/api/auth/onboarding/introduction', profile.id, {}), 201);
+  }
+  await page.goto(base + '/dashboard/classes', { waitUntil: 'domcontentloaded' });
+  await heading(page, account === teacher ? 'Create a class' : 'Join a class').waitFor({ timeout: 25000 });
+  const me = await liveIdentity(page);
+  assert.ok(me?.personId && me.workspaceId);
+  assert.equal(me.role, account === teacher ? 'teacher' : 'student');
+  return { page, me };
+}
+
+async function openServerPage(page, url, expectedText) {
+  const response = await page.goto(url, { waitUntil: 'domcontentloaded' });
+  assert.equal(response.status(), 200);
+  assert.match(response.headers()['cache-control'], /no-store/);
+  if (commit) assert.ok(Object.values(response.headers()).includes(commit), 'Expected exact application commit');
+  assert.ok((await response.text()).includes(expectedText), 'Expected a server-rendered snapshot of the stored work');
+}
+
+async function command(page, path, buttonName, confirmation) {
+  const posted = page.waitForResponse(response => response.url() === base + path && response.request().method() === 'POST');
+  await button(page, buttonName).click();
+  if (confirmation) {
+    await page.getByRole('dialog', { name: confirmation }).getByRole('button', { name: 'Confirm', exact: true }).click();
+  }
+  const response = await posted;
+  const data = expectStatus({ status: response.status(), body: await response.json() });
+  return { data, request: response.request().postDataJSON() };
+}
+
+try {
+  const firstTeacher = await device(teacher);
+  const className = 'Cell science workshop ' + randomUUID().slice(0, 6);
+  const title = 'Cell observation response';
+  const instructions = 'Describe what you observed under the microscope and support your conclusion with one detail.';
+  const firstAnswer = 'I observed a rectangular boundary and distinct structures in the onion cells.';
+  const nextAnswer = 'The boundary was rigid and rectangular. I used the stain to distinguish each nucleus.';
+  const firstFeedback = 'Explain which observation supports your conclusion.';
+  const lastFeedback = 'You connected the visible boundary and nucleus to specific observations.';
+  const { page: tp, me: tm } = firstTeacher;
+  await tp.getByLabel('Class name').fill(className);
+  await tp.getByLabel('Subject (optional)').fill('Science');
+  await button(tp, 'Create class').click();
+  await heading(tp, className).waitFor();
+  const classUrl = tp.url();
+  const classId = new URL(classUrl).pathname.split('/').at(-1);
+  const classPath = '/classes/' + classId;
+  await link(tp, 'Roster').click();
+  const joinCode = await tp.locator('.v-classroom-code').innerText();
+  assert.match(joinCode, /^[a-f0-9-]{36}$/i);
+  await link(tp, 'Assignments').click();
+  await tp.getByLabel('Assignment title').fill(title);
+  await button(tp, 'Create assignment draft').click();
+  await heading(tp, 'Assignment draft').waitFor();
+  const assignmentId = new URL(tp.url()).searchParams.get('assignment');
+  const assignmentPath = '/assignments/' + assignmentId;
+  await tp.getByLabel('Instructions').fill(instructions);
+  await saved(tp);
+  const draft = expectStatus(await read(firstTeacher, assignmentPath));
+  assert.equal(draft.draft.instructions, instructions);
+  assert.equal(draft.published, null);
+
+  const firstLearner = await device(learner);
+  const { page: lp, me: lm } = firstLearner;
+  assert.notEqual(lm.workspaceId, tm.workspaceId);
+  assert.equal((await read(firstLearner, classPath)).status, 404);
+  await lp.getByLabel('Join code').fill(joinCode);
+  await button(lp, 'Join class').click();
+  await heading(lp, className).waitFor();
+  assert.equal((await read(firstLearner, assignmentPath)).status, 404);
+  const learnerClass = expectStatus(await read(firstLearner, classPath));
+  assert.equal(learnerClass.classroom.joinCode, undefined);
+  assert.equal((await read(firstLearner, classPath + '/roster')).status, 404);
+  assert.equal((await call(lp, api(firstTeacher, classPath), tm.personId)).status, 409);
+
+  await button(tp, 'Publish version').click();
+  await tp.getByRole('dialog', { name: 'Publish assignment version?' }).getByRole('button', { name: 'Cancel', exact: true }).click();
+  assert.equal(expectStatus(await read(firstTeacher, assignmentPath)).published, null);
+  const published = await command(tp, api(firstTeacher, assignmentPath + '/publish'), 'Publish version', 'Publish assignment version?');
+  await tp.getByText('Published version 1', { exact: true }).waitFor();
+  assert.deepEqual(expectStatus(await call(tp, api(firstTeacher, assignmentPath + '/publish'), tm.personId, published.request)), published.data);
+  await openServerPage(lp, classUrl, title);
+  await link(lp, title).click();
+  await heading(lp, title).waitFor();
+  await button(lp, 'Open classwork').click();
+  await button(lp, 'Respond').click();
+  await lp.getByLabel('Your response').fill(firstAnswer);
+  await saved(lp);
+  await lp.waitForURL(url => url.searchParams.get('step') === 'respond');
+  const resumeUrl = lp.url();
+  const submissionId = new URL(resumeUrl).searchParams.get('submission');
+  const submissionPath = '/submissions/' + submissionId;
+  const privateDraft = expectStatus(await read(firstLearner, submissionPath));
+  assert.equal(privateDraft.draft.answer, firstAnswer);
+  assert.equal((await read(firstTeacher, submissionPath)).status, 404);
+  assert.equal(expectStatus(await read(firstTeacher, classPath + '/gradebook')).items.length, 0);
+  const staleDraft = await call(lp, api(firstLearner, submissionPath + '/draft'), lm.personId, {
+    version: 1, commandId: randomUUID(), expectedRevision: privateDraft.draft.revision - 1, answer: 'Old edit', step: 'respond',
+  });
+  assert.equal(expectStatus(staleDraft, 409).code, 'revision_conflict');
+  await lp.context().close();
+  mark('Teacher published an immutable assignment, an enrolled learner saved classwork, and the teacher could not read the unsubmitted draft.');
+
+  const secondLearner = await device(learner, { width: 390, height: 844 });
+  const mobile = secondLearner.page;
+  assert.equal(secondLearner.me.personId, lm.personId);
+  await openServerPage(mobile, resumeUrl, firstAnswer);
+  assert.equal(await mobile.getByLabel('Your response').inputValue(), firstAnswer);
+  await mobile.screenshot({ path: join(evidence, 'learner-mobile-resume.png'), animations: 'disabled' });
+  await button(mobile, 'Review').click();
+  await saved(mobile);
+  const submitted = await command(mobile, api(secondLearner, submissionPath + '/revisions'), 'Submit response', 'Submit this response?');
+  assert.deepEqual(expectStatus(await call(mobile, api(secondLearner, submissionPath + '/revisions'), lm.personId, submitted.request)), submitted.data);
+  const gradebookUrl = classUrl + '?tab=gradebook';
+  await openServerPage(tp, gradebookUrl, title);
+  await link(tp, title).click();
+  await heading(tp, 'Teacher review draft').waitFor();
+  assert.equal(await tp.getByText(firstAnswer, { exact: true }).count(), 1);
+  await tp.getByLabel('Feedback', { exact: true }).fill(firstFeedback);
+  await saved(tp);
+  const reviewUrl = tp.url();
+  proof.teacherUrl = reviewUrl;
+  const beforeRelease = expectStatus(await read(secondLearner, submissionPath));
+  assert.equal(beforeRelease.reviewDraft, null);
+  assert.equal(beforeRelease.history[0].review, null);
+  await tp.context().close();
+  mark('A separate mobile sign-in restored the exact step and response, then submitted once. The teacher saved a private review.');
+
+  const secondTeacher = await device(teacher);
+  const desktop = secondTeacher.page;
+  await openServerPage(desktop, reviewUrl, firstFeedback);
+  try {
+    assert.equal(await desktop.getByLabel('Feedback', { exact: true }).inputValue({ timeout: 8000 }), firstFeedback);
+  } catch (failure) {
+    console.error('Review restore:', { url: desktop.url(), main: (await desktop.locator('main').innerText()).slice(0, 1500) });
+    throw failure;
+  }
+  await desktop.screenshot({ path: join(evidence, 'teacher-review-resume.png'), animations: 'disabled' });
+  await command(desktop, api(secondTeacher, submissionPath + '/return'), 'Return for revision');
+  await openServerPage(mobile, resumeUrl, firstFeedback);
+  assert.equal(await mobile.getByLabel('Your response').inputValue(), firstAnswer);
+  await mobile.waitForURL(url => url.searchParams.get('step') === 'revise');
+  await mobile.getByLabel('Your response').fill(nextAnswer);
+  await button(mobile, 'Review').click();
+  await saved(mobile);
+  await command(mobile, api(secondLearner, submissionPath + '/revisions'), 'Submit revision', 'Submit this response?');
+  await openServerPage(desktop, reviewUrl, nextAnswer);
+  await desktop.getByLabel('Feedback', { exact: true }).fill(lastFeedback);
+  await desktop.getByLabel('Points').fill('8');
+  await saved(desktop);
+  const released = await command(desktop, api(secondTeacher, submissionPath + '/finalize'), 'Release grade');
+  assert.deepEqual(expectStatus(await call(desktop, api(secondTeacher, submissionPath + '/finalize'), tm.personId, released.request)), released.data);
+  await openServerPage(mobile, resumeUrl, lastFeedback);
+  await mobile.getByText('8 of 10 points', { exact: true }).waitFor();
+  const result = expectStatus(await read(secondLearner, submissionPath));
+  assert.equal(result.submission.state, 'graded');
+  assert.deepEqual(result.history.map(entry => [entry.revision, entry.answer, entry.review?.points]), [
+    [2, nextAnswer, 8], [1, firstAnswer, null],
+  ]);
+  assert.equal(result.history[1].review.feedback, firstFeedback);
+  const grades = expectStatus(await read(secondTeacher, classPath + '/gradebook'));
+  assert.deepEqual(grades.items.map(row => [row.submissionId, row.state, row.revision, row.points]), [[submissionId, 'graded', 2, 8]]);
+  await mobile.screenshot({ path: join(evidence, 'learner-released-grade.png'), animations: 'disabled' });
+  mark('An independent teacher session resumed the review, returned the first response, and released a grade for revision two. Both released records stayed visible.');
+
+  const write = (actor, path, data) => call(actor.page, api(actor, path), actor.me.personId, { version: 1, commandId: randomUUID(), ...data });
+  const isolated = expectStatus(await write(secondTeacher, '/classes', { name: 'Enrollment access check', subject: '' }));
+  const isolatedPath = '/classes/' + isolated.id;
+  const access = expectStatus(await read(secondTeacher, isolatedPath));
+  const enrollment = expectStatus(await write(secondLearner, '/classes/join', { code: access.classroom.joinCode }));
+  assert.equal(enrollment.id, isolated.id);
+  const roster = expectStatus(await read(secondTeacher, isolatedPath + '/roster'));
+  assert.equal(roster.items.length, 1);
+  expectStatus(await write(secondTeacher, isolatedPath + '/roster/' + roster.items[0].enrollmentId + '/revoke', {}));
+  assert.equal((await read(secondLearner, isolatedPath)).status, 404);
+  assert.equal((await write(secondLearner, '/classes/join', { code: access.classroom.joinCode })).status, 404);
+  mark('Gradebook read the released score. Removing an enrollment in a separate test class denied future class reads and re-entry.');
+  proof.learnerUrl = base + '/dashboard/class/' + classId + '?' + new URLSearchParams({ assignment: assignmentId, submission: submissionId });
+  proof.passed = true;
+} finally {
+  await writeFile(join(evidence, 'result.json'), JSON.stringify(proof, null, 2) + '\n');
+  await browser.close();
+}

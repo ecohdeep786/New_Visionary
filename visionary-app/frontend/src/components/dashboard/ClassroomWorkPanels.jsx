@@ -1,0 +1,254 @@
+import { useEffect, useId, useRef } from 'react';
+import ProductAction from '@/components/ui/ProductAction';
+import { useClassroomDraft } from '@/hooks/useClassroomDraft';
+import { useClassroomCommand } from '@/hooks/useClassroomCommand';
+import ClassroomDraftStatus from './ClassroomDraftStatus';
+
+const assignmentValues = row => ({ title: row.title, instructions: row.instructions, maxPoints: row.maxPoints });
+const answerValues = row => ({ answer: row.answer, step: row.step });
+const reviewValues = row => ({ feedback: row.feedback, points: row.points });
+const draftState = (row, pick) => {
+  if (!row) throw Error('The server draft is unavailable.');
+  return { revision: row.revision, value: pick(row) };
+};
+const eligiblePoints = points => Number.isSafeInteger(points) && points >= 1 && points <= 10000;
+const normalizeAssignment = value => ({ ...value, title: value.title.trim() });
+export const classroomStateName = {
+  draft: 'Draft', submitted: 'Submitted', returned: 'Returned for revision', graded: 'Graded',
+};
+const stepName = { understand: 'Understand', respond: 'Respond', review: 'Review', revise: 'Revise' };
+
+function ResultNotice({ action, t }) {
+  return action.notice && <p role="alert" className="v-notice">{t(action.notice)}</p>;
+}
+
+function ConfirmClassroomAction({ label, confirmation, detail, disabled, busy, onConfirm, t }) {
+  const prompt = useRef(null);
+  const headingId = useId();
+  const descriptionId = useId();
+  return <>
+    <ProductAction variant="primary" disabled={disabled} busy={busy} onClick={() => prompt.current?.showModal()}>
+      {label}
+    </ProductAction>
+    <dialog ref={prompt} className="v-card v-classroom-dialog" aria-labelledby={headingId} aria-describedby={descriptionId}>
+      <h2 id={headingId}>{confirmation}</h2>
+      <p id={descriptionId}>{detail}</p>
+      <div className="v-classroom-actions">
+        <ProductAction autoFocus onClick={() => prompt.current?.close()}>{t('Cancel')}</ProductAction>
+        <ProductAction variant="primary" disabled={disabled || busy} onClick={() => {
+          prompt.current?.close();
+          void onConfirm();
+        }}>{t('Confirm')}</ProductAction>
+      </div>
+    </dialog>
+  </>;
+}
+
+export function AssignmentDraftPanel({ assignment, client, t, reload }) {
+  const id = assignment.assignmentId;
+  const instructionsId = useId();
+  const initial = draftState(assignment.draft, assignmentValues);
+  const editor = useClassroomDraft(initial, {
+    normalize: normalizeAssignment,
+    validate: value => Boolean(value.title.trim() && eligiblePoints(value.maxPoints)),
+    write: (value, commandId, expectedRevision) => client.saveAssignment(id, { ...value, commandId, expectedRevision }),
+    read: async () => draftState((await client.assignment(id)).draft, assignmentValues),
+  });
+  const action = useClassroomCommand();
+  const valid = editor.value.title.trim() && eligiblePoints(editor.value.maxPoints);
+  async function publish() {
+    const expectedRevision = editor.saved.revision;
+    await action.run('publish:' + expectedRevision, async commandId => {
+      const receipt = await client.publish(id, { commandId, expectedRevision });
+      const stored = await client.assignment(id);
+      if (stored.published?.version !== receipt.assignmentVersion || stored.published.draftRevision !== expectedRevision) throw Error();
+      reload();
+    });
+  }
+  const published = assignment.published;
+  return <section className="v-card v-classroom-card" aria-label={t('Assignment draft')}>
+    <header className="v-classroom-actions v-classroom-between">
+      <h2>{t('Assignment draft')}</h2>
+      {published && <p role="status">{t('Published version {number}', { number: published.version })}</p>}
+    </header>
+    <label>{t('Assignment title')}<input className="v-field" maxLength={180} value={editor.value.title} disabled={action.busy}
+      onChange={event => editor.setValue({ ...editor.value, title: event.target.value })} /></label>
+    <div className="v-classroom-field">
+      <label htmlFor={instructionsId}>{t('Instructions')}</label>
+      <textarea id={instructionsId} className="v-field v-classroom-text" maxLength={3000} value={editor.value.instructions}
+        disabled={action.busy} onChange={event => editor.setValue({ ...editor.value, instructions: event.target.value })} />
+    </div>
+    <label>{t('Maximum points')}<input className="v-field v-classroom-points" type="number" min={1} max={10000}
+      value={editor.value.maxPoints} disabled={action.busy}
+      onChange={event => editor.setValue({ ...editor.value, maxPoints: event.target.value === '' ? '' : Number(event.target.value) })} /></label>
+    {!valid && <p role="status">{t('Enter a title and a point total between 1 and 10,000.')}</p>}
+    <ClassroomDraftStatus draft={editor} copy={t} />
+    <ConfirmClassroomAction label={t('Publish version')} confirmation={t('Publish assignment version?')}
+      detail={t('Learners in this class will be able to open this version.')}
+      busy={action.busy} t={t}
+      disabled={!valid || editor.unsettled || editor.phase === 'conflict' || !editor.saved.value.instructions.trim() ||
+        published?.draftRevision === editor.saved.revision} onConfirm={publish} />
+    <ResultNotice action={action} t={t} />
+  </section>;
+}
+
+export function PublishedClasswork({ assignment, client, t, onOpen }) {
+  const action = useClassroomCommand();
+  const version = assignment.published;
+  async function begin() {
+    await action.run('start', async commandId => {
+      const receipt = await client.start(assignment.assignmentId, { commandId });
+      const stored = await client.submission(receipt.id);
+      if (stored.assignment.assignmentId !== assignment.assignmentId) throw Error();
+      onOpen(stored);
+    });
+  }
+  return <section className="v-card v-classroom-card">
+    <h2>{version.title}</h2>
+    <p className="v-muted">{t('Published version {number}', { number: version.version })} ·{' '}
+      {t('{total} points', { total: version.maxPoints })}</p>
+    <p className="v-classroom-prose">{version.instructions}</p>
+    <ProductAction variant="primary" busy={action.busy} onClick={begin}>{t('Open classwork')}</ProductAction>
+    <ResultNotice action={action} t={t} />
+  </section>;
+}
+
+function LearnerDraft({ view, client, t, reload, onStep }) {
+  const { submission, assignment, currentAssignmentVersion } = view;
+  const id = submission.submissionId;
+  const answerId = useId();
+  const editor = useClassroomDraft(draftState(view.draft, answerValues), {
+    write: (value, commandId, expectedRevision) => client.saveWork(id, { ...value, commandId, expectedRevision }),
+    read: async () => draftState((await client.submission(id)).draft, answerValues),
+  });
+  const action = useClassroomCommand();
+  const savedStep = editor.saved.value.step;
+  useEffect(() => {
+    if (!editor.unsettled) onStep(savedStep);
+  }, [editor.unsettled, onStep, savedStep]);
+  const versionChanged = submission.state === 'draft' && currentAssignmentVersion !== assignment.version;
+  const tabs = submission.state === 'returned' ? ['revise', 'review'] : ['understand', 'respond', 'review'];
+  const editable = editor.value.step === 'respond' || editor.value.step === 'revise';
+  async function submit() {
+    const expectedRevision = editor.saved.revision;
+    await action.run('submit:' + expectedRevision, async commandId => {
+      const receipt = await client.submit(id, { commandId, expectedRevision });
+      const current = await client.submission(id);
+      if (current.submission.state !== 'submitted' || current.submission.revision !== receipt.revision ||
+          current.history[0]?.answer !== editor.saved.value.answer || current.history[0]?.assignmentVersion !== assignment.version) throw Error();
+      reload();
+    });
+  }
+  async function adopt() {
+    const expectedRevision = editor.saved.revision;
+    await action.run('adopt:' + expectedRevision, async commandId => {
+      const receipt = await client.adopt(id, { commandId, expectedRevision });
+      const current = await client.submission(id);
+      if (current.assignment.version !== receipt.assignmentVersion || current.draft?.answer !== editor.saved.value.answer) throw Error();
+      reload();
+    });
+  }
+  return <section className="v-card v-classroom-card" aria-label={t('Your classwork draft')}>
+    <h3>{t('Your classwork draft')}</h3>
+    {versionChanged && <div className="v-notice">
+      <p>{t('A newer assignment version is available. Your saved response will carry forward.')}</p>
+      <ProductAction busy={action.busy} disabled={editor.unsettled || editor.phase === 'conflict'} onClick={adopt}>
+        {t('Use latest assignment version')}
+      </ProductAction>
+    </div>}
+    <div className="v-classroom-actions" aria-label={t('Classwork step')}>
+      {tabs.map(step => <ProductAction key={step} aria-pressed={editor.value.step === step}
+        variant={editor.value.step === step ? 'primary' : 'secondary'} disabled={action.busy}
+        onClick={() => editor.setValue({ ...editor.value, step })}>{t(stepName[step])}</ProductAction>)}
+    </div>
+    {editable ? <div className="v-classroom-field">
+      <label htmlFor={answerId}>{t('Your response')}</label>
+      <textarea id={answerId} className="v-field v-classroom-text" maxLength={3000}
+        value={editor.value.answer} disabled={action.busy}
+        onChange={event => editor.setValue({ ...editor.value, answer: event.target.value })} />
+    </div>
+      : editor.value.step === 'review' && <p className="v-classroom-prose">{editor.value.answer}</p>}
+    <ClassroomDraftStatus draft={editor} copy={t} />
+    {editor.value.step === 'review' && <ConfirmClassroomAction
+      label={t(submission.state === 'returned' ? 'Submit revision' : 'Submit response')}
+      confirmation={t('Submit this response?')} detail={t('Your teacher will see the saved response as a new submission.')}
+      busy={action.busy} t={t}
+      disabled={editor.unsettled || editor.phase === 'conflict' || versionChanged || !editor.saved.value.answer.trim()}
+      onConfirm={submit} />}
+    <ResultNotice action={action} t={t} />
+  </section>;
+}
+
+function TeacherDraft({ view, client, t, reload }) {
+  const { submission, assignment, reviewDraft } = view;
+  const id = submission.submissionId;
+  const feedbackId = useId();
+  const submissionRevision = submission.revision;
+  const editor = useClassroomDraft(draftState(reviewDraft, reviewValues), {
+    validate: value => value.points === null || Number.isSafeInteger(value.points) && value.points >= 0 && value.points <= assignment.maxPoints,
+    write: (value, commandId, expectedRevision) => client.saveReview(id, { ...value, commandId, expectedRevision, submissionRevision }),
+    read: async () => draftState((await client.submission(id)).reviewDraft, reviewValues),
+  });
+  const action = useClassroomCommand();
+  async function release(decision) {
+    const expectedRevision = editor.saved.revision;
+    await action.run(decision + ':' + expectedRevision, async commandId => {
+      const command = { commandId, expectedRevision, submissionRevision };
+      const receipt = await (decision === 'returned' ? client.returnWork(id, command) : client.finalize(id, command));
+      const current = await client.submission(id);
+      const check = current.history[0]?.review;
+      if (receipt.state !== decision || current.submission.state !== decision || current.submission.revision !== submissionRevision ||
+          check?.feedback !== editor.saved.value.feedback ||
+          (decision === 'graded' ? check.points !== editor.saved.value.points : check.points !== null)) throw Error();
+      reload();
+    });
+  }
+  const blocked = editor.unsettled || editor.phase === 'conflict' || !editor.saved.revision;
+  return <section className="v-card v-classroom-card" aria-label={t('Teacher review draft')}>
+    <h3>{t('Teacher review draft')}</h3>
+    <div className="v-classroom-field">
+      <label htmlFor={feedbackId}>{t('Feedback')}</label>
+      <textarea id={feedbackId} className="v-field v-classroom-text" maxLength={1500} value={editor.value.feedback}
+        disabled={action.busy} onChange={event => editor.setValue({ ...editor.value, feedback: event.target.value })} />
+    </div>
+    <label>{t('Points')}<input className="v-field v-classroom-points" type="number" min={0} max={assignment.maxPoints} step={1}
+      value={editor.value.points ?? ''} disabled={action.busy}
+      onChange={event => editor.setValue({ ...editor.value, points: event.target.value === '' ? null : Number(event.target.value) })} /></label>
+    <ClassroomDraftStatus draft={editor} copy={t} />
+    <div className="v-classroom-actions">
+      <ProductAction disabled={blocked || !editor.saved.value.feedback.trim()} busy={action.busy}
+        onClick={() => release('returned')}>{t('Return for revision')}</ProductAction>
+      <ProductAction variant="primary" disabled={blocked || editor.saved.value.points === null} busy={action.busy}
+        onClick={() => release('graded')}>{t('Release grade')}</ProductAction>
+    </div>
+    <ResultNotice action={action} t={t} />
+  </section>;
+}
+
+export function ClassroomSubmissionPanel({ view, client, t, reload, onStep }) {
+  const { submission, assignment, history, role } = view;
+  return <section className="v-classroom-card" aria-label={t('Classwork')}>
+    <header className="v-card v-classroom-card">
+      <h2>{assignment.title}</h2>
+      <p role="status">{t(classroomStateName[submission.state])} · {t('Published version {number}', { number: assignment.version })}</p>
+      {view.learnerName && <p>{view.learnerName}</p>}
+      <p className="v-classroom-prose">{assignment.instructions}</p>
+    </header>
+    <div className="v-classroom-submission-layout">
+      {history.length > 0 && <section className="v-card v-classroom-card" aria-label={t('Submission history')}>
+        <h3>{t('Submission history')}</h3>
+        {history.map(item => <article className="v-classroom-history" key={item.revision}>
+          <h4>{t('Submission {number}', { number: item.revision })}</h4>
+          <p className="v-classroom-prose">{item.answer}</p>
+          {item.review && <div className="v-classroom-feedback">
+            <h5>{t('Teacher feedback')}</h5>
+            <p className="v-classroom-prose">{item.review.feedback}</p>
+            {item.review.points !== null && <p>{t('{points} of {total} points', { points: item.review.points, total: assignment.maxPoints })}</p>}
+          </div>}
+        </article>)}
+      </section>}
+      {role === 'learner' && view.draft && <LearnerDraft key={assignment.version} view={view} client={client} t={t} reload={reload} onStep={onStep} />}
+      {role === 'teacher' && view.reviewDraft && <TeacherDraft key={submission.revision} view={view} client={client} t={t} reload={reload} />}
+    </div>
+  </section>;
+}

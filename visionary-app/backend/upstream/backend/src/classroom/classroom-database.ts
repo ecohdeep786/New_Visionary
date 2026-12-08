@@ -1,0 +1,73 @@
+import { HttpException, Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { fileScope, lockWorkspaceWriteScope } from '../file/file-store.sql';
+import { WorkspaceRuntimeConnection } from '../overview/workspace-runtime-connection';
+import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-identity';
+import { classroomUnavailable } from './classroom-contract';
+
+export type ClassroomTx = Prisma.TransactionClient;
+export type ClassroomScope = Pick<import('./classroom-contract').ClassroomActor, 'uid' | 'workspaceId'>;
+export const classroomScopeSql = (scope: ClassroomScope) =>
+  fileScope(Prisma.sql`${scope.uid}`, Prisma.sql`${scope.workspaceId}::text`);
+
+/** Lock both sides of a classroom relationship in the same UID and workspace order. */
+export async function lockClassroomScopes(tx: ClassroomTx, scopes: ClassroomScope[]) {
+  const pairs = [...new Map(scopes.map(scope => [JSON.stringify([scope.uid, scope.workspaceId]), scope])).values()];
+  if (pairs.length === 1) {
+    if (!await lockWorkspaceWriteScope(tx, pairs[0].uid, pairs[0].workspaceId)) throw classroomUnavailable();
+    return;
+  }
+  const actorIds = Prisma.join([...new Set(pairs.map(scope => scope.uid))]);
+  const workspaceIds = Prisma.join([...new Set(pairs.map(scope => scope.workspaceId))]);
+  const people = new Set((await tx.$queryRaw<{ uid: string }[]>`
+    SELECT p.uid FROM persons p
+    WHERE p.uid IN (${actorIds}) OR p.uid IN (SELECT w.uid FROM workspaces w WHERE w.id IN (${workspaceIds}))
+    ORDER BY p.uid FOR UPDATE`).map(row => row.uid));
+  const spaces = await tx.$queryRaw<{ id: string; uid: string }[]>`
+    SELECT w.id,w.uid FROM workspaces w WHERE w.id IN (${workspaceIds}) ORDER BY w.id FOR SHARE`;
+  if (spaces.some(space => !people.has(space.uid)) || pairs.some(scope => !people.has(scope.uid) ||
+      !spaces.some(space => space.id === scope.workspaceId))) throw classroomUnavailable();
+  await tx.$queryRaw`SELECT m.id FROM workspace_memberships m WHERE (${Prisma.join(pairs.map(scope =>
+    Prisma.sql`(m.uid=${scope.uid} AND m."workspaceId"=${scope.workspaceId})`), ' OR ')}) ORDER BY m.id FOR SHARE`;
+  const [authority] = await tx.$queryRaw<{ allowed: boolean }[]>`
+    SELECT (${Prisma.join(pairs.map(scope => Prisma.sql`(${classroomScopeSql(scope)})`), ' AND ')}) AS allowed`;
+  if (!authority?.allowed) throw classroomUnavailable();
+}
+
+export async function verifyClassroomAccess(tx: ClassroomTx) {
+  const [identity] = await tx.$queryRaw<{ allowed: boolean }[]>`
+    WITH relations(name) AS (VALUES ('classrooms'),('classroom_enrollments'),('assignments'),('assignment_versions'),('submissions'),
+      ('classwork_drafts'),('submission_revisions'),('submission_review_drafts'),('submission_reviews'),('classroom_commands')),
+    allowed_updates(name,col) AS (VALUES ('classrooms','name'),('classroom_enrollments','revoked_at'),
+      ('assignments','title'),('assignments','instructions'),('assignments','max_points'),('assignments','draft_revision'),
+      ('assignments','current_version'),('assignments','updated_at'),('submissions','assignment_version'),
+      ('submissions','current_revision'),('submissions','state'),('classwork_drafts','revision'),('classwork_drafts','answer'),
+      ('classwork_drafts','step'),('classwork_drafts','updated_at'),('submission_review_drafts','revision'),
+      ('submission_review_drafts','feedback'),('submission_review_drafts','points'),('submission_review_drafts','updated_at'))
+    SELECT (SELECT bool_and(has_table_privilege(name,'SELECT') AND has_table_privilege(name,'INSERT')
+        AND NOT has_table_privilege(name,'UPDATE,DELETE,TRUNCATE,TRIGGER')) FROM relations)
+      AND (SELECT bool_and(has_column_privilege(name,col,'UPDATE')) FROM allowed_updates)
+      AND NOT EXISTS (SELECT 1 FROM relations rel JOIN pg_attribute a ON a.attrelid=rel.name::regclass
+        WHERE a.attnum>0 AND NOT a.attisdropped AND has_column_privilege(a.attrelid,a.attnum,'UPDATE')
+          AND NOT EXISTS (SELECT 1 FROM allowed_updates r WHERE r.name=rel.name AND r.col=a.attname)) AS allowed`;
+  if (!identity?.allowed) throw Error('Classroom database permissions are unavailable.');
+}
+
+@Injectable()
+export class ClassroomDatabase {
+  constructor(private readonly connection: WorkspaceRuntimeConnection) {}
+
+  async transaction<T>(perform: (tx: ClassroomTx) => Promise<T>) {
+    try {
+      const { client, identity } = this.connection.connect();
+      return await client.$transaction(async tx => {
+        await tx.$queryRaw`SELECT set_config('statement_timeout','4500',true)`;
+        await assertWorkspaceRuntimeIdentity(tx, identity);
+        return perform(tx);
+      }, { maxWait: 1500, timeout: 5500 });
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      throw new ServiceUnavailableException({ code: 'classroom_retry', message: 'The classroom is temporarily unavailable.' });
+    }
+  }
+}

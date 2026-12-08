@@ -451,6 +451,9 @@ enum JobStatus {
 /// session — the single join key to Firestore accounts. SQL stores no password
 /// hashes, payment secrets, or billing authority.
 model Person {
+  classrooms Classroom[]
+  classroomEnrollments ClassroomEnrollment[]
+  classroomCommands ClassroomCommand[]
   guideConversations GuideConversation[]
   preferences AccountPreference?
   localMigrations LocalMigration[]
@@ -484,6 +487,9 @@ model Person {
 /// A workspace owned by one UID and shared with members via memberships.
 /// The owning UID is authoritative; memberships carry per-member roles/purposes.
 model Workspace {
+  classrooms Classroom[]
+  classroomEnrollments ClassroomEnrollment[]
+  classroomCommands ClassroomCommand[]
   guideConversations GuideConversation[]
   lastActiveFor AccountPreference[]
   localMigrations LocalMigration[]
@@ -1392,6 +1398,165 @@ model FileOriginalReference {
 
   @@id([objectId,generation,kind,referenceId])
   @@map("file_original_references")
+}
+
+model Classroom {
+  id           String @id @db.Uuid
+  workspaceId  String @map("workspace_id")
+  teacherUid   String @map("teacher_uid")
+  name         String
+  subject      String
+  joinCode     String @unique @map("join_code") @db.Uuid
+  createdAt    DateTime @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  teacher      Person @relation(fields: [teacherUid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+  enrollments  ClassroomEnrollment[]
+  assignments  ClassroomAssignment[]
+
+  @@index([workspaceId, teacherUid, id], map: "classrooms_teacher_scope_idx")
+  @@map("classrooms")
+}
+
+model ClassroomEnrollment {
+  id                 String @unique @db.Uuid
+  classroomId        String @map("classroom_id") @db.Uuid
+  learnerUid         String @map("learner_uid")
+  learnerWorkspaceId String @map("learner_workspace_id")
+  learnerName        String @map("learner_name")
+  joinedAt           DateTime @default(dbgenerated("clock_timestamp()")) @map("joined_at") @db.Timestamptz(6)
+  revokedAt          DateTime? @map("revoked_at") @db.Timestamptz(6)
+  classroom          Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  learner            Person @relation(fields: [learnerUid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+  learnerWorkspace   Workspace @relation(fields: [learnerWorkspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  submissions        ClassroomSubmission[]
+
+  @@id([classroomId, learnerUid])
+  @@unique([classroomId, learnerUid, learnerWorkspaceId])
+  @@index([learnerWorkspaceId, learnerUid, classroomId], map: "classroom_enrollments_learner_scope_idx")
+  @@map("classroom_enrollments")
+}
+
+model ClassroomAssignment {
+  id             String @id @db.Uuid
+  classroomId    String @map("classroom_id") @db.Uuid
+  title          String
+  instructions   String
+  maxPoints      Int @map("max_points")
+  draftRevision  Int @default(1) @map("draft_revision")
+  currentVersion Int @default(0) @map("current_version")
+  updatedAt      DateTime @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+  classroom      Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  versions       ClassroomAssignmentVersion[]
+  submissions    ClassroomSubmission[]
+
+  @@unique([classroomId, id])
+  @@map("assignments")
+}
+
+model ClassroomAssignmentVersion {
+  assignmentId  String @map("assignment_id") @db.Uuid
+  versionNo     Int @map("version_no")
+  draftRevision Int @map("draft_revision")
+  title         String
+  instructions  String
+  maxPoints     Int @map("max_points")
+  publishedAt   DateTime @default(dbgenerated("clock_timestamp()")) @map("published_at") @db.Timestamptz(6)
+  assignment    ClassroomAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  submissions   ClassroomSubmission[]
+  revisions     ClassroomSubmissionRevision[]
+
+  @@id([assignmentId, versionNo])
+  @@unique([assignmentId, draftRevision])
+  @@map("assignment_versions")
+}
+
+model ClassroomSubmission {
+  id                 String @id @db.Uuid
+  classroomId        String @map("classroom_id") @db.Uuid
+  assignmentId       String @map("assignment_id") @db.Uuid
+  learnerUid         String @map("learner_uid")
+  learnerWorkspaceId String @map("learner_workspace_id")
+  assignmentVersion  Int @map("assignment_version")
+  currentRevision    Int @default(0) @map("current_revision")
+  state              String @default("draft")
+  createdAt          DateTime @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  assignment         ClassroomAssignment @relation(fields: [classroomId, assignmentId], references: [classroomId, id], onDelete: Cascade, onUpdate: NoAction)
+  enrollment         ClassroomEnrollment @relation(fields: [classroomId, learnerUid, learnerWorkspaceId], references: [classroomId, learnerUid, learnerWorkspaceId], onDelete: Cascade, onUpdate: NoAction)
+  published          ClassroomAssignmentVersion @relation(fields: [assignmentId, assignmentVersion], references: [assignmentId, versionNo], onDelete: Cascade, onUpdate: NoAction)
+  revisions          ClassroomSubmissionRevision[]
+  draft              ClassroomWorkDraft?
+
+  @@unique([assignmentId, learnerUid])
+  @@unique([id, assignmentId])
+  @@index([classroomId, learnerUid, learnerWorkspaceId], map: "submissions_scope_idx")
+  @@map("submissions")
+}
+
+model ClassroomWorkDraft {
+  submissionId String @id @map("submission_id") @db.Uuid
+  revision     Int @default(1)
+  answer       String @default("")
+  step         String @default("understand")
+  updatedAt    DateTime @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+  submission   ClassroomSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("classwork_drafts")
+}
+
+model ClassroomSubmissionRevision {
+  submissionId      String @map("submission_id") @db.Uuid
+  revisionNo        Int @map("revision_no")
+  assignmentId      String @map("assignment_id") @db.Uuid
+  assignmentVersion Int @map("assignment_version")
+  answer            String
+  submittedAt       DateTime @default(dbgenerated("clock_timestamp()")) @map("submitted_at") @db.Timestamptz(6)
+  submission        ClassroomSubmission @relation(fields: [submissionId, assignmentId], references: [id, assignmentId], onDelete: Cascade, onUpdate: NoAction)
+  published         ClassroomAssignmentVersion @relation(fields: [assignmentId, assignmentVersion], references: [assignmentId, versionNo], onDelete: Cascade, onUpdate: NoAction)
+  reviewDraft       ClassroomReviewDraft?
+  review            ClassroomReview?
+
+  @@id([submissionId, revisionNo])
+  @@map("submission_revisions")
+}
+
+model ClassroomReviewDraft {
+  submissionId       String @map("submission_id") @db.Uuid
+  submissionRevision Int @map("submission_revision")
+  revision           Int @default(1)
+  feedback           String @default("")
+  points             Int?
+  updatedAt          DateTime @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+  submission         ClassroomSubmissionRevision @relation(fields: [submissionId, submissionRevision], references: [submissionId, revisionNo], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([submissionId, submissionRevision])
+  @@map("submission_review_drafts")
+}
+
+model ClassroomReview {
+  submissionId       String @map("submission_id") @db.Uuid
+  submissionRevision Int @map("submission_revision")
+  decision           String
+  feedback           String
+  points             Int?
+  releasedAt         DateTime @default(dbgenerated("clock_timestamp()")) @map("released_at") @db.Timestamptz(6)
+  submission         ClassroomSubmissionRevision @relation(fields: [submissionId, submissionRevision], references: [submissionId, revisionNo], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([submissionId, submissionRevision])
+  @@map("submission_reviews")
+}
+
+model ClassroomCommand {
+  uid           String
+  workspaceId   String @map("workspace_id")
+  commandId     String @map("command_id") @db.Uuid
+  requestDigest String @map("request_digest")
+  receipt       Json
+  createdAt     DateTime @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  person        Person @relation(fields: [uid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+  workspace     Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([uid, workspaceId, commandId])
+  @@map("classroom_commands")
 }
 
 model BuildProject {

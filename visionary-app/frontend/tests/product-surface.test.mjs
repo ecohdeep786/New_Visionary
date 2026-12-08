@@ -94,7 +94,13 @@ test('the checked inventory includes every current declaration without granting 
   assert.equal(deployments.execution, 'server');
   assert.equal(build.endpoints.length, 6);
   assert.equal(files.endpoints.length, 6);
-  assert.ok(surface.endpoints.every(e => projectRoutes.includes(e) || e.path.startsWith('/api/account/learning/') || !/learn|model|project|classroom/.test(e.path)));
+  const classroom = surface.review.operations.find(o => o.id === 'classroom-assignment-submission');
+  assert.equal(classroom.state, 'connected');
+  assert.equal(classroom.execution, 'server');
+  const classroomRoutes = surface.endpoints.filter(e => /^\/api\/workspaces\/:workspaceId\/(classes|assignments|submissions)(\/|$)/.test(e.path));
+  assert.deepEqual(classroomRoutes.map(e => e.method + ' ' + e.path).sort(), classroom.endpoints.toSorted());
+  assert.ok(surface.endpoints.every(e => projectRoutes.includes(e) || classroomRoutes.includes(e) ||
+    e.path.startsWith('/api/account/learning/') || !/learn|model|project|classroom/.test(e.path)));
   // Learning endpoints are permitted only inside separately reviewed, connected learning operations.
   const learning = surface.endpoints.filter(e => e.path.startsWith('/api/account/learning/') && e.path !== '/api/account/learning/examples');
   assert.ok(surface.endpoints.some(e => e.path === '/api/account/learning/examples' && e.method === 'POST'));

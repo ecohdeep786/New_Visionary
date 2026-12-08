@@ -3,6 +3,10 @@ import { ActivityService } from '../../continuity/activity.service';
 import { ContinuityQueryController } from '../../continuity/continuity-query.controller';
 import { ContinuityQueryService } from '../../continuity/continuity-query.service';
 import { ProjectsController } from '../../projects/projects.controller';
+import { ClassroomController } from '../../classroom/classroom.controller';
+import { ClassroomDatabase } from '../../classroom/classroom-database';
+import { ClassroomService } from '../../classroom/classroom.service';
+import { ClassworkService } from '../../classroom/classwork.service';
 import { ProductProjects } from '../../projects/product-projects';
 import { PrivacyPolicyController } from '../../privacycore/privacy-policy.controller';
 import { PrivacyPolicyService } from '../../privacycore/privacy-policy.service';
@@ -59,14 +63,14 @@ import { ProductOverviewStore } from '../../overview/product-overview.store';
     ProductConsentController, ProductInvitationController, PrivacyPolicyController, FirebaseProductController, BillingController,
     AccountController, FeedbackController, KnowledgeProjectionController, LearningController, LearningResumeController, LearningPracticeController, LearningExamplesController,
     LearningLibraryController, LearningHistoryController, LocalMigrationController, PersonalCurriculumController, PersonalWorkspaceController,
-    GuideController, IntelligenceStatusController,
+    GuideController, IntelligenceStatusController, ClassroomController,
   ],
   providers: [
     AccountPreferenceService, ActivityService, ContinuityQueryService, ProductProjects, WorkspaceRuntimeConnection, WorkspaceMembershipService, ProductOverviewStore,
     { provide: OverviewService, useFactory: (store: ProductOverviewStore) => new OverviewService(store), inject: [ProductOverviewStore] },
     ProductConsentService, ProductInvitationService, PrivacyPolicyService, FirebaseProductService, BillingService, BillingRepository,
     RazorpayProvider, FeedbackService, KnowledgeProjectionService, LearningService, LearningWorkspaceAccess, PersonalCurriculumService,
-    LocalMigrationService, PersonalWorkspaceService, GuideService, IntelligenceGateway,
+    LocalMigrationService, PersonalWorkspaceService, GuideService, IntelligenceGateway, ClassroomDatabase, ClassroomService, ClassworkService,
   ],
 })
 export class FirebaseProductModule {}

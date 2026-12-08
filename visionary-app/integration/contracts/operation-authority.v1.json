@@ -12,6 +12,10 @@
     "No client UID/role/workspace/consent flag, preview guard, signed URL, queue event, payer status or ML output independently grants authority."
   ],
   "stores": {
+    "classroom": {
+      "state": "observed",
+      "authority": "PostgreSQL owns class enrollment, assignment and submission drafts, immutable publication and response versions, private review drafts, released feedback and revision-fenced command receipts"
+    },
     "continuity": {
       "state": "observed",
       "authority": "PostgreSQL activities, immutable activity_checkpoints, scoped activity_drafts and command_results commit in one transaction. The private project remains independently authoritative."
@@ -404,6 +408,30 @@
       "consent": "A private save grants no sharing, ingestion or model permission",
       "stores": [
         "projects",
+        "auth"
+      ],
+      "state": "observed"
+    },
+    "classroomRead": {
+      "actor": "Current verified expected account, onboarded adult, enabled classroom runtime and per-account read budget",
+      "workspace": "SQL current viewer workspace, class owner workspace and enrollment are checked with membership and deletion locks",
+      "object": "Teacher owns the class and sees submitted work only. Enrolled learners see published assignments, their own drafts and released reviews",
+      "source": "Teacher-authored assignment versions contain their own instructions. Classroom admission grants no curriculum rights",
+      "consent": "Explicit class enrollment permits these class records only. Private reviews and draft submissions stay with their authors",
+      "stores": [
+        "classroom",
+        "auth"
+      ],
+      "state": "observed"
+    },
+    "classroomWrite": {
+      "actor": "Current verified expected account, onboarded adult, exact Origin and CSRF, enabled runtime and per-account command budget",
+      "workspace": "Current class owner and enrollment are checked while SQL locks the affected workspace and person records",
+      "object": "Version-fenced private drafts, explicit immutable publish, submit, review and scoped idempotency receipts commit in PostgreSQL",
+      "source": "Publication pins the exact authored draft. Submission and review pin the assignment and response revision",
+      "consent": "Enrollment grants access to classwork only. Feedback and points reach the learner on explicit release",
+      "stores": [
+        "classroom",
         "auth"
       ],
       "state": "observed"
@@ -1099,6 +1127,41 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "GET /api/workspaces/:workspaceId/assignments/:assignmentId",
+      "profile": "classroomRead",
+      "controller": "ClassroomController",
+      "sourceFile": "backend/upstream/backend/src/classroom/classroom.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/classes",
+      "profile": "classroomRead",
+      "controller": "ClassroomController",
+      "sourceFile": "backend/upstream/backend/src/classroom/classroom.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/classes/:classId",
+      "profile": "classroomRead",
+      "controller": "ClassroomController",
+      "sourceFile": "backend/upstream/backend/src/classroom/classroom.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/classes/:classId/gradebook",
+      "profile": "classroomRead",
+      "controller": "ClassroomController",
+      "sourceFile": "backend/upstream/backend/src/classroom/classroom.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/classes/:classId/roster",
+      "profile": "classroomRead",
+      "controller": "ClassroomController",
+      "sourceFile": "backend/upstream/backend/src/classroom/classroom.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "GET /api/workspaces/:workspaceId/continuity/next",
       "profile": "continuityNextRead",
       "controller": "ContinuityQueryController",
@@ -1215,6 +1278,13 @@
       "profile": "projectRunRead",
       "controller": "ProjectsController",
       "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/submissions/:submissionId",
+      "profile": "classroomRead",
+      "controller": "ClassroomController",
+      "sourceFile": "backend/upstream/backend/src/classroom/classroom.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -1561,6 +1631,55 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft",
+      "profile": "classroomWrite",
+      "controller": "ClassroomController",
+      "sourceFile": "backend/upstream/backend/src/classroom/classroom.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/assignments/:assignmentId/publish",
+      "profile": "classroomWrite",
+      "controller": "ClassroomController",
+      "sourceFile": "backend/upstream/backend/src/classroom/classroom.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/assignments/:assignmentId/submissions",
+      "profile": "classroomWrite",
+      "controller": "ClassroomController",
+      "sourceFile": "backend/upstream/backend/src/classroom/classroom.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/classes",
+      "profile": "classroomWrite",
+      "controller": "ClassroomController",
+      "sourceFile": "backend/upstream/backend/src/classroom/classroom.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/classes/:classId/assignments",
+      "profile": "classroomWrite",
+      "controller": "ClassroomController",
+      "sourceFile": "backend/upstream/backend/src/classroom/classroom.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/classes/:classId/roster/:enrollmentId/revoke",
+      "profile": "classroomWrite",
+      "controller": "ClassroomController",
+      "sourceFile": "backend/upstream/backend/src/classroom/classroom.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/classes/join",
+      "profile": "classroomWrite",
+      "controller": "ClassroomController",
+      "sourceFile": "backend/upstream/backend/src/classroom/classroom.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "POST /api/workspaces/:workspaceId/guide/conversations",
       "profile": "guideWrite",
       "controller": "GuideController",
@@ -1670,6 +1789,48 @@
       "profile": "projectRunWrite",
       "controller": "ProjectsController",
       "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/submissions/:submissionId/adopt",
+      "profile": "classroomWrite",
+      "controller": "ClassroomController",
+      "sourceFile": "backend/upstream/backend/src/classroom/classroom.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/submissions/:submissionId/draft",
+      "profile": "classroomWrite",
+      "controller": "ClassroomController",
+      "sourceFile": "backend/upstream/backend/src/classroom/classroom.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/submissions/:submissionId/finalize",
+      "profile": "classroomWrite",
+      "controller": "ClassroomController",
+      "sourceFile": "backend/upstream/backend/src/classroom/classroom.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/submissions/:submissionId/return",
+      "profile": "classroomWrite",
+      "controller": "ClassroomController",
+      "sourceFile": "backend/upstream/backend/src/classroom/classroom.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/submissions/:submissionId/reviews",
+      "profile": "classroomWrite",
+      "controller": "ClassroomController",
+      "sourceFile": "backend/upstream/backend/src/classroom/classroom.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/submissions/:submissionId/revisions",
+      "profile": "classroomWrite",
+      "controller": "ClassroomController",
+      "sourceFile": "backend/upstream/backend/src/classroom/classroom.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -1858,7 +2019,7 @@
       "exposure": "unregistered-required-boundary"
     },
     {
-      "operation": "classroom.publish-submit-review",
+      "operation": "classroom.study-source-and-cohorts",
       "profile": "institution",
       "exposure": "unregistered-required-boundary"
     },
@@ -2369,15 +2530,35 @@
     },
     {
       "id": "classroom-assignment-submission",
-      "profile": "institution",
-      "datedCheckpointClassification": "intentionally-unreleased",
+      "profile": "classroomWrite",
+      "datedCheckpointClassification": "connected",
       "currentAuthorityNotEstablishedByCheckpoint": true,
       "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
-      "registeredRoutes": [],
+      "registeredRoutes": [
+        "GET /api/workspaces/:workspaceId/classes",
+        "GET /api/workspaces/:workspaceId/classes/:classId",
+        "GET /api/workspaces/:workspaceId/classes/:classId/roster",
+        "GET /api/workspaces/:workspaceId/classes/:classId/gradebook",
+        "GET /api/workspaces/:workspaceId/assignments/:assignmentId",
+        "GET /api/workspaces/:workspaceId/submissions/:submissionId",
+        "POST /api/workspaces/:workspaceId/classes",
+        "POST /api/workspaces/:workspaceId/classes/join",
+        "POST /api/workspaces/:workspaceId/classes/:classId/roster/:enrollmentId/revoke",
+        "POST /api/workspaces/:workspaceId/classes/:classId/assignments",
+        "POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft",
+        "POST /api/workspaces/:workspaceId/assignments/:assignmentId/publish",
+        "POST /api/workspaces/:workspaceId/assignments/:assignmentId/submissions",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/draft",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/adopt",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/revisions",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/reviews",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/return",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/finalize"
+      ],
       "followUpSourceIds": [
         "ROLE-01",
         "ROLE-02",
-        "ROLE-03"
+        "SYNC-02"
       ]
     },
     {
@@ -2689,6 +2870,10 @@
       "sha256Lf": "9a56f25cf2fe2cbb950341647827d7ab188e78dd30474198c506d451b0f00314"
     },
     {
+      "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
+      "sha256Lf": "4de832432901228192ca4054cf82f5eb8724de85fb5c51637677baa3bbdcbc72"
+    },
+    {
       "file": "backend/upstream/backend/src/overview/overview.controller.ts",
       "sha256Lf": "c6777075de65521bde758ad789592ded3708da277c3fcbb8b89a60dbd38a50ed"
     },
@@ -2706,7 +2891,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sha256Lf": "f0c4574d84ef8dc242469942ac74e1d43be0dca2460947957b5c3171d52897fe"
+      "sha256Lf": "17fbbc68bf4acc87bc4f29b3313d5f6c80183efb9c90c62fd5561334c9cc4ccf"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/request-authority.ts",
@@ -2799,6 +2984,26 @@
     {
       "file": "backend/upstream/backend/src/projects/project-deployment-authority.ts",
       "sha256Lf": "550eb3dcd83bb3384f18aa11f9429d9ba44e93911b1bc2e64ddaa34066341140"
+    },
+    {
+      "file": "backend/upstream/backend/src/classroom/classroom-contract.ts",
+      "sha256Lf": "e77d01a6351d6fb7f5cd12a0fb7aa697be99c7dde0d95441e9122f4ce64e82cb"
+    },
+    {
+      "file": "backend/upstream/backend/src/classroom/classroom-database.ts",
+      "sha256Lf": "5fed7ac51e2849788e821536ce3e91c35d234d3396a5aac3ec8793221f10f9f5"
+    },
+    {
+      "file": "backend/upstream/backend/src/classroom/classroom-scope.ts",
+      "sha256Lf": "141bbc7d9f475cd28560d02ad53f61b7e5db92371365e61fb7aec8c8c5512f98"
+    },
+    {
+      "file": "backend/upstream/backend/src/classroom/classroom.service.ts",
+      "sha256Lf": "4c543360f4918f7f1c862dead2896c70356a17c829df481a4e8286924db6de27"
+    },
+    {
+      "file": "backend/upstream/backend/src/classroom/classwork.service.ts",
+      "sha256Lf": "2dbad78aa90f737023a1110200e8a0bc488e417175c47b1223c6cff6271fcd03"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.service.ts",
@@ -3050,15 +3255,15 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "62177604b8d0b6e43d4fdaacf8aba5c418765fd9f09737cf6321887389cb335b"
+      "sha256Lf": "c9c20f2bca2f958f2d73978fe590c393e76516c0ec94bfc68b93bb603037f94e"
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "1a78b61126d8c29e7f4511a5250527905647f9bd7dcc1efacb47aa433ddc8785"
+      "sha256Lf": "64a22722f112928116da600038881014a034e7f906d35dec7197a369b68cff77"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "e1f8be58ffbbf9d9f2b932851f1d22c6c78feda133bbedc9073e377fb8552a3d"
+      "sha256Lf": "ca1fddded16eff644e51faf53e7edc4e77f1a06f47da0c3101079b10cc9a7d46"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

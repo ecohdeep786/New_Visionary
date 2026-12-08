@@ -16,6 +16,7 @@ import { LearningHistoryController } from '../learning/learning-history.controll
 import { LocalMigrationController } from '../migration/local-migration.controller';
 import { LearningLibraryController } from '../learning/library.controller';
 import { GuideController } from '../guide/guide.controller';
+import { ClassroomController } from '../classroom/classroom.controller';
 
 type PageRead = (path: string, options?: { accountId?: string }) => Promise<unknown>;
 export type RenderedPage = { status: number; location?: string; html?: string };
@@ -42,6 +43,7 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
   const migration = app.get(LocalMigrationController);
   const library = app.get(LearningLibraryController);
   const guide = app.get(GuideController);
+  const classrooms = app.get(ClassroomController);
   return async (req: Request): Promise<RenderedPage> => {
     const url = new URL(origin);
     const requested = req.originalUrl;
@@ -64,6 +66,17 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
         });
         if (path === '/auth/me?passive=1&projectFeatures=1') return await accounts.me(scoped, '1', undefined, '1');
         if (path === '/auth/me?passive=1&libraryFeatures=1') return await accounts.me(scoped, '1', '1');
+        const classes = /^\/workspaces\/([^/]+)\/classes(?:\/([a-f\d-]+)(?:\/(roster|gradebook))?)?$/.exec(resource.pathname);
+        if (classes) {
+          const workspace = decodeURIComponent(classes[1]);
+          if (!classes[2]) return await classrooms.list(scoped, workspace, query);
+          if (classes[3] === 'roster') return await classrooms.roster(scoped, workspace, classes[2], query);
+          if (classes[3] === 'gradebook') return await classrooms.gradebook(scoped, workspace, classes[2], query);
+          return await classrooms.detail(scoped, workspace, classes[2], query);
+        }
+        const classwork = /^\/workspaces\/([^/]+)\/(assignments|submissions)\/([a-f\d-]+)$/.exec(resource.pathname);
+        if (classwork) return classwork[2] === 'assignments' ? await classrooms.assignment(scoped, decodeURIComponent(classwork[1]), classwork[3])
+          : await classrooms.submission(scoped, decodeURIComponent(classwork[1]), classwork[3]);
         const sources = /^\/workspaces\/([^/]+)\/projects\/(prj_[a-f\d-]+)\/drafts$/.exec(resource.pathname);
         if (sources) return await projects.getSourceDraft(scoped, decodeURIComponent(sources[1]), sources[2], query);
         const runs = /^\/workspaces\/([^/]+)\/projects\/(prj_[a-f\d-]+)\/runs(?:\/([a-f\d-]+)(\/events)?)?$/.exec(resource.pathname);
