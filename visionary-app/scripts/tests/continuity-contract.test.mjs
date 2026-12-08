@@ -78,6 +78,8 @@ test('workspace selection survives an API restart with read-only membership gran
   const grant = await readFile(new URL('../../infrastructure/gcp/account-preferences/grants.sql', import.meta.url), 'utf8');
   await f.admin.$executeRawUnsafe(grant.replace(/^--.*$/gm, '').replace('product.account_preferences', qualified('account_preferences'))
     .replace('WORKSPACE_ROLE', role).trim());
+  const { checkWorkspacePreferenceAccess } = req('./dist/src/platform/production-readiness.js');
+  await f.runtime.$transaction(checkWorkspacePreferenceAccess);
   const actor = 'preference-member', owner = 'preference-owner';
   await f.db.person.createMany({ data: [{ uid: actor }, { uid: owner }] });
   const shared = await f.db.workspace.create({ data: { uid: owner, name: 'Shared', slug: 'preference-shared' } });
@@ -100,6 +102,8 @@ test('workspace selection survives an API restart with read-only membership gran
   await f.db.deletionTombstone.create({ data: { uid: actor, resourceType: 'person', resourceId: actor } });
   await assert.rejects(second.read(actor), error => error.reason === 'account');
   assert.equal(await f.db.commandResult.count({ where: { uid: actor } }), 1);
+  await f.admin.$executeRawUnsafe('REVOKE UPDATE (revision) ON ' + qualified('account_preferences') + ' FROM ' + role);
+  await assert.rejects(f.runtime.$transaction(checkWorkspacePreferenceAccess), /Workspace preferences are unavailable/);
 });
 
 test('migration and activity protocol against a disposable PostgreSQL schema', { timeout: 120_000 }, async t => {

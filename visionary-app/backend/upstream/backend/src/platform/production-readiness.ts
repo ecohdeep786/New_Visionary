@@ -1,4 +1,5 @@
 import type { ConfigService } from '@nestjs/config';
+import type { Prisma } from '@prisma/client';
 import type { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import type { WorkspaceRuntimeConnection } from '../overview/workspace-runtime-connection';
 import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-identity';
@@ -100,6 +101,15 @@ export async function checkCloudStorage(
   throw Error('Cloud Storage is unavailable.');
 }
 
+export async function checkWorkspacePreferenceAccess(tx: Prisma.TransactionClient) {
+  const [access] = await tx.$queryRaw<{ allowed: boolean }[]>`
+    SELECT bool_and(has_column_privilege('account_preferences', column_name, 'SELECT')
+      AND has_column_privilege('account_preferences', column_name, 'INSERT')
+      AND (column_name = 'uid' OR has_column_privilege('account_preferences', column_name, 'UPDATE'))) AS allowed
+    FROM (VALUES ('uid'), ('lastWorkspaceId'), ('revision'), ('updatedAt')) AS required(column_name)`;
+  if (!access?.allowed) throw Error('Workspace preferences are unavailable.');
+}
+
 export function productionReadiness(
   config: ConfigService,
   workspace: WorkspaceRuntimeConnection,
@@ -111,6 +121,7 @@ export function productionReadiness(
       await client.$transaction(async tx => {
         await tx.$queryRaw`SELECT set_config('statement_timeout', '2500', true)`;
         await assertWorkspaceRuntimeIdentity(tx, identity);
+        await checkWorkspacePreferenceAccess(tx);
       }, { maxWait: 1_500, timeout: 3_000 });
     },
     async firestore() {
