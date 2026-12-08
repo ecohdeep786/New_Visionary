@@ -1,5 +1,6 @@
 import type { ConfigService } from '@nestjs/config';
 import { verifyClassroomAccess } from '../classroom/classroom-database';
+import { verifySeatRequestAccess } from '../organization/seat-request.service';
 import { verifyOrganizationAccess } from '../organization/organization.service';
 import { verifyCareerAccess } from '../career/career-database';
 import { verifyAccountUpdatesAccess } from '../notifications/account-updates.store';
@@ -241,6 +242,7 @@ export function productionReadiness(
         if (classroomEnabled) await verifyClassroomAccess(tx);
         if (guideEnabled && classroomEnabled) await checkClassroomGuideSchema(tx);
         if (config.get('DATA_ORGANIZATION_ENABLED') === 'true') await verifyOrganizationAccess(tx);
+        if (config.get('DATA_ORGANIZATION_SEAT_REQUESTS_ENABLED') === 'true') await verifySeatRequestAccess(tx);
         if (config.get('DATA_CAREER_ENABLED') === 'true') await verifyCareerAccess(tx);
         if (config.get('DATA_NOTIFICATIONS_ENABLED') === 'true') await verifyAccountUpdatesAccess(tx, 'notifications');
         if (config.get('DATA_SUPPORT_CASES_ENABLED') === 'true') await verifyAccountUpdatesAccess(tx, 'support');

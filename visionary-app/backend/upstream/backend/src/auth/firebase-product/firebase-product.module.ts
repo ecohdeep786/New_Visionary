@@ -27,6 +27,8 @@ import { PrivacyPolicyController } from '../../privacycore/privacy-policy.contro
 import { PrivacyPolicyService } from '../../privacycore/privacy-policy.service';
 import { OrganizationController } from '../../organization/organization.controller';
 import { OrganizationService } from '../../organization/organization.service';
+import { SeatRequestController } from '../../organization/seat-request.controller';
+import { SeatRequestService } from '../../organization/seat-request.service';
 import { PrivacyJobsController } from '../../privacycore/privacy-jobs.controller';
 import { PrivacyJobsService } from '../../privacycore/privacy-jobs.service';
 import { Module } from '@nestjs/common';
@@ -83,7 +85,7 @@ import { ProductOverviewStore } from '../../overview/product-overview.store';
     ProductConsentController, ProductInvitationController, PrivacyPolicyController, PrivacyJobsController, FirebaseProductController, BillingController,
     AccountController, FeedbackController, KnowledgeProjectionController, LearningController, LearningResumeController, LearningPracticeController, LearningExamplesController,
     LearningLibraryController, LearningHistoryController, LocalMigrationController, PersonalCurriculumController, PersonalWorkspaceController,
-    GuideController, IntelligenceStatusController, ClassroomController, CareerController, PortfolioController, NotificationController, SupportController, OrganizationController,
+    GuideController, IntelligenceStatusController, ClassroomController, CareerController, PortfolioController, NotificationController, SupportController, OrganizationController, SeatRequestController,
   ],
   providers: [
     AccountPreferenceService, ActivityService, ContinuityQueryService, ProductProjects, WorkspaceRuntimeConnection, WorkspaceMembershipService, ProductOverviewStore,
@@ -92,7 +94,7 @@ import { ProductOverviewStore } from '../../overview/product-overview.store';
     RazorpayProvider, FeedbackService, KnowledgeProjectionService, LearningService, LearningWorkspaceAccess, PersonalCurriculumService,
     LocalMigrationService, PersonalWorkspaceService, GuideService, IntelligenceGateway, ClassroomDatabase, ClassroomService, ClassworkService, ClassroomHomeService,
     ClassroomGradebookService, ClassworkStudyService, ClassroomCurriculumService, ClassroomTeachingService,
-    CareerDatabase, CareerService, PortfolioService, AccountUpdatesStore, NotificationService, SupportService, OrganizationService,
+    CareerDatabase, CareerService, PortfolioService, AccountUpdatesStore, NotificationService, SupportService, OrganizationService, SeatRequestService,
   ],
 })
 export class FirebaseProductModule {}

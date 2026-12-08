@@ -10,7 +10,7 @@ import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-
 import { changedAudit, initialAuditPosition, OrganizationAuditCursor, organizationId, type AuditPosition, type OrganizationRole } from './organization.contract';
 
 type Tx = Prisma.TransactionClient;
-type Scope = { id: string; name: string; owner: string; membership: string; approval: string; role: 'OWNER' | 'ADMIN' };
+export type OrganizationScope = { id: string; name: string; owner: string; membership: string; approval: string; role: 'OWNER' | 'ADMIN' };
 type AuditRow = {
   id: string; source: Exclude<AuditPosition['source'], 'all'>; operation: string; outcome: 'SUCCESS' | 'DENIED' | 'FAILED';
   actorKind: 'you' | 'owner' | 'member' | 'reviewer' | 'system' | 'former'; actor: string | null;
@@ -20,10 +20,12 @@ type Member = { id: string; uid: string; role: OrganizationRole; joinedAt: Date 
 type View = AuditPosition & { revision: number; approval: string };
 const pageSize = 20;
 const dayMs = 86400000;
+type Scope = OrganizationScope;
 const topics = {
   'invitation.issued': 'membership', 'invitation.accepted': 'membership', 'invitation.accept': 'membership',
   'invitation.revoked': 'membership', 'invitation.expired': 'membership', 'workspace.membership.left': 'membership',
   'workspace.create': 'workspace', 'institution.approved': 'workspace', 'institution.revoked': 'workspace',
+  'organization.seats.submitted': 'billing', 'organization.seats.withdrawn': 'billing',
 } as const;
 const topicSQL = Prisma.join(Object.entries(topics).map(([operation, source]) => Prisma.sql`(${operation}, ${source})`));
 const digest = (parts: unknown[]) => createHash('sha256').update(JSON.stringify(parts)).digest('hex');
@@ -70,7 +72,7 @@ export class OrganizationService {
     return scope;
   }
 
-  private async authorized<T>(uid: string, workspaceId: string, work: (tx: Tx, scope: Scope) => Promise<T>) {
+  async withApproval<T>(uid: string, workspaceId: string, section: 'workspace' | 'billing', work: (tx: Tx, scope: Scope) => Promise<T>) {
     if (this.config.get('DATA_ORGANIZATION_ENABLED') !== 'true' || !organizationId.test(workspaceId)) throw noAccess();
     try {
       if ((await this.accounts.me(uid)).identity !== 'organization') throw noAccess();
@@ -79,6 +81,7 @@ export class OrganizationService {
         await assertWorkspaceRuntimeIdentity(tx, identity);
         await tx.$queryRaw`SELECT set_config('statement_timeout', '4500', true)`;
         const scope = await this.requireScope(tx, uid, workspaceId);
+        if (section === 'billing' && scope.role !== 'OWNER') throw noAccess();
         const value = await work(tx, scope);
         const final = await this.requireScope(tx, uid, workspaceId);
         if (scope.membership !== final.membership || scope.approval !== final.approval || scope.role !== final.role) throw noAccess();
@@ -108,7 +111,7 @@ export class OrganizationService {
   }
 
   people(uid: string, workspaceId: string, { role, after }: { role: OrganizationRole | 'all'; after: string | null }) {
-    return this.authorized(uid, workspaceId, async (tx, scope) => {
+    return this.withApproval(uid, workspaceId, 'workspace', async (tx, scope) => {
       const rows = await tx.$queryRaw<Member[]>`
         WITH roster AS NOT MATERIALIZED (
           SELECT m.id, m.uid, m.role::text, m."joinedAt" FROM workspace_memberships m
@@ -181,7 +184,7 @@ export class OrganizationService {
   }
 
   audit(uid: string, workspaceId: string, query: AuditPosition | null) {
-    return this.authorized(uid, workspaceId, async (tx, scope) => {
+    return this.withApproval(uid, workspaceId, 'workspace', async (tx, scope) => {
       const saved = await this.saved(tx, scope);
       let position = query ?? saved.position;
       let pageExpired = false;
@@ -196,7 +199,7 @@ export class OrganizationService {
       const entries = result.page.map(row => ({
         id: row.id, source: row.source, operation: row.operation, outcome: row.outcome, actorKind: row.actorKind,
         actorName: row.actor && ['owner', 'member'].includes(row.actorKind) ? names.get(row.actor) ?? null : null,
-        target: ['invitation', 'workspace', 'institutionApproval', 'membership'].includes(row.resourceType) ? row.resourceType : 'workspace',
+        target: ['invitation', 'workspace', 'institutionApproval', 'membership', 'billingSeatRequest'].includes(row.resourceType) ? row.resourceType : 'workspace',
         reference: row.resourceId && organizationId.test(row.resourceId) ? row.resourceId : null, at: row.at.toISOString(),
       }));
       const eventId = entries.some(row => row.id === position.eventId) ? position.eventId : null;
@@ -206,7 +209,8 @@ export class OrganizationService {
   }
 
   saveAudit(uid: string, workspaceId: string, command: { commandId: string; expectedRevision: number; position: AuditPosition }) {
-    return this.authorized(uid, workspaceId, async (tx, scope) => {
+    return this.withApproval(uid, workspaceId, 'workspace', async (tx, scope) => {
+      if (command.position.source === 'billing' && this.config.get('DATA_ORGANIZATION_SEAT_REQUESTS_ENABLED') !== 'true') throw noAccess();
       const operation = 'organization.audit.position';
       const key = 'org-audit-v1-' + digest([uid, command.commandId]);
       const payloadDigest = digest([scope.id, scope.membership, scope.approval, command.expectedRevision, command.position]);

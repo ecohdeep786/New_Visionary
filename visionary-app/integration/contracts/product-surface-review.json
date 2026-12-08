@@ -185,6 +185,14 @@
       "followUp": ["SCOPE-06", "SYNC-02"],
       "endpoints": ["GET /api/workspaces/:workspaceId/organization/people","GET /api/workspaces/:workspaceId/organization/audit","POST /api/workspaces/:workspaceId/organization/audit/position"]
     },
+    "frontend/src/components/dashboard/AccountSeatRequests.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Renders and restores the approved owner's saved draft, pending request and withdrawal history. Submission commits against the reviewed draft revision.",
+      "followUp": ["SCOPE-06", "SYNC-02"],
+      "endpoints": ["GET /api/workspaces/:workspaceId/organization/billing/seat-requests", "POST /api/workspaces/:workspaceId/organization/billing/seat-requests"]
+    },
     "frontend/src/components/dashboard/AccountPrivacy.jsx": {
       "profile": "client-presentation",
       "state": "connected",
@@ -1728,16 +1736,6 @@
         "GET /api/account/learning/sessions/:sessionId/resume",
         "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
         "POST /api/account/learning/sessions/:sessionId/resume/assessments"
-      ]
-    },
-    "frontend/src/pages/dashboard/AccountPlans.jsx": {
-      "profile": "client-presentation",
-      "state": "intentionally-unreleased",
-      "execution": "client",
-      "reason": "Organization seat requests await a server workflow. Personal roles use the existing billing integration.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
       ]
     },
     "frontend/src/pages/dashboard/AccountPreferences.jsx": {

@@ -8,6 +8,7 @@ import { ROUTE_META } from './lib/routeMeta';
 import { createConnectedWorkspaces, workspacePages } from './services/connectedWorkspaces';
 import { workspaceSettingsKey } from './services/settingsPreferences';
 import { privacyRequestsClient, privacyRequestsKey } from './services/privacyRequestsClient';
+import { seatHistoryCursor, seatRequestsClient, seatRequestsKey } from './services/seatRequestsClient';
 import { auditSelection, orgAuditKey, organizationClient, orgPeopleKey, peopleSelection } from './services/organizationClient';
 import { careerClient, careerKey, careerSelection, loadCareerPage, portfolioKey, readPortfolio } from './services/careerClient';
 import { accountUpdatesClient, casesSelection, inboxKey, inboxSelection, loadSupportPage, noticeSummaryKey, supportKey } from './services/accountUpdatesClient';
@@ -102,6 +103,11 @@ async function learningPage(url, account, workspace, read, preference) {
     if (pathname === '/dashboard/people') {
       const selection = peopleSelection(searchParams);
       addQuery(orgPeopleKey(uid, workspaceId, selection), client.people(selection));
+    }
+    if (pathname === '/dashboard/subscription' && account.account_features.organization_seat_requests && workspace.role === 'OWNER') {
+      const after = seatHistoryCursor(searchParams);
+      const seats = seatRequestsClient(uid, workspaceId, currentAccount, read);
+      addQuery(seatRequestsKey(uid, workspaceId, after), seats.list(after));
     }
     if (pathname === '/dashboard/audit') {
       const selection = auditSelection(searchParams);

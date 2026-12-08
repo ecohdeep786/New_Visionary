@@ -3,13 +3,14 @@ import { createAuthTransport } from '../api/firebase/authTransport.js';
 const transport = createAuthTransport({ basePath: '/api' });
 const identifier = /^[a-zA-Z0-9_-]{1,128}$/;
 const cursorToken = /^[a-zA-Z0-9_-]{1,512}\.[a-f0-9]{64}$/;
-export const auditSources = ['all', 'membership', 'workspace'];
+export const auditSources = ['all', 'membership', 'workspace', 'billing'];
 export const auditPeriods = [7, 30, 90];
 export const organizationRoles = ['OWNER', 'ADMIN', 'MEMBER', 'GUEST'];
 export const firstAuditPosition = { period: 30, source: 'all', cursor: null, eventId: null };
 export const auditActions = {
   'workspace.create': 'Workspace created', 'institution.approved': 'Institution approved', 'institution.revoked': 'Institution approval revoked',
   'invitation.issued': 'Invitation issued', 'invitation.accepted': 'Invitation accepted', 'invitation.accept': 'Invitation accepted',
+  'organization.seats.submitted': 'Seat request submitted', 'organization.seats.withdrawn': 'Seat request withdrawn',
   'invitation.revoked': 'Invitation revoked', 'invitation.expired': 'Invitation expired', 'workspace.membership.left': 'Member left',
 };
 
@@ -46,7 +47,7 @@ function auditRow(row) {
   return id(row?.id) && row.source !== 'all' && auditSources.includes(row.source) && Object.hasOwn(auditActions, row.operation) &&
     ['SUCCESS', 'FAILED', 'DENIED'].includes(row.outcome) &&
     ['you', 'owner', 'member', 'reviewer', 'system', 'former'].includes(row.actorKind) &&
-    optional(row.actorName, name => text(name, 120)) && ['invitation', 'workspace', 'institutionApproval', 'membership'].includes(row.target) &&
+    optional(row.actorName, name => text(name, 120)) && ['invitation', 'workspace', 'institutionApproval', 'membership', 'billingSeatRequest'].includes(row.target) &&
     optional(row.reference, id) && iso(row.at);
 }
 

@@ -22,6 +22,7 @@ import { CareerController } from '../career/career.controller';
 import { PortfolioController } from '../career/portfolio.controller';
 import { NotificationController } from '../notifications/notification.controller';
 import { SupportController } from '../notifications/support.controller';
+import { SeatRequestController } from '../organization/seat-request.controller';
 import { OrganizationController } from '../organization/organization.controller';
 import { PrivacyJobsController } from '../privacycore/privacy-jobs.controller';
 
@@ -58,6 +59,7 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
   const support = app.get(SupportController);
   const privacy = app.get(PrivacyJobsController);
   const organization = app.get(OrganizationController);
+  const seatRequests = app.get(SeatRequestController);
   return async (req: Request): Promise<RenderedPage> => {
     const url = new URL(origin);
     const requested = req.originalUrl;
@@ -147,6 +149,8 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
         if (resource.pathname === '/account/preferences') return await preferences.read(scoped);
         const workspacePreference = /^\/workspaces\/([A-Za-z0-9_-]+)\/preferences$/.exec(resource.pathname);
         if (workspacePreference) return await workspacePreferences.read(scoped, workspacePreference[1]);
+        const seatRequestPath = /^\/workspaces\/([A-Za-z0-9_-]+)\/organization\/billing\/seat-requests$/.exec(resource.pathname);
+        if (seatRequestPath) return await seatRequests.list(scoped, seatRequestPath[1], query);
         const organizationPath = /^\/workspaces\/([A-Za-z0-9_-]+)\/organization\/(people|audit)$/.exec(resource.pathname);
         if (organizationPath) return organizationPath[2] === 'people'
           ? await organization.people(scoped, organizationPath[1], query) : await organization.audit(scoped, organizationPath[1], query);

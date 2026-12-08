@@ -451,6 +451,7 @@ enum JobStatus {
 /// session — the single join key to Firestore accounts. SQL stores no password
 /// hashes, payment secrets, or billing authority.
 model Person {
+  requestedOrganizationSeats BillingSeatRequest[]
   classrooms Classroom[]
   classroomEnrollments ClassroomEnrollment[]
   classroomCommands ClassroomCommand[]
@@ -488,6 +489,7 @@ model Person {
 /// A workspace owned by one UID and shared with members via memberships.
 /// The owning UID is authoritative; memberships carry per-member roles/purposes.
 model Workspace {
+  billingSeatRequests BillingSeatRequest[]
   classrooms Classroom[]
   classroomEnrollments ClassroomEnrollment[]
   classroomCommands ClassroomCommand[]
@@ -592,6 +594,7 @@ model LocalMigrationItem {
 /// Explicit membership linking a person to a workspace with a role/purpose.
 /// Unique constraint prevents duplicate membership; source/version are tracked.
 model WorkspaceMembership {
+  billingSeatDraft BillingSeatDraft?
   organizationAuditPosition OrganizationAuditPosition?
   id            String        @id @default(cuid())
   uid           String
@@ -649,6 +652,8 @@ model Invitation {
 }
 
 model InstitutionApproval {
+  billingSeatDrafts BillingSeatDraft[]
+  billingSeatRequests BillingSeatRequest[]
   auditPositions OrganizationAuditPosition[]
   id               String   @id
   workspaceId      String
@@ -681,6 +686,35 @@ model OrganizationAuditPosition {
   approval     InstitutionApproval @relation(fields: [approvalId], references: [id], onDelete: NoAction)
 
   @@map("organization_audit_positions")
+}
+
+model BillingSeatDraft {
+  membershipId String @id @map("membership_id")
+  approvalId   String @map("approval_id")
+  revision     Int
+  seatCount    String @map("seat_count")
+  purpose      String
+  updatedAt    DateTime @default(now()) @db.Timestamptz(3) @map("updated_at")
+  membership   WorkspaceMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  approval     InstitutionApproval @relation(fields: [approvalId], references: [id], onDelete: NoAction)
+
+  @@map("billing_seat_drafts")
+}
+
+model BillingSeatRequest {
+  id           String @id @db.Uuid
+  workspaceId  String @map("workspace_id")
+  approvalId   String @map("approval_id")
+  requestedBy  String? @map("requested_by")
+  seats        Int
+  purpose      String
+  submittedAt  DateTime @default(now()) @db.Timestamptz(3) @map("submitted_at")
+  withdrawnAt  DateTime? @db.Timestamptz(3) @map("withdrawn_at")
+  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  approval     InstitutionApproval @relation(fields: [approvalId, workspaceId], references: [id, workspaceId], onDelete: NoAction)
+  requester    Person? @relation(fields: [requestedBy], references: [uid], onDelete: SetNull)
+
+  @@map("billing_seat_requests")
 }
 
 enum InvitationStatus {

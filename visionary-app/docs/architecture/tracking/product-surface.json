@@ -7211,7 +7211,9 @@
         "frontend/src/api/firebase/sessionSignal.js",
         "frontend/src/api/firebase/signInMethods.js",
         "frontend/src/components/VisionaryLogo.jsx",
+        "frontend/src/components/dashboard/AccountSeatRequests.jsx",
         "frontend/src/components/dashboard/BillingInvoice.jsx",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
         "frontend/src/components/dashboard/ConnectedBilling.jsx",
         "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx",
@@ -7228,6 +7230,8 @@
         "frontend/src/components/dashboard/guideIdentity.js",
         "frontend/src/components/dashboard/shellCopy.js",
         "frontend/src/components/dashboard/visionaryBotIcon.js",
+        "frontend/src/components/ui/ProductAction.jsx",
+        "frontend/src/components/ui/ProductPanel.jsx",
         "frontend/src/components/ui/dialog.jsx",
         "frontend/src/components/ui/dropdown-menu.jsx",
         "frontend/src/components/ui/sheet.jsx",
@@ -7236,6 +7240,7 @@
         "frontend/src/domain/lessonObjective.ts",
         "frontend/src/domain/workspace.ts",
         "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
+        "frontend/src/hooks/useClassroomDraft.js",
         "frontend/src/hooks/useSettingsAction.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
@@ -7267,7 +7272,6 @@
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/roleNotificationCopy.js",
-        "frontend/src/lib/roomCopy.js",
         "frontend/src/lib/settingsCopy.js",
         "frontend/src/lib/stageProfile.ts",
         "frontend/src/lib/teacherCopy.js",
@@ -7284,6 +7288,7 @@
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/organizationPolicy.js",
+        "frontend/src/services/seatRequestsClient.js",
         "frontend/src/services/settingsPreferences.js"
       ],
       "roles": [
@@ -7301,11 +7306,26 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:265:7",
+        "frontend/src/components/dashboard/AccountSeatRequests.jsx:42:7",
+        "frontend/src/components/dashboard/AccountSeatRequests.jsx:43:17",
+        "frontend/src/components/dashboard/AccountSeatRequests.jsx:128:7",
+        "frontend/src/components/dashboard/AccountSeatRequests.jsx:131:11",
+        "frontend/src/components/dashboard/AccountSeatRequests.jsx:138:11",
+        "frontend/src/components/dashboard/AccountSeatRequests.jsx:153:7",
+        "frontend/src/components/dashboard/AccountSeatRequests.jsx:171:5",
+        "frontend/src/components/dashboard/AccountSeatRequests.jsx:178:9",
+        "frontend/src/components/dashboard/AccountSeatRequests.jsx:179:9",
         "frontend/src/components/dashboard/BillingInvoice.jsx:22:10",
         "frontend/src/components/dashboard/BillingInvoice.jsx:23:5",
         "frontend/src/components/dashboard/BillingInvoice.jsx:27:34",
         "frontend/src/components/dashboard/BillingInvoice.jsx:27:151",
         "frontend/src/components/dashboard/BillingInvoice.jsx:39:11",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:10:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:11:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:20:5",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:25:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
         "frontend/src/components/dashboard/ConnectedBilling.jsx:134:190",
         "frontend/src/components/dashboard/ConnectedBilling.jsx:146:160",
         "frontend/src/components/dashboard/ConnectedBilling.jsx:149:292",
@@ -7386,8 +7406,7 @@
         "frontend/src/components/ui/dropdown-menu.jsx:63:3",
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
-        "frontend/src/pages/dashboard/AccountPlans.jsx:18:134",
-        "frontend/src/pages/dashboard/AccountPlans.jsx:19:9",
+        "frontend/src/components/ui/ProductAction.jsx:37:10",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -7398,6 +7417,7 @@
         "test-invoice-and-family",
         "feedback-receipt",
         "workspace-role-switching",
+        "classroom-assignment-submission",
         "equitable-free-paid-continuity"
       ]
     },
@@ -14228,6 +14248,24 @@
     },
     {
       "method": "GET",
+      "path": "/api/workspaces/:workspaceId/organization/billing/seat-requests",
+      "controller": "SeatRequestController",
+      "handler": "list",
+      "file": "backend/upstream/backend/src/organization/seat-request.controller.ts",
+      "line": 15,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/:workspaceId/organization/billing/seat-requests",
+      "controller": "SeatRequestController",
+      "handler": "command",
+      "file": "backend/upstream/backend/src/organization/seat-request.controller.ts",
+      "line": 23,
+      "column": 3
+    },
+    {
+      "method": "GET",
       "path": "/api/workspaces/:workspaceId/organization/people",
       "controller": "OrganizationController",
       "handler": "people",
@@ -17029,6 +17067,307 @@
       ],
       "endpointEvidence": [
         "GET /api/workspaces/:workspaceId/continuity/next"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountSeatRequests.jsx:42:7",
+      "file": "frontend/src/components/dashboard/AccountSeatRequests.jsx",
+      "line": 42,
+      "column": 7,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => query.refetch()}"
+        }
+      ],
+      "calls": [
+        "query.refetch"
+      ],
+      "disabled": null,
+      "declarationSha256": "403e893eb04c1bef79c4a8fd7e6192082afd71ad76d9d5c6b14d97c4bae0e905",
+      "routeIds": [
+        "/dashboard/subscription"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders and restores the approved owner's saved draft, pending request and withdrawal history. Submission commits against the reviewed draft revision.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/billing/seat-requests",
+        "POST /api/workspaces/:workspaceId/organization/billing/seat-requests"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountSeatRequests.jsx:43:17",
+      "file": "frontend/src/components/dashboard/AccountSeatRequests.jsx",
+      "line": 43,
+      "column": 17,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "destination": "/dashboard/subscription?section=seats#plan-seats",
+      "disabled": null,
+      "declarationSha256": "fa3d040a546400d791d49a7391e16d6cd447d9ae615639bf6897378fd45afb26",
+      "routeIds": [
+        "/dashboard/subscription"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders and restores the approved owner's saved draft, pending request and withdrawal history. Submission commits against the reviewed draft revision.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/billing/seat-requests",
+        "POST /api/workspaces/:workspaceId/organization/billing/seat-requests"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountSeatRequests.jsx:128:7",
+      "file": "frontend/src/components/dashboard/AccountSeatRequests.jsx",
+      "line": 128,
+      "column": 7,
+      "tag": "form",
+      "events": [
+        {
+          "event": "onSubmit",
+          "expression": "{event => { event.preventDefault(); if (!reviewDisabled) begin('submit'); }}"
+        }
+      ],
+      "calls": [
+        "begin",
+        "event.preventDefault"
+      ],
+      "disabled": null,
+      "declarationSha256": "4227bac6b180c060f0a7c581ea0cac560ee3f48dd1faa46292b4cbb53d0c0a21",
+      "routeIds": [
+        "/dashboard/subscription"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders and restores the approved owner's saved draft, pending request and withdrawal history. Submission commits against the reviewed draft revision.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/billing/seat-requests",
+        "POST /api/workspaces/:workspaceId/organization/billing/seat-requests"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountSeatRequests.jsx:131:11",
+      "file": "frontend/src/components/dashboard/AccountSeatRequests.jsx",
+      "line": 131,
+      "column": 11,
+      "tag": "input",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{event => draft.setValue({ ...draft.value, seats: event.target.value.replace(/[^0-9]/g, '').slice(0, 6) })}"
+        }
+      ],
+      "calls": [
+        "draft.setValue",
+        "event.target.value.replace",
+        "event.target.value.replace(/[^0-9]/g, '').slice"
+      ],
+      "disabled": "disabled={pending}",
+      "declarationSha256": "bbff3e3f48c214d64610a92ca52b24aeba609c79fe09c54c8c3e1d5937db64cc",
+      "routeIds": [
+        "/dashboard/subscription"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders and restores the approved owner's saved draft, pending request and withdrawal history. Submission commits against the reviewed draft revision.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/billing/seat-requests",
+        "POST /api/workspaces/:workspaceId/organization/billing/seat-requests"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountSeatRequests.jsx:138:11",
+      "file": "frontend/src/components/dashboard/AccountSeatRequests.jsx",
+      "line": 138,
+      "column": 11,
+      "tag": "textarea",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{event => draft.setValue({ ...draft.value, purpose: event.target.value })}"
+        }
+      ],
+      "calls": [
+        "draft.setValue"
+      ],
+      "disabled": "disabled={pending}",
+      "declarationSha256": "6b24006f6afa009f50c06889d0e80d9c8ad303d502a9c1ae8ed264a4bcc84f56",
+      "routeIds": [
+        "/dashboard/subscription"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders and restores the approved owner's saved draft, pending request and withdrawal history. Submission commits against the reviewed draft revision.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/billing/seat-requests",
+        "POST /api/workspaces/:workspaceId/organization/billing/seat-requests"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountSeatRequests.jsx:153:7",
+      "file": "frontend/src/components/dashboard/AccountSeatRequests.jsx",
+      "line": 153,
+      "column": 7,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => begin('withdraw')}"
+        }
+      ],
+      "calls": [
+        "begin"
+      ],
+      "disabled": "disabled={pending || uncertain}",
+      "declarationSha256": "e098dfe4731e8024c6a1aae5ac49e5962050a1e4544898bd11609cf39ee91009",
+      "routeIds": [
+        "/dashboard/subscription"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders and restores the approved owner's saved draft, pending request and withdrawal history. Submission commits against the reviewed draft revision.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/billing/seat-requests",
+        "POST /api/workspaces/:workspaceId/organization/billing/seat-requests"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountSeatRequests.jsx:171:5",
+      "file": "frontend/src/components/dashboard/AccountSeatRequests.jsx",
+      "line": 171,
+      "column": 5,
+      "tag": "dialog",
+      "events": [
+        {
+          "event": "onCancel",
+          "expression": "{event => {\n      if (pending) event.preventDefault();\n    }}"
+        }
+      ],
+      "calls": [
+        "event.preventDefault"
+      ],
+      "disabled": null,
+      "declarationSha256": "932554b22cdab4492737a0f3da2da20100af4b0153e1e3e04e822f1524b2db1e",
+      "routeIds": [
+        "/dashboard/subscription"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders and restores the approved owner's saved draft, pending request and withdrawal history. Submission commits against the reviewed draft revision.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/billing/seat-requests",
+        "POST /api/workspaces/:workspaceId/organization/billing/seat-requests"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountSeatRequests.jsx:178:9",
+      "file": "frontend/src/components/dashboard/AccountSeatRequests.jsx",
+      "line": 178,
+      "column": 9,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => dialog.current?.close()}"
+        }
+      ],
+      "calls": [
+        "dialog.current?.close"
+      ],
+      "disabled": "disabled={pending}",
+      "declarationSha256": "5b536fd7f3e29287437e3521729f5e5f0a516e28d133f0fc48876959ed0c7669",
+      "routeIds": [
+        "/dashboard/subscription"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders and restores the approved owner's saved draft, pending request and withdrawal history. Submission commits against the reviewed draft revision.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/billing/seat-requests",
+        "POST /api/workspaces/:workspaceId/organization/billing/seat-requests"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountSeatRequests.jsx:179:9",
+      "file": "frontend/src/components/dashboard/AccountSeatRequests.jsx",
+      "line": 179,
+      "column": 9,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{confirm}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "4e02010ebe6bb6ef06de5ff0884092a99371d51e4dac65364e2f8d4a8227c6dc",
+      "routeIds": [
+        "/dashboard/subscription"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders and restores the approved owner's saved draft, pending request and withdrawal history. Submission commits against the reviewed draft revision.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/billing/seat-requests",
+        "POST /api/workspaces/:workspaceId/organization/billing/seat-requests"
       ],
       "hostedVerified": false
     },
@@ -20129,6 +20468,7 @@
       "disabled": null,
       "declarationSha256": "a47a41e62efbf7da13f8dba217157862e948197f4dd5c3aff383d4a090559d2e",
       "routeIds": [
+        "/dashboard/subscription",
         "/dashboard/class/:classId",
         "/dashboard/settings",
         "/dashboard/support",
@@ -20174,6 +20514,7 @@
       "disabled": null,
       "declarationSha256": "99b5b0befb6f51a89cc146bebab4e904e6acacf452681adf2b116f72ae6f23c9",
       "routeIds": [
+        "/dashboard/subscription",
         "/dashboard/class/:classId",
         "/dashboard/settings",
         "/dashboard/support",
@@ -20217,6 +20558,7 @@
       "disabled": "disabled={(!dirty || !draft.canSave) && phase !== 'retry'}",
       "declarationSha256": "bdd496c9ea541a173a27429631d572fdb9d1273fd410ba7b2a66a180fe1ef72d",
       "routeIds": [
+        "/dashboard/subscription",
         "/dashboard/class/:classId",
         "/dashboard/settings",
         "/dashboard/support",
@@ -20263,6 +20605,7 @@
       "disabled": null,
       "declarationSha256": "c9ae67d604b1e401b2ea783deafd8e6b5ad07458b6e27fd9774445f0de1ce20a",
       "routeIds": [
+        "/dashboard/subscription",
         "/dashboard/class/:classId",
         "/dashboard/settings",
         "/dashboard/support",
@@ -20308,6 +20651,7 @@
       "disabled": null,
       "declarationSha256": "5e12e776c7aba51120c94606178936787a2e0b3ce675d3e5014c88eaf655b296",
       "routeIds": [
+        "/dashboard/subscription",
         "/dashboard/class/:classId",
         "/dashboard/settings",
         "/dashboard/support",
@@ -20353,6 +20697,7 @@
       "disabled": null,
       "declarationSha256": "6022e9b461bd51727df1eedded7c43eb8d4672cfb6d012d08fb876678715eed3",
       "routeIds": [
+        "/dashboard/subscription",
         "/dashboard/class/:classId",
         "/dashboard/settings",
         "/dashboard/support",
@@ -50661,6 +51006,7 @@
         "/dashboard/build",
         "/dashboard/build/release",
         "/dashboard/ask",
+        "/dashboard/subscription",
         "/dashboard/class/:classId",
         "/dashboard/settings",
         "/dashboard/connections",
@@ -52546,54 +52892,6 @@
         "GET /api/workspaces/:workspaceId/learners",
         "GET /api/workspaces/:workspaceId/classes/:classId/review-queue"
       ],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/dashboard/AccountPlans.jsx:18:134",
-      "file": "frontend/src/pages/dashboard/AccountPlans.jsx",
-      "line": 18,
-      "column": 134,
-      "tag": "input",
-      "events": [],
-      "calls": [],
-      "disabled": null,
-      "declarationSha256": "2393789e6c8aaff94e3f45fd18e18466b224b98d57e473d75f8708227447cecb",
-      "routeIds": [
-        "/dashboard/subscription"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "intentionally-unreleased",
-      "execution": "client",
-      "classificationReason": "Organization seat requests await a server workflow. Personal roles use the existing billing integration.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/dashboard/AccountPlans.jsx:19:9",
-      "file": "frontend/src/pages/dashboard/AccountPlans.jsx",
-      "line": 19,
-      "column": 9,
-      "tag": "button",
-      "events": [],
-      "calls": [],
-      "disabled": null,
-      "declarationSha256": "2cc07eca6b9d426a0d1ade461d80bb6e8230da2076c9e54ae5b80bc4dff478c8",
-      "routeIds": [
-        "/dashboard/subscription"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "intentionally-unreleased",
-      "execution": "client",
-      "classificationReason": "Organization seat requests await a server workflow. Personal roles use the existing billing integration.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
       "hostedVerified": false
     },
     {
@@ -74658,7 +74956,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
-      "sourceSha256": "0cb4b0eda579c7564398b42cfa4023ef0f5710cb513443cea751b30ac67887b4"
+      "sourceSha256": "692173ff425d2317c4d0563788364aad6e6e07488f3e5b9dbefbeb20bbca8a16"
     },
     {
       "file": "frontend/src/components/dashboard/AccountPrivacy.jsx",
@@ -74667,6 +74965,10 @@
     {
       "file": "frontend/src/components/dashboard/AccountRoleHome.jsx",
       "sourceSha256": "fa12154c09b0f8dbf9b2b0cf6c3de4c3e89dde1b08cc06575f9b4b6d0b34a931"
+    },
+    {
+      "file": "frontend/src/components/dashboard/AccountSeatRequests.jsx",
+      "sourceSha256": "4c5d3015b787a67ababdd5d991d7102b0fc6bee2f8a1f2248337665cb90e5708"
     },
     {
       "file": "frontend/src/components/dashboard/ApprovedPrivacyPolicy.jsx",
@@ -75490,7 +75792,7 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "c8ceb8e72ed3c773701065a39bfbf434f9edcfdae1d35bc34f20c4013ec90e06"
+      "sourceSha256": "b4db63d304f1c4ebb3cf161aa8142bd07fb354e4f078695cd236ebb9ee101a0f"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
@@ -75778,7 +76080,7 @@
     },
     {
       "file": "frontend/src/lib/organizationCopy.js",
-      "sourceSha256": "1d551f0d65dc844e993e7d57c9dff3a7632129c7215c3992ecf26371c4cba85c"
+      "sourceSha256": "27c92a095804c2d25fb8e4b62e6978cd987c0ec17320a9b161be78a824e04e3b"
     },
     {
       "file": "frontend/src/lib/PageMeta.jsx",
@@ -75938,7 +76240,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountPlans.jsx",
-      "sourceSha256": "8cf98b3bb551345f941554e8a412459b25a9843aed93f4f9ae2a55834ef52de0"
+      "sourceSha256": "78235fb9ede4d2afd28fbbe2c607e144a74ac6cac948e2b876789d988fc647fb"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountPortfolio.jsx",
@@ -76406,7 +76708,7 @@
     },
     {
       "file": "frontend/src/services/organizationClient.js",
-      "sourceSha256": "f19b95937863fff3e3d1610434ca86fe80619211aca587e0597804d1135bdf5c"
+      "sourceSha256": "e1f5ad5684c5236dce1803b739c2d3aeec5f2371212aa8c644ad789f2d378925"
     },
     {
       "file": "frontend/src/services/organizationContentIntegrity.ts",
@@ -76489,6 +76791,10 @@
       "sourceSha256": "a6d20b6289410df12aee3d5f0502b3dbf6735e4f94eb48dd518a5f61f5f2b24d"
     },
     {
+      "file": "frontend/src/services/seatRequestsClient.js",
+      "sourceSha256": "162e841c911dc0db30592158324d2d05aa73a504111b8374d44c9fd43b274be2"
+    },
+    {
       "file": "frontend/src/services/settingsPreferences.js",
       "sourceSha256": "9d61fb376fc5572a805e950daf8bc01eae5375bfe3fbf702f8dff772d8e695a2"
     },
@@ -76528,7 +76834,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sourceSha256": "044398382fd2aec5d9ac009d8c51ebb36b1512fba17abd54404a5eb0edaf7e38"
+      "sourceSha256": "bde2ce4a487942877be0c20e1370136ea359f74416b9cc73ff206b6ea8aabc7f"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.controller.ts",
@@ -76625,6 +76931,10 @@
     {
       "file": "backend/upstream/backend/src/organization/organization.controller.ts",
       "sourceSha256": "901b9d4126ec716825bfb58b4c9644e3200745a9fd01a87cdbfde788a3ca2e51"
+    },
+    {
+      "file": "backend/upstream/backend/src/organization/seat-request.controller.ts",
+      "sourceSha256": "39c57cd80a8c75c01b156e795da8a5cd0be4aea0e1ffe2f8d37889df3ef1b499"
     },
     {
       "file": "backend/upstream/backend/src/overview/overview.controller.ts",
@@ -76866,6 +77176,20 @@
           "GET /api/workspaces/:workspaceId/organization/people",
           "GET /api/workspaces/:workspaceId/organization/audit",
           "POST /api/workspaces/:workspaceId/organization/audit/position"
+        ]
+      },
+      "frontend/src/components/dashboard/AccountSeatRequests.jsx": {
+        "profile": "authenticated-account",
+        "state": "connected",
+        "execution": "server",
+        "reason": "Renders and restores the approved owner's saved draft, pending request and withdrawal history. Submission commits against the reviewed draft revision.",
+        "followUp": [
+          "SCOPE-06",
+          "SYNC-02"
+        ],
+        "endpoints": [
+          "GET /api/workspaces/:workspaceId/organization/billing/seat-requests",
+          "POST /api/workspaces/:workspaceId/organization/billing/seat-requests"
         ]
       },
       "frontend/src/components/dashboard/AccountPrivacy.jsx": {
@@ -78435,16 +78759,6 @@
           "GET /api/account/learning/sessions/:sessionId/resume",
           "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
           "POST /api/account/learning/sessions/:sessionId/resume/assessments"
-        ]
-      },
-      "frontend/src/pages/dashboard/AccountPlans.jsx": {
-        "profile": "client-presentation",
-        "state": "intentionally-unreleased",
-        "execution": "client",
-        "reason": "Organization seat requests await a server workflow. Personal roles use the existing billing integration.",
-        "followUp": [
-          "SCOPE-06",
-          "PLAT-01"
         ]
       },
       "frontend/src/pages/dashboard/AccountPreferences.jsx": {
@@ -80685,15 +80999,15 @@
   },
   "counts": {
     "routes": 71,
-    "registeredEndpoints": 185,
-    "controlDeclarations": 1798,
-    "routeReachableDeclarations": 1061,
+    "registeredEndpoints": 187,
+    "controlDeclarations": 1805,
+    "routeReachableDeclarations": 1068,
     "controlFiles": 232,
     "states": {
-      "connected": 966,
+      "connected": 975,
       "preview": 18,
       "missing": 58,
-      "intentionally-unreleased": 756
+      "intentionally-unreleased": 754
     }
   }
 }

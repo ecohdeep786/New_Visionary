@@ -312,6 +312,8 @@
     "GET /api/workspaces/:workspaceId/organization/people": "existing-json",
     "GET /api/workspaces/:workspaceId/organization/audit": "existing-json",
     "POST /api/workspaces/:workspaceId/organization/audit/position": "existing-json",
+    "GET /api/workspaces/:workspaceId/organization/billing/seat-requests": "existing-json",
+    "POST /api/workspaces/:workspaceId/organization/billing/seat-requests": "existing-json",
     "GET /api/account/privacy/requests": "existing-json",
     "GET /api/account/privacy/exports/:exportId": "existing-json",
     "GET /api/account/privacy/exports/:exportId/download": "account-export-download",

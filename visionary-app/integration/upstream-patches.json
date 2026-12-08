@@ -804,6 +804,22 @@
           "afterSha256": "8811889dea6a180839d437809794684ffd99d0775de51f2e975bf2765390bd11"
         }
       ]
+    },
+    {
+      "id": "2026-12-09-organization-seat-requests",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, section 6.9 and WP-08.",
+      "reason": "Persist owner-scoped seat request drafts and the separate billing review queue.",
+      "diff": "integration/upstream-patches/2026-12-09-organization-seat-requests.patch",
+      "diffSha256": "3b70734e51c66965eafd091b64bfad5b1b5c747f4153b7374c155288dd201cd6",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "8811889dea6a180839d437809794684ffd99d0775de51f2e975bf2765390bd11",
+          "afterSha256": "0591870c4f79cea6d95ef65c77cc34ee66f61e7eaafd7d9df7b9004b1f52f178"
+        }
+      ]
     }
   ]
 }
