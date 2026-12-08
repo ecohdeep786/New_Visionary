@@ -59,6 +59,7 @@ const entries = [
   ['Continue', 'जारी रखें', 'চালিয়ে যান'],
   ['Opened on {date}', '{date} को खोला गया', '{date} খোলা হয়েছিল'],
   ['Checking where you left off…', 'देखा जा रहा है कि आप कहाँ थे…', 'কোথায় ছিলেন দেখা হচ্ছে…'],
+  ['Open the official source for a chapter or topic to save your place here.', 'अपना स्थान यहाँ सहेजने के लिए किसी अध्याय या विषय का आधिकारिक स्रोत खोलें।', 'এখানে আপনার অবস্থান সংরক্ষণ করতে কোনো অধ্যায় বা বিষয়ের অফিসিয়াল উৎস খুলুন।'],
   // The official document is named by its verified kind: the published board
   // sources are syllabuses, so the action must not promise a textbook.
   ['syllabus', 'सिलेबस', 'সিলেবাস'],
@@ -72,6 +73,11 @@ const entries = [
   ['Saving your place…', 'आपका स्थान सहेजा जा रहा है…', 'আপনার অবস্থান সংরক্ষণ করা হচ্ছে…'],
   ['Your place is saved to your account.', 'आपका स्थान आपके खाते में सहेजा गया है।', 'আপনার অবস্থান আপনার অ্যাকাউন্টে সংরক্ষিত।'],
   ['Your saved place could not be confirmed.', 'आपके सहेजे हुए स्थान की पुष्टि नहीं हो सकी।', 'আপনার সংরক্ষিত অবস্থান নিশ্চিত করা যায়নি।'],
+  ['Your saved place needs attention. You can set this topic as your new place.', 'आपके सहेजे हुए स्थान को ठीक करने की ज़रूरत है। आप इस विषय को नया स्थान बना सकते हैं।', 'আপনার সংরক্ষিত অবস্থানটি ঠিক করতে হবে। এই বিষয়টিকে আপনার নতুন অবস্থান হিসেবে সেট করতে পারেন।'],
+  ['Replace saved place', 'सहेजा हुआ स्थान बदलें', 'সংরক্ষিত অবস্থান বদলান'],
+  ['Your saved place changed on another device. Check where you left off before saving here again.', 'किसी दूसरे डिवाइस पर आपका सहेजा स्थान बदल गया। यहाँ फिर से सहेजने से पहले अपना पिछला स्थान देखें।', 'অন্য একটি ডিভাইসে আপনার সংরক্ষিত অবস্থান বদলেছে। এখানে আবার সংরক্ষণ করার আগে কোথায় থেমেছিলেন দেখে নিন।'],
+  ['Open saved place', 'सहेजा स्थान खोलें', 'সংরক্ষিত অবস্থান খুলুন'],
+  ['Check saved place', 'सहेजा स्थान देखें', 'সংরক্ষিত অবস্থান দেখুন'],
   ['Your saved place could not be checked. The curriculum is still available. Try again without losing any saved work.', 'आपका सहेजा स्थान जाँचा नहीं जा सका। पाठ्यक्रम अभी भी उपलब्ध है। अपना काम खोए बिना फिर प्रयास करें।', 'আপনার সংরক্ষিত অবস্থান যাচাই করা যায়নি। পাঠ্যক্রম এখনো উপলব্ধ। কাজ না হারিয়ে আবার চেষ্টা করুন।'],
   ['Reconnect to check your saved place.', 'अपना सहेजा स्थान देखने के लिए फिर से कनेक्ट करें।', 'আপনার সংরক্ষিত অবস্থান দেখতে আবার সংযোগ করুন।'],
 	];

@@ -21,8 +21,8 @@ function fixture(path, options = {}) {
       version: 1, uid: 'u1', workspaceId: 'personal', status: 'ready', selection, release, source,
       trail: [subject, book], node: book, children: [chapter], ...(options.invalidChildren ? {children: [subject]} : {}), ...(options.node || {}),
     };
-    if (url === '/account/learning/curriculum/progress' && opts.method === 'POST' && options.committed) return options.committed;
-    if (url.startsWith('/account/learning/curriculum/progress')) return options.progress === undefined ? {version: 1, uid: 'u1', workspaceId: 'personal', progress: null} : options.progress;
+    if (url === '/account/learning/curriculum/progress' && opts.method === 'POST') return options.committed || committedPlace(options.progress);
+    if (url.startsWith('/account/learning/curriculum/progress')) return options.progress === undefined ? placeResponse(null, 0) : options.progress;
     if (url.startsWith('/account/learning/curriculum')) return options.overview || {
       version: 1, uid: 'u1', workspaceId: 'personal', status: 'ready', selection, release,
       subjects: [subject, {...subject, id: 'cbse-class9-2026-27-en:subject:mathematics', title: 'Mathematics', chapterCount: 15, preferred: false}],
@@ -108,8 +108,14 @@ test('a ready preparation response includes the canonical selection and release'
 });
 
 const place = {nodeId: chapter.id, kind: 'chapter', title: 'Cell', trail: [{id: subject.id, title: 'Science'}, {id: book.id, title: book.title}, {id: chapter.id, title: 'Cell'}], startedAt: '2026-12-04T10:00:00.000Z', updatedAt: '2026-12-04T10:00:00.000Z'};
+const placeResponse = (progress = place, revision = 1) => ({ version: 1, uid: 'u1', workspaceId: 'personal', revision, progress });
+const committedPlace = (receipt = placeResponse()) => ({
+  ...receipt, replayed: false, committedAt: place.updatedAt,
+  progress: { nodeId: receipt.progress.nodeId, startedAt: receipt.progress.startedAt, updatedAt: receipt.progress.updatedAt },
+});
+const placeCommand = { commandId: '002f33ff-6704-43e8-a8be-10d22caab643', nodeId: chapter.id, expectedRevision: 0 };
 test('a saved place is read without selectors and an empty place is a complete answer', async () => {
-  const {calls, transport} = fixture('progress', {progress: {version: 1, uid: 'u1', workspaceId: 'personal', progress: place}});
+  const {calls, transport} = fixture('progress', {progress: placeResponse()});
   const result = await createPersonalCurriculum(() => 'u1', transport).progress('u1', 'personal');
   assert.deepEqual(result.progress, place);
   const endpoint = calls.map(([url]) => url).find(url => url.startsWith('/account/learning/curriculum/progress?'));
@@ -118,34 +124,62 @@ test('a saved place is read without selectors and an empty place is a complete a
   assert.equal(empty.progress, null);
 });
 
-test('starting a chapter posts the workspace and node and separately reads back the saved place', async () => {
-  const {calls, transport} = fixture('progress', {progress: {version: 1, uid: 'u1', workspaceId: 'personal', progress: place}});
+test('starting a chapter posts a versioned command and separately reads back the saved place', async () => {
+  const {calls, transport} = fixture('progress', {progress: placeResponse()});
   const client = createPersonalCurriculum(() => 'u1', transport);
-  const result = await client.start('u1', 'personal', chapter.id);
+  const result = await client.start('u1', 'personal', placeCommand);
   assert.equal(result.progress.nodeId, chapter.id);
   const [url, options] = calls.find(([url]) => url === '/account/learning/curriculum/progress');
-  assert.equal(options.method, 'POST'); assert.deepEqual(options.body, {version: 1, workspaceId: 'personal', nodeId: chapter.id});
+  assert.equal(options.method, 'POST'); assert.deepEqual(options.body, {version: 1, workspaceId: 'personal', ...placeCommand});
   assert.deepEqual(calls.map(([url, opts]) => [url, opts.method || 'GET']), [
     ['/auth/me?passive=1', 'GET'],
     ['/account/learning/curriculum/progress', 'POST'],
     ['/account/learning/curriculum/progress?workspaceId=personal', 'GET'],
   ]);
   // A response for another node, a foreign account or a broken trail fails closed.
-  const elsewhere = fixture('progress', {progress: {version: 1, uid: 'u1', workspaceId: 'personal', progress: {...place, nodeId: book.id, kind: 'book'}}});
-  await assert.rejects(createPersonalCurriculum(() => 'u1', elsewhere.transport).start('u1', 'personal', chapter.id), /could not be verified/);
-  const foreign = fixture('progress', {progress: {version: 1, uid: 'u2', workspaceId: 'personal', progress: place}});
+  const elsewhere = fixture('progress', {progress: placeResponse({...place, nodeId: book.id, kind: 'book'})});
+  await assert.rejects(createPersonalCurriculum(() => 'u1', elsewhere.transport).start('u1', 'personal', placeCommand), /could not be verified/);
+  const foreign = fixture('progress', {progress: {...placeResponse(), uid: 'u2'}});
   await assert.rejects(createPersonalCurriculum(() => 'u1', foreign.transport).progress('u1', 'personal'), /could not be verified/);
-  const broken = fixture('progress', {progress: {version: 1, uid: 'u1', workspaceId: 'personal', progress: {...place, trail: [{id: subject.id, title: 'Science'}]}}});
+  const broken = fixture('progress', {progress: placeResponse({...place, trail: [{id: subject.id, title: 'Science'}]})});
   await assert.rejects(createPersonalCurriculum(() => 'u1', broken.transport).progress('u1', 'personal'), /could not be verified/);
 });
 
 test('starting a chapter stays unconfirmed if the server readback is empty or older than the write', async () => {
-  const committed = {version: 1, uid: 'u1', workspaceId: 'personal', progress: place};
+  const committed = committedPlace();
   const older = {...place, updatedAt: '2026-12-04T09:58:00.000Z'};
   for (const progress of [null, older]) {
-    const {transport} = fixture('progress', {committed, progress: {...committed, progress}});
-    await assert.rejects(createPersonalCurriculum(() => 'u1', transport).start('u1', 'personal', chapter.id), /could not be verified/);
+    const {transport} = fixture('progress', {committed, progress: placeResponse(progress)});
+    await assert.rejects(createPersonalCurriculum(() => 'u1', transport).start('u1', 'personal', placeCommand), /could not be verified/);
   }
+});
+
+test('a retry preserves its command and a superseding readback is treated as a conflict', async () => {
+  const attempts = [];
+  const transport = async (path, options) => {
+    if (path === '/auth/me?passive=1') return { id: 'u1' };
+    if (options.method === 'POST') {
+      attempts.push(options.body);
+      if (attempts.length === 1) throw new TypeError('Lost response');
+      return { ...committedPlace(), replayed: true };
+    }
+    return placeResponse(place, 2);
+  };
+  const client = createPersonalCurriculum(() => 'u1', transport);
+  await assert.rejects(client.start('u1', 'personal', placeCommand), /Lost response/);
+  await assert.rejects(client.start('u1', 'personal', placeCommand),
+    error => error.status === 409 && error.code === 'revision_conflict');
+  assert.deepEqual(attempts, Array(2).fill({version: 1, workspaceId: 'personal', ...placeCommand}));
+});
+
+test('an explicit replacement uses the same scoped command and requires the empty revision', async () => {
+  const { calls, transport } = fixture('progress', { progress: placeResponse() });
+  const client = createPersonalCurriculum(() => 'u1', transport);
+  const replacement = { ...placeCommand, replaceUnconfirmed: true };
+  await assert.rejects(client.start('u1', 'personal', { ...replacement, expectedRevision: 1 }), /could not be verified/);
+  assert.equal(calls.length, 0);
+  await client.start('u1', 'personal', replacement);
+  assert.equal(calls.find(([, options]) => options.method === 'POST')[1].body.replaceUnconfirmed, true);
 });
 
 test('an account change before starting never posts the place', async () => {
@@ -156,7 +190,7 @@ test('an account change before starting never posts the place', async () => {
     if (url === '/auth/me?passive=1') { current = 'u2'; return {id: 'u1'}; }
     throw new Error('A stale account must not record a place.');
   };
-  await assert.rejects(createPersonalCurriculum(() => current, transport).start('u1', 'personal', chapter.id), error => error.status === 401);
+  await assert.rejects(createPersonalCurriculum(() => current, transport).start('u1', 'personal', placeCommand), error => error.status === 401);
   assert.deepEqual(calls, ['/auth/me?passive=1']);
 });
 
@@ -168,11 +202,11 @@ test('the journey offers a real place to return to and never a fabricated lesson
   const learning = read('pages/dashboard/AccountLearning.jsx');
   assert.match(component, /className="pc-continue"[\s\S]{0,400}to=\{address\(saved\.nodeId\)\}/);
   assert.match(component, /href=\{source\.officialUrl\}[^>]*onClick=\{recordPlace\}/);
-  assert.match(component, /client\.start\(account, workspace, node, signal\)/);
+  assert.match(component, /client\.start\(account, workspace, command, signal\)/);
   // The post-command refresh cannot reuse an initial read from before the write.
   assert.match(component, /await queryClient\.cancelQueries\(scope\);\s*if \(stillCurrent\(\)\) await queryClient\.invalidateQueries\(scope\)/);
   // The save status is bound to the node whose link was activated.
-  assert.match(component, /const starting = selected && start\.variables\?\.node === selected\.id \? start : null/);
+  assert.match(component, /const starting = selected && start\.variables\?\.command\.nodeId === selected\.id \? start : null/);
   assert.doesNotMatch(component, /Reconnect to check the library/);
   assert.match(home, /useContinuityNext\(account\.id, active\.id\)/);
   assert.match(home, /Checking where you left off/);
@@ -194,6 +228,18 @@ test('the journey offers a real place to return to and never a fabricated lesson
   assert.doesNotMatch(learning, /lesson by lesson/);
   assert.match(learning, /<ConnectedPracticeQueue locale=\{locale\} \/>/);
   assert.doesNotMatch(learning, /StudentLibraryStatus|Published sources are not available here yet/);
+});
+
+test('signed-in Progress reads the personal curriculum place and keeps the existing account history', () => {
+  const page = readFileSync(new URL('../src/pages/dashboard/WorkspaceServiceRoom.jsx', import.meta.url), 'utf8');
+  assert.match(page, /active\?\.isPersonal && active\.role === 'OWNER'/);
+  assert.match(page, /role === 'student' && <CurriculumPlace accountId=\{account\.id\} workspaceId=\{workspaceId\}/);
+  assert.match(page, /useCurriculumProgress\(accountId, workspaceId\)/);
+  assert.match(page, /\/dashboard\/learn\?node=\$\{encodeURIComponent\(saved\.nodeId\)\}/);
+  assert.match(page, /<ConnectedLearningHistory accountId=\{account\.id\} embedded/);
+  assert.match(page, /place\.isPending \|\| \(!saved && place\.isFetching\)[\s\S]{0,260}else if \(!saved\)/);
+  assert.match(page, /<ProductAction variant="primary" busy=\{place\.isFetching\}/);
+  assert.doesNotMatch(page, /<(?:select|input) disabled|localStorage|learningPipelineService/);
 });
 
 test('Apple HIG source review preserves full ancestry, visible focus and 44px source links', () => {

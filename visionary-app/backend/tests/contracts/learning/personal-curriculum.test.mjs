@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
+import {randomUUID} from 'node:crypto';
 
 const require = createRequire(new URL('../../../upstream/backend/package.json', import.meta.url));
 const {canonicalCurriculumSelection, curriculumSelectionKey} = require('./dist/src/learning/curriculum-selection.js');
@@ -57,16 +58,21 @@ function serviceFor(account, options = {}) {
   return {service: new PersonalCurriculumService({me: async () => account, ...(options.db ? {getDatabase: () => options.db} : {})}, store), calls};
 }
 
-/* In-memory stand-in for the single account document a saved place uses. Reads
+/* In-memory stand-in for the place and command receipt documents. Reads
  * are counted so a denial can be shown to happen before anything stored is read. */
 function placeStore() {
   const docs = new Map(), reads = [], db = {};
   const reference = key => ({key, firestore: db, get: async () => { reads.push(key); return docs.has(key) ? {exists: true, data: () => docs.get(key)} : {exists: false, data: () => undefined}; }});
   Object.assign(db, {collection: collection => ({doc: id => reference(`${collection}/${id}`)}),
-    runTransaction: async work => work({get: async ref => reference(ref.key).get(), set: async (ref, data) => { docs.set(ref.key, data); }})});
+    runTransaction: async work => work({
+      get: async ref => reference(ref.key).get(),
+      set: (ref, data) => { docs.set(ref.key, data); },
+      create: (ref, data) => { assert.equal(docs.has(ref.key), false); docs.set(ref.key, data); },
+    })});
   return {db, docs, reads};
 }
 const chapterNode = (id = 'cell', title = 'Cell') => ({id, title, topics: [], book: {id: 'science-book', title: 'Science-Textbook for class IX', subject: {id: 'science', name: 'Science', source: source()}}});
+const placeCommand = (nodeId, expectedRevision = 0) => ({ nodeId, expectedRevision, commandId: randomUUID() });
 
 test('onboarding resolves canonical school, state, exam, higher-education and independent contexts', () => {
   assert.deepEqual(canonicalCurriculumSelection(profile()), {kind: 'school', board: 'CBSE', classLevel: 'Class 9', medium: 'en', subjectInterests: ['Science']});
@@ -342,37 +348,44 @@ test('legacy subject reads exclude release-specific rows and legacy seed reports
 test('a saved place stores only an opaque node reference and re-derives titles from the current release', async () => {
   const {db, docs} = placeStore();
   const {service} = serviceFor(profile(), {db, chapterNode: chapterNode()});
-  assert.deepEqual(await service.progress('uid', 'personal'), {version: 1, uid: 'uid', workspaceId: 'personal', progress: null});
+  assert.deepEqual(await service.progress('uid', 'personal'), {version: 1, uid: 'uid', workspaceId: 'personal', revision: 0, progress: null});
   assert.equal(docs.size, 0);
-  const first = await service.start('uid', 'personal', 'cell');
-  assert.equal(first.progress.nodeId, 'cell'); assert.equal(first.progress.kind, 'chapter'); assert.equal(first.progress.title, 'Cell');
-  assert.deepEqual(first.progress.trail, [{id: 'science', title: 'Science'}, {id: 'science-book', title: 'Science-Textbook for class IX'}, {id: 'cell', title: 'Cell'}]);
+  const command = placeCommand('cell');
+  const first = await service.start('uid', 'personal', command);
+  assert.equal(first.revision, 1); assert.equal(first.replayed, false);
+  assert.equal(first.progress.nodeId, 'cell');
+  assert.deepEqual(Object.keys(first.progress).sort(), ['nodeId', 'startedAt', 'updatedAt']);
   const stored = docs.get('visionary_accounts/uid/learningCurriculumProgress/personal');
-  assert.deepEqual(Object.keys(stored).sort(), ['nodeId', 'releaseId', 'startedAt', 'uid', 'updatedAt', 'version', 'workspaceId']);
+  assert.deepEqual(Object.keys(stored).sort(), ['nodeId', 'releaseId', 'revision', 'startedAt', 'uid', 'updatedAt', 'version', 'workspaceId']);
   assert.equal(Object.hasOwn(stored, 'title'), false); assert.equal(Object.hasOwn(stored, 'trail'), false);
-  assert.deepEqual(await service.progress('uid', 'personal'), first);
+  const readback = await service.progress('uid', 'personal');
+  assert.equal(readback.revision, first.revision);
+  assert.equal(readback.progress.kind, 'chapter'); assert.equal(readback.progress.title, 'Cell');
+  assert.deepEqual(readback.progress.trail, [{id: 'science', title: 'Science'}, {id: 'science-book', title: 'Science-Textbook for class IX'}, {id: 'cell', title: 'Cell'}]);
+  const receipt = docs.get(`visionary_accounts/uid/learningCommands/${command.commandId}`);
+  assert.deepEqual(receipt.receipt, stored);
   // Starting the same chapter again is a no-op: the original date is kept.
   await new Promise(resolve => setTimeout(resolve, 5));
-  await service.start('uid', 'personal', 'cell');
+  assert.equal((await service.start('uid', 'personal', placeCommand('cell', 1))).revision, 1);
   assert.equal(docs.get('visionary_accounts/uid/learningCurriculumProgress/personal').startedAt, stored.startedAt);
 });
 
 test('a place moves only to another learnable node and follows workspace and release authorization', async () => {
   const {db, docs, reads} = placeStore();
   const {service} = serviceFor(profile(), {db, chapterNode: chapterNode(), subjectNode: {id: 'science', name: 'Science', source: source(), books: []}});
-  await assert.rejects(service.start('uid', 'personal', 'science'), /chapter or topic/);
-  await assert.rejects(service.start('uid', 'personal', 'cisce-class10-2027-en:chapter:gst'), /unavailable/);
+  await assert.rejects(service.start('uid', 'personal', placeCommand('science')), /chapter or topic/);
+  await assert.rejects(service.start('uid', 'personal', placeCommand('cisce-class10-2027-en:chapter:gst')), /unavailable/);
   assert.equal(docs.size, 0);
-  await service.start('uid', 'personal', 'cell');
+  await service.start('uid', 'personal', placeCommand('cell'));
   const other = serviceFor(profile(), {db, chapterNode: chapterNode('tissue', 'Tissues')});
-  await other.service.start('uid', 'personal', 'tissue');
-  assert.equal(docs.size, 1); assert.equal((await other.service.progress('uid', 'personal')).progress.title, 'Tissues');
+  await other.service.start('uid', 'personal', placeCommand('tissue', 1));
+  assert.equal(docs.size, 3); assert.equal((await other.service.progress('uid', 'personal')).progress.title, 'Tissues');
   const deniedWorkspace = error => error.getStatus() === 403 && /workspace/i.test(error.message);
   for (const options of [{personal: false}, {role: null}]) {
     const denied = serviceFor(profile(), {db, chapterNode: chapterNode(), ...options});
     const before = reads.length;
     // Each refusal is the workspace check itself, and nothing stored is read first.
-    await assert.rejects(denied.service.start('uid', 'personal', 'cell'), deniedWorkspace);
+    await assert.rejects(denied.service.start('uid', 'personal', placeCommand('cell')), deniedWorkspace);
     await assert.rejects(denied.service.progress('uid', 'personal'), deniedWorkspace);
     assert.equal(reads.length, before);
   }
@@ -380,19 +393,55 @@ test('a place moves only to another learnable node and follows workspace and rel
 
 test('a node retired by a newer release leaves no saved place; an unconfirmed record fails closed until a verified start replaces it', async () => {
   const key = 'visionary_accounts/uid/learningCurriculumProgress/personal';
-  const noPlace = {version: 1, uid: 'uid', workspaceId: 'personal', progress: null};
+  const noPlace = {version: 1, uid: 'uid', workspaceId: 'personal', revision: 1, progress: null};
   const {db, docs} = placeStore();
-  await serviceFor(profile(), {db, chapterNode: chapterNode()}).service.start('uid', 'personal', 'cell');
+  const command = placeCommand('cell');
+  const original = await serviceFor(profile(), {db, chapterNode: chapterNode()}).service.start('uid', 'personal', command);
   // The newer current release for this account no longer contains the saved chapter.
-  assert.deepEqual(await serviceFor(profile(), {db}).service.progress('uid', 'personal'), noPlace);
+  const retired = serviceFor(profile(), {db}).service;
+  assert.deepEqual(await retired.progress('uid', 'personal'), noPlace);
+  assert.deepEqual(await retired.start('uid', 'personal', command), { ...original, replayed: true });
   // No release for this account at all: the stored place still cannot be confirmed.
   assert.deepEqual(await serviceFor(profile(), {db, release: false}).service.progress('uid', 'personal'), noPlace);
   docs.set(key, {version: 1, uid: 'someone-else', workspaceId: 'personal', nodeId: 'cell', startedAt: now.toISOString(), updatedAt: now.toISOString()});
-  const unconfirmed = error => error.getStatus() === 503 && /could not be confirmed/.test(error.message);
+  const unconfirmed = error => error.getStatus() === 503 && error.getResponse().code === 'curriculum_place_unconfirmed';
   await assert.rejects(serviceFor(profile(), {db}).service.progress('uid', 'personal'), unconfirmed);
-  // A verified start replaces the unconfirmed record instead of failing forever.
+  // Replacing an unconfirmed record requires a separate, explicit command.
   const current = serviceFor(profile(), {db, chapterNode: chapterNode('tissue', 'Tissues')});
-  assert.equal((await current.service.start('uid', 'personal', 'tissue')).progress.title, 'Tissues');
+  await assert.rejects(current.service.start('uid', 'personal', placeCommand('tissue')), unconfirmed);
+  assert.equal((await current.service.start('uid', 'personal', { ...placeCommand('tissue'), replaceUnconfirmed: true })).progress.nodeId, 'tissue');
   assert.equal(docs.get(key).uid, 'uid');
-  assert.equal((await current.service.progress('uid', 'personal')).progress.nodeId, 'tissue');
+  assert.equal((await current.service.progress('uid', 'personal')).progress.title, 'Tissues');
+});
+
+test('a stale device or a replay cannot move a newer place back to an earlier chapter', async () => {
+  const { db, docs } = placeStore();
+  const { service: firstDevice } = serviceFor(profile(), { db, chapterNode: chapterNode() });
+  const { service: secondDevice } = serviceFor(profile(), { db, chapterNode: chapterNode('tissue', 'Tissues') });
+  const firstCommand = placeCommand('cell');
+  const first = await firstDevice.start('uid', 'personal', firstCommand);
+  const secondCommand = placeCommand('tissue', first.revision);
+  const second = await secondDevice.start('uid', 'personal', secondCommand);
+  assert.equal(second.revision, 2);
+  const conflict = (code, revision) => error => error.getStatus() === 409 && error.getResponse().code === code &&
+    (revision === undefined || error.getResponse().currentRevision === revision);
+  await assert.rejects(firstDevice.start('uid', 'personal', placeCommand('cell', 1)), conflict('revision_conflict', 2));
+  await assert.rejects(secondDevice.start('uid', 'personal', { ...firstCommand, nodeId: 'tissue' }), conflict('command_conflict'));
+  assert.deepEqual(await firstDevice.start('uid', 'personal', firstCommand), { ...first, replayed: true });
+  assert.equal(docs.size, 3);
+  const readback = await secondDevice.progress('uid', 'personal');
+  assert.equal(readback.revision, 2); assert.equal(readback.progress.nodeId, 'tissue');
+});
+
+test('a pre-command saved place can be read and moved without rewriting it on read', async () => {
+  const { db, docs } = placeStore();
+  const key = 'visionary_accounts/uid/learningCurriculumProgress/personal';
+  const old = { version: 1, uid: 'uid', workspaceId: 'personal', nodeId: 'cell', releaseId: 'release', startedAt: now.toISOString(), updatedAt: now.toISOString() };
+  docs.set(key, old);
+  const { service } = serviceFor(profile(), { db, chapterNode: chapterNode() });
+  assert.equal((await service.progress('uid', 'personal')).revision, 1);
+  assert.deepEqual(docs.get(key), old);
+  const next = serviceFor(profile(), { db, chapterNode: chapterNode('tissue', 'Tissues') }).service;
+  assert.equal((await next.start('uid', 'personal', placeCommand('tissue', 1))).revision, 2);
+  assert.equal(docs.get(key).revision, 2);
 });

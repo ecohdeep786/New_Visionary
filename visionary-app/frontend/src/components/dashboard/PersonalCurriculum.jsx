@@ -79,7 +79,14 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale }) {
     },
   });
   const start = useMutation({
-    mutationFn: ({ signal, account, workspace, node }) => client.start(account, workspace, node, signal),
+    mutationFn: async ({ signal, account, workspace, command }) => {
+      // If the page has never read a place, confirm its revision before the
+      // first write. Once assigned, the command keeps this revision on retry.
+      if (command.expectedRevision === undefined) {
+        command.expectedRevision = (await client.progress(account, workspace, signal)).revision;
+      }
+      return client.start(account, workspace, command, signal);
+    },
     onSettled: async (_result, _error, request) => {
       const stillCurrent = () => !request.signal.aborted && request.account === accountId &&
         request.workspace === workspaceId && firebaseAuth.currentProfile()?.id === request.account;
@@ -96,13 +103,32 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale }) {
     preparationController.current = controller;
     preparation.mutate({ signal: controller.signal, account: accountId, workspace: workspaceId });
   }
-  function recordPlace() {
-    // The official document opens natively; saving the place is secondary and
-    // reports its own outcome below the action.
+  function submitPlace(command) {
     placeController.current?.abort();
     const controller = new AbortController();
     placeController.current = controller;
-    start.mutate({ signal: controller.signal, account: accountId, workspace: workspaceId, node: nodeId });
+    start.mutate({ signal: controller.signal, account: accountId, workspace: workspaceId, command });
+  }
+  function recordPlace() {
+    // The official document opens natively. A retry of an unconfirmed save
+    // keeps the command that the server may already have committed.
+    if (place.error?.code === 'curriculum_place_unconfirmed') return;
+    const previous = start.variables?.command;
+    if (previous?.nodeId === nodeId && start.isPending) return;
+    if (previous?.nodeId === nodeId && start.isError && start.error?.status !== 409 &&
+        Number.isSafeInteger(previous.expectedRevision)) {
+      submitPlace(previous);
+      return;
+    }
+    submitPlace({ nodeId, commandId: crypto.randomUUID(), expectedRevision: place.data?.revision });
+  }
+  function replaceUnconfirmedPlace() {
+    const previous = start.variables?.command;
+    if (start.isError && previous?.nodeId === nodeId && previous.replaceUnconfirmed && start.error?.status !== 409) {
+      submitPlace(previous);
+      return;
+    }
+    submitPlace({ nodeId, commandId: crypto.randomUUID(), expectedRevision: 0, replaceUnconfirmed: true });
   }
   const preparationKey = data => data ? `${accountId}:${workspaceId}:${data.selection?.kind}:${data.selection?.board || data.selection?.exam || ''}:${data.selection?.classLevel || ''}:${data.selection?.medium || ''}` : '';
   useEffect(() => {
@@ -201,12 +227,22 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale }) {
   const saved = placeUnavailable ? null : place.data?.progress || null;
   const savedHere = Boolean(selected && saved?.nodeId === selected.id);
   const official = source ? t('official {source}', { source: t(sourceNouns[source.kind] || 'source') }) : '';
-  const starting = selected && start.variables?.node === selected.id ? start : null;
+  const starting = selected && start.variables?.command.nodeId === selected.id ? start : null;
   let placeStatus = null;
   if (starting?.isPending) placeStatus = { role: 'status', text: t('Saving your place…') };
-  else if (savedHere) placeStatus = { role: 'status', text: `${t('Your place is saved to your account.')} ${t('Opened on {date}', { date: openedDate(locale, saved.updatedAt) })}` };
+  else if (starting?.isError && !starting.variables.signal.aborted && starting.error?.status === 409) {
+    placeStatus = { role: 'alert', text: t('Your saved place changed on another device. Check where you left off before saving here again.'),
+      action: saved && saved.nodeId !== nodeId ? <ProductAction to={address(saved.nodeId)}>{t('Open saved place')}</ProductAction>
+        : <ProductAction busy={place.isFetching} onClick={() => place.refetch()}>{t('Check saved place')}</ProductAction> };
+  } else if (!place.isPaused && place.error?.code === 'curriculum_place_unconfirmed') {
+    placeStatus = { role: 'alert', text: t('Your saved place needs attention. You can set this topic as your new place.'),
+      action: <ProductAction onClick={replaceUnconfirmedPlace}>{t('Replace saved place')}</ProductAction> };
+  } else if (savedHere) placeStatus = { role: 'status', text: `${t('Your place is saved to your account.')} ${t('Opened on {date}', { date: openedDate(locale, saved.updatedAt) })}` };
   else if (starting && !starting.variables.signal.aborted && (starting.isError || starting.isSuccess)) {
-    placeStatus = { role: 'alert', text: t('Your saved place could not be confirmed.') };
+    placeStatus = { role: 'alert', text: t('Your saved place could not be confirmed.'), action:
+      starting.isError && Number.isSafeInteger(starting.variables.command.expectedRevision)
+        ? <ProductAction onClick={recordPlace}>{t('Try again')}</ProductAction>
+        : <ProductAction busy={place.isFetching} onClick={() => place.refetch()}>{t('Check saved place')}</ProductAction> };
   }
 
   return <section className="personal-curriculum" lang={locale} aria-labelledby="pc-title" aria-busy={query.isFetching} data-view={isRoot ? 'root' : 'node'}>
@@ -242,6 +278,7 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale }) {
       <ProductAction variant="primary" href={source.officialUrl} target="_blank" rel="noopener noreferrer" onClick={recordPlace}
         aria-describedby={placeStatus ? 'pc-place-status' : undefined}>{t('Read in the {source}', { source: official })}<ArrowUpRight size={18} aria-hidden="true" /><span className="sr-only"> {t('Opens in a new tab')}</span></ProductAction>
       {placeStatus && <p id="pc-place-status" className={placeStatus.role === 'alert' ? 'pc-place-status v-error' : 'pc-place-status'} role={placeStatus.role}>{placeStatus.text}</p>}
+      {placeStatus?.action}
     </ProductPanel>}
     {!isRoot && <SourceFacts source={source} release={data.release} locale={locale} t={t} />}
     {!leaf && <section className="pc-level" aria-labelledby={!isRoot ? 'pc-level-title' : undefined}>
