@@ -30,7 +30,7 @@ const report = { generatedAt: new Date().toISOString(), baseline: documented, pr
 
 function bodyFor(spec, { account }) {
   const uuid = randomUUID();
-  if (spec.command === 'start') return { version: 1, commandId: uuid, workspaceId: `ws-${account.uid}`, conceptId: 'fractions-equivalent', sourceVersion: 'content-v1', criteriaVersion: 'rubric-v1', provider: 'authored-sample', sourceId: 'sample:fractions' };
+  if (spec.command === 'start') return { version: 1, commandId: uuid, workspaceId: `ws-${account.uid}`, conceptId: 'fractions-equivalent', sourceVersion: 'content-v1', criteriaVersion: 'rubric-v1', provider: 'Curriculum provider', sourceId: 'curriculum:fractions' };
   if (spec.id === 'feedback-note') return { version: 1, commandId: uuid, surface: 'learn', rating: 'good', comment: '', locale: 'en' };
   return undefined;
 }

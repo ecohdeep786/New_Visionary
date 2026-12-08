@@ -114,7 +114,7 @@ export default function ConnectedLearningHistory({ accountId, embedded = false }
     {items.length > 0 && <ul className="mt-4 divide-y">
       {items.map(item => <li className="py-4" key={item.id}>
         <p className="font-medium break-words">{item.concept}</p>
-        <p className="mt-1 text-sm v-muted">{item.status === 'cancelled' ? t('Closed') : item.phase === 'check_passed' ? t('Check passed') : item.phase === 'review_suggested' ? t('Review suggested') : t('In progress')} · <time dateTime={item.updatedAt}>{formatter.format(new Date(item.updatedAt))}</time></p>
+        <p className="mt-1 text-sm v-muted">{item.archivedExample ? t('Earlier example') : item.status === 'cancelled' ? t('Closed') : item.phase === 'check_passed' ? t('Check passed') : item.phase === 'review_suggested' ? t('Review suggested') : t('In progress')} · <time dateTime={item.updatedAt}>{formatter.format(new Date(item.updatedAt))}</time></p>
         {item.status === 'active' && confirmation?.id !== item.id &&
           <ProductAction className="mt-3" busy={working}
             ref={node => { if (node) closeTriggers.current.set(item.id, node); else closeTriggers.current.delete(item.id); }}

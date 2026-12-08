@@ -18,6 +18,7 @@ const history = read("components/dashboard/ConnectedLearningHistory.jsx");
 const guide = read("pages/dashboard/AccountGuide.jsx");
 const accountHome = read("components/dashboard/AccountRoleHome.jsx");
 const accountLearning = read("pages/dashboard/AccountLearning.jsx");
+const teaching = read("pages/dashboard/TeachingRooms.jsx");
 const overview = read("hooks/useConnectedLearningOverview.js");
 const copy = read("lib/connectedSurfaceCopy.js");
 
@@ -37,9 +38,9 @@ test("Home renders the connected student dashboard from saved state", () => {
 
 test("Learn is the source-backed personal curriculum with a real place to return to", () => {
   assert.match(accountLearning, /<PersonalCurriculum/);
-  assert.match(accountLearning, /<StudentExampleLesson/);
-  assert.match(accountLearning, /resumeSession \? <ConnectedLessonResume/);
-  assert.doesNotMatch(accountLearning, /ConnectedLearnHub|useLearningLibrary|StudentLibraryStatus/);
+  assert.match(accountLearning, /if \(resumeSession\)[\s\S]*<ConnectedLessonResume/);
+  assert.match(accountLearning, /new URLSearchParams\(\{ node: topicId \}\)/);
+  assert.doesNotMatch(accountLearning, /StudentExampleLesson|AuthoredOutline|JourneyCatalogue|startExample|localStorage/);
   assert.match(accountLearning, /ProductAction/);
   assert.match(accountHome, /ProductAction/);
   assert.doesNotMatch(accountLearning, /className="v-button/);
@@ -59,28 +60,45 @@ test("Learn is the source-backed personal curriculum with a real place to return
   assert.doesNotMatch(resume, /answerIndex|correct answer|question:/i);
 });
 
-test("Ask keeps the real lesson context and an honest composer", () => {
+test("Ask keeps verified lesson context while conversations are unavailable", () => {
   assert.match(guide, /useConnectedLearningOverview/);
   assert.match(guide, /useCurriculumProgress/);
   assert.match(guide, /Lesson context/);
   assert.match(guide, /params.get\('learning'\)/);
-  assert.match(guide, /useLearningResume\(\{ accountId: account.id, workspaceId, sessionId: requestedLearning \}\)/);
+  assert.match(guide, /useLearningResume\(\{ accountId: account.id, workspaceId, sessionId: personal \? requestedLearning : null \}\)/);
   assert.doesNotMatch(guide, /sessions.items.find\(item => item.id === requestedLearning\)/);
   assert.match(guide, /requestedLearning[\s\S]*requestedAccessLost[\s\S]*This learning session is unavailable/);
   assert.match(guide, /Ask about this lesson/);
-  assert.match(guide, /Guide conversations are unavailable|disabled/);
+  assert.match(guide, /role="status"[^\n]*messages.guide/);
+  assert.doesNotMatch(guide, /<textarea|eligibleJourneys|JourneyPreview/);
   // Behaviour of a Guide that is not connected is not described as if it were.
   assert.doesNotMatch(guide, /How Guide helps/);
 });
 
-test("Practice uses the server review queue and offers authored example sessions", () => {
+test("Practice uses the server review queue", () => {
   assert.match(accountLearning, /<ConnectedPracticeQueue locale=\{locale\} \/>/);
   assert.match(practice, /usePracticeQueue/);
   assert.match(practice, /sessions\.due/);
   assert.match(practice, /sessions\.currentPractice/);
-  assert.match(practice, /Practice questions for these lessons are still being prepared/);
-  assert.match(accountLearning, /Practice with an example/);
+  assert.match(practice, /Practice questions are unavailable for these lessons/);
+  assert.doesNotMatch(accountLearning, /Practice with an example|SavedExamples/);
   assert.doesNotMatch(practice, /answerIndex|correct answer|question:/i);
+});
+
+test("Teacher Prepare and Growth link to published content", () => {
+  assert.match(teaching, /to="\/dashboard\/explore"/);
+  assert.doesNotMatch(teaching, /listJourneys|JourneyPreview|guide-example-card/);
+});
+
+test("practice verifies cursor progress when an entire page contains archived samples", async () => {
+  const { listPracticeQueue } = await import("../src/services/connectedLearning.js");
+  const uid = "student", workspaceId = "personal";
+  const nextCursor = "2026-12-01T00:00:00.000Z~50188663-ad5a-4d4e-bde3-803697ac8409";
+  const page = { version: 1, uid, workspaceId, items: [], archivedScanned: 20, nextCursor };
+  const input = { workspaceId, currentAccount: () => uid, request: async () => page };
+  assert.equal((await listPracticeQueue(uid, input)).nextCursor, nextCursor);
+  await assert.rejects(listPracticeQueue(uid, { ...input, after: nextCursor }));
+  await assert.rejects(listPracticeQueue(uid, { ...input, request: async () => ({ ...page, archivedScanned: 19 }) }));
 });
 
 test("the new journey copy is trilingual", () => {
@@ -121,6 +139,7 @@ test("the lesson to continue is the most recently updated active session, never 
   const { summariseSessions } = await import("../src/lib/learningSessionPresentation.js");
   const session = (id, updatedAt, status = "active", phase = "explain") => ({ id, updatedAt, status, phase });
   const summary = summariseSessions([
+    { ...session("earlier-example", "2026-12-05T10:00:00.000Z", "active", "check_passed"), archivedExample: true },
     session("older-check-passed", "2026-12-01T10:00:00.000Z", "active", "check_passed"),
     session("newest-cancelled", "2026-12-04T10:00:00.000Z", "cancelled", "check_passed"),
     session("recent", "2026-12-03T10:00:00.000Z"),
@@ -129,7 +148,7 @@ test("the lesson to continue is the most recently updated active session, never 
   assert.equal(summary.latest.id, "recent");
   assert.deepEqual(summary.items.map(item => item.id), ["newest-cancelled", "recent", "older-check-passed"]);
   assert.deepEqual(summary.practiceDue.map(item => item.id), ["older-check-passed"]);
-  assert.equal(summary.saved, 3);
+  assert.equal(summary.saved, 4);
   assert.equal(summariseSessions([session("only-closed", "2026-12-04T10:00:00.000Z", "cancelled")]).latest, null);
 });
 
@@ -143,17 +162,11 @@ test("Home never turns unknown or failed reads into empty learning records", () 
   assert.doesNotMatch(home, /const settled/);
 });
 
-test("Guide validates URL examples and keeps failed lesson context recoverable", () => {
-  assert.match(guide, /examples.some\(journey => journey.id === requestedExample\)/);
-  assert.match(guide, /next.delete\('journey'\)/);
-  assert.match(guide, /setParams\(next, \{ preventScrollReset: true \}\)/);
+test("Guide keeps failed lesson context recoverable and ignores earlier example links", () => {
+  assert.doesNotMatch(guide, /params.get\('journey'\)|guide-example|localStorage/);
   assert.match(guide, /contextFailed/);
   assert.match(guide, /retryContext/);
-  assert.match(guide, /exampleFocus.current\?\.focus\(\{ preventScroll: true \}\)/);
-  assert.match(guide, /exampleTriggers.current.get\(previous\)\?\.focus/);
-  assert.match(guide, /aria-controls=\{opened === journey.id \? 'guide-example-explanation'/);
-  assert.match(guide, /tabIndex=\{-1\} aria-labelledby=\{`guide-example-title-\$\{opened\}`\}/);
-  assert.doesNotMatch(guide, /useState/);
+  assert.match(guide, /useCurriculumProgress\(account.id, workspaceId, personal\)/);
 });
 
 test("Curriculum saved-place failure is visible without blocking the published outline", () => {

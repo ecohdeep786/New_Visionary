@@ -194,21 +194,14 @@ try {
   await page.screenshot({ path: `${evidence}/${name}-light-390.png` });
  }
 
- /* Learn separates the server-owned curriculum from a complete authored
-  * Visionary example. Verify the real entry/close focus path and sample library. */
+ /* Open the published source catalogue from the personal curriculum by keyboard. */
  await openRoute('/dashboard/learn');
- const learningOptions = page.locator('details.v-learning-options');
- if (await learningOptions.getAttribute('open') === null) await learningOptions.locator(':scope > summary').click();
- await page.getByRole('button', { name: 'Try an example lesson', exact: true }).click();
- await page.getByRole('heading', { name: 'Make sense of fractions', exact: true }).first().waitFor();
- assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'H2', 'opening the example moves focus to its heading');
- await page.getByRole('button', { name: 'Back to Learn', exact: true }).click();
- await page.locator('.personal-curriculum').waitFor();
- if (await learningOptions.getAttribute('open') === null) await learningOptions.locator(':scope > summary').click();
- await page.getByRole('button', { name: 'Try examples from more books', exact: true }).click();
- await page.getByRole('heading', { name: 'Sample library', exact: true }).waitFor();
+ const published = page.getByRole('link', { name: 'Explore published sources', exact: true });
+ await published.focus();
+ await published.press('Enter');
+ await page.getByRole('heading', { name: 'Explore', exact: true }).waitFor();
  await page.screenshot({ path: `${evidence}/learn-library-390.png` });
- await page.getByRole('button', { name: 'Back to Learn', exact: true }).click();
+ await page.goBack();
  await page.locator('.personal-curriculum').waitFor();
 
  /* Phone navigation dialog, Escape and focus recovery. */

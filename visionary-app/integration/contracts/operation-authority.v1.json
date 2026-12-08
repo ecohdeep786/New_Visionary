@@ -448,9 +448,9 @@
     "learningExampleStart": {
       "actor": "Verified current device session and expected account, exact Origin and CSRF, per-UID budget",
       "workspace": "Current personal owner membership is rechecked around the Firestore transaction",
-      "object": "Allowlisted example and server-selected source and criteria pins create or replay one owner session",
-      "source": "The response contains the durable session without check answers",
-      "consent": "Owner-only learning state",
+      "object": "Only the Firebase emulator test runtime can create or replay an allowlisted fixture session",
+      "source": "The response contains the fixture session without check answers",
+      "consent": "Owner-only emulator test state",
       "stores": [
         "learning",
         "overview",
@@ -1794,7 +1794,6 @@
       "currentAuthorityNotEstablishedByCheckpoint": true,
       "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
       "registeredRoutes": [
-        "POST /api/account/learning/examples",
         "GET /api/account/learning/sessions/:sessionId/resume",
         "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
         "POST /api/account/learning/sessions/:sessionId/resume/assessments"
@@ -2260,7 +2259,7 @@
     },
     {
       "file": "backend/upstream/backend/src/continuity/continuity-query.service.ts",
-      "sha256Lf": "65e6bd55ea63f62d1f8343ee8173474e2117e91ab7f54cac2af80d79e5ee3a39"
+      "sha256Lf": "544b1253a038e8aedb246e1f035bb9899469a7229f8e54b8828a9711db1e2735"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-workspace-access.ts",
@@ -2312,7 +2311,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.service.ts",
-      "sha256Lf": "48350bd4528289d0587eb856acf90430b955a17626c3c655eb47bc62f8eb8b21"
+      "sha256Lf": "2f106f927cff1b4fafc9a41fba0ff90e6722fec0b56b0cb583445c44a4f5e5d7"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.contract.ts",
@@ -2512,7 +2511,7 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "28719d0723721d9fbe2cdd6375167e45b694aa763fd5dd867a44c75c87beb59e"
+      "sha256Lf": "ac3087528a76a11f856079fdf05a549f0d0b296c00b1a88a6e9e30e88ec8c9f5"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",

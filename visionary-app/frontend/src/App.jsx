@@ -209,7 +209,7 @@ const router = createBrowserRouter(createRoutesFromElements(
           <Route path="home" element={<RoleHome />} />
           <Route path="learn" element={<AccountLearning />} />
           <Route path="learn/sources" element={<LearningLibrary />} />
-          <Route path="learn/:topicId" element={<ServiceRoom area="learn" />} />
+          <Route path="learn/:topicId" element={<AccountLearning />} />
           <Route path="practice" element={<AccountLearning practice />} />
           <Route path="build" element={<AccountProjects />} />
           <Route path="ask" element={<AccountGuide />} />

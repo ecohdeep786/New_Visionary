@@ -3,6 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { homeCopy } from '@/lib/homeCopy';
+import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { workspacePresentationCopy } from '@/lib/workspacePresentationCopy';
 import { roomCopy } from '@/lib/roomCopy';
 import { roleMentorCopy } from '@/lib/roleMentorCopy';
@@ -118,8 +119,8 @@ export default function AccountRoleHome() {
     </details>}
     {role !== 'student' && <RoleOverview role={role} locale={locale} />}
     {role !== 'organization' && role !== 'student' && <section className="v-home-guide" aria-labelledby="home-guide">
-      <GuideMark size={32} /><div><h2 id="home-guide">{copy('Need help along the way?')}</h2><p className="v-muted">{copy('Or try an authored example')}</p></div>
-      <ProductAction to="/dashboard/ask">{copy('Ask Visionary Guide')}<ArrowRight size={16} aria-hidden="true" /></ProductAction>
+      <GuideMark size={32} /><div><h2 id="home-guide">Visionary Guide</h2></div>
+      <ProductAction to="/dashboard/ask">{connectedSurfaceCopy(locale)('Open Guide')}<ArrowRight size={16} aria-hidden="true" /></ProductAction>
     </section>}
   </div>;
 }

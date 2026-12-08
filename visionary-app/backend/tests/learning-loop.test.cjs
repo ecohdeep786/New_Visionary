@@ -8,7 +8,7 @@ const { LearningService } = req('./dist/src/learning/learning.service.js');
 const { startLearningSessionCommand, presentTeachingCheckCommand, assessTeachingCheckCommand, cancelLearningSessionCommand } = req('./dist/src/learning/learning.contract.js');
 const { billingMemory } = require('./fixtures/billing-memory.cjs');
 
-const scope = { workspaceId: 'demo-adult:student', conceptId: 'fractions-equivalent', sourceVersion: 'content-v1', criteriaVersion: 'rubric-v1', provider: 'authored-sample', sourceId: 'sample:fractions' };
+const scope = { workspaceId: 'demo-adult:student', conceptId: 'fractions-equivalent', sourceVersion: 'content-v1', criteriaVersion: 'rubric-v1', provider: 'Curriculum provider', sourceId: 'curriculum:fractions' };
 const startCommand = (overrides = {}) => ({ version: 1, commandId: randomUUID(), ...scope, ...overrides });
 const presented = (session, overrides = {}) => ({ version: 1, commandId: randomUUID(), expectedRevision: session.revision,
   workspaceId: session.workspaceId, sourceVersion: session.concept.sourceVersion, criteriaVersion: session.concept.criteriaVersion,
@@ -20,6 +20,80 @@ const answered = (session, overrides = {}) => ({ version: 1, commandId: randomUU
 const cancelled = (session, overrides = {}) => ({ version: 1, commandId: randomUUID(), expectedRevision: session.revision,
   workspaceId: session.workspaceId, sourceVersion: session.concept.sourceVersion, criteriaVersion: session.concept.criteriaVersion, ...overrides });
 const memory = () => { const f = billingMemory(); return { f, service: new LearningService({ getDatabase: () => f.db }) }; };
+
+test('authored fixtures stay in the emulator test runtime and earlier records remain in live history', async () => {
+  const { f } = memory();
+  const accounts = { getDatabase: () => f.db };
+  const runtime = (environment, kind) => new LearningService(accounts, {
+    get: key => ({ NODE_ENV: environment, FIREBASE_PROJECT_KIND: kind })[key],
+  });
+  const command = { commandId: randomUUID(), workspaceId: scope.workspaceId, example: 'cube', practice: true };
+  const unavailable = error => error.getStatus() === 404;
+  for (const service of [runtime('production', 'production'), runtime('test', 'staging'), runtime('production', 'emulator')]) {
+    assert.throws(() => service.startExample('owner', command), unavailable);
+  }
+  assert.equal(f.rows.size, 0);
+  const emulator = runtime('test', 'emulator');
+  const started = await emulator.startExample('owner', command);
+  const fixture = await emulator.readResume('owner', scope.workspaceId, started.sessionId);
+  assert.equal(fixture.session.authoredExample, 'cube');
+  assert.ok(fixture.practice.question);
+  const live = runtime('production', 'production');
+  const legacyCommand = startCommand({ provider: 'authored-sample', sourceId: 'sample:fractions' });
+  await assert.rejects(live.start('owner', legacyCommand), unavailable);
+  await assert.rejects(live.start('owner', startCommand({ conceptId: 'sample:fractions:concept' })), unavailable);
+  const spaced = startCommand({ sourceId: '  SAMPLE:fractions' });
+  await assert.rejects(live.start('owner', spaced), unavailable);
+  const earlier = await emulator.start('owner', spaced);
+  assert.equal((await live.get('owner', earlier.sessionId)).archivedExample, true);
+  const legacy = await emulator.start('owner', legacyCommand);
+  const checkCommand = presented(legacy);
+  const legacyCheck = await emulator.present('owner', legacy.sessionId, checkCommand);
+  await assert.rejects(live.start('owner', legacyCommand), unavailable);
+  await assert.rejects(live.present('owner', legacy.sessionId, checkCommand), unavailable);
+  await assert.rejects(live.assess('owner', legacy.sessionId, answered(legacyCheck)), unavailable);
+  assert.equal((await live.get('owner', legacy.sessionId)).archivedExample, true);
+  await assert.rejects(live.readResume('owner', scope.workspaceId, legacy.sessionId), unavailable);
+  const close = cancelled(legacyCheck);
+  const closed = await emulator.cancel('owner', legacy.sessionId, close);
+  assert.equal(closed.archivedExample, undefined);
+  assert.equal((await live.cancel('owner', legacy.sessionId, close)).archivedExample, true);
+  const archived = await live.get('owner', started.sessionId);
+  assert.equal(archived.archivedExample, true);
+  assert.equal(archived.authoredExample, undefined);
+  await assert.rejects(live.readResume('owner', scope.workspaceId, started.sessionId), unavailable);
+  assert.equal((await live.practice('owner', scope.workspaceId)).currentPractice, undefined);
+  assert.equal((await emulator.readResume('owner', scope.workspaceId, started.sessionId)).resume.revision, 1);
+});
+
+test('live resume and practice advance past pages of earlier sample records', async () => {
+  const { f, service: live } = memory();
+  const emulator = new LearningService({ getDatabase: () => f.db }, {
+    get: key => ({ NODE_ENV: 'test', FIREBASE_PROJECT_KIND: 'emulator' })[key],
+  });
+  const saveDue = async (session, updatedAt) => {
+    let row = await emulator.present('owner', session.sessionId, presented(session));
+    row = await emulator.assess('owner', row.sessionId, answered(row));
+    const key = [...f.rows.keys()].find(path => path.endsWith('/learningSessions/' + row.sessionId));
+    f.rows.set(key, { ...f.rows.get(key), updatedAt });
+    return row;
+  };
+  const lesson = await saveDue(await live.start('owner', startCommand()), '2026-01-01T00:00:00.000Z');
+  for (let index = 1; index <= 31; index++) {
+    const sample = await emulator.start('owner', startCommand({ sourceId: 'sample:fractions' }));
+    await saveDue(sample, new Date(Date.UTC(2026, 0, 1, 0, 0, index)).toISOString());
+  }
+  const recent = await live.latestResume('owner', scope.workspaceId);
+  assert.equal(recent.active.session.sessionId, lesson.sessionId);
+  assert.equal(recent.incomplete, false);
+  const first = await live.practice('owner', scope.workspaceId);
+  assert.deepEqual(first.items, []);
+  assert.equal(first.archivedScanned, 20);
+  const [updatedAt, id] = first.nextCursor.split('~');
+  const second = await live.practice('owner', scope.workspaceId, { updatedAt, id });
+  assert.deepEqual(second.items.map(item => item.sessionId), [lesson.sessionId]);
+  assert.equal(second.nextCursor, null);
+});
 
 test('learning commands accept bounded explicit fields and reject injected identity, answers, mastery and invalid schemas', () => {
   const start = startCommand();

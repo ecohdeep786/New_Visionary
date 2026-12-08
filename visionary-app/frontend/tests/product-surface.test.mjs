@@ -89,7 +89,8 @@ test('the checked inventory includes every current declaration without granting 
   assert.equal(files.endpoints.length, 6);
   assert.ok(surface.endpoints.every(e => projectRoutes.includes(e) || e.path.startsWith('/api/account/learning/') || !/learn|model|project|classroom/.test(e.path)));
   // Learning endpoints are permitted only inside separately reviewed, connected learning operations.
-  const learning = surface.endpoints.filter(e => e.path.startsWith('/api/account/learning/'));
+  const learning = surface.endpoints.filter(e => e.path.startsWith('/api/account/learning/') && e.path !== '/api/account/learning/examples');
+  assert.ok(surface.endpoints.some(e => e.path === '/api/account/learning/examples' && e.method === 'POST'));
   const reviewedLearning = surface.review.operations.filter(o => o.endpoints.some(endpoint => endpoint.includes('/api/account/learning/')));
   assert.ok(reviewedLearning.length > 0);
   assert.ok(reviewedLearning.every(o => o.state === 'connected' && o.execution === 'server'));

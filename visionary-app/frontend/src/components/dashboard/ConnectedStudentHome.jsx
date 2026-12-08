@@ -41,8 +41,9 @@ export default function ConnectedStudentHome({ account, active, locale }) {
   const subjects = Array.isArray(context?.subjects) ? context.subjects.filter(Boolean) : [];
   const practiceDue = practice.due.length;
   const practiceConfirmed = Boolean(practice.data && !practice.isError && !practice.isPaused);
-  const practiceCount = practiceConfirmed ? practice.hasNextPage ? `${practiceDue}+` : practiceDue : '—';
-  const practiceSummary = !practiceConfirmed ? t('Practice availability could not be checked.')
+  const practiceUnresolved = !practiceConfirmed || (!practiceDue && practice.hasNextPage);
+  const practiceCount = practiceUnresolved ? '—' : practice.hasNextPage ? `${practiceDue}+` : practiceDue;
+  const practiceSummary = practiceUnresolved ? t('Practice availability could not be checked.')
     : !practiceDue ? t('No practice due')
       : practice.hasNextPage ? t('At least {count} lessons are ready for review.', { count: practiceDue })
         : t(practiceDue === 1 ? '1 lesson is ready for review.' : '{count} lessons are ready for review.', { count: practiceDue });
@@ -82,7 +83,7 @@ export default function ConnectedStudentHome({ account, active, locale }) {
               </Link>}
             </div>
             <details className="v-home-reason"><summary>{copy('Why this?')}</summary>
-              <p>{firstStep ? t('Start with a subject from your curriculum, or explore a short example lesson first.')
+              <p>{firstStep ? t('Start with a subject from your curriculum.')
                 : curriculumCopy('Your place is saved to your account.')}</p>
             </details>
           </>}
@@ -129,6 +130,8 @@ export default function ConnectedStudentHome({ account, active, locale }) {
         {sessions.data
           ? sessions.items.length
             ? <div className="mt-3">{sessions.items.slice(0, 4).map(item => <SessionLine key={item.id} item={item} locale={locale} t={t} />)}</div>
+            : sessions.saved > 0 || sessions.more
+              ? <Link className="v-action-link mt-3 text-sm" to="/dashboard/progress">{t('Saved learning')}<ArrowRight size={16} aria-hidden="true" /></Link>
             : <p className="v-muted mt-3">{t('No saved learning yet')}. {t('Start a lesson to see your progress here.')}</p>
           : sessions.isError
             ? <p className="v-muted mt-3" role="alert">{t('Saved learning could not be loaded. Check your connection and retry.')}</p>
@@ -154,8 +157,8 @@ export default function ConnectedStudentHome({ account, active, locale }) {
 
     <section className="v-home-guide" aria-labelledby="student-guide-title">
       <GuideMark size={32} />
-      <div><h2 id="student-guide-title">{copy('Need help along the way?')}</h2><p className="v-muted">{lesson ? t('Ask about this lesson') : t('Ask a subject question in your own words.')}</p></div>
-      <ProductAction to={askHref}>{copy('Ask Visionary Guide')}<ArrowRight size={16} aria-hidden="true" /></ProductAction>
+      <div><h2 id="student-guide-title">Visionary Guide</h2>{lesson && <p className="v-muted">{t('Lesson context')}</p>}</div>
+      <ProductAction to={askHref}>{t('Open Guide')}<ArrowRight size={16} aria-hidden="true" /></ProductAction>
     </section>
     <p className="v-muted text-sm">{t('Your learning journey')} · {active?.name || ''}</p>
   </>;

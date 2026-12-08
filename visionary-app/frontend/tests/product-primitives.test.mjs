@@ -47,6 +47,7 @@ test('student surfaces remove duplicate chrome without removing real actions', (
   assert.doesNotMatch(home, /Pick up your saved lesson|Browse your subjects and example lessons/);
   assert.match(curriculum, /const title = isRoot \? t\('Subjects'\) : selected\.title/);
   assert.match(curriculum, /\{!isRoot && <nav className="pc-trail"/);
-  assert.ok(guide.indexOf('id="guide-availability"') < guide.indexOf('className="guide-composer"'));
+  assert.match(guide, /role="status"[^>]*>.*\{messages.guide\}/);
+  assert.doesNotMatch(guide, /guide-composer|guide-example-card/);
   assert.match(guide, /className="guide-context-card"/);
 });

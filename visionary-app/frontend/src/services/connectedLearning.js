@@ -24,8 +24,17 @@ export async function listPracticeQueue(uid, { workspaceId, after, signal, curre
     return { id: item.sessionId, concept: item.concept, updatedAt: item.updatedAt, phase: item.phase, status: 'active' };
   });
   const last = items.at(-1);
-  if (page.nextCursor !== null && (items.length !== 20 || page.nextCursor === after ||
-      page.nextCursor !== last.updatedAt + '~' + last.id)) throw invalid();
+  const archivedScanned = page.archivedScanned === undefined ? 0 : page.archivedScanned;
+  const scanned = items.length + archivedScanned;
+  if (!Number.isSafeInteger(archivedScanned) || archivedScanned < 0 || scanned > 20) throw invalid();
+  if (page.nextCursor !== null) {
+    const [time, id, extra] = typeof page.nextCursor === 'string' ? page.nextCursor.split('~') : [];
+    const timestamp = Date.parse(time);
+    if (scanned !== 20 || !uuid.test(id ?? '') || extra !== undefined || !Number.isFinite(timestamp) ||
+        new Date(timestamp).toISOString() !== time || (after && page.nextCursor >= after)) throw invalid();
+    const lastItem = last ? last.updatedAt + '~' + last.id : null;
+    if (!archivedScanned ? page.nextCursor !== lastItem : lastItem && page.nextCursor > lastItem) throw invalid();
+  }
   const current = page.currentPractice;
   const currentUnavailable = page.currentPracticeUnavailable;
   if (currentUnavailable !== undefined && (currentUnavailable !== true || after || current !== undefined)) throw invalid();
@@ -53,6 +62,7 @@ export async function listSavedLearning(uid, { after, workspaceId, request = req
   return { nextCursor: page.nextCursor, items: page.items.map(item => ({
     id: item.sessionId, concept: item.concept.conceptId, updatedAt: item.updatedAt,
     status: item.status, phase: ['check_passed', 'review_suggested'].includes(item.phase) ? item.phase : '',
+    ...(item.archivedExample === true ? { archivedExample: true } : {}),
   })) };
 }
 

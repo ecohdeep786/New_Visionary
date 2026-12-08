@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
-import { getJourney } from '../src/services/journeys.ts';
 
 // Point this at the built Vite preview. All account and workspace responses
 // are disposable fixtures. This review makes no requests to hosted services.
@@ -10,7 +9,7 @@ const browser = await chromium.launch({
   headless: true,
 });
 const roles = {
-  student: ['Choose something to understand', 'Explore learning', 'learn'],
+  student: ['Start learning', 'Explore learning', 'learn'],
   teacher: ['Prepare your next lesson', 'Open lesson preparation', 'prepare'],
   parent: ['Connect before viewing progress', 'Review family connections', 'child'],
   professional: ['Give your next skill a clear purpose', 'Explore career goals', 'career'],
@@ -26,11 +25,12 @@ async function review(role, width) {
     const workspace = { id: 'workspace_' + role, name: role, role: 'OWNER', isPersonal: true };
     let introductions = 0;
     const deniedStorage = [];
-    await context.exposeFunction('reportWorkspaceStorage', name => deniedStorage.push(name));
+    await context.exposeFunction('reportWorkspaceStorage', (name, key) => deniedStorage.push([name, key]));
     await context.addInitScript(() => {
       for (const method of ['getItem','setItem','removeItem','clear','key']) {
-        Storage.prototype[method] = function() {
-          window.reportWorkspaceStorage(method);
+        Storage.prototype[method] = function(key) {
+          if (method === 'getItem' && key === 'remix-router-transitions') return null;
+          window.reportWorkspaceStorage(method, key);
           throw new Error('Unexpected browser storage access');
         };
       }
@@ -49,6 +49,10 @@ async function review(role, width) {
         '/api/auth/csrf': { token: 'fixture-csrf' },
         '/api/overview/workspaces': { items: [workspace], hasMore: false, nextCursor: null },
         '/api/account/learning/sessions': {version: 1, uid: holder.id, items: [], nextCursor: null},
+        [`/api/workspaces/${workspace.id}/continuity/next`]: {
+          version: 1, uid: holder.id, workspaceId: workspace.id, stale: false, secondary: [],
+          next: { kind: 'FIRST_STEP', route: '/dashboard/learn', activityId: null, updatedAt: null },
+        },
       };
       const payload = responses[url.pathname];
       return route.fulfill({ status: payload ? 200 : 503, json: payload || { message: 'Unavailable' } });
@@ -78,47 +82,30 @@ async function review(role, width) {
     await dialog.getByText('Your account setup is saved online.').waitFor();
     await dialog.getByRole('button', { name: 'Start exploring' }).click();
     if (role === 'student') {
-      for (const [language, locale, title, action, back, subject] of [
-        ['English', 'en', 'Make sense of fractions', 'Open example lesson', 'Back to Learn', 'Mathematics'],
-        ['Hindi', 'hi', 'भिन्न को समझें', 'उदाहरण पाठ खोलें', 'Learn पर लौटें', 'गणित'],
-        ['Bengali', 'bn', 'ভগ্নাংশ বুঝুন', 'নমুনা পাঠটি খুলুন', 'Learn-এ ফিরুন', 'গণিত'],
+      for (const [language, locale, action] of [
+        ['English', 'en', 'Explore published sources'],
+        ['Hindi', 'hi', 'प्रकाशित स्रोत खोजें'],
+        ['Bengali', 'bn', 'প্রকাশিত উৎস অন্বেষণ করুন'],
       ]) {
         holder.preferred_language = language;
-        await page.goto(origin + '/dashboard/learn');
+        await page.goto(origin + '/dashboard/learn?legacy=1');
         const learn = page.locator('.v-learn-page[lang="' + locale + '"]');
-        const start = learn.getByRole('button', {name: action, exact: true});
-        await start.waitFor();
-        assert.equal(await learn.locator('input:disabled,button:disabled').count(), 0);
-        assert.equal(await start.evaluate(el => el.classList.contains('primary')), true);
-        await learn.getByText(subject, {exact: false}).first().waitFor();
-        await start.focus();
-        await start.press('Enter');
-        await page.waitForFunction(expected => document.activeElement?.tagName === 'H2'
-          && document.activeElement.textContent === expected, title);
-        assert.equal(await learn.getByRole('heading', {name: title, exact: true}).count(), 1);
-        const lesson = getJourney('fractions', locale);
-        assert.equal(await learn.getByText(lesson.exploration, {exact: true}).count(), 1);
-        assert.equal(await learn.getByText(lesson.explanation, {exact: true}).count(), 1);
+        const explore = learn.getByRole('link', {name: action, exact: true});
+        await explore.waitFor();
+        assert.equal(await explore.getAttribute('href'), '/dashboard/explore');
+        assert.equal(await learn.locator('.v-authored-outline').count(), 0);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
-        const close = learn.getByRole('button', {name: back, exact: true});
-        await close.press('Enter');
-        await page.waitForFunction(expected => document.activeElement?.textContent === expected, action);
-        await start.click();
-        await page.reload();
-        await start.waitFor();
-        assert.equal(await close.count(), 0);
+        await explore.focus();
+        await explore.press('Enter');
+        await page.waitForURL('**/dashboard/explore');
       }
       holder.preferred_language = 'English';
       await open('practice', 'Your next practice');
       await open('build', 'Build something of your own');
       await page.getByRole('button', {name:'View project editor'}).click();
       assert.equal(await page.getByLabel('Your working document').isDisabled(), true);
-      await open('explore?legacy=1', 'Small change. Another dimension.');
-      await page.getByRole('slider', {name:/Side length/}).focus();
-      await page.keyboard.press('ArrowRight');
-      await page.getByText('4 × 4 × 4 = 64').waitFor();
-      await page.getByRole('button', {name:'Reset view'}).click();
-      await page.getByText('3 × 3 × 3 = 27').waitFor();
+      await open('explore?legacy=1', 'Explore');
+      assert.equal(await page.getByRole('slider').count(), 0);
     }
     assert.deepEqual(errors, []);
     assert.deepEqual(deniedStorage, []);
