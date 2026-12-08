@@ -6,11 +6,15 @@ The same assignment and submission links reopen from server records on a second 
 
 Home uses the same scoped records to offer Continue classwork, Continue preparation and Continue review. The continuity API returns the saved step and destination. The editor reads the draft after navigation. Published work appears on the learner's Home while enrollment permits it, and the teacher sees pending reviews and counts in the current workspace.
 
+Rehearsal questions authored by the teacher publish with the assignment version. Study keeps the learner's question, selected answer, position and recorded attempts private. The server scores the saved choice from the pinned version. When the learner adopts a newer assignment version, the earlier study remains available in read-only form. Home can resume private study at its saved position.
+
+Gradebook saves the teacher's status and assignment filters for the current class. An explicit filter in a link changes the displayed view until the teacher applies the selection. Saving filters uses a revision check, and the next sign-in restores the confirmed selection.
+
 ## Release checks
 
-- Apply migration 33 through the existing data job. Apply [the scoped grants](./grants.sql) to the reviewed workspace API role for the selected environment.
+- Apply migrations 33 and 34 through the existing data job. Apply [the scoped grants](./grants.sql) to the reviewed workspace API role for the selected environment.
 - Set `DATA_CLASSROOM_ENABLED=true` for the authenticated product service after verifying the selected database target and grants. The production readiness check verifies the runtime role can append the required records and update only mutable columns.
-- Verify the teacher and learner journey in the target environment. Check that private drafts stay with their authors, stale writes are rejected, and revoked enrollments lose access to class records.
+- Verify the teacher and learner journey in the target environment. Check rehearsal resume and scoring, saved Gradebook filters, private study visibility, stale writes, and access after enrollment revocation.
 
 ## Disposable browser verification
 

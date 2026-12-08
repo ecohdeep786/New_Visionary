@@ -3080,7 +3080,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classwork-study.service.ts",
-      "sha256Lf": "57a82e4062c95c860d68e52b17d657cfac583d6a0c4133ba0b921f67d3c615e1"
+      "sha256Lf": "882b1739b23a27898fc319bce5a0cdbcd553f809e35d9d59cf6b675a03a03785"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.service.ts",

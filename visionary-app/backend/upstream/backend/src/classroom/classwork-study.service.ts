@@ -69,8 +69,8 @@ export class ClassworkStudyService {
         if (input.expectedRevision !== current.revision) throw classroomRevisionConflict();
         const question = source.practice[input.position];
         const moved = input.position !== current.position;
-        if (!question && (input.mode === 'practice' || input.position !== 0 || input.choice !== null) ||
-            (input.choice !== null && (moved || !question?.options[input.choice]))) throw unavailablePractice();
+        if ((!question && (input.mode === 'practice' || input.position !== 0 || input.choice !== null)) ||
+            (input.choice !== null && !question?.options[input.choice])) throw unavailablePractice();
         if (!moved && input.choice !== current.choice && await currentAttempt(tx, id, version, current)) throw attempted();
         const revision = current.revision + 1;
         const round = moved ? current.round + 1 : current.round;
