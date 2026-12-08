@@ -83,7 +83,8 @@ try {
   const outsider = await device(other);
   const personal = first.me.workspaceId;
   await accountPatch(first, { lastWorkspaceId: personal });
-  await accountPatch(first, { interfaceLocale: 'en', theme: 'system', accent: null, reducedMotion: false, largerText: false, settingsSection: null });
+  await accountPatch(first, { interfaceLocale: 'en', theme: 'system', accent: null, reducedMotion: false, largerText: false,
+    settingsSection: null, profileSection: null, planSection: null });
   const page = first.page;
   await serverPage(first, settingsPath);
   await browserPatch(first, prefs, () => page.getByLabel('Theme', { exact: true }).selectOption('dark'));
