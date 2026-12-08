@@ -46,7 +46,8 @@ for (const name of Object.keys(manifest.operations)) {
 }
 test('all declared DTOs have fixtures; current route inventory matches reviewed limits', () => {
   assert.deepEqual(Object.keys(manifest.operations).sort(), Object.keys(fixtures).sort());
-  assert.equal(Object.keys(manifest.currentRoutes).length, 94);
+  assert.equal(Object.keys(manifest.currentRoutes).length, 95);
+  assert.equal(manifest.currentRoutes['GET /api/account/learning/history'], 'existing-json');
   assert.equal(manifest.currentRoutes['PATCH /api/account/preferences'], 'existing-json');
   assert.equal(manifest.currentRoutes['POST /api/workspaces/:workspaceId/activities/:activityId/checkpoints'], 'existing-json');
   assert.equal(manifest.currentRoutes['GET /api/account/learning/curriculum'], 'curriculum-read');
