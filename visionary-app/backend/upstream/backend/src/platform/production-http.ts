@@ -84,11 +84,13 @@ export function configureProductionHttp(app: any, options: {
   });
   // The edge load balancer routes only this exact path to the candidate NEG.
   // Keeping a dedicated handler avoids rewriting arbitrary paths into health.
-  app.getHttpAdapter().getInstance().get('/__deploy-check', (req: any, res: any) => {
+  app.getHttpAdapter().getInstance().get('/__deploy-check', async (req: Request, res: Response) => {
+    const ready = await options.readiness().catch(() => false);
     const forwardedFor = String(req.get('X-Forwarded-For') || '').split(',').map((value: string) => value.trim());
     // The external load balancer must overwrite this caller-controlled probe
     // value before the application trusts proxy metadata.
-    res.status(200).json({ status: 'ok', authPolicy, forwardedForSanitized: !forwardedFor.includes('198.51.100.99') });
+    res.status(ready ? 200 : 503).json({ status: ready ? 'ok' : 'unavailable', ready, authPolicy,
+      forwardedForSanitized: !forwardedFor.includes('198.51.100.99') });
   });
   const files = serveStatic(options.publicRoot, { index: false, dotfiles: 'deny', fallthrough: true, setHeaders(res, file) { res.setHeader('Cache-Control', file.includes(`${join(options.publicRoot, 'assets')}`) ? 'public, max-age=31536000, immutable' : 'no-cache'); } });
   app.use((req: any, res: any, next: any) => {

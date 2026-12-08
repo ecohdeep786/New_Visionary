@@ -10,6 +10,7 @@ import { WorkspaceRuntimeConnection } from './overview/workspace-runtime-connect
 import { configureProductionHttp } from './platform/production-http';
 import { productPage } from './platform/product-page';
 import { productionReadiness } from './platform/production-readiness';
+import { ProductProjects } from './projects/product-projects';
 import { productionRuntimeSettings, boundProductionHttp, installProductionShutdown } from './platform/production-runtime';
 
 export async function bootstrapProduct() {
@@ -22,7 +23,7 @@ export async function bootstrapProduct() {
   const origin = config.get<string>('AUTH_PUBLIC_ORIGIN');
   configureProductionHttp(app, {
     publicRoot, origin, render: productPage(app, publicRoot, origin), trustedProxyHops: Number(config.get('AUTH_TRUST_PROXY_HOPS')), firebaseAuthDomain: config.get('FIREBASE_AUTH_DOMAIN'), releaseCommit: config.get('VISIONARY_RELEASE_COMMIT'), globalLogoutEnabled: globalLogoutEnabled(config.get('AUTH_GLOBAL_LOGOUT_ENABLED')),
-    readiness: productionReadiness(config, app.get(WorkspaceRuntimeConnection), app.get(FirebaseProductService)),
+    readiness: productionReadiness(config, app.get(WorkspaceRuntimeConnection), app.get(FirebaseProductService), app.get(ProductProjects)),
     requestTelemetry: config.get('PRODUCT_REQUEST_TELEMETRY_ENABLED') === 'true'
       ? event => console.log(JSON.stringify(event))
       : undefined,

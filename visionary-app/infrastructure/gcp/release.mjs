@@ -48,17 +48,20 @@ export function verifyAuthPolicy(body, expected) {
   if (expected.version === 0 && body?.authPolicy === undefined) return;
   if (body?.authPolicy?.version !== expected.version || body.authPolicy.globalSignOut !== expected.globalSignOut) throw Error('Compiled auth policy attestation does not match the pinned revision.');
 }
-export function environmentFlag(environment) {
+export function environmentFlag(environment, { update = false } = {}) {
   const pairs = Object.entries(environment).map(([name, value]) => {
     if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name) || typeof value !== 'string' || /[,=\n\r]/.test(value)) throw Error('Release environment contains an unsupported value.');
     return `${name}=${value}`;
   });
-  return '--set-env-vars=' + pairs.join(',');
+  return (update ? '--update-env-vars=' : '--set-env-vars=') + pairs.join(',');
 }
 export function releaseDeployArgs({ commit, image, suffix, globalSignOut }) {
   if (typeof globalSignOut !== 'boolean') throw Error('An explicit rollout policy is required.');
+  const environment = { ...releaseEnvironment(commit, globalSignOut), DATA_WORKSPACE_PROVISIONING_ENABLED: 'true',
+    DATA_OVERVIEW_ENABLED: 'true', DATA_PERSONAL_CURRICULUM_ENABLED: 'true', DATA_PUBLISHED_LIBRARY_ENABLED: 'true',
+    DATA_BUILD_PROJECTS_ENABLED: 'true', DATA_CONTINUITY_ENABLED: 'true' };
   return ['run', 'deploy', production.service, '--image=' + image, '--revision-suffix=' + suffix, '--no-traffic', '--tag=' + production.tag,
-    '--ingress=internal-and-cloud-load-balancing', '--service-account=' + production.runtime, '--min-instances=0', '--max-instances=1', '--cpu=1', '--memory=512Mi', '--concurrency=20', '--timeout=30s', '--no-cpu-boost', '--cpu-throttling', '--execution-environment=gen2', '--port=8080', environmentFlag(releaseEnvironment(commit, globalSignOut)), '--set-secrets=AUTH_RATE_LIMIT_KEY=' + production.secret + ':' + production.secretVersion];
+    '--ingress=internal-and-cloud-load-balancing', '--service-account=' + production.runtime, '--min-instances=0', '--max-instances=1', '--cpu=1', '--memory=512Mi', '--concurrency=20', '--timeout=30s', '--no-cpu-boost', '--cpu-throttling', '--execution-environment=gen2', '--port=8080', environmentFlag(environment, { update: true }), '--update-secrets=AUTH_RATE_LIMIT_KEY=' + production.secret + ':' + production.secretVersion];
 }
 export function matchesRateLimitSecret(reference, annotation, allowedVersions) {
   if (reference?.name !== production.secret || typeof reference.key !== 'string' ||
@@ -108,7 +111,7 @@ export async function probe(origin, path, commit, fetcher = fetch) {
     ...(path === '/__deploy-check' ? { headers: { 'X-Forwarded-For': '198.51.100.99' } } : {}) });
   const body = response.headers.get('content-type')?.includes('application/json') ? await response.json() : {};
   if (response.status !== 200 || response.headers.get('x-visionary-revision') !== commit || response.headers.get('cache-control') !== 'no-store' ||
-      body.status !== 'ok' || (path === '/__deploy-check' && body.forwardedForSanitized !== true)) throw Error('Release health/provenance/proxy-boundary check failed.');
+      body.status !== 'ok' || (path === '/__deploy-check' && (body.forwardedForSanitized !== true || body.ready !== true))) throw Error('Release health/provenance/proxy-boundary check failed.');
   return body;
 }
 export async function publicChecks(commit, fetcher = fetch, expectedPolicy, expectedMethods) {

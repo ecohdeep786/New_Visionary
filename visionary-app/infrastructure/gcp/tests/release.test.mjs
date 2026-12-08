@@ -84,9 +84,13 @@ test('the production CLI command carries the derived rollout policy into pinned 
     await deployRelease(f.options);
     assert.ok(actual.includes('--image=' + image));
     assert.ok(actual.includes('--no-traffic'));
-    assert.ok(actual.includes('--set-secrets=AUTH_RATE_LIMIT_KEY=' + production.secret + ':' + production.secretVersion));
+    assert.ok(actual.includes('--update-secrets=AUTH_RATE_LIMIT_KEY=' + production.secret + ':' + production.secretVersion));
+    assert.ok(!actual.some(arg => arg.startsWith('--set-env-vars=') || arg.startsWith('--set-secrets=')));
     assert.ok(actual.includes('--ingress=internal-and-cloud-load-balancing'));
-    const environment = actual.find(arg => arg.startsWith('--set-env-vars='));
+    const environment = actual.find(arg => arg.startsWith('--update-env-vars='));
+    for (const feature of ['WORKSPACE_PROVISIONING', 'OVERVIEW', 'PERSONAL_CURRICULUM', 'PUBLISHED_LIBRARY', 'BUILD_PROJECTS', 'CONTINUITY']) {
+      assert.ok(environment.includes('DATA_' + feature + '_ENABLED=true'));
+    }
     assert.match(environment, /AUTH_SESSION_POLICY_VERSION=1/);
     assert.match(environment, new RegExp('AUTH_GLOBAL_LOGOUT_ENABLED=' + enabled + '(,|$)'));
     assert.match(environment, /AUTH_PHONE_SIGNIN_ENABLED=true/);
@@ -203,9 +207,10 @@ test('candidate and rollback secret aliases must resolve to the production secre
   assert.throws(() => verifyRevision(candidate, commit, image));
 });
 test('health requires expected source, JSON success and no-store and refuses redirects', async () => {
-  const response = (status = 200, sha = commit, cache = 'no-store', sanitized = true) => new Response(JSON.stringify({ status: 'ok', forwardedForSanitized: sanitized }), { status, headers: { 'content-type': 'application/json', 'cache-control': cache, 'x-visionary-revision': sha } });
+  const response = (status = 200, sha = commit, cache = 'no-store', sanitized = true, ready = true) => new Response(JSON.stringify({ status: 'ok', forwardedForSanitized: sanitized, ready }), { status, headers: { 'content-type': 'application/json', 'cache-control': cache, 'x-visionary-revision': sha } });
   await probe(production.origin, '/__deploy-check', commit, async (_url, options) => { assert.equal(options.redirect, 'manual'); assert.equal(options.headers['X-Forwarded-For'], '198.51.100.99'); return response(); });
-  for (const fake of [response(302), response(200, previousCommit), response(200, commit, 'public'), response(200, commit, 'no-store', false)]) await assert.rejects(probe(production.origin, '/__deploy-check', commit, async () => fake));
+  for (const fake of [response(302), response(200, previousCommit), response(200, commit, 'public'), response(200, commit, 'no-store', false),
+    response(503), response(200, commit, 'no-store', true, false)]) await assert.rejects(probe(production.origin, '/__deploy-check', commit, async () => fake));
 });
 
 function baselineFixture() {

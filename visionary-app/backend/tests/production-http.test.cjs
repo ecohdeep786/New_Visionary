@@ -30,7 +30,9 @@ for(const hops of [1,2])test(`production HTTP preserves cookie/cache/API boundar
  assert.equal((await fetch(base + '/api/health')).status, 200);
  assert.equal((await fetch(base + '/api/ready', { method: 'POST' })).status, 404);
  assert.equal((await fetch(base + '/api/ready/nested')).status, 404);
- const candidate=await fetch(base+'/__deploy-check',{headers:{'X-Forwarded-For':'198.51.100.99'}});assert.equal(candidate.status,200);assert.deepEqual(await candidate.json(),{status:'ok',authPolicy:{version:1,globalSignOut:false},forwardedForSanitized:false});assert.equal(candidate.headers.get('cache-control'),'no-store');assert.equal((await fetch(base+'/__deploy-check/')).status,200);
+ const rejected=await fetch(base+'/__deploy-check');assert.equal(rejected.status,503);assert.equal((await rejected.json()).ready,false);
+ ready=true;
+ const candidate=await fetch(base+'/__deploy-check',{headers:{'X-Forwarded-For':'198.51.100.99'}});assert.equal(candidate.status,200);assert.deepEqual(await candidate.json(),{status:'ok',ready:true,authPolicy:{version:1,globalSignOut:false},forwardedForSanitized:false});assert.equal(candidate.headers.get('cache-control'),'no-store');assert.equal((await fetch(base+'/__deploy-check/')).status,200);
  const probe=await(await fetch(base+'/api/probe',{headers:{Cookie:'__Host-visionary-session=fixture; __Host-visionary-device=device; __Host-visionary-csrf=csrf','X-Forwarded-For':hops===1?'198.51.100.99, 203.0.113.7':'198.51.100.99, 203.0.113.7, 203.0.113.8'}})).json();assert.equal(probe.ip,'203.0.113.7');assert.equal(probe.cookies['__Host-visionary-device'],'device');
  const privateValue='synthetic-unmarked-learner-note';
  assert.equal((await fetch(base+'/api/probe/'+privateValue+'?note='+privateValue,{headers:{'X-Request-Id':privateValue}})).status,200);

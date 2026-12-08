@@ -151,6 +151,8 @@ test('migration and activity protocol against a disposable PostgreSQL schema', {
   }
   const database = new URL(fixture.config.runtimeUrl).pathname.slice(1);
   await verifyProjectAuthority(fixture.runtime, fixture.runtimeRole, database, fixture.schema);
+  const { checkProjectContinuityAccess } = req('./dist/src/platform/production-readiness.js');
+  await fixture.runtime.$transaction(checkProjectContinuityAccess);
   const [prohibited] = await fixture.runtime.$queryRaw`
     SELECT has_table_privilege('activity_checkpoints','UPDATE,DELETE') AS "changesHistory",
       has_table_privilege('command_results','UPDATE,DELETE') AS "changesReceipts",
@@ -238,4 +240,6 @@ test('migration and activity protocol against a disposable PostgreSQL schema', {
   await assert.rejects(right.read(scope, id), rejectsStatus(404));
   await assert.rejects(right.command(scope, 'checkpoint', checkpoint, id), rejectsStatus(404));
   assert.equal(await db.activityCheckpoint.count({ where: { activityId: id } }), beforeRevoke);
+  await fixture.admin.$executeRawUnsafe('REVOKE UPDATE ("contentDigest") ON "' + fixture.schema + '".activity_drafts FROM "' + fixture.runtimeRole + '"');
+  await assert.rejects(fixture.runtime.$transaction(checkProjectContinuityAccess), /Project continuity is unavailable/);
 });

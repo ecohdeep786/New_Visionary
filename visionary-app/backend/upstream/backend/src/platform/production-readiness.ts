@@ -1,17 +1,19 @@
 import type { ConfigService } from '@nestjs/config';
 import type { Prisma } from '@prisma/client';
+import { FieldPath, type Firestore } from 'firebase-admin/firestore';
 import type { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import type { WorkspaceRuntimeConnection } from '../overview/workspace-runtime-connection';
+import type { ProductProjects } from '../projects/product-projects';
 import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-identity';
 import { workspaceCloudSqlTarget } from '../workspaces/workspace-sql-target';
 
-type Dependency = 'cloudSql' | 'firestore' | 'cloudStorage';
+type Dependency = 'cloudSql' | 'firestore' | 'cloudStorage' | 'projectSql';
 type Probe = (signal: AbortSignal) => Promise<void>;
 
 // Coalesce monitoring requests. Keep slow SDK calls single-flight even after
 // returning 503, so an outage cannot fill the workspace pool with probes.
 export function createReadinessCheck(
-  probes: Record<Dependency, Probe>,
+  probes: Record<Exclude<Dependency, 'projectSql'>, Probe> & { projectSql?: Probe },
   report: (unavailable: Dependency[]) => void,
   { timeoutMs = 4_000, reuseMs = 5_000 } = {},
 ) {
@@ -110,10 +112,53 @@ export async function checkWorkspacePreferenceAccess(tx: Prisma.TransactionClien
   if (!access?.allowed) throw Error('Workspace preferences are unavailable.');
 }
 
+export async function checkProjectContinuityAccess(tx: Prisma.TransactionClient) {
+  const [access] = await tx.$queryRaw<{ allowed: boolean }[]>`
+    WITH writable(table_name, column_name) AS (VALUES
+      ('activities','revision'), ('activities','status'), ('activities','currentStep'), ('activities','lastCheckpointId'),
+      ('activities','lastOpenedAt'), ('activities','updatedAt'), ('activities','completedAt'),
+      ('activity_drafts','content'), ('activity_drafts','contentDigest'), ('activity_drafts','revision'), ('activity_drafts','updatedAt')),
+    receipt(column_name, readable) AS (VALUES ('id',true), ('commandId',true), ('uid',true), ('workspaceId',true), ('kind',true),
+      ('payloadDigest',true), ('status',true), ('resultJson',true), ('attemptedAt',false), ('objectType',false), ('objectId',false),
+      ('expectedRevision',false), ('revision',false), ('committedAt',false))
+    SELECT (SELECT bool_and(has_table_privilege(name,'SELECT') AND has_table_privilege(name,'INSERT')
+      AND NOT has_table_privilege(name,'DELETE,TRUNCATE,TRIGGER'))
+      FROM (VALUES ('activities'),('activity_checkpoints'),('activity_drafts')) AS records(name))
+      AND (SELECT bool_and(has_column_privilege(table_name,column_name,'UPDATE')) FROM writable)
+      AND (SELECT bool_and(has_column_privilege('command_results',column_name,'INSERT') AND
+        (NOT readable OR has_column_privilege('command_results',column_name,'SELECT'))) FROM receipt)
+      AND NOT has_any_column_privilege('activity_checkpoints','UPDATE')
+      AND NOT has_any_column_privilege('command_results','UPDATE')
+      AND NOT has_table_privilege('command_results','DELETE,TRUNCATE,TRIGGER') AS allowed`;
+  if (!access?.allowed) throw Error('Project continuity is unavailable.');
+}
+
+export async function checkPublishedCurriculum(tx: Prisma.TransactionClient) {
+  const [catalog] = await tx.$queryRaw<{ published: boolean }[]>`
+    SELECT EXISTS (SELECT 1 FROM curriculum_releases r
+      JOIN subject_master s ON s."curriculumReleaseId"=r.id AND s."isActive"
+      JOIN curriculum_sources source ON source.id=s."sourceId" AND source."officialUrl" LIKE 'https://%'
+      JOIN book_master b ON b."subjectId"=s.id AND b."isActive"
+      JOIN chapter_master c ON c."bookId"=b.id AND c."isActive"
+      JOIN topic_master t ON t."chapterId"=c.id AND t.status='active'
+      WHERE r.status='published' AND r."isCurrent") AS published`;
+  if (!catalog?.published) throw Error('Published curriculum is unavailable.');
+}
+
+async function checkLearningIndexes(db: Firestore) {
+  const scope = db.collection('visionary_operational_checks/readiness/learningSessions')
+    .where('workspaceId', '==', 'readiness').where('status', '==', 'active');
+  const queries = [scope, scope.where('loop.phase', 'in', ['explain', 'check']), scope.where('practiceActive', '==', true)];
+  const checks = await Promise.allSettled(queries.map(query => query.orderBy('updatedAt', 'desc')
+    .orderBy(FieldPath.documentId(), 'desc').limit(1).get()));
+  if (checks.some(check => check.status === 'rejected')) throw Error('Learning continuity indexes are unavailable.');
+}
+
 export function productionReadiness(
   config: ConfigService,
   workspace: WorkspaceRuntimeConnection,
   accounts: FirebaseProductService,
+  projects: ProductProjects,
 ) {
   return createReadinessCheck({
     async cloudSql() {
@@ -122,11 +167,23 @@ export function productionReadiness(
         await tx.$queryRaw`SELECT set_config('statement_timeout', '2500', true)`;
         await assertWorkspaceRuntimeIdentity(tx, identity);
         await checkWorkspacePreferenceAccess(tx);
+        if (config.get('DATA_PERSONAL_CURRICULUM_ENABLED') === 'true') await checkPublishedCurriculum(tx);
       }, { maxWait: 1_500, timeout: 3_000 });
     },
     async firestore() {
-      await accounts.getDatabase().doc('visionary_operational_checks/readiness').get();
+      const db = accounts.getDatabase();
+      if (config.get('DATA_CONTINUITY_ENABLED') === 'true') await checkLearningIndexes(db);
+      else await db.doc('visionary_operational_checks/readiness').get();
     },
+    ...(config.get('DATA_CONTINUITY_ENABLED') === 'true' ? {
+      async projectSql() {
+        const client = await projects.continuityConnection();
+        await client.$transaction(async tx => {
+          await tx.$queryRaw`SELECT set_config('statement_timeout', '2500', true)`;
+          await checkProjectContinuityAccess(tx);
+        }, { maxWait: 1_500, timeout: 3_000 });
+      },
+    } : {}),
     async cloudStorage(signal) {
       const { project } = workspaceCloudSqlTarget(config);
       const bucket = config.get<string>('DATA_PROJECT_UPLOAD_BUCKET');

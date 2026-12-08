@@ -2560,15 +2560,15 @@
     },
     {
       "file": "backend/upstream/backend/src/main-product.ts",
-      "sha256Lf": "5c157e217e4bf03c8ce5e082424340ef1ce918daf024b2b9b71c82e3ef715f48"
+      "sha256Lf": "78c5286de8fcc0be3156b926f43ce2d8ce8b2b4ef9dde7f1a1c4288b6fb77a6d"
     },
     {
       "file": "backend/upstream/backend/src/platform/production-http.ts",
-      "sha256Lf": "cec6997653a4b7ba3e49061aae5534d5e831e28096d916908e35d52363e54a8e"
+      "sha256Lf": "95f5e5cabef7b4bf9fe861feb9dec79514857befb502f6ecae6826568262ff0b"
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "2eb32d7ce9a9e92a3866694ad2b56d1f33bdc46325ae9aa9fdb16c9c5982ef65"
+      "sha256Lf": "3b7aceda1dbe3bb740e9845d3dda9746d7d42e0d73b1df5aeceb9de2aa1ea1c8"
     },
     {
       "file": "integration/contracts/product-surface-review.json",

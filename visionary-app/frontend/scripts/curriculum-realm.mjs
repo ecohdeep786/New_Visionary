@@ -116,6 +116,7 @@ export async function startCurriculumRealm({ root, workDir, config: override = {
     const { configureProductionHttp } = req('./dist/src/platform/production-http.js');
     const { productPage } = req('./dist/src/platform/product-page.js');
     const { productionReadiness } = req('./dist/src/platform/production-readiness.js');
+    const { ProductProjects } = req('./dist/src/projects/product-projects.js');
     const { ConfigService } = req('@nestjs/config');
     const { WorkspaceRuntimeConnection } = req('./dist/src/overview/workspace-runtime-connection.js');
     const { FirebaseProductService } = req('./dist/src/auth/firebase-product/firebase-product.service.js');
@@ -124,7 +125,7 @@ export async function startCurriculumRealm({ root, workDir, config: override = {
     configureProductionHttp(app, { publicRoot, origin, trustedProxyHops: 1,
       render: productPage(app, publicRoot, origin), releaseCommit: config.productionDocumentsCommit,
       firebaseAuthDomain: buildEnv.VITE_FIREBASE_AUTH_DOMAIN,
-      readiness: productionReadiness(app.get(ConfigService), app.get(WorkspaceRuntimeConnection), app.get(FirebaseProductService)),
+      readiness: productionReadiness(app.get(ConfigService), app.get(WorkspaceRuntimeConnection), app.get(FirebaseProductService), app.get(ProductProjects)),
     });
   } else {
     app.use(req('cookie-parser')());
