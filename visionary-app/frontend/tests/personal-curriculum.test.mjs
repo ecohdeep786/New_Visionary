@@ -132,6 +132,21 @@ test('a saved place is read without selectors and an empty place is a complete a
   assert.equal(empty.progress, null);
 });
 
+test('the recent reading view accepts distinct published references and validates them before showing them', async () => {
+  const earlier = { nodeId: 'earlier', title: 'Earlier chapter', updatedAt: '2026-12-03T09:00:00.000Z' };
+  const read = async previous => {
+    const response = { version: 1, uid: 'u1', workspaceId: 'personal', progress: place, previous };
+    const { calls, transport } = fixture('progress', { progress: response });
+    const result = await createPersonalCurriculum(() => 'u1', transport).progress('u1', 'personal', undefined, { includeRecent: true });
+    assert.ok(calls.some(([url]) => url.endsWith('workspaceId=personal&view=recent')));
+    return result;
+  };
+  assert.deepEqual((await read([earlier])).previous, [earlier]);
+  for (const invalid of [undefined, [earlier, earlier], [{ ...earlier, nodeId: chapter.id }], [{ ...earlier, updatedAt: 'invalid' }]]) {
+    await assert.rejects(read(invalid), /could not be verified/);
+  }
+});
+
 test('starting a chapter posts the workspace and node and separately reads back the saved place', async () => {
   const {calls, transport} = fixture('progress', {progress: {version: 1, uid: 'u1', workspaceId: 'personal', revision: 1, progress: place}});
   const client = createPersonalCurriculum(() => 'u1', transport);
@@ -186,7 +201,9 @@ test('the journey offers a real place to return to and never a fabricated lesson
   assert.match(component, /href=\{source\.officialUrl\}[^>]*onClick=\{recordPlace\}/);
   assert.match(component, /client\.start\(account, workspace, node, signal, command\)/);
   // The post-command refresh cannot reuse an initial read from before the write.
-  assert.match(component, /await queryClient\.cancelQueries\(scope\);\s*if \(stillCurrent\(\)\) await queryClient\.invalidateQueries\(scope\)/);
+  const cancellation = 'await Promise.all([queryClient.cancelQueries(scope), queryClient.cancelQueries(recent)])';
+  const refresh = 'if (stillCurrent()) await Promise.all([queryClient.invalidateQueries(scope), queryClient.invalidateQueries(recent)])';
+  assert.ok(component.includes(cancellation) && component.indexOf(refresh) > component.indexOf(cancellation));
   // The save status is bound to the node whose link was activated.
   assert.match(component, /const starting = selected && start\.variables\?\.node === selected\.id \? start : null/);
   assert.doesNotMatch(component, /Reconnect to check the library/);

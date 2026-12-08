@@ -12,6 +12,8 @@ type Release = {
   grade?: { name: string; sortOrder: number } | null; exam: string | null; state: string | null;
 };
 type Selection = CurriculumSelection & { key: string };
+type ReadingReference = { nodeId: string; releaseId: string; startedAt: string; updatedAt: string };
+const earlierReadingLimit = 3;
 
 const limits = { subjects: 100, books: 50, chapters: 200, topics: 500, concepts: 1000, prerequisites: 100 };
 function bounded<T>(rows: T[], maximum: number): T[] {
@@ -23,6 +25,26 @@ function pendingPreparation(request: { status: string; requestedAt: Date } | nul
   return request?.status === 'open'
     ? { status: request.status, requestedAt: request.requestedAt }
     : { status: 'not_requested' };
+}
+
+export async function publishedReadingTitles(tx: Prisma.TransactionClient, releaseId: string, references: ReadingReference[]) {
+  const candidates = references.filter(item => item.releaseId === releaseId);
+  if (!candidates.length) return [];
+  const id = { in: candidates.map(item => item.nodeId) };
+  const book = { isActive: true, subject: { isActive: true, curriculumReleaseId: releaseId } };
+  const chapter = { isActive: true, book };
+  const topic = { status: 'active', chapter };
+  const [chapters, topics, concepts] = await Promise.all([
+    tx.chapterMaster.findMany({ where: { id, ...chapter }, select: { id: true, name: true } }),
+    tx.topicMaster.findMany({ where: { id, ...topic }, select: { id: true, title: true } }),
+    tx.subtopicMaster.findMany({ where: { id, status: 'active', topic }, select: { id: true, title: true } }),
+  ]);
+  const titles = new Map([...chapters.map(item => [item.id, item.name] as const),
+    ...topics.map(item => [item.id, item.title] as const), ...concepts.map(item => [item.id, item.title] as const)]);
+  return candidates.flatMap(item => {
+    const title = titles.get(item.nodeId);
+    return title ? [{ nodeId: item.nodeId, updatedAt: item.updatedAt, title }] : [];
+  });
 }
 
 function releaseSummary(release: Release) {
@@ -212,9 +234,12 @@ export class PersonalCurriculumService {
   private storedPlace(value: any, uid: string, workspaceId: string) {
     if (!value || value.version !== 1 || value.uid !== uid || value.workspaceId !== workspaceId ||
         typeof value.nodeId !== 'string' || !/^[A-Za-z0-9_:.~-]{1,600}$/.test(value.nodeId) ||
-        typeof value.releaseId !== 'string' || !Number.isFinite(Date.parse(value.startedAt)) || !Number.isFinite(Date.parse(value.updatedAt)) ||
+        typeof value.releaseId !== 'string' || !value.releaseId || typeof value.startedAt !== 'string' || typeof value.updatedAt !== 'string' ||
+        !Number.isFinite(Date.parse(value.startedAt)) || !Number.isFinite(Date.parse(value.updatedAt)) ||
         (value.revision !== undefined && (!Number.isSafeInteger(value.revision) || value.revision < 1))) return null;
-    return value as { nodeId: string; releaseId: string; startedAt: string; updatedAt: string; revision?: number };
+    return { version: 1, uid, workspaceId, nodeId: value.nodeId as string, releaseId: value.releaseId as string,
+      startedAt: value.startedAt as string, updatedAt: value.updatedAt as string,
+      ...(value.revision === undefined ? {} : { revision: value.revision as number }) };
   }
   private savedPlace(value: any, uid: string, workspaceId: string) {
     const saved = this.storedPlace(value, uid, workspaceId);
@@ -228,11 +253,33 @@ export class PersonalCurriculumService {
       trail: view.trail.map(item => ({ id: item.id, title: item.title })), startedAt: saved.startedAt, updatedAt: saved.updatedAt };
   }
 
+  private previousPlaces(value: unknown, uid: string, workspaceId: string): ReadingReference[] {
+    if (value === undefined) return [];
+    if (!Array.isArray(value) || value.length > earlierReadingLimit) throw new ServiceUnavailableException('Your recent reading could not be confirmed.');
+    const seen = new Set<string>();
+    return value.map(row => {
+      const place = this.savedPlace({ ...row, version: 1, uid, workspaceId }, uid, workspaceId);
+      if (seen.has(place.nodeId)) throw new ServiceUnavailableException('Your recent reading could not be confirmed.');
+      seen.add(place.nodeId);
+      return { nodeId: place.nodeId, releaseId: place.releaseId, startedAt: place.startedAt, updatedAt: place.updatedAt };
+    });
+  }
+
+  private async publishedPrevious(uid: string, workspaceId: string, previous: ReadingReference[]) {
+    if (!previous.length) return [];
+    const { selection } = await this.context(uid);
+    return this.store.withWorkspace(uid, workspaceId, async (tx, role) => {
+      await this.personalWorkspace(tx, uid, workspaceId, role);
+      const release = selection && await this.currentRelease(tx, selection);
+      return release ? publishedReadingTitles(tx, release.id, previous) : [];
+    });
+  }
+
   /** Keep the command receipt even after the learner moves to another chapter. */
   async start(uid: string, workspaceId: string, nodeId: string, command?: { commandId: string; expectedRevision: number }) {
     const view = await this.node(uid, workspaceId, nodeId);
     if (!['chapter', 'topic', 'concept'].includes(view.node.kind)) throw new BadRequestException('Start learning from a chapter or topic.');
-    const ref = this.progressDocument(uid, workspaceId), at = new Date().toISOString();
+    const ref = this.progressDocument(uid, workspaceId);
     const receiptRef = command && ref.firestore.collection(`${accountPath(uid)}/learningCommands`).doc(command.commandId);
     const { saved, committedAt, replayed } = await ref.firestore.runTransaction(async tx => {
       if (receiptRef) {
@@ -249,6 +296,7 @@ export class PersonalCurriculumService {
         }
       }
       const current = await tx.get(ref);
+      const at = (current.readTime?.toDate() ?? new Date()).toISOString();
       const existing = current.exists ? this.storedPlace(current.data(), uid, workspaceId) : null;
       if (current.exists && !existing && (command || current.data()?.revision !== undefined)) {
         throw new ServiceUnavailableException('Your saved place could not be confirmed.');
@@ -258,12 +306,19 @@ export class PersonalCurriculumService {
       if (command ? command.expectedRevision !== revision : revision > 0 && !same) {
         throw new ConflictException({ message: 'Your reading place changed on another device.', currentRevision: revision });
       }
+      const previous = this.previousPlaces(current.data()?.previousPlaces, uid, workspaceId);
+      const earlierVisit = previous.find(item => item.nodeId === nodeId && item.releaseId === view.release.id);
       const saved = same && (!command || revision > 0) ? existing : {
         version: 1, uid, workspaceId, nodeId, releaseId: view.release.id,
-        startedAt: same ? existing.startedAt : at, updatedAt: same ? existing.updatedAt : at,
+        startedAt: same ? existing.startedAt : earlierVisit?.startedAt ?? at, updatedAt: same ? existing.updatedAt : at,
         ...(command ? { revision: revision + 1 } : {}),
       };
-      if (saved !== existing) tx.set(ref, saved);
+      if (saved !== existing) {
+        const history = existing ? [existing, ...previous] : previous;
+        const previousPlaces = history.filter(item => item.nodeId !== nodeId && item.releaseId === view.release.id)
+          .slice(0, earlierReadingLimit).map(({ nodeId, releaseId, startedAt, updatedAt }) => ({ nodeId, releaseId, startedAt, updatedAt }));
+        tx.set(ref, { ...saved, ...(previousPlaces.length ? { previousPlaces } : {}) });
+      }
       if (receiptRef) tx.set(receiptRef, { kind: 'curriculum-place', uid, workspaceId, nodeId, expectedRevision: command.expectedRevision,
         place: saved, committedAt: at });
       return { saved, committedAt: at, replayed: false };
@@ -273,18 +328,23 @@ export class PersonalCurriculumService {
       ...(saved.revision ? { revision: saved.revision } : {}), ...(command ? { committedAt, replayed, commandId: command.commandId } : {}) };
   }
 
-  async progress(uid: string, workspaceId: string) {
+  async progress(uid: string, workspaceId: string, includeRecent = false) {
     // The workspace is authorized before anything stored for it is read.
     await this.store.withWorkspace(uid, workspaceId, async (tx, role) => { await this.personalWorkspace(tx, uid, workspaceId, role); });
     const stored = await this.progressDocument(uid, workspaceId).get();
-    if (!stored.exists) return { version: 1, uid, workspaceId, progress: null };
+    if (!stored.exists) return { version: 1, uid, workspaceId, progress: null, ...(includeRecent ? { previous: [] } : {}) };
     const saved = this.savedPlace(stored.data(), uid, workspaceId);
     const scope = { version: 1, uid, workspaceId, ...(saved.revision ? { revision: saved.revision } : {}) };
-    try { return { ...scope, progress: this.placeView(saved, await this.node(uid, workspaceId, saved.nodeId)) }; }
-    catch (error) {
-      // A newer release may retire the saved node; there is then no saved place to offer.
-      if (error instanceof NotFoundException) return { ...scope, progress: null };
-      throw error;
+    let progress: ReturnType<PersonalCurriculumService['placeView']> | null = null;
+    try {
+      const view = await this.node(uid, workspaceId, saved.nodeId);
+      if (view.release.id === saved.releaseId) progress = this.placeView(saved, view);
     }
+    catch (error) {
+      if (!(error instanceof NotFoundException)) throw error;
+    }
+    if (!includeRecent) return { ...scope, progress };
+    const previous = await this.publishedPrevious(uid, workspaceId, this.previousPlaces(stored.data()?.previousPlaces, uid, workspaceId));
+    return { ...scope, progress, previous };
   }
 }

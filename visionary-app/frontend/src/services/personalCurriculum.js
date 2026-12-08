@@ -119,17 +119,29 @@ export function createPersonalCurriculum(getAccountId, transport = request) {
         typeof saved.updatedAt !== 'string' || !Number.isFinite(Date.parse(saved.updatedAt))) throw invalid();
     return result;
   }
-  async function readProgress(accountId, workspaceId, opts, check) {
-    const result = await transport(`${path('/progress')}?workspaceId=${encodeURIComponent(workspaceId)}`, opts);
+  async function readProgress(accountId, workspaceId, opts, check, includeRecent = false) {
+    const params = new URLSearchParams({ workspaceId });
+    if (includeRecent) params.set('view', 'recent');
+    const result = await transport(path('/progress') + '?' + params, opts);
     check();
-    return place(result, accountId, workspaceId);
+    const confirmed = place(result, accountId, workspaceId);
+    if (includeRecent) {
+      if (!Array.isArray(confirmed.previous) || confirmed.previous.length > 3) throw invalid();
+      const ids = new Set(confirmed.progress ? [confirmed.progress.nodeId] : []);
+      for (const row of confirmed.previous) {
+        if (!row || !id(row.nodeId) || ids.has(row.nodeId) || !text(row.title) ||
+            typeof row.updatedAt !== 'string' || !Number.isFinite(Date.parse(row.updatedAt))) throw invalid();
+        ids.add(row.nodeId);
+      }
+    }
+    return confirmed;
   }
-  async function progress(accountId, workspaceId, signal) {
+  async function progress(accountId, workspaceId, signal, { includeRecent = false } = {}) {
     if (!reference.test(workspaceId || '')) throw invalid();
     const { check, options: opts } = options(accountId, signal); check();
     const profile = await transport('/auth/me?passive=1', opts); check();
     if (profile?.id !== accountId) throw Object.assign(invalid(), { status: 401 });
-    return readProgress(accountId, workspaceId, opts, check);
+    return readProgress(accountId, workspaceId, opts, check, includeRecent);
   }
   async function start(accountId, workspaceId, nodeId, signal, command) {
     if (!reference.test(workspaceId || '') || !id(nodeId)) throw invalid();

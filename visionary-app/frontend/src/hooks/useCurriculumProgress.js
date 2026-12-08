@@ -17,10 +17,10 @@ export function useCurriculumOutline(accountId, workspaceId, nodeId) {
  * same server-owned release as the outline; nothing is kept in the browser.
  * It follows the outline's refresh cadence so a release that retires the saved
  * node cannot leave a stale place on screen. */
-export function useCurriculumProgress(accountId, workspaceId, enabled = true) {
+export function useCurriculumProgress(accountId, workspaceId, enabled = true, { includeRecent = false } = {}) {
   return useQuery({
-    queryKey: ['account', accountId, 'personal-curriculum-place', workspaceId],
-    queryFn: ({ signal }) => client.progress(accountId, workspaceId, signal),
+    queryKey: ['account', accountId, includeRecent ? 'recent-curriculum-reading' : 'personal-curriculum-place', workspaceId],
+    queryFn: ({ signal }) => client.progress(accountId, workspaceId, signal, { includeRecent }),
     enabled: Boolean(accountId && workspaceId && enabled),
     retry: false, gcTime: 0, staleTime: 0, refetchOnWindowFocus: 'always', refetchOnReconnect: 'always', refetchInterval: 30000,
   });

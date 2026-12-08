@@ -88,9 +88,10 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale }) {
       if (!stillCurrent()) return;
       if ((!_error || _error.status === 409) && pendingPlace.current?.command === request.command) pendingPlace.current = null;
       const scope = { queryKey: ['account', accountId, 'personal-curriculum-place', workspaceId], exact: true };
+      const recent = { queryKey: ['account', accountId, 'recent-curriculum-reading', workspaceId], exact: true };
       // Discard an in-flight read that may have begun before the write.
-      await queryClient.cancelQueries(scope);
-      if (stillCurrent()) await queryClient.invalidateQueries(scope);
+      await Promise.all([queryClient.cancelQueries(scope), queryClient.cancelQueries(recent)]);
+      if (stillCurrent()) await Promise.all([queryClient.invalidateQueries(scope), queryClient.invalidateQueries(recent)]);
     },
   });
   function requestPreparation() {

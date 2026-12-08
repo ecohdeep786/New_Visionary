@@ -146,9 +146,10 @@ export async function checkPublishedCurriculum(tx: Prisma.TransactionClient) {
 }
 
 async function checkLearningIndexes(db: Firestore) {
-  const scope = db.collection('visionary_operational_checks/readiness/learningSessions')
-    .where('workspaceId', '==', 'readiness').where('status', '==', 'active');
-  const queries = [scope, scope.where('loop.phase', 'in', ['explain', 'check']), scope.where('practiceActive', '==', true)];
+  const scope = db.collection('visionary_operational_checks/readiness/learningSessions').where('workspaceId', '==', 'readiness');
+  const active = scope.where('status', '==', 'active');
+  const queries = [scope.where('status', 'in', ['active', 'cancelled']), active,
+    active.where('loop.phase', 'in', ['explain', 'check']), active.where('practiceActive', '==', true)];
   const checks = await Promise.allSettled(queries.map(query => query.orderBy('updatedAt', 'desc')
     .orderBy(FieldPath.documentId(), 'desc').limit(1).get()));
   if (checks.some(check => check.status === 'rejected')) throw Error('Learning continuity indexes are unavailable.');

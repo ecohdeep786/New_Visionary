@@ -422,6 +422,10 @@ try {
     const updatedHome = await serverHome(first);
     assert.equal(updatedHome.link, publishedRoute(topic.id));
     assert.equal(updatedHome.recent[0], publishedRoute(topic.id));
+    assert.ok(updatedHome.recent.includes(publishedRoute(chapter.node.id)));
+    const recentPlaces = await api(first, curriculumPlace + '?' + new URLSearchParams({ workspaceId, view: 'recent' }), uid);
+    assert.equal(recentPlaces.status, 200);
+    assert.deepEqual(recentPlaces.body.previous.map(row => row.nodeId), [chapter.node.id]);
     record('A delayed curriculum save showed the newer chapter, preserved an explicit choice and reopened it in server-rendered Home',
       { conflictStatus: 409, replayedRevision: 1, restoredRevision: 2, source: 'published SQL curriculum', screenshot: 'curriculum-place-conflict.png' });
   } finally {

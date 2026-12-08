@@ -68,9 +68,10 @@ export class PersonalCurriculumController extends ProductRequestAuthority {
   @Header('Cache-Control', 'no-store')
   async progress(@Req() req: Request, @Query() query: Record<string, unknown>) {
     this.enabled();
-    const workspaceId = this.workspace(query, ['workspaceId']);
+    const workspaceId = this.workspace(query, ['workspaceId', 'view']);
+    if (query.view !== undefined && query.view !== 'recent') throw new BadRequestException('Invalid reading history view.');
     const { uid } = await this.commandAccount(req, false);
-    return this.run(uid, () => this.curriculum.progress(uid, workspaceId));
+    return this.run(uid, () => this.curriculum.progress(uid, workspaceId, query.view === 'recent'));
   }
 
   @Post('progress')

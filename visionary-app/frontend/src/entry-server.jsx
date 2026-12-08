@@ -78,7 +78,8 @@ async function learningPage(url, account, workspace, read) {
     const node = learn ? searchParams.get('node') : null;
     add('personal-curriculum', [node || 'root'], node ? curriculum.node(uid, workspaceId, node) : curriculum.overview(uid, workspaceId));
   }
-  if (home || ((ask || (learn && account.identity === 'student')) && !sessionId)) add('personal-curriculum-place', [], curriculum.progress(uid, workspaceId));
+  if (home) add('recent-curriculum-reading', [], curriculum.progress(uid, workspaceId, undefined, { includeRecent: true }));
+  if ((ask || (learn && account.identity === 'student')) && !sessionId) add('personal-curriculum-place', [], curriculum.progress(uid, workspaceId));
   if (library || explore) {
     const locale = accountLocale(account);
     if (library && sessionId) {

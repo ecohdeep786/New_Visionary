@@ -45,9 +45,12 @@ function serviceFor(account, options = {}) {
     },
     // Node stubs honour the requested id, as the real scoped Prisma reads do.
     bookMaster: {findFirst: async args => { calls.push(['book-node', args]); return options.bookNode?.id === args.where.id ? options.bookNode : null; }},
-    chapterMaster: {findFirst: async args => { calls.push(['chapter-node', args]); return options.chapterNode?.id === args.where.id ? options.chapterNode : null; }},
-    topicMaster: {findFirst: async args => { calls.push(['topic-node', args]); return options.topicNode?.id === args.where.id ? options.topicNode : null; }},
-    subtopicMaster: {findFirst: async args => { calls.push(['concept-node', args]); return null; }},
+    chapterMaster: {
+      findFirst: async args => { calls.push(['chapter-node', args]); return options.chapterNode?.id === args.where.id ? options.chapterNode : null; },
+      findMany: async args => { calls.push(['previous-chapters', args]); return (options.previousChapters ?? []).filter(row => args.where.id.in.includes(row.id)); },
+    },
+    topicMaster: {findFirst: async args => { calls.push(['topic-node', args]); return options.topicNode?.id === args.where.id ? options.topicNode : null; }, findMany: async () => []},
+    subtopicMaster: {findFirst: async args => { calls.push(['concept-node', args]); return null; }, findMany: async () => []},
     curriculumPreparationRequest: {
       findUnique: async () => options.preparation || null,
       upsert: async args => { calls.push(['prepare', args]); return {id: args.create.id, status: 'open', requestedAt: new Date('2026-12-02T00:00:00.000Z')}; },
@@ -379,6 +382,33 @@ test('versioned reading places upgrade old bookmarks and keep the newer deviceâ€
   const retired = await serviceFor(profile(), { db }).service.progress('uid', 'personal');
   assert.equal(retired.progress, null);
   assert.equal(retired.revision, 2);
+});
+
+test('recent reading keeps three distinct earlier nodes and resolves only current published titles', async () => {
+  const { db, docs } = placeStore();
+  const contract = id => serviceFor(profile(), { db, chapterNode: chapterNode(id, id) }).service;
+  const ids = ['a', 'b', 'c', 'd', 'e', 'b'];
+  let revision = 0;
+  const firstVisits = new Map();
+  for (const id of ids) {
+    const result = await contract(id).start('uid', 'personal', id, { commandId: randomUUID(), expectedRevision: revision });
+    if (firstVisits.has(id)) assert.equal(result.progress.startedAt, firstVisits.get(id));
+    else firstVisits.set(id, result.progress.startedAt);
+    revision = result.revision;
+  }
+  const doc = docs.get('visionary_accounts/uid/learningCurriculumProgress/personal');
+  assert.deepEqual(doc.previousPlaces.map(row => row.nodeId), ['e', 'd', 'c']);
+  assert.ok(doc.previousPlaces.every(row => Object.keys(row).sort().join(',') === 'nodeId,releaseId,startedAt,updatedAt'));
+  const reader = serviceFor(profile(), { db, chapterNode: chapterNode('b', 'Current chapter'),
+    previousChapters: [{ id: 'e', name: 'Revised chapter title' }, { id: 'c', name: 'Earlier chapter' }] });
+  const recent = await reader.service.progress('uid', 'personal', true);
+  assert.equal(recent.progress.title, 'Current chapter');
+  assert.deepEqual(recent.previous.map(row => [row.nodeId, row.title]), [['e', 'Revised chapter title'], ['c', 'Earlier chapter']]);
+  const query = reader.calls.find(([name]) => name === 'previous-chapters')[1];
+  assert.deepEqual(query.where.book, { isActive: true, subject: { isActive: true, curriculumReleaseId: doc.releaseId } });
+  assert.equal(query.where.isActive, true);
+  assert.equal((await serviceFor(profile(), { db, release: false }).service.progress('uid', 'personal', true)).previous.length, 0);
+  await assert.rejects(serviceFor(profile(), { db, role: null }).service.progress('uid', 'personal', true), /unavailable/);
 });
 
 test('a place moves only to another learnable node and follows workspace and release authorization', async () => {

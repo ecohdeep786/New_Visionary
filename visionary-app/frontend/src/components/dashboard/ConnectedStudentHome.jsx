@@ -19,16 +19,18 @@ import ProductPanel from '@/components/ui/ProductPanel';
 import ProductState from '@/components/ui/ProductState';
 
 function RecentLearning({ sessions, accountId, workspaceId, locale }) {
-  const place = useCurriculumProgress(accountId, workspaceId);
+  const place = useCurriculumProgress(accountId, workspaceId, true, { includeRecent: true });
   const t = connectedSurfaceCopy(locale);
   const denied = [sessions.error?.status, place.error?.status].some(status => [401, 403, 404].includes(status));
   const rows = (denied ? [] : sessions.items).map(item => ({
     to: '/dashboard/learn?' + new URLSearchParams({ session: item.id }), title: conceptLabel(item.concept),
     detail: t(phaseKey(item.phase, item.status)), updatedAt: item.updatedAt,
   }));
-  const saved = !denied && !place.isError && !place.isPaused && place.data?.progress;
-  if (saved) rows.push({ to: '/dashboard/learn?' + new URLSearchParams({ node: saved.nodeId }),
-    title: saved.title, detail: t('Curriculum reading'), updatedAt: saved.updatedAt });
+  if (!denied && !place.isError && !place.isPaused && place.data) {
+    const reading = [place.data.progress, ...(place.data.previous || [])].filter(Boolean);
+    for (const saved of reading) rows.push({ to: '/dashboard/learn?' + new URLSearchParams({ node: saved.nodeId }),
+      title: saved.title, detail: t('Curriculum reading'), updatedAt: saved.updatedAt });
+  }
   rows.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
   const date = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'medium' });
   const failed = sessions.isError || place.isError;
