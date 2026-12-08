@@ -5,7 +5,10 @@ import { join } from 'node:path';
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import { FirebaseProductModule } from './auth/firebase-product/firebase-product.module';
+import { FirebaseProductService } from './auth/firebase-product/firebase-product.service';
+import { WorkspaceRuntimeConnection } from './overview/workspace-runtime-connection';
 import { configureProductionHttp } from './platform/production-http';
+import { productionReadiness } from './platform/production-readiness';
 import { productionRuntimeSettings, boundProductionHttp, installProductionShutdown } from './platform/production-runtime';
 
 export async function bootstrapProduct() {
@@ -16,6 +19,7 @@ export async function bootstrapProduct() {
   const runtime = productionRuntimeSettings(config, webRealm);
   configureProductionHttp(app, {
     publicRoot: config.get('PUBLIC_ROOT') || '/app/public', origin: config.get('AUTH_PUBLIC_ORIGIN'), trustedProxyHops: Number(config.get('AUTH_TRUST_PROXY_HOPS')), firebaseAuthDomain: config.get('FIREBASE_AUTH_DOMAIN'), releaseCommit: config.get('VISIONARY_RELEASE_COMMIT'), globalLogoutEnabled: globalLogoutEnabled(config.get('AUTH_GLOBAL_LOGOUT_ENABLED')),
+    readiness: productionReadiness(config, app.get(WorkspaceRuntimeConnection), app.get(FirebaseProductService)),
     requestTelemetry: config.get('PRODUCT_REQUEST_TELEMETRY_ENABLED') === 'true'
       ? event => console.log(JSON.stringify(event))
       : undefined,

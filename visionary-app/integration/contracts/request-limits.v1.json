@@ -349,6 +349,8 @@
       "HEAD /healthz",
       "GET /api/health",
       "HEAD /api/health",
+      "GET /api/ready",
+      "HEAD /api/ready",
       "GET /__deploy-check",
       "HEAD /__deploy-check"
     ],

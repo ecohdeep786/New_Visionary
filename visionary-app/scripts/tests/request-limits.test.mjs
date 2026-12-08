@@ -42,9 +42,10 @@ test('policy proposals remain distinct from observed enforcement and cover regis
   assert.equal(policy.currentRoutes['POST /api/billing/webhooks/razorpay'], 'webhook');
   assert.equal(policy.files.inlineBase64Allowed, false);
   const production = read(`${backend}platform/production-http.ts`);
-  for (const route of ['/healthz', '/api/health', '/__deploy-check']) assert.ok(production.includes(`'${route}'`));
+  for (const route of ['/healthz', '/api/health', '/api/ready', '/__deploy-check']) assert.ok(production.includes(`'${route}'`));
   assert.deepEqual(policy.infrastructureSurfaces.routes.slice().sort(), [
-    'GET /healthz', 'HEAD /healthz', 'GET /api/health', 'HEAD /api/health', 'GET /__deploy-check', 'HEAD /__deploy-check',
+    'GET /healthz', 'HEAD /healthz', 'GET /api/health', 'HEAD /api/health',
+    'GET /api/ready', 'HEAD /api/ready', 'GET /__deploy-check', 'HEAD /__deploy-check',
   ].sort());
   assert.equal(policy.infrastructureSurfaces.observedRequestJsonBytes, 24576);
 });

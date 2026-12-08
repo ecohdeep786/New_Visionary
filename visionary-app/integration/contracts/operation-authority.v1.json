@@ -1362,6 +1362,18 @@
       "exposure": "production-public-fixed-shape"
     },
     {
+      "route": "GET /api/ready",
+      "profile": "public",
+      "sourceFile": "backend/upstream/backend/src/platform/production-http.ts",
+      "exposure": "production-public-fixed-shape"
+    },
+    {
+      "route": "HEAD /api/ready",
+      "profile": "public",
+      "sourceFile": "backend/upstream/backend/src/platform/production-http.ts",
+      "exposure": "production-public-fixed-shape"
+    },
+    {
       "route": "GET /__deploy-check",
       "profile": "public",
       "sourceFile": "backend/upstream/backend/src/platform/production-http.ts",
@@ -2506,8 +2518,16 @@
       "sha256Lf": "6e90518e1fa053504ce2f73ddff15eed432e846dbbbc040a476454dbf4adc52d"
     },
     {
+      "file": "backend/upstream/backend/src/main-product.ts",
+      "sha256Lf": "2b59ea79fa53b831654fb8653c69b55e6c0b88521a915416967517d2c09edccb"
+    },
+    {
       "file": "backend/upstream/backend/src/platform/production-http.ts",
-      "sha256Lf": "b2f5cafaba3dd1341ff9712da33811339213b890a72d95cc57bc7002cee97bea"
+      "sha256Lf": "7e603d4a4339a36d4063301c556c094c8888fb1aa966de1813990fbac48b5c60"
+    },
+    {
+      "file": "backend/upstream/backend/src/platform/production-readiness.ts",
+      "sha256Lf": "98d71c2d8db765e94fe4c09b5e97457add429f05646941cac2decbfe6bdcdfb1"
     },
     {
       "file": "integration/contracts/product-surface-review.json",
@@ -2515,7 +2535,7 @@
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "630e250d0264bfbf4c59d136b03ecbfc650e0dbe893d7672c83d71f67a185643"
+      "sha256Lf": "acd46a5e89673cfb354d1c8bcf45d6790705cbf5e7811fffb70e10441849355c"
     },
     {
       "file": "integration/contracts/v1/openapi.json",
