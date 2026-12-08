@@ -349,25 +349,29 @@ try {
   assert.ok(topic);
   const publishedRoute = id => '/dashboard/learn?' + new URLSearchParams({ node: id });
   await Promise.all([first.goto(realm.base + publishedRoute(chapter.node.id)), second.goto(realm.base + publishedRoute(topic.id))]);
+  for (const page of [first, second]) await page.locator('.personal-curriculum[data-view="node"][aria-busy="false"]').waitFor();
   const official = page => page.getByRole('link', { name: /Read in the official/ });
   const openReading = async page => {
-    const [sourceTab] = await Promise.all([page.waitForEvent('popup'), official(page).click()]);
+    await official(page).focus();
+    const [sourceTab] = await Promise.all([page.context().waitForEvent('page', { timeout: 20_000 }), official(page).press('Enter')]);
     await sourceTab.close();
   };
   const officialHost = new URL(chapter.source.officialUrl).origin;
   await Promise.all([a.route(officialHost + '/**', route => route.abort()), b.route(officialHost + '/**', route => route.abort())]);
-  const postedPlace = Promise.withResolvers(), deliverPlace = Promise.withResolvers();
+  const deliverPlace = Promise.withResolvers();
   const holdSecondPlace = async route => {
     if (route.request().method() === 'POST') {
-      postedPlace.resolve(route.request().postDataJSON());
       await deliverPlace.promise;
     }
     await route.continue();
   };
   await second.route('**' + curriculumPlace, holdSecondPlace);
   try {
-    await openReading(second);
-    assert.equal((await postedPlace.promise).expectedRevision, 0);
+    const [postedPlace] = await Promise.all([
+      second.waitForRequest(request => request.url().endsWith(curriculumPlace) && request.method() === 'POST', { timeout: 25_000 }),
+      openReading(second),
+    ]);
+    assert.equal(postedPlace.postDataJSON().expectedRevision, 0);
     const chapterWrite = first.waitForResponse(response => response.url().endsWith(curriculumPlace) && response.request().method() === 'POST');
     await openReading(first);
     const committed = await chapterWrite;
