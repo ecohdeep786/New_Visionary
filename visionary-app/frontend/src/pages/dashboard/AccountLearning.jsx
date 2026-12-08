@@ -16,6 +16,7 @@ import ConnectedLearningHistory from '@/components/dashboard/ConnectedLearningHi
 import ConnectedLessonResume from '@/components/dashboard/ConnectedLessonResume';
 import ConnectedPracticeQueue from '@/components/dashboard/ConnectedPracticeQueue';
 import PersonalCurriculum from '@/components/dashboard/PersonalCurriculum';
+import PersonalLearningWorkspace from '@/components/dashboard/PersonalLearningWorkspace';
 import { roomCopy } from '@/lib/roomCopy';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
@@ -69,7 +70,7 @@ function SavedExamples({ accountId, workspaceId, locale, practice = false }) {
 
 export default function AccountLearning({ practice = false }) {
   const { account } = useAuth();
-  const { ctx, presentation } = useWorkspace();
+  const { ctx, active, presentation } = useWorkspace();
   const { locale, role } = ctx;
   const copy = learningCopy(locale);
   const catalogue = learningCatalogueCopy(locale);
@@ -103,6 +104,10 @@ export default function AccountLearning({ practice = false }) {
     <WorkspaceIntro title={copy(practice ? 'Your next practice' : 'Your learning outline')} icon={practice ? Target : BookOpen} />
     <JourneyCatalogue practice={practice} />
   </div>;
+  if ((studentLearn || practice) && (!active?.isPersonal || active.role !== 'OWNER')) return <div className="v-page" lang={locale}>
+    <WorkspaceIntro title={copy(practice ? 'Your next practice' : 'Learn')} icon={practice ? Target : BookOpen} />
+    <PersonalLearningWorkspace locale={locale} />
+  </div>;
   const foundational = presentation.tier === 'foundational';
   // A saved lesson reopened from Home, Practice or Ask keeps its own view.
   const resumeSession = params.get('session');
@@ -110,7 +115,10 @@ export default function AccountLearning({ practice = false }) {
     <WorkspaceIntro eyebrow={copy(practice ? 'Review and strengthen' : 'Explore and understand')}
       title={practice ? copy('Your next practice') : studentLearn ? copy('Learn') : foundational ? catalogue('Let’s learn') : copy('Your learning outline')}
       description={practice ? undefined : studentLearn ? copy('Your curriculum, subject by subject.') : professional ? copy('Connect a skill goal to concepts, practice and portfolio work.') : t.outline}
-      icon={practice ? Target : BookOpen} />
+      icon={practice ? Target : BookOpen}>
+      {studentLearn && !resumeSession && !example &&
+        <ProductAction to="/dashboard/explore">{connectedSurfaceCopy(locale)('Explore published sources')}</ProductAction>}
+    </WorkspaceIntro>
     {practice ? <>
       <ConnectedPracticeQueue locale={locale} />
       {role === 'student' && <ProductPanel aria-labelledby="practice-example-title">

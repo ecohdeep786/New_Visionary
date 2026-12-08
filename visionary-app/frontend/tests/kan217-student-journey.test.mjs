@@ -22,7 +22,9 @@ const overview = read("hooks/useConnectedLearningOverview.js");
 const copy = read("lib/connectedSurfaceCopy.js");
 
 test("Home renders the connected student dashboard from saved state", () => {
-  assert.match(accountHome, /role === 'student'[\s\S]{0,120}<ConnectedStudentHome/);
+  assert.match(accountHome, /const personalStudent = role === 'student' && active\.isPersonal && active\.role === 'OWNER'/);
+  assert.match(accountHome, /personalStudent && <ConnectedStudentHome/);
+  assert.match(accountHome, /role === 'student' && !personalStudent && <PersonalLearningWorkspace/);
   assert.match(home, /useConnectedLearningOverview/);
   assert.match(home, /useContinuityNext\(account\.id, active\.id\)/);
   assert.match(home, /<ProductAction variant="primary" to=\{action.route\}>/);

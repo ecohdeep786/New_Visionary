@@ -2256,7 +2256,7 @@
     },
     {
       "file": "backend/upstream/backend/src/continuity/activity.service.ts",
-      "sha256Lf": "a7bcabe8a53ba21b6846a82485b5d4c8429f18443ebdd2e019a59e1efff08873"
+      "sha256Lf": "a0dffe1cbf9168cce1eaab1821eebf8c7d6c0aa379edf835c112aaf3c7306245"
     },
     {
       "file": "backend/upstream/backend/src/continuity/continuity-query.service.ts",
@@ -2512,7 +2512,7 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "675ffdaae8c24300dd1a4a53720b2dc94f8442761c5b681e7aa2bb0ed8f4a357"
+      "sha256Lf": "28719d0723721d9fbe2cdd6375167e45b694aa763fd5dd867a44c75c87beb59e"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",

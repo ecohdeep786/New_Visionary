@@ -11,6 +11,7 @@ import GettingStarted from '@/components/onboarding/GettingStarted';
 import GuideMark from './GuideMark';
 import HomePriority from './HomePriority';
 import ConnectedStudentHome from './ConnectedStudentHome';
+import PersonalLearningWorkspace from './PersonalLearningWorkspace';
 import StagePresentationSummary from './StagePresentationSummary';
 import ProductAction from '@/components/ui/ProductAction';
 
@@ -96,6 +97,7 @@ export default function AccountRoleHome() {
   const workspaceName = active.isPersonal ? (role === 'organization' ? account.org_name || active.name : roleName) : active.name;
   const name = account.full_name?.trim().split(/\s+/)[0] || account.email?.split('@')[0] || active.name;
   const learningRole = role === 'student' || role === 'professional';
+  const personalStudent = role === 'student' && active.isPersonal && active.role === 'OWNER';
   return <div className={'v-page v-home stage-' + presentation.tier} lang={locale}>
     <header className="v-home-header">
       <div><p className="v-home-eyebrow">{workspaceName}</p><h1 className="v-title">{copy('Welcome back, {name}.', { name })}</h1>
@@ -105,15 +107,16 @@ export default function AccountRoleHome() {
       </div>
       <div className="v-home-header-tools"><GettingStarted /></div>
     </header>
-    {role === 'student'
-      ? <ConnectedStudentHome account={account} active={active} locale={locale} />
-      : <HomePriority role={role} priority={priority} locale={locale} />}
-    {role === 'student' ? <details className="v-home-module v-home-memory">
+    {personalStudent && <ConnectedStudentHome account={account} active={active} locale={locale} />}
+    {role === 'student' && !personalStudent && <PersonalLearningWorkspace locale={locale} />}
+    {role !== 'student' && <HomePriority role={role} priority={priority} locale={locale} />}
+    {personalStudent && <details className="v-home-module v-home-memory">
       <summary>{copy('Things I remember about you')}</summary>
       <p className="v-muted">{roomCopy(locale).memory}</p>
       <div className="v-home-actions mt-4"><ProductAction to="/dashboard/learn">{copy('Open learning outline')}</ProductAction>
         <ProductAction to="/dashboard/privacy">{copy('Review sharing boundaries')}</ProductAction></div>
-    </details> : <RoleOverview role={role} locale={locale} />}
+    </details>}
+    {role !== 'student' && <RoleOverview role={role} locale={locale} />}
     {role !== 'organization' && role !== 'student' && <section className="v-home-guide" aria-labelledby="home-guide">
       <GuideMark size={32} /><div><h2 id="home-guide">{copy('Need help along the way?')}</h2><p className="v-muted">{copy('Or try an authored example')}</p></div>
       <ProductAction to="/dashboard/ask">{copy('Ask Visionary Guide')}<ArrowRight size={16} aria-hidden="true" /></ProductAction>

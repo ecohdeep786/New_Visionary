@@ -12,6 +12,7 @@ try {
     auth_source:'firebase',onboarding_complete:true,getting_started_complete:true,preferred_language:'English',
     workspace_features:{published_library:true}};
   const workspace = {id:'workspace_fixture',name:'Reading',role:'OWNER',isPersonal:true};
+  const shared = {id:'workspace_shared',name:'Shared classroom',role:'MEMBER',isPersonal:false};
   const publication = {sourceId:'fixture-edition',revision:'f'.repeat(64),provider:'Fixture publisher',
     edition:'Test edition',version:'1',language:'bn'};
   const kinds = ['stage','board','grade','source','subject','book','chapter','topic'];
@@ -22,17 +23,23 @@ try {
   let passage = {id:'1'.repeat(64),title:'পরীক্ষার ধারণা',contentType:'text/markdown',sourceVersion:'1',
     language:'bn',section:'পরীক্ষার অংশ',text:'# পরীক্ষার অংশ\n\n'+'এটি শুধুই পরীক্ষার জন্য। '.repeat(800)};
   let status = 200;
+  let catalogStatus = 503;
   let bookmarkReadStatus = 503;
   let holdBookmarkRead;
   let holdRead;
   const bookmarkScope = {version:1,uid:holder.id,workspaceId:workspace.id,locale:'en'};
   let bookmark = {...bookmarkScope,revision:0,position:null,status:'empty'};
   const writes = [];
+  const mismatchedLearningRequests = [];
   const install = profile => profile.route('**/*',async route => {
     const url = new URL(route.request().url());
     if (url.origin !== origin) return route.abort();
     if (!url.pathname.startsWith('/api/')) return route.continue();
     if (route.request().method() !== 'GET') writes.push(url.pathname);
+    if (url.searchParams.get('workspaceId') === shared.id &&
+        /\/api\/account\/(?:continuity|learning\/(?:curriculum|practice|sessions))/.test(url.pathname)) {
+      mismatchedLearningRequests.push(url.pathname);
+    }
     if (url.pathname === '/api/account/learning/library/position') {
       if (route.request().method() === 'GET') {
         if (bookmarkReadStatus !== 200) return route.fulfill({status:bookmarkReadStatus,json:{message:'Unavailable'}});
@@ -55,6 +62,12 @@ try {
     }
     if (url.pathname === '/api/account/learning/library') {
       const node = url.searchParams.get('node');
+      if (!node) {
+        const after = url.searchParams.get('after');
+        if (catalogStatus !== 200) return route.fulfill({status:catalogStatus,json:{message:'Unavailable'}});
+        return route.fulfill({json:{...bookmarkScope,workspaceId:url.searchParams.get('workspaceId'),node:null,after,trail:[],publication:null,
+          items:[after ? {...trail[0],id:'other-stage',title:'Another stage'} : trail[0]],nextCursor:after ? null : 'next-stage'}});
+      }
       const index = trail.findIndex(row=>row.id===node);
       if (node !== 'id-topic') {
         const items = trail.slice(index+1,index+2).map(row => row.kind==='book'?{...row,publication}:row);
@@ -67,12 +80,23 @@ try {
         trail,items:[],publication,reading:{after:null,next,passage},nextCursor:null}});
     }
     const replies = {'/api/auth/me':holder,'/api/auth/csrf':{token:'fixture-csrf-token'},
-      '/api/overview/workspaces':{items:[workspace],hasMore:false,nextCursor:null},
+      '/api/overview/workspaces':{items:[workspace,shared],hasMore:false,nextCursor:null},
       '/api/account/learning/sessions':{version:1,uid:holder.id,workspaceId:workspace.id,items:[],nextCursor:null}};
     return route.fulfill({status:replies[url.pathname]?200:503,json:replies[url.pathname] || {message:'Unavailable'}});
   });
   await install(context);
-  await page.goto(origin+'/dashboard/learn/sources');
+  await page.goto(origin+'/dashboard/explore?legacy=1');
+  await page.getByRole('slider',{name:/Side length/}).waitFor();
+  await page.goto(origin+'/dashboard/learn');
+  await page.getByRole('link',{name:'Explore published sources',exact:true}).click();
+  await page.getByRole('heading',{name:'Explore',exact:true}).waitFor();
+  await page.getByText('The source catalogue is unavailable.',{exact:true}).waitFor();
+  catalogStatus = 200;
+  await page.getByRole('button',{name:'Try again',exact:true}).click();
+  await page.getByRole('link',{name:'Next page',exact:true}).click();
+  assert.equal(new URL(page.url()).pathname,'/dashboard/explore');
+  await page.getByRole('link',{name:'Another stage',exact:true}).waitFor();
+  await page.getByRole('link',{name:'First page',exact:true}).click();
   for (const entry of trail) await page.locator('.library-rows').getByRole('link',{name:new RegExp(entry.title)}).click();
   assert.equal(new URL(page.url()).searchParams.get('edition'),pin);
   const article = page.locator('.library-passage');
@@ -110,6 +134,18 @@ try {
     const rect = text.getBoundingClientRect();
     return Math.abs((line-rect.top)/rect.height - expected) < .02;
   }, bookmark.position.fraction / 10_000);
+  await other.getByRole('button',{name:'Active workspace',exact:true}).click();
+  await other.getByRole('option',{name:shared.name,exact:true}).click();
+  const personalWorkspace = other.getByRole('heading',{name:'Open your personal workspace',exact:true});
+  await personalWorkspace.waitFor();
+  await other.getByRole('navigation',{name:'Primary navigation'}).getByRole('link',{name:'Practice',exact:true}).click();
+  await personalWorkspace.waitFor();
+  assert.equal(await other.getByRole('button',{name:'Practice fractions',exact:true}).count(),0);
+  await other.getByRole('navigation',{name:'Primary navigation'}).getByRole('link',{name:'Learn',exact:true}).click();
+  await personalWorkspace.waitFor();
+  await other.getByRole('link',{name:'Explore published sources',exact:true}).click();
+  await other.getByRole('link',{name:'Test stage',exact:true}).waitFor();
+  assert.deepEqual(mismatchedLearningRequests,[]);
   await otherContext.close();
   await onward.scrollIntoViewIfNeeded();
   await onward.focus();

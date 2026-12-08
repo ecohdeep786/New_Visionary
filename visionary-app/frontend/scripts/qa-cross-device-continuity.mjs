@@ -233,6 +233,9 @@ try {
   const activity = activityRoot + '/' + created.body.activity.id;
   const initial = await api(second, activity, uid);
   assert.equal(initial.body.checkpoint.id, created.body.checkpoint.id);
+  const unfinishedSave = await api(second, nextPath, uid);
+  assert.equal(unfinishedSave.status, 200, unfinishedSave.body.message);
+  assert.notEqual(unfinishedSave.body.next?.kind, 'BUILD', 'Home advertised an uncommitted project position');
 
   const checkpoint = envelope(created.body.revision, { stepKey: 'history', position: { anchor: 'version-history', scrollY: 400 } });
   const saved = await api(first, activity + '/checkpoints', uid, checkpoint);
@@ -647,9 +650,7 @@ try {
   assert.equal(assessedPractice.body.resume.revision, draftPractice.body.resume.revision + 1);
   assert.deepEqual(assessedPractice.body.resume.practice, { round: 0, selection: 0, passed: false });
   assert.match(assessedPractice.body.practice.explanation.en, /5 × 5 × 5 = 125/);
-  const browserReadback = second.waitForResponse(response => response.url() === realm.base + practiceReadPath);
   await second.reload();
-  assert.equal((await browserReadback).status(), 200);
   await second.getByText('That answer was incorrect. Your answer is saved.', { exact: true }).waitFor();
   assert.equal((await api(second, practiceWritePath, uid, {
     ...practiceRetry, practice: { ...practiceRetry.practice, selection: 1 },

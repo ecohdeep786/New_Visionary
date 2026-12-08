@@ -1756,15 +1756,15 @@
       ]
     },
     "frontend/src/pages/dashboard/Explore.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
+      "profile": "published-learning-library",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Explore opens the workspace-authorized publication catalog. A previous cube example is available through its explicit historical link.",
       "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
+        "CONTENT-04"
+      ],
+      "endpoints": [
+        "GET /api/account/learning/library"
       ]
     },
     "frontend/src/pages/dashboard/Guide.jsx": {
@@ -2675,13 +2675,12 @@
       "execution": "browser-local",
       "routes": [
         "/dashboard/learn",
-        "/dashboard/learn/:topicId",
-        "/dashboard/explore"
+        "/dashboard/learn/:topicId"
       ],
       "files": [
         "frontend/src/services/contentRepository.ts"
       ],
-      "reason": "Source-selection/curriculum interfaces and authored fixtures exist; licensed published content/catalog delivery is not registered in the runtime.",
+      "reason": "Earlier authored previews have separate source selection and local curriculum fixtures.",
       "followUp": [
         "CONTENT-01",
         "CONTENT-03",
@@ -3124,10 +3123,12 @@
       "state": "connected",
       "execution": "server",
       "routes": [
-        "/dashboard/learn/sources"
+        "/dashboard/learn/sources",
+        "/dashboard/explore"
       ],
       "files": [
         "frontend/src/components/dashboard/LearningLibrary.jsx",
+        "frontend/src/pages/dashboard/Explore.jsx",
         "frontend/src/services/learningLibrary.js"
       ],
       "reason": "Opt-in workspace-scoped publication metadata read. Each SQL snapshot checks the grant, source lineage, release pointer and edition. The migration supplies no curriculum.",

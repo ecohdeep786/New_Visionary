@@ -16,16 +16,17 @@ const sessions = createLearningClosure(() => firebaseAuth.currentProfile()?.id);
 const readings = createReadingPositionClient(() => firebaseAuth.currentProfile()?.id);
 const ReactMarkdown = lazy(() => import('react-markdown'));
 const root = '/dashboard/learn/sources';
+const exploreRoot = '/dashboard/explore';
 const headings = { stage: 'Stages', board: 'Boards', grade: 'Grades', source: 'Sources',
   subject: 'Subjects', book: 'Books', chapter: 'Chapters', topic: 'Topics' };
 
-function address(node, after, edition, readingAfter) {
+function address(node, after, edition, readingAfter, base = root) {
   const params = new URLSearchParams();
   if (node) params.set('node', node);
   if (after) params.set('after', after);
   if (edition) params.set('edition', edition);
   if (readingAfter) params.set('readingAfter', readingAfter);
-  return root + (params.size ? '?' + params : '');
+  return base + (params.size ? '?' + params : '');
 }
 
 function languageName(locale, tag) {
@@ -33,21 +34,24 @@ function languageName(locale, tag) {
   catch { return tag; }
 }
 
-export default function LearningLibrary() {
+export default function LearningLibrary({ explore = false }) {
   const { account } = useAuth();
   const { data } = useConnectedWorkspace();
   const locale = data?.preferences?.interfaceLocale || 'en';
-  return <LibraryContents key={account?.id} accountId={account?.id} locale={locale} />;
+  return <LibraryContents key={account?.id} accountId={account?.id} locale={locale} explore={explore} />;
 }
 
-function LibraryContents({ accountId, locale }) {
+function LibraryContents({ accountId, locale, explore }) {
   const { active, status, retry } = useConnectedWorkspace();
   const [params] = useSearchParams();
-  const node = params.get('node'), after = params.get('after'), sessionId = params.get('session');
-  const edition = params.get('edition');
-  const readingAfter = params.get('readingAfter');
-  const resumeReading = params.get('resumeReading') === '1';
-  const savedAfter = params.get('savedAfter');
+  const after = params.get('after');
+  const node = explore ? null : params.get('node');
+  const sessionId = explore ? null : params.get('session');
+  const edition = explore ? null : params.get('edition');
+  const readingAfter = explore ? null : params.get('readingAfter');
+  const resumeReading = !explore && params.get('resumeReading') === '1';
+  const savedAfter = explore ? null : params.get('savedAfter');
+  const paginationRoot = explore ? exploreRoot : root;
   const savedList = savedAfter ? root + '?savedAfter=' + encodeURIComponent(savedAfter) : root;
   const t = connectedSurfaceCopy(locale);
   const workspaceId = active?.id;
@@ -116,7 +120,7 @@ function LibraryContents({ accountId, locale }) {
   const bookmarkKey = ['account', accountId, 'library-position', workspaceId, locale];
   const bookmark = useQuery({
     queryKey: bookmarkKey, queryFn: ({signal}) => readings.read(bookmarkScope, signal),
-    enabled: ready && !sessionId && (!node || query.data?.trail.at(-1)?.kind === 'topic'),
+    enabled: ready && !explore && !sessionId && (!node || query.data?.trail.at(-1)?.kind === 'topic'),
     retry: false, gcTime: 0, staleTime: 0, refetchOnWindowFocus: 'always', refetchOnReconnect: 'always',
     refetchInterval: query => query.state.data?.status === 'saved' && !query.state.error ? 30_000 : false,
   });
@@ -133,7 +137,7 @@ function LibraryContents({ accountId, locale }) {
   const groups = Object.keys(headings).filter(kind => page?.items.some(item => item.kind === kind));
   const loading = status === 'loading' || ready && !query.isPaused && (query.isPending || query.isFetching);
   const unavailable = !loading && !page;
-  const title = sessionId ? t('Saved source') : selected?.title || t('Learning library');
+  const title = sessionId ? t('Saved source') : selected?.title || t(explore ? 'Explore' : 'Learning library');
   const problem = !ready ? 'Your workspace could not be verified.' : query.isPaused ? 'Reconnect to check the library.'
     : changed ? 'This edition could not be verified. Choose the book again.'
     : disabled ? 'Published sources are not available here yet.' : denied ? 'This account cannot open this selection.' : withdrawn ? 'This source has been withdrawn.'
@@ -149,10 +153,14 @@ function LibraryContents({ accountId, locale }) {
       {parent && <Link key={root} to={root}>{t('Learning library')}</Link>}
     </nav>
     <h1 id="library-title" lang={pub?.language || locale} ref={heading} tabIndex={-1}>{title}</h1>
+    {explore && <div className="library-explore-intro">
+      <p className="v-muted">{t('Choose a stage to browse curriculum sources in this workspace.')}</p>
+      <ProductAction to={root}>{t('Learning library')}</ProductAction>
+    </div>}
     {sessionId ? <SavedSource key={locationKey} accountId={accountId} workspaceId={workspaceId} sessionId={sessionId} ready={ready} workspaceStatus={status} retryWorkspace={retry} listAddress={savedList} t={t} /> : <>
-    {!node && ready && <SavedReading bookmark={bookmark} t={t} />}
-    {!node && ready && <SavedSessions key={workspaceId} accountId={accountId} workspaceId={workspaceId} after={savedAfter} locale={locale} t={t} />}
-    {!node && <h2>{t('Published sources')}</h2>}
+    {!explore && !node && ready && <SavedReading bookmark={bookmark} t={t} />}
+    {!explore && !node && ready && <SavedSessions key={workspaceId} accountId={accountId} workspaceId={workspaceId} after={savedAfter} locale={locale} t={t} />}
+    {!explore && !node && <h2>{t('Published sources')}</h2>}
     {pub && <dl className="library-source">{[
       ['Publisher', pub.provider], ['Edition', pub.edition], ...(pub.version ? [['Source version', pub.version]] : []), ['Source language', languageName(locale, pub.language)],
     ].map(([term, value]) => <div key={term}><dt>{t(term)}</dt><dd>{value}</dd></div>)}</dl>}
@@ -185,8 +193,8 @@ function LibraryContents({ accountId, locale }) {
       <p role="status">{t(after ? 'No more published sources on this page.' : node ? 'No published material in this selection.' : 'No published sources are available in this workspace.')}</p>
     </div>}
     {(page?.next || (page && after)) && <nav className="library-pagination" aria-label={t('Library pages')}>
-      {after && <Link to={address(node, null, edition)}>{t('First page')}</Link>}
-      {page.next && <Link to={address(node, page.next, edition)}>{t(page.checking ? 'Continue checking sources' : 'Next page')}</Link>}
+      {after && <Link to={address(node, null, edition, null, paginationRoot)}>{t('First page')}</Link>}
+      {page.next && <Link to={address(node, page.next, edition, null, paginationRoot)}>{t(page.checking ? 'Continue checking sources' : 'Next page')}</Link>}
     </nav>}
     </>}
   </section>;

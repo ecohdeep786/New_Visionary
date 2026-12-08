@@ -110,6 +110,7 @@ export class ActivityService {
 
   latestProject(scope: Scope) {
     return this.scoped(scope, async tx => {
+      // Ensure creates revision one before the learner's first position is saved.
       const [latest] = await tx.$queryRaw<{ id: string }[]>`
         SELECT activity.id
         FROM activities AS activity
@@ -118,6 +119,7 @@ export class ActivityService {
         WHERE activity.uid = ${scope.uid} AND activity."workspaceId" = ${scope.workspaceId}
           AND activity.kind = 'BUILD' AND activity."objectType" = 'project'
           AND activity.status IN ('IN_PROGRESS', 'WAITING') AND project.status <> 'completed'
+          AND activity.revision > 1
           AND (activity."currentStep" <> 'history' OR project.current_revision > 0)
         ORDER BY activity."updatedAt" DESC, activity.id DESC LIMIT 1`;
       if (!latest) return null;

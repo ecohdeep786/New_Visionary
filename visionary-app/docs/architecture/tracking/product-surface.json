@@ -4986,6 +4986,7 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
         "frontend/src/components/dashboard/HomePriority.jsx",
+        "frontend/src/components/dashboard/PersonalLearningWorkspace.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/StagePresentationSummary.jsx",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx",
@@ -5090,8 +5091,8 @@
         "frontend/src/components/auth/AuthUI.jsx:154:7",
         "frontend/src/components/auth/AuthUI.jsx:159:9",
         "frontend/src/components/auth/AuthUI.jsx:201:7",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:67:57",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:112:7",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:68:57",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:114:7",
         "frontend/src/components/dashboard/ConnectedStudentHome.jsx:21:10",
         "frontend/src/components/dashboard/ConnectedStudentHome.jsx:66:45",
         "frontend/src/components/dashboard/ConnectedStudentHome.jsx:69:24",
@@ -5212,6 +5213,7 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
         "frontend/src/components/dashboard/HomePriority.jsx",
+        "frontend/src/components/dashboard/PersonalLearningWorkspace.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/StagePresentationSummary.jsx",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx",
@@ -5316,8 +5318,8 @@
         "frontend/src/components/auth/AuthUI.jsx:154:7",
         "frontend/src/components/auth/AuthUI.jsx:159:9",
         "frontend/src/components/auth/AuthUI.jsx:201:7",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:67:57",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:112:7",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:68:57",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:114:7",
         "frontend/src/components/dashboard/ConnectedStudentHome.jsx:21:10",
         "frontend/src/components/dashboard/ConnectedStudentHome.jsx:66:45",
         "frontend/src/components/dashboard/ConnectedStudentHome.jsx:69:24",
@@ -5446,6 +5448,7 @@
         "frontend/src/components/dashboard/LearningRepresentation.jsx",
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx",
+        "frontend/src/components/dashboard/PersonalLearningWorkspace.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/UnavailableRecord.jsx",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx",
@@ -5668,16 +5671,16 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:35:10",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:64:58",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:127:9",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:128:23",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:134:9",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:137:13",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:138:41",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:140:67",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:143:13",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:148:74",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:148:202",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:65:58",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:135:9",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:136:23",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:142:9",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:145:13",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:146:41",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:148:67",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:151:13",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:156:74",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:156:202",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -5829,25 +5832,25 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:142:10",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:146:7",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:149:18",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:164:44",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:165:11",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:171:9",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:188:17",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:189:21",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:212:5",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:315:5",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:321:5",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:363:25",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:364:24",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:384:101",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:388:7",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:393:17",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:394:45",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:421:90",
-        "frontend/src/components/dashboard/LearningLibrary.jsx:424:7",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:146:10",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:150:7",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:153:18",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:172:44",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:173:11",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:179:9",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:196:17",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:197:21",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:220:5",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:323:5",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:329:5",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:371:25",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:372:24",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:392:101",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:396:7",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:401:17",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:402:45",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:429:90",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:432:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:118:17",
@@ -6116,6 +6119,7 @@
         "frontend/src/components/dashboard/LearningRepresentation.jsx",
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx",
+        "frontend/src/components/dashboard/PersonalLearningWorkspace.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/UnavailableRecord.jsx",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx",
@@ -6338,16 +6342,16 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:35:10",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:64:58",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:127:9",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:128:23",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:134:9",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:137:13",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:138:41",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:140:67",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:143:13",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:148:74",
-        "frontend/src/pages/dashboard/AccountLearning.jsx:148:202",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:65:58",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:135:9",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:136:23",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:142:9",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:145:13",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:146:41",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:148:67",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:151:13",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:156:74",
+        "frontend/src/pages/dashboard/AccountLearning.jsx:156:202",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -8688,6 +8692,7 @@
         "frontend/src/components/dashboard/DashboardTopbar.jsx",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
+        "frontend/src/components/dashboard/LearningLibrary.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx",
         "frontend/src/components/dashboard/WorkspaceOpening.jsx",
@@ -8695,6 +8700,7 @@
         "frontend/src/components/dashboard/guideIdentity.js",
         "frontend/src/components/dashboard/shellCopy.js",
         "frontend/src/components/dashboard/visionaryBotIcon.js",
+        "frontend/src/components/ui/ProductAction.jsx",
         "frontend/src/components/ui/dialog.jsx",
         "frontend/src/components/ui/dropdown-menu.jsx",
         "frontend/src/components/ui/sheet.jsx",
@@ -8703,6 +8709,7 @@
         "frontend/src/domain/lessonObjective.ts",
         "frontend/src/domain/workspace.ts",
         "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
+        "frontend/src/hooks/useLearningLibrary.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
         "frontend/src/lib/AuthContext.jsx",
@@ -8711,6 +8718,7 @@
         "frontend/src/lib/authReturnTo.js",
         "frontend/src/lib/billingIntent.js",
         "frontend/src/lib/classTabCopy.js",
+        "frontend/src/lib/connectedSurfaceCopy.js",
         "frontend/src/lib/connectionAvailability.js",
         "frontend/src/lib/dashboardNavigation.js",
         "frontend/src/lib/feedbackCopy.js",
@@ -8726,7 +8734,6 @@
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/roleNotificationCopy.js",
-        "frontend/src/lib/roomCopy.js",
         "frontend/src/lib/settingsCopy.js",
         "frontend/src/lib/stageProfile.ts",
         "frontend/src/lib/teacherCopy.js",
@@ -8736,9 +8743,11 @@
         "frontend/src/pages/dashboard/Explore.jsx",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx",
         "frontend/src/services/billingClient.js",
+        "frontend/src/services/connectedLearning.js",
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/learningLibrary.js",
         "frontend/src/services/organizationPolicy.js"
       ],
       "roles": [
@@ -8795,6 +8804,25 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:146:10",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:150:7",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:153:18",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:172:44",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:173:11",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:179:9",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:196:17",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:197:21",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:220:5",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:323:5",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:329:5",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:371:25",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:372:24",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:392:101",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:396:7",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:401:17",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:402:45",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:429:90",
+        "frontend/src/components/dashboard/LearningLibrary.jsx:432:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:118:17",
@@ -8803,13 +8831,13 @@
         "frontend/src/components/ui/dropdown-menu.jsx:63:3",
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
-        "frontend/src/pages/dashboard/Explore.jsx:18:85",
-        "frontend/src/pages/dashboard/Explore.jsx:41:197",
-        "frontend/src/pages/dashboard/Explore.jsx:41:488",
-        "frontend/src/pages/dashboard/Explore.jsx:41:1115",
-        "frontend/src/pages/dashboard/Explore.jsx:45:56",
-        "frontend/src/pages/dashboard/Explore.jsx:45:305",
-        "frontend/src/pages/dashboard/Explore.jsx:45:504",
+        "frontend/src/components/ui/ProductAction.jsx:35:10",
+        "frontend/src/pages/dashboard/Explore.jsx:24:85",
+        "frontend/src/pages/dashboard/Explore.jsx:47:197",
+        "frontend/src/pages/dashboard/Explore.jsx:47:488",
+        "frontend/src/pages/dashboard/Explore.jsx:47:1115",
+        "frontend/src/pages/dashboard/Explore.jsx:51:56",
+        "frontend/src/pages/dashboard/Explore.jsx:51:255",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -8819,7 +8847,8 @@
         "test-invoice-and-family",
         "feedback-receipt",
         "workspace-role-switching",
-        "content-catalog-source-choice"
+        "learning-practice-queue",
+        "published-learning-library"
       ]
     },
     {
@@ -13429,9 +13458,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:67:57",
+      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:68:57",
       "file": "frontend/src/components/dashboard/AccountRoleHome.jsx",
-      "line": 67,
+      "line": 68,
       "column": 57,
       "tag": "summary",
       "events": [],
@@ -13454,9 +13483,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:112:7",
+      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:114:7",
       "file": "frontend/src/components/dashboard/AccountRoleHome.jsx",
-      "line": 112,
+      "line": 114,
       "column": 7,
       "tag": "summary",
       "events": [],
@@ -24796,9 +24825,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:142:10",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:146:10",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 142,
+      "line": 146,
       "column": 10,
       "tag": "section",
       "events": [
@@ -24813,7 +24842,8 @@
       "disabled": null,
       "declarationSha256": "ef7979f6e266fda1f3366b0c15af685e6120fce586fea64c83e0000fa38183d0",
       "routeIds": [
-        "/dashboard/learn/sources"
+        "/dashboard/learn/sources",
+        "/dashboard/explore"
       ],
       "reviewProfile": "authenticated-account",
       "state": "connected",
@@ -24832,9 +24862,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:146:7",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:150:7",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 146,
+      "line": 150,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -24842,7 +24872,8 @@
       "disabled": null,
       "declarationSha256": "dcbc05570336aa4da7ba6ad8f6edb42e7a7e1e63921e780256876086c7f0a31f",
       "routeIds": [
-        "/dashboard/learn/sources"
+        "/dashboard/learn/sources",
+        "/dashboard/explore"
       ],
       "reviewProfile": "authenticated-account",
       "state": "connected",
@@ -24861,9 +24892,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:149:18",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:153:18",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 149,
+      "line": 153,
       "column": 18,
       "tag": "Link",
       "events": [],
@@ -24871,7 +24902,8 @@
       "disabled": null,
       "declarationSha256": "46f2019d82c441b8ca00ad3ff31f21f937fdb163f45473344612c1ec7e99c1e1",
       "routeIds": [
-        "/dashboard/learn/sources"
+        "/dashboard/learn/sources",
+        "/dashboard/explore"
       ],
       "reviewProfile": "authenticated-account",
       "state": "connected",
@@ -24890,9 +24922,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:164:44",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:172:44",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 164,
+      "line": 172,
       "column": 44,
       "tag": "Link",
       "events": [],
@@ -24900,7 +24932,8 @@
       "disabled": null,
       "declarationSha256": "da5f73d5a51781916e1f258d91d99651a95567c5d7fa979cfecdff27f9126a0d",
       "routeIds": [
-        "/dashboard/learn/sources"
+        "/dashboard/learn/sources",
+        "/dashboard/explore"
       ],
       "reviewProfile": "authenticated-account",
       "state": "connected",
@@ -24919,9 +24952,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:165:11",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:173:11",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 165,
+      "line": 173,
       "column": 11,
       "tag": "button",
       "events": [
@@ -24937,7 +24970,8 @@
       "disabled": null,
       "declarationSha256": "99797bd9d45e89ecb4bc1aea95466d41374fe547dbffe3e24f4c6550dc0d5f19",
       "routeIds": [
-        "/dashboard/learn/sources"
+        "/dashboard/learn/sources",
+        "/dashboard/explore"
       ],
       "reviewProfile": "authenticated-account",
       "state": "connected",
@@ -24956,9 +24990,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:171:9",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:179:9",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 171,
+      "line": 179,
       "column": 9,
       "tag": "Link",
       "events": [],
@@ -24966,7 +25000,8 @@
       "disabled": null,
       "declarationSha256": "40bf4bb846b8bb22e0aa6e672d40928cd84932f60ce41fdbca3808edb3c0ae1a",
       "routeIds": [
-        "/dashboard/learn/sources"
+        "/dashboard/learn/sources",
+        "/dashboard/explore"
       ],
       "reviewProfile": "authenticated-account",
       "state": "connected",
@@ -24985,17 +25020,18 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:188:17",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:196:17",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 188,
+      "line": 196,
       "column": 17,
       "tag": "Link",
       "events": [],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "0aa07b4825aa2e6212845acf08eae1c7ce68bac8db17123b1bfc1b327aeea7d9",
+      "declarationSha256": "4f74c2bc069e9076ca356bd02ef57fa576873d574f10ac27544e55df256bba40",
       "routeIds": [
-        "/dashboard/learn/sources"
+        "/dashboard/learn/sources",
+        "/dashboard/explore"
       ],
       "reviewProfile": "authenticated-account",
       "state": "connected",
@@ -25014,17 +25050,18 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:189:21",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:197:21",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 189,
+      "line": 197,
       "column": 21,
       "tag": "Link",
       "events": [],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "b31e530ca5ca91f259f9b11f92c671adcda1e363e37ee1897f2f5a4f0bf6f2f2",
+      "declarationSha256": "4dae52f09350ace20185a73df72f9963b27df3a523ab87a4e9850b808990285c",
       "routeIds": [
-        "/dashboard/learn/sources"
+        "/dashboard/learn/sources",
+        "/dashboard/explore"
       ],
       "reviewProfile": "authenticated-account",
       "state": "connected",
@@ -25043,9 +25080,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:212:5",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:220:5",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 212,
+      "line": 220,
       "column": 5,
       "tag": "ProductAction",
       "events": [
@@ -25060,7 +25097,8 @@
       "disabled": null,
       "declarationSha256": "0742cb6e224a2c250a2c7b56ea2d0b44749e1fcf8132b1a9d1458aacf773c915",
       "routeIds": [
-        "/dashboard/learn/sources"
+        "/dashboard/learn/sources",
+        "/dashboard/explore"
       ],
       "reviewProfile": "authenticated-account",
       "state": "connected",
@@ -25079,9 +25117,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:315:5",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:323:5",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 315,
+      "line": 323,
       "column": 5,
       "tag": "ProductAction",
       "events": [
@@ -25096,7 +25134,8 @@
       "disabled": null,
       "declarationSha256": "10aa53681d745e48a75ccf09a4f95fb0938e25548376f2f6cd59b564af2a2e5e",
       "routeIds": [
-        "/dashboard/learn/sources"
+        "/dashboard/learn/sources",
+        "/dashboard/explore"
       ],
       "reviewProfile": "authenticated-account",
       "state": "connected",
@@ -25115,9 +25154,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:321:5",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:329:5",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 321,
+      "line": 329,
       "column": 5,
       "tag": "ProductAction",
       "events": [
@@ -25130,7 +25169,8 @@
       "disabled": "disabled={!confirmed}",
       "declarationSha256": "7ec9e22d1d0422c827ce69268ec52f465aa5a40fe0a096446a3d608dfe1055b7",
       "routeIds": [
-        "/dashboard/learn/sources"
+        "/dashboard/learn/sources",
+        "/dashboard/explore"
       ],
       "reviewProfile": "authenticated-account",
       "state": "connected",
@@ -25149,9 +25189,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:363:25",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:371:25",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 363,
+      "line": 371,
       "column": 25,
       "tag": "Link",
       "events": [],
@@ -25159,7 +25199,8 @@
       "disabled": null,
       "declarationSha256": "0aa07b4825aa2e6212845acf08eae1c7ce68bac8db17123b1bfc1b327aeea7d9",
       "routeIds": [
-        "/dashboard/learn/sources"
+        "/dashboard/learn/sources",
+        "/dashboard/explore"
       ],
       "reviewProfile": "authenticated-account",
       "state": "connected",
@@ -25178,9 +25219,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:364:24",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:372:24",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 364,
+      "line": 372,
       "column": 24,
       "tag": "Link",
       "events": [],
@@ -25188,7 +25229,8 @@
       "disabled": null,
       "declarationSha256": "0d432b527c0384e08bb94e79eeba200719bfa01ea792c19647d918d27a48234a",
       "routeIds": [
-        "/dashboard/learn/sources"
+        "/dashboard/learn/sources",
+        "/dashboard/explore"
       ],
       "reviewProfile": "authenticated-account",
       "state": "connected",
@@ -25207,9 +25249,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:384:101",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:392:101",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 384,
+      "line": 392,
       "column": 101,
       "tag": "button",
       "events": [
@@ -25224,7 +25266,8 @@
       "disabled": null,
       "declarationSha256": "d2e274382d7b422563b8acb46ba7d42075e3532040bd0edd3ddc9f6efe0791df",
       "routeIds": [
-        "/dashboard/learn/sources"
+        "/dashboard/learn/sources",
+        "/dashboard/explore"
       ],
       "reviewProfile": "authenticated-account",
       "state": "connected",
@@ -25243,9 +25286,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:388:7",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:396:7",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 388,
+      "line": 396,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -25253,7 +25296,8 @@
       "disabled": null,
       "declarationSha256": "38d77825c3b1b0e827a6fda33d0f666cb7532a70820f031bbc987b05a3566f3e",
       "routeIds": [
-        "/dashboard/learn/sources"
+        "/dashboard/learn/sources",
+        "/dashboard/explore"
       ],
       "reviewProfile": "authenticated-account",
       "state": "connected",
@@ -25272,9 +25316,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:393:17",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:401:17",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 393,
+      "line": 401,
       "column": 17,
       "tag": "Link",
       "events": [],
@@ -25282,7 +25326,8 @@
       "disabled": null,
       "declarationSha256": "da5f73d5a51781916e1f258d91d99651a95567c5d7fa979cfecdff27f9126a0d",
       "routeIds": [
-        "/dashboard/learn/sources"
+        "/dashboard/learn/sources",
+        "/dashboard/explore"
       ],
       "reviewProfile": "authenticated-account",
       "state": "connected",
@@ -25301,9 +25346,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:394:45",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:402:45",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 394,
+      "line": 402,
       "column": 45,
       "tag": "Link",
       "events": [],
@@ -25311,7 +25356,8 @@
       "disabled": null,
       "declarationSha256": "23a2a2260fedacd3c0a6d19e849bfa9b30ad834f8ee664605cc31a38fa6ac189",
       "routeIds": [
-        "/dashboard/learn/sources"
+        "/dashboard/learn/sources",
+        "/dashboard/explore"
       ],
       "reviewProfile": "authenticated-account",
       "state": "connected",
@@ -25330,9 +25376,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:421:90",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:429:90",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 421,
+      "line": 429,
       "column": 90,
       "tag": "Link",
       "events": [],
@@ -25340,7 +25386,8 @@
       "disabled": null,
       "declarationSha256": "fc23f97358c00b6d03fd7ac26abfca876e3e2a14b448784b8b5a320cc7ef7b45",
       "routeIds": [
-        "/dashboard/learn/sources"
+        "/dashboard/learn/sources",
+        "/dashboard/explore"
       ],
       "reviewProfile": "authenticated-account",
       "state": "connected",
@@ -25359,9 +25406,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:424:7",
+      "id": "frontend/src/components/dashboard/LearningLibrary.jsx:432:7",
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "line": 424,
+      "line": 432,
       "column": 7,
       "tag": "button",
       "events": [
@@ -25377,7 +25424,8 @@
       "disabled": null,
       "declarationSha256": "a7ee1e6fd1974b365ac500cefa2933b2c8f8724d442025c978b9f02fcd085249",
       "routeIds": [
-        "/dashboard/learn/sources"
+        "/dashboard/learn/sources",
+        "/dashboard/explore"
       ],
       "reviewProfile": "authenticated-account",
       "state": "connected",
@@ -39163,6 +39211,7 @@
         "/dashboard/build",
         "/dashboard/ask",
         "/dashboard/class/:classId",
+        "/dashboard/explore",
         "/dashboard/library",
         "/dashboard/growth",
         "/dashboard/progress"
@@ -39593,9 +39642,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:64:58",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:65:58",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 64,
+      "line": 65,
       "column": 58,
       "tag": "ProductAction",
       "events": [
@@ -39628,9 +39677,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:127:9",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:135:9",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 127,
+      "line": 135,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -39663,9 +39712,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:128:23",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:136:23",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 128,
+      "line": 136,
       "column": 23,
       "tag": "StudentExampleLesson",
       "events": [
@@ -39702,9 +39751,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:134:9",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:142:9",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 134,
+      "line": 142,
       "column": 9,
       "tag": "summary",
       "events": [],
@@ -39730,9 +39779,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:137:13",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:145:13",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 137,
+      "line": 145,
       "column": 13,
       "tag": "input",
       "events": [],
@@ -39758,9 +39807,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:138:41",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:146:41",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 138,
+      "line": 146,
       "column": 41,
       "tag": "summary",
       "events": [],
@@ -39786,9 +39835,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:140:67",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:148:67",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 140,
+      "line": 148,
       "column": 67,
       "tag": "input",
       "events": [],
@@ -39814,9 +39863,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:143:13",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:151:13",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 143,
+      "line": 151,
       "column": 13,
       "tag": "ProductAction",
       "events": [
@@ -39849,9 +39898,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:148:74",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:156:74",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 148,
+      "line": 156,
       "column": 74,
       "tag": "ProductAction",
       "events": [
@@ -39884,9 +39933,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:148:202",
+      "id": "frontend/src/pages/dashboard/AccountLearning.jsx:156:202",
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "line": 148,
+      "line": 156,
       "column": 202,
       "tag": "ProductAction",
       "events": [
@@ -44828,9 +44877,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/Explore.jsx:18:85",
+      "id": "frontend/src/pages/dashboard/Explore.jsx:24:85",
       "file": "frontend/src/pages/dashboard/Explore.jsx",
-      "line": 18,
+      "line": 24,
       "column": 85,
       "tag": "Link",
       "events": [],
@@ -44841,23 +44890,22 @@
       "routeIds": [
         "/dashboard/explore"
       ],
-      "reviewProfile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "classificationReason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
+      "reviewProfile": "published-learning-library",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Explore opens the workspace-authorized publication catalog. A previous cube example is available through its explicit historical link.",
       "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
+        "CONTENT-04"
       ],
-      "endpointEvidence": [],
+      "endpointEvidence": [
+        "GET /api/account/learning/library"
+      ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/Explore.jsx:41:197",
+      "id": "frontend/src/pages/dashboard/Explore.jsx:47:197",
       "file": "frontend/src/pages/dashboard/Explore.jsx",
-      "line": 41,
+      "line": 47,
       "column": 197,
       "tag": "input",
       "events": [
@@ -44875,23 +44923,22 @@
       "routeIds": [
         "/dashboard/explore"
       ],
-      "reviewProfile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "classificationReason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
+      "reviewProfile": "published-learning-library",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Explore opens the workspace-authorized publication catalog. A previous cube example is available through its explicit historical link.",
       "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
+        "CONTENT-04"
       ],
-      "endpointEvidence": [],
+      "endpointEvidence": [
+        "GET /api/account/learning/library"
+      ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/Explore.jsx:41:488",
+      "id": "frontend/src/pages/dashboard/Explore.jsx:47:488",
       "file": "frontend/src/pages/dashboard/Explore.jsx",
-      "line": 41,
+      "line": 47,
       "column": 488,
       "tag": "input",
       "events": [
@@ -44909,23 +44956,22 @@
       "routeIds": [
         "/dashboard/explore"
       ],
-      "reviewProfile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "classificationReason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
+      "reviewProfile": "published-learning-library",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Explore opens the workspace-authorized publication catalog. A previous cube example is available through its explicit historical link.",
       "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
+        "CONTENT-04"
       ],
-      "endpointEvidence": [],
+      "endpointEvidence": [
+        "GET /api/account/learning/library"
+      ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/Explore.jsx:41:1115",
+      "id": "frontend/src/pages/dashboard/Explore.jsx:47:1115",
       "file": "frontend/src/pages/dashboard/Explore.jsx",
-      "line": 41,
+      "line": 47,
       "column": 1115,
       "tag": "button",
       "events": [
@@ -44943,50 +44989,23 @@
       "routeIds": [
         "/dashboard/explore"
       ],
-      "reviewProfile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "classificationReason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
+      "reviewProfile": "published-learning-library",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Explore opens the workspace-authorized publication catalog. A previous cube example is available through its explicit historical link.",
       "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
+        "CONTENT-04"
       ],
-      "endpointEvidence": [],
+      "endpointEvidence": [
+        "GET /api/account/learning/library"
+      ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/Explore.jsx:45:56",
+      "id": "frontend/src/pages/dashboard/Explore.jsx:51:56",
       "file": "frontend/src/pages/dashboard/Explore.jsx",
-      "line": 45,
+      "line": 51,
       "column": 56,
-      "tag": "button",
-      "events": [],
-      "calls": [],
-      "disabled": "disabled",
-      "declarationSha256": "f975d067a273b8be4076828614f5a9416d181b79381e57e59aa17179da1085bd",
-      "routeIds": [
-        "/dashboard/explore"
-      ],
-      "reviewProfile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "classificationReason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/dashboard/Explore.jsx:45:305",
-      "file": "frontend/src/pages/dashboard/Explore.jsx",
-      "line": 45,
-      "column": 305,
       "tag": "Link",
       "events": [],
       "calls": [],
@@ -44996,24 +45015,23 @@
       "routeIds": [
         "/dashboard/explore"
       ],
-      "reviewProfile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "classificationReason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
+      "reviewProfile": "published-learning-library",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Explore opens the workspace-authorized publication catalog. A previous cube example is available through its explicit historical link.",
       "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
+        "CONTENT-04"
       ],
-      "endpointEvidence": [],
+      "endpointEvidence": [
+        "GET /api/account/learning/library"
+      ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/Explore.jsx:45:504",
+      "id": "frontend/src/pages/dashboard/Explore.jsx:51:255",
       "file": "frontend/src/pages/dashboard/Explore.jsx",
-      "line": 45,
-      "column": 504,
+      "line": 51,
+      "column": 255,
       "tag": "Link",
       "events": [],
       "calls": [],
@@ -45023,17 +45041,16 @@
       "routeIds": [
         "/dashboard/explore"
       ],
-      "reviewProfile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "classificationReason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
+      "reviewProfile": "published-learning-library",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Explore opens the workspace-authorized publication catalog. A previous cube example is available through its explicit historical link.",
       "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
+        "CONTENT-04"
       ],
-      "endpointEvidence": [],
+      "endpointEvidence": [
+        "GET /api/account/learning/library"
+      ],
       "hostedVerified": false
     },
     {
@@ -62313,7 +62330,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/AccountRoleHome.jsx",
-      "sourceSha256": "dd4355f4fc9ad4284113fb8cc9fd0ca6c541fc802157cebae6a7fcf978583caa"
+      "sourceSha256": "9c6ead981132aa4a3dceed762e29ea216f0e82e01a4240152a80079951688525"
     },
     {
       "file": "frontend/src/components/dashboard/ApprovedPrivacyPolicy.jsx",
@@ -62489,7 +62506,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/LearningLibrary.jsx",
-      "sourceSha256": "2b06e03f1f1ead4fc204d59ecb92b5fed4ce22c27e2bc37311986ac09f22b825"
+      "sourceSha256": "e640f9ecd4ce8dcc5c47b0253a8e3e30bec1f70e91388ec95bd46e5339af978a"
     },
     {
       "file": "frontend/src/components/dashboard/LearningMilestone.jsx",
@@ -62554,6 +62571,10 @@
     {
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
       "sourceSha256": "a3632009680c9e3e9e43550962cd014bfc2ea712213971d31f820659a20615b6"
+    },
+    {
+      "file": "frontend/src/components/dashboard/PersonalLearningWorkspace.jsx",
+      "sourceSha256": "1a781d872c5fce2118ae21745cf90adfcebd010eb1826fc57ef2c99023860738"
     },
     {
       "file": "frontend/src/components/dashboard/PreviewDashboardLayout.jsx",
@@ -63173,7 +63194,7 @@
     },
     {
       "file": "frontend/src/lib/connectedSurfaceCopy.js",
-      "sourceSha256": "37fe3d3e1b88e4168ccd76fa33a828b42ef751f2011a420f14e760046e3a4939"
+      "sourceSha256": "da788d963c1dc65bf399461fb73ae0c00e2451f21736e87a611c9f4227d966f8"
     },
     {
       "file": "frontend/src/lib/connectionAvailability.js",
@@ -63421,7 +63442,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "sourceSha256": "927273631a4e443d51dc0ebefcd2a4fad2f449b74434652b95d793bfd256a13d"
+      "sourceSha256": "bee8d38fc4ab1371aaf264f704f3c271821593b7b3faee0a995307dfd93b53b8"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountPlans.jsx",
@@ -63473,7 +63494,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/Explore.jsx",
-      "sourceSha256": "a210daf5229c2770e0e0a7e1cfd440acba1e44b551f4b2708527ecd3c4cc3b92"
+      "sourceSha256": "52d04eb9945708883ddde9bd1c0f7efcb38c4b8148a50593911d1c1ad67103e0"
     },
     {
       "file": "frontend/src/pages/dashboard/Guide.jsx",
@@ -65794,15 +65815,15 @@
         ]
       },
       "frontend/src/pages/dashboard/Explore.jsx": {
-        "profile": "local-domain-workflow",
-        "state": "preview",
-        "execution": "browser-local",
-        "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
+        "profile": "published-learning-library",
+        "state": "connected",
+        "execution": "server",
+        "reason": "Explore opens the workspace-authorized publication catalog. A previous cube example is available through its explicit historical link.",
         "followUp": [
-          "SCOPE-03",
-          "SCOPE-04",
-          "DATA-01",
-          "SYNC-02"
+          "CONTENT-04"
+        ],
+        "endpoints": [
+          "GET /api/account/learning/library"
         ]
       },
       "frontend/src/pages/dashboard/Guide.jsx": {
@@ -66713,13 +66734,12 @@
         "execution": "browser-local",
         "routes": [
           "/dashboard/learn",
-          "/dashboard/learn/:topicId",
-          "/dashboard/explore"
+          "/dashboard/learn/:topicId"
         ],
         "files": [
           "frontend/src/services/contentRepository.ts"
         ],
-        "reason": "Source-selection/curriculum interfaces and authored fixtures exist; licensed published content/catalog delivery is not registered in the runtime.",
+        "reason": "Earlier authored previews have separate source selection and local curriculum fixtures.",
         "followUp": [
           "CONTENT-01",
           "CONTENT-03",
@@ -67178,10 +67198,12 @@
         "state": "connected",
         "execution": "server",
         "routes": [
-          "/dashboard/learn/sources"
+          "/dashboard/learn/sources",
+          "/dashboard/explore"
         ],
         "files": [
           "frontend/src/components/dashboard/LearningLibrary.jsx",
+          "frontend/src/pages/dashboard/Explore.jsx",
           "frontend/src/services/learningLibrary.js"
         ],
         "reason": "Opt-in workspace-scoped publication metadata read. Each SQL snapshot checks the grant, source lineage, release pointer and edition. The migration supplies no curriculum.",
@@ -67348,12 +67370,12 @@
   "counts": {
     "routes": 69,
     "registeredEndpoints": 92,
-    "controlDeclarations": 1555,
-    "routeReachableDeclarations": 826,
+    "controlDeclarations": 1554,
+    "routeReachableDeclarations": 825,
     "controlFiles": 205,
     "states": {
-      "connected": 662,
-      "preview": 53,
+      "connected": 668,
+      "preview": 46,
       "missing": 74,
       "intentionally-unreleased": 766
     }
