@@ -1,5 +1,6 @@
 import {workspaceText} from '@/lib/workspaceStrings';
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from '@tanstack/react-query';
 import { Search, Menu, HelpCircle, Settings, LogOut, UserCircle, Users, Crown, Bell, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/lib/AuthContext";
@@ -15,6 +16,24 @@ import { toast } from '@/components/ui/use-toast';
 import { authErrorMessage } from '@/lib/authErrors';
 import ConnectedPlanBadge from './ConnectedPlanBadge';
 import { shouldOpenWorkspaceSearch } from '@/lib/workspaceCommands';
+import { firebaseAuth } from '@/api/firebase/authAdapter';
+import { accountUpdatesClient, noticeSummaryKey, updatesAccessLost } from '@/services/accountUpdatesClient';
+import { accountUpdatesCopy } from '@/lib/accountUpdatesCopy';
+
+function NotificationsBell({ uid, locale }) {
+  const client = useMemo(() => accountUpdatesClient(uid, () => firebaseAuth.currentProfile()?.id), [uid]);
+  const query = useQuery({ queryKey: noticeSummaryKey(uid), queryFn: ({ signal }) => client.summary(signal),
+    staleTime: 10000, refetchInterval: 15000, retry: false, retryOnMount: false });
+  const unread = updatesAccessLost(query.error) ? 0 : query.data?.unread ?? 0;
+  const t = accountUpdatesCopy(locale);
+  const label = unread ? t('Notifications') + ' · ' + t('{count} unread', { count: unread }) : t('Notifications');
+  return <Link to="/dashboard/notifications" aria-label={label} title={label}
+    className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--v-action)] hover:bg-[var(--v-selection)]">
+    <Bell className="h-5 w-5" aria-hidden="true" />
+    {unread > 0 && <span className="absolute right-0 top-0 min-w-4 rounded-full bg-[var(--v-action)] px-1 text-center text-[10px] leading-4 text-[var(--v-on-action)]"
+      aria-hidden="true">{unread > 99 ? '99+' : unread}</span>}
+  </Link>;
+}
 
 export default function DashboardTopbar({ userName, onToggleSidebar, sidebarExpanded }) {
   const [searchOpen, setSearchOpen] = useState(false);
@@ -60,6 +79,7 @@ export default function DashboardTopbar({ userName, onToggleSidebar, sidebarExpa
     </div>
     {connect && allowed(connect.to)&&<Link to={connect.to} aria-label={connect.label} title={connect.label} className="workspace-connect-action hidden h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full px-2 text-[var(--v-action)] hover:bg-[var(--v-selection)] md:flex xl:px-3"><connect.icon aria-hidden="true" className="h-5 w-5" /><span className="hidden text-sm font-medium xl:inline">{connect.label}</span></Link>}
     <div className={`workspace-presence-anchor${sidebarExpanded ? ' is-expanded' : ''}`}>{allowed("/dashboard/ask") && <Link className="v-audio-orb-button v-audio-girl" to="/dashboard/ask" aria-label="Visionary Guide"><span className="v-audio-glyph" style={{ display: 'grid', placeItems: 'center' }}><GuideMark size={28} /></span><span className="v-audio-name">Guide</span></Link>}</div>
+    {ctx && user?.account_features?.notifications === true && <NotificationsBell key={ctx.personId} uid={ctx.personId} locale={locale} />}
     <DropdownMenu>
       <DropdownMenuTrigger asChild><button aria-label={t("accountMenu")} className="ml-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--v-action)] text-sm font-medium text-[var(--v-on-action)] ring-offset-2 focus-visible:ring-2 focus-visible:ring-[var(--v-action)]">{userName.charAt(0).toUpperCase()}</button></DropdownMenuTrigger>
       <DropdownMenuContent lang={locale} align="end" sideOffset={8} className="workspace-account-menu w-[min(320px,calc(100vw-24px))] rounded-[14px] bg-[var(--v-surface)] p-2">

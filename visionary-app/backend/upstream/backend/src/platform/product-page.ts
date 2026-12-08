@@ -19,6 +19,8 @@ import { GuideController } from '../guide/guide.controller';
 import { ClassroomController } from '../classroom/classroom.controller';
 import { CareerController } from '../career/career.controller';
 import { PortfolioController } from '../career/portfolio.controller';
+import { NotificationController } from '../notifications/notification.controller';
+import { SupportController } from '../notifications/support.controller';
 
 type PageRead = (path: string, options?: { accountId?: string }) => Promise<unknown>;
 export type RenderedPage = { status: number; location?: string; html?: string };
@@ -48,6 +50,8 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
   const classrooms = app.get(ClassroomController);
   const career = app.get(CareerController);
   const portfolio = app.get(PortfolioController);
+  const notifications = app.get(NotificationController);
+  const support = app.get(SupportController);
   return async (req: Request): Promise<RenderedPage> => {
     const url = new URL(origin);
     const requested = req.originalUrl;
@@ -135,6 +139,11 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
         }
         if (resource.pathname === '/overview/workspaces') return await overview.workspaces(scoped, query.after, query.limit);
         if (resource.pathname === '/account/preferences') return await preferences.read(scoped);
+        if (resource.pathname === '/account/notifications') return await notifications.inbox(scoped, query);
+        if (resource.pathname === '/account/notifications/summary') return await notifications.summary(scoped);
+        if (resource.pathname === '/account/support/cases') return await support.cases(scoped, query);
+        const supportCase = /^\/account\/support\/cases\/([a-f\d-]+)$/.exec(resource.pathname);
+        if (supportCase) return await support.thread(scoped, supportCase[1], query);
         if (resource.pathname === '/account/migration/local/status') return await migration.status(scoped, query);
         if (resource.pathname === '/account/learning/curriculum') return await curriculum.overview(scoped, query);
         if (resource.pathname === '/account/learning/curriculum/node') return await curriculum.node(scoped, query);

@@ -7,6 +7,7 @@ import { authLink, linkForDestination, safeReturnTo } from './lib/authReturnTo';
 import { ROUTE_META } from './lib/routeMeta';
 import { createConnectedWorkspaces, workspacePages } from './services/connectedWorkspaces';
 import { careerClient, careerKey, careerSelection, loadCareerPage, portfolioKey, readPortfolio } from './services/careerClient';
+import { accountUpdatesClient, casesSelection, inboxKey, inboxSelection, loadSupportPage, noticeSummaryKey, supportKey } from './services/accountUpdatesClient';
 import { createPersonalCurriculum } from './services/personalCurriculum';
 import { continuityClient, supportsContinuityHome } from './services/continuityClient';
 import { privateProjects } from './services/privateProjects';
@@ -88,6 +89,21 @@ async function learningPage(url, account, workspace, read) {
     const client = continuityClient({ accountId: uid, workspaceId, identity: account.identity }, currentAccount,
       (path, options) => read('/workspaces' + path, options));
     add('continuity-next', [account.identity], client.next());
+  }
+  if (account.account_features?.notifications || account.account_features?.support_cases) {
+    const client = accountUpdatesClient(uid, currentAccount, read);
+    if (account.account_features.notifications) {
+      const selection = inboxSelection(searchParams);
+      if (pathname === '/dashboard/notifications') {
+        const inbox = client.inbox(selection);
+        addQuery(inboxKey(uid, selection), inbox);
+        addQuery(noticeSummaryKey(uid), inbox.then(({ unread, through }) => ({ version: 1, uid, unread, through })));
+      } else addQuery(noticeSummaryKey(uid), client.summary());
+    }
+    if (account.account_features.support_cases && pathname === '/dashboard/support' && searchParams.get('topics') !== '1') {
+      const selection = casesSelection(searchParams);
+      addQuery(supportKey(uid, selection), loadSupportPage(client, selection));
+    }
   }
   if (pathname === '/dashboard/career' || pathname === '/dashboard/growth' && account.identity === 'professional') {
     const selection = careerSelection(searchParams);
@@ -208,9 +224,10 @@ async function pageSession(url, read) {
           error => ({ unavailable: [400, 401, 403, 404, 409].includes(error?.status) }));
       } else session.buildRelease = { unavailable: true };
     }
-    session.queries = url.pathname === '/dashboard/workspaces'
-      ? [{ key: ['account', uid, 'workspaces', null, personal.id], data: firstPage }]
-      : await learningPage(url, account, active, read);
+    session.queries = await learningPage(url, account, active, read);
+    if (url.pathname === '/dashboard/workspaces') {
+      session.queries.push({ key: ['account', uid, 'workspaces', null, personal.id], data: firstPage });
+    }
   } catch (error) {
     session.workspace = { status: 'unavailable', workspaces: [], activeId: null, error: workspaceErrorCopy(error) };
   }

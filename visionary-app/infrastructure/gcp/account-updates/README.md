@@ -1,0 +1,11 @@
+# Notifications and Support activation
+
+The signed-in application serves the notification inbox and Support account history from Cloud SQL. The migration installs per-person notifications and read markers, private support cases and messages, reply drafts, and saved views. Writes require the current authenticated account and the product's normal request protections.
+
+Apply migration 39 through the existing reviewed data job in the target environment. Run the environment's migration verification step and apply [grants.sql](grants.sql) to the designated workspace runtime role. The grants allow append-only notification and message records and restrict updates to the fields needed for case closure, draft revisions, and view restoration.
+
+Use `DATA_NOTIFICATIONS_ENABLED=true` to enable the inbox and its header count. Classroom produces submission and review notifications when this flag is on. Use `DATA_SUPPORT_CASES_ENABLED=true` to enable case history and the server-saved reply editor. Service readiness checks storage grants for each enabled feature.
+
+Use [qa-account-updates.mjs](../../../frontend/scripts/qa-account-updates.mjs) for the disposable signed-in SSR exercise. It checks delivery across distinct accounts, unread status across two teacher sessions, the link to the exact submission, support case and caret restoration, and reply replay. Verify the applied migration and runtime grants through the existing staging jobs before promotion.
+
+Cases include a server-generated request reference and an authorized workspace reference for diagnosis. The case workflow is available to its owner. Staff assignment and outbound delivery require an operator integration.

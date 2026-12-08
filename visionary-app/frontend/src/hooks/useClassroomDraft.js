@@ -5,7 +5,7 @@ const equal = (left, right) => JSON.stringify(left) === JSON.stringify(right);
 const unchanged = value => value;
 const valid = () => true;
 
-export function useClassroomDraft(initial, { write, read, validate = valid, normalize = unchanged }) {
+export function useClassroomDraft(initial, { write, read, validate = valid, normalize = unchanged, followSaved = false }) {
   const [saved, setSaved] = useState(initial);
   const [value, setValue] = useState(initial.value);
   const [phase, setPhase] = useState('ready');
@@ -22,6 +22,11 @@ export function useClassroomDraft(initial, { write, read, validate = valid, norm
     active.current = true;
     return () => { active.current = false; };
   }, []);
+  useEffect(() => {
+    if (!followSaved || dirty || busy.current || pending.current || phase === 'conflict' || initial.revision <= saved.revision) return;
+    setSaved(initial);
+    setValue(initial.value);
+  }, [dirty, followSaved, initial, phase, saved.revision]);
   useEffect(() => {
     const dialog = leavePrompt.current;
     if (blocker.state === 'blocked' && dialog && !dialog.open) dialog.showModal();

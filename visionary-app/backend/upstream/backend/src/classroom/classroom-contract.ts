@@ -27,12 +27,16 @@ export function classroomWorkspace(value: unknown) {
   return value;
 }
 
-export function classroomActor(uid: string, workspace: string, profile: {
-  onboarding_complete?: boolean; age_band?: string; identity?: string; full_name?: string;
-}): ClassroomActor | null {
+type ClassroomProfile = { onboarding_complete?: boolean; age_band?: string; identity?: string; full_name?: string };
+
+export function classroomProfileRole(profile: ClassroomProfile): ClassroomActor['role'] | null {
   if (profile.onboarding_complete !== true || profile.age_band !== 'adult') return null;
-  const role = profile.identity === 'teacher' ? 'teacher'
+  return profile.identity === 'teacher' ? 'teacher'
     : profile.identity === 'student' || profile.identity === 'professional' ? 'learner' : null;
+}
+
+export function classroomActor(uid: string, workspace: string, profile: ClassroomProfile): ClassroomActor | null {
+  const role = classroomProfileRole(profile);
   if (!role) return null;
   const name = typeof profile.full_name === 'string'
     ? Array.from(profile.full_name.replace(/[\x00-\x1f\x7f\p{Surrogate}]/gu, '').trim()).slice(0, 100).join('') : '';

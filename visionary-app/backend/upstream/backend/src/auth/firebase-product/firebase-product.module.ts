@@ -9,6 +9,11 @@ import { PortfolioController } from '../../career/portfolio.controller';
 import { CareerDatabase } from '../../career/career-database';
 import { CareerService } from '../../career/career.service';
 import { PortfolioService } from '../../career/portfolio.service';
+import { AccountUpdatesStore } from '../../notifications/account-updates.store';
+import { NotificationController } from '../../notifications/notification.controller';
+import { NotificationService } from '../../notifications/notification.service';
+import { SupportController } from '../../notifications/support.controller';
+import { SupportService } from '../../notifications/support.service';
 import { ClassroomDatabase } from '../../classroom/classroom-database';
 import { ClassroomService } from '../../classroom/classroom.service';
 import { ClassworkService } from '../../classroom/classwork.service';
@@ -73,7 +78,7 @@ import { ProductOverviewStore } from '../../overview/product-overview.store';
     ProductConsentController, ProductInvitationController, PrivacyPolicyController, FirebaseProductController, BillingController,
     AccountController, FeedbackController, KnowledgeProjectionController, LearningController, LearningResumeController, LearningPracticeController, LearningExamplesController,
     LearningLibraryController, LearningHistoryController, LocalMigrationController, PersonalCurriculumController, PersonalWorkspaceController,
-    GuideController, IntelligenceStatusController, ClassroomController, CareerController, PortfolioController,
+    GuideController, IntelligenceStatusController, ClassroomController, CareerController, PortfolioController, NotificationController, SupportController,
   ],
   providers: [
     AccountPreferenceService, ActivityService, ContinuityQueryService, ProductProjects, WorkspaceRuntimeConnection, WorkspaceMembershipService, ProductOverviewStore,
@@ -82,7 +87,7 @@ import { ProductOverviewStore } from '../../overview/product-overview.store';
     RazorpayProvider, FeedbackService, KnowledgeProjectionService, LearningService, LearningWorkspaceAccess, PersonalCurriculumService,
     LocalMigrationService, PersonalWorkspaceService, GuideService, IntelligenceGateway, ClassroomDatabase, ClassroomService, ClassworkService, ClassroomHomeService,
     ClassroomGradebookService, ClassworkStudyService, ClassroomCurriculumService, ClassroomTeachingService,
-    CareerDatabase, CareerService, PortfolioService,
+    CareerDatabase, CareerService, PortfolioService, AccountUpdatesStore, NotificationService, SupportService,
   ],
 })
 export class FirebaseProductModule {}

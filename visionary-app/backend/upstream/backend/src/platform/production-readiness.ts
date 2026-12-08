@@ -1,6 +1,7 @@
 import type { ConfigService } from '@nestjs/config';
 import { verifyClassroomAccess } from '../classroom/classroom-database';
 import { verifyCareerAccess } from '../career/career-database';
+import { verifyAccountUpdatesAccess } from '../notifications/account-updates.store';
 import type { Prisma } from '@prisma/client';
 import { FieldPath, type Firestore } from 'firebase-admin/firestore';
 import type { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
@@ -220,6 +221,8 @@ export function productionReadiness(
         if (classroomEnabled) await verifyClassroomAccess(tx);
         if (guideEnabled && classroomEnabled) await checkClassroomGuideSchema(tx);
         if (config.get('DATA_CAREER_ENABLED') === 'true') await verifyCareerAccess(tx);
+        if (config.get('DATA_NOTIFICATIONS_ENABLED') === 'true') await verifyAccountUpdatesAccess(tx, 'notifications');
+        if (config.get('DATA_SUPPORT_CASES_ENABLED') === 'true') await verifyAccountUpdatesAccess(tx, 'support');
         if (config.get('DATA_PERSONAL_CURRICULUM_ENABLED') === 'true') await checkPublishedCurriculum(tx);
       }, { maxWait: 1_500, timeout: 3_000 });
     },

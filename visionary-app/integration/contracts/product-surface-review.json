@@ -484,15 +484,18 @@
       ]
     },
     "frontend/src/components/dashboard/DashboardTopbar.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "The signed-in shell includes a server-rendered per-person unread count and refreshes it through the account API.",
       "followUp": [
         "SCOPE-03",
         "SCOPE-04",
         "DATA-01",
         "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/account/notifications/summary"
       ]
     },
     "frontend/src/components/dashboard/FamilyProgress.jsx": {
@@ -1754,13 +1757,16 @@
       ]
     },
     "frontend/src/pages/dashboard/AccountWorkspaceUpdates.jsx": {
-      "profile": "client-presentation",
-      "state": "intentionally-unreleased",
-      "execution": "client",
-      "reason": "Preserves role-specific update and audit views pending scoped history services.",
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "The Notifications route reads per-person updates from the server. Organization audit still awaits its history service.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
+      ],
+      "endpoints": [
+        "GET /api/account/notifications"
       ]
     },
     "frontend/src/pages/dashboard/ArtifactStudio.jsx": {
@@ -2077,13 +2083,47 @@
       ]
     },
     "frontend/src/pages/dashboard/Support.jsx": {
-      "profile": "client-presentation",
+      "profile": "authenticated-account",
       "state": "connected",
-      "execution": "client",
-      "reason": "Provides help links for the signed-in role.",
+      "execution": "server",
+      "reason": "Enables private server-rendered support cases and replies for an authenticated account and keeps help topics available when the cases service is disabled.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
+      ],
+      "endpoints": [
+        "GET /api/account/support/cases"
+      ]
+    },
+    "frontend/src/components/dashboard/AccountNotificationInbox.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Shows authorized Classroom events with per-person read state and persists the current inbox view.",
+      "followUp": ["SYNC-02", "PRIV-04"],
+      "endpoints": [
+        "GET /api/account/notifications",
+        "GET /api/account/notifications/summary",
+        "POST /api/account/notifications/position",
+        "POST /api/account/notifications/read-all",
+        "POST /api/account/notifications/:notificationId/read"
+      ]
+    },
+    "frontend/src/components/dashboard/SupportCases.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Resumes the owner's case and draft, reads ordered messages and confirms idempotent sends.",
+      "followUp": ["SYNC-02", "PRIV-05"],
+      "endpoints": [
+        "GET /api/account/support/cases",
+        "POST /api/account/support/cases",
+        "GET /api/account/support/cases/:caseId",
+        "GET /api/account/support/cases/:caseId/draft",
+        "POST /api/account/support/cases/:caseId/draft",
+        "POST /api/account/support/cases/:caseId/messages",
+        "POST /api/account/support/cases/:caseId/close",
+        "POST /api/account/support/position"
       ]
     },
     "frontend/src/pages/dashboard/AccountClassroom.jsx": {
@@ -3503,22 +3543,37 @@
     },
     {
       "id": "notifications-and-support-delivery",
-      "state": "preview",
-      "execution": "browser-local",
+      "state": "connected",
+      "execution": "server",
       "routes": [
         "/dashboard/notifications",
         "/dashboard/support"
       ],
       "files": [
-        "frontend/src/components/dashboard/WorkspaceNotifications.jsx"
+        "frontend/src/components/dashboard/AccountNotificationInbox.jsx",
+        "frontend/src/components/dashboard/SupportCases.jsx"
       ],
-      "reason": "Local inbox/preferences and support entry exist; durable authorized delivery/case/operator and outbound channels remain open.",
+      "reason": "Signed-in Classroom events, read markers, case threads and reply drafts are stored in PostgreSQL. Staff access and outbound delivery still require an operator workflow.",
       "followUp": [
         "PRIV-04",
         "PRIV-05",
         "JOB-01"
       ],
-      "endpoints": []
+      "endpoints": [
+        "GET /api/account/notifications",
+        "GET /api/account/notifications/summary",
+        "POST /api/account/notifications/position",
+        "POST /api/account/notifications/read-all",
+        "POST /api/account/notifications/:notificationId/read",
+        "GET /api/account/support/cases",
+        "POST /api/account/support/cases",
+        "GET /api/account/support/cases/:caseId",
+        "GET /api/account/support/cases/:caseId/draft",
+        "POST /api/account/support/cases/:caseId/draft",
+        "POST /api/account/support/cases/:caseId/messages",
+        "POST /api/account/support/cases/:caseId/close",
+        "POST /api/account/support/position"
+      ]
     },
     {
       "id": "equitable-free-paid-continuity",

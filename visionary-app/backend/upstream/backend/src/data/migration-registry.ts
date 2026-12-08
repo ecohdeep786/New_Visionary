@@ -83,7 +83,8 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
   const classroomAssessment=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261209000036_classroom_assessment/migration.sql'),'utf8'));
   const classroomGuide=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261209000037_classroom_guide/migration.sql'),'utf8'));
   const career=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261209000038_career_workspace/migration.sql'),'utf8'));
-  for (const statements of [continuity, accountPreference, localLearning, guide, projectSources, classworkStudy, classroomCurriculum, classroomAssessment, classroomGuide, career]) {
+  const accountUpdates=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261209000039_notifications_support/migration.sql'),'utf8'));
+  for (const statements of [continuity, accountPreference, localLearning, guide, projectSources, classworkStudy, classroomCurriculum, classroomAssessment, classroomGuide, career, accountUpdates]) {
     if (statements[0]?.trim() !== 'BEGIN' || statements.at(-1)?.trim() !== 'COMMIT') throw Error('INVALID_SQL_ARTIFACT');
   }
   return [registerMigration({version:1,name:'data-01-workspace-domain',requires:[],statements:splitSql(sql),reversible:false}),
@@ -122,5 +123,6 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
     registerMigration({version:35,name:'classroom-curriculum',requires:[34],statements:classroomCurriculum.slice(1,-1),reversible:false}),
     registerMigration({version:36,name:'classroom-assessment',requires:[35],statements:classroomAssessment.slice(1,-1),reversible:false}),
     registerMigration({version:37,name:'classroom-guide',requires:[29,36],statements:classroomGuide.slice(1,-1),reversible:false}),
-    registerMigration({version:38,name:'career-workspace',requires:[18],statements:career.slice(1,-1),reversible:false})];
+    registerMigration({version:38,name:'career-workspace',requires:[18],statements:career.slice(1,-1),reversible:false}),
+    registerMigration({version:39,name:'notifications-support',requires:[33],statements:accountUpdates.slice(1,-1),reversible:false})];
 }

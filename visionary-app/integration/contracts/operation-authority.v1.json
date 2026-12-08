@@ -24,6 +24,10 @@
       "state": "observed",
       "authority": "Scoped PostgreSQL career goals, evidence, self-reviews, portfolio snapshots and idempotent commands. Source admission uses the owning Build and Learn services."
     },
+    "accountUpdates": {
+      "state": "observed",
+      "authority": "Scoped PostgreSQL notification events, read markers, support cases and messages, revision-fenced replies and view state. The Classroom transaction commits its own notification, and the runtime role cannot update the event or message history."
+    },
     "projects": {
       "state": "observed",
       "authority": "PostgreSQL build_projects and build_revisions under a separately bound project identity. Creation receipts, ownership and historical revisions are immutable to this role."
@@ -513,6 +517,31 @@
         "career",
         "projects",
         "learning",
+        "auth"
+      ],
+      "state": "observed"
+    },
+    "accountNotifications": {
+      "actor": "Verified current account with a bounded read or write budget. Writes require exact Origin and CSRF.",
+      "workspace": "Current classroom host and enrollment scope determines delivery and object access.",
+      "object": "Read markers and saved inbox views belong to the account. Bulk read uses a visible boundary.",
+      "source": "Submission events use pinned assignment titles and classroom routes without response or grade contents.",
+      "consent": "Per-person visibility is checked again after classroom or workspace access changes.",
+      "stores": [
+        "accountUpdates",
+        "classroom",
+        "auth"
+      ],
+      "state": "observed"
+    },
+    "accountSupport": {
+      "actor": "Verified current account with a bounded read or write budget. Writes require exact Origin and CSRF.",
+      "workspace": "Case creation checks the optional active workspace reference. Case reads and writes require owner UID.",
+      "object": "Message order and saved draft revision advance together with a replay-safe command receipt.",
+      "source": "Case context contains a server request reference and an optional workspace identifier.",
+      "consent": "Support drafts and messages remain outside learning analytics and provider requests.",
+      "stores": [
+        "accountUpdates",
         "auth"
       ],
       "state": "observed"
@@ -1114,6 +1143,20 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "GET /api/account/notifications",
+      "profile": "accountNotifications",
+      "controller": "NotificationController",
+      "sourceFile": "backend/upstream/backend/src/notifications/notification.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/account/notifications/summary",
+      "profile": "accountNotifications",
+      "controller": "NotificationController",
+      "sourceFile": "backend/upstream/backend/src/notifications/notification.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "GET /api/account/overview",
       "profile": "ownerRead",
       "controller": "AccountController",
@@ -1139,6 +1182,27 @@
       "profile": "ownerRead",
       "controller": "PrivacyPolicyController",
       "sourceFile": "backend/upstream/backend/src/privacycore/privacy-policy.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/account/support/cases",
+      "profile": "accountSupport",
+      "controller": "SupportController",
+      "sourceFile": "backend/upstream/backend/src/notifications/support.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/account/support/cases/:caseId",
+      "profile": "accountSupport",
+      "controller": "SupportController",
+      "sourceFile": "backend/upstream/backend/src/notifications/support.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/account/support/cases/:caseId/draft",
+      "profile": "accountSupport",
+      "controller": "SupportController",
+      "sourceFile": "backend/upstream/backend/src/notifications/support.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -1688,10 +1752,66 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "POST /api/account/notifications/:notificationId/read",
+      "profile": "accountNotifications",
+      "controller": "NotificationController",
+      "sourceFile": "backend/upstream/backend/src/notifications/notification.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/account/notifications/position",
+      "profile": "accountNotifications",
+      "controller": "NotificationController",
+      "sourceFile": "backend/upstream/backend/src/notifications/notification.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/account/notifications/read-all",
+      "profile": "accountNotifications",
+      "controller": "NotificationController",
+      "sourceFile": "backend/upstream/backend/src/notifications/notification.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "POST /api/account/privacy/consents/revoke",
       "profile": "consentRevoke",
       "controller": "ProductConsentController",
       "sourceFile": "backend/upstream/backend/src/consent/product-consent.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/account/support/cases",
+      "profile": "accountSupport",
+      "controller": "SupportController",
+      "sourceFile": "backend/upstream/backend/src/notifications/support.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/account/support/cases/:caseId/close",
+      "profile": "accountSupport",
+      "controller": "SupportController",
+      "sourceFile": "backend/upstream/backend/src/notifications/support.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/account/support/cases/:caseId/draft",
+      "profile": "accountSupport",
+      "controller": "SupportController",
+      "sourceFile": "backend/upstream/backend/src/notifications/support.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/account/support/cases/:caseId/messages",
+      "profile": "accountSupport",
+      "controller": "SupportController",
+      "sourceFile": "backend/upstream/backend/src/notifications/support.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/account/support/position",
+      "profile": "accountSupport",
+      "controller": "SupportController",
+      "sourceFile": "backend/upstream/backend/src/notifications/support.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -2932,11 +3052,25 @@
     },
     {
       "id": "notifications-and-support-delivery",
-      "profile": "domain",
-      "datedCheckpointClassification": "preview",
+      "profile": "accountSupport",
+      "datedCheckpointClassification": "connected",
       "currentAuthorityNotEstablishedByCheckpoint": true,
       "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
-      "registeredRoutes": [],
+      "registeredRoutes": [
+        "GET /api/account/notifications",
+        "GET /api/account/notifications/summary",
+        "POST /api/account/notifications/position",
+        "POST /api/account/notifications/read-all",
+        "POST /api/account/notifications/:notificationId/read",
+        "GET /api/account/support/cases",
+        "POST /api/account/support/cases",
+        "GET /api/account/support/cases/:caseId",
+        "GET /api/account/support/cases/:caseId/draft",
+        "POST /api/account/support/cases/:caseId/draft",
+        "POST /api/account/support/cases/:caseId/messages",
+        "POST /api/account/support/cases/:caseId/close",
+        "POST /api/account/support/position"
+      ],
       "followUpSourceIds": [
         "PRIV-04",
         "PRIV-05",
@@ -3201,6 +3335,14 @@
       "sha256Lf": "38649d6ed2c76e59dfa8fc9a0a5883c14821a5817401391c1617ae2f91ddf9ee"
     },
     {
+      "file": "backend/upstream/backend/src/notifications/notification.controller.ts",
+      "sha256Lf": "a3f0c2503947b6d701588edb824c99b8c62cd6f15b132e066a5a662cd379c358"
+    },
+    {
+      "file": "backend/upstream/backend/src/notifications/support.controller.ts",
+      "sha256Lf": "41739c1114801bca7795ae5eafff010c7db0b3220df45989a8322adecf569457"
+    },
+    {
       "file": "backend/upstream/backend/src/overview/overview.controller.ts",
       "sha256Lf": "c6777075de65521bde758ad789592ded3708da277c3fcbb8b89a60dbd38a50ed"
     },
@@ -3218,7 +3360,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sha256Lf": "68ee541e18ab7f14d0d3ddc0df4e5c0748a22e52d5e5885da5483597868fa039"
+      "sha256Lf": "da219105c5c5e0dd732f88203f72d8952cd73156f465995d8411f1f67f0c62f5"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/request-authority.ts",
@@ -3226,7 +3368,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.service.ts",
-      "sha256Lf": "690b266b5b80f8cdf5fe939fe1096c188c2bea0f669f02f5eed5d36e895425c6"
+      "sha256Lf": "6dac8b1abad3b63c66a24ac02dfdefb4ab772b717267b38c4dc23bd21ce1a7a7"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/account-storage.ts",
@@ -3309,6 +3451,26 @@
       "sha256Lf": "c8b39fcc9fc4f2a9c7fc2406cc2e31bcfc1f6de307c7f4a85162833c3f293daf"
     },
     {
+      "file": "backend/upstream/backend/src/notifications/account-updates.contract.ts",
+      "sha256Lf": "42dec229e708a9693d001e7d34e46afa292d898a136f5ce68625b4770c9d9155"
+    },
+    {
+      "file": "backend/upstream/backend/src/notifications/account-updates.store.ts",
+      "sha256Lf": "e10dea5688d460f48f603767b6e9da98397bfcdc6a821b2c52669861b8195cc5"
+    },
+    {
+      "file": "backend/upstream/backend/src/notifications/notification.service.ts",
+      "sha256Lf": "678c7ba29b750cc1819b34bf3991fe803e4f8ad5939158779cd6e056afc23e63"
+    },
+    {
+      "file": "backend/upstream/backend/src/notifications/classroom-notifications.ts",
+      "sha256Lf": "2933a26880c93683df7d3dee8eeed8a80141a11e15f3aa367350599225cce593"
+    },
+    {
+      "file": "backend/upstream/backend/src/notifications/support.service.ts",
+      "sha256Lf": "109539b3828d30f2c98cab62ab44519dc5c628ca39e30f4e3636614f19266c8c"
+    },
+    {
       "file": "backend/upstream/backend/src/projects/project-source-contract.ts",
       "sha256Lf": "cf6d16e0805f4e7d72597a458ffbd4e37595564147f4e2adfcecdeb8682d0803"
     },
@@ -3338,7 +3500,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-contract.ts",
-      "sha256Lf": "d828aa3ccd5925b15c029baee1bde751cdf5af3e2f7ddf896b28e13c036c1b0d"
+      "sha256Lf": "f170ed8eae523d05dbcbb7585391661417962bb78a8e3738b03f2ce846a92900"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-database.ts",
@@ -3354,7 +3516,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classwork.service.ts",
-      "sha256Lf": "120a83a7d6114b350d55ac4dc0545543aa997d1c6037b17bc03a4d898dfb5b43"
+      "sha256Lf": "9f2592e722f9f1a24d2cee76e05b855668b83d1d8582770bba19ecfa0450ef14"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-home.service.ts",
@@ -3626,15 +3788,15 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "b6221cbebe7aad3e612542bbaeba669379d7497251d30c16cef81b599ad42235"
+      "sha256Lf": "983880d4abfdd6620a3c7f17b665f0c5585a1d92c4e9565b8e7489ba228026f7"
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "9e97321392b2319bd37c91df4bcf839b73fec7ddffead1bacfdb7ee16ebbbb0a"
+      "sha256Lf": "d977d532b3f9a88c6ddf452645dfee83f94b4ab7758054351732def6ec4dc026"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "0c6d828814413061b68b7eaefbdbd88b796b9dbe2bfa136b4a6d9d85af1761c7"
+      "sha256Lf": "1ba177ef7fdd6e56c01bb01b47695b9a104efb58b51da553b5dae891428419a2"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

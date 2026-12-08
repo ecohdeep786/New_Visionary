@@ -21,6 +21,7 @@ const controllerPaths = [
   'projects/projects.controller.ts',
   'classroom/classroom.controller.ts',
   'career/career.controller.ts', 'career/portfolio.controller.ts',
+  'notifications/notification.controller.ts', 'notifications/support.controller.ts',
   'continuity/activity.controller.ts',
   'continuity/continuity-query.controller.ts',
   'preferences/account-preference.controller.ts',

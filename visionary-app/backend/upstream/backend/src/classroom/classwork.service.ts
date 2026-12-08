@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
+import { recordClassroomNotification } from '../notifications/classroom-notifications';
 import { classroomConflict, classroomRevisionConflict, classroomUnavailable, type ClassroomActor,
   type ClassroomStep, type RubricCriterion, type RubricScore, type assignmentPublish, type workDraft, type reviewDraft,
   type releaseReview } from './classroom-contract';
@@ -53,7 +55,7 @@ function releasedReview(row: HistoryRow) {
 
 @Injectable()
 export class ClassworkService {
-  constructor(private readonly db: ClassroomDatabase) {}
+  constructor(private readonly db: ClassroomDatabase, private readonly config: ConfigService) {}
 
   start(actor: ClassroomActor, assignmentId: string, input: { commandId: string }) {
     classRole(actor, 'learner');
@@ -148,7 +150,7 @@ export class ClassworkService {
   submit(actor: ClassroomActor, id: string, input: ReturnType<typeof assignmentPublish>) {
     classRole(actor, 'learner');
     return this.db.transaction(async tx => {
-      const { submission } = await scopedSubmission(tx, actor, id, true);
+      const { classroom, submission } = await scopedSubmission(tx, actor, id, true);
       return classroomCommand(tx, actor, 'submit_classwork', id, input, async () => {
         if (!writable(submission)) throw unavailableState();
         const draft = await learnerDraft(tx, id);
@@ -161,6 +163,10 @@ export class ClassworkService {
         await tx.$executeRaw`INSERT INTO submission_revisions(submission_id,revision_no,assignment_id,assignment_version,answer)
           VALUES (${id}::uuid,${revision},${submission.assignment_id}::uuid,${submission.assignment_version},${draft.answer})`;
         await tx.$executeRaw`UPDATE submissions SET current_revision=${revision},state='submitted' WHERE id=${id}::uuid`;
+        if (this.config.get('DATA_NOTIFICATIONS_ENABLED') === 'true') {
+          await recordClassroomNotification(tx, { uid: classroom.teacher_uid, workspaceId: classroom.workspace_id },
+            id, revision, 'classwork_submitted');
+        }
         return { id, revision, state: 'submitted' };
       });
     });
@@ -216,6 +222,10 @@ export class ClassworkService {
         await tx.$executeRaw`UPDATE submissions SET state=${decision} WHERE id=${id}::uuid`;
         if (decision === 'returned') await tx.$executeRaw`UPDATE classwork_drafts SET step='revise',revision=revision+1,
           updated_at=clock_timestamp() WHERE submission_id=${id}::uuid`;
+        if (this.config.get('DATA_NOTIFICATIONS_ENABLED') === 'true') {
+          await recordClassroomNotification(tx, { uid: submission.learner_uid, workspaceId: submission.learner_workspace_id },
+            id, input.submissionRevision, decision === 'returned' ? 'classwork_returned' : 'classwork_graded');
+        }
         return { id, revision: input.submissionRevision, state: decision };
       });
     });
