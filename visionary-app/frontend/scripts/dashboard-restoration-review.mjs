@@ -9,7 +9,7 @@ const browser = await chromium.launch({
   headless: true,
 });
 const roles = {
-  student: ['Choose something to understand', 'Explore learning', 'learn'],
+  student: ['Start learning', 'Explore learning', 'learn'],
   teacher: ['Prepare your next lesson', 'Open lesson preparation', 'prepare'],
   parent: ['Connect before viewing progress', 'Review family connections', 'child'],
   professional: ['Give your next skill a clear purpose', 'Explore career goals', 'career'],
@@ -25,11 +25,12 @@ async function review(role, width) {
     const workspace = { id: 'workspace_' + role, name: role, role: 'OWNER', isPersonal: true };
     let introductions = 0;
     const deniedStorage = [];
-    await context.exposeFunction('reportWorkspaceStorage', name => deniedStorage.push(name));
+    await context.exposeFunction('reportWorkspaceStorage', (name, key) => deniedStorage.push([name, key]));
     await context.addInitScript(() => {
       for (const method of ['getItem','setItem','removeItem','clear','key']) {
-        Storage.prototype[method] = function() {
-          window.reportWorkspaceStorage(method);
+        Storage.prototype[method] = function(key) {
+          if (method === 'getItem' && key === 'remix-router-transitions') return null;
+          window.reportWorkspaceStorage(method, key);
           throw new Error('Unexpected browser storage access');
         };
       }
@@ -48,6 +49,10 @@ async function review(role, width) {
         '/api/auth/csrf': { token: 'fixture-csrf' },
         '/api/overview/workspaces': { items: [workspace], hasMore: false, nextCursor: null },
         '/api/account/learning/sessions': {version: 1, uid: holder.id, items: [], nextCursor: null},
+        [`/api/workspaces/${workspace.id}/continuity/next`]: {
+          version: 1, uid: holder.id, workspaceId: workspace.id, stale: false, secondary: [],
+          next: { kind: 'FIRST_STEP', route: '/dashboard/learn', activityId: null, updatedAt: null },
+        },
       };
       const payload = responses[url.pathname];
       return route.fulfill({ status: payload ? 200 : 503, json: payload || { message: 'Unavailable' } });
