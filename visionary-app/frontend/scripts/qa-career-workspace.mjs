@@ -224,10 +224,11 @@ try {
   await recipient.page.screenshot({ path: join(evidence, 'recipient-pinned-revision.png'), animations: 'disabled' });
   mark('The recipient opened the exact shared project after the owner saved a newer one. The link denied the unrelated account and never returned self-review text.');
 
-  await button(mobile, 'Revoke access').click();
-  await posted(mobile, sharesPath + '/' + grant.output.id + '/revoke',
-    () => mobile.getByRole('dialog', { name: 'Revoke access?' }).getByRole('button', { name: 'Confirm revoke', exact: true }).click());
-  await mobile.getByText(/Revoked/).waitFor();
+  await open(mobile, path('portfolio'), 'Portfolio links');
+  const sharedRow = mobile.getByRole('listitem').filter({ has: mobile.locator('a[href="' + shareUrl + '"]') });
+  await sharedRow.getByRole('button', { name: 'Revoke access', exact: true }).click();
+  await mobile.getByRole('dialog', { name: 'Revoke access?' }).getByRole('button', { name: 'Confirm revoke', exact: true }).click();
+  await mobile.getByRole('region', { name: 'Portfolio links' }).getByText(/Revoked/).waitFor();
   assert.equal((await api(recipient, shareApi)).status, 404);
   assert.ok(!(await open(recipient.page, shareUrl, 'This portfolio link is unavailable.')).includes(projectNote));
   await link(mobile, 'Evidence').click();

@@ -220,3 +220,13 @@ The browser journey verified the saved question after a fresh sign-in and in the
 Frontend lint, both type checks, 988 frontend tests, 89 route, authority and request tests, and 251 compiled backend contract tests passed. The exact product image passed its non-root and SSR smoke checks. The migration image applied and replayed the registry through migration 37 against isolated PostgreSQL. The disposable workspace runtime verified both sets of grants and the unique index for an active assignment conversation.
 
 The app browser displays the saved Classroom question using disposable PostgreSQL and Firebase data. The read-only check of the existing staging jobs requires Google Cloud reauthentication. Hosted verification remains pending for Classroom migrations through 37 and their scoped grants. Guide replies require the approved model runtime. Earlier classwork transfer and organization cohorts remain open.
+
+### Career goals, evidence and portfolio
+
+Application revision `c849d7779671f535e3b00eaaa1a4b3eb975bcf7f` connects Career and professional Growth to migration 38. Adult professionals can save goals and skill tracks, link specific Build revisions or owned lessons as evidence, and write private self-reviews. The server records the current goal step and its drafts. Home can resume the goal in the current workspace.
+
+An explicit share binds a frozen project description and source files to one saved Build revision and the verified recipient account. The browser journey verified the recipient and denial views in the initial HTML. Saving a newer revision preserved the earlier shared artifact. Revoking the link prevented future reads. In the disposable company fixture, the workspace leave command ended company access while preserving the personal goal.
+
+Independent desktop and mobile sign-ins verified evidence, self-review and Home continuity. Frontend lint, type checks, 988 frontend tests, 98 route and authority checks and the production contract suites passed. The exact product and migration containers passed their isolated checks. The workspace role passed the Career grants check. Browser receipts and screenshots are under `artifacts/qa/career-workspace/c849d7779671f535e3b00eaaa1a4b3eb975bcf7f/`.
+
+Career is open in the app browser using disposable PostgreSQL and Firebase data. Hosted verification of migration 38 and the Career grants requires reauthentication for the existing staging jobs. Career mentoring remains pending the connected Guide runtime.
