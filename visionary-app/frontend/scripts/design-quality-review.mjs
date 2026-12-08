@@ -194,13 +194,14 @@ try {
   await page.screenshot({ path: `${evidence}/${name}-light-390.png` });
  }
 
- /* Open the published source catalogue from the personal curriculum by keyboard. */
+ /* Open a subject in the personal curriculum by keyboard. */
  await openRoute('/dashboard/learn');
- const published = page.getByRole('link', { name: 'Explore published sources', exact: true });
- await published.focus();
- await published.press('Enter');
- await page.getByRole('heading', { name: 'Explore', exact: true }).waitFor();
- await page.screenshot({ path: `${evidence}/learn-library-390.png` });
+ const subject = page.locator('.pc-subjects a').first();
+ await subject.focus();
+ await subject.press('Enter');
+ await page.locator('.personal-curriculum[data-view="node"]').waitFor();
+ assert.equal(await page.locator('#pc-title').evaluate(node => node === document.activeElement), true);
+ await page.screenshot({ path: `${evidence}/learn-subject-390.png` });
  await page.goBack();
  await page.locator('.personal-curriculum').waitFor();
 

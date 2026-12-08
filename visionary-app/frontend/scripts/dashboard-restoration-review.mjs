@@ -82,22 +82,18 @@ async function review(role, width) {
     await dialog.getByText('Your account setup is saved online.').waitFor();
     await dialog.getByRole('button', { name: 'Start exploring' }).click();
     if (role === 'student') {
-      for (const [language, locale, action] of [
-        ['English', 'en', 'Explore published sources'],
-        ['Hindi', 'hi', 'प्रकाशित स्रोत खोजें'],
-        ['Bengali', 'bn', 'প্রকাশিত উৎস অন্বেষণ করুন'],
+      for (const [language, locale] of [
+        ['English', 'en'],
+        ['Hindi', 'hi'],
+        ['Bengali', 'bn'],
       ]) {
         holder.preferred_language = language;
         await page.goto(origin + '/dashboard/learn?legacy=1');
         const learn = page.locator('.v-learn-page[lang="' + locale + '"]');
-        const explore = learn.getByRole('link', {name: action, exact: true});
-        await explore.waitFor();
-        assert.equal(await explore.getAttribute('href'), '/dashboard/explore');
+        await learn.locator('h1').waitFor();
+        assert.equal(await learn.locator('a[href="/dashboard/explore"]:visible, a[href="/dashboard/learn/sources"]:visible').count(), 0);
         assert.equal(await learn.locator('.v-authored-outline').count(), 0);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
-        await explore.focus();
-        await explore.press('Enter');
-        await page.waitForURL('**/dashboard/explore');
       }
       holder.preferred_language = 'English';
       await open('practice', 'Your next practice');

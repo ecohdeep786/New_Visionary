@@ -80,13 +80,14 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale }) {
   });
   const start = useMutation({
     mutationFn: ({ signal, account, workspace, node }) => client.start(account, workspace, node, signal),
-    onSuccess: (result, request) => {
-      if (request.signal.aborted || request.account !== accountId || request.workspace !== workspaceId || firebaseAuth.currentProfile()?.id !== request.account) return;
-      const key = ['account', accountId, 'personal-curriculum-place', workspaceId];
-      // Show the confirmed place at once, then re-read it: a slower progress
-      // request that started earlier must not replace it with older state.
-      queryClient.setQueryData(key, result);
-      queryClient.invalidateQueries({ queryKey: key });
+    onSettled: async (_result, _error, request) => {
+      const stillCurrent = () => !request.signal.aborted && request.account === accountId &&
+        request.workspace === workspaceId && firebaseAuth.currentProfile()?.id === request.account;
+      if (!stillCurrent()) return;
+      const scope = { queryKey: ['account', accountId, 'personal-curriculum-place', workspaceId], exact: true };
+      // Discard an in-flight read that may have begun before the write.
+      await queryClient.cancelQueries(scope);
+      if (stillCurrent()) await queryClient.invalidateQueries(scope);
     },
   });
   function requestPreparation() {
@@ -196,14 +197,17 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale }) {
   const level = isRoot ? 'Subjects' : levelTitles[selected?.kind] || 'Concepts';
   const leaf = selected?.kind === 'concept';
   const count = (kind, value) => t(`{count} ${value === 1 ? singular[kind] : plural[kind]}`, { count: value });
-  const saved = place.data?.progress || null;
+  const placeUnavailable = place.isError || place.isPaused;
+  const saved = placeUnavailable ? null : place.data?.progress || null;
   const savedHere = Boolean(selected && saved?.nodeId === selected.id);
   const official = source ? t('official {source}', { source: t(sourceNouns[source.kind] || 'source') }) : '';
-  const starting = start.variables?.node === selected?.id ? start : null;
+  const starting = selected && start.variables?.node === selected.id ? start : null;
   let placeStatus = null;
   if (starting?.isPending) placeStatus = { role: 'status', text: t('Saving your place…') };
-  else if (starting?.isError && !starting.variables.signal.aborted) placeStatus = { role: 'alert', text: t('Your place could not be saved. The {source} still opens.', { source: official }) };
   else if (savedHere) placeStatus = { role: 'status', text: `${t('Your place is saved to your account.')} ${t('Opened on {date}', { date: openedDate(locale, saved.updatedAt) })}` };
+  else if (starting && !starting.variables.signal.aborted && (starting.isError || starting.isSuccess)) {
+    placeStatus = { role: 'alert', text: t('Your saved place could not be confirmed.') };
+  }
 
   return <section className="personal-curriculum" lang={locale} aria-labelledby="pc-title" aria-busy={query.isFetching} data-view={isRoot ? 'root' : 'node'}>
     {!isRoot && <nav className="pc-trail" aria-label={t('Curriculum navigation')}>

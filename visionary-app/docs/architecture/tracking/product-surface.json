@@ -5636,15 +5636,15 @@
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx:5:1365",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:44:5",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:50:47",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:168:21",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:183:11",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:210:7",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:215:13",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:228:7",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:232:34",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:238:7",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:247:11",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:260:248",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:169:21",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:184:11",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:214:7",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:219:13",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:232:7",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:236:34",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:242:7",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:251:11",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:264:248",
         "frontend/src/components/dashboard/UnavailableRecord.jsx:16:5",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
@@ -6069,15 +6069,15 @@
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx:5:1365",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:44:5",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:50:47",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:168:21",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:183:11",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:210:7",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:215:13",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:228:7",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:232:34",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:238:7",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:247:11",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:260:248",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:169:21",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:184:11",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:214:7",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:219:13",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:232:7",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:236:34",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:242:7",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:251:11",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:264:248",
         "frontend/src/components/dashboard/UnavailableRecord.jsx:16:5",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
@@ -6329,15 +6329,15 @@
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx:5:1365",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:44:5",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:50:47",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:168:21",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:183:11",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:210:7",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:215:13",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:228:7",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:232:34",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:238:7",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:247:11",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:260:248",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:169:21",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:184:11",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:214:7",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:219:13",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:232:7",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:236:34",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:242:7",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:251:11",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:264:248",
         "frontend/src/components/dashboard/UnavailableRecord.jsx:16:5",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
@@ -7153,11 +7153,10 @@
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:46:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9",
-        "frontend/src/pages/dashboard/TeachingRooms.jsx:25:7",
-        "frontend/src/pages/dashboard/TeachingRooms.jsx:31:53",
-        "frontend/src/pages/dashboard/TeachingRooms.jsx:33:7",
-        "frontend/src/pages/dashboard/TeachingRooms.jsx:40:7",
-        "frontend/src/pages/dashboard/TeachingRooms.jsx:42:67",
+        "frontend/src/pages/dashboard/TeachingRooms.jsx:26:53",
+        "frontend/src/pages/dashboard/TeachingRooms.jsx:28:7",
+        "frontend/src/pages/dashboard/TeachingRooms.jsx:35:7",
+        "frontend/src/pages/dashboard/TeachingRooms.jsx:37:67",
         "frontend/src/pages/dashboard/WorkspaceServiceRoom.jsx:21:5",
         "frontend/src/pages/dashboard/WorkspaceServiceRoom.jsx:27:49",
         "frontend/src/pages/dashboard/WorkspaceServiceRoom.jsx:28:47",
@@ -9044,7 +9043,6 @@
         "frontend/src/lib/authReturnTo.js",
         "frontend/src/lib/billingIntent.js",
         "frontend/src/lib/classTabCopy.js",
-        "frontend/src/lib/connectedSurfaceCopy.js",
         "frontend/src/lib/connectionAvailability.js",
         "frontend/src/lib/dashboardNavigation.js",
         "frontend/src/lib/feedbackCopy.js",
@@ -9139,11 +9137,10 @@
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9",
-        "frontend/src/pages/dashboard/TeachingRooms.jsx:25:7",
-        "frontend/src/pages/dashboard/TeachingRooms.jsx:31:53",
-        "frontend/src/pages/dashboard/TeachingRooms.jsx:33:7",
-        "frontend/src/pages/dashboard/TeachingRooms.jsx:40:7",
-        "frontend/src/pages/dashboard/TeachingRooms.jsx:42:67"
+        "frontend/src/pages/dashboard/TeachingRooms.jsx:26:53",
+        "frontend/src/pages/dashboard/TeachingRooms.jsx:28:7",
+        "frontend/src/pages/dashboard/TeachingRooms.jsx:35:7",
+        "frontend/src/pages/dashboard/TeachingRooms.jsx:37:67"
       ],
       "operations": [
         "auth-session-profile",
@@ -9211,7 +9208,6 @@
         "frontend/src/lib/authReturnTo.js",
         "frontend/src/lib/billingIntent.js",
         "frontend/src/lib/classTabCopy.js",
-        "frontend/src/lib/connectedSurfaceCopy.js",
         "frontend/src/lib/connectionAvailability.js",
         "frontend/src/lib/dashboardNavigation.js",
         "frontend/src/lib/feedbackCopy.js",
@@ -9304,11 +9300,10 @@
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9",
-        "frontend/src/pages/dashboard/TeachingRooms.jsx:25:7",
-        "frontend/src/pages/dashboard/TeachingRooms.jsx:31:53",
-        "frontend/src/pages/dashboard/TeachingRooms.jsx:33:7",
-        "frontend/src/pages/dashboard/TeachingRooms.jsx:40:7",
-        "frontend/src/pages/dashboard/TeachingRooms.jsx:42:67"
+        "frontend/src/pages/dashboard/TeachingRooms.jsx:26:53",
+        "frontend/src/pages/dashboard/TeachingRooms.jsx:28:7",
+        "frontend/src/pages/dashboard/TeachingRooms.jsx:35:7",
+        "frontend/src/pages/dashboard/TeachingRooms.jsx:37:67"
       ],
       "operations": [
         "auth-session-profile",
@@ -9376,7 +9371,6 @@
         "frontend/src/lib/authReturnTo.js",
         "frontend/src/lib/billingIntent.js",
         "frontend/src/lib/classTabCopy.js",
-        "frontend/src/lib/connectedSurfaceCopy.js",
         "frontend/src/lib/connectionAvailability.js",
         "frontend/src/lib/dashboardNavigation.js",
         "frontend/src/lib/feedbackCopy.js",
@@ -9469,11 +9463,10 @@
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9",
-        "frontend/src/pages/dashboard/TeachingRooms.jsx:25:7",
-        "frontend/src/pages/dashboard/TeachingRooms.jsx:31:53",
-        "frontend/src/pages/dashboard/TeachingRooms.jsx:33:7",
-        "frontend/src/pages/dashboard/TeachingRooms.jsx:40:7",
-        "frontend/src/pages/dashboard/TeachingRooms.jsx:42:67"
+        "frontend/src/pages/dashboard/TeachingRooms.jsx:26:53",
+        "frontend/src/pages/dashboard/TeachingRooms.jsx:28:7",
+        "frontend/src/pages/dashboard/TeachingRooms.jsx:35:7",
+        "frontend/src/pages/dashboard/TeachingRooms.jsx:37:67"
       ],
       "operations": [
         "auth-session-profile",
@@ -10794,11 +10787,10 @@
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:46:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9",
-        "frontend/src/pages/dashboard/TeachingRooms.jsx:25:7",
-        "frontend/src/pages/dashboard/TeachingRooms.jsx:31:53",
-        "frontend/src/pages/dashboard/TeachingRooms.jsx:33:7",
-        "frontend/src/pages/dashboard/TeachingRooms.jsx:40:7",
-        "frontend/src/pages/dashboard/TeachingRooms.jsx:42:67",
+        "frontend/src/pages/dashboard/TeachingRooms.jsx:26:53",
+        "frontend/src/pages/dashboard/TeachingRooms.jsx:28:7",
+        "frontend/src/pages/dashboard/TeachingRooms.jsx:35:7",
+        "frontend/src/pages/dashboard/TeachingRooms.jsx:37:67",
         "frontend/src/pages/dashboard/WorkspaceServiceRoom.jsx:21:5",
         "frontend/src/pages/dashboard/WorkspaceServiceRoom.jsx:27:49",
         "frontend/src/pages/dashboard/WorkspaceServiceRoom.jsx:28:47",
@@ -10993,11 +10985,10 @@
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:46:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9",
-        "frontend/src/pages/dashboard/TeachingRooms.jsx:25:7",
-        "frontend/src/pages/dashboard/TeachingRooms.jsx:31:53",
-        "frontend/src/pages/dashboard/TeachingRooms.jsx:33:7",
-        "frontend/src/pages/dashboard/TeachingRooms.jsx:40:7",
-        "frontend/src/pages/dashboard/TeachingRooms.jsx:42:67",
+        "frontend/src/pages/dashboard/TeachingRooms.jsx:26:53",
+        "frontend/src/pages/dashboard/TeachingRooms.jsx:28:7",
+        "frontend/src/pages/dashboard/TeachingRooms.jsx:35:7",
+        "frontend/src/pages/dashboard/TeachingRooms.jsx:37:67",
         "frontend/src/pages/dashboard/WorkspaceServiceRoom.jsx:21:5",
         "frontend/src/pages/dashboard/WorkspaceServiceRoom.jsx:27:49",
         "frontend/src/pages/dashboard/WorkspaceServiceRoom.jsx:28:47",
@@ -11197,11 +11188,10 @@
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:46:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9",
-        "frontend/src/pages/dashboard/TeachingRooms.jsx:25:7",
-        "frontend/src/pages/dashboard/TeachingRooms.jsx:31:53",
-        "frontend/src/pages/dashboard/TeachingRooms.jsx:33:7",
-        "frontend/src/pages/dashboard/TeachingRooms.jsx:40:7",
-        "frontend/src/pages/dashboard/TeachingRooms.jsx:42:67",
+        "frontend/src/pages/dashboard/TeachingRooms.jsx:26:53",
+        "frontend/src/pages/dashboard/TeachingRooms.jsx:28:7",
+        "frontend/src/pages/dashboard/TeachingRooms.jsx:35:7",
+        "frontend/src/pages/dashboard/TeachingRooms.jsx:37:67",
         "frontend/src/pages/dashboard/WorkspaceServiceRoom.jsx:21:5",
         "frontend/src/pages/dashboard/WorkspaceServiceRoom.jsx:27:49",
         "frontend/src/pages/dashboard/WorkspaceServiceRoom.jsx:28:47",
@@ -27007,9 +26997,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:168:21",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:169:21",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 168,
+      "line": 169,
       "column": 21,
       "tag": "ProductAction",
       "events": [
@@ -27046,9 +27036,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:183:11",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:184:11",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 183,
+      "line": 184,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -27083,9 +27073,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:210:7",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:214:7",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 210,
+      "line": 214,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -27115,9 +27105,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:215:13",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:219:13",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 215,
+      "line": 219,
       "column": 13,
       "tag": "Link",
       "events": [],
@@ -27147,9 +27137,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:228:7",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:232:7",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 228,
+      "line": 232,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -27186,9 +27176,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:232:34",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:236:34",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 232,
+      "line": 236,
       "column": 34,
       "tag": "Link",
       "events": [],
@@ -27218,9 +27208,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:238:7",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:242:7",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 238,
+      "line": 242,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -27255,9 +27245,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:247:11",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:251:11",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 247,
+      "line": 251,
       "column": 11,
       "tag": "Link",
       "events": [],
@@ -27287,9 +27277,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:260:248",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:264:248",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 260,
+      "line": 264,
       "column": 248,
       "tag": "Link",
       "events": [],
@@ -53034,40 +53024,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/TeachingRooms.jsx:25:7",
+      "id": "frontend/src/pages/dashboard/TeachingRooms.jsx:26:53",
       "file": "frontend/src/pages/dashboard/TeachingRooms.jsx",
-      "line": 25,
-      "column": 7,
-      "tag": "Link",
-      "events": [],
-      "calls": [],
-      "destination": "/dashboard/explore",
-      "disabled": null,
-      "declarationSha256": "c530acd43989686b510e4d461243b0ed6f5a4835ed7fe8f096e75a17b36f9680",
-      "routeIds": [
-        "/dashboard/class/:classId",
-        "/dashboard/classes",
-        "/dashboard/prepare",
-        "/dashboard/learners",
-        "/dashboard/library",
-        "/dashboard/growth",
-        "/dashboard/progress"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "intentionally-unreleased",
-      "execution": "client",
-      "classificationReason": "Presents teaching workspaces, published source navigation and availability of classroom actions.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/dashboard/TeachingRooms.jsx:31:53",
-      "file": "frontend/src/pages/dashboard/TeachingRooms.jsx",
-      "line": 31,
+      "line": 26,
       "column": 53,
       "tag": "input",
       "events": [],
@@ -53086,7 +53045,7 @@
       "reviewProfile": "client-presentation",
       "state": "intentionally-unreleased",
       "execution": "client",
-      "classificationReason": "Presents teaching workspaces, published source navigation and availability of classroom actions.",
+      "classificationReason": "Presents teaching workspaces and availability of classroom actions.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
@@ -53095,9 +53054,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/TeachingRooms.jsx:33:7",
+      "id": "frontend/src/pages/dashboard/TeachingRooms.jsx:28:7",
       "file": "frontend/src/pages/dashboard/TeachingRooms.jsx",
-      "line": 33,
+      "line": 28,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -53117,7 +53076,7 @@
       "reviewProfile": "client-presentation",
       "state": "intentionally-unreleased",
       "execution": "client",
-      "classificationReason": "Presents teaching workspaces, published source navigation and availability of classroom actions.",
+      "classificationReason": "Presents teaching workspaces and availability of classroom actions.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
@@ -53126,9 +53085,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/TeachingRooms.jsx:40:7",
+      "id": "frontend/src/pages/dashboard/TeachingRooms.jsx:35:7",
       "file": "frontend/src/pages/dashboard/TeachingRooms.jsx",
-      "line": 40,
+      "line": 35,
       "column": 7,
       "tag": "button",
       "events": [],
@@ -53147,7 +53106,7 @@
       "reviewProfile": "client-presentation",
       "state": "intentionally-unreleased",
       "execution": "client",
-      "classificationReason": "Presents teaching workspaces, published source navigation and availability of classroom actions.",
+      "classificationReason": "Presents teaching workspaces and availability of classroom actions.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
@@ -53156,9 +53115,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/TeachingRooms.jsx:42:67",
+      "id": "frontend/src/pages/dashboard/TeachingRooms.jsx:37:67",
       "file": "frontend/src/pages/dashboard/TeachingRooms.jsx",
-      "line": 42,
+      "line": 37,
       "column": 67,
       "tag": "Link",
       "events": [],
@@ -53178,7 +53137,7 @@
       "reviewProfile": "client-presentation",
       "state": "intentionally-unreleased",
       "execution": "client",
-      "classificationReason": "Presents teaching workspaces, published source navigation and availability of classroom actions.",
+      "classificationReason": "Presents teaching workspaces and availability of classroom actions.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
@@ -61925,11 +61884,11 @@
     },
     {
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "sourceSha256": "a3632009680c9e3e9e43550962cd014bfc2ea712213971d31f820659a20615b6"
+      "sourceSha256": "7f7d9246d7b61c0f9cd178bc723126f3beb5032f5de073b3bd7d7cc600dff28f"
     },
     {
       "file": "frontend/src/components/dashboard/PersonalLearningWorkspace.jsx",
-      "sourceSha256": "1a781d872c5fce2118ae21745cf90adfcebd010eb1826fc57ef2c99023860738"
+      "sourceSha256": "aaa322fd34b1e20e5d9d0787cb3c66a337e075215e3b212c03facdde6a00265e"
     },
     {
       "file": "frontend/src/components/dashboard/PreviewDashboardLayout.jsx",
@@ -62549,7 +62508,7 @@
     },
     {
       "file": "frontend/src/lib/connectedSurfaceCopy.js",
-      "sourceSha256": "20d0cc590c608f859793b76e1d50fbea0035fa4b380634a6d95fc986bdc3a443"
+      "sourceSha256": "df3e78d579be426808d63587e09158e298d30d19403cc384a45b072464294c1e"
     },
     {
       "file": "frontend/src/lib/connectionAvailability.js",
@@ -62677,7 +62636,7 @@
     },
     {
       "file": "frontend/src/lib/personalCurriculumCopy.js",
-      "sourceSha256": "2437e7ea698bf0a937f1e729ce9c643b0ee4164caa052ef28ccf0d63147dc3ca"
+      "sourceSha256": "cad7bcd8896fd18f3e16d14a9d94261536d2d0a5e7de68e40252048887b7e6e7"
     },
     {
       "file": "frontend/src/lib/practiceExercises.js",
@@ -62797,7 +62756,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "sourceSha256": "93cbf73f7ab1606460472be9b9260a073a0667bcc5d4f8dce8edf25c2daf65f5"
+      "sourceSha256": "18c4b80c1bddf2754ccd82a3c23ca6dac84d679f9e8829bf6c995f510f73c976"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountPlans.jsx",
@@ -62941,7 +62900,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/TeachingRooms.jsx",
-      "sourceSha256": "ff23a8e4fd01139e3c331749b46b3fbade1be3d40232de4f6898a0dce8256f74"
+      "sourceSha256": "4dc4247a21c9b92ff1d232e28ecfdf8a65e57689712ede8642372f3aa166a9df"
     },
     {
       "file": "frontend/src/pages/dashboard/WorkspaceServiceRoom.jsx",
@@ -63253,7 +63212,7 @@
     },
     {
       "file": "frontend/src/services/personalCurriculum.js",
-      "sourceSha256": "b9ea7a42e75a1997916dc480e62bdb65b26e55e8c9b396fbe8f69eb16ed4d106"
+      "sourceSha256": "320bbdd2c68fa0c3a5ba4d8d002759177f99d8b75af99479d5e4f65c623dad1b"
     },
     {
       "file": "frontend/src/services/portfolioReviewDraft.ts",
@@ -65394,7 +65353,7 @@
         "profile": "client-presentation",
         "state": "intentionally-unreleased",
         "execution": "client",
-        "reason": "Presents teaching workspaces, published source navigation and availability of classroom actions.",
+        "reason": "Presents teaching workspaces and availability of classroom actions.",
         "followUp": [
           "SCOPE-06",
           "PLAT-01"
@@ -66699,14 +66658,14 @@
   "counts": {
     "routes": 69,
     "registeredEndpoints": 92,
-    "controlDeclarations": 1535,
-    "routeReachableDeclarations": 798,
+    "controlDeclarations": 1534,
+    "routeReachableDeclarations": 797,
     "controlFiles": 203,
     "states": {
       "connected": 643,
       "preview": 46,
       "missing": 74,
-      "intentionally-unreleased": 772
+      "intentionally-unreleased": 771
     }
   }
 }

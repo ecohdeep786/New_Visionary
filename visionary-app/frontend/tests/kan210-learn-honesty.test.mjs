@@ -25,9 +25,8 @@ test("the example card states plainly what it is and is not", () => {
     "the honest boundary ships in en/hi/bn");
 });
 
-test("the student Learn page opens the server curriculum and published sources", () => {
+test("the student Learn page opens the personal curriculum directly", () => {
   assert.match(authored, /catalogue\('Back to Learn'\)/);
   assert.match(learning, /<PersonalCurriculum /);
-  assert.match(learning, /to="\/dashboard\/explore"/);
-  assert.doesNotMatch(learning, /AuthoredOutline|Try an example lesson/);
+  assert.doesNotMatch(learning, /AuthoredOutline|Try an example lesson|\/dashboard\/explore/);
 });

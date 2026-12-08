@@ -71,7 +71,7 @@ const entries = [
   ['Read in the {source}', '{source} में पढ़ें', '{source}-এ পড়ুন'],
   ['Saving your place…', 'आपका स्थान सहेजा जा रहा है…', 'আপনার অবস্থান সংরক্ষণ করা হচ্ছে…'],
   ['Your place is saved to your account.', 'आपका स्थान आपके खाते में सहेजा गया है।', 'আপনার অবস্থান আপনার অ্যাকাউন্টে সংরক্ষিত।'],
-  ['Your place could not be saved. The {source} still opens.', 'आपका स्थान सहेजा नहीं जा सका। {source} फिर भी खुलेगा।', 'আপনার অবস্থান সংরক্ষণ করা যায়নি। {source} তবুও খুলবে।'],
+  ['Your saved place could not be confirmed.', 'आपके सहेजे हुए स्थान की पुष्टि नहीं हो सकी।', 'আপনার সংরক্ষিত অবস্থান নিশ্চিত করা যায়নি।'],
   ['Your saved place could not be checked. The curriculum is still available. Try again without losing any saved work.', 'आपका सहेजा स्थान जाँचा नहीं जा सका। पाठ्यक्रम अभी भी उपलब्ध है। अपना काम खोए बिना फिर प्रयास करें।', 'আপনার সংরক্ষিত অবস্থান যাচাই করা যায়নি। পাঠ্যক্রম এখনো উপলব্ধ। কাজ না হারিয়ে আবার চেষ্টা করুন।'],
   ['Reconnect to check your saved place.', 'अपना सहेजा स्थान देखने के लिए फिर से कनेक्ट करें।', 'আপনার সংরক্ষিত অবস্থান দেখতে আবার সংযোগ করুন।'],
 	];
