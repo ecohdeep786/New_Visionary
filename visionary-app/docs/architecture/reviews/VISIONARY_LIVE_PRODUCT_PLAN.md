@@ -131,4 +131,16 @@ At application revision `bb7e5eab79faa1222f864ad0a53ea4af6a91372f`, two independ
 
 The root build and 985 frontend tests passed. The compiled backend passed 251 production-suite checks, four continuity contracts and 26 private-project contracts. The product image passed its non-root API and SSR checks. The data job image passed apply, verify and replay using isolated PostgreSQL. The browser and container receipts are under `artifacts/qa/build-source-continuity/bb7e5eab79faa1222f864ad0a53ea4af6a91372f/`.
 
-Hosted verification requires migration 30 and the scoped project-role grants in `infrastructure/gcp/project-source-editor/grants.sql`. The sandbox worker, resumable logs and preview, reviewed deployment and Copilot adapter remain open.
+Hosted source editor verification requires migration 30 and its scoped project-role grants in `infrastructure/gcp/project-source-editor/grants.sql`.
+
+### Build runs and cross-device readback
+
+Application revision `0629ef56f87f039d85754d5a83703c3111d3bbed` adds migration 31, the authenticated Build run APIs and an isolated worker image. Each run keeps the committed project revision and source digest. The SQL queue limits concurrent work and stores ordered status and console events. Cancellation clears the lease so the worker cannot commit a late result. A separate worker role has narrow write access to the queue, events and heartbeat.
+
+The first runtime profile executes root JavaScript and relative project modules with bounded CPU time, memory and output. It also generates an isolated static preview from saved HTML and CSS. The signed-in Build workspace uses server rendering to restore the same run and its paged logs. The app browser is open on revision 1 of the disposable Cell observation notebook.
+
+Two independently authenticated browser sessions verified the exact saved revision after the first browser closed. The 390 px session restored the HTML and local CSS, replayed all 25 events across a 16-event page boundary, and recovered a rejected cursor. Duplicate start returned the original run. The current workspace and expected-account checks rejected other scopes. An active revision 2 run was cancelled, and a late attempt could not publish logs or a preview.
+
+Frontend lint, both type checks, 985 frontend tests, 251 compiled backend tests, four continuity contracts, 25 scope and authority checks, and four sandbox contracts passed. The exact-source product image passed its non-root SSR and API smoke checks. The worker image ran a real JavaScript module as a non-root process with networking disabled. The migration image applied, verified and replayed the registry from its compiled entrypoint over isolated PostgreSQL. The receipts are under `artifacts/qa/build-run-continuity/0629ef56f87f039d85754d5a83703c3111d3bbed/`.
+
+The browser worktree uses a disposable PostgreSQL database and Firebase emulators. Hosted acceptance requires migration 31, its scoped project and worker grants, and a verified worker heartbeat before enabling `DATA_BUILD_RUNS_ENABLED`. The release requirements are in [the worker runbook](../../../infrastructure/gcp/build-worker/README.md). Interactive full-stack previews, reviewed deployment and Copilot remain open.
