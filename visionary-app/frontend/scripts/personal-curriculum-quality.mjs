@@ -427,6 +427,22 @@ try {
   assert.equal((await api(page, progressRoute, cbseIdentity)).body.progress.nodeId, nodeId());
   await step('a stale save and an earlier replay preserve the newer topic');
 
+  let saveRejected = false;
+  await page.route('**/api/account/learning/curriculum/progress', async route => {
+    saveRejected = true;
+    await route.fulfill({ status: 503, json: {
+      code: 'curriculum_place_unconfirmed', message: 'Your saved place could not be confirmed.',
+    } });
+  }, { times: 1 });
+  const refreshedPlace = page.waitForResponse(response =>
+    saveRejected && response.status() === 200 && new URL(response.url()).pathname === saveRoute &&
+    response.request().method() === 'GET');
+  { const [popup] = await Promise.all([context.waitForEvent('page'), official.press('Enter')]); await popup.close(); }
+  await refreshedPlace;
+  await pc.getByText(/Your place is saved to your account\./).waitFor();
+  assert.equal(await pc.getByRole('button', { name: 'Replace saved place' }).count(), 0);
+  await step('a successful place refresh supersedes an earlier repair error');
+
   const latestSession = await command(page, '/api/account/learning/sessions', cbseIdentity, {
     version: 1, commandId: randomUUID(), workspaceId: cbseIdentity.workspaceId, conceptId: 'different:newer',
     sourceVersion: 'sample-v1', criteriaVersion: 'sample-v1', provider: 'authored-sample', sourceId: 'sample:cube', maxFailedChecks: 3,

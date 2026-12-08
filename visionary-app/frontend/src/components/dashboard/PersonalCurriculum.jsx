@@ -234,8 +234,7 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale }) {
     placeStatus = { role: 'alert', text: t('Your saved place changed on another device. Check where you left off before saving here again.'),
       action: saved && saved.nodeId !== nodeId ? <ProductAction to={address(saved.nodeId)}>{t('Open saved place')}</ProductAction>
         : <ProductAction busy={place.isFetching} onClick={() => place.refetch()}>{t('Check saved place')}</ProductAction> };
-  } else if (!place.isPaused && (place.error?.code === 'curriculum_place_unconfirmed' ||
-      starting?.error?.code === 'curriculum_place_unconfirmed')) {
+  } else if (!place.isPaused && place.error?.code === 'curriculum_place_unconfirmed') {
     placeStatus = { role: 'alert', text: t('Your saved place needs attention. You can set this topic as your new place.'),
       action: <ProductAction onClick={replaceUnconfirmedPlace}>{t('Replace saved place')}</ProductAction> };
   } else if (savedHere) placeStatus = { role: 'status', text: `${t('Your place is saved to your account.')} ${t('Opened on {date}', { date: openedDate(locale, saved.updatedAt) })}` };
