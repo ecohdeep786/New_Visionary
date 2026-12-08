@@ -127,9 +127,9 @@ test("Ask lesson context adapts to phone width and enlarged text", () => {
 });
 
 test("the overview is one bounded server read, not a browser store", () => {
-  assert.match(overview, /listSavedLearning/);
+  assert.match(overview, /listRecentLearning/);
   assert.match(overview, /workspaceId: workspace\.id/);
-  assert.match(overview, /more: Boolean\(query\.data\?\.nextCursor\)/);
+  assert.match(overview, /more: Boolean\(data\?\.nextCursor\)/);
   assert.doesNotMatch(overview, /localStorage|sessionStorage|visionary_workspace_v2/);
   // Counts of one loaded page are shown as "n+" when a further page exists.
   assert.match(home, /sessions\.more \? `\$\{value\}\+` : value/);
@@ -144,7 +144,7 @@ test("the lesson to continue is the most recently updated active session, never 
     session("newest-cancelled", "2026-12-04T10:00:00.000Z", "cancelled", "check_passed"),
     session("recent", "2026-12-03T10:00:00.000Z"),
   ]);
-  // The server page arrives in session-id order; recency is derived here.
+  // The presentation helper also accepts an unordered projection.
   assert.equal(summary.latest.id, "recent");
   assert.deepEqual(summary.items.map(item => item.id), ["newest-cancelled", "recent", "older-check-passed"]);
   assert.deepEqual(summary.practiceDue.map(item => item.id), ["older-check-passed"]);
@@ -157,7 +157,9 @@ test("Home never turns unknown or failed reads into empty learning records", () 
   assert.match(home, /const firstStep = action\?\.kind === 'FIRST_STEP'/);
   assert.match(home, /Learning state could not be checked/);
   assert.match(home, /const count = value => sessions\.data/);
-  assert.match(home, /sessions.data\s+\? sessions.items.length/);
+  assert.match(home, /sessions\.isError \|\| place\.isError/);
+  assert.match(home, /sessions\.isPending \|\| place\.isPending/);
+  assert.match(home, /!rows\.length && \(sessions\.saved > 0 \|\| sessions\.more/);
   assert.match(home, /Practice availability could not be checked/);
   assert.doesNotMatch(home, /const settled/);
 });

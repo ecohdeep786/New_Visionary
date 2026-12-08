@@ -2711,6 +2711,21 @@
       "endpoints": ["GET /api/workspaces/:workspaceId/continuity/next"]
     },
     {
+      "id": "recent-learning-history",
+      "state": "connected",
+      "execution": "server",
+      "routes": ["/dashboard/home", "/dashboard/learn", "/dashboard/ask", "/dashboard/practice"],
+      "files": [
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
+        "frontend/src/hooks/useConnectedLearningOverview.js",
+        "frontend/src/services/connectedLearning.js"
+      ],
+      "reason": "Loads a bounded page of recent sessions in verified activity order within the learner's personal workspace. Home also displays the learner's published reading place.",
+      "followUp": ["SYNC-02", "LEARN-10"],
+      "endpoints": ["GET /api/account/learning/history"]
+    },
+    {
       "id": "learning-practice-queue",
       "state": "connected",
       "execution": "server",

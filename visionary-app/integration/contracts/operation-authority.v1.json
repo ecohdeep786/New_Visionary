@@ -1835,6 +1835,20 @@
       ]
     },
     {
+      "id": "recent-learning-history",
+      "profile": "learningHistoryRead",
+      "datedCheckpointClassification": "connected",
+      "currentAuthorityNotEstablishedByCheckpoint": true,
+      "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
+      "registeredRoutes": [
+        "GET /api/account/learning/history"
+      ],
+      "followUpSourceIds": [
+        "SYNC-02",
+        "LEARN-10"
+      ]
+    },
+    {
       "id": "learning-practice-queue",
       "profile": "learningPracticeRead",
       "datedCheckpointClassification": "connected",
@@ -2596,7 +2610,7 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "c6752d62cd9e2a0854f8de6109656fb760d0cf9dca56a045cdd04bb091d88db4"
+      "sha256Lf": "d206e91790c5610814f29f168df108ba233f71c8af549c4fab4cbc729450bbe8"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",

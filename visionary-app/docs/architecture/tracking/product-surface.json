@@ -5184,6 +5184,7 @@
         "feedback-receipt",
         "workspace-role-switching",
         "student-home-next-action",
+        "recent-learning-history",
         "learning-practice-queue",
         "learning-resume-position",
         "personal-curriculum"
@@ -5417,6 +5418,7 @@
         "feedback-receipt",
         "workspace-role-switching",
         "student-home-next-action",
+        "recent-learning-history",
         "learning-practice-queue",
         "learning-resume-position",
         "ask-guide-model-turn",
@@ -5678,6 +5680,7 @@
         "workspace-role-switching",
         "content-catalog-source-choice",
         "learning-check-practice-progress",
+        "recent-learning-history",
         "learning-practice-queue",
         "learning-resume-position",
         "durable-teaching-loop-sessions",
@@ -5855,6 +5858,7 @@
         "test-invoice-and-family",
         "feedback-receipt",
         "workspace-role-switching",
+        "recent-learning-history",
         "learning-practice-queue",
         "published-learning-library"
       ]
@@ -6112,6 +6116,7 @@
         "workspace-role-switching",
         "content-catalog-source-choice",
         "learning-check-practice-progress",
+        "recent-learning-history",
         "learning-practice-queue",
         "learning-resume-position",
         "durable-teaching-loop-sessions",
@@ -6373,6 +6378,7 @@
         "workspace-role-switching",
         "content-catalog-source-choice",
         "learning-check-practice-progress",
+        "recent-learning-history",
         "learning-practice-queue",
         "learning-resume-position",
         "durable-teaching-loop-sessions",
@@ -6789,6 +6795,7 @@
         "test-invoice-and-family",
         "feedback-receipt",
         "workspace-role-switching",
+        "recent-learning-history",
         "learning-practice-queue",
         "learning-resume-position",
         "ask-guide-model-turn",
@@ -7182,6 +7189,7 @@
         "test-invoice-and-family",
         "feedback-receipt",
         "workspace-role-switching",
+        "recent-learning-history",
         "learning-practice-queue",
         "classroom-assignment-submission"
       ]
@@ -8835,6 +8843,7 @@
         "test-invoice-and-family",
         "feedback-receipt",
         "workspace-role-switching",
+        "recent-learning-history",
         "learning-practice-queue",
         "published-learning-library"
       ]
@@ -10816,6 +10825,7 @@
         "test-invoice-and-family",
         "feedback-receipt",
         "workspace-role-switching",
+        "recent-learning-history",
         "learning-practice-queue",
         "classroom-assignment-submission"
       ]
@@ -11014,6 +11024,7 @@
         "test-invoice-and-family",
         "feedback-receipt",
         "workspace-role-switching",
+        "recent-learning-history",
         "learning-practice-queue",
         "teacher-private-growth",
         "classroom-assignment-submission"
@@ -11218,6 +11229,7 @@
         "feedback-receipt",
         "workspace-role-switching",
         "learning-check-practice-progress",
+        "recent-learning-history",
         "learning-practice-queue",
         "durable-teaching-loop-sessions",
         "classroom-assignment-submission"
@@ -66421,6 +66433,31 @@
         ],
         "endpoints": [
           "GET /api/workspaces/:workspaceId/continuity/next"
+        ]
+      },
+      {
+        "id": "recent-learning-history",
+        "state": "connected",
+        "execution": "server",
+        "routes": [
+          "/dashboard/home",
+          "/dashboard/learn",
+          "/dashboard/ask",
+          "/dashboard/practice"
+        ],
+        "files": [
+          "frontend/src/components/dashboard/ConnectedLearningHistory.jsx",
+          "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
+          "frontend/src/hooks/useConnectedLearningOverview.js",
+          "frontend/src/services/connectedLearning.js"
+        ],
+        "reason": "Loads a bounded page of recent sessions in verified activity order within the learner's personal workspace. Home also displays the learner's published reading place.",
+        "followUp": [
+          "SYNC-02",
+          "LEARN-10"
+        ],
+        "endpoints": [
+          "GET /api/account/learning/history"
         ]
       },
       {

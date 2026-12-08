@@ -177,6 +177,7 @@ const groupProfiles = {
   'learning-check-practice-progress': 'learningWrite', 'durable-teaching-loop-sessions': 'learningWrite',
   'learning-resume-position': 'learningResumeWrite',
   'learning-practice-queue': 'learningPracticeRead',
+  'recent-learning-history': 'learningHistoryRead',
   'student-home-next-action': 'continuityNextRead',
   'ask-guide-model-turn': 'domain', 'voice-and-visual-learning': 'domain', 'learn-to-build-private-project': 'projectWrite', 'private-project-file-transfer': 'projectUploadWrite', 'private-project-saved-file-download': 'projectDownload',
   'build-execution-public-apps': 'domain', 'stage-change-bridge-continuity': 'profileStage', 'teacher-private-growth': 'privateCoaching',
