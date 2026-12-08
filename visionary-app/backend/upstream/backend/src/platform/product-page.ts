@@ -66,6 +66,13 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
         if (path === '/auth/me?passive=1&libraryFeatures=1') return await accounts.me(scoped, '1', '1');
         const sources = /^\/workspaces\/([^/]+)\/projects\/(prj_[a-f\d-]+)\/drafts$/.exec(resource.pathname);
         if (sources) return await projects.getSourceDraft(scoped, decodeURIComponent(sources[1]), sources[2], query);
+        const runs = /^\/workspaces\/([^/]+)\/projects\/(prj_[a-f\d-]+)\/runs(?:\/([a-f\d-]+)(\/events)?)?$/.exec(resource.pathname);
+        if (runs) {
+          const workspace = decodeURIComponent(runs[1]);
+          if (!runs[3]) return await projects.listRuns(scoped, workspace, runs[2]);
+          return runs[4] ? await projects.getRunEvents(scoped, workspace, runs[2], runs[3], query)
+            : await projects.getRun(scoped, workspace, runs[2], runs[3]);
+        }
         const conversation = /^\/workspaces\/([A-Za-z0-9_-]+)\/guide\/conversations(?:\/([a-f\d-]+))?$/.exec(resource.pathname);
         if (conversation) return conversation[2]
           ? await guide.detail(scoped, conversation[1], conversation[2], query)

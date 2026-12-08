@@ -408,6 +408,30 @@
       ],
       "state": "observed"
     },
+    "projectRunRead": {
+      "actor": "Current expected account and device, eligible profile and read budget",
+      "workspace": "Current workspace membership and project owner confirmed inside the SQL transaction",
+      "object": "Run status, immutable revision identity and bounded, ordered log cursors are read from SQL",
+      "source": "Console output and static preview are private to the owning project",
+      "consent": "The run can be reopened on an independently authenticated device",
+      "stores": [
+        "projects",
+        "auth"
+      ],
+      "state": "observed"
+    },
+    "projectRunWrite": {
+      "actor": "Expected account, current device, eligible profile, exact origin and CSRF",
+      "workspace": "Current workspace and private project owner checked on admission, replay and cancellation",
+      "object": "UUIDv4 receipt binds the saved revision and source digest. Separate worker leases fence status, output and preview writes.",
+      "source": "The runner accepts scoped source snapshots and provides an offline JavaScript and static HTML profile",
+      "consent": "Execution grants no deployment, sharing or model authority",
+      "stores": [
+        "projects",
+        "auth"
+      ],
+      "state": "observed"
+    },
     "projectSourceRead": {
       "actor": "Current expected account, device session, adult onboarding and per-account read budget",
       "workspace": "Current workspace permission and private project ownership checked under row locks",
@@ -1128,6 +1152,27 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "GET /api/workspaces/:workspaceId/projects/:id/runs",
+      "profile": "projectRunRead",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/projects/:id/runs/:runId",
+      "profile": "projectRunRead",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/projects/:id/runs/:runId/events",
+      "profile": "projectRunRead",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "PATCH /api/account/preferences",
       "profile": "workspacePreference",
       "controller": "AccountPreferenceController",
@@ -1555,6 +1600,20 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "POST /api/workspaces/:workspaceId/projects/:id/runs",
+      "profile": "projectRunWrite",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/projects/:id/runs/:runId/cancel",
+      "profile": "projectRunWrite",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "PUT /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/parts/:offset",
       "profile": "projectUploadWrite",
       "controller": "ProjectsController",
@@ -1725,7 +1784,7 @@
       "exposure": "unregistered-required-boundary"
     },
     {
-      "operation": "run.status-events-cancel",
+      "operation": "build.review-and-deploy",
       "profile": "domain",
       "exposure": "unregistered-required-boundary"
     },
@@ -2158,6 +2217,24 @@
       ]
     },
     {
+      "id": "private-project-runs",
+      "profile": "projectRunWrite",
+      "datedCheckpointClassification": "connected",
+      "currentAuthorityNotEstablishedByCheckpoint": true,
+      "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
+      "registeredRoutes": [
+        "GET /api/workspaces/:workspaceId/projects/:id/runs",
+        "POST /api/workspaces/:workspaceId/projects/:id/runs",
+        "GET /api/workspaces/:workspaceId/projects/:id/runs/:runId",
+        "GET /api/workspaces/:workspaceId/projects/:id/runs/:runId/events",
+        "POST /api/workspaces/:workspaceId/projects/:id/runs/:runId/cancel"
+      ],
+      "followUpSourceIds": [
+        "BUILD-09",
+        "SYNC-02"
+      ]
+    },
+    {
       "id": "learn-to-build-private-project",
       "profile": "projectWrite",
       "datedCheckpointClassification": "connected",
@@ -2468,7 +2545,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "sha256Lf": "0a185b91f8916a96d71120a176d697bd1b81349947f27e84c23c799d979b24bc"
+      "sha256Lf": "f9cacf86c07504ba7577b34fd2082e1e47a92b42f0bf4c040439bf699d285dac"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/account.controller.ts",
@@ -2528,7 +2605,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "sha256Lf": "76ef2989681f63c91c0a13dff4851a6511c076a2db1bcb355b89f68be5512b6a"
+      "sha256Lf": "19c62b327e820d40e1a8da1bdd7168df7bd87627f1e7ceb922006be8b447954e"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/workspace-membership.controller.ts",
@@ -2629,6 +2706,14 @@
     {
       "file": "backend/upstream/backend/src/projects/project-source-authority.ts",
       "sha256Lf": "c481a6d5f916267f574ca94321ff5d72569f25ed95e812ecf89e5fd84f07ad38"
+    },
+    {
+      "file": "backend/upstream/backend/src/projects/project-runs.ts",
+      "sha256Lf": "85c80345b15ac01dcadfe944d66f1811cad2d42c086925310e8899a9b40772ee"
+    },
+    {
+      "file": "backend/upstream/backend/src/projects/project-run-authority.ts",
+      "sha256Lf": "9517c01fa5e80470039b9fec80f28efc26e05516d0322c3ed5dbb9eefb00a7af"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.service.ts",
@@ -2752,11 +2837,11 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/project-service.ts",
-      "sha256Lf": "a6b18c6f9b00928c0299fbd02394762c01f40b0fe9052e27eee4a74cb401a6c4"
+      "sha256Lf": "c015a0f29fbfa895e1ac3e286fe07df750165ccbc4ba03610d052518a773e99a"
     },
     {
       "file": "backend/upstream/backend/src/projects/product-projects.ts",
-      "sha256Lf": "3ae47a37fb4d213b36e038f52173c80b9becdff7677ef0a71a964345ac9ef978"
+      "sha256Lf": "cd4e7852dfdfda86a232369eb978c480275142a0558c68bebac197c5d125d584"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-types.ts",
@@ -2880,15 +2965,15 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "a55a60cd9c548332b162fad60b731a0cebd09bf0f12d59c94539a9bcd831addd"
+      "sha256Lf": "d7ffd409a725f8efa4f7936662cb878d30963a01f3c020de302ab4ddea54096d"
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "71440e1c58dab02f0541f269ef375a4e444b33133a5cff69eb5987e755ffd4f6"
+      "sha256Lf": "b40ce254b126b60de13c486aaa7169ef34dec2ca10679999aab3481e2a95aa0f"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "4940ab6f2a0154c46e3a174e643efbb875bcb2256e973804397543187100dc8a"
+      "sha256Lf": "d2712dfb4dff70050416e16683b29c2fe2d06c6c85fe5b5619883c73b41971e2"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

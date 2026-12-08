@@ -12,6 +12,7 @@ import { filesDigest, readRevisionFiles, savedFileForDownload, resolveRevisionFi
 import { commandKey, contentDigest, encodePayload } from './project-lookups';
 import type { projectSourceQuery, SourceCommand, SourcePin } from './project-source-contract';
 import type { ProjectSources } from './project-sources';
+import { ProjectRuns, type startBuildRun } from './project-runs';
 import {
   ProjectError,
   type ProjectOwner,
@@ -92,7 +93,8 @@ function projectId(id: string) {
 export class PrivateProjectService {
   constructor(private readonly db: PrismaClient, private readonly quarantine?: QuarantineStorage,
     private readonly wakeInspection?: () => Promise<void>, private readonly originals?: GenerationReader,
-    private readonly downloadPolicyVersion?: string, private readonly sources?: ProjectSources) {}
+    private readonly downloadPolicyVersion?: string, private readonly sources?: ProjectSources,
+    private readonly runs?: ProjectRuns) {}
 
   private scoped<T>(actor: ProjectOwner, run: (tx: Tx, owner: ProjectOwner) => Promise<T>, timeout?: number) {
     const owner = { ...actor };
@@ -298,6 +300,36 @@ export class PrivateProjectService {
 
   saveSourceDraft(id: string, actor: ProjectOwner, command: SourceCommand) {
     return this.withSources(id, actor, (sources, tx, scope) => sources.command(tx, scope, command));
+  }
+
+  listRuns(id: string, actor: ProjectOwner) {
+    const runs = this.runStore();
+    return this.withSources(id, actor, (_sources, tx, scope) => runs.list(tx, scope));
+  }
+
+  startRun(id: string, actor: ProjectOwner, input: ReturnType<typeof startBuildRun>) {
+    const runs = this.runStore();
+    return this.withSources(id, actor, (sources, tx, scope) => runs.start(tx, scope, sources, input));
+  }
+
+  readRun(id: string, actor: ProjectOwner, runId: string) {
+    const runs = this.runStore();
+    return this.withSources(id, actor, (_sources, tx, scope) => runs.detail(tx, scope, runId));
+  }
+
+  runEvents(id: string, actor: ProjectOwner, runId: string, after: number) {
+    const runs = this.runStore();
+    return this.withSources(id, actor, (_sources, tx, scope) => runs.events(tx, scope, runId, after));
+  }
+
+  cancelRun(id: string, actor: ProjectOwner, runId: string) {
+    const runs = this.runStore();
+    return this.withSources(id, actor, (_sources, tx, scope) => runs.cancel(tx, scope, runId));
+  }
+
+  private runStore() {
+    if (!this.runs) throw new ProjectError('unavailable');
+    return this.runs;
   }
 
   private withSources<T>(id: string, actor: ProjectOwner,

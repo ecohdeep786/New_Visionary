@@ -84,10 +84,12 @@ test('the checked inventory includes every current declaration without granting 
   const files = surface.review.operations.find(o => o.id === 'private-project-file-transfer');
   const downloads = surface.review.operations.find(o => o.id === 'private-project-saved-file-download');
   const sources = surface.review.operations.find(o => o.id === 'private-project-source-drafts');
+  const runs = surface.review.operations.find(o => o.id === 'private-project-runs');
   assert.deepEqual(downloads.endpoints, ['GET /api/workspaces/:workspaceId/projects/:id/revisions/:version/files/:uploadId']);
   assert.equal(sources.state, 'connected');
   assert.deepEqual(projectRoutes.map(e => e.method + ' ' + e.path).sort(),
-    [...new Set([...build.endpoints, ...files.endpoints, ...downloads.endpoints, ...sources.endpoints])].sort());
+    [...new Set([...build.endpoints, ...files.endpoints, ...downloads.endpoints, ...sources.endpoints, ...runs.endpoints])].sort());
+  assert.equal(runs.execution, 'server');
   assert.equal(build.endpoints.length, 6);
   assert.equal(files.endpoints.length, 6);
   assert.ok(surface.endpoints.every(e => projectRoutes.includes(e) || e.path.startsWith('/api/account/learning/') || !/learn|model|project|classroom/.test(e.path)));

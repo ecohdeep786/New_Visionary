@@ -2315,6 +2315,19 @@
         "POST /api/workspaces/:workspaceId/projects"
       ]
     },
+    "frontend/src/components/dashboard/ProjectRunPanel.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Current project owners can resume pinned runs, view bounded logs and static previews, and cancel active work.",
+      "followUp": ["BUILD-09", "SYNC-02"],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/projects/:id/runs",
+        "POST /api/workspaces/:workspaceId/projects/:id/runs",
+        "GET /api/workspaces/:workspaceId/projects/:id/runs/:runId/events",
+        "POST /api/workspaces/:workspaceId/projects/:id/runs/:runId/cancel"
+      ]
+    },
     "frontend/src/components/dashboard/ProjectSourceEditor.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
@@ -2932,6 +2945,26 @@
       ]
     },
     {
+      "id": "private-project-runs",
+      "state": "connected",
+      "execution": "server",
+      "routes": ["/dashboard/build"],
+      "files": [
+        "frontend/src/pages/dashboard/AccountProjects.jsx",
+        "frontend/src/components/dashboard/ProjectRunPanel.jsx",
+        "frontend/src/services/projectRunClient.js"
+      ],
+      "reason": "The private Build API admits a saved source revision to a separate isolated runner. Status, previews and paged logs are persisted in SQL and fenced after cancellation. Hosted runner acceptance is pending.",
+      "followUp": ["BUILD-09", "SYNC-02"],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/projects/:id/runs",
+        "POST /api/workspaces/:workspaceId/projects/:id/runs",
+        "GET /api/workspaces/:workspaceId/projects/:id/runs/:runId",
+        "GET /api/workspaces/:workspaceId/projects/:id/runs/:runId/events",
+        "POST /api/workspaces/:workspaceId/projects/:id/runs/:runId/cancel"
+      ]
+    },
+    {
       "id": "learn-to-build-private-project",
       "state": "connected",
       "execution": "server",
@@ -2969,7 +3002,7 @@
       "files": [
         "frontend/src/pages/dashboard/ArtifactStudio.jsx"
       ],
-      "reason": "Current document editor is not arbitrary code execution, public application hosting or a creator marketplace. Containment/distribution are separately gated.",
+      "reason": "General application execution, human-approved deployment, and public hosting require separate capabilities.",
       "followUp": [
         "BUILD-09",
         "LATER-01"

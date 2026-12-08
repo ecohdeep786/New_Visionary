@@ -226,6 +226,9 @@ export function productionReadiness(
     ...(config.get('DATA_PROJECT_SOURCE_EDITOR_ENABLED') === 'true' ? {
       async projectSourceSql() { await projects.checkSourceAccess(); },
     } : {}),
+    ...(config.get('DATA_BUILD_RUNS_ENABLED') === 'true' ? {
+      async projectRunSql() { await projects.checkRunAccess(); },
+    } : {}),
     async cloudStorage(signal) {
       const { project } = workspaceCloudSqlTarget(config);
       const bucket = config.get<string>('DATA_PROJECT_UPLOAD_BUCKET');

@@ -692,6 +692,22 @@
           "afterSha256": "d5c27d2617c313c3319fc7d084cf1692d8bba5c32be482f5ba12392ddeb05245"
         }
       ]
+    },
+    {
+      "id": "2026-12-08-build-runs",
+      "date": "2026-12-08",
+      "decision": "Desktop master blueprint, section 6.5 and WP-04.",
+      "reason": "Persist revision-bound Build runs, fenced worker state and resumable events.",
+      "diff": "integration/upstream-patches/2026-12-08-build-runs.patch",
+      "diffSha256": "d65243c51c7cce702538735f2a586297fe480f40b2570ee9f54a3ed5f00f7211",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "d5c27d2617c313c3319fc7d084cf1692d8bba5c32be482f5ba12392ddeb05245",
+          "afterSha256": "512a0c13b27bfc7238e66acac1c2bbff785ae0d843eb7e5c91070f58101df055"
+        }
+      ]
     }
   ]
 }

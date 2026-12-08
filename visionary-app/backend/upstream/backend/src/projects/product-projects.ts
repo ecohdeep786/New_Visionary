@@ -12,6 +12,8 @@ import { workspaceCloudSqlTarget } from '../workspaces/workspace-sql-target';
 import { PrivateProjectService } from './project-service';
 import { ProjectSources } from './project-sources';
 import { verifyProjectSourceAccess } from './project-source-authority';
+import { ProjectRuns } from './project-runs';
+import { verifyProjectRunAccess } from './project-run-authority';
 
 @Injectable()
 export class ProductProjects implements OnModuleDestroy {
@@ -66,6 +68,12 @@ export class ProductProjects implements OnModuleDestroy {
     if (!this.client) throw Error('Project database binding unavailable.');
     await this.client.$transaction(verifyProjectSourceAccess, { maxWait: 1500, timeout: 3000 });
   }
+  async checkRunAccess() {
+    if (this.config.get('DATA_PROJECT_SOURCE_EDITOR_ENABLED') !== 'true') throw Error('Build runs require the source editor.');
+    await this.open();
+    if (!this.client) throw Error('Project database binding unavailable.');
+    await this.client.$transaction(verifyProjectRunAccess, { maxWait: 1500, timeout: 3000 });
+  }
   private async connectUploads(db: PrismaClient) {
     const target = workspaceCloudSqlTarget(this.config);
     const bucket = this.config.get<string>('DATA_PROJECT_UPLOAD_BUCKET');
@@ -93,14 +101,16 @@ export class ProductProjects implements OnModuleDestroy {
     await verifyProjectAuthority(db, user, target.database, 'product');
     const sources = this.config.get('DATA_PROJECT_SOURCE_EDITOR_ENABLED') === 'true' ? new ProjectSources() : undefined;
     if (sources) await db.$transaction(verifyProjectSourceAccess, { maxWait: 1500, timeout: 3000 });
+    const runs = sources && this.config.get('DATA_BUILD_RUNS_ENABLED') === 'true' ? new ProjectRuns() : undefined;
+    if (runs) await db.$transaction(verifyProjectRunAccess, { maxWait: 1500, timeout: 3000 });
     if (this.config.get('DATA_PROJECT_UPLOADS_ENABLED') !== 'true')
-      return new PrivateProjectService(db, undefined, undefined, undefined, undefined, sources);
+      return new PrivateProjectService(db, undefined, undefined, undefined, undefined, sources, runs);
     // Existing versions still verify their original files when new file selection is switched off.
     await verifyProjectUploadAuthority(db);
     const auth = new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/devstorage.read_only'] });
     const originals = new OriginalStorage(target.project + '-file-originals', () => auth.getAccessToken());
     const policy = this.config.get<string>('DATA_PROJECT_DOWNLOAD_CONSENT_VERSION');
-    return new PrivateProjectService(db, undefined, undefined, originals, policy, sources);
+    return new PrivateProjectService(db, undefined, undefined, originals, policy, sources, runs);
   }
   async onModuleDestroy() {
     await this.client?.$disconnect();

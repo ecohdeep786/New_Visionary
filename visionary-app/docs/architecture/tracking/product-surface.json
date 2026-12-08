@@ -6433,6 +6433,7 @@
         "frontend/src/components/dashboard/PrivateProjectFiles.jsx",
         "frontend/src/components/dashboard/PrivateProjectList.jsx",
         "frontend/src/components/dashboard/ProjectCriteria.jsx",
+        "frontend/src/components/dashboard/ProjectRunPanel.jsx",
         "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/SavedFileDownload.jsx",
@@ -6510,6 +6511,7 @@
         "frontend/src/services/privateProjectUploads.js",
         "frontend/src/services/privateProjects.js",
         "frontend/src/services/projectPositionClient.js",
+        "frontend/src/services/projectRunClient.js",
         "frontend/src/services/projectSourceClient.js",
         "frontend/src/services/readSavedFile.js"
       ],
@@ -6567,28 +6569,29 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:358:9",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:371:13",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:374:13",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:382:9",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:386:11",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:412:13",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:413:46",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:417:13",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:433:11",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:446:13",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:459:13",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:478:13",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:488:40",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:496:17",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:518:13",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:538:17",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:554:15",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:570:15",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:583:25",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:593:76",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:598:27",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:622:17",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:360:9",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:373:13",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:376:13",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:384:9",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:388:11",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:414:13",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:415:46",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:419:13",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:435:11",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:448:13",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:461:13",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:480:13",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:490:40",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:494:37",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:500:17",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:522:13",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:542:17",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:558:15",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:574:15",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:587:25",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:597:76",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:602:27",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:626:17",
         "frontend/src/components/dashboard/PrivateProjectFiles.jsx:195:9",
         "frontend/src/components/dashboard/PrivateProjectFiles.jsx:206:7",
         "frontend/src/components/dashboard/PrivateProjectFiles.jsx:220:11",
@@ -6610,6 +6613,10 @@
         "frontend/src/components/dashboard/PrivateProjectList.jsx:201:17",
         "frontend/src/components/dashboard/PrivateProjectList.jsx:213:11",
         "frontend/src/components/dashboard/ProjectCriteria.jsx:6:852",
+        "frontend/src/components/dashboard/ProjectRunPanel.jsx:147:7",
+        "frontend/src/components/dashboard/ProjectRunPanel.jsx:159:9",
+        "frontend/src/components/dashboard/ProjectRunPanel.jsx:170:7",
+        "frontend/src/components/dashboard/ProjectRunPanel.jsx:176:34",
         "frontend/src/components/dashboard/ProjectSourceEditor.jsx:52:9",
         "frontend/src/components/dashboard/ProjectSourceEditor.jsx:248:30",
         "frontend/src/components/dashboard/ProjectSourceEditor.jsx:249:9",
@@ -6643,20 +6650,20 @@
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
         "frontend/src/pages/dashboard/AccountProjects.jsx:44:5",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:58:15",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:72:7",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:73:7",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:74:53",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:75:52",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:77:109",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:83:77",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:84:75",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:89:7",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:92:7",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:95:96",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:96:7",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:101:9",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:102:9",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:67:15",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:82:7",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:83:7",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:84:53",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:85:52",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:87:109",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:93:77",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:94:75",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:99:7",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:102:7",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:105:96",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:106:7",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:111:9",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:112:9",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -6668,6 +6675,7 @@
         "workspace-role-switching",
         "student-home-next-action",
         "private-project-source-drafts",
+        "private-project-runs",
         "learn-to-build-private-project",
         "build-execution-public-apps",
         "professional-career-and-portfolio",
@@ -11799,7 +11807,7 @@
       "controller": "FirebaseProductController",
       "handler": "logout",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 84,
+      "line": 86,
       "column": 3
     },
     {
@@ -11808,7 +11816,7 @@
       "controller": "FirebaseProductController",
       "handler": "logoutAll",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 79,
+      "line": 81,
       "column": 3
     },
     {
@@ -11835,7 +11843,7 @@
       "controller": "FirebaseProductController",
       "handler": "onboarding",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 70,
+      "line": 72,
       "column": 3
     },
     {
@@ -11844,7 +11852,7 @@
       "controller": "FirebaseProductController",
       "handler": "introduction",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 76,
+      "line": 78,
       "column": 3
     },
     {
@@ -11853,7 +11861,7 @@
       "controller": "FirebaseProductController",
       "handler": "profile",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 73,
+      "line": 75,
       "column": 3
     },
     {
@@ -12222,7 +12230,7 @@
       "controller": "ProjectsController",
       "handler": "list",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 164,
+      "line": 165,
       "column": 3
     },
     {
@@ -12231,7 +12239,7 @@
       "controller": "ProjectsController",
       "handler": "create",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 175,
+      "line": 176,
       "column": 3
     },
     {
@@ -12240,7 +12248,7 @@
       "controller": "ProjectsController",
       "handler": "getProject",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 183,
+      "line": 184,
       "column": 3
     },
     {
@@ -12249,7 +12257,7 @@
       "controller": "ProjectsController",
       "handler": "listUploads",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 213,
+      "line": 214,
       "column": 3
     },
     {
@@ -12258,7 +12266,7 @@
       "controller": "ProjectsController",
       "handler": "beginUpload",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 188,
+      "line": 189,
       "column": 3
     },
     {
@@ -12267,7 +12275,7 @@
       "controller": "ProjectsController",
       "handler": "uploadProgress",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 224,
+      "line": 225,
       "column": 3
     },
     {
@@ -12276,7 +12284,7 @@
       "controller": "ProjectsController",
       "handler": "cancelUpload",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 290,
+      "line": 291,
       "column": 3
     },
     {
@@ -12285,7 +12293,7 @@
       "controller": "ProjectsController",
       "handler": "completeUpload",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 269,
+      "line": 270,
       "column": 3
     },
     {
@@ -12294,7 +12302,7 @@
       "controller": "ProjectsController",
       "handler": "appendUpload",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 235,
+      "line": 236,
       "column": 3
     },
     {
@@ -12303,7 +12311,7 @@
       "controller": "ProjectsController",
       "handler": "getSourceDraft",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 335,
+      "line": 336,
       "column": 3
     },
     {
@@ -12312,7 +12320,7 @@
       "controller": "ProjectsController",
       "handler": "writeSourceDraft",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 346,
+      "line": 347,
       "column": 3
     },
     {
@@ -12321,7 +12329,7 @@
       "controller": "ProjectsController",
       "handler": "restore",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 400,
+      "line": 432,
       "column": 3
     },
     {
@@ -12330,7 +12338,7 @@
       "controller": "ProjectsController",
       "handler": "history",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 357,
+      "line": 389,
       "column": 3
     },
     {
@@ -12339,7 +12347,7 @@
       "controller": "ProjectsController",
       "handler": "save",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 373,
+      "line": 405,
       "column": 3
     },
     {
@@ -12348,7 +12356,52 @@
       "controller": "ProjectsController",
       "handler": "downloadFile",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 311,
+      "line": 312,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspaces/:workspaceId/projects/:id/runs",
+      "controller": "ProjectsController",
+      "handler": "listRuns",
+      "file": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "line": 358,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/:workspaceId/projects/:id/runs",
+      "controller": "ProjectsController",
+      "handler": "startRun",
+      "file": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "line": 364,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspaces/:workspaceId/projects/:id/runs/:runId",
+      "controller": "ProjectsController",
+      "handler": "getRun",
+      "file": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "line": 370,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/:workspaceId/projects/:id/runs/:runId/cancel",
+      "controller": "ProjectsController",
+      "handler": "cancelRun",
+      "file": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "line": 383,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspaces/:workspaceId/projects/:id/runs/:runId/events",
+      "controller": "ProjectsController",
+      "handler": "getRunEvents",
+      "file": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "line": 376,
       "column": 3
     }
   ],
@@ -28737,9 +28790,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:358:9",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:360:9",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 358,
+      "line": 360,
       "column": 9,
       "tag": "dialog",
       "events": [
@@ -28773,9 +28826,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:371:13",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:373:13",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 371,
+      "line": 373,
       "column": 13,
       "tag": "button",
       "events": [
@@ -28808,9 +28861,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:374:13",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:376:13",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 374,
+      "line": 376,
       "column": 13,
       "tag": "button",
       "events": [
@@ -28843,9 +28896,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:382:9",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:384:9",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 382,
+      "line": 384,
       "column": 9,
       "tag": "button",
       "events": [
@@ -28876,9 +28929,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:386:11",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:388:11",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 386,
+      "line": 388,
       "column": 11,
       "tag": "button",
       "events": [
@@ -28912,9 +28965,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:412:13",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:414:13",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 412,
+      "line": 414,
       "column": 13,
       "tag": "ProductAction",
       "events": [
@@ -28947,9 +29000,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:413:46",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:415:46",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 413,
+      "line": 415,
       "column": 46,
       "tag": "ProductAction",
       "events": [
@@ -28982,9 +29035,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:417:13",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:419:13",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 417,
+      "line": 419,
       "column": 13,
       "tag": "ProductAction",
       "events": [
@@ -29020,9 +29073,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:433:11",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:435:11",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 433,
+      "line": 435,
       "column": 11,
       "tag": "button",
       "events": [
@@ -29055,9 +29108,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:446:13",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:448:13",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 446,
+      "line": 448,
       "column": 13,
       "tag": "button",
       "events": [
@@ -29097,9 +29150,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:459:13",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:461:13",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 459,
+      "line": 461,
       "column": 13,
       "tag": "button",
       "events": [
@@ -29138,9 +29191,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:478:13",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:480:13",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 478,
+      "line": 480,
       "column": 13,
       "tag": "input",
       "events": [
@@ -29178,9 +29231,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:488:40",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:490:40",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 488,
+      "line": 490,
       "column": 40,
       "tag": "ProjectSourceEditor",
       "events": [
@@ -29221,9 +29274,42 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:496:17",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:494:37",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 496,
+      "line": 494,
+      "column": 37,
+      "tag": "ProjectRunPanel",
+      "events": [
+        {
+          "event": "onOpen",
+          "expression": "{onRun}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "288275121075007a8b50b26d7a3e36cbf87b8d8f0ec78fb0aa507d3ddbb50a45",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Current membership authorizes each read, conditional save and restore. The document in progress stays in memory until its owner saves it.",
+      "followUp": [
+        "BUILD-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id",
+        "GET /api/workspaces/:workspaceId/projects/:id/revisions",
+        "POST /api/workspaces/:workspaceId/projects/:id/revisions",
+        "POST /api/workspaces/:workspaceId/projects/:id/restore"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:500:17",
+      "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
+      "line": 500,
       "column": 17,
       "tag": "textarea",
       "events": [
@@ -29267,9 +29353,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:518:13",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:522:13",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 518,
+      "line": 522,
       "column": 13,
       "tag": "PrivateProjectFiles",
       "events": [
@@ -29305,9 +29391,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:538:17",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:542:17",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 538,
+      "line": 542,
       "column": 17,
       "tag": "input",
       "events": [
@@ -29341,9 +29427,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:554:15",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:558:15",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 554,
+      "line": 558,
       "column": 15,
       "tag": "select",
       "events": [
@@ -29376,9 +29462,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:570:15",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:574:15",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 570,
+      "line": 574,
       "column": 15,
       "tag": "button",
       "events": [
@@ -29412,9 +29498,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:583:25",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:587:25",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 583,
+      "line": 587,
       "column": 25,
       "tag": "summary",
       "events": [],
@@ -29440,9 +29526,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:593:76",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:597:76",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 593,
+      "line": 597,
       "column": 76,
       "tag": "ProductAction",
       "events": [
@@ -29475,9 +29561,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:598:27",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:602:27",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 598,
+      "line": 602,
       "column": 27,
       "tag": "button",
       "events": [
@@ -29513,9 +29599,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:622:17",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:626:17",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 622,
+      "line": 626,
       "column": 17,
       "tag": "button",
       "events": [
@@ -30591,6 +30677,148 @@
         "SYNC-02"
       ],
       "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ProjectRunPanel.jsx:147:7",
+      "file": "frontend/src/components/dashboard/ProjectRunPanel.jsx",
+      "line": 147,
+      "column": 7,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{start}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={!request && (!list?.ready || !canRun || hasActive)}",
+      "declarationSha256": "e91580266360ffc5f9bedce70be29034daf1ad13659807ddbdf3779c6e7e0a34",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Current project owners can resume pinned runs, view bounded logs and static previews, and cancel active work.",
+      "followUp": [
+        "BUILD-09",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id/runs",
+        "POST /api/workspaces/:workspaceId/projects/:id/runs",
+        "GET /api/workspaces/:workspaceId/projects/:id/runs/:runId/events",
+        "POST /api/workspaces/:workspaceId/projects/:id/runs/:runId/cancel"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ProjectRunPanel.jsx:159:9",
+      "file": "frontend/src/components/dashboard/ProjectRunPanel.jsx",
+      "line": 159,
+      "column": 9,
+      "tag": "select",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{event => {\n            const run = history.find(candidate => candidate.runId === event.target.value);\n            if (run) onOpen(run);\n          }}"
+        }
+      ],
+      "calls": [
+        "history.find",
+        "onOpen"
+      ],
+      "disabled": "disabled={blocked || busy}",
+      "declarationSha256": "43d1d212e7afd6de5589716ca0be6600ff8b98fa5932cc30ca4b2f59e44fe083",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Current project owners can resume pinned runs, view bounded logs and static previews, and cancel active work.",
+      "followUp": [
+        "BUILD-09",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id/runs",
+        "POST /api/workspaces/:workspaceId/projects/:id/runs",
+        "GET /api/workspaces/:workspaceId/projects/:id/runs/:runId/events",
+        "POST /api/workspaces/:workspaceId/projects/:id/runs/:runId/cancel"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ProjectRunPanel.jsx:170:7",
+      "file": "frontend/src/components/dashboard/ProjectRunPanel.jsx",
+      "line": 170,
+      "column": 7,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => { setNotice(null); setRefresh(value => value + 1); }}"
+        }
+      ],
+      "calls": [
+        "setNotice",
+        "setRefresh"
+      ],
+      "disabled": null,
+      "declarationSha256": "619e67ace1f9a64eada22f12aa238896d3357c73e684ddefed42a6bb05a0dc63",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Current project owners can resume pinned runs, view bounded logs and static previews, and cancel active work.",
+      "followUp": [
+        "BUILD-09",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id/runs",
+        "POST /api/workspaces/:workspaceId/projects/:id/runs",
+        "GET /api/workspaces/:workspaceId/projects/:id/runs/:runId/events",
+        "POST /api/workspaces/:workspaceId/projects/:id/runs/:runId/cancel"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ProjectRunPanel.jsx:176:34",
+      "file": "frontend/src/components/dashboard/ProjectRunPanel.jsx",
+      "line": 176,
+      "column": 34,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{cancel}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "ca82af9e3e2acac74ca9f788ddba4bb4d0a8ae93dec15cc29232bab376204905",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Current project owners can resume pinned runs, view bounded logs and static previews, and cancel active work.",
+      "followUp": [
+        "BUILD-09",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id/runs",
+        "POST /api/workspaces/:workspaceId/projects/:id/runs",
+        "GET /api/workspaces/:workspaceId/projects/:id/runs/:runId/events",
+        "POST /api/workspaces/:workspaceId/projects/:id/runs/:runId/cancel"
+      ],
       "hostedVerified": false
     },
     {
@@ -41672,9 +41900,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:58:15",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:67:15",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 58,
+      "line": 67,
       "column": 15,
       "tag": "PrivateProjectEditor",
       "events": [
@@ -41685,13 +41913,17 @@
         {
           "event": "onSourceRevision",
           "expression": "{openSourceRevision}"
+        },
+        {
+          "event": "onRun",
+          "expression": "{openRun}"
         }
       ],
       "calls": [
         "setParams"
       ],
       "disabled": null,
-      "declarationSha256": "e85d8c0bb4db9647bc912151f0b8d5ab50aef4d4899a26fb59b314225e0549bf",
+      "declarationSha256": "bff0a1638afabda0ffb6325865116055996d11bec884f105d4f28cc64a935734",
       "routeIds": [
         "/dashboard/build"
       ],
@@ -41708,9 +41940,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:72:7",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:82:7",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 72,
+      "line": 82,
       "column": 7,
       "tag": "button",
       "events": [
@@ -41740,9 +41972,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:73:7",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:83:7",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 73,
+      "line": 83,
       "column": 7,
       "tag": "button",
       "events": [],
@@ -41765,9 +41997,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:74:53",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:84:53",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 74,
+      "line": 84,
       "column": 53,
       "tag": "Link",
       "events": [],
@@ -41791,9 +42023,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:75:52",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:85:52",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 75,
+      "line": 85,
       "column": 52,
       "tag": "input",
       "events": [],
@@ -41816,9 +42048,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:77:109",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:87:109",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 77,
+      "line": 87,
       "column": 109,
       "tag": "textarea",
       "events": [],
@@ -41841,9 +42073,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:83:77",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:93:77",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 83,
+      "line": 93,
       "column": 77,
       "tag": "input",
       "events": [],
@@ -41866,9 +42098,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:84:75",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:94:75",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 84,
+      "line": 94,
       "column": 75,
       "tag": "select",
       "events": [],
@@ -41891,9 +42123,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:89:7",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:99:7",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 89,
+      "line": 99,
       "column": 7,
       "tag": "button",
       "events": [],
@@ -41916,9 +42148,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:92:7",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:102:7",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 92,
+      "line": 102,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -41942,9 +42174,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:95:96",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:105:96",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 95,
+      "line": 105,
       "column": 96,
       "tag": "input",
       "events": [],
@@ -41967,9 +42199,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:96:7",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:106:7",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 96,
+      "line": 106,
       "column": 7,
       "tag": "select",
       "events": [],
@@ -41992,9 +42224,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:101:9",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:111:9",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 101,
+      "line": 111,
       "column": 9,
       "tag": "button",
       "events": [
@@ -42024,9 +42256,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:102:9",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:112:9",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 102,
+      "line": 112,
       "column": 9,
       "tag": "Link",
       "events": [],
@@ -63825,7 +64057,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "sourceSha256": "8059eb32b2921ee645da6f64cc7934ee2bf1d03a5f528674afd3945059fc839c"
+      "sourceSha256": "4ee1f5a929993a70eb819f0519efb1a8f1c3be76efc070412d70ac4db57e0a5b"
     },
     {
       "file": "frontend/src/components/dashboard/PrivateProjectFiles.jsx",
@@ -63846,6 +64078,10 @@
     {
       "file": "frontend/src/components/dashboard/ProjectCriteria.jsx",
       "sourceSha256": "be89b0318d9100e26fa58ffb414c24ff653e77effe5287032a63a8ea43254530"
+    },
+    {
+      "file": "frontend/src/components/dashboard/ProjectRunPanel.jsx",
+      "sourceSha256": "dcaa135ac825e066bf710a8e312e06c2e78683f4c8e8e46381fbe653993e5705"
     },
     {
       "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
@@ -64317,7 +64553,7 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "e0907f05346042292fae29d7e45ad0d2ec77c82324f53e64a282528d9e947852"
+      "sourceSha256": "f68c341d1fdf2dfd797de1b6b2a5a8bb1a404c3758baaae27a9242a2565aae2f"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
@@ -64613,7 +64849,7 @@
     },
     {
       "file": "frontend/src/lib/projectSourceCopy.js",
-      "sourceSha256": "1bd594e862f81a6c24b3f0e6a9cd04a492faf94fcbc3c37a2d068b9d3fe965ad"
+      "sourceSha256": "0dd7eaa7080a823d3eb4cb23a0fd6f7b300ab43ff410ebab22ae30ce0a7c2720"
     },
     {
       "file": "frontend/src/lib/query-client.js",
@@ -64717,7 +64953,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "sourceSha256": "ba8637388b0c28541df780b176f03618abbaaec727ff107277752dce3de24101"
+      "sourceSha256": "6e930768ce03815a5fc6aefdb9d6eabca40ee8252500c195ebe3657986c338ec"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountRelationships.jsx",
@@ -65189,7 +65425,7 @@
     },
     {
       "file": "frontend/src/services/privateProjects.js",
-      "sourceSha256": "fc32e45ca032d15f826edc0366544a03f1697d208b7d7deb91ff409813fbcfd5"
+      "sourceSha256": "d9232a5767cfa6407680753dfad64984912c06d1ae14ae7d256172e02c1d7ae3"
     },
     {
       "file": "frontend/src/services/privateProjectUploads.js",
@@ -65198,6 +65434,10 @@
     {
       "file": "frontend/src/services/projectPositionClient.js",
       "sourceSha256": "5656a5f2d40049eb6b76f7eaa26e35354f292e3b183cdd855a6258de311276eb"
+    },
+    {
+      "file": "frontend/src/services/projectRunClient.js",
+      "sourceSha256": "aaa2187656b3804c7232319948d258b3fdd37480fe1974cbe057de614ae901b6"
     },
     {
       "file": "frontend/src/services/projectSourceClient.js",
@@ -65251,7 +65491,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "sourceSha256": "0a185b91f8916a96d71120a176d697bd1b81349947f27e84c23c799d979b24bc"
+      "sourceSha256": "f9cacf86c07504ba7577b34fd2082e1e47a92b42f0bf4c040439bf699d285dac"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
@@ -65343,7 +65583,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "sourceSha256": "76ef2989681f63c91c0a13dff4851a6511c076a2db1bcb355b89f68be5512b6a"
+      "sourceSha256": "19c62b327e820d40e1a8da1bdd7168df7bd87627f1e7ceb922006be8b447954e"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/personal-workspace.controller.ts",
@@ -67691,6 +67931,22 @@
           "POST /api/workspaces/:workspaceId/projects"
         ]
       },
+      "frontend/src/components/dashboard/ProjectRunPanel.jsx": {
+        "profile": "authenticated-account",
+        "state": "connected",
+        "execution": "server",
+        "reason": "Current project owners can resume pinned runs, view bounded logs and static previews, and cancel active work.",
+        "followUp": [
+          "BUILD-09",
+          "SYNC-02"
+        ],
+        "endpoints": [
+          "GET /api/workspaces/:workspaceId/projects/:id/runs",
+          "POST /api/workspaces/:workspaceId/projects/:id/runs",
+          "GET /api/workspaces/:workspaceId/projects/:id/runs/:runId/events",
+          "POST /api/workspaces/:workspaceId/projects/:id/runs/:runId/cancel"
+        ]
+      },
       "frontend/src/components/dashboard/ProjectSourceEditor.jsx": {
         "profile": "authenticated-account",
         "state": "connected",
@@ -68364,6 +68620,31 @@
         ]
       },
       {
+        "id": "private-project-runs",
+        "state": "connected",
+        "execution": "server",
+        "routes": [
+          "/dashboard/build"
+        ],
+        "files": [
+          "frontend/src/pages/dashboard/AccountProjects.jsx",
+          "frontend/src/components/dashboard/ProjectRunPanel.jsx",
+          "frontend/src/services/projectRunClient.js"
+        ],
+        "reason": "The private Build API admits a saved source revision to a separate isolated runner. Status, previews and paged logs are persisted in SQL and fenced after cancellation. Hosted runner acceptance is pending.",
+        "followUp": [
+          "BUILD-09",
+          "SYNC-02"
+        ],
+        "endpoints": [
+          "GET /api/workspaces/:workspaceId/projects/:id/runs",
+          "POST /api/workspaces/:workspaceId/projects/:id/runs",
+          "GET /api/workspaces/:workspaceId/projects/:id/runs/:runId",
+          "GET /api/workspaces/:workspaceId/projects/:id/runs/:runId/events",
+          "POST /api/workspaces/:workspaceId/projects/:id/runs/:runId/cancel"
+        ]
+      },
+      {
         "id": "learn-to-build-private-project",
         "state": "connected",
         "execution": "server",
@@ -68401,7 +68682,7 @@
         "files": [
           "frontend/src/pages/dashboard/ArtifactStudio.jsx"
         ],
-        "reason": "Current document editor is not arbitrary code execution, public application hosting or a creator marketplace. Containment/distribution are separately gated.",
+        "reason": "General application execution, human-approved deployment, and public hosting require separate capabilities.",
         "followUp": [
           "BUILD-09",
           "LATER-01"
@@ -68816,12 +69097,12 @@
   },
   "counts": {
     "routes": 69,
-    "registeredEndpoints": 110,
-    "controlDeclarations": 1579,
-    "routeReachableDeclarations": 842,
-    "controlFiles": 207,
+    "registeredEndpoints": 115,
+    "controlDeclarations": 1584,
+    "routeReachableDeclarations": 847,
+    "controlFiles": 208,
     "states": {
-      "connected": 711,
+      "connected": 716,
       "preview": 39,
       "missing": 58,
       "intentionally-unreleased": 771

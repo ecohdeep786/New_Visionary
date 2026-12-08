@@ -10,6 +10,7 @@ import { createPersonalCurriculum } from './services/personalCurriculum';
 import { continuityClient } from './services/continuityClient';
 import { privateProjects } from './services/privateProjects';
 import { sourceRevisionParameter } from './services/projectSourceClient';
+import { preloadProjectRuns } from './services/projectRunClient';
 import { createLearningClosure, listPracticeQueue, listRecentLearning, listSavedLearning } from './services/connectedLearning';
 import { learningResumeClient } from './services/learningResumeClient';
 import { localMigrationClient } from './services/localMigrationClient';
@@ -32,12 +33,14 @@ async function projectPage(url, accountId, workspaceId, read) {
     const client = privateProjects({ personId: accountId, workspaceId }, () => accountId, () => true, read, result.features);
     if (!projectId) result.page = await client.list();
     else {
-      const [record, position, source] = await Promise.all([client.current(projectId), client.position?.read(projectId, activityId),
+      const [record, position, source, runs] = await Promise.all([client.current(projectId), client.position?.read(projectId, activityId),
         client.sources?.read(projectId, { revision: sourceRevisionParameter(sourceRevision) })
-          .then(draft => ({ draft }), error => ({ unavailable: [401, 403, 404].includes(error?.status) }))]);
+          .then(draft => ({ draft }), error => ({ unavailable: [401, 403, 404].includes(error?.status) })),
+        client.runs && preloadProjectRuns(client.runs, projectId, url.searchParams.get('run')).catch(() => ({ error: 'retry' }))]);
       result.record = record;
       result.position = position;
       result.source = source;
+      result.runs = runs;
     }
   } catch { result.failed = true; }
   return result;

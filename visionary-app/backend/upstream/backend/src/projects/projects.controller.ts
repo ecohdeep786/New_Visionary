@@ -23,6 +23,7 @@ import { ProductRequestAuthority } from '../auth/firebase-product/request-author
 import { FilePolicyError } from '../file/upload.service';
 import { projectHistoryPage } from './project-lookups';
 import { projectSourceCommand, projectSourcePin, projectSourceQuery } from './project-source-contract';
+import { buildRunCursor, buildRunId, startBuildRun } from './project-runs';
 import { isConsentVersion } from '../consent/consent-types';
 import { SavedFileDelivery } from './saved-file-delivery';
 import { readProjectPart } from './read-project-part';
@@ -352,6 +353,37 @@ export class ProjectsController extends ProductRequestAuthority {
     @Body() input: unknown,
   ) {
     return this.access(req, workspace, true, (service, owner) => service.saveSourceDraft(id, owner, projectSourceCommand(input)));
+  }
+
+  @Get(':id/runs')
+  @Header('Cache-Control', 'no-store')
+  listRuns(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('id') id: string) {
+    return this.access(req, workspace, false, (service, owner) => service.listRuns(id, owner));
+  }
+
+  @Post(':id/runs')
+  @Header('Cache-Control', 'no-store')
+  startRun(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('id') id: string, @Body() input: unknown) {
+    return this.access(req, workspace, true, (service, owner) => service.startRun(id, owner, startBuildRun(input)));
+  }
+
+  @Get(':id/runs/:runId')
+  @Header('Cache-Control', 'no-store')
+  getRun(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('id') id: string, @Param('runId') runId: string) {
+    return this.access(req, workspace, false, (service, owner) => service.readRun(id, owner, buildRunId(runId)));
+  }
+
+  @Get(':id/runs/:runId/events')
+  @Header('Cache-Control', 'no-store')
+  getRunEvents(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('id') id: string,
+    @Param('runId') runId: string, @Query() query: Record<string, unknown>) {
+    return this.access(req, workspace, false, (service, owner) => service.runEvents(id, owner, buildRunId(runId), buildRunCursor(query)));
+  }
+
+  @Post(':id/runs/:runId/cancel')
+  @Header('Cache-Control', 'no-store')
+  cancelRun(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('id') id: string, @Param('runId') runId: string) {
+    return this.access(req, workspace, true, (service, owner) => service.cancelRun(id, owner, buildRunId(runId)));
   }
 
   @Get(':id/revisions')

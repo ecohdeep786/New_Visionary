@@ -1,0 +1,195 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import { Play, Square } from 'lucide-react';
+import ProductAction from '@/components/ui/ProductAction';
+import { projectSourceCopy } from '@/lib/projectSourceCopy';
+import { activeBuildRun } from '@/services/projectRunClient';
+import '@/styles/project-runs.css';
+
+const runName = {
+  queued: 'Queued', running: 'Running', succeeded: 'Completed', failed: 'Failed', cancelled: 'Cancelled',
+};
+const startIssues = {
+  unsupported_run_input: 'Save a root index.html or index.js and remove attachments before running.',
+  run_revision_changed: 'Refresh your saved revision and try again.',
+  runner_unavailable: 'The Build runner is unavailable.',
+  run_in_progress: 'This project already has an active run. Choose it from Recent runs.',
+  run_queue_busy: 'The Build queue is full. Try again when other runs finish.',
+  command_conflict: 'This run request has already been used. Refresh the run list.',
+};
+
+function useRunEvents(client, id, runId, seed, refresh) {
+  const initial = useRef(seed?.page);
+  const [page, setPage] = useState(seed?.page ?? null);
+  const [error, setError] = useState(seed?.error ? { runId, kind: seed.error } : null);
+  useEffect(() => {
+    if (!runId) return;
+    const controller = new AbortController();
+    const prior = initial.current?.run.runId === runId ? initial.current : null;
+    initial.current = null;
+    let after = prior?.nextAfter ?? 0;
+    let events = prior?.events ?? [];
+    let timer;
+    async function read() {
+      try {
+        const next = await client.events(id, runId, after, controller.signal);
+        if (controller.signal.aborted) return;
+        after = next.nextAfter;
+        events = [...events, ...next.events];
+        setPage({ ...next, events });
+        setError(null);
+        if (next.hasMore || activeBuildRun(next.run.status)) timer = setTimeout(read, next.hasMore ? 0 : 1600);
+      } catch (failure) {
+        if (controller.signal.aborted) return;
+        if (failure?.code === 'run_cursor_reset' && after > 0) {
+          after = 0;
+          events = [];
+          timer = setTimeout(read, 0);
+          return;
+        }
+        const denied = [401, 403, 404].includes(failure?.status);
+        if (denied) setPage(null);
+        setError({ runId, kind: denied ? 'unavailable' : 'retry' });
+      }
+    }
+    if (!prior || prior.hasMore || activeBuildRun(prior.run.status)) void read();
+    return () => { controller.abort(); clearTimeout(timer); };
+  }, [client, id, runId, refresh]);
+  return { page: page?.run.runId === runId ? page : null, error: error && error.runId === runId ? error.kind : null };
+}
+
+export default function ProjectRunPanel({ id, client, locale, seed, selected, head, blocked, onOpen }) {
+  const t = projectSourceCopy(locale);
+  const panelId = useId();
+  const active = useRef(true);
+  const sending = useRef(false);
+  const [list, setList] = useState(seed?.list ?? null);
+  const [listError, setListError] = useState(Boolean(seed?.error && !seed.list));
+  const [refresh, setRefresh] = useState(0);
+  const [request, setRequest] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState(null);
+  const runId = selected ?? list?.items[0]?.runId;
+  const { page, error } = useRunEvents(client, id, runId, seed, refresh);
+  const item = page?.run ?? list?.items.find(run => run.runId === runId);
+  const canRun = Boolean(head?.manifest.sourceFilesDigest && !head.files?.length && !blocked);
+  useEffect(() => {
+    active.current = true;
+    return () => { active.current = false; };
+  }, []);
+  useEffect(() => {
+    const controller = new AbortController();
+    client.list(id, controller.signal).then(next => {
+      if (controller.signal.aborted) return;
+      setList(next);
+      setListError(false);
+    }).catch(failure => {
+      if (controller.signal.aborted) return;
+      if ([401, 403, 404].includes(failure?.status)) setList(null);
+      setListError(true);
+    });
+    return () => controller.abort();
+  }, [client, id, refresh]);
+  const history = list?.items.map(run => run.runId === page?.run.runId ? page.run : run) ?? [];
+  const hasActive = history.some(run => activeBuildRun(run.status));
+  async function start() {
+    if (sending.current || (!request && (!list?.ready || !canRun || hasActive))) return;
+    const command = request ?? { runId: crypto.randomUUID(), projectRevision: head.revisionNo, sourceDigest: head.manifest.sourceFilesDigest };
+    sending.current = true;
+    setRequest(command);
+    setBusy(true);
+    setNotice(null);
+    try {
+      const run = await client.start(id, command);
+      if (!active.current) return;
+      setRequest(null);
+      setList(previous => ({ ready: previous?.ready ?? true,
+        items: [run, ...(previous?.items.filter(item => item.runId !== run.runId) ?? [])].slice(0, 10) }));
+      onOpen(run);
+    } catch (failure) {
+      if (!active.current) return;
+      if (startIssues[failure?.code] || [400, 401, 403, 404, 409].includes(failure?.status)) {
+        setRequest(null);
+        setNotice(startIssues[failure?.code] ?? 'This revision could not be started.');
+        setRefresh(value => value + 1);
+      } else {
+        setNotice('Start could not be confirmed. Retry to check the same run.');
+      }
+    } finally {
+      sending.current = false;
+      if (active.current) setBusy(false);
+    }
+  }
+
+  async function cancel() {
+    if (!item || sending.current || !activeBuildRun(item.status)) return;
+    sending.current = true;
+    setBusy(true);
+    setNotice(null);
+    try {
+      await client.cancel(id, item.runId);
+      if (active.current) setRefresh(value => value + 1);
+    } catch {
+      if (active.current) setNotice('Cancellation could not be confirmed. Refresh the run.');
+    } finally {
+      sending.current = false;
+      if (active.current) setBusy(false);
+    }
+  }
+
+  const status = item && !error ? item.status : null;
+  const clock = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short', timeZone: 'UTC' });
+  return <section className="v-card v-project-run" aria-labelledby={panelId}>
+    <header className="v-project-run-header">
+      <div>
+        <h2 id={panelId}>{t('Runs')}</h2>
+        <p className="v-muted text-sm">{t('Run saved HTML or JavaScript. HTML previews are static.')}</p>
+      </div>
+      <ProductAction variant="primary" busy={busy} disabled={!request && (!list?.ready || !canRun || hasActive)} onClick={start}>
+        <Play size={16} aria-hidden="true" />
+        {t(request ? 'Retry start' : head ? 'Run revision {number}' : 'Run', { number: head?.revisionNo ?? '' })}
+      </ProductAction>
+    </header>
+    {listError ? <p role="status">{t('Recent runs could not be loaded.')}</p>
+      : list && !list.ready ? <p role="status">{t('The Build runner is unavailable.')}</p>
+        : !canRun && <p className="v-muted text-sm">{t('Save a source-only revision to run it.')}</p>}
+    {notice && <p role="alert" className="v-notice">{t(notice)}</p>}
+    <div className="v-project-run-controls">
+      {history.length > 0 && <label>
+        <span>{t('Recent runs')}</span>
+        <select className="v-field" value={history.some(run => run.runId === runId) ? runId : ''} disabled={blocked || busy}
+          onChange={event => {
+            const run = history.find(candidate => candidate.runId === event.target.value);
+            if (run) onOpen(run);
+          }}>
+          <option value="" disabled>{t('Choose a run')}</option>
+          {history.map(run => <option key={run.runId} value={run.runId}>
+            {t('Revision {number}', { number: run.projectRevision })} · {clock.format(new Date(run.createdAt))} UTC · {t(runName[run.status])}
+          </option>)}
+        </select>
+      </label>}
+      <ProductAction onClick={() => { setNotice(null); setRefresh(value => value + 1); }}>{t('Refresh runs')}</ProductAction>
+    </div>
+    {error && <p role="status">{t(error === 'unavailable' ? 'This run is unavailable.' : 'Run logs could not be loaded. Refresh to try again.')}</p>}
+    {runId && !status && !error && <p role="status">{t('Opening run…')}</p>}
+    {status && <div className="v-project-run-status">
+      <p role="status">{t('Revision {number}', { number: item.projectRevision })} · {t(runName[status])}</p>
+      {activeBuildRun(status) && <ProductAction busy={busy} onClick={cancel}>
+        <Square size={14} aria-hidden="true" />{t('Cancel run')}
+      </ProductAction>}
+    </div>}
+    {page && <div className="v-project-run-output">
+      {page.previewHtml !== null && <div>
+        <h3>{t('Static preview')}</h3>
+        <iframe title={t('Static preview')} sandbox="" referrerPolicy="no-referrer" srcDoc={page.previewHtml} />
+      </div>}
+      <div>
+        <h3 id={panelId + '-logs'}>{t('Run logs')}</h3>
+        <ol role="log" aria-labelledby={panelId + '-logs'} tabIndex={0}>
+          {page.events.map(event => <li key={event.seq}>
+            <span>{event.kind === 'status' ? t('Status') : event.kind}</span><code>{event.message}</code>
+          </li>)}
+        </ol>
+      </div>
+    </div>}
+  </section>;
+}
