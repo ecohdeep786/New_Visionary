@@ -9,6 +9,7 @@ import { canAccessDashboardPath } from '@/lib/dashboardNavigation';
 import { organizationSectionKind } from '@/services/organizationPolicy';
 import { useAuth } from "@/lib/AuthContext";
 import { ThemeColorProvider } from "@/hooks/useThemeColor";
+import { useWorkspaceAppearance } from '@/hooks/useWorkspaceAppearance';
 import { ConnectedWorkspaceProvider, useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
 import { navigationFor, secondaryNavigation } from "@/lib/dashboardNavigation";
 import { presentNavigation } from '@/lib/navigationPresentation';
@@ -40,7 +41,10 @@ function ConnectedWorkspaceShell() {
   const { user } = useAuth();
   const connected = useConnectedWorkspace();
   const { status, error, active } = connected;
-  const locale = connected.data?.preferences.interfaceLocale || 'en';
+  const preferences = connected.data.preferences;
+  const locale = preferences.interfaceLocale || 'en';
+  const appearance = useWorkspaceAppearance(preferences.theme);
+  const density = !connected.workspaceOptions.error && connected.workspaceOptions.data?.settings.density;
   const t = key => workspaceText(locale, key);
   const shell = shellCopy(locale);
   const userName = user?.full_name || user?.email?.split("@")[0] || "Learner";
@@ -55,6 +59,11 @@ function ConnectedWorkspaceShell() {
   const mobileTrigger = useRef(null);
   const navigationSelected = useRef(false);
   const previousRoute = useRef('');
+  useEffect(() => {
+    const previous = document.documentElement.lang;
+    document.documentElement.lang = locale;
+    return () => { document.documentElement.lang = previous; };
+  }, [locale]);
   useEffect(() => {
     const adapt = () => {
       const textSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
@@ -109,8 +118,11 @@ function ConnectedWorkspaceShell() {
   const tier = connected.presentation?.tier || 'higher';
   const presented = presentNavigation(role, tier, navigation, secondary, location.pathname, mobileLimit);
   function shellFor(mainNode) {
-    return <ThemeColorProvider>
-      <div lang={locale} data-role={role} data-area={location.pathname.split('/')[2] || 'home'} className={`visionary-workspace workspace-shell stage-${tier} flex h-dvh flex-col overflow-hidden text-[var(--v-text)]`}>
+    return <ThemeColorProvider accent={preferences.accent}>
+      <div lang={locale} data-role={role} data-area={location.pathname.split('/')[2] || 'home'}
+        {...appearance} data-accent={preferences.accent ?? undefined} data-density={density || undefined}
+        data-motion={preferences.reducedMotion ? 'reduced' : undefined} data-text-size={preferences.largerText ? 'large' : undefined}
+        className={`visionary-workspace workspace-shell stage-${tier} flex h-dvh flex-col overflow-hidden text-[var(--v-text)]`}>
         <a className="workspace-skip-link" href="#main" onClick={event => { event.preventDefault(); document.getElementById('main')?.focus(); }}>{shell.skip}</a>
         <DashboardTopbar userName={userName} sidebarExpanded={sidebarExpanded || mobileOpen} onToggleSidebar={() => window.matchMedia("(min-width: 768px)").matches ? setSidebarExpanded(v => !v) : setMobileOpen(v => !v)} />
         <div role="status" aria-live="polite" aria-atomic="true" className={offline ? 'workspace-connectivity' : 'sr-only'}>{offline ? shell.offline : connectionChanged ? shell.online : ''}</div>

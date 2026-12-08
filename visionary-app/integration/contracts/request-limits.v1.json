@@ -347,6 +347,8 @@
     "POST /api/account/workspace/provision": "existing-json",
     "GET /api/account/preferences": "existing-json",
     "PATCH /api/account/preferences": "existing-json",
+    "GET /api/workspaces/:workspaceId/preferences": "existing-json",
+    "PATCH /api/workspaces/:workspaceId/preferences": "existing-json",
     "POST /api/account/workspaces/leave": "existing-json",
     "GET /api/workspaces/:workspaceId/projects": "existing-json",
     "GET /api/workspaces/:workspaceId/projects/:id": "existing-json",

@@ -6,6 +6,7 @@ import App, { productRoutes } from './App';
 import { authLink, linkForDestination, safeReturnTo } from './lib/authReturnTo';
 import { ROUTE_META } from './lib/routeMeta';
 import { createConnectedWorkspaces, workspacePages } from './services/connectedWorkspaces';
+import { workspaceSettingsKey } from './services/settingsPreferences';
 import { careerClient, careerKey, careerSelection, loadCareerPage, portfolioKey, readPortfolio } from './services/careerClient';
 import { accountUpdatesClient, casesSelection, inboxKey, inboxSelection, loadSupportPage, noticeSummaryKey, supportKey } from './services/accountUpdatesClient';
 import { createPersonalCurriculum } from './services/personalCurriculum';
@@ -56,7 +57,7 @@ async function projectPage(url, accountId, workspaceId, read) {
   return result;
 }
 
-async function learningPage(url, account, workspace, read) {
+async function learningPage(url, account, workspace, read, preference) {
   const { pathname, searchParams } = url;
   const workspaceId = workspace.id;
   const personalOwner = workspace.isPersonal && workspace.role === 'OWNER';
@@ -84,6 +85,10 @@ async function learningPage(url, account, workspace, read) {
         ? cause.code : undefined;
       return { key, error: { status, code } };
     }));
+  }
+  if (preference.settings) {
+    const client = createConnectedWorkspaces(currentAccount, read);
+    addQuery(workspaceSettingsKey(uid, workspaceId), client.workspaceSettings(uid, workspaceId));
   }
   if (homeRoute && supportsContinuityHome(account.identity)) {
     const client = continuityClient({ accountId: uid, workspaceId, identity: account.identity }, currentAccount,
@@ -127,7 +132,7 @@ async function learningPage(url, account, workspace, read) {
     add('personal-curriculum', [node || 'root'], node ? curriculum.node(uid, workspaceId, node) : curriculum.overview(uid, workspaceId));
   }
   if (home) add('recent-curriculum-reading', [], curriculum.progress(uid, workspaceId, undefined, { includeRecent: true }));
-  if (personalOwner && pathname === '/dashboard/settings' && ['student', 'professional'].includes(account.identity)) {
+  if (personalOwner && ['/dashboard/settings', '/dashboard/personalization'].includes(pathname) && ['student', 'professional'].includes(account.identity)) {
     const transfer = localMigrationClient(uid, workspaceId, currentAccount, (path, options) => read('/account/migration/local' + path, options));
     add('device-transfer', [], transfer.status());
   }
@@ -141,7 +146,7 @@ async function learningPage(url, account, workspace, read) {
     if (id) addQuery(guideConversationKey(uid, workspaceId, id), client.detail(id));
   }
   if (library || explore) {
-    const locale = accountLocale(account);
+    const locale = accountLocale(account, preference);
     if (library && sessionId) {
       add('saved-source', [sessionId], createLearningClosure(currentAccount, request).source(uid, sessionId, workspaceId));
     } else {
@@ -190,7 +195,7 @@ async function pageSession(url, read) {
     if (!personal) return session;
     const preference = await client.preferences(uid);
     const active = workspaces.find(row => row.id === preference.lastWorkspaceId) || personal;
-    session.workspace = { status: 'ready', workspaces, activeId: active.id, preferenceRevision: preference.revision, error: '' };
+    session.workspace = { status: 'ready', workspaces, activeId: active.id, preference, error: '' };
     const classPath = /^\/dashboard\/class\/([^/]+)$/.exec(url.pathname);
     if (classPath || ['/dashboard/classes', '/dashboard/prepare'].includes(url.pathname)) {
       const scope = { personId: uid, workspaceId: active.id, role: account.identity };
@@ -224,7 +229,7 @@ async function pageSession(url, read) {
           error => ({ unavailable: [400, 401, 403, 404, 409].includes(error?.status) }));
       } else session.buildRelease = { unavailable: true };
     }
-    session.queries = await learningPage(url, account, active, read);
+    session.queries = await learningPage(url, account, active, read, preference);
     if (url.pathname === '/dashboard/workspaces') {
       session.queries.push({ key: ['account', uid, 'workspaces', null, personal.id], data: firstPage });
     }
@@ -296,7 +301,10 @@ export async function renderPage(template, url, read, manifest = {}) {
   </App>);
   const data = JSON.stringify(session).replace(/[<>&\u2028\u2029]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
   const title = ROUTE_META[url.pathname]?.title;
-  const styled = template.replace('</head>', () => routeStyles(context.matches, manifest, template) + '</head>');
+  const localized = session.workspace?.status === 'ready'
+    ? template.replace('<html lang="en">', () => '<html lang="' + accountLocale(session.account, session.workspace.preference) + '">')
+    : template;
+  const styled = localized.replace('</head>', () => routeStyles(context.matches, manifest, template) + '</head>');
   const html = styled.replace('<div id="root"></div>', () => '<div id="root">' + content +
     '</div><script type="application/json" id="visionary-server-state">' + data + '</script>');
   return { status: session.unavailable && protectedPage ? 503 : context.matches.at(-1)?.route.path === '*' ? 404 : 200,

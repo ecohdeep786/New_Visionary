@@ -1,4 +1,5 @@
 import { createAuthTransport } from '../api/firebase/authTransport.js';
+import { settingsReceipt, verifiedAccountSettings, verifiedWorkspaceSettings } from './settingsPreferences.js';
 
 const workspaceId = /^[A-Za-z0-9_-]{1,128}$/;
 const request = createAuthTransport({ basePath: '/api' });
@@ -67,14 +68,15 @@ export function createConnectedWorkspaces(getAccountId, transport = request) {
     list,
     find,
 
-    async preferences(accountId) {
-      const result = await call(accountId, '/account/preferences');
+    async preferences(accountId, signal) {
+      const result = await call(accountId, '/account/preferences', { signal });
       if (result?.version !== 1 || result.uid !== accountId || !Number.isSafeInteger(result.revision) ||
           result.revision < 0 || result.revision > 2147483647 || (result.lastWorkspaceId !== null &&
           (typeof result.lastWorkspaceId !== 'string' || !workspaceId.test(result.lastWorkspaceId)))) {
         throw new Error('Your saved workspace could not be confirmed.');
       }
-      return { lastWorkspaceId: result.lastWorkspaceId, revision: result.revision };
+      return { lastWorkspaceId: result.lastWorkspaceId, revision: result.revision,
+        ...(result.settings !== undefined && { settings: verifiedAccountSettings(result.settings) }) };
     },
 
     async saveSelection(accountId, command) {
@@ -83,6 +85,22 @@ export function createConnectedWorkspaces(getAccountId, transport = request) {
           result.lastWorkspaceId !== command.payload.lastWorkspaceId || typeof result.replayed !== 'boolean' ||
           result.revision !== command.expectedRevision + 1) throw new Error('Your workspace selection could not be confirmed.');
       return result.revision;
+    },
+
+    async saveAccountSettings(accountId, command) {
+      const result = await call(accountId, '/account/preferences', { method: 'PATCH', body: command });
+      return settingsReceipt(result, accountId, command, undefined);
+    },
+
+    async workspaceSettings(accountId, id, signal) {
+      if (!workspaceId.test(id)) throw Error('Invalid workspace.');
+      return verifiedWorkspaceSettings(await call(accountId, '/workspaces/' + id + '/preferences', { signal }), accountId, id);
+    },
+
+    async saveWorkspaceSettings(accountId, id, command) {
+      if (!workspaceId.test(id)) throw Error('Invalid workspace.');
+      const result = await call(accountId, '/workspaces/' + id + '/preferences', { method: 'PATCH', body: command });
+      return settingsReceipt(result, accountId, command, id);
     },
 
     async invitationAvailable(accountId) {

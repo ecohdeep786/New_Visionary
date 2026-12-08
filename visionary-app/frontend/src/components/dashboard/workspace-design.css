@@ -660,11 +660,38 @@ body:has(.visionary-workspace) .workspace-voice-preview-glow {display: none}
   .workspace-topbar {padding-inline: .5rem;gap: .25rem}
   .visionary-workspace .v-book-grid {grid-template-columns: minmax(0,1fr)}
 }
-/* Semantic palette used by both first-party components and existing utility consumers. */
-@media(prefers-color-scheme:dark) {
-  .visionary-workspace,
-  body:has(.visionary-workspace) :is([role="dialog"],[role="menu"]) {
-    color-scheme: dark;
+/* Server-rendered appearance also applies to portaled menus and dialogs. */
+.visionary-workspace, body:has(.visionary-workspace) :is([role="dialog"],[role="menu"]) {color-scheme: light dark}
+.visionary-workspace[data-appearance="light"], body:has(.visionary-workspace[data-appearance="light"]) :is([role="dialog"],[role="menu"]) {color-scheme: light}
+.visionary-workspace[data-appearance="dark"], body:has(.visionary-workspace[data-appearance="dark"]) :is([role="dialog"],[role="menu"]) {color-scheme: dark}
+@supports (color: light-dark(white, black)) {
+  .visionary-workspace, body:has(.visionary-workspace) :is([role="dialog"],[role="menu"]) {
+    --v-canvas: light-dark(#f5f5f7, #000);
+    --v-surface: light-dark(#fff, #1c1c1e);
+    --v-raised: light-dark(#e8e8ed, #2c2c2e);
+    --v-text: light-dark(#1d1d1f, #f5f5f7);
+    --v-muted: light-dark(#68686d, #aeaeb2);
+    --v-border: light-dark(#d2d2d7, #3a3a3c);
+    --v-outline: light-dark(#86868b, #86868b);
+    --v-brand: light-dark(#0071e3, #2997ff);
+    --v-action: light-dark(#0071e3, #2997ff);
+    --v-action-hover: light-dark(#0066cc, #6ab0ff);
+    --v-action-on-soft: light-dark(#0066cc, #2997ff);
+    --v-on-action: light-dark(#fff, #001523);
+    --v-action-border: light-dark(#7aa7d9, #3f6385);
+    --v-soft: light-dark(#f5f5f7, #1c1c1e);
+    --v-selection: light-dark(#e8e8ed, #2c2c2e);
+    --v-error: light-dark(#b3261e, #ffb4ab);
+    --v-error-soft: light-dark(#fce8e6, #462926);
+    --v-error-border: light-dark(#efb8b2, #9c625b);
+    --v-success: light-dark(#146c2e, #9bd5ae);
+    --v-success-soft: light-dark(#e7f3eb, #203c2c);
+    --v-warning: light-dark(#775700, #f5d779);
+    --v-warning-soft: light-dark(#fff4cf, #3c341c);
+  }
+}
+@supports not (color: light-dark(white, black)) {
+  .visionary-workspace[data-dark="true"], body:has(.visionary-workspace[data-dark="true"]) :is([role="dialog"],[role="menu"]) {
     --v-canvas: #000;
     --v-surface: #1c1c1e;
     --v-raised: #2c2c2e;
@@ -687,71 +714,95 @@ body:has(.visionary-workspace) .workspace-voice-preview-glow {display: none}
     --v-success-soft: #203c2c;
     --v-warning: #f5d779;
     --v-warning-soft: #3c341c;
-    color: var(--v-text);
   }
-  /* FAP-29's #0066cc link override is a light-canvas token. In dark mode the
-     semantic action token is the readable link color (10:1+ on canvas). */
-  .v-home-secondary {color: var(--v-action)}
-  :is(.visionary-workspace,body:has(.visionary-workspace) :is([role="dialog"],[role="menu"])) {
-    & :is([class~="bg-white"],[class~="bg-[#ffffff]"],[class~="bg-[#fff]"]) {background-color: var(--v-surface)}
-    & :is([class~="text-[#1d1d1f]"],[class~="text-[#0f172a]"]) {color: var(--v-text)}
-    & :is([class~="text-[#6e6e73]"],[class~="text-[#475467]"],[class~="text-[#667085]"],[class~="text-[#64748b]"],[class~="text-muted-foreground"]) {color: var(--v-muted)}
-    & :is([class~="text-[var(--v-action)]"],[class~="text-[#3367d6]"],[class~="text-[#0071e3]"],[class~="text-[#0055d4]"]) {color: var(--v-action)}
-    & :is([class~="bg-[#eef5ff]"],[class~="bg-[#f5f5f7]"],[class~="bg-[#f1f5fb]"],[class~="bg-[#f5f5f7]"]) {background-color: var(--v-soft)}
-    & :is([class~="bg-[#f5f5f7]"],[class~="bg-[#f4f4f4]"]) {background-color: var(--v-canvas)}
-    & :is([class~="bg-[var(--v-border)]"],[class~="bg-[#e4e4e4]"]) {background-color: var(--v-raised)}
-    & :is([class~="border-[var(--v-border)]"],[class~="border-[var(--v-border)]/60"],[class~="border-[var(--v-border)]/50"],[class~="border-[#e2e8f0]"],[class~="border-[#e6e6e6]"]) {border-color: var(--v-border)}
-    & [class~="border-[#6e6e73]"] {border-color: var(--v-outline)}
-    & :is([class~="border-[var(--v-action)]"],[class~="border-[#3367d6]"],[class~="border-[#0071e3]"],[class~="border-[#0055d4]"]) {border-color: var(--v-action)}
-    & :is([class~="hover:bg-[#eef5ff]"],[class~="hover:bg-[#ffffff]"],[class~="hover:bg-[#eceef1]"],[class~="hover:bg-[#1d1d1f]/5"],[class~="hover:bg-[var(--v-border)]"]):hover {background-color: var(--v-soft)}
-    & :is([class~="bg-[var(--v-action)]"],[class~="bg-[#3367d6]"],[class~="bg-[#0055d4]"],[class~="bg-[#1d1d1f]"]) {background-color: var(--v-action);color: var(--v-on-action)}
-    & :is([class~="hover:bg-[#3367d6]"],[class~="hover:bg-[#0077ed]"],[class~="hover:bg-[#0071e3]"],[class~="hover:bg-[#0055d4]"],[class~="hover:bg-[#0044b0]"],[class~="hover:bg-[#1d1d1f]"]):hover:not(:disabled) {background-color: var(--v-action-hover);color: var(--v-on-action)}
-    & [class~="bg-[#e6f4ea]"] {background-color: var(--v-success-soft)}
-    & :is([class~="text-[#188038]"],[class~="text-[#146c2e]"],[class~="text-[#137333]"]) {color: var(--v-success)}
-    & [class~="bg-[#fce8e6]"] {background-color: var(--v-error-soft)}
-    & :is([class~="text-[#b3261e]"],[class~="text-[#d70015]"],[class~="text-[#dd483c]"]) {color: var(--v-error)}
-    & [class~="bg-[#fef7e0]"] {background-color: var(--v-warning-soft)}
-    & :is([class~="text-[#b06000]"],[class~="text-[#fbbc05]"]) {color: var(--v-warning)}
-    /* FAP-80: the remaining legacy palette classes in dashboard source join the
-       token contract. Every value below is dark-only; light mode keeps the
-       authored literal. bg-[#1d1d1f]/40 is deliberately absent: it is an image
-       scrim whose dark wash is the legibility device in both color schemes. */
-    & :is([class~="text-[#0071e3]"]) {color: var(--v-action)}
-    & :is([class~="hover:text-[#0071e3]"]):hover {color: var(--v-action-hover)}
-    & [class~="hover:text-[#1d1d1f]"]:hover {color: var(--v-text)}
-    & [class~="text-[#d2d2d7]"] {color: var(--v-border)}
-    & [class~="text-[#6e6e73]"] {color: var(--v-muted)}
-    & [class~="placeholder:text-[#6e6e73]"]::placeholder {color: var(--v-muted);opacity: 1}
-    & [class~="disabled:text-[#6e6e73]"]:disabled {color: var(--v-muted)}
-    & :is([class~="bg-[#0071e3]"]) {background-color: var(--v-action);color: var(--v-on-action)}
-    & [class~="bg-[#d2d2d7]"] {background-color: var(--v-raised)}
-    & [class~="hover:bg-[#d2d2d7]"]:hover {background-color: var(--v-soft)}
-    & [class~="bg-[#eef5ff]"] {background-color: var(--v-soft)}
-    & [class~="bg-[#1d1d1f]"] {background-color: var(--v-text)}
-    & [class~="bg-[#1d1d1f]/5"] {background-color: var(--v-raised)}
-    & :is([class~="border-[#d2d2d7]"],[class~="border-[#d2d2d7]/60"],[class~="border-[#d2d2d7]/50"],[class~="border-[#d2d2d7]/40"],[class~="border-[#d2d2d7]/20"],[class~="border-[#d2d2d7]"]) {border-color: var(--v-border)}
-    & [class~="border-[#0071e3]"] {border-color: var(--v-action)}
-    & [class~="focus:border-[#0071e3]"]:focus {border-color: var(--v-action)}
-    & :is([class~="divide-[#d2d2d7]"],[class~="divide-[#e2e8f0]"]) > :not([hidden]) ~ :not([hidden]) {border-color: var(--v-border)}
-    & [class~="ring-[#0071e3]"] {--tw-ring-color: var(--v-action)}
-    & [class~="ring-[#d2d2d7]"] {--tw-ring-color: var(--v-border)}
-  }
-  /* FAP-80: accent paint yields to the action tokens in dark, so an inline
-     user accent can never paint a light literal on a dark surface. */
-  .visionary-workspace .v-accent-ink {color: var(--v-action)}
-  .visionary-workspace .v-accent-fill {background-color: var(--v-action);color: var(--v-on-action)}
-  body:has(.visionary-workspace) :is([role="dialog"],[role="menu"]) {background: var(--v-surface);border-color: var(--v-border)}
-  .visionary-workspace :is(.guide-mobile-tabs,.guide-entry-context) {background: var(--v-canvas)}
-  .visionary-workspace .guide-mobile-tabs [aria-selected="false"] {background: var(--v-surface);color: var(--v-muted)}
-  .visionary-workspace .v-learning-step[aria-current="step"] {color: var(--v-action)}
-  .visionary-workspace .v-class-form :is(input,textarea) {background: var(--v-canvas)}
-  .workspace-voice-panel {background: var(--v-surface);color: var(--v-text);border-color: var(--v-border)}
-  .workspace-voice-panel :is(.workspace-voice-intro,.workspace-voice-footnote,.workspace-voice-now,.workspace-voice-close) {color: var(--v-muted)}
-  .workspace-voice-panel :is(.workspace-voice-eyebrow,.workspace-voice-choices button[aria-pressed="true"]) {color: var(--v-action)}
-  .workspace-voice-choices button {background: var(--v-surface);color: var(--v-text);border-color: var(--v-border)}
-  .workspace-voice-choices button[aria-pressed="true"] {background: var(--v-soft);border-color: var(--v-action)}
-  .v-audio-name {color: var(--v-action)}
-  .v-audio-orb-button .v-audio-caption {color: var(--v-text);background: var(--v-surface);border-color: var(--v-border)}
+}
+
+/* FAP-29's #0066cc link override is a light-canvas token. In dark mode the
+   semantic action token is the readable link color (10:1+ on canvas). */
+.visionary-workspace[data-dark="true"] .v-home-secondary {color: var(--v-action)}
+:is(.visionary-workspace[data-dark="true"],body:has(.visionary-workspace[data-dark="true"]) :is([role="dialog"],[role="menu"])) {
+  & :is([class~="bg-white"],[class~="bg-[#ffffff]"],[class~="bg-[#fff]"]) {background-color: var(--v-surface)}
+  & :is([class~="text-[#1d1d1f]"],[class~="text-[#0f172a]"]) {color: var(--v-text)}
+  & :is([class~="text-[#6e6e73]"],[class~="text-[#475467]"],[class~="text-[#667085]"],[class~="text-[#64748b]"],[class~="text-muted-foreground"]) {color: var(--v-muted)}
+  & :is([class~="text-[var(--v-action)]"],[class~="text-[#3367d6]"],[class~="text-[#0071e3]"],[class~="text-[#0055d4]"]) {color: var(--v-action)}
+  & :is([class~="bg-[#eef5ff]"],[class~="bg-[#f5f5f7]"],[class~="bg-[#f1f5fb]"],[class~="bg-[#f5f5f7]"]) {background-color: var(--v-soft)}
+  & :is([class~="bg-[#f5f5f7]"],[class~="bg-[#f4f4f4]"]) {background-color: var(--v-canvas)}
+  & :is([class~="bg-[var(--v-border)]"],[class~="bg-[#e4e4e4]"]) {background-color: var(--v-raised)}
+  & :is([class~="border-[var(--v-border)]"],[class~="border-[var(--v-border)]/60"],[class~="border-[var(--v-border)]/50"],[class~="border-[#e2e8f0]"],[class~="border-[#e6e6e6]"]) {border-color: var(--v-border)}
+  & [class~="border-[#6e6e73]"] {border-color: var(--v-outline)}
+  & :is([class~="border-[var(--v-action)]"],[class~="border-[#3367d6]"],[class~="border-[#0071e3]"],[class~="border-[#0055d4]"]) {border-color: var(--v-action)}
+  & :is([class~="hover:bg-[#eef5ff]"],[class~="hover:bg-[#ffffff]"],[class~="hover:bg-[#eceef1]"],[class~="hover:bg-[#1d1d1f]/5"],[class~="hover:bg-[var(--v-border)]"]):hover {background-color: var(--v-soft)}
+  & :is([class~="bg-[var(--v-action)]"],[class~="bg-[#3367d6]"],[class~="bg-[#0055d4]"],[class~="bg-[#1d1d1f]"]) {background-color: var(--v-action);color: var(--v-on-action)}
+  & :is([class~="hover:bg-[#3367d6]"],[class~="hover:bg-[#0077ed]"],[class~="hover:bg-[#0071e3]"],[class~="hover:bg-[#0055d4]"],[class~="hover:bg-[#0044b0]"],[class~="hover:bg-[#1d1d1f]"]):hover:not(:disabled) {background-color: var(--v-action-hover);color: var(--v-on-action)}
+  & [class~="bg-[#e6f4ea]"] {background-color: var(--v-success-soft)}
+  & :is([class~="text-[#188038]"],[class~="text-[#146c2e]"],[class~="text-[#137333]"]) {color: var(--v-success)}
+  & [class~="bg-[#fce8e6]"] {background-color: var(--v-error-soft)}
+  & :is([class~="text-[#b3261e]"],[class~="text-[#d70015]"],[class~="text-[#dd483c]"]) {color: var(--v-error)}
+  & [class~="bg-[#fef7e0]"] {background-color: var(--v-warning-soft)}
+  & :is([class~="text-[#b06000]"],[class~="text-[#fbbc05]"]) {color: var(--v-warning)}
+  /* FAP-80: the remaining legacy palette classes in dashboard source join the
+     token contract. Every value below is dark-only; light mode keeps the
+     authored literal. bg-[#1d1d1f]/40 is deliberately absent: it is an image
+     scrim whose dark wash is the legibility device in both color schemes. */
+  & :is([class~="text-[#0071e3]"]) {color: var(--v-action)}
+  & :is([class~="hover:text-[#0071e3]"]):hover {color: var(--v-action-hover)}
+  & [class~="hover:text-[#1d1d1f]"]:hover {color: var(--v-text)}
+  & [class~="text-[#d2d2d7]"] {color: var(--v-border)}
+  & [class~="text-[#6e6e73]"] {color: var(--v-muted)}
+  & [class~="placeholder:text-[#6e6e73]"]::placeholder {color: var(--v-muted);opacity: 1}
+  & [class~="disabled:text-[#6e6e73]"]:disabled {color: var(--v-muted)}
+  & :is([class~="bg-[#0071e3]"]) {background-color: var(--v-action);color: var(--v-on-action)}
+  & [class~="bg-[#d2d2d7]"] {background-color: var(--v-raised)}
+  & [class~="hover:bg-[#d2d2d7]"]:hover {background-color: var(--v-soft)}
+  & [class~="bg-[#eef5ff]"] {background-color: var(--v-soft)}
+  & [class~="bg-[#1d1d1f]"] {background-color: var(--v-text)}
+  & [class~="bg-[#1d1d1f]/5"] {background-color: var(--v-raised)}
+  & :is([class~="border-[#d2d2d7]"],[class~="border-[#d2d2d7]/60"],[class~="border-[#d2d2d7]/50"],[class~="border-[#d2d2d7]/40"],[class~="border-[#d2d2d7]/20"],[class~="border-[#d2d2d7]"]) {border-color: var(--v-border)}
+  & [class~="border-[#0071e3]"] {border-color: var(--v-action)}
+  & [class~="focus:border-[#0071e3]"]:focus {border-color: var(--v-action)}
+  & :is([class~="divide-[#d2d2d7]"],[class~="divide-[#e2e8f0]"]) > :not([hidden]) ~ :not([hidden]) {border-color: var(--v-border)}
+  & [class~="ring-[#0071e3]"] {--tw-ring-color: var(--v-action)}
+  & [class~="ring-[#d2d2d7]"] {--tw-ring-color: var(--v-border)}
+}
+/* FAP-80: accent paint yields to the action tokens in dark, so an inline
+   user accent can never paint a light literal on a dark surface. */
+.visionary-workspace[data-dark="true"] .v-accent-ink {color: var(--v-action)}
+.visionary-workspace[data-dark="true"] .v-accent-fill {background-color: var(--v-action);color: var(--v-on-action)}
+body:has(.visionary-workspace[data-dark="true"]) :is([role="dialog"],[role="menu"]) {background: var(--v-surface);border-color: var(--v-border)}
+.visionary-workspace[data-dark="true"] :is(.guide-mobile-tabs,.guide-entry-context) {background: var(--v-canvas)}
+.visionary-workspace[data-dark="true"] .guide-mobile-tabs [aria-selected="false"] {background: var(--v-surface);color: var(--v-muted)}
+.visionary-workspace[data-dark="true"] .v-learning-step[aria-current="step"] {color: var(--v-action)}
+.visionary-workspace[data-dark="true"] .v-class-form :is(input,textarea) {background: var(--v-canvas)}
+body:has(.visionary-workspace[data-dark="true"]) .workspace-voice-panel {background: var(--v-surface);color: var(--v-text);border-color: var(--v-border)}
+body:has(.visionary-workspace[data-dark="true"]) .workspace-voice-panel :is(.workspace-voice-intro,.workspace-voice-footnote,.workspace-voice-now,.workspace-voice-close) {color: var(--v-muted)}
+body:has(.visionary-workspace[data-dark="true"]) .workspace-voice-panel :is(.workspace-voice-eyebrow,.workspace-voice-choices button[aria-pressed="true"]) {color: var(--v-action)}
+.workspace-voice-choices button {background: var(--v-surface);color: var(--v-text);border-color: var(--v-border)}
+.workspace-voice-choices button[aria-pressed="true"] {background: var(--v-soft);border-color: var(--v-action)}
+.visionary-workspace[data-dark="true"] .v-audio-name {color: var(--v-action)}
+.visionary-workspace[data-dark="true"] .v-audio-orb-button .v-audio-caption {color: var(--v-text);background: var(--v-surface);border-color: var(--v-border)}
+
+html:has(.visionary-workspace[data-text-size="large"]) {font-size: 112.5%}
+.visionary-workspace[data-text-size="large"] :is(.v-muted,.v-field) {font-size: 1rem}
+.visionary-workspace[data-accent="blue"] {--v-account-accent: #0b57d2;--v-account-accent-dark: #94c4ff}
+.visionary-workspace[data-accent="green"] {--v-account-accent: #137333;--v-account-accent-dark: #84d5a0}
+.visionary-workspace[data-accent="amber"] {--v-account-accent: #8a5700;--v-account-accent-dark: #efc578}
+.visionary-workspace[data-accent="red"] {--v-account-accent: #b3261e;--v-account-accent-dark: #ffb4ab}
+.visionary-workspace[data-accent="purple"] {--v-account-accent: #7627bb;--v-account-accent-dark: #cfb5ff}
+.visionary-workspace[data-accent="teal"] {--v-account-accent: #00796b;--v-account-accent-dark: #77d9ca}
+.visionary-workspace[data-accent] {
+  --v-action: var(--v-account-accent);
+  --v-action-hover: var(--v-action);
+  --v-action-on-soft: var(--v-action);
+  --v-brand: var(--v-action);
+}
+.visionary-workspace[data-accent][data-dark="true"] {--v-action: var(--v-account-accent-dark)}
+.visionary-workspace[data-density="compact"] main .v-page {gap: 1.25rem}
+.visionary-workspace[data-density="compact"] main .v-page > .v-card {padding-block: 1rem}
+html:has(.visionary-workspace[data-motion="reduced"]),
+.visionary-workspace[data-motion="reduced"], .visionary-workspace[data-motion="reduced"] *,
+body:has(.visionary-workspace[data-motion="reduced"]) :is([role="dialog"],[role="menu"]),
+body:has(.visionary-workspace[data-motion="reduced"]) :is([role="dialog"],[role="menu"]) * {
+  animation: none!important; transition: none!important; scroll-behavior: auto!important;
 }
 @media(prefers-contrast:more) {
   .visionary-workspace,body:has(.visionary-workspace) :is([role="dialog"],[role="menu"]) {--v-border: var(--v-outline)}

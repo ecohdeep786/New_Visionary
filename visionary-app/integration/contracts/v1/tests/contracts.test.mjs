@@ -51,6 +51,8 @@ test('all declared DTOs have fixtures; current route inventory matches reviewed 
   assert.equal(manifest.currentRoutes['POST /api/account/migration/local/:migrationId/batches'], 'existing-json');
   assert.equal(manifest.currentRoutes['GET /api/account/learning/history'], 'existing-json');
   assert.equal(manifest.currentRoutes['PATCH /api/account/preferences'], 'existing-json');
+  assert.equal(manifest.currentRoutes['GET /api/workspaces/:workspaceId/preferences'], 'existing-json');
+  assert.equal(manifest.currentRoutes['PATCH /api/workspaces/:workspaceId/preferences'], 'existing-json');
   assert.equal(manifest.currentRoutes['POST /api/workspaces/:workspaceId/activities/:activityId/checkpoints'], 'existing-json');
   assert.equal(manifest.currentRoutes['GET /api/account/learning/curriculum'], 'curriculum-read');
   assert.equal(manifest.currentRoutes['GET /api/account/learning/curriculum/node'], 'curriculum-read');

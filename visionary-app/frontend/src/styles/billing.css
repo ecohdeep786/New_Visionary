@@ -102,8 +102,8 @@
 .billing-review-facts { font-size: 13px; line-height: 1.9; color: var(--v-muted, #60646c); }
 .billing-review .billing-details { margin-top: -8px; }
 .billing-test-note { font-size: 12px; line-height: 1.7; background: var(--v-canvas, #f4f6f8); color: var(--v-muted, #60646c); border-radius: 10px; padding: 12px 14px; }
-@media (prefers-color-scheme: dark) {
-  .billing-page .billing-plan-featured { background: linear-gradient(160deg, #21334d 0%, var(--v-surface) 70%); }
+.visionary-workspace[data-dark="true"] .billing-page .billing-plan-featured {
+  background: linear-gradient(160deg, #21334d 0%, var(--v-surface) 70%);
 }
 @media (max-width: 760px) {
   .billing-page { padding-block: 24px; gap: 24px; }

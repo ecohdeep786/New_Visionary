@@ -9,6 +9,7 @@ import { projectCopy } from '@/lib/projectCopy';
 import { projectSourceCopy } from '@/lib/projectSourceCopy';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { useProjectPosition } from '@/hooks/useProjectPosition';
+import { useWorkspace } from '@/hooks/useWorkspace';
 import { sameProjectView } from '@/services/projectPositionClient';
 import { sourceRevisionParameter } from '@/services/projectSourceClient';
 import ProductAction from '@/components/ui/ProductAction';
@@ -106,6 +107,16 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
   const preserved = useRef(null);
   const { current: position, state: positionState, reload: reloadPosition, save: savePosition } =
     useProjectPosition(client.position, id, activityId, initial?.position);
+  const { ctx, active, preference, saveAccountSettings } = useWorkspace();
+  const lastActivity = useRef(null);
+  useEffect(() => {
+    if (!record || !position?.open || !preference?.settings || !ctx ||
+        (preference.lastWorkspaceId ? preference.lastWorkspaceId !== ctx.workspaceId : !active?.isPersonal) ||
+        preference.settings.lastActivityId === position.id || lastActivity.current === position.id) return;
+    lastActivity.current = position.id;
+    void saveAccountSettings({ version: 1, commandId: crypto.randomUUID(), expectedRevision: preference.revision,
+      payload: { lastActivityId: position.id } }).catch(() => {});
+  }, [record, position?.id, position?.open, preference, ctx, active?.isPersonal, saveAccountSettings]);
   const workingSignature = signature(draft, fileIds);
   const committedSignature = record && signature(fromRecord(record), savedFileIds(record));
   const documentDirty = Boolean(record && workingSignature !== committedSignature);

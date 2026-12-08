@@ -6,8 +6,15 @@ import { organizationCopy } from '@/lib/organizationCopy';
 import { roomCopy } from '@/lib/roomCopy';
 import StagePresentationSummary from '@/components/dashboard/StagePresentationSummary';
 import WorkspaceDetails from '@/components/dashboard/WorkspaceDetails';
+import WorkspaceSettingsPage from '@/components/dashboard/WorkspaceSettingsPage';
 
 export default function AccountPreferences({ embedded = false }) {
+  const { preference } = useWorkspace();
+  if (!embedded && preference?.settings) return <WorkspaceSettingsPage personalization />;
+  return <GuidePreferences embedded={embedded} />;
+}
+
+function GuidePreferences({ embedded }) {
   const { account } = useAuth();
   const { ctx: { role, locale }, presentation } = useWorkspace();
   const unavailable = roomCopy(locale).unavailable;

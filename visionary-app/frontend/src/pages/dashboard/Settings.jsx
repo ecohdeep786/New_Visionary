@@ -8,10 +8,16 @@ import { useWorkspace } from '@/hooks/useWorkspace';
 import AccountPreferences from './AccountPreferences';
 import ConnectedAccountSecurity from '@/components/dashboard/ConnectedAccountSecurity';
 import MigrationReview from '@/components/continuity/MigrationReview';
+import WorkspaceSettingsPage from '@/components/dashboard/WorkspaceSettingsPage';
 
 /* Reference basis: Apple HIG Settings, Layout and Writing — a stable settings
  * surface, related groups, concise labels and visible recovery actions; nothing copied. */
 export default function Settings() {
+  const { preference } = useWorkspace();
+  return preference?.settings ? <WorkspaceSettingsPage /> : <LegacySettings />;
+}
+
+function LegacySettings() {
   const scope = useWorkspace();
   const locale = scope.ctx.locale;
   const organization = scope.ctx.role === 'organization';

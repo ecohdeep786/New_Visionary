@@ -25,6 +25,7 @@ const controllerPaths = [
   'continuity/activity.controller.ts',
   'continuity/continuity-query.controller.ts',
   'preferences/account-preference.controller.ts',
+  'preferences/workspace-preference.controller.ts',
   'migration/local-migration.controller.ts',
   'guide/guide.controller.ts',
   'guide/intelligence-status.controller.ts',

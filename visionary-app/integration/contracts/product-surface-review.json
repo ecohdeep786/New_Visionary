@@ -1725,14 +1725,15 @@
       ]
     },
     "frontend/src/pages/dashboard/AccountPreferences.jsx": {
-      "profile": "client-presentation",
-      "state": "intentionally-unreleased",
-      "execution": "client",
-      "reason": "Shows account-owned language and stage. Additional teaching preferences need server settings.",
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "When enabled, the page restores member display preferences and applies the same revision-checked personal preferences as Settings.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
-      ]
+      ],
+      "endpoints": ["GET /api/account/preferences", "PATCH /api/account/preferences", "GET /api/workspaces/:workspaceId/preferences", "PATCH /api/workspaces/:workspaceId/preferences"]
     },
     "frontend/src/pages/dashboard/AccountProjects.jsx": {
       "profile": "authenticated-account",
@@ -2059,7 +2060,23 @@
       "execution": "server",
       "reason": "Settings combines account preferences, device security and the authorized personal-workspace transfer entry.",
       "followUp": ["SYNC-02", "SCOPE-04"],
-      "endpoints": ["GET /api/account/migration/local/status"]
+      "endpoints": ["GET /api/account/migration/local/status", "GET /api/account/preferences", "PATCH /api/account/preferences", "GET /api/workspaces/:workspaceId/preferences", "PATCH /api/workspaces/:workspaceId/preferences"]
+    },
+    "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Applies confirmed account appearance and accessibility. Workspace choices and draft restoration require current member authority.",
+      "followUp": ["SYNC-02", "SCOPE-04"],
+      "endpoints": ["GET /api/account/preferences", "PATCH /api/account/preferences", "GET /api/workspaces/:workspaceId/preferences", "PATCH /api/workspaces/:workspaceId/preferences"]
+    },
+    "frontend/src/components/dashboard/SavedSectionNavigation.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Restores supported Settings, profile and plan sections from the signed-in person's saved preferences.",
+      "followUp": ["SYNC-02"],
+      "endpoints": ["GET /api/account/preferences", "PATCH /api/account/preferences"]
     },
     "frontend/src/components/continuity/MigrationReview.jsx": {
       "profile": "authenticated-account",

@@ -79,12 +79,12 @@ body:has(.visionary-workspace) .workspace-voice-panel .workspace-voice-actions >
 .workspace-voice-panel .workspace-voice-choices button { font-size: 12px; min-height: 42px; }
 .workspace-voice-panel .workspace-voice-footnote { font-size: 11px; }
 .v-audio-orb-button .v-audio-glyph { filter: none; }
-@media (prefers-color-scheme: dark) {
-  .guide-mark { color: var(--v-action); }
-  .guide-mark-indigo { color: #b7a8ec; }
-  .guide-premium .guide-example-visual { background: var(--v-raised); }
-  .guide-voice-details, .workspace-voice-panel { color: var(--v-text, #e8ebf0); }
+.visionary-workspace[data-dark="true"] {
+  & .guide-mark { color: var(--v-action); }
+  & .guide-mark-indigo { color: #b7a8ec; }
+  & .guide-premium .guide-example-visual { background: var(--v-raised); }
 }
+body:has(.visionary-workspace[data-dark="true"]) :is(.guide-voice-details,.workspace-voice-panel) {color: var(--v-text, #e8ebf0)}
 @media (max-width: 640px) {
   .guide-premium:not(.has-activity) .guide-conversation { padding: 20px 16px; }
   .guide-premium .guide-example-grid { grid-template-columns: 1fr; }

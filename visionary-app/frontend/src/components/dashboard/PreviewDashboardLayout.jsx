@@ -11,6 +11,7 @@ import DashboardSidebar from "./DashboardSidebar";
 import DashboardTopbar from "./DashboardTopbar";
 import { useAuth } from "@/lib/AuthContext";
 import { ThemeColorProvider } from "@/hooks/useThemeColor";
+import { useWorkspaceAppearance } from '@/hooks/useWorkspaceAppearance';
 import { canAccessDashboardPath, dashboardAreaOwner, isOrganizationArea, navigationFor, secondaryNavigation } from "@/lib/dashboardNavigation";
 import { presentNavigation } from '@/lib/navigationPresentation';
 import { saveLastPath,organizationAccess } from '@/services/workspaceService';
@@ -33,6 +34,7 @@ import { feedbackSurface } from '@/services/feedbackClient';
  * boundary from DashboardLayout, so the optimized production build neither
  * bundles nor executes this module or the preview store it depends on. */
 export default function PreviewDashboardLayout() {
+  const appearance = useWorkspaceAppearance();
   const { user, activeWorkspace, workspaceError, retryWorkspace } = useAuth();
   const {data:scopeData,error:scopeError,refresh:refreshScope}=useWorkspace();
   const lastInterface=useRef({personId:null,workspaceId:null,locale:'en'});
@@ -105,7 +107,7 @@ export default function PreviewDashboardLayout() {
    * tier with no policy filter — exactly what DashboardSidebar derives for a
    * missing workspace context. */
   function shellFor(mainNode,presented,tier,role){return <QueryProvider><ThemeColorProvider>
-    <div lang={locale} data-role={role||user?.identity} data-area={location.pathname.split('/')[2] || 'home'} className={`visionary-workspace workspace-shell stage-${tier} flex h-dvh flex-col overflow-hidden text-[#1d1d1f]`}>
+    <div lang={locale} {...appearance} data-role={role||user?.identity} data-area={location.pathname.split('/')[2] || 'home'} className={`visionary-workspace workspace-shell stage-${tier} flex h-dvh flex-col overflow-hidden text-[#1d1d1f]`}>
       <a className="workspace-skip-link" href="#main" onClick={event => { event.preventDefault(); document.getElementById('main')?.focus(); }}>{shell.skip}</a>
       <DashboardTopbar userName={userName} sidebarExpanded={sidebarExpanded || mobileOpen} onToggleSidebar={() => window.matchMedia("(min-width: 768px)").matches ? setSidebarExpanded(v => !v) : setMobileOpen(v => !v)} />
       <div role="status" aria-live="polite" aria-atomic="true" className={offline ? 'workspace-connectivity' : 'sr-only'}>{offline ? shell.offline : connectionChanged ? shell.online : ''}</div>

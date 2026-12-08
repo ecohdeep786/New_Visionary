@@ -905,11 +905,11 @@
       "state": "observed"
     },
     "workspacePreference": {
-      "actor": "Verified session, expected account and CSRF on commands",
-      "workspace": "Checks current membership and deletion records",
-      "object": "Revision-checked SQL preference and command receipt commit together",
-      "source": "Returns the last workspace ID and preference revision",
-      "consent": "A preference grants no membership",
+      "actor": "Verified session and expected account. Changes require exact Origin and CSRF.",
+      "workspace": "Restored identifiers and workspace settings require current membership and deletion checks.",
+      "object": "Revision-checked SQL preferences and command receipts commit together. Workspace drafts bind to the current membership grant.",
+      "source": "The account can restore appearance and view state. A saved activity must belong to the account within its selected workspace.",
+      "consent": "Preferences carry no workspace or activity permissions.",
       "stores": [
         "workspaceProvision"
       ],
@@ -1472,6 +1472,13 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "GET /api/workspaces/:workspaceId/preferences",
+      "profile": "workspacePreference",
+      "controller": "WorkspacePreferenceController",
+      "sourceFile": "backend/upstream/backend/src/preferences/workspace-preference.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "GET /api/workspaces/:workspaceId/projects",
       "profile": "projectRead",
       "controller": "ProjectsController",
@@ -1588,6 +1595,13 @@
       "profile": "ownerWrite",
       "controller": "FirebaseProductController",
       "sourceFile": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "PATCH /api/workspaces/:workspaceId/preferences",
+      "profile": "workspacePreference",
+      "controller": "WorkspacePreferenceController",
+      "sourceFile": "backend/upstream/backend/src/preferences/workspace-preference.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -3359,8 +3373,12 @@
       "sha256Lf": "b288d5cb3ef2b4295abe5b3f327c1888b8d1617f03c3fc8b9d7462a3e3deeaff"
     },
     {
+      "file": "backend/upstream/backend/src/preferences/workspace-preference.controller.ts",
+      "sha256Lf": "d46f3a779ade450a3dd2bd259e4894f41c4d510bf6adfa3f995edd72f3715423"
+    },
+    {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sha256Lf": "da219105c5c5e0dd732f88203f72d8952cd73156f465995d8411f1f67f0c62f5"
+      "sha256Lf": "c552e2098d93df8b5b660e94b5671ffcb21107f1def6be4676ef5862343538eb"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/request-authority.ts",
@@ -3368,7 +3386,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.service.ts",
-      "sha256Lf": "6dac8b1abad3b63c66a24ac02dfdefb4ab772b717267b38c4dc23bd21ce1a7a7"
+      "sha256Lf": "e96fad612a22e04621bda5cb22b314516ca9ebcc316521067e3589ff2c48bb9f"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/account-storage.ts",
@@ -3404,11 +3422,15 @@
     },
     {
       "file": "backend/upstream/backend/src/preferences/account-preference.service.ts",
-      "sha256Lf": "2fb42302096e174342a9b767245186a87689420debd492795b6e22a6eb4363c4"
+      "sha256Lf": "1c075b6e7c188393e1b3c3c089880189cb1e6074bcda39c76b503e479fec67b7"
     },
     {
       "file": "backend/upstream/backend/src/preferences/account-preference.store.ts",
-      "sha256Lf": "7babcc0fe89dabbcb6cbcf8a771291f3fff364aae4a8be6ee15feba3ccfe82f5"
+      "sha256Lf": "b34ade395e3a7dd4651c4064e94abb5542dcc651d5358a4bc928fbed72a6247b"
+    },
+    {
+      "file": "backend/upstream/backend/src/preferences/preference-contract.ts",
+      "sha256Lf": "3407501de3de767cafdbc0f2a6665f6474767e21314c53cc7328aa61eb44c7ea"
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.contract.ts",
@@ -3788,15 +3810,15 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "983880d4abfdd6620a3c7f17b665f0c5585a1d92c4e9565b8e7489ba228026f7"
+      "sha256Lf": "02c422595a5077122ae7873a301f04426783cf17cf780067c9fa0c1669d67580"
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "d977d532b3f9a88c6ddf452645dfee83f94b4ab7758054351732def6ec4dc026"
+      "sha256Lf": "8aae7893d23df5a9a53d84e586cb9302028c448f13321a2a4c5ababfba47eb6f"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "1ba177ef7fdd6e56c01bb01b47695b9a104efb58b51da553b5dae891428419a2"
+      "sha256Lf": "f0030c568468a9747fc82056e9ba5ead7d6925eef853192ab884ea03e2dc48a3"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

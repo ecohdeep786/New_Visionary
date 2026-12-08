@@ -1,9 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { onboardingLearningContext } from '@/lib/onboardingLearningContext';
 import { presentationForPerson } from '@/lib/stageProfile';
 import { useAuth } from '@/lib/AuthContext';
 import { createConnectedWorkspaceContext } from '@/services/connectedWorkspaceContext';
+import { createConnectedWorkspaces } from '@/services/connectedWorkspaces';
+import { workspaceSettingsKey } from '@/services/settingsPreferences';
 
 /**
  * Production workspace context (FHE-05). Mounted by the connected composition
@@ -16,8 +19,8 @@ const ConnectedWorkspaceContext = createContext(null);
 
 const languageCodes = { English: 'en', Hindi: 'hi', Bengali: 'bn', বাংলা: 'bn' };
 
-export function accountLocale(account) {
-	return languageCodes[account?.preferred_language] || 'en';
+export function accountLocale(account, preference) {
+	return preference?.settings?.interfaceLocale ?? (languageCodes[account?.preferred_language] || 'en');
 }
 
 const initial = { status: 'loading', workspaces: [], activeId: null, error: '' };
@@ -42,9 +45,10 @@ function AccountWorkspaces({ children }) {
 	const [state, setState] = useState(serverSession?.workspace ?? initial);
 	const revision = useRef(0);
 	const selecting = useRef(false);
-	const context = useMemo(() => accountId
-		? createConnectedWorkspaceContext({ getAccountId: () => firebaseAuth.currentProfile?.()?.id === accountId ? accountId : null })
-		: null, [accountId]);
+	const getAccountId = useCallback(() => firebaseAuth.currentProfile?.()?.id === accountId ? accountId : null, [accountId]);
+	const workspacesClient = useMemo(() => createConnectedWorkspaces(getAccountId), [getAccountId]);
+	const context = useMemo(() => accountId ? createConnectedWorkspaceContext({ getAccountId, workspaces: workspacesClient }) : null,
+		[accountId, getAccountId, workspacesClient]);
 	const load = useCallback(async (requestedId, quiet = false, expectedRevision) => {
 		if (!context || selecting.current) return false;
 		if (requestedId) selecting.current = true;
@@ -55,10 +59,11 @@ function AccountWorkspaces({ children }) {
 				? await context.choose(requestedId, expectedRevision) : await context.load();
 			if (request !== revision.current) return false;
 			setState(current => {
-				const preferred = requestedId || current.activeId || preference.lastWorkspaceId;
+				const latest = (current.preference?.revision ?? -1) > preference.revision ? current.preference : preference;
+				const preferred = requestedId || current.activeId || latest.lastWorkspaceId;
 				const confirmed = workspaces.find(row => row.id === preferred);
 				return { status: 'ready', workspaces, activeId: confirmed?.id || personal.id, error: '',
-					preferenceRevision: preference.revision, selectionLost: Boolean(preferred && !confirmed) };
+					preference: latest, selectionLost: Boolean(preferred && !confirmed) };
 			});
 			return !requestedId || workspaces.some(row => row.id === requestedId);
 		} catch (error) {
@@ -88,9 +93,37 @@ function AccountWorkspaces({ children }) {
 		};
 	}, [context, load, refresh]);
 	const active = useMemo(() => state.workspaces.find(row => row.id === state.activeId) || null, [state.workspaces, state.activeId]);
-	const locale = accountLocale(account);
+	const preference = state.preference;
+	const locale = accountLocale(account, preference);
+	const settingFeature = account?.account_features?.workspace_settings === true;
+	const appearance = preference?.settings;
+	const workspaceOptions = useQuery({ queryKey: workspaceSettingsKey(accountId, active?.id ?? null),
+		enabled: Boolean(settingFeature && accountId && active?.id), staleTime: 15000, retry: false, retryOnMount: false,
+		queryFn: ({ signal }) => workspacesClient.workspaceSettings(accountId, active.id, signal) });
+	const acceptPreference = useCallback(latest => {
+		setState(current => current.status !== 'ready' || (current.preference?.revision ?? -1) > latest.revision
+			? current : { ...current, preference: latest });
+	}, []);
+	const refreshPreference = useCallback(async () => {
+		const latest = await workspacesClient.preferences(accountId);
+		acceptPreference(latest);
+		return latest;
+	}, [workspacesClient, accountId, acceptPreference]);
+	const saveAccountSettings = useCallback(async command => {
+		try {
+			const confirmedRevision = await workspacesClient.saveAccountSettings(accountId, command);
+			const latest = await refreshPreference();
+			if (latest.revision < confirmedRevision || Object.entries(command.payload).some(([key, value]) => latest.settings?.[key] !== value)) {
+				throw Object.assign(new Error('Your saved preferences changed.'), { status: 409 });
+			}
+			return latest;
+		} catch (failure) {
+			if (failure?.status === 409) await refreshPreference().catch(() => {});
+			throw failure;
+		}
+	}, [workspacesClient, accountId, refreshPreference]);
 	const selectWorkspace = useCallback(id => state.status === 'ready'
-		? load(id, true, state.preferenceRevision) : Promise.resolve(false), [load, state.status, state.preferenceRevision]);
+		? load(id, true, preference?.revision) : Promise.resolve(false), [load, state.status, preference?.revision]);
 	const value = useMemo(() => {
 		const ctx = state.status === 'ready' && active && accountId
 			? { personId: accountId, workspaceId: active.id, role: account?.identity, locale }
@@ -103,15 +136,21 @@ function AccountWorkspaces({ children }) {
 			selectWorkspace,
 			retry: () => load(),
 			refresh,
+			preference,
+			saveAccountSettings,
+			workspaceOptions,
+			workspaceSettingsClient: workspacesClient,
 			selectionLost: state.selectionLost,
 			error: state.error,
 			// useWorkspace projection (same shape as the development preview)
 			ctx,
-			data: { preferences: { interfaceLocale: locale, locale } },
+			data: { preferences: { interfaceLocale: locale, locale, ...appearance && {
+				theme: appearance.theme, accent: appearance.accent, reducedMotion: appearance.reducedMotion, largerText: appearance.largerText,
+			} } },
 			presentation: ctx ? presentationForPerson(ctx.role, { ageBand: account.age_band, learningContext: onboardingLearningContext(account) }) : null,
 			workspace: active,
 		};
-	}, [state, active, accountId, account, locale, selectWorkspace, load, refresh]);
+	}, [state, active, accountId, account, locale, selectWorkspace, load, refresh, preference, appearance, saveAccountSettings, workspaceOptions, workspacesClient]);
 	return <ConnectedWorkspaceContext.Provider value={value}>{children}</ConnectedWorkspaceContext.Provider>;
 }
 

@@ -1,23 +1,18 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { WorkspaceRuntimeConnection } from '../overview/workspace-runtime-connection';
 import { AccountPreferenceStore, WorkspacePreferenceError } from './account-preference.store';
-
-function selection(input: unknown) {
-  const value = input as { version?: unknown; commandId?: unknown; expectedRevision?: unknown; payload?: { lastWorkspaceId?: unknown } } | null;
-  if (!value || typeof value !== 'object' || Object.keys(value).length !== 4 || value.version !== 1 ||
-      typeof value.commandId !== 'string' || !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(value.commandId) ||
-      typeof value.expectedRevision !== 'number' || !Number.isInteger(value.expectedRevision) ||
-      value.expectedRevision < 0 || value.expectedRevision >= 2147483647 ||
-      !value.payload || typeof value.payload !== 'object' || Object.keys(value.payload).length !== 1 ||
-      typeof value.payload.lastWorkspaceId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(value.payload.lastWorkspaceId)) {
-    throw new BadRequestException('Invalid workspace selection.');
-  }
-  return { commandId: value.commandId, expectedRevision: value.expectedRevision, workspaceId: value.payload.lastWorkspaceId };
-}
+import { accountPreferenceCommand, preferenceWorkspace, workspacePreferenceCommand } from './preference-contract';
 
 @Injectable()
 export class AccountPreferenceService {
-  constructor(private readonly connection: WorkspaceRuntimeConnection) {}
+  constructor(private readonly connection: WorkspaceRuntimeConnection, private readonly config: ConfigService) {}
+
+  private get settingsEnabled() { return this.config.get('DATA_WORKSPACE_SETTINGS_ENABLED') === 'true'; }
+
+  private requireSettings() {
+    if (!this.settingsEnabled) throw new NotFoundException('Settings are unavailable.');
+  }
 
   private async scoped<T>(operation: (store: AccountPreferenceStore) => Promise<T>) {
     try {
@@ -26,17 +21,33 @@ export class AccountPreferenceService {
     } catch (error) {
       if (error instanceof WorkspacePreferenceError) {
         if (error.reason === 'workspace') throw new NotFoundException('This workspace is unavailable.');
+        if (error.reason === 'activity') throw new NotFoundException('This activity is unavailable.');
         if (error.reason === 'account') throw new ForbiddenException('This account is unavailable.');
-        throw new ConflictException('Your workspace preference changed. Check the saved workspace and try again.');
+        throw new ConflictException({ code: 'revision_conflict', message: 'Your saved preferences changed. Check the latest values and try again.' });
       }
-      throw new ServiceUnavailableException('Your saved workspace could not be checked.');
+      throw new ServiceUnavailableException('Your saved preferences could not be checked.');
     }
   }
 
-  read(uid: string) { return this.scoped(store => store.read(uid)); }
+  read(uid: string) { return this.scoped(store => store.read(uid, this.settingsEnabled)); }
 
   select(uid: string, input: unknown) {
-    const command = selection(input);
-    return this.scoped(store => store.select(uid, command));
+    const command = accountPreferenceCommand(input);
+    if (command.kind === 'workspace') return this.scoped(store => store.select(uid, command, this.settingsEnabled));
+    this.requireSettings();
+    return this.scoped(store => store.updateSettings(uid, command));
+  }
+
+  readWorkspace(uid: string, id: string) {
+    this.requireSettings();
+    const workspaceId = preferenceWorkspace(id);
+    return this.scoped(store => store.readWorkspace(uid, workspaceId));
+  }
+
+  updateWorkspace(uid: string, id: string, input: unknown) {
+    this.requireSettings();
+    const workspaceId = preferenceWorkspace(id);
+    const command = workspacePreferenceCommand(input);
+    return this.scoped(store => store.updateWorkspace(uid, workspaceId, command));
   }
 }

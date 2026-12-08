@@ -258,6 +258,9 @@ export function reducedMotionEscapes(text, values) {
   return values.filter(({ name, value, index }) => {
     const isMotionProperty = /^(?:-webkit-)?(?:animation|transition)/i.test(name) || /^WebkitAnimation$/i.test(name);
     if (!isMotionProperty || !/!\s*important/i.test(value)) return false;
+    // An explicit stop cannot keep an animation running when motion is reduced.
+    if (/^(?:-webkit-)?(?:animation|transition)(?:-name|-property)?$/i.test(name)
+        && /^\s*none\s*!\s*important\s*$/i.test(value)) return false;
     return !ranges.some(([start, end]) => index >= start && index <= end);
   });
 }

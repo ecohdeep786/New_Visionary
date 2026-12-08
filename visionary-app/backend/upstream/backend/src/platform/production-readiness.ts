@@ -115,6 +115,24 @@ export async function checkWorkspacePreferenceAccess(tx: Prisma.TransactionClien
   if (!access?.allowed) throw Error('Workspace preferences are unavailable.');
 }
 
+export async function checkSettingsAccess(tx: Prisma.TransactionClient) {
+  const [access] = await tx.$queryRaw<{ allowed: boolean }[]>`
+    WITH settings(name) AS (VALUES ('interfaceLocale'), ('theme'), ('accent'), ('reducedMotion'), ('largerText'),
+      ('settingsSection'), ('profileSection'), ('planSection'), ('lastActivityId')),
+      activity(name) AS (VALUES ('id'), ('uid'), ('workspaceId'), ('status')),
+      workspace(name) AS (VALUES ('revision'), ('density'), ('digest'), ('draftDensity'), ('draftDigest'), ('updatedAt'))
+    SELECT (SELECT bool_and(has_column_privilege('account_preferences',name,'SELECT')
+          AND has_column_privilege('account_preferences',name,'INSERT')
+          AND has_column_privilege('account_preferences',name,'UPDATE')) FROM settings)
+      AND (SELECT bool_and(has_column_privilege('activities',name,'SELECT')) FROM activity)
+      AND (SELECT bool_and(has_column_privilege('workspace_preferences',name,'UPDATE')) FROM workspace)
+      AND has_table_privilege('workspace_preferences','SELECT')
+      AND has_table_privilege('workspace_preferences','INSERT')
+      AND NOT has_table_privilege('workspace_preferences','UPDATE,DELETE,TRUNCATE,TRIGGER')
+      AND NOT has_column_privilege('workspace_preferences','membershipId','UPDATE') AS allowed`;
+  if (!access?.allowed) throw Error('Account settings storage is unavailable.');
+}
+
 export async function checkLocalMigrationAccess(tx: Prisma.TransactionClient) {
   const [access] = await tx.$queryRaw<{ allowed: boolean }[]>`
     WITH tables(name) AS (VALUES ('local_migrations'), ('local_migration_batches'), ('local_migration_items')),
@@ -214,6 +232,7 @@ export function productionReadiness(
         await tx.$queryRaw`SELECT set_config('statement_timeout', '2500', true)`;
         await assertWorkspaceRuntimeIdentity(tx, identity);
         await checkWorkspacePreferenceAccess(tx);
+        if (config.get('DATA_WORKSPACE_SETTINGS_ENABLED') === 'true') await checkSettingsAccess(tx);
         if (config.get('DATA_LOCAL_MIGRATION_ENABLED') === 'true') await checkLocalMigrationAccess(tx);
         const guideEnabled = config.get('DATA_GUIDE_ENABLED') === 'true';
         const classroomEnabled = config.get('DATA_CLASSROOM_ENABLED') === 'true';

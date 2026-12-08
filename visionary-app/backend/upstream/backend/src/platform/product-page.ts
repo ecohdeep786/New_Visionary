@@ -7,6 +7,7 @@ import { ContinuityQueryController } from '../continuity/continuity-query.contro
 import { PersonalCurriculumController } from '../learning/personal-curriculum.controller';
 import { OverviewController } from '../overview/overview.controller';
 import { AccountPreferenceController } from '../preferences/account-preference.controller';
+import { WorkspacePreferenceController } from '../preferences/workspace-preference.controller';
 import { ProjectsController } from '../projects/projects.controller';
 import { ActivityController } from '../continuity/activity.controller';
 import { LearningController } from '../learning/learning.controller';
@@ -36,6 +37,7 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
   const accounts = app.get(FirebaseProductController);
   const overview = app.get(OverviewController);
   const preferences = app.get(AccountPreferenceController);
+  const workspacePreferences = app.get(WorkspacePreferenceController);
   const curriculum = app.get(PersonalCurriculumController);
   const continuity = app.get(ContinuityQueryController);
   const projects = app.get(ProjectsController);
@@ -139,6 +141,8 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
         }
         if (resource.pathname === '/overview/workspaces') return await overview.workspaces(scoped, query.after, query.limit);
         if (resource.pathname === '/account/preferences') return await preferences.read(scoped);
+        const workspacePreference = /^\/workspaces\/([A-Za-z0-9_-]+)\/preferences$/.exec(resource.pathname);
+        if (workspacePreference) return await workspacePreferences.read(scoped, workspacePreference[1]);
         if (resource.pathname === '/account/notifications') return await notifications.inbox(scoped, query);
         if (resource.pathname === '/account/notifications/summary') return await notifications.summary(scoped);
         if (resource.pathname === '/account/support/cases') return await support.cases(scoped, query);

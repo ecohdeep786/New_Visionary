@@ -30,6 +30,7 @@ export class FirebaseProductService implements OnModuleDestroy {
   private profile(uid: string, data: Record<string, any>) {
     return { ...publicProfile(uid, data), auth_features: { global_sign_out: globalLogoutEnabled(this.config.get('AUTH_GLOBAL_LOGOUT_ENABLED')) },
       account_features: {
+        workspace_settings: this.config.get('DATA_WORKSPACE_SETTINGS_ENABLED') === 'true',
         notifications: this.config.get('DATA_NOTIFICATIONS_ENABLED') === 'true',
         support_cases: this.config.get('DATA_SUPPORT_CASES_ENABLED') === 'true',
       } };

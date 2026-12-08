@@ -70,8 +70,8 @@ for (const file of sourceFiles) {
   }
 }
 
-const darkStart = css.indexOf("@media(prefers-color-scheme:dark)");
-assert.ok(darkStart > -1, "the dark-scheme media query must exist");
+const darkStart = css.indexOf(':is(.visionary-workspace[data-dark="true"],body:has(.visionary-workspace[data-dark="true"]) :is([role="dialog"],[role="menu"]))');
+assert.ok(darkStart > -1, "the effective dark appearance must scope workspace and portal remaps");
 
 const darkOpen = css.indexOf("{", darkStart);
 let depth = 0;
@@ -122,7 +122,7 @@ test("the only unremapped class is the justified image scrim, and it still exist
 
 test("the remap stays dark-only so light mode keeps the authored palette", () => {
   const leaked = [...tokens.keys()].filter((token) => outsideDark.includes(`class~="${token}"`));
-  assert.deepEqual(leaked, [], `palette selectors must live inside @media(prefers-color-scheme:dark): ${leaked.join(", ")}`);
+  assert.deepEqual(leaked, [], `palette selectors must stay inside the dark appearance scope: ${leaked.join(", ")}`);
 });
 
 test("FAP-80 additions target the semantic tokens, not substitute literals", () => {
@@ -198,13 +198,13 @@ test("inline user-accent paint yields to the action tokens in dark mode", () => 
     "light mode must keep the learner's accent through the custom property",
   );
   assert.match(
-    darkSegment,
-    /\.visionary-workspace \.v-accent-ink \{color: var\(--v-action\)\}/,
+    css,
+    /\.visionary-workspace\[data-dark="true"\] \.v-accent-ink \{color: var\(--v-action\)\}/,
     "dark accent ink must resolve to the action token",
   );
   assert.match(
-    darkSegment,
-    /\.visionary-workspace \.v-accent-fill \{background-color: var\(--v-action\);color: var\(--v-on-action\)\}/,
+    css,
+    /\.visionary-workspace\[data-dark="true"\] \.v-accent-fill \{background-color: var\(--v-action\);color: var\(--v-on-action\)\}/,
     "dark accent fill must pair the action and on-action tokens",
   );
 });

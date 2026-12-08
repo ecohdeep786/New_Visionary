@@ -57,6 +57,7 @@ import { KnowledgeProjectionController } from '../../learning/knowledge-projecti
 import { KnowledgeProjectionService } from '../../learning/knowledge-projection.service';
 import { WorkspaceRuntimeConnection } from '../../overview/workspace-runtime-connection';
 import { AccountPreferenceController } from '../../preferences/account-preference.controller';
+import { WorkspacePreferenceController } from '../../preferences/workspace-preference.controller';
 import { AccountPreferenceService } from '../../preferences/account-preference.service';
 import { WorkspaceMembershipController } from '../../workspaces/workspace-membership.controller';
 import { WorkspaceMembershipService } from '../../workspaces/workspace-membership.service';
@@ -74,7 +75,7 @@ import { ProductOverviewStore } from '../../overview/product-overview.store';
 @Module({
   imports: [ConfigModule.forRoot({ isGlobal: true }), FirebaseAdminModule],
   controllers: [
-    AccountPreferenceController, ActivityController, ContinuityQueryController, ProjectsController, WorkspaceMembershipController, OverviewController,
+    AccountPreferenceController, WorkspacePreferenceController, ActivityController, ContinuityQueryController, ProjectsController, WorkspaceMembershipController, OverviewController,
     ProductConsentController, ProductInvitationController, PrivacyPolicyController, FirebaseProductController, BillingController,
     AccountController, FeedbackController, KnowledgeProjectionController, LearningController, LearningResumeController, LearningPracticeController, LearningExamplesController,
     LearningLibraryController, LearningHistoryController, LocalMigrationController, PersonalCurriculumController, PersonalWorkspaceController,
