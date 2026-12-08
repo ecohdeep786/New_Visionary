@@ -163,7 +163,7 @@ The browser journey verified AC-07 and AC-08 against disposable test infrastruct
 
 Frontend lint and type checks, 985 frontend tests, 34 route and authority checks, 251 compiled backend tests and four continuity contracts passed. The product image passed its non-root API and SSR checks. The migration job image applied, verified and replayed the canonical registry against isolated PostgreSQL. The browser, image and route verification receipts are under `artifacts/qa/classroom-continuity/1e0bb9dd5c3421d143b30dc3beea2c7c24476f8b/`. The app browser is open on the graded learner example.
 
-Hosted classroom verification still needs migration 33 and the scoped grants in [the classroom runbook](../../../infrastructure/gcp/classroom/README.md). Private study position, curriculum attachments, gradebook filters and cohort reporting remain open in WP-05. The preview uses disposable PostgreSQL and Firebase emulators.
+Hosted classroom verification still needs the classroom migrations and scoped grants in [the classroom runbook](../../../infrastructure/gcp/classroom/README.md). The preview uses disposable PostgreSQL and Firebase emulators.
 
 ### Classroom resume and assignments on Home
 
@@ -172,3 +172,13 @@ Application revision `a503099aab14dde9538460341bdba51d508a0204` reads saved resp
 Separate browser sign-ins reopened the learner response and the teacher review from server-rendered Home. A returned assignment reopened at Revise with released feedback. Revoking enrollment removed the affected assignment from Home and blocked the class route. The visible preview is on the Continue card for Compare two microscope samples.
 
 Frontend lint, type checks, 987 frontend tests, 34 route and authority checks, 251 compiled backend tests and five continuity contracts passed. The exact product image passed the non-root API and SSR smoke checks. Browser and image receipts are under `artifacts/qa/classroom-home/a503099aab14dde9538460341bdba51d508a0204/`. The Home change uses migration 33 without a new schema change. Hosted classroom acceptance remains pending.
+
+### Private study and saved Gradebook filters
+
+Application revision `2267e95ffb5da7dca1c663bf4dd6ec9c71e4b8f6` adds migration 34. Teachers can publish rehearsal questions with an immutable assignment version. Private study stores the learner's question draft, rehearsal position, selected answer and attempts in PostgreSQL. The server scores the confirmed choice against the published question. Teachers save class-specific assignment and status filters in Gradebook.
+
+The browser test reopened the learner's question and selected answer from SSR Home in a separate sign-in, scored and replayed an attempt, and kept private study out of teacher reads. Publishing a new assignment version left the original rehearsal intact. Adopting the newer version preserved the earlier study in read-only form. A separate teacher sign-in restored the saved filters, rejected a stale filter write and found the released grade under Graded. Enrollment revocation closed the study and removed its Home entry.
+
+Frontend lint, type checks, 987 frontend tests, 34 route and authority checks, 251 compiled backend tests and five continuity contracts passed. The exact product image passed smoke checks, and the exact migration image applied, verified and replayed migration 34 over isolated PostgreSQL. Browser and image receipts are under `artifacts/qa/classroom-study/2267e95ffb5da7dca1c663bf4dd6ec9c71e4b8f6/`. The app browser shows the saved second question in the new assignment version.
+
+Hosted verification of the classroom migrations and grants remains pending. Curriculum attachments, class-connected Ask responses, the Learners and Cohorts surfaces, and transfer of earlier browser-only classwork records remain open in WP-05.
