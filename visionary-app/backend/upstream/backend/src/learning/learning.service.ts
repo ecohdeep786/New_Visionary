@@ -18,7 +18,7 @@ const changed = () => new ConflictException('This learning activity changed on a
 const authoredExampleOf = (value: unknown): AuthoredExample | undefined =>
   value === 'fractions' || value === 'cube' ? value : undefined;
 const examplePin = (concept?: { conceptId?: unknown; provider?: unknown; sourceId?: unknown }) =>
-  [concept?.conceptId, concept?.sourceId].some(value => typeof value === 'string' && /^sample:/i.test(value)) ||
+  [concept?.conceptId, concept?.sourceId].some(value => typeof value === 'string' && /^sample:/i.test(value.trim())) ||
   (typeof concept?.provider === 'string' && /^(authored-sample|visionary authored samples)$/i.test(concept.provider.trim()));
 
 // Owner-scoped durable teaching sessions. The server holds authored criteria,

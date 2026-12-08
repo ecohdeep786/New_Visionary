@@ -42,6 +42,10 @@ test('authored fixtures stay in the emulator test runtime and earlier records re
   const legacyCommand = startCommand({ provider: 'authored-sample', sourceId: 'sample:fractions' });
   await assert.rejects(live.start('owner', legacyCommand), unavailable);
   await assert.rejects(live.start('owner', startCommand({ conceptId: 'sample:fractions:concept' })), unavailable);
+  const spaced = startCommand({ sourceId: '  SAMPLE:fractions' });
+  await assert.rejects(live.start('owner', spaced), unavailable);
+  const earlier = await emulator.start('owner', spaced);
+  assert.equal((await live.get('owner', earlier.sessionId)).archivedExample, true);
   const legacy = await emulator.start('owner', legacyCommand);
   const checkCommand = presented(legacy);
   const legacyCheck = await emulator.present('owner', legacy.sessionId, checkCommand);
