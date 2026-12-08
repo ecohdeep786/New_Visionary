@@ -1,15 +1,15 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
-import { continuityClient } from '@/services/continuityClient';
+import { continuityClient, supportsContinuityHome } from '@/services/continuityClient';
 
-export function useContinuityNext(accountId, workspaceId) {
-  const client = useMemo(() => continuityClient({ accountId, workspaceId }, () => firebaseAuth.currentProfile()?.id),
-    [accountId, workspaceId]);
+export function useContinuityNext(accountId, workspaceId, identity) {
+  const client = useMemo(() => continuityClient({ accountId, workspaceId, identity }, () => firebaseAuth.currentProfile()?.id),
+    [accountId, workspaceId, identity]);
   return useQuery({
-    queryKey: ['account', accountId, 'continuity-next', workspaceId],
+    queryKey: ['account', accountId, 'continuity-next', workspaceId, identity],
     queryFn: ({ signal }) => client.next(signal),
-    enabled: Boolean(accountId && workspaceId),
+    enabled: Boolean(accountId && workspaceId && supportsContinuityHome(identity)),
     retry: false,
     gcTime: 0,
     staleTime: 0,

@@ -7,6 +7,7 @@ import { ClassroomController } from '../../classroom/classroom.controller';
 import { ClassroomDatabase } from '../../classroom/classroom-database';
 import { ClassroomService } from '../../classroom/classroom.service';
 import { ClassworkService } from '../../classroom/classwork.service';
+import { ClassroomHomeService } from '../../classroom/classroom-home.service';
 import { ProductProjects } from '../../projects/product-projects';
 import { PrivacyPolicyController } from '../../privacycore/privacy-policy.controller';
 import { PrivacyPolicyService } from '../../privacycore/privacy-policy.service';
@@ -70,7 +71,7 @@ import { ProductOverviewStore } from '../../overview/product-overview.store';
     { provide: OverviewService, useFactory: (store: ProductOverviewStore) => new OverviewService(store), inject: [ProductOverviewStore] },
     ProductConsentService, ProductInvitationService, PrivacyPolicyService, FirebaseProductService, BillingService, BillingRepository,
     RazorpayProvider, FeedbackService, KnowledgeProjectionService, LearningService, LearningWorkspaceAccess, PersonalCurriculumService,
-    LocalMigrationService, PersonalWorkspaceService, GuideService, IntelligenceGateway, ClassroomDatabase, ClassroomService, ClassworkService,
+    LocalMigrationService, PersonalWorkspaceService, GuideService, IntelligenceGateway, ClassroomDatabase, ClassroomService, ClassworkService, ClassroomHomeService,
   ],
 })
 export class FirebaseProductModule {}

@@ -1,6 +1,7 @@
 import { createAuthTransport } from '../api/firebase/authTransport.js';
 import { learningViews } from './learningResumeClient.js';
 import { projectActivityId, projectPositionSteps } from './projectPositionClient.js';
+import { classroomId, classroomLink, classroomRole, classroomSteps } from './classroomClient.js';
 
 const request = createAuthTransport({ basePath: '/api/workspaces' });
 const workspaceReference = /^[A-Za-z0-9:._-]{1,128}$/;
@@ -9,31 +10,55 @@ const nodeReference = /^[A-Za-z0-9_:.~-]{1,600}$/;
 const projectId = /^prj_[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 const validText = (value, maximum) => typeof value === 'string' && value.length <= maximum && value.trim().length > 0;
 const unconfirmed = () => Object.assign(new Error('Your next activity could not be confirmed.'), { status: 503 });
+export const classroomHomeKinds = Object.freeze(['CLASSWORK', 'CLASSROOM_PREPARATION', 'CLASSROOM_REVIEW', 'CLASSROOM_ASSIGNMENT']);
+export const supportsContinuityHome = role => Boolean(classroomRole(role));
+const startRoutes = { student: '/dashboard/learn', teacher: '/dashboard/prepare', professional: '/dashboard/career' };
 
-function confirmedAction(reply, { accountId, workspaceId }) {
-  const action = reply?.next;
-  if (reply?.version !== 1 || reply.uid !== accountId || reply.workspaceId !== workspaceId ||
-      reply.stale !== false || !Array.isArray(reply.secondary) || !action) throw unconfirmed();
+function workspaceTarget(action, workspaceId) {
+  const target = action.targetWorkspaceId;
+  if (target === undefined) return {};
+  if (typeof target !== 'string' || !workspaceReference.test(target) || target === workspaceId) throw unconfirmed();
+  return { targetWorkspaceId: target };
+}
+
+function classroomAction(action, scope) {
+  const { kind, activityId, title, subtitle, route, step, updatedAt, classId, assignmentId, submissionId, queued } = action;
+  if (!classroomId(classId) || !classroomId(assignmentId) || !validText(subtitle, 100) ||
+      (submissionId !== null && !classroomId(submissionId)) || activityId !== (submissionId ?? assignmentId)) throw unconfirmed();
+  const role = classroomRole(scope.identity);
+  const learner = kind === 'CLASSWORK' || kind === 'CLASSROOM_ASSIGNMENT';
+  const review = kind === 'CLASSROOM_REVIEW';
+  const expectedStep = review ? 'review' : kind === 'CLASSROOM_PREPARATION' ? 'prepare' : 'understand';
+  if (role !== (learner ? 'learner' : 'teacher') || Boolean(submissionId) !== (review || kind === 'CLASSWORK') ||
+      (kind === 'CLASSWORK' ? !classroomSteps.includes(step) : step !== expectedStep) ||
+      (kind === 'CLASSROOM_ASSIGNMENT' && queued !== true) ||
+      (queued !== undefined && (queued !== true || (!review && kind !== 'CLASSROOM_ASSIGNMENT') || action.targetWorkspaceId !== undefined))) throw unconfirmed();
+  if (route !== classroomLink(classId, { ...(review && { tab: 'gradebook' }), assignment: assignmentId,
+    ...(submissionId && { submission: submissionId }), step })) throw unconfirmed();
+  return { kind, activityId, title, subtitle, route, step, updatedAt, ...(queued && { queued: true }), ...workspaceTarget(action, scope.workspaceId) };
+}
+
+function confirmedAction(action, scope) {
+  if (!action) throw unconfirmed();
   if (action.kind === 'FIRST_STEP') {
-    if (action.activityId !== null || action.updatedAt !== null || action.route !== '/dashboard/learn') throw unconfirmed();
+    if (action.activityId !== null || action.updatedAt !== null || action.route !== startRoutes[scope.identity]) throw unconfirmed();
     return { kind: action.kind, route: action.route };
   }
 
   const { kind, activityId, title, subtitle, route, step, updatedAt } = action;
   if (!validText(title, 300) || typeof updatedAt !== 'string' || !Number.isFinite(Date.parse(updatedAt)) ||
       (typeof activityId !== 'string' && !(kind === 'BUILD' && activityId === null))) throw unconfirmed();
+  if (classroomHomeKinds.includes(kind)) return classroomAction(action, scope);
   if ((kind === 'LEARN' || kind === 'PRACTICE') && sessionReference.test(activityId) && learningViews.includes(step) &&
       route === '/dashboard/learn?' + new URLSearchParams({ session: activityId, step })) {
-    return { kind, activityId, title, route, step };
+    return { kind, activityId, title, route, step, updatedAt };
   }
   const objectId = action.objectId;
   const projectRoute = activityId === null && step === 'editor' ? { artifact: objectId }
     : projectActivityId.test(activityId) && projectPositionSteps.includes(step) ? { artifact: objectId, activity: activityId, step } : null;
   if (kind === 'BUILD' && typeof objectId === 'string' && projectId.test(objectId) && projectRoute &&
       route === '/dashboard/build?' + new URLSearchParams(projectRoute)) {
-    const target = action.targetWorkspaceId;
-    if (target !== undefined && (typeof target !== 'string' || !workspaceReference.test(target) || target === workspaceId)) throw unconfirmed();
-    return { kind, title, route, step, ...(target ? { targetWorkspaceId: target } : {}) };
+    return { kind, title, route, step, updatedAt, ...workspaceTarget(action, scope.workspaceId) };
   }
   if (kind === 'CURRICULUM' && nodeReference.test(activityId) && validText(subtitle, 3000) &&
       route === '/dashboard/learn?' + new URLSearchParams({ node: activityId })) {
@@ -41,9 +66,25 @@ function confirmedAction(reply, { accountId, workspaceId }) {
   }
   if (kind === 'ASK' && sessionReference.test(activityId) && step === 'composer' &&
       route === '/dashboard/ask?' + new URLSearchParams({ conversation: activityId })) {
-    return { kind, activityId, title, route, step };
+    return { kind, activityId, title, route, step, updatedAt };
   }
   throw unconfirmed();
+}
+
+function confirmedHome(reply, scope) {
+  if (reply?.version !== 1 || reply.uid !== scope.accountId || reply.workspaceId !== scope.workspaceId ||
+      reply.stale !== false || !Array.isArray(reply.secondary) || reply.secondary.length > 4) throw unconfirmed();
+  const next = confirmedAction(reply.next, scope);
+  const secondary = reply.secondary.map(item => {
+    const action = confirmedAction(item, scope);
+    if (!action.queued || action.route === next.route) throw unconfirmed();
+    return action;
+  });
+  if (new Set(secondary.map(item => item.route)).size !== secondary.length) throw unconfirmed();
+  const teaching = reply.teaching ?? null;
+  if (teaching && (scope.identity !== 'teacher' || ![teaching.activeClasses, teaching.pendingReviews]
+    .every(count => Number.isSafeInteger(count) && count >= 0))) throw unconfirmed();
+  return { ...next, secondary, teaching: teaching && { activeClasses: teaching.activeClasses, pendingReviews: teaching.pendingReviews } };
 }
 
 export function continuityClient(scope, currentAccount, transport = request) {
@@ -60,7 +101,7 @@ export function continuityClient(scope, currentAccount, transport = request) {
       const reply = await transport('/' + encodeURIComponent(workspaceId) + '/continuity/next',
         { signal, accountId, beforeSend: verifyAccount });
       verifyAccount();
-      return confirmedAction(reply, scope);
+      return confirmedHome(reply, scope);
     },
   };
 }

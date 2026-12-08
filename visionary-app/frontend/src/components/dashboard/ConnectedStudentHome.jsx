@@ -1,23 +1,15 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, BookOpen, CheckCircle2, ClipboardCheck, Hammer, RotateCcw, Sparkles } from 'lucide-react';
-import SpotIllustration from '@/components/landing/SpotIllustration';
+import { Link } from 'react-router-dom';
+import { ArrowRight, BookOpen, CheckCircle2, ClipboardCheck, Hammer, RotateCcw } from 'lucide-react';
 import GuideMark from './GuideMark';
-import { homeCopy } from '@/lib/homeCopy';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { useCurriculumOutline, useCurriculumProgress } from '@/hooks/useCurriculumProgress';
 import { useConnectedLearningOverview } from '@/hooks/useConnectedLearningOverview';
-import { useContinuityNext } from '@/hooks/useContinuityNext';
-import { useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
 import { usePracticeQueue } from '@/hooks/usePracticeQueue';
 import { personalCurriculumCopy } from '@/lib/personalCurriculumCopy';
-import { projectCopy } from '@/lib/projectCopy';
-import { guideContinuityCopy } from '@/lib/guideContinuityCopy';
-import { conceptLabel, lessonStepLabel, phaseKey } from '@/lib/learningSessionPresentation';
+import { conceptLabel, phaseKey } from '@/lib/learningSessionPresentation';
 import { dateLocale } from '@/lib/datetime';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
-import ProductState from '@/components/ui/ProductState';
 
 function RecentLearning({ sessions, accountId, workspaceId, locale }) {
   const place = useCurriculumProgress(accountId, workspaceId, true, { includeRecent: true });
@@ -87,16 +79,10 @@ function HomeSubjects({ accountId, workspaceId, locale }) {
   </section>;
 }
 
-export default function ConnectedStudentHome({ account, active, locale }) {
-  const navigate = useNavigate();
-  const { workspaces, selectWorkspace } = useConnectedWorkspace();
-  const [switching, setSwitching] = useState(false);
+export default function ConnectedStudentHome({ account, active, locale, recommendation }) {
   const t = connectedSurfaceCopy(locale);
-  const curriculumCopy = personalCurriculumCopy(locale);
-  const copy = homeCopy(locale);
   const sessions = useConnectedLearningOverview();
   const practice = usePracticeQueue();
-  const recommendation = useContinuityNext(account.id, active.id);
   // Counts describe the one loaded page of saved sessions; a further page is
   // shown as "n+" rather than implying a total.
   const count = value => sessions.data ? sessions.more ? `${value}+` : value : '—';
@@ -109,66 +95,12 @@ export default function ConnectedStudentHome({ account, active, locale }) {
       : practice.hasNextPage ? t('At least {count} lessons are ready for review.', { count: practiceDue })
         : t(practiceDue === 1 ? '1 lesson is ready for review.' : '{count} lessons are ready for review.', { count: practiceDue });
   const retryStats = () => { void Promise.all([sessions.refetch(), practice.refetch()]); };
-  const checking = recommendation.isPending && !recommendation.isPaused;
   const action = recommendation.isError || recommendation.isPaused ? null : recommendation.data;
-  const due = action?.kind === 'PRACTICE';
-  const lesson = action?.kind === 'LEARN' || due;
-  const project = action?.kind === 'BUILD';
-  const ask = action?.kind === 'ASK';
-  const guide = guideContinuityCopy(locale);
-  const targetWorkspace = action?.targetWorkspaceId;
-  const targetName = targetWorkspace && workspaces?.find(row => row.id === targetWorkspace)?.name;
-  const firstStep = action?.kind === 'FIRST_STEP';
-  const askHref = lesson ? `/dashboard/ask?learning=${encodeURIComponent(action.activityId)}` : ask ? action.route : '/dashboard/ask';
-  const projectDetail = project && projectCopy(locale)(action.step === 'history' ? 'Version history' : 'Your working document');
-  const primaryLabel = firstStep ? t('Start learning') : due ? t('Review lesson') : lesson ? t('Continue learning')
-    : project ? t('Continue project') : ask ? guide('Continue draft') : curriculumCopy('Continue');
-  async function openInWorkspace() {
-    const from = window.location.href;
-    setSwitching(true);
-    try {
-      if (await selectWorkspace(targetWorkspace) && window.location.href === from) navigate(action.route);
-    } finally {
-      setSwitching(false);
-    }
-  }
+  const lesson = action?.kind === 'LEARN' || action?.kind === 'PRACTICE';
+  const askHref = lesson ? `/dashboard/ask?learning=${encodeURIComponent(action.activityId)}`
+    : action?.kind === 'ASK' ? action.route : '/dashboard/ask';
 
   return <>
-    <ProductPanel variant="soft" className="v-home-priority v-student-hero" aria-labelledby="student-next-step" data-role="student">
-      <div className="v-home-priority-copy">
-        {checking
-          ? <><p className="v-home-priority-label"><Sparkles size={16} aria-hidden="true" />{copy('Next for you')}</p>
-            <h2 id="student-next-step">{curriculumCopy('Checking where you left off…')}</h2>
-            <div className="v-home-actions"><Link className="v-home-secondary" to="/dashboard/learn">{t('Browse curriculum')}</Link></div></>
-          : !action ? <ProductState icon={RotateCcw} titleId="student-next-step" title={t('Learning state could not be checked.')}
-            description={t('Try again to check your saved activity.')} live="alert"
-            actions={<><ProductAction variant="primary" busy={recommendation.isFetching} onClick={() => recommendation.refetch()}>{t('Try again')}</ProductAction><Link className="v-home-secondary" to="/dashboard/learn">{t('Browse curriculum')}</Link></>} />
-          : <>
-            <p className="v-home-priority-label"><Sparkles size={16} aria-hidden="true" />{firstStep ? copy('Next for you') : t(due ? 'Practice due' : 'Continue where you left off')}</p>
-            <h2 id="student-next-step">{firstStep ? t('Start learning') : ask ? guide('Ask draft') : action.title}</h2>
-            <p className="v-muted">{firstStep ? copy('Begin with one idea, explore it, then put it to use.')
-              : lesson ? t(lessonStepLabel[action.step]) : projectDetail || action.subtitle}</p>
-            {targetName && <p className="v-muted">{t('Workspace: {name}', { name: targetName })}</p>}
-            <div className="v-home-actions">
-              <ProductAction variant="primary" to={targetWorkspace ? undefined : action.route}
-                onClick={targetWorkspace ? openInWorkspace : undefined} busy={switching}>
-                {primaryLabel}
-                <ArrowRight size={18} aria-hidden="true" />
-              </ProductAction>
-              {!firstStep && <Link className="v-home-secondary" to={project ? '/dashboard/build' : '/dashboard/learn'}>
-                {project ? projectCopy(locale)('Back to projects') : t('Browse curriculum')}
-              </Link>}
-            </div>
-            <details className="v-home-reason"><summary>{copy('Why this?')}</summary>
-              <p>{firstStep ? t('Start with a subject from your curriculum.')
-                : due ? t('Your lesson is ready for review.') : targetWorkspace ? t('You have unfinished work in another workspace.')
-                  : curriculumCopy('Your place is saved to your account.')}</p>
-            </details>
-          </>}
-      </div>
-      <SpotIllustration subject="learn" className="v-home-priority-art" />
-    </ProductPanel>
-
     <ProductPanel variant="plain" className="v-student-stats" aria-labelledby="student-week-title">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div><p className="v-section-label">{t('Your learning')}</p><h2 id="student-week-title" className="mt-1 text-xl font-medium">{t('At a glance')}</h2></div>

@@ -11,6 +11,7 @@ import { readFileSync } from "node:fs";
 
 const read = path => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
 const home = read("components/dashboard/ConnectedStudentHome.jsx");
+const continueCard = read("components/continuity/ContinueCard.jsx");
 const resume = read("components/dashboard/ConnectedLessonResume.jsx");
 const curriculum = read("components/dashboard/PersonalCurriculum.jsx");
 const practice = read("components/dashboard/ConnectedPracticeQueue.jsx");
@@ -27,9 +28,9 @@ test("Home renders the connected student dashboard from saved state", () => {
   assert.match(accountHome, /personalStudent && <ConnectedStudentHome/);
   assert.match(accountHome, /role === 'student' && !personalStudent && <PersonalLearningWorkspace/);
   assert.match(home, /useConnectedLearningOverview/);
-  assert.match(home, /useContinuityNext\(account\.id, active\.id\)/);
-  assert.match(home, /to=\{targetWorkspace \? undefined : action\.route\}/);
-  assert.match(home, /await selectWorkspace\(targetWorkspace\)[\s\S]{0,65}navigate\(action\.route\)/);
+  assert.match(accountHome, /useContinuityNext\(account\.id, active\.id, role\)/);
+  assert.match(continueCard, /to=\{targetWorkspace \? undefined : action\.route\}/);
+  assert.match(continueCard, /await selectWorkspace\(targetWorkspace\)[\s\S]{0,65}navigate\(action\.route\)/);
   assert.match(home, /sessions\.active\.length/);
   assert.match(home, /sessions\.passed\.length/);
   assert.match(home, /practice\.due\.length/);
@@ -153,9 +154,9 @@ test("the lesson to continue is the most recently updated active session, never 
 });
 
 test("Home never turns unknown or failed reads into empty learning records", () => {
-  assert.match(home, /recommendation\.isError \|\| recommendation\.isPaused \? null : recommendation\.data/);
-  assert.match(home, /const firstStep = action\?\.kind === 'FIRST_STEP'/);
-  assert.match(home, /Learning state could not be checked/);
+  assert.match(continueCard, /recommendation\.isError \|\| recommendation\.isPaused \? null : recommendation\.data/);
+  assert.match(continueCard, /const firstStep = action\?\.kind === 'FIRST_STEP'/);
+  assert.match(continueCard, /Learning state could not be checked/);
   assert.match(home, /const count = value => sessions\.data/);
   assert.match(home, /sessions\.isError \|\| place\.isError/);
   assert.match(home, /sessions\.isPending \|\| place\.isPending/);

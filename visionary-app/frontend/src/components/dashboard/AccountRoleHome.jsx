@@ -2,6 +2,8 @@ import { Navigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
+import { useContinuityNext } from '@/hooks/useContinuityNext';
+import { supportsContinuityHome } from '@/services/continuityClient';
 import { homeCopy } from '@/lib/homeCopy';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { workspacePresentationCopy } from '@/lib/workspacePresentationCopy';
@@ -15,6 +17,7 @@ import ConnectedStudentHome from './ConnectedStudentHome';
 import PersonalLearningWorkspace from './PersonalLearningWorkspace';
 import StagePresentationSummary from './StagePresentationSummary';
 import ProductAction from '@/components/ui/ProductAction';
+import ContinueCard from '@/components/continuity/ContinueCard';
 
 const priorities = {
   student: {
@@ -85,6 +88,8 @@ export default function AccountRoleHome() {
   const { role, locale } = ctx;
   const copy = homeCopy(locale);
   const [params] = useSearchParams();
+  const recommendation = useContinuityNext(account.id, active.id, role);
+  const connectedHome = supportsContinuityHome(role);
   if (role !== 'organization' && ['journey','topic','session'].some(key => params.has(key))) {
     return <Navigate replace to={'/dashboard/ask?' + params.toString()} />;
   }
@@ -108,16 +113,18 @@ export default function AccountRoleHome() {
       </div>
       <div className="v-home-header-tools"><GettingStarted /></div>
     </header>
-    {personalStudent && <ConnectedStudentHome account={account} active={active} locale={locale} />}
+    {connectedHome && <ContinueCard role={role} locale={locale} priority={priority} recommendation={recommendation} />}
+    {personalStudent && <ConnectedStudentHome account={account} active={active} locale={locale} recommendation={recommendation} />}
     {role === 'student' && !personalStudent && <PersonalLearningWorkspace locale={locale} />}
-    {role !== 'student' && <HomePriority role={role} priority={priority} locale={locale} />}
+    {!connectedHome && <HomePriority role={role} priority={priority} locale={locale} />}
     {personalStudent && <details className="v-home-module v-home-memory">
       <summary>{copy('Things I remember about you')}</summary>
       <p className="v-muted">{roomCopy(locale).memory}</p>
       <div className="v-home-actions mt-4"><ProductAction to="/dashboard/learn">{copy('Open learning outline')}</ProductAction>
         <ProductAction to="/dashboard/privacy">{copy('Review sharing boundaries')}</ProductAction></div>
     </details>}
-    {role !== 'student' && <RoleOverview role={role} locale={locale} />}
+    {role !== 'student' && (role !== 'teacher' || !recommendation.isPending && !recommendation.data?.teaching) &&
+      <RoleOverview role={role} locale={locale} />}
     {role !== 'organization' && role !== 'student' && <section className="v-home-guide" aria-labelledby="home-guide">
       <GuideMark size={32} /><div><h2 id="home-guide">Visionary Guide</h2></div>
       <ProductAction to="/dashboard/ask">{connectedSurfaceCopy(locale)('Open Guide')}<ArrowRight size={16} aria-hidden="true" /></ProductAction>

@@ -51,7 +51,7 @@ test('strict command normalization binds the route and rejects arbitrary positio
 test('Home cannot replace an unconfirmed recent activity with a project or curriculum suggestion', async () => {
   const { ContinuityQueryService } = req('./dist/src/continuity/continuity-query.service.js');
   const service = new ContinuityQueryService(
-    { withOwner: (_uid, _workspaceId, action) => action() },
+    { currentScope: async () => 'personal' },
     { latestResume: async () => ({ active: null, incomplete: true }) },
     { progress: () => assert.fail('An incomplete read cannot choose the curriculum.') },
     { get: () => 'true' },
@@ -59,8 +59,43 @@ test('Home cannot replace an unconfirmed recent activity with a project or curri
     { latestDraft: async () => ({ id: 'an-ask-draft', updatedAt: new Date() }) },
   );
   for (const includeProjects of [true, false]) {
-    await assert.rejects(service.next(uid, workspaceId, includeProjects), rejectsStatus(503));
+    await assert.rejects(service.next(uid, workspaceId, { includeProjects }), rejectsStatus(503));
   }
+});
+
+test('Home compares saved Classroom work, limits review queues and gives current-workspace work priority', async () => {
+  const { ContinuityQueryService } = req('./dist/src/continuity/continuity-query.service.js');
+  const lesson = { session: { sessionId: 'saved-lesson', title: 'Current lesson', updatedAt: '2026-12-08T10:00:00Z' },
+    effectiveStep: 'explain' };
+  let active = lesson;
+  const scope = { uid, workspaceId, role: 'teacher', name: 'Test teacher' };
+  const review = { kind: 'CLASSROOM_REVIEW', activityId: 'submitted-work', route: '/dashboard/class/review', updatedAt: '2026-12-08T11:00:00Z' };
+  const pending = { kind: 'CLASSROOM_REVIEW', activityId: 'queued-work', route: '/dashboard/class/queue', updatedAt: '2026-12-07T10:00:00Z', queued: true };
+  const teaching = { activeClasses: 1, pendingReviews: 2 };
+  let recent = review;
+  const service = new ContinuityQueryService(
+    { currentScope: async () => 'personal' },
+    { latestResume: async () => ({ active, due: lesson, incomplete: false }) },
+    { progress: () => assert.fail('Confirmed work precedes the curriculum.') },
+    { get: () => 'false' }, {}, {},
+    { read: async actor => {
+      assert.equal(actor, scope);
+      return { recent, queue: [{ ...review, queued: true }, pending], teaching };
+    } },
+  );
+  const options = { includeProjects: false, identity: 'teacher', classroom: scope };
+  let result = await service.next(uid, workspaceId, options);
+  assert.equal(result.next, review);
+  assert.deepEqual(result.secondary, [pending]);
+  assert.deepEqual(result.teaching, teaching);
+  recent = { ...review, targetWorkspaceId: 'another-workspace' };
+  assert.equal((await service.next(uid, workspaceId, options)).next.kind, 'LEARN');
+  active = null;
+  assert.equal((await service.next(uid, workspaceId, options)).next.targetWorkspaceId, 'another-workspace');
+  recent = null;
+  result = await service.next(uid, workspaceId, options);
+  assert.equal(result.next.queued, true);
+  assert.deepEqual(result.secondary, [pending]);
 });
 
 test('workspace selection survives an API restart with read-only membership grants', async t => {

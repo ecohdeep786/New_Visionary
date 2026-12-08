@@ -637,14 +637,15 @@
       "state": "observed"
     },
     "continuityNextRead": {
-      "actor": "Verified UID and current expected device session with a bounded owner read budget",
-      "workspace": "Explicit personal OWNER membership checked around the read, with SQL project owner scope checked in its transaction",
-      "object": "Newest active private lesson or eligible private project when capabilities allow; published curriculum place when both are empty",
-      "source": "Bounded labels and stable object references only; no project body, evidence or source bytes",
-      "consent": "No sharing or provider authority is inferred",
+      "actor": "Verified UID and current expected device session with a bounded account read budget",
+      "workspace": "Current SQL workspace access checked before and after selection. Learning retains the personal owner check. Class work requires current enrolled learner or owning teacher authority",
+      "object": "Selects the latest authorized saved lesson, project, Ask draft or classroom edit, preferring current workspace. Returns current scoped classroom queue and teacher totals",
+      "source": "Bounded titles, saved steps, timestamps and stable object references. Home excludes draft bodies, submission answers and unreleased feedback",
+      "consent": "Continuing other workspace work requires a confirmed workspace selection. Home grants no relationship, curriculum or provider permission",
       "stores": [
         "continuity",
         "learning",
+        "classroom",
         "overview",
         "auth"
       ],
@@ -2871,7 +2872,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "sha256Lf": "4de832432901228192ca4054cf82f5eb8724de85fb5c51637677baa3bbdcbc72"
+      "sha256Lf": "aaaab7220cc56587a98936f4336115b5be2658282d3bc5d6740730c4c342382e"
     },
     {
       "file": "backend/upstream/backend/src/overview/overview.controller.ts",
@@ -2883,7 +2884,7 @@
     },
     {
       "file": "backend/upstream/backend/src/continuity/continuity-query.controller.ts",
-      "sha256Lf": "e53d47e5bb1e7aa77c1d01bd8b0949e50ac7cb6f48a42924c2197b4d422d8dc9"
+      "sha256Lf": "c0bee35909cbad5502d82497d2f1f9ad08a0477a9dec07bfc23c2efaa5fd2aac"
     },
     {
       "file": "backend/upstream/backend/src/preferences/account-preference.controller.ts",
@@ -2891,7 +2892,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sha256Lf": "17fbbc68bf4acc87bc4f29b3313d5f6c80183efb9c90c62fd5561334c9cc4ccf"
+      "sha256Lf": "3a23b8a2c30426a693356f2d216302ccea6381cfe87da900a5212d6456df4e57"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/request-authority.ts",
@@ -2923,11 +2924,11 @@
     },
     {
       "file": "backend/upstream/backend/src/continuity/continuity-query.service.ts",
-      "sha256Lf": "ab993b9304d4b3c399b911ee2ed470a28f3065d8059356feabcac093327a1584"
+      "sha256Lf": "c5d62235afc596d7a75df40660c60b7be3e0d5059582faaa512c811af3f0e9b9"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-workspace-access.ts",
-      "sha256Lf": "062511ad63d718e3e0ce197668604e4a4b0885ab95ec083e041d2af91199f22c"
+      "sha256Lf": "e936c2b1974fdb725c7e867d46bc6ae06e6e8f38538ae2c0dff0df88849f601d"
     },
     {
       "file": "backend/upstream/backend/src/preferences/account-preference.service.ts",
@@ -2987,7 +2988,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-contract.ts",
-      "sha256Lf": "e77d01a6351d6fb7f5cd12a0fb7aa697be99c7dde0d95441e9122f4ce64e82cb"
+      "sha256Lf": "24062c77d65884e100ca9655c47dce2fc57a88e4e9ac226012f89185d14bca2a"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-database.ts",
@@ -3004,6 +3005,10 @@
     {
       "file": "backend/upstream/backend/src/classroom/classwork.service.ts",
       "sha256Lf": "2dbad78aa90f737023a1110200e8a0bc488e417175c47b1223c6cff6271fcd03"
+    },
+    {
+      "file": "backend/upstream/backend/src/classroom/classroom-home.service.ts",
+      "sha256Lf": "affb270e905d53b8acd99d211b38d93b032bced169fa147aed864755a2b4eb9a"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.service.ts",
@@ -3259,7 +3264,7 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "64a22722f112928116da600038881014a034e7f906d35dec7197a369b68cff77"
+      "sha256Lf": "ab33dc79a50b48838d9d612c0d7d0269e399bccd7b8c761143e8f28b2188715e"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",

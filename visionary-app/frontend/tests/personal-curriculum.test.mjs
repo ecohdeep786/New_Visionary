@@ -194,7 +194,8 @@ test('an account change before starting never posts the place', async () => {
 test('the journey offers a real place to return to and never a fabricated lesson', () => {
   const read = path => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8');
   const component = read('components/dashboard/PersonalCurriculum.jsx');
-  const home = read('components/dashboard/ConnectedStudentHome.jsx');
+  const home = read('components/dashboard/AccountRoleHome.jsx');
+  const continueCard = read('components/continuity/ContinueCard.jsx');
   const practice = read('components/dashboard/ConnectedPracticeQueue.jsx');
   const learning = read('pages/dashboard/AccountLearning.jsx');
   assert.match(component, /className="pc-continue"[\s\S]{0,400}to=\{address\(saved\.nodeId\)\}/);
@@ -207,10 +208,10 @@ test('the journey offers a real place to return to and never a fabricated lesson
   // The save status is bound to the node whose link was activated.
   assert.match(component, /const starting = selected && start\.variables\?\.node === selected\.id \? start : null/);
   assert.doesNotMatch(component, /Reconnect to check the library/);
-  assert.match(home, /useContinuityNext\(account\.id, active\.id\)/);
-  assert.match(home, /Checking where you left off/);
+  assert.match(home, /useContinuityNext\(account\.id, active\.id, role\)/);
+  assert.match(continueCard, /Checking where you left off/);
   assert.match(read('services/continuityClient.js'), /kind === 'CURRICULUM'[\s\S]{0,240}new URLSearchParams\(\{ node: activityId \}\)/);
-  assert.doesNotMatch(home, /\/dashboard\/learn\/sources/);
+  assert.doesNotMatch(continueCard, /\/dashboard\/learn\/sources/);
   // A release that retires the saved node must not leave a stale place on screen.
   assert.match(read('hooks/useCurriculumProgress.js'), /refetchInterval: 30000/);
   assert.match(read('hooks/useContinuityNext.js'), /refetchInterval: 30_000/);

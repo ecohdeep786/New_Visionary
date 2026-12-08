@@ -7,7 +7,7 @@ import { authLink, linkForDestination, safeReturnTo } from './lib/authReturnTo';
 import { ROUTE_META } from './lib/routeMeta';
 import { createConnectedWorkspaces, workspacePages } from './services/connectedWorkspaces';
 import { createPersonalCurriculum } from './services/personalCurriculum';
-import { continuityClient } from './services/continuityClient';
+import { continuityClient, supportsContinuityHome } from './services/continuityClient';
 import { privateProjects } from './services/privateProjects';
 import { sourceRevisionParameter } from './services/projectSourceClient';
 import { preloadProjectRuns } from './services/projectRunClient';
@@ -62,7 +62,8 @@ async function learningPage(url, account, workspace, read) {
   const request = (path, options) => read('/account/learning' + path, options);
   const history = () => listRecentLearning(uid, { workspaceId, currentAccount, request });
   const curriculum = createPersonalCurriculum(currentAccount, read);
-  const home = personalOwner && ['/dashboard', '/dashboard/', '/dashboard/home'].includes(pathname) && account.identity === 'student';
+  const homeRoute = ['/dashboard', '/dashboard/', '/dashboard/home'].includes(pathname);
+  const home = personalOwner && homeRoute && account.identity === 'student';
   const learn = personalOwner && pathname === '/dashboard/learn';
   const practice = personalOwner && pathname === '/dashboard/practice';
   const ask = personalOwner && pathname === '/dashboard/ask';
@@ -81,9 +82,10 @@ async function learningPage(url, account, workspace, read) {
       return { key, error: { status, code } };
     }));
   }
-  if (home) {
-    const client = continuityClient({ accountId: uid, workspaceId }, currentAccount, (path, options) => read('/workspaces' + path, options));
-    add('continuity-next', [], client.next());
+  if (homeRoute && supportsContinuityHome(account.identity)) {
+    const client = continuityClient({ accountId: uid, workspaceId, identity: account.identity }, currentAccount,
+      (path, options) => read('/workspaces' + path, options));
+    add('continuity-next', [account.identity], client.next());
   }
   if (home || (ask && !sessionId)) add('learning-overview', [], history());
   if (home || practice) {

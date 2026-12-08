@@ -3,8 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import type { Request } from 'express';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
-import { assignmentDraft, assignmentPublish, classroomId, classroomPage, classroomReceipt, classroomUnavailable,
-  classroomWorkspace, createClassroom, joinClassroom, releaseReview, reviewDraft, workDraft, type ClassroomActor } from './classroom-contract';
+import { assignmentDraft, assignmentPublish, classroomActor, classroomId, classroomPage, classroomReceipt, classroomUnavailable,
+  createClassroom, joinClassroom, releaseReview, reviewDraft, workDraft, type ClassroomActor } from './classroom-contract';
 import { ClassroomService } from './classroom.service';
 import { ClassworkService } from './classwork.service';
 
@@ -17,15 +17,10 @@ export class ClassroomController extends ProductRequestAuthority {
     if (write) this.csrf(req);
     const { uid } = await this.commandAccount(req, write);
     if (this.config.get('DATA_CLASSROOM_ENABLED') !== 'true') throw classroomUnavailable();
-    const active = await this.service.me(uid);
-    if (!active.onboarding_complete || active.age_band !== 'adult') throw classroomUnavailable();
-    const role = active.identity === 'teacher' ? 'teacher'
-      : active.identity === 'student' || active.identity === 'professional' ? 'learner' : null;
-    if (!role) throw classroomUnavailable();
+    const active = classroomActor(uid, workspace, await this.service.me(uid));
+    if (!active) throw classroomUnavailable();
     await this.service.rateLimit(write ? 'classroom-write' : 'classroom-read', uid, write ? 60 : 120);
-    const name = typeof active.full_name === 'string' ?
-      Array.from(active.full_name.replace(/[\x00-\x1f\x7f\p{Surrogate}]/gu, '').trim()).slice(0, 100).join('') : '';
-    return { uid, workspaceId: classroomWorkspace(workspace), role, name: name || 'Learner' };
+    return active;
   }
 
   @Get('classes')

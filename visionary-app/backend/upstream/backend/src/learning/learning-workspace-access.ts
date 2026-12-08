@@ -6,18 +6,24 @@ import { ProductOverviewStore } from '../overview/product-overview.store';
 export class LearningWorkspaceAccess {
   constructor(private readonly workspaces: ProductOverviewStore) {}
 
-  private async confirm(uid: string, workspaceId: string) {
+  async currentScope(uid: string, workspaceId: string) {
     try {
-      await this.workspaces.withWorkspace(uid, workspaceId, async (tx, role) => {
-        if (role !== 'OWNER' || !await tx.workspace.findFirst({
+      return await this.workspaces.withWorkspace(uid, workspaceId, async (tx, role) => {
+        if (!role) throw new NotFoundException('This learning workspace is unavailable.');
+        const owner = role === 'OWNER' && Boolean(await tx.workspace.findFirst({
           where: { id: workspaceId, uid, isPersonal: true, memberships: { some: { uid, role: 'OWNER' } } }, select: { id: true },
-        })) throw new NotFoundException('This learning workspace is unavailable.');
+        }));
+        return owner ? 'personal' : role === 'GUEST' ? 'guest' : 'member';
       });
     } catch (error) {
       if (error instanceof HttpException) throw error;
       if (error instanceof OverviewPolicyError) throw new ForbiddenException('This account is unavailable.');
       throw new ServiceUnavailableException('Your learning workspace could not be confirmed.');
     }
+  }
+
+  private async confirm(uid: string, workspaceId: string) {
+    if (await this.currentScope(uid, workspaceId) !== 'personal') throw new NotFoundException('This learning workspace is unavailable.');
   }
 
   async withOwner<T>(uid: string, workspaceId: string, operation: () => Promise<T>) {

@@ -4976,6 +4976,7 @@
         "frontend/src/api/firebase/signInMethods.js",
         "frontend/src/components/VisionaryLogo.jsx",
         "frontend/src/components/auth/AuthUI.jsx",
+        "frontend/src/components/continuity/ContinueCard.jsx",
         "frontend/src/components/dashboard/AccountRoleHome.jsx",
         "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
         "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
@@ -5025,6 +5026,8 @@
         "frontend/src/lib/authReturnTo.js",
         "frontend/src/lib/billingIntent.js",
         "frontend/src/lib/classTabCopy.js",
+        "frontend/src/lib/classroomCopy.js",
+        "frontend/src/lib/classworkCopy.js",
         "frontend/src/lib/connectedSurfaceCopy.js",
         "frontend/src/lib/connectionAvailability.js",
         "frontend/src/lib/dashboardNavigation.js",
@@ -5062,6 +5065,7 @@
         "frontend/src/lib/workspaceStrings.js",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx",
         "frontend/src/services/billingClient.js",
+        "frontend/src/services/classroomClient.js",
         "frontend/src/services/connectedLearning.js",
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
@@ -5094,24 +5098,27 @@
         "frontend/src/components/auth/AuthUI.jsx:154:7",
         "frontend/src/components/auth/AuthUI.jsx:159:9",
         "frontend/src/components/auth/AuthUI.jsx:201:7",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:69:57",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:115:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:42:76",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:48:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:52:11",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:65:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:71:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:84:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:142:45",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:145:24",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:145:163",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:153:15",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:158:30",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:162:48",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:175:9",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:188:187",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:201:11",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:205:11",
+        "frontend/src/components/continuity/ContinueCard.jsx:37:7",
+        "frontend/src/components/continuity/ContinueCard.jsx:48:9",
+        "frontend/src/components/continuity/ContinueCard.jsx:60:7",
+        "frontend/src/components/continuity/ContinueCard.jsx:61:7",
+        "frontend/src/components/continuity/ContinueCard.jsx:125:13",
+        "frontend/src/components/continuity/ContinueCard.jsx:126:13",
+        "frontend/src/components/continuity/ContinueCard.jsx:135:13",
+        "frontend/src/components/continuity/ContinueCard.jsx:139:43",
+        "frontend/src/components/continuity/ContinueCard.jsx:142:65",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:72:57",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:121:7",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:34:76",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:40:7",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:44:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:57:7",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:63:7",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:76:7",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:107:9",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:120:187",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:133:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:137:11",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:114:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:115:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:118:51",
@@ -5211,6 +5218,7 @@
         "frontend/src/api/firebase/signInMethods.js",
         "frontend/src/components/VisionaryLogo.jsx",
         "frontend/src/components/auth/AuthUI.jsx",
+        "frontend/src/components/continuity/ContinueCard.jsx",
         "frontend/src/components/dashboard/AccountRoleHome.jsx",
         "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
         "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
@@ -5260,6 +5268,8 @@
         "frontend/src/lib/authReturnTo.js",
         "frontend/src/lib/billingIntent.js",
         "frontend/src/lib/classTabCopy.js",
+        "frontend/src/lib/classroomCopy.js",
+        "frontend/src/lib/classworkCopy.js",
         "frontend/src/lib/connectedSurfaceCopy.js",
         "frontend/src/lib/connectionAvailability.js",
         "frontend/src/lib/dashboardNavigation.js",
@@ -5297,6 +5307,7 @@
         "frontend/src/lib/workspaceStrings.js",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx",
         "frontend/src/services/billingClient.js",
+        "frontend/src/services/classroomClient.js",
         "frontend/src/services/connectedLearning.js",
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
@@ -5329,24 +5340,27 @@
         "frontend/src/components/auth/AuthUI.jsx:154:7",
         "frontend/src/components/auth/AuthUI.jsx:159:9",
         "frontend/src/components/auth/AuthUI.jsx:201:7",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:69:57",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:115:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:42:76",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:48:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:52:11",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:65:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:71:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:84:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:142:45",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:145:24",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:145:163",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:153:15",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:158:30",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:162:48",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:175:9",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:188:187",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:201:11",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:205:11",
+        "frontend/src/components/continuity/ContinueCard.jsx:37:7",
+        "frontend/src/components/continuity/ContinueCard.jsx:48:9",
+        "frontend/src/components/continuity/ContinueCard.jsx:60:7",
+        "frontend/src/components/continuity/ContinueCard.jsx:61:7",
+        "frontend/src/components/continuity/ContinueCard.jsx:125:13",
+        "frontend/src/components/continuity/ContinueCard.jsx:126:13",
+        "frontend/src/components/continuity/ContinueCard.jsx:135:13",
+        "frontend/src/components/continuity/ContinueCard.jsx:139:43",
+        "frontend/src/components/continuity/ContinueCard.jsx:142:65",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:72:57",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:121:7",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:34:76",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:40:7",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:44:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:57:7",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:63:7",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:76:7",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:107:9",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:120:187",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:133:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:137:11",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:114:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:115:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:118:51",
@@ -12409,7 +12423,7 @@
       "controller": "ClassroomController",
       "handler": "assignment",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 88,
+      "line": 83,
       "column": 3
     },
     {
@@ -12418,7 +12432,7 @@
       "controller": "ClassroomController",
       "handler": "draftAssignment",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 94,
+      "line": 89,
       "column": 3
     },
     {
@@ -12427,7 +12441,7 @@
       "controller": "ClassroomController",
       "handler": "publish",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 101,
+      "line": 96,
       "column": 3
     },
     {
@@ -12436,7 +12450,7 @@
       "controller": "ClassroomController",
       "handler": "startSubmission",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 108,
+      "line": 103,
       "column": 3
     },
     {
@@ -12445,7 +12459,7 @@
       "controller": "ClassroomController",
       "handler": "list",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 31,
+      "line": 26,
       "column": 3
     },
     {
@@ -12454,7 +12468,7 @@
       "controller": "ClassroomController",
       "handler": "create",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 37,
+      "line": 32,
       "column": 3
     },
     {
@@ -12463,7 +12477,7 @@
       "controller": "ClassroomController",
       "handler": "detail",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 51,
+      "line": 46,
       "column": 3
     },
     {
@@ -12472,7 +12486,7 @@
       "controller": "ClassroomController",
       "handler": "createAssignment",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 80,
+      "line": 75,
       "column": 3
     },
     {
@@ -12481,7 +12495,7 @@
       "controller": "ClassroomController",
       "handler": "gradebook",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 73,
+      "line": 68,
       "column": 3
     },
     {
@@ -12490,7 +12504,7 @@
       "controller": "ClassroomController",
       "handler": "roster",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 58,
+      "line": 53,
       "column": 3
     },
     {
@@ -12499,7 +12513,7 @@
       "controller": "ClassroomController",
       "handler": "revoke",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 65,
+      "line": 60,
       "column": 3
     },
     {
@@ -12508,7 +12522,7 @@
       "controller": "ClassroomController",
       "handler": "join",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 44,
+      "line": 39,
       "column": 3
     },
     {
@@ -12517,7 +12531,7 @@
       "controller": "ContinuityQueryController",
       "handler": "next",
       "file": "backend/upstream/backend/src/continuity/continuity-query.controller.ts",
-      "line": 16,
+      "line": 17,
       "column": 3
     },
     {
@@ -12823,7 +12837,7 @@
       "controller": "ClassroomController",
       "handler": "submission",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 115,
+      "line": 110,
       "column": 3
     },
     {
@@ -12832,7 +12846,7 @@
       "controller": "ClassroomController",
       "handler": "adopt",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 128,
+      "line": 123,
       "column": 3
     },
     {
@@ -12841,7 +12855,7 @@
       "controller": "ClassroomController",
       "handler": "draftSubmission",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 121,
+      "line": 116,
       "column": 3
     },
     {
@@ -12850,7 +12864,7 @@
       "controller": "ClassroomController",
       "handler": "finalize",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 156,
+      "line": 151,
       "column": 3
     },
     {
@@ -12859,7 +12873,7 @@
       "controller": "ClassroomController",
       "handler": "returnWork",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 149,
+      "line": 144,
       "column": 3
     },
     {
@@ -12868,7 +12882,7 @@
       "controller": "ClassroomController",
       "handler": "draftReview",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 142,
+      "line": 137,
       "column": 3
     },
     {
@@ -12877,7 +12891,7 @@
       "controller": "ClassroomController",
       "handler": "submit",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 135,
+      "line": 130,
       "column": 3
     }
   ],
@@ -14189,6 +14203,264 @@
       "hostedVerified": false
     },
     {
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:37:7",
+      "file": "frontend/src/components/continuity/ContinueCard.jsx",
+      "line": 37,
+      "column": 7,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "destination": "/dashboard/classes",
+      "disabled": null,
+      "declarationSha256": "c4a32da497aafc617262423dd4cc4941c2417e525a8a5e4d6f68c2761806e114",
+      "routeIds": [
+        "/dashboard#index",
+        "/dashboard/home"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. A workspace switch must be confirmed before continuing work in a different workspace.",
+      "followUp": [
+        "SYNC-02",
+        "ROLE-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/continuity/next"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:48:9",
+      "file": "frontend/src/components/continuity/ContinueCard.jsx",
+      "line": 48,
+      "column": 9,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "cdd1fe78fe954805d2ca4f99dd189f3dda0c6cf10a845e26650df595d5970a3f",
+      "routeIds": [
+        "/dashboard#index",
+        "/dashboard/home"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. A workspace switch must be confirmed before continuing work in a different workspace.",
+      "followUp": [
+        "SYNC-02",
+        "ROLE-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/continuity/next"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:60:7",
+      "file": "frontend/src/components/continuity/ContinueCard.jsx",
+      "line": 60,
+      "column": 7,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "destination": "/dashboard/prepare",
+      "disabled": null,
+      "declarationSha256": "86c750dd43195e00ff9712d8347de30e3acd9ed5c01580918ccbe4e6895ee01f",
+      "routeIds": [
+        "/dashboard#index",
+        "/dashboard/home"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. A workspace switch must be confirmed before continuing work in a different workspace.",
+      "followUp": [
+        "SYNC-02",
+        "ROLE-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/continuity/next"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:61:7",
+      "file": "frontend/src/components/continuity/ContinueCard.jsx",
+      "line": 61,
+      "column": 7,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "destination": "/dashboard/growth",
+      "disabled": null,
+      "declarationSha256": "fd6124a9fefa032bffceca7c8447c17342b006228b080a207f4911d2f6168a89",
+      "routeIds": [
+        "/dashboard#index",
+        "/dashboard/home"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. A workspace switch must be confirmed before continuing work in a different workspace.",
+      "followUp": [
+        "SYNC-02",
+        "ROLE-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/continuity/next"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:125:13",
+      "file": "frontend/src/components/continuity/ContinueCard.jsx",
+      "line": 125,
+      "column": 13,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => recommendation.refetch()}"
+        }
+      ],
+      "calls": [
+        "recommendation.refetch"
+      ],
+      "disabled": null,
+      "declarationSha256": "7e55d98f228a64327332bded13e16559abad9035ed8d4357ff94c15828cdbb3a",
+      "routeIds": [
+        "/dashboard#index",
+        "/dashboard/home"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. A workspace switch must be confirmed before continuing work in a different workspace.",
+      "followUp": [
+        "SYNC-02",
+        "ROLE-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/continuity/next"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:126:13",
+      "file": "frontend/src/components/continuity/ContinueCard.jsx",
+      "line": 126,
+      "column": 13,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "1c010a8f7799d232bdf4c98a6e027dca7f32c73e18ae3e27407c5dd8022cdff3",
+      "routeIds": [
+        "/dashboard#index",
+        "/dashboard/home"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. A workspace switch must be confirmed before continuing work in a different workspace.",
+      "followUp": [
+        "SYNC-02",
+        "ROLE-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/continuity/next"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:135:13",
+      "file": "frontend/src/components/continuity/ContinueCard.jsx",
+      "line": 135,
+      "column": 13,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{targetWorkspace ? openInWorkspace : undefined}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "86c7403d9a06ba432bcaf9e7dd99ee817aaf6f0a0f90abf879511d4c86ad3764",
+      "routeIds": [
+        "/dashboard#index",
+        "/dashboard/home"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. A workspace switch must be confirmed before continuing work in a different workspace.",
+      "followUp": [
+        "SYNC-02",
+        "ROLE-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/continuity/next"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:139:43",
+      "file": "frontend/src/components/continuity/ContinueCard.jsx",
+      "line": 139,
+      "column": 43,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "4ccd93e6215763bb877df3b66858ca962ececdbed02d7a4cce3633249054989b",
+      "routeIds": [
+        "/dashboard#index",
+        "/dashboard/home"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. A workspace switch must be confirmed before continuing work in a different workspace.",
+      "followUp": [
+        "SYNC-02",
+        "ROLE-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/continuity/next"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:142:65",
+      "file": "frontend/src/components/continuity/ContinueCard.jsx",
+      "line": 142,
+      "column": 65,
+      "tag": "summary",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "ffbaafa6f1041afb53cd7ad0681c841898649a4ed452cca7c0406b9fe8b5ffd2",
+      "routeIds": [
+        "/dashboard#index",
+        "/dashboard/home"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. A workspace switch must be confirmed before continuing work in a different workspace.",
+      "followUp": [
+        "SYNC-02",
+        "ROLE-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/continuity/next"
+      ],
+      "hostedVerified": false
+    },
+    {
       "id": "frontend/src/components/continuity/MigrationReview.jsx:119:7",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
       "line": 119,
@@ -14352,9 +14624,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:69:57",
+      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:72:57",
       "file": "frontend/src/components/dashboard/AccountRoleHome.jsx",
-      "line": 69,
+      "line": 72,
       "column": 57,
       "tag": "summary",
       "events": [],
@@ -14365,21 +14637,23 @@
         "/dashboard#index",
         "/dashboard/home"
       ],
-      "reviewProfile": "client-presentation",
+      "reviewProfile": "authenticated-account",
       "state": "connected",
-      "execution": "client",
-      "classificationReason": "Uses the signed-in profile and confirmed membership to present role-specific navigation.",
+      "execution": "server",
+      "classificationReason": "Uses the signed-in profile, verified workspace membership and authorized next activity to present the workspace Home.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
       ],
-      "endpointEvidence": [],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/continuity/next"
+      ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:115:7",
+      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:121:7",
       "file": "frontend/src/components/dashboard/AccountRoleHome.jsx",
-      "line": 115,
+      "line": 121,
       "column": 7,
       "tag": "summary",
       "events": [],
@@ -14390,15 +14664,17 @@
         "/dashboard#index",
         "/dashboard/home"
       ],
-      "reviewProfile": "client-presentation",
+      "reviewProfile": "authenticated-account",
       "state": "connected",
-      "execution": "client",
-      "classificationReason": "Uses the signed-in profile and confirmed membership to present role-specific navigation.",
+      "execution": "server",
+      "classificationReason": "Uses the signed-in profile, verified workspace membership and authorized next activity to present the workspace Home.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
       ],
-      "endpointEvidence": [],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/continuity/next"
+      ],
       "hostedVerified": false
     },
     {
@@ -20161,9 +20437,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:42:76",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:34:76",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 42,
+      "line": 34,
       "column": 76,
       "tag": "Link",
       "events": [],
@@ -20177,7 +20453,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the next saved activity, published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
+      "classificationReason": "Reads published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
@@ -20192,9 +20468,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:48:7",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:40:7",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 48,
+      "line": 40,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -20217,7 +20493,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the next saved activity, published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
+      "classificationReason": "Reads published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
@@ -20232,9 +20508,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:52:11",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:44:11",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 52,
+      "line": 44,
       "column": 11,
       "tag": "Link",
       "events": [],
@@ -20249,7 +20525,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the next saved activity, published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
+      "classificationReason": "Reads published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
@@ -20264,9 +20540,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:65:7",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:57:7",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 65,
+      "line": 57,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -20287,7 +20563,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the next saved activity, published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
+      "classificationReason": "Reads published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
@@ -20302,9 +20578,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:71:7",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:63:7",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 71,
+      "line": 63,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -20318,7 +20594,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the next saved activity, published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
+      "classificationReason": "Reads published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
@@ -20333,9 +20609,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:84:7",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:76:7",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 84,
+      "line": 76,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -20350,7 +20626,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the next saved activity, published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
+      "classificationReason": "Reads published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
@@ -20365,209 +20641,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:142:45",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:107:9",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 142,
-      "column": 45,
-      "tag": "Link",
-      "events": [],
-      "calls": [],
-      "destination": "/dashboard/learn",
-      "disabled": null,
-      "declarationSha256": "c5dbe936a98a81cf10717a06b094a928bd4358458744a9e118a534a5f268bf14",
-      "routeIds": [
-        "/dashboard#index",
-        "/dashboard/home"
-      ],
-      "reviewProfile": "authenticated-account",
-      "state": "connected",
-      "execution": "server",
-      "classificationReason": "Reads the next saved activity, published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
-      "followUp": [
-        "CONTENT-04",
-        "SCOPE-06"
-      ],
-      "endpointEvidence": [
-        "GET /api/account/learning/history",
-        "GET /api/account/learning/practice",
-        "GET /api/account/learning/curriculum",
-        "GET /api/account/learning/curriculum/progress",
-        "GET /api/workspaces/:workspaceId/continuity/next"
-      ],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:145:24",
-      "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 145,
-      "column": 24,
-      "tag": "ProductAction",
-      "events": [
-        {
-          "event": "onClick",
-          "expression": "{() => recommendation.refetch()}"
-        }
-      ],
-      "calls": [
-        "recommendation.refetch"
-      ],
-      "disabled": null,
-      "declarationSha256": "7e55d98f228a64327332bded13e16559abad9035ed8d4357ff94c15828cdbb3a",
-      "routeIds": [
-        "/dashboard#index",
-        "/dashboard/home"
-      ],
-      "reviewProfile": "authenticated-account",
-      "state": "connected",
-      "execution": "server",
-      "classificationReason": "Reads the next saved activity, published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
-      "followUp": [
-        "CONTENT-04",
-        "SCOPE-06"
-      ],
-      "endpointEvidence": [
-        "GET /api/account/learning/history",
-        "GET /api/account/learning/practice",
-        "GET /api/account/learning/curriculum",
-        "GET /api/account/learning/curriculum/progress",
-        "GET /api/workspaces/:workspaceId/continuity/next"
-      ],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:145:163",
-      "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 145,
-      "column": 163,
-      "tag": "Link",
-      "events": [],
-      "calls": [],
-      "destination": "/dashboard/learn",
-      "disabled": null,
-      "declarationSha256": "c5dbe936a98a81cf10717a06b094a928bd4358458744a9e118a534a5f268bf14",
-      "routeIds": [
-        "/dashboard#index",
-        "/dashboard/home"
-      ],
-      "reviewProfile": "authenticated-account",
-      "state": "connected",
-      "execution": "server",
-      "classificationReason": "Reads the next saved activity, published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
-      "followUp": [
-        "CONTENT-04",
-        "SCOPE-06"
-      ],
-      "endpointEvidence": [
-        "GET /api/account/learning/history",
-        "GET /api/account/learning/practice",
-        "GET /api/account/learning/curriculum",
-        "GET /api/account/learning/curriculum/progress",
-        "GET /api/workspaces/:workspaceId/continuity/next"
-      ],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:153:15",
-      "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 153,
-      "column": 15,
-      "tag": "ProductAction",
-      "events": [
-        {
-          "event": "onClick",
-          "expression": "{targetWorkspace ? openInWorkspace : undefined}"
-        }
-      ],
-      "calls": [],
-      "disabled": null,
-      "declarationSha256": "e4fae55aefc38803add6c416919b4b7b4167726671414c59eb4c25153d8c6402",
-      "routeIds": [
-        "/dashboard#index",
-        "/dashboard/home"
-      ],
-      "reviewProfile": "authenticated-account",
-      "state": "connected",
-      "execution": "server",
-      "classificationReason": "Reads the next saved activity, published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
-      "followUp": [
-        "CONTENT-04",
-        "SCOPE-06"
-      ],
-      "endpointEvidence": [
-        "GET /api/account/learning/history",
-        "GET /api/account/learning/practice",
-        "GET /api/account/learning/curriculum",
-        "GET /api/account/learning/curriculum/progress",
-        "GET /api/workspaces/:workspaceId/continuity/next"
-      ],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:158:30",
-      "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 158,
-      "column": 30,
-      "tag": "Link",
-      "events": [],
-      "calls": [],
-      "disabled": null,
-      "declarationSha256": "a18e8308df525f9cf6ce1c6ccc3349808228a214d53d6782ecc359416970f506",
-      "routeIds": [
-        "/dashboard#index",
-        "/dashboard/home"
-      ],
-      "reviewProfile": "authenticated-account",
-      "state": "connected",
-      "execution": "server",
-      "classificationReason": "Reads the next saved activity, published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
-      "followUp": [
-        "CONTENT-04",
-        "SCOPE-06"
-      ],
-      "endpointEvidence": [
-        "GET /api/account/learning/history",
-        "GET /api/account/learning/practice",
-        "GET /api/account/learning/curriculum",
-        "GET /api/account/learning/curriculum/progress",
-        "GET /api/workspaces/:workspaceId/continuity/next"
-      ],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:162:48",
-      "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 162,
-      "column": 48,
-      "tag": "summary",
-      "events": [],
-      "calls": [],
-      "disabled": null,
-      "declarationSha256": "ffbaafa6f1041afb53cd7ad0681c841898649a4ed452cca7c0406b9fe8b5ffd2",
-      "routeIds": [
-        "/dashboard#index",
-        "/dashboard/home"
-      ],
-      "reviewProfile": "authenticated-account",
-      "state": "connected",
-      "execution": "server",
-      "classificationReason": "Reads the next saved activity, published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
-      "followUp": [
-        "CONTENT-04",
-        "SCOPE-06"
-      ],
-      "endpointEvidence": [
-        "GET /api/account/learning/history",
-        "GET /api/account/learning/practice",
-        "GET /api/account/learning/curriculum",
-        "GET /api/account/learning/curriculum/progress",
-        "GET /api/workspaces/:workspaceId/continuity/next"
-      ],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:175:9",
-      "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 175,
+      "line": 107,
       "column": 9,
       "tag": "Link",
       "events": [],
@@ -20582,7 +20658,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the next saved activity, published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
+      "classificationReason": "Reads published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
@@ -20597,9 +20673,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:188:187",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:120:187",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 188,
+      "line": 120,
       "column": 187,
       "tag": "ProductAction",
       "events": [
@@ -20618,7 +20694,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the next saved activity, published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
+      "classificationReason": "Reads published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
@@ -20633,9 +20709,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:201:11",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:133:11",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 201,
+      "line": 133,
       "column": 11,
       "tag": "Link",
       "events": [],
@@ -20650,7 +20726,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the next saved activity, published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
+      "classificationReason": "Reads published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
@@ -20665,9 +20741,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:205:11",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:137:11",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 205,
+      "line": 137,
       "column": 11,
       "tag": "Link",
       "events": [],
@@ -20682,7 +20758,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the next saved activity, published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
+      "classificationReason": "Reads published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
@@ -66770,6 +66846,10 @@
       "sourceSha256": "38c3a5c59db7f71f4c3b5c6b8a709d5c1eac4b9350ed056deff7b3c4c5643c4f"
     },
     {
+      "file": "frontend/src/components/continuity/ContinueCard.jsx",
+      "sourceSha256": "2fc5e4e906e72a6548112a3a0bb541e8a37c45184453bdeb5b75cfda9667c4a8"
+    },
+    {
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
       "sourceSha256": "10ec06757ebcc3eccf9cc8bf0fa481b798f744fdcd9d754c0c8f28cd39739654"
     },
@@ -66779,7 +66859,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/AccountRoleHome.jsx",
-      "sourceSha256": "fffcb106f7aa8af11de6d748187fb92733e63a885ff9fdd5f66ba98fae39c7a6"
+      "sourceSha256": "fa12154c09b0f8dbf9b2b0cf6c3de4c3e89dde1b08cc06575f9b4b6d0b34a931"
     },
     {
       "file": "frontend/src/components/dashboard/ApprovedPrivacyPolicy.jsx",
@@ -66859,7 +66939,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "sourceSha256": "5d9c8eb1b80428e306a89a3b199e936c1dbb16436a0e14549facb25853eef28e"
+      "sourceSha256": "6f183e185e61d6c4126a512146880e3556166666b14dce5ab8ed3004cc75dd0d"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx",
@@ -67547,7 +67627,7 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "c5965434275f846c5144f161045e4b398da972e7979f67adb87504a3be9dd4f0"
+      "sourceSha256": "e709f5a850b8e631b8e9668a37941a5bcb9b718ddc957cf29bf58acd2fea05cb"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
@@ -67567,7 +67647,7 @@
     },
     {
       "file": "frontend/src/hooks/useContinuityNext.js",
-      "sourceSha256": "2a6367bc5b4144d3c0c7b78221658cf61bc9815c2c04235901e9e3082c7220a6"
+      "sourceSha256": "98d61f456bbbdb2746af955585efec3a380d4bcad8e9be57ee98e4fb44b7d59d"
     },
     {
       "file": "frontend/src/hooks/useCurriculumProgress.js",
@@ -67655,7 +67735,7 @@
     },
     {
       "file": "frontend/src/lib/classroomCopy.js",
-      "sourceSha256": "a676945a5fccd16102fdeb13be61a9f028e29559911007c700932ea20d0060c3"
+      "sourceSha256": "cb3a8b50941720d6e759ab0fd1b76effa0c6ea06eebdaae924dfecba21e719cd"
     },
     {
       "file": "frontend/src/lib/classTabCopy.js",
@@ -68299,7 +68379,7 @@
     },
     {
       "file": "frontend/src/services/continuityClient.js",
-      "sourceSha256": "fa1880ccf7ac0c0c10bd858be170c33f67dcc71d15d47f273dd09383a5771b87"
+      "sourceSha256": "2c710e87b5e30d1327f82a1c4daa3d6af32ec88bdfd9ebb6bfe9799cf11a1afa"
     },
     {
       "file": "frontend/src/services/curriculumBridgeService.ts",
@@ -68517,7 +68597,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sourceSha256": "17fbbc68bf4acc87bc4f29b3313d5f6c80183efb9c90c62fd5561334c9cc4ccf"
+      "sourceSha256": "3a23b8a2c30426a693356f2d216302ccea6381cfe87da900a5212d6456df4e57"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.controller.ts",
@@ -68525,7 +68605,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "sourceSha256": "4de832432901228192ca4054cf82f5eb8724de85fb5c51637677baa3bbdcbc72"
+      "sourceSha256": "aaaab7220cc56587a98936f4336115b5be2658282d3bc5d6740730c4c342382e"
     },
     {
       "file": "backend/upstream/backend/src/consent/product-consent.controller.ts",
@@ -68537,7 +68617,7 @@
     },
     {
       "file": "backend/upstream/backend/src/continuity/continuity-query.controller.ts",
-      "sourceSha256": "e53d47e5bb1e7aa77c1d01bd8b0949e50ac7cb6f48a42924c2197b4d422d8dc9"
+      "sourceSha256": "c0bee35909cbad5502d82497d2f1f9ad08a0477a9dec07bfc23c2efaa5fd2aac"
     },
     {
       "file": "backend/upstream/backend/src/feedback/feedback.controller.ts",
@@ -68751,13 +68831,29 @@
         ]
       },
       "frontend/src/components/dashboard/AccountRoleHome.jsx": {
-        "profile": "client-presentation",
+        "profile": "authenticated-account",
         "state": "connected",
-        "execution": "client",
-        "reason": "Uses the signed-in profile and confirmed membership to present role-specific navigation.",
+        "execution": "server",
+        "reason": "Uses the signed-in profile, verified workspace membership and authorized next activity to present the workspace Home.",
         "followUp": [
           "SCOPE-06",
           "PLAT-01"
+        ],
+        "endpoints": [
+          "GET /api/workspaces/:workspaceId/continuity/next"
+        ]
+      },
+      "frontend/src/components/continuity/ContinueCard.jsx": {
+        "profile": "authenticated-account",
+        "state": "connected",
+        "execution": "server",
+        "reason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. A workspace switch must be confirmed before continuing work in a different workspace.",
+        "followUp": [
+          "SYNC-02",
+          "ROLE-01"
+        ],
+        "endpoints": [
+          "GET /api/workspaces/:workspaceId/continuity/next"
         ]
       },
       "frontend/src/components/dashboard/ApprovedPrivacyPolicy.jsx": {
@@ -71146,7 +71242,7 @@
         "profile": "authenticated-account",
         "state": "connected",
         "execution": "server",
-        "reason": "Reads the next saved activity, published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
+        "reason": "Reads published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
         "followUp": [
           "CONTENT-04",
           "SCOPE-06"
@@ -71501,14 +71597,15 @@
           "/dashboard/build"
         ],
         "files": [
-          "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
+          "frontend/src/components/dashboard/AccountRoleHome.jsx",
+          "frontend/src/components/continuity/ContinueCard.jsx",
           "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
           "frontend/src/hooks/useContinuityNext.js",
           "frontend/src/hooks/useProjectPosition.js",
           "frontend/src/services/continuityClient.js",
           "frontend/src/services/projectPositionClient.js"
         ],
-        "reason": "Personal Student Home compares the latest active Firestore lesson and the latest eligible private PostgreSQL project when enabled. Each destination reads and restores its current server position. The published curriculum place is checked when neither activity is active. Failed reads show a retry state.",
+        "reason": "Learner, professional and teacher Home restore the newest authorized lesson, Ask draft, Build work or classroom edit. Classroom summaries keep draft contents private. Failed reads show a retry state.",
         "followUp": [
           "SYNC-02",
           "LEARN-10"
@@ -72263,11 +72360,11 @@
   "counts": {
     "routes": 70,
     "registeredEndpoints": 139,
-    "controlDeclarations": 1644,
-    "routeReachableDeclarations": 907,
-    "controlFiles": 213,
+    "controlDeclarations": 1647,
+    "routeReachableDeclarations": 910,
+    "controlFiles": 214,
     "states": {
-      "connected": 776,
+      "connected": 779,
       "preview": 39,
       "missing": 58,
       "intentionally-unreleased": 771

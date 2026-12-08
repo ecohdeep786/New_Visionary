@@ -129,14 +129,23 @@
       ]
     },
     "frontend/src/components/dashboard/AccountRoleHome.jsx": {
-      "profile": "client-presentation",
+      "profile": "authenticated-account",
       "state": "connected",
-      "execution": "client",
-      "reason": "Uses the signed-in profile and confirmed membership to present role-specific navigation.",
+      "execution": "server",
+      "reason": "Uses the signed-in profile, verified workspace membership and authorized next activity to present the workspace Home.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
-      ]
+      ],
+      "endpoints": ["GET /api/workspaces/:workspaceId/continuity/next"]
+    },
+    "frontend/src/components/continuity/ContinueCard.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. A workspace switch must be confirmed before continuing work in a different workspace.",
+      "followUp": ["SYNC-02", "ROLE-01"],
+      "endpoints": ["GET /api/workspaces/:workspaceId/continuity/next"]
     },
     "frontend/src/components/dashboard/ApprovedPrivacyPolicy.jsx": {
       "profile": "authenticated-account",
@@ -2491,7 +2500,7 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Reads the next saved activity, published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
+      "reason": "Reads published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
@@ -2839,14 +2848,15 @@
       "execution": "server",
       "routes": ["/dashboard/home", "/dashboard/build"],
       "files": [
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx",
+        "frontend/src/components/continuity/ContinueCard.jsx",
         "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
         "frontend/src/hooks/useContinuityNext.js",
         "frontend/src/hooks/useProjectPosition.js",
         "frontend/src/services/continuityClient.js",
         "frontend/src/services/projectPositionClient.js"
       ],
-      "reason": "Personal Student Home compares the latest active Firestore lesson and the latest eligible private PostgreSQL project when enabled. Each destination reads and restores its current server position. The published curriculum place is checked when neither activity is active. Failed reads show a retry state.",
+      "reason": "Learner, professional and teacher Home restore the newest authorized lesson, Ask draft, Build work or classroom edit. Classroom summaries keep draft contents private. Failed reads show a retry state.",
       "followUp": ["SYNC-02", "LEARN-10"],
       "endpoints": ["GET /api/workspaces/:workspaceId/continuity/next"]
     },
