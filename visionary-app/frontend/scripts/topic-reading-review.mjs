@@ -88,7 +88,8 @@ try {
   });
   await install(context);
   await page.goto(origin+'/dashboard/explore?legacy=1');
-  await page.getByRole('slider',{name:/Side length/}).waitFor();
+  await page.getByRole('heading',{name:'Explore',exact:true}).waitFor();
+  assert.equal(await page.getByRole('slider').count(),0);
   await page.goto(origin+'/dashboard/learn');
   await page.getByRole('link',{name:'Explore published sources',exact:true}).click();
   await page.getByRole('heading',{name:'Explore',exact:true}).waitFor();

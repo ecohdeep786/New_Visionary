@@ -406,13 +406,8 @@ try {
   const guideContext = page.locator('.guide-context-card');
   await guideContext.getByRole('heading', { name: 'Discovery of Cell', exact: true }).waitFor({ timeout: 45_000 });
   assert.match(await guideContext.innerText(), /Science › Science-Textbook for class IX-NCERT Publication › Cell › Discovery of Cell/);
-  assert.equal(await page.getByRole('textbox', { name: 'Message Visionary Guide', exact: true }).isDisabled(), true);
-  assert.equal(await page.locator('#guide-availability').innerText(), 'Guide conversations are unavailable.');
-  const availabilityFirst = await page.evaluate(() => {
-    const notice = document.getElementById('guide-availability'), composer = document.querySelector('.guide-composer');
-    return Boolean(notice && composer && notice.compareDocumentPosition(composer) & Node.DOCUMENT_POSITION_FOLLOWING);
-  });
-  assert.equal(availabilityFirst, true, 'Guide availability is explained before the disabled composer');
+  await page.getByRole('status').filter({ hasText: 'Guide conversations are unavailable.' }).waitFor();
+  assert.equal(await page.getByRole('textbox', { name: 'Message Visionary Guide', exact: true }).count(), 0);
   const guideContinue = guideContext.getByRole('link', { name: 'Continue', exact: true });
   assert.ok((await guideContinue.getAttribute('href')).includes(encodeURIComponent(askNodeId)));
   for (const [scheme, width] of [['light', 390], ['dark', 390], ['light', 1440]]) {
@@ -421,28 +416,10 @@ try {
     await geometry(page, `ask-context-${scheme}-${width}`);
     await screenshot(page, `ask-context-${scheme}-${width}`);
   }
-  const firstExample = page.locator('.guide-example-card').first();
-  await firstExample.click();
-  await page.waitForFunction(() => new URL(location.href).searchParams.has('journey'));
-  assert.equal(await firstExample.getAttribute('aria-expanded'), 'true');
-  await page.waitForFunction(() => document.activeElement?.id === 'guide-example-explanation');
-  const exampleId = new URL(page.url()).searchParams.get('journey');
-  await firstExample.click();
-  await page.waitForFunction(() => !new URL(location.href).searchParams.has('journey'));
-  assert.equal(await firstExample.evaluate(node => node === document.activeElement), true, 'closing restores the originating example trigger');
-  await page.goBack({ waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => document.querySelector('.guide-example-card')?.getAttribute('aria-expanded') === 'true');
-  await page.waitForFunction(() => document.activeElement?.id === 'guide-example-explanation');
-  await page.goForward({ waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => document.querySelector('.guide-example-card')?.getAttribute('aria-expanded') === 'false');
-  assert.equal(await firstExample.evaluate(node => node === document.activeElement), true, 'forward navigation restores the prior trigger');
-  await page.goto(`${base}/dashboard/ask?journey=${encodeURIComponent(exampleId)}`, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => document.activeElement?.id === 'guide-example-explanation');
-  await page.goto(`${base}/dashboard/ask?journey=not-a-real-example`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${base}/dashboard/ask?journey=fractions`, { waitUntil: 'domcontentloaded' });
   await guideContext.getByRole('heading', { name: 'Discovery of Cell', exact: true }).waitFor();
-  assert.equal(await page.locator('.guide-example-section > .v-product-panel').count(), 0, 'an invalid example ID creates no empty explanation');
-  assert.equal(await page.locator('.guide-example-card[aria-expanded="true"]').count(), 0);
-  await step('Guide examples synchronize deep links, back/forward and deterministic focus without invalid panels');
+  assert.equal(await page.locator('.guide-example-card').count(), 0);
+  await step('A legacy Guide URL still shows the verified learning context');
 
   await guideContinue.click();
   await pc.getByRole('heading', { name: 'Discovery of Cell', exact: true }).waitFor({ timeout: 45_000 });
@@ -463,7 +440,7 @@ try {
   const practicePanel = page.locator('.v-practice-panel');
   await practicePanel.getByRole('heading', { name: 'No practice due', exact: true }).waitFor({ timeout: 45_000 });
   assert.match(await practicePanel.innerText(), /Finish a lesson check to unlock practice\./);
-  await page.getByRole('button', { name: 'Practice fractions', exact: true }).waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Practice fractions', exact: true }).count(), 0);
   for (const [scheme, width] of [['light', 390], ['dark', 390], ['light', 1440]]) {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
     await page.setViewportSize({ width, height: width === 1440 ? 1000 : 900 });
@@ -485,15 +462,15 @@ try {
   await practicePanel.getByRole('heading', { name: 'No practice due', exact: true }).waitFor({ timeout: 45_000 });
   await step('offline practice with no confirmed data is neither loading nor an empty queue');
 
-  await openLearn(page);
-  const options = page.locator('details.v-learning-options');
-  if (await options.getAttribute('open') === null) await options.locator(':scope > summary').click();
-  await page.getByRole('button', { name: 'Try an example lesson', exact: true }).click();
-  await page.getByText('Visionary example', { exact: false }).first().waitFor();
-  await page.getByRole('heading', { name: 'Make sense of fractions', exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Back to Learn', exact: true }).click();
+  await openLearn(page, '/dashboard/learn?legacy=1&subject=Geometry');
   await pc.waitFor();
-  await step('Visionary examples remain explicit and return to personal curriculum');
+  assert.equal(await page.getByRole('button', { name: 'Try an example lesson', exact: true }).count(), 0);
+  await openLearn(page, `/dashboard/learn/${encodeURIComponent(askNodeId)}`);
+  await pc.getByRole('heading', { name: 'Discovery of Cell', exact: true }).waitFor();
+  assert.equal(new URL(page.url()).searchParams.get('node'), askNodeId);
+  await step('Old Learn links resolve to the official curriculum and its current topic address');
+  await openLearn(page);
+  await pc.waitFor();
 
   await page.emulateMedia({ colorScheme: 'light', forcedColors: 'none', reducedMotion: 'reduce' });
   for (const width of [320, 390]) {

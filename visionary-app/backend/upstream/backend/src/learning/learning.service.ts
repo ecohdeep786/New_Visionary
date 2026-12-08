@@ -1,4 +1,5 @@
-import { BadRequestException, ConflictException, HttpException, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ConflictException, HttpException, Injectable, Logger, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { FieldPath, Firestore } from 'firebase-admin/firestore';
 import { createHash, randomUUID } from 'node:crypto';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
@@ -23,7 +24,14 @@ const authoredExampleOf = (value: unknown): AuthoredExample | undefined =>
 @Injectable()
 export class LearningService {
   private readonly logger = new Logger(LearningService.name);
-  constructor(private readonly accounts: FirebaseProductService) {}
+  private readonly fixtureMode: boolean;
+  constructor(private readonly accounts: FirebaseProductService, @Optional() config?: ConfigService) {
+    this.fixtureMode = config?.get('NODE_ENV') === 'test' && config.get('FIREBASE_PROJECT_KIND') === 'emulator';
+  }
+
+  private archivedExample(data: { authoredExample?: unknown }) {
+    return !this.fixtureMode && Boolean(authoredExampleOf(data.authoredExample));
+  }
   private sessions(db: Firestore, uid: string) { return db.collection(`${accountPath(uid)}/learningSessions`); }
   private commands(db: Firestore, uid: string) { return db.collection(`${accountPath(uid)}/learningCommands`); }
   private async stored<T>(operation: () => Promise<T>): Promise<T> {
@@ -48,7 +56,8 @@ export class LearningService {
     return { version: 1, uid: data.uid, sessionId: data.sessionId, workspaceId: data.workspaceId, status: data.status,
       concept: { conceptId: data.concept.conceptId, provider: data.concept.provider, sourceId: data.concept.sourceId,
         sourceVersion: data.concept.sourceVersion, criteriaVersion: data.concept.criteriaVersion },
-      ...(authoredExample ? { authoredExample } : {}),
+      ...(authoredExample && this.fixtureMode ? { authoredExample } : {}),
+      ...(this.archivedExample(data) ? { archivedExample: true } : {}),
       phase: loop.phase, revision: loop.revision, failedChecks: loop.failedChecks, maxFailedChecks: loop.maxFailedChecks,
       previousStrategy: loop.previousStrategy, checkPassed: loop.phase === 'check_passed', reviewSuggested: loop.phase === 'review_suggested',
       check: data.check ? { checkId: data.check.checkId, strategy: data.check.strategy, optionCount: data.check.optionCount } : null,
@@ -78,6 +87,7 @@ export class LearningService {
   }
 
   startExample(uid: string, input: { commandId: string; workspaceId: string; example: AuthoredExample; practice: boolean }) {
+    if (!this.fixtureMode) throw new NotFoundException('This learning activity is unavailable.');
     const { commandId, workspaceId, example, practice } = input;
     return this.startSession(uid, startLearningSessionCommand({
       version: 1, commandId, workspaceId, conceptId: 'sample:' + example + ':concept',
@@ -140,7 +150,7 @@ export class LearningService {
 
 
   private resumeView(data: any, uid: string, workspaceId: string, sessionId: string, stored: unknown) {
-    if (data?.uid !== uid || data.workspaceId !== workspaceId || data.sessionId !== sessionId) {
+    if (data?.uid !== uid || data.workspaceId !== workspaceId || data.sessionId !== sessionId || this.archivedExample(data)) {
       throw new NotFoundException('This learning session is unavailable.');
     }
     const session = this.read(data, uid);
@@ -207,10 +217,13 @@ export class LearningService {
   async latestResume(uid: string, workspaceId: string) {
     return this.stored(async () => {
       const db = this.accounts.getDatabase();
+      const limit = this.fixtureMode ? 1 : 30;
       const query = this.sessions(db, uid).where('workspaceId', '==', workspaceId)
-        .where('status', '==', 'active').orderBy('updatedAt', 'desc').limit(1);
+        .where('status', '==', 'active').orderBy('updatedAt', 'desc').limit(limit);
       return db.runTransaction(async tx => {
-        const latest = (await tx.get(query)).docs[0];
+        const { docs } = await tx.get(query);
+        const latest = docs.find(item => !this.archivedExample(item.data()));
+        if (!latest && docs.length === limit) throw new ServiceUnavailableException('Your recent lesson could not be confirmed.');
         if (!latest) return null;
         const saved = latest.data();
         if (!learningId.test(latest.id) || typeof saved.updatedAt !== 'string' || !Number.isFinite(Date.parse(saved.updatedAt))) {
@@ -248,7 +261,7 @@ export class LearningService {
         .orderBy('updatedAt', 'desc').orderBy(FieldPath.documentId(), 'desc');
       if (after) query = query.startAfter(after.updatedAt, after.id);
       const pageSize = 20;
-      const continuation = after ? [] : [this.latestPractice(uid, workspaceId)];
+      const continuation = after || !this.fixtureMode ? [] : [this.latestPractice(uid, workspaceId)];
       const [{ docs }, [recent]] = await Promise.all([query.limit(pageSize + 1).get(), Promise.allSettled(continuation)]);
       if (recent?.status === 'rejected') this.logger.warn('continuity.practice.resume.read_failure');
       const items = docs.slice(0, pageSize).map(doc => {

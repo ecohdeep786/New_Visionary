@@ -82,7 +82,7 @@ export default function ConnectedStudentHome({ account, active, locale }) {
               </Link>}
             </div>
             <details className="v-home-reason"><summary>{copy('Why this?')}</summary>
-              <p>{firstStep ? t('Start with a subject from your curriculum, or explore a short example lesson first.')
+              <p>{firstStep ? t('Start with a subject from your curriculum.')
                 : curriculumCopy('Your place is saved to your account.')}</p>
             </details>
           </>}

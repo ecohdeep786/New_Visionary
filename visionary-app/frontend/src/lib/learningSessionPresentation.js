@@ -34,7 +34,7 @@ export const lessonStepLabel = {
  *  "latest" and "recent" mean the most recently updated saved sessions, and
  *  never offer a closed lesson as the place to continue. */
 export function summariseSessions(items = []) {
-  const ordered = [...items].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+  const ordered = items.filter(item => !item.archivedExample).sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
   const active = ordered.filter(item => item.status === 'active');
   return {
     items: ordered,

@@ -84,7 +84,8 @@ const DASHBOARD_ROUTES = {
   ...Object.fromEntries(['child', 'reports', 'connections', 'people'].map(path => [path, ['Relationships', 'pages/dashboard/AccountRelationships']])),
   ...Object.fromEntries(['classes', 'prepare', 'learners'].map(path => [path, ['TeachingRooms', 'pages/dashboard/TeachingRooms']])),
   ...Object.fromEntries(['curriculum', 'insights', 'analytics', 'cohorts'].map(path => [path, ['OrganizationRooms', 'pages/dashboard/OrganizationRooms']])),
-  ...Object.fromEntries(['learn/:topicId','class/:classId','library','growth','progress'].map(path => [path, ['ServiceRoom','pages/dashboard/WorkspaceServiceRoom']])),
+  'learn/:topicId': ['AccountLearning','pages/dashboard/AccountLearning'],
+  ...Object.fromEntries(['class/:classId','library','growth','progress'].map(path => [path, ['ServiceRoom','pages/dashboard/WorkspaceServiceRoom']])),
 };
 
 test('every required public route is declared and points at its owning page', () => {

@@ -470,23 +470,18 @@ try {
   const lookalikePath = '/api/account/learning/sessions/' + lookalike.body.sessionId + '/resume';
   assert.equal((await api(second, lookalikePath + '?' + new URLSearchParams({ workspaceId }), uid)).body.session.authoredExample, undefined);
   await second.goto(realm.base + '/dashboard/learn');
-  await second.locator('.v-learning-options summary').click();
-  const cubeExample = second.getByRole('button', { name: 'Start a cube example' });
-  let exampleCommand;
+  const exampleCommand = { ...exampleRequest, commandId: randomUUID(), example: 'cube' };
   await second.route('**' + examplesPath, async route => {
-    exampleCommand = route.request().postDataJSON();
     const committed = await route.fetch();
     assert.equal(committed.status(), 201);
-    await route.abort('failed');
+    await route.fulfill({ status: 503, json: { message: 'The response was interrupted.' } });
   }, { times: 1 });
-  await cubeExample.click();
-  await second.getByRole('alert').filter({ hasText: 'The example could not be opened.' }).waitFor();
-  await cubeExample.click();
-  await second.waitForURL(/\/dashboard\/learn\?session=/);
-  const cubeUrl = second.url();
-  const cubeId = new URL(cubeUrl).searchParams.get('session');
+  assert.equal((await api(second, examplesPath, uid, exampleCommand)).status, 503);
   const replayedExample = await api(second, examplesPath, uid, exampleCommand);
-  assert.equal(replayedExample.body.sessionId, cubeId);
+  assert.equal(replayedExample.status, 201);
+  const cubeId = replayedExample.body.sessionId;
+  const cubeUrl = realm.base + '/dashboard/learn?session=' + encodeURIComponent(cubeId);
+  await second.goto(cubeUrl);
   assert.equal(replayedExample.body.concept.sourceId, 'sample:math');
   assert.equal(replayedExample.body.authoredExample, 'cube');
   assert.equal((await api(second, examplesPath, uid, { ...exampleCommand, example: 'fractions' })).status, 409);
@@ -560,10 +555,9 @@ try {
   assert.equal(await unconfirmedSave.count(), 0);
   record('A closed example superseded the save retry on another browser', { closed: true });
 
-  await second.goto(realm.base + '/dashboard/learn');
-  await second.locator('.v-learning-options summary').click();
-  await second.getByRole('button', { name: 'Start a fractions example' }).click();
-  await second.waitForURL(/\/dashboard\/learn\?session=/);
+  const fractions = await api(second, examplesPath, uid, { ...exampleRequest, commandId: randomUUID(), example: 'fractions' });
+  assert.equal(fractions.status, 201);
+  await second.goto(realm.base + '/dashboard/learn?session=' + encodeURIComponent(fractions.body.sessionId));
   await representation(second).click();
   await second.getByRole('slider', { name: /^Selected equal parts:/ }).fill('6');
   await savePlace(second).click();
@@ -581,9 +575,9 @@ try {
   await third.getByRole('img', { name: /Selected value 0\.75/ }).waitFor();
   record('A separate browser restored the saved point on the fractions number line', { point: 6 });
 
-  await second.goto(realm.base + '/dashboard/practice');
-  await second.getByRole('button', { name: 'Practice cube volume' }).click();
-  await second.waitForURL(/\/dashboard\/learn\?session=/);
+  const practiceFixture = await api(second, examplesPath, uid, { ...exampleRequest, commandId: randomUUID(), example: 'cube', practice: true });
+  assert.equal(practiceFixture.status, 201);
+  await second.goto(realm.base + '/dashboard/learn?session=' + encodeURIComponent(practiceFixture.body.sessionId));
   const practiceUrl = second.url();
   const practiceId = new URL(practiceUrl).searchParams.get('session');
   const practiceResumePath = '/api/account/learning/sessions/' + practiceId + '/resume';

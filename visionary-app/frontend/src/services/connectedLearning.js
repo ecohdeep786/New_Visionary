@@ -53,6 +53,7 @@ export async function listSavedLearning(uid, { after, workspaceId, request = req
   return { nextCursor: page.nextCursor, items: page.items.map(item => ({
     id: item.sessionId, concept: item.concept.conceptId, updatedAt: item.updatedAt,
     status: item.status, phase: ['check_passed', 'review_suggested'].includes(item.phase) ? item.phase : '',
+    ...(item.archivedExample === true ? { archivedExample: true } : {}),
   })) };
 }
 

@@ -118,7 +118,7 @@ export default function AccountRoleHome() {
     </details>}
     {role !== 'student' && <RoleOverview role={role} locale={locale} />}
     {role !== 'organization' && role !== 'student' && <section className="v-home-guide" aria-labelledby="home-guide">
-      <GuideMark size={32} /><div><h2 id="home-guide">{copy('Need help along the way?')}</h2><p className="v-muted">{copy('Or try an authored example')}</p></div>
+      <GuideMark size={32} /><div><h2 id="home-guide">{copy('Need help along the way?')}</h2></div>
       <ProductAction to="/dashboard/ask">{copy('Ask Visionary Guide')}<ArrowRight size={16} aria-hidden="true" /></ProductAction>
     </section>}
   </div>;

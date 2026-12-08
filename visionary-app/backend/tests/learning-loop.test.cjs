@@ -21,6 +21,32 @@ const cancelled = (session, overrides = {}) => ({ version: 1, commandId: randomU
   workspaceId: session.workspaceId, sourceVersion: session.concept.sourceVersion, criteriaVersion: session.concept.criteriaVersion, ...overrides });
 const memory = () => { const f = billingMemory(); return { f, service: new LearningService({ getDatabase: () => f.db }) }; };
 
+test('authored fixtures stay in the emulator test runtime and earlier records remain in live history', async () => {
+  const { f } = memory();
+  const accounts = { getDatabase: () => f.db };
+  const runtime = (environment, kind) => new LearningService(accounts, {
+    get: key => ({ NODE_ENV: environment, FIREBASE_PROJECT_KIND: kind })[key],
+  });
+  const command = { commandId: randomUUID(), workspaceId: scope.workspaceId, example: 'cube', practice: true };
+  const unavailable = error => error.getStatus() === 404;
+  for (const service of [runtime('production', 'production'), runtime('test', 'staging'), runtime('production', 'emulator')]) {
+    assert.throws(() => service.startExample('owner', command), unavailable);
+  }
+  assert.equal(f.rows.size, 0);
+  const emulator = runtime('test', 'emulator');
+  const started = await emulator.startExample('owner', command);
+  const fixture = await emulator.readResume('owner', scope.workspaceId, started.sessionId);
+  assert.equal(fixture.session.authoredExample, 'cube');
+  assert.ok(fixture.practice.question);
+  const live = runtime('production', 'production');
+  const archived = await live.get('owner', started.sessionId);
+  assert.equal(archived.archivedExample, true);
+  assert.equal(archived.authoredExample, undefined);
+  await assert.rejects(live.readResume('owner', scope.workspaceId, started.sessionId), unavailable);
+  assert.equal((await live.practice('owner', scope.workspaceId)).currentPractice, undefined);
+  assert.equal((await emulator.readResume('owner', scope.workspaceId, started.sessionId)).resume.revision, 1);
+});
+
 test('learning commands accept bounded explicit fields and reject injected identity, answers, mastery and invalid schemas', () => {
   const start = startCommand();
   assert.equal(startLearningSessionCommand(start).maxFailedChecks, 3);

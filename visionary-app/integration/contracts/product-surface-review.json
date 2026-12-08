@@ -1583,13 +1583,14 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Shows authored example text and the learner's real lesson context read from server-owned sessions and the saved curriculum place. Conversation creation and model inference are unavailable.",
+      "reason": "Shows the learner's verified lesson context and curriculum place. Conversation creation and model inference await a provider.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
       ],
       "endpoints": [
         "GET /api/account/learning/sessions",
+        "GET /api/account/learning/sessions/:sessionId/resume",
         "GET /api/account/learning/curriculum/progress"
       ]
     },
@@ -1597,7 +1598,7 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Restores the owner’s saved lesson, draft, pinned representation and authored practice question, including pending choices and confirmed feedback.",
+      "reason": "Restores the owner's saved lesson, view, answer draft and confirmed feedback. Authored examples remain in emulator tests.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -1605,18 +1606,6 @@
         "GET /api/account/learning/sessions/:sessionId/resume",
         "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
         "POST /api/account/learning/sessions/:sessionId/resume/assessments"
-      ]
-    },
-    "frontend/src/pages/dashboard/AccountLearning.jsx": {
-      "profile": "authenticated-account",
-      "state": "connected",
-      "execution": "server",
-      "reason": "Presents personalized curriculum, offers scoped server sessions for authored examples, and routes to the learner’s saved history and practice.",
-      "endpoints": ["POST /api/account/learning/examples"],
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01",
-        "CONTENT-01"
       ]
     },
     "frontend/src/pages/dashboard/AccountPlans.jsx": {
@@ -1753,18 +1742,6 @@
         "SCOPE-04",
         "DATA-01",
         "SYNC-02"
-      ]
-    },
-    "frontend/src/pages/dashboard/Explore.jsx": {
-      "profile": "published-learning-library",
-      "state": "connected",
-      "execution": "server",
-      "reason": "Explore opens the workspace-authorized publication catalog. A previous cube example is available through its explicit historical link.",
-      "followUp": [
-        "CONTENT-04"
-      ],
-      "endpoints": [
-        "GET /api/account/learning/library"
       ]
     },
     "frontend/src/pages/dashboard/Guide.jsx": {
@@ -2386,7 +2363,7 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Shows active sessions with a passed check or suggested review and offers the latest unfinished authored practice round from the authenticated queue.",
+      "reason": "Shows the personal workspace owner's active sessions with a passed check or suggested review.",
       "followUp": [
         "SCOPE-06"
       ],
@@ -2739,7 +2716,7 @@
         "frontend/src/hooks/usePracticeQueue.js",
         "frontend/src/services/connectedLearning.js"
       ],
-      "reason": "Checks the personal workspace owner and reads eligible active sessions in bounded pages sorted by update time. A recent unfinished authored exercise opens at its saved practice round.",
+      "reason": "Checks the personal workspace owner and reads eligible active sessions in bounded pages sorted by update time.",
       "followUp": ["LEARN-10", "SYNC-02"],
       "endpoints": ["GET /api/account/learning/practice"]
     },
@@ -2757,13 +2734,12 @@
         "frontend/src/hooks/useLearningResume.js",
         "frontend/src/services/learningResumeClient.js"
       ],
-      "reason": "Personal Learn starts server-pinned examples and confirms the saved view, representation, scroll position, draft and authored practice round. Practice feedback is read from a confirmed position and teaching assessments retain their own authority.",
+      "reason": "Personal Learn confirms the saved lesson view, scroll position and answer draft. Earlier sample sessions are available as history. Teaching assessments retain their own authority.",
       "followUp": [
         "SYNC-02",
         "LEARN-10"
       ],
       "endpoints": [
-        "POST /api/account/learning/examples",
         "GET /api/account/learning/sessions/:sessionId/resume",
         "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
         "POST /api/account/learning/sessions/:sessionId/resume/assessments"
@@ -2832,7 +2808,7 @@
         "frontend/src/components/dashboard/LearningRepresentation.jsx",
         "frontend/src/pages/dashboard/AccountGuide.jsx"
       ],
-      "reason": "Authored visual examples are available. Guide audio is disabled pending an approved provider and device qualification.",
+      "reason": "Production lesson representations and Guide audio require approved content, providers and device qualification.",
       "followUp": [
         "AI-17",
         "AI-18",
