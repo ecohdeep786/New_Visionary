@@ -74,8 +74,8 @@ async function learningPage(url, account, workspace, read) {
   if (sessionId && (learn || ask)) {
     add('lesson-position', [sessionId], learningResumeClient({ accountId: uid, workspaceId, sessionId }, currentAccount, request).read());
   }
-  if (learn && !sessionId && account.identity === 'student') {
-    const node = searchParams.get('node');
+  if (home || (learn && !sessionId && account.identity === 'student')) {
+    const node = learn ? searchParams.get('node') : null;
     add('personal-curriculum', [node || 'root'], node ? curriculum.node(uid, workspaceId, node) : curriculum.overview(uid, workspaceId));
   }
   if ((ask || (learn && account.identity === 'student')) && !sessionId) add('personal-curriculum-place', [], curriculum.progress(uid, workspaceId));

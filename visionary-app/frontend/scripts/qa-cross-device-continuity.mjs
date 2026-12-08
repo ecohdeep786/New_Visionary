@@ -208,8 +208,11 @@ try {
     const boundary = html.indexOf('<script type="application/json" id="visionary-server-state">');
     assert.ok(boundary > 0);
     return page.evaluate(markup => {
-      const hero = new DOMParser().parseFromString(markup, 'text/html').querySelector('.v-home-priority');
-      return { text: hero?.textContent, link: hero?.querySelector('.v-home-actions a.primary')?.getAttribute('href') };
+      const document = new DOMParser().parseFromString(markup, 'text/html');
+      const hero = document.querySelector('.v-home-priority');
+      const subjects = [...document.querySelectorAll('[aria-labelledby="student-subjects-title"] .v-subject-card')];
+      return { text: hero?.textContent, link: hero?.querySelector('.v-home-actions a.primary')?.getAttribute('href'),
+        subjects: subjects.map(link => ({ title: link.querySelector('strong').textContent, href: link.getAttribute('href') })) };
     }, html.slice(0, boundary));
   };
   const openLesson = await startPriorityLesson('parts-of-a-whole');
@@ -348,6 +351,28 @@ try {
   const topic = chapter.children[0];
   assert.ok(topic);
   const publishedRoute = id => '/dashboard/learn?' + new URLSearchParams({ node: id });
+  const subjectLinks = published.body.subjects.slice(0, 4).map(row => ({ title: row.title, href: publishedRoute(row.id) }));
+  assert.deepEqual((await serverHome(second)).subjects, subjectLinks);
+  const breakOutline = route => route.fulfill({ status: 503, contentType: 'application/json', body: '{}' });
+  const outlinePattern = '**/api/account/learning/curriculum?*';
+  await first.route(outlinePattern, breakOutline);
+  await first.goto(realm.base + '/dashboard/home');
+  const shelf = first.getByRole('region', { name: 'Your subjects', exact: true });
+  await shelf.getByRole('alert').waitFor();
+  assert.equal(await shelf.locator('.v-subject-card').count(), 0);
+  await first.unroute(outlinePattern, breakOutline);
+  await shelf.getByRole('button', { name: 'Try again' }).click();
+  const scienceLink = shelf.getByRole('link', { name: /^Science\b/ });
+  await scienceLink.waitFor();
+  assert.equal(await scienceLink.getAttribute('href'), publishedRoute(science.id));
+  await shelf.scrollIntoViewIfNeeded();
+  await first.screenshot({ path: join(evidence, 'home-published-subjects.png') });
+  await scienceLink.click();
+  await first.getByRole('heading', { name: science.title, exact: true }).waitFor();
+  assert.equal(new URL(first.url()).searchParams.get('node'), science.id);
+  await first.getByRole('link', { name: book.node.title, exact: false }).waitFor();
+  record('Home rendered published subject links in a fresh profile, retried a failed read and opened the matching books',
+    { serverRendered: true, subjects: subjectLinks.length, source: 'published SQL curriculum', screenshot: 'home-published-subjects.png' });
   await Promise.all([first.goto(realm.base + publishedRoute(chapter.node.id)), second.goto(realm.base + publishedRoute(topic.id))]);
   for (const page of [first, second]) await page.locator('.personal-curriculum[data-view="node"][aria-busy="false"]').waitFor();
   const official = page => page.getByRole('link', { name: /Read in the official/ });

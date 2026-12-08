@@ -67,12 +67,12 @@ export function createPersonalCurriculum(getAccountId, transport = request) {
     const result = await transport(`${path( '')}?workspaceId=${encodeURIComponent(workspaceId)}`, opts); check();
     common(result, accountId, workspaceId);
     if (!Array.isArray(result.subjects) || result.subjects.length > 100) throw invalid();
-    result.subjects.forEach(item => { child(item); source(item.source); if (typeof item.preferred !== 'boolean' ||
+    result.subjects.forEach(item => { child(item); source(item.source); if (item.kind !== 'subject' || typeof item.preferred !== 'boolean' ||
         !Number.isSafeInteger(item.bookCount) || item.bookCount < 0 || item.bookCount > 50 ||
         !Number.isSafeInteger(item.chapterCount) || item.chapterCount < 0 || item.chapterCount > 10000) throw invalid(); });
     if (!unique(result.subjects)) throw invalid();
-    if (result.status === 'ready' && (!result.release || !result.selection)) throw invalid();
-    if (result.status === 'preparing' && result.subjects.length) throw invalid();
+    if (result.status === 'ready' && (!result.release || !result.selection || !result.subjects.length)) throw invalid();
+    if (result.status !== 'ready' && result.subjects.length) throw invalid();
     return result;
   }
   async function node(accountId, workspaceId, nodeId, signal) {

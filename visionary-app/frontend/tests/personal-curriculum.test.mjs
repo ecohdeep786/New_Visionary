@@ -55,6 +55,17 @@ test('preparing responses contain no fake chapter hierarchy', async () => {
   assert.equal(Object.hasOwn(result, 'chapters'), false);
 });
 
+test('an overview cannot advertise an unpublished, empty or incorrectly typed subject shelf', async () => {
+  for (const fields of [
+    { status: 'ready', subjects: [] },
+    { status: 'ready', subjects: [{ ...subject, kind: 'topic' }] },
+    { status: 'not_applicable', subjects: [subject] },
+  ]) {
+    const { transport } = fixture('overview', { overview: { version: 1, uid: 'u1', workspaceId: 'personal', release, selection, ...fields } });
+    await assert.rejects(createPersonalCurriculum(() => 'u1', transport).overview('u1', 'personal'), /could not be verified/);
+  }
+});
+
 test('node validates ancestry and immediate child levels', async () => {
   const {calls, transport} = fixture();
   const client = createPersonalCurriculum(() => 'u1', transport);

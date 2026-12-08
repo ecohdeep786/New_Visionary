@@ -5,7 +5,7 @@ import SpotIllustration from '@/components/landing/SpotIllustration';
 import GuideMark from './GuideMark';
 import { homeCopy } from '@/lib/homeCopy';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
-import { onboardingLearningContext } from '@/lib/onboardingLearningContext';
+import { useCurriculumOutline } from '@/hooks/useCurriculumProgress';
 import { useConnectedLearningOverview } from '@/hooks/useConnectedLearningOverview';
 import { useContinuityNext } from '@/hooks/useContinuityNext';
 import { useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
@@ -29,6 +29,39 @@ function SessionLine({ item, locale, t }) {
   </Link>;
 }
 
+function HomeSubjects({ accountId, workspaceId, locale }) {
+  const query = useCurriculumOutline(accountId, workspaceId);
+  const t = personalCurriculumCopy(locale);
+  const home = connectedSurfaceCopy(locale);
+  let content;
+  if (query.isError || query.isPaused) {
+    content = <div className="mt-3" role={query.isPaused ? 'status' : 'alert'}>
+      <p className="v-muted">{t(query.isPaused ? 'Reconnect to check your curriculum.' : 'Your curriculum could not be checked. Your saved work is unaffected.')}</p>
+      <ProductAction className="mt-2" busy={query.isFetching} onClick={() => query.refetch()}>{t('Try again')}</ProductAction>
+    </div>;
+  } else if (query.isPending) {
+    content = <p className="v-muted mt-3" role="status">{t('Checking your curriculum…')}</p>;
+  } else if (query.data.status === 'ready') {
+    content = <div className="v-subject-grid mt-4">{query.data.subjects.slice(0, 4).map(subject =>
+      <Link className="v-subject-card" key={subject.id} to={'/dashboard/learn?' + new URLSearchParams({ node: subject.id })}>
+        <span className="v-subject-symbol"><BookOpen size={24} aria-hidden="true" /></span>
+        <span><strong lang={subject.source.medium}>{subject.title}</strong>
+          <span className="v-muted">{t(subject.bookCount === 1 ? '{count} book' : '{count} books', { count: subject.bookCount })} · {t(subject.chapterCount === 1 ? '{count} chapter' : '{count} chapters', { count: subject.chapterCount })}</span>
+        </span>
+        <ArrowRight size={18} aria-hidden="true" />
+      </Link>)}</div>;
+  } else {
+    content = <p className="v-muted mt-3">{t(query.data.status === 'preparing' ? 'We’re preparing your curriculum' : 'This curriculum selection is not available.')}</p>;
+  }
+  return <section className="v-home-module" aria-labelledby="student-subjects-title">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <h2 id="student-subjects-title" className="v-home-plan-title">{home('Your subjects')}</h2>
+      <Link className="v-action-link text-sm" to="/dashboard/learn">{home('Browse curriculum')}<ArrowRight size={16} aria-hidden="true" /></Link>
+    </div>
+    {content}
+  </section>;
+}
+
 export default function ConnectedStudentHome({ account, active, locale }) {
   const navigate = useNavigate();
   const { workspaces, selectWorkspace } = useConnectedWorkspace();
@@ -42,8 +75,6 @@ export default function ConnectedStudentHome({ account, active, locale }) {
   // Counts describe the one loaded page of saved sessions; a further page is
   // shown as "n+" rather than implying a total.
   const count = value => sessions.data ? sessions.more ? `${value}+` : value : '—';
-  const context = onboardingLearningContext(account);
-  const subjects = Array.isArray(context?.subjects) ? context.subjects.filter(Boolean) : [];
   const practiceDue = practice.due.length;
   const practiceConfirmed = Boolean(practice.data && !practice.isError && !practice.isPaused);
   const practiceUnresolved = !practiceConfirmed || (!practiceDue && practice.hasNextPage);
@@ -133,17 +164,7 @@ export default function ConnectedStudentHome({ account, active, locale }) {
     </ProductPanel>
 
     <div className="v-home-modules">
-      <section className="v-home-module" aria-labelledby="student-subjects-title">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="student-subjects-title" className="v-home-plan-title">{t('Your subjects')}</h2>
-          <Link className="v-action-link text-sm" to="/dashboard/learn">{t('Browse curriculum')}<ArrowRight size={16} aria-hidden="true" /></Link>
-        </div>
-        {subjects.length ? <div className="v-subject-grid mt-4">{subjects.map(subject => <Link className="v-subject-card" key={subject} to="/dashboard/learn">
-          <span className="v-subject-symbol"><BookOpen size={24} aria-hidden="true" /></span>
-          <span><strong>{subject}</strong><span className="v-muted">{context?.board || ''}{context?.classLevel ? ` · ${context.classLevel}` : ''}</span></span>
-          <ArrowRight size={18} aria-hidden="true" />
-        </Link>)}</div> : <p className="v-muted mt-3">{t('Browse the published curriculum to find your subjects.')}</p>}
-      </section>
+      <HomeSubjects accountId={account.id} workspaceId={active.id} locale={locale} />
 
       <section className="v-home-module" aria-labelledby="student-activity-title">
         <h2 id="student-activity-title" className="v-home-plan-title">{t('Recent activity')}</h2>

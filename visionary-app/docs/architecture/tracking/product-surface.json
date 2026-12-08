@@ -5015,6 +5015,7 @@
         "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
         "frontend/src/hooks/useConnectedLearningOverview.js",
         "frontend/src/hooks/useContinuityNext.js",
+        "frontend/src/hooks/useCurriculumProgress.js",
         "frontend/src/hooks/usePracticeQueue.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
@@ -5067,6 +5068,7 @@
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/learningResumeClient.js",
         "frontend/src/services/organizationPolicy.js",
+        "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/projectPositionClient.js"
       ],
       "roles": [
@@ -5094,19 +5096,20 @@
         "frontend/src/components/dashboard/AccountRoleHome.jsx:69:57",
         "frontend/src/components/dashboard/AccountRoleHome.jsx:115:7",
         "frontend/src/components/dashboard/ConnectedStudentHome.jsx:23:10",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:84:45",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:87:24",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:87:163",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:95:15",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:100:30",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:104:48",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:117:9",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:130:187",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:139:11",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:141:90",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:154:17",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:166:11",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:170:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:40:7",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:46:7",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:59:7",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:115:45",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:118:24",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:118:163",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:126:15",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:131:30",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:135:48",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:148:9",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:161:187",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:175:17",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:187:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:191:11",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:114:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:115:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:118:51",
@@ -5244,6 +5247,7 @@
         "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
         "frontend/src/hooks/useConnectedLearningOverview.js",
         "frontend/src/hooks/useContinuityNext.js",
+        "frontend/src/hooks/useCurriculumProgress.js",
         "frontend/src/hooks/usePracticeQueue.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
@@ -5296,6 +5300,7 @@
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/learningResumeClient.js",
         "frontend/src/services/organizationPolicy.js",
+        "frontend/src/services/personalCurriculum.js",
         "frontend/src/services/projectPositionClient.js"
       ],
       "roles": [
@@ -5323,19 +5328,20 @@
         "frontend/src/components/dashboard/AccountRoleHome.jsx:69:57",
         "frontend/src/components/dashboard/AccountRoleHome.jsx:115:7",
         "frontend/src/components/dashboard/ConnectedStudentHome.jsx:23:10",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:84:45",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:87:24",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:87:163",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:95:15",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:100:30",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:104:48",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:117:9",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:130:187",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:139:11",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:141:90",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:154:17",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:166:11",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:170:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:40:7",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:46:7",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:59:7",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:115:45",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:118:24",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:118:163",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:126:15",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:131:30",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:135:48",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:148:9",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:161:187",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:175:17",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:187:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:191:11",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:114:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:115:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:118:51",
@@ -5638,16 +5644,16 @@
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx:5:1365",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:44:5",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:50:47",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:183:21",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:198:11",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:230:7",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:235:13",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:248:7",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:252:34",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:258:7",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:263:9",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:271:11",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:284:248",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:178:21",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:193:11",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:225:7",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:230:13",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:243:7",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:247:34",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:253:7",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:258:9",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:266:11",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:279:248",
         "frontend/src/components/dashboard/UnavailableRecord.jsx:16:5",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
@@ -6072,16 +6078,16 @@
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx:5:1365",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:44:5",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:50:47",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:183:21",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:198:11",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:230:7",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:235:13",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:248:7",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:252:34",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:258:7",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:263:9",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:271:11",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:284:248",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:178:21",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:193:11",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:225:7",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:230:13",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:243:7",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:247:34",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:253:7",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:258:9",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:266:11",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:279:248",
         "frontend/src/components/dashboard/UnavailableRecord.jsx:16:5",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
@@ -6333,16 +6339,16 @@
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx:5:1365",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:44:5",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:50:47",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:183:21",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:198:11",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:230:7",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:235:13",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:248:7",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:252:34",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:258:7",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:263:9",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:271:11",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:284:248",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:178:21",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:193:11",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:225:7",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:230:13",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:243:7",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:247:34",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:253:7",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:258:9",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:266:11",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:279:248",
         "frontend/src/components/dashboard/UnavailableRecord.jsx:16:5",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
@@ -18210,9 +18216,104 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:84:45",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:40:7",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 84,
+      "line": 40,
+      "column": 7,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => query.refetch()}"
+        }
+      ],
+      "calls": [
+        "query.refetch"
+      ],
+      "disabled": null,
+      "declarationSha256": "dc7716361c8d15b1edcb0b3825c2816936e886cd61a3f6ac5677faf3b6c9b5b1",
+      "routeIds": [
+        "/dashboard#index",
+        "/dashboard/home"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
+      "followUp": [
+        "CONTENT-04",
+        "SCOPE-06"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/sessions",
+        "GET /api/account/learning/practice",
+        "GET /api/workspaces/:workspaceId/continuity/next"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:46:7",
+      "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
+      "line": 46,
+      "column": 7,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "11b61e6d603f87c3fe94556a4ffa947581acefb02441e860d34828bc6e650154",
+      "routeIds": [
+        "/dashboard#index",
+        "/dashboard/home"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
+      "followUp": [
+        "CONTENT-04",
+        "SCOPE-06"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/sessions",
+        "GET /api/account/learning/practice",
+        "GET /api/workspaces/:workspaceId/continuity/next"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:59:7",
+      "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
+      "line": 59,
+      "column": 7,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "destination": "/dashboard/learn",
+      "disabled": null,
+      "declarationSha256": "a72a77ae3e13b7c4e89f39b89e93bd8d5919f82b557eaf0acf271a99ec41c6f3",
+      "routeIds": [
+        "/dashboard#index",
+        "/dashboard/home"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
+      "followUp": [
+        "CONTENT-04",
+        "SCOPE-06"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/sessions",
+        "GET /api/account/learning/practice",
+        "GET /api/workspaces/:workspaceId/continuity/next"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:115:45",
+      "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
+      "line": 115,
       "column": 45,
       "tag": "Link",
       "events": [],
@@ -18240,9 +18341,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:87:24",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:118:24",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 87,
+      "line": 118,
       "column": 24,
       "tag": "ProductAction",
       "events": [
@@ -18276,9 +18377,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:87:163",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:118:163",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 87,
+      "line": 118,
       "column": 163,
       "tag": "Link",
       "events": [],
@@ -18306,9 +18407,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:95:15",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:126:15",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 95,
+      "line": 126,
       "column": 15,
       "tag": "ProductAction",
       "events": [
@@ -18340,9 +18441,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:100:30",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:131:30",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 100,
+      "line": 131,
       "column": 30,
       "tag": "Link",
       "events": [],
@@ -18369,9 +18470,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:104:48",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:135:48",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 104,
+      "line": 135,
       "column": 48,
       "tag": "summary",
       "events": [],
@@ -18398,9 +18499,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:117:9",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:148:9",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 117,
+      "line": 148,
       "column": 9,
       "tag": "Link",
       "events": [],
@@ -18428,9 +18529,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:130:187",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:161:187",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 130,
+      "line": 161,
       "column": 187,
       "tag": "ProductAction",
       "events": [
@@ -18462,69 +18563,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:139:11",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:175:17",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 139,
-      "column": 11,
-      "tag": "Link",
-      "events": [],
-      "calls": [],
-      "destination": "/dashboard/learn",
-      "disabled": null,
-      "declarationSha256": "a72a77ae3e13b7c4e89f39b89e93bd8d5919f82b557eaf0acf271a99ec41c6f3",
-      "routeIds": [
-        "/dashboard#index",
-        "/dashboard/home"
-      ],
-      "reviewProfile": "authenticated-account",
-      "state": "connected",
-      "execution": "server",
-      "classificationReason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
-      "followUp": [
-        "CONTENT-04",
-        "SCOPE-06"
-      ],
-      "endpointEvidence": [
-        "GET /api/account/learning/sessions",
-        "GET /api/account/learning/practice",
-        "GET /api/workspaces/:workspaceId/continuity/next"
-      ],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:141:90",
-      "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 141,
-      "column": 90,
-      "tag": "Link",
-      "events": [],
-      "calls": [],
-      "destination": "/dashboard/learn",
-      "disabled": null,
-      "declarationSha256": "8868a610b86957b8e9bb62cc9fa99d60966c0534003c91cc3582b183a17ad13e",
-      "routeIds": [
-        "/dashboard#index",
-        "/dashboard/home"
-      ],
-      "reviewProfile": "authenticated-account",
-      "state": "connected",
-      "execution": "server",
-      "classificationReason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
-      "followUp": [
-        "CONTENT-04",
-        "SCOPE-06"
-      ],
-      "endpointEvidence": [
-        "GET /api/account/learning/sessions",
-        "GET /api/account/learning/practice",
-        "GET /api/workspaces/:workspaceId/continuity/next"
-      ],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:154:17",
-      "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 154,
+      "line": 175,
       "column": 17,
       "tag": "Link",
       "events": [],
@@ -18552,9 +18593,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:166:11",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:187:11",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 166,
+      "line": 187,
       "column": 11,
       "tag": "Link",
       "events": [],
@@ -18582,9 +18623,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:170:11",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:191:11",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 170,
+      "line": 191,
       "column": 11,
       "tag": "Link",
       "events": [],
@@ -27090,9 +27131,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:183:21",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:178:21",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 183,
+      "line": 178,
       "column": 21,
       "tag": "ProductAction",
       "events": [
@@ -27129,9 +27170,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:198:11",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:193:11",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 198,
+      "line": 193,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -27166,9 +27207,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:230:7",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:225:7",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 230,
+      "line": 225,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -27198,9 +27239,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:235:13",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:230:13",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 235,
+      "line": 230,
       "column": 13,
       "tag": "Link",
       "events": [],
@@ -27230,9 +27271,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:248:7",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:243:7",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 248,
+      "line": 243,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -27269,9 +27310,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:252:34",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:247:34",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 252,
+      "line": 247,
       "column": 34,
       "tag": "Link",
       "events": [],
@@ -27301,9 +27342,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:258:7",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:253:7",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 258,
+      "line": 253,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -27338,9 +27379,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:263:9",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:258:9",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 263,
+      "line": 258,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -27375,9 +27416,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:271:11",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:266:11",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 271,
+      "line": 266,
       "column": 11,
       "tag": "Link",
       "events": [],
@@ -27407,9 +27448,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:284:248",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:279:248",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 284,
+      "line": 279,
       "column": 248,
       "tag": "Link",
       "events": [],
@@ -61908,7 +61949,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "sourceSha256": "6eb8883ecb6dc3f48003301bce6888af8a916624fd8978c26ce562e79aae7e9a"
+      "sourceSha256": "58a4b923a4f9b496e7e6f823f070a17399d0ac8c17ad88d8e4fc65b084bb24ab"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx",
@@ -62076,7 +62117,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "sourceSha256": "2bd87b9b23cd161246114827689ec332f17c09357622f688e842c17234c590ec"
+      "sourceSha256": "e67bbb532a5cb436336dc2e9a41bbb128696d73a3e68cd37aca1dd46d699e509"
     },
     {
       "file": "frontend/src/components/dashboard/PersonalLearningWorkspace.jsx",
@@ -62576,7 +62617,7 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "836bb8a157616783130af26f387b425fc923f373817ee0886262cbc771c4887a"
+      "sourceSha256": "2de2e7dd51b0095418a0b6ae171fa1ca1ca387d0b29e3c04ede29f9dad3f08d7"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
@@ -62592,7 +62633,7 @@
     },
     {
       "file": "frontend/src/hooks/useCurriculumProgress.js",
-      "sourceSha256": "fc1de8bb5ab2b206db088854878b6c6d0f715777ba2bbed1f69b6f0f43a831a4"
+      "sourceSha256": "64eaa274d4eb37d5cbe5c56a85f651d0cec6fe075d85f785bd12fdcf6b8b8505"
     },
     {
       "file": "frontend/src/hooks/useIdentityEntry.js",
@@ -63408,7 +63449,7 @@
     },
     {
       "file": "frontend/src/services/personalCurriculum.js",
-      "sourceSha256": "2262cfb95d06dab0c2e593c4c72f2629048e5d0e1ce802d9391958b156a503fc"
+      "sourceSha256": "5341b391f77ac2fda5f55ecfd708b5f84ae4487831cc28394300c7e0e471c500"
     },
     {
       "file": "frontend/src/services/portfolioReviewDraft.ts",
@@ -66869,11 +66910,11 @@
   "counts": {
     "routes": 69,
     "registeredEndpoints": 94,
-    "controlDeclarations": 1537,
-    "routeReachableDeclarations": 800,
+    "controlDeclarations": 1538,
+    "routeReachableDeclarations": 801,
     "controlFiles": 203,
     "states": {
-      "connected": 662,
+      "connected": 663,
       "preview": 46,
       "missing": 58,
       "intentionally-unreleased": 771

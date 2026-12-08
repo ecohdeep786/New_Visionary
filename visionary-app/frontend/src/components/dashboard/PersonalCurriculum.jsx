@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowUpRight, BookOpen, ChevronRight, LibraryBig } from 'lucide-react';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { createPersonalCurriculum } from '@/services/personalCurriculum';
-import { useCurriculumProgress } from '@/hooks/useCurriculumProgress';
+import { useCurriculumOutline, useCurriculumProgress } from '@/hooks/useCurriculumProgress';
 import { personalCurriculumCopy } from '@/lib/personalCurriculumCopy';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
@@ -64,12 +64,7 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale }) {
   const heading = useRef(null), focusedView = useRef(''), releaseBaseline = useRef(null);
   const preparationController = useRef(null), attempted = useRef(''), placeController = useRef(null);
   const pendingPlace = useRef(null);
-  const query = useQuery({
-    queryKey: ['account', accountId, 'personal-curriculum', workspaceId, nodeId || 'root'],
-    queryFn: ({ signal }) => nodeId ? client.node(accountId, workspaceId, nodeId, signal) : client.overview(accountId, workspaceId, signal),
-    enabled: Boolean(accountId && workspaceId), retry: false, gcTime: 0, staleTime: 0,
-    refetchOnWindowFocus: 'always', refetchOnReconnect: 'always', refetchInterval: 30000,
-  });
+  const query = useCurriculumOutline(accountId, workspaceId, nodeId);
   // The saved place is a separate read: a place that cannot be checked must never
   // block the outline, and an outline error must never hide a usable place.
   const place = useCurriculumProgress(accountId, workspaceId);
