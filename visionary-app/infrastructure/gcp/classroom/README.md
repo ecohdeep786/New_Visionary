@@ -12,6 +12,8 @@ Gradebook saves the teacher's status and assignment filters for the current clas
 
 Teachers can browse current published curriculum in the workspace Library and attach a topic to an assignment draft. Publishing preserves the exact release, topic and source digest. The Class Library, classwork and private study resolve that reference from the curriculum database. Existing learner work keeps its original attachment until the learner explicitly adopts a newer assignment version. If a source changes or is withdrawn, the original response and study remain available and the source link is hidden.
 
+The Review queue uses submitted revisions to order work and indicates whether the teacher has saved a review draft. Home resumes that draft beside the submitted response. The Learners directory searches active enrollments in the teacher's current workspace and links to the owned class and the learner's pending reviews. Revocation removes the corresponding entries from both views.
+
 ## Release checks
 
 - Apply migrations 33 through 35 through the existing data job. Apply [the scoped grants](./grants.sql) to the reviewed workspace API role for the selected environment.
