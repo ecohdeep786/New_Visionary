@@ -22,6 +22,7 @@ import { CareerController } from '../career/career.controller';
 import { PortfolioController } from '../career/portfolio.controller';
 import { NotificationController } from '../notifications/notification.controller';
 import { SupportController } from '../notifications/support.controller';
+import { OrganizationController } from '../organization/organization.controller';
 import { PrivacyJobsController } from '../privacycore/privacy-jobs.controller';
 
 type PageRead = (path: string, options?: { accountId?: string }) => Promise<unknown>;
@@ -56,6 +57,7 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
   const notifications = app.get(NotificationController);
   const support = app.get(SupportController);
   const privacy = app.get(PrivacyJobsController);
+  const organization = app.get(OrganizationController);
   return async (req: Request): Promise<RenderedPage> => {
     const url = new URL(origin);
     const requested = req.originalUrl;
@@ -145,6 +147,9 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
         if (resource.pathname === '/account/preferences') return await preferences.read(scoped);
         const workspacePreference = /^\/workspaces\/([A-Za-z0-9_-]+)\/preferences$/.exec(resource.pathname);
         if (workspacePreference) return await workspacePreferences.read(scoped, workspacePreference[1]);
+        const organizationPath = /^\/workspaces\/([A-Za-z0-9_-]+)\/organization\/(people|audit)$/.exec(resource.pathname);
+        if (organizationPath) return organizationPath[2] === 'people'
+          ? await organization.people(scoped, organizationPath[1], query) : await organization.audit(scoped, organizationPath[1], query);
         if (resource.pathname === '/account/privacy/requests') return await privacy.requests(scoped);
         if (resource.pathname === '/account/notifications') return await notifications.inbox(scoped, query);
         if (resource.pathname === '/account/notifications/summary') return await notifications.summary(scoped);

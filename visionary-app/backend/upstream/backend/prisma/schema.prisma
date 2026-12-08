@@ -592,6 +592,7 @@ model LocalMigrationItem {
 /// Explicit membership linking a person to a workspace with a role/purpose.
 /// Unique constraint prevents duplicate membership; source/version are tracked.
 model WorkspaceMembership {
+  organizationAuditPosition OrganizationAuditPosition?
   id            String        @id @default(cuid())
   uid           String
   workspaceId   String
@@ -648,6 +649,7 @@ model Invitation {
 }
 
 model InstitutionApproval {
+  auditPositions OrganizationAuditPosition[]
   id               String   @id
   workspaceId      String
   administratorUid String
@@ -664,6 +666,21 @@ model InstitutionApproval {
   @@unique([id, workspaceId])
   @@index([workspaceId, expiresAt])
   @@map("institution_approvals")
+}
+
+model OrganizationAuditPosition {
+  membershipId String @id @map("membership_id")
+  approvalId   String @map("approval_id")
+  revision     Int
+  periodDays   Int    @map("period_days")
+  source       String
+  pageCursor   String? @map("page_cursor")
+  eventId      String? @map("event_id")
+  updatedAt    DateTime @default(now()) @map("updated_at")
+  membership   WorkspaceMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  approval     InstitutionApproval @relation(fields: [approvalId], references: [id], onDelete: NoAction)
+
+  @@map("organization_audit_positions")
 }
 
 enum InvitationStatus {

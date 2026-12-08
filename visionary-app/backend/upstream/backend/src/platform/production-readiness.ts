@@ -1,5 +1,6 @@
 import type { ConfigService } from '@nestjs/config';
 import { verifyClassroomAccess } from '../classroom/classroom-database';
+import { verifyOrganizationAccess } from '../organization/organization.service';
 import { verifyCareerAccess } from '../career/career-database';
 import { verifyAccountUpdatesAccess } from '../notifications/account-updates.store';
 import type { Prisma } from '@prisma/client';
@@ -239,6 +240,7 @@ export function productionReadiness(
         if (guideEnabled) await checkGuideAccess(tx);
         if (classroomEnabled) await verifyClassroomAccess(tx);
         if (guideEnabled && classroomEnabled) await checkClassroomGuideSchema(tx);
+        if (config.get('DATA_ORGANIZATION_ENABLED') === 'true') await verifyOrganizationAccess(tx);
         if (config.get('DATA_CAREER_ENABLED') === 'true') await verifyCareerAccess(tx);
         if (config.get('DATA_NOTIFICATIONS_ENABLED') === 'true') await verifyAccountUpdatesAccess(tx, 'notifications');
         if (config.get('DATA_SUPPORT_CASES_ENABLED') === 'true') await verifyAccountUpdatesAccess(tx, 'support');

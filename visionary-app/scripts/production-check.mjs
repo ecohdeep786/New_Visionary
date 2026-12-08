@@ -22,7 +22,7 @@ try {
   cpSync(join(root, 'backend/upstream/backend/prisma/schema.prisma'), join(backend, 'prisma/schema.prisma'));
   symlinkSync(realpathSync(join(runtime, 'node_modules')), join(backend, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
   run([join(runtime, 'node_modules/prisma/build/index.js'), 'generate', '--schema', join(backend, 'prisma/schema.prisma')], backend);
-  const tests = ['firebase-admin', 'firebase-product', 'account-storage', 'billing', 'billing-invoice-integrity', 'billing-live-mode', 'feedback', 'production-http', 'production-readiness', 'privacy-jobs'];
+  const tests = ['firebase-admin', 'firebase-product', 'account-storage', 'billing', 'billing-invoice-integrity', 'billing-live-mode', 'feedback', 'production-http', 'production-readiness', 'privacy-jobs', 'organization-audit'];
   // Main predates the independently delivered account-directory feature. Its
   // source and regressions must arrive together when that feature is released.
   const hasDirectory = existsSync(join(backend, 'src/auth/firebase-product/account-directory.ts'));
@@ -102,6 +102,7 @@ try {
     cpSync(join(root, 'backend/upstream/backend/prisma/migrations/20261209000038_career_workspace'), join(backend, 'prisma/migrations/20261209000038_career_workspace'), { recursive: true });
     cpSync(join(root, 'backend/upstream/backend/prisma/migrations/20261209000039_notifications_support'), join(backend, 'prisma/migrations/20261209000039_notifications_support'), { recursive: true });
     cpSync(join(root, 'backend/upstream/backend/prisma/migrations/20261209000040_workspace_settings'), join(backend, 'prisma/migrations/20261209000040_workspace_settings'), { recursive: true });
+    cpSync(join(root, 'backend/upstream/backend/prisma/migrations/20261209000041_organization_audit'), join(backend, 'prisma/migrations/20261209000041_organization_audit'), { recursive: true });
     for (const file of ['data-01/postgres-fixture.cjs', 'data-02/postgres-fixture.cjs', 'data-03/provisioning.test.mjs', 'data-07/workspace-leave.sql.test.mjs']) {
       const destination = join(testRoot, 'contracts', file); mkdirSync(dirname(destination), { recursive: true });
       cpSync(join(root, 'backend/tests/contracts', file), destination);

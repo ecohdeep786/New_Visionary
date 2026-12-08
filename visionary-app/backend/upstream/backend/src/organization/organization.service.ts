@@ -1,0 +1,239 @@
+import { HttpException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { Prisma } from '@prisma/client';
+import { createHash } from 'node:crypto';
+import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
+import { accountDocument } from '../auth/firebase-product/account-storage';
+import { INSTITUTION_INVITATION_POLICY } from '../invitations/institution-approval';
+import { WorkspaceRuntimeConnection } from '../overview/workspace-runtime-connection';
+import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-identity';
+import { changedAudit, initialAuditPosition, OrganizationAuditCursor, organizationId, type AuditPosition, type OrganizationRole } from './organization.contract';
+
+type Tx = Prisma.TransactionClient;
+type Scope = { id: string; name: string; owner: string; membership: string; approval: string; role: 'OWNER' | 'ADMIN' };
+type AuditRow = {
+  id: string; source: Exclude<AuditPosition['source'], 'all'>; operation: string; outcome: 'SUCCESS' | 'DENIED' | 'FAILED';
+  actorKind: 'you' | 'owner' | 'member' | 'reviewer' | 'system' | 'former'; actor: string | null;
+  resourceType: string; resourceId: string | null; at: Date;
+};
+type Member = { id: string; uid: string; role: OrganizationRole; joinedAt: Date };
+type View = AuditPosition & { revision: number; approval: string };
+const pageSize = 20;
+const dayMs = 86400000;
+const topics = {
+  'invitation.issued': 'membership', 'invitation.accepted': 'membership', 'invitation.accept': 'membership',
+  'invitation.revoked': 'membership', 'invitation.expired': 'membership', 'workspace.membership.left': 'membership',
+  'workspace.create': 'workspace', 'institution.approved': 'workspace', 'institution.revoked': 'workspace',
+} as const;
+const topicSQL = Prisma.join(Object.entries(topics).map(([operation, source]) => Prisma.sql`(${operation}, ${source})`));
+const digest = (parts: unknown[]) => createHash('sha256').update(JSON.stringify(parts)).digest('hex');
+const noAccess = () => new NotFoundException('Choose an approved organization workspace with administrator access.');
+
+export async function verifyOrganizationAccess(tx: Tx) {
+  const [result] = await tx.$queryRaw<{ safe: boolean }[]>`
+    SELECT has_column_privilege('institution_approvals', 'administratorUid', 'SELECT')
+      AND has_column_privilege('audit_events', 'actorUid', 'SELECT')
+      AND has_table_privilege('organization_audit_positions', 'SELECT')
+      AND has_table_privilege('organization_audit_positions', 'INSERT')
+      AND has_column_privilege('organization_audit_positions', 'page_cursor', 'UPDATE')
+      AND NOT has_table_privilege('organization_audit_positions', 'DELETE')
+      AND NOT has_any_column_privilege('audit_events', 'UPDATE')
+      AND NOT has_table_privilege('audit_events', 'DELETE')
+      AND NOT has_table_privilege('audit_events', 'TRUNCATE') AS safe`;
+  if (!result?.safe) throw Error('Organization data access is unavailable.');
+}
+
+@Injectable()
+export class OrganizationService {
+  constructor(private readonly config: ConfigService, private readonly accounts: FirebaseProductService,
+    private readonly connection: WorkspaceRuntimeConnection) {}
+
+  private async requireScope(tx: Tx, uid: string, workspaceId: string) {
+    const [scope] = await tx.$queryRaw<Scope[]>`
+      SELECT w.id, w.name, w.uid AS owner, m.id AS membership, a.id AS approval, m.role::text AS role
+      FROM workspaces w
+      JOIN workspace_memberships m ON m."workspaceId"=w.id AND m.uid=${uid}
+      JOIN workspace_memberships o ON o."workspaceId"=w.id AND o.uid=w.uid AND o.role='OWNER'
+      JOIN LATERAL (
+        SELECT s.id FROM institution_approvals s
+        WHERE s."workspaceId"=w.id AND s."administratorUid"=w.uid AND s.policy=${INSTITUTION_INVITATION_POLICY}
+          AND s."revokedAt" IS NULL AND s."approvedAt" <= timezone('UTC',clock_timestamp())
+          AND s."expiresAt" > timezone('UTC',clock_timestamp())
+        ORDER BY s."approvedAt" DESC, s.id DESC LIMIT 1
+      ) a ON true
+      WHERE w.id=${workspaceId} AND NOT w."isPersonal"
+        AND ((w.uid=${uid} AND m.role='OWNER') OR (w.uid<>${uid} AND m.role='ADMIN'))
+        AND NOT EXISTS (SELECT 1 FROM deletion_tombstones t WHERE
+          (t."resourceType"='workspace' AND t."resourceId"=w.id)
+          OR (t."resourceType"='person' AND t.uid IN (w.uid,${uid})))`;
+    if (!scope) throw noAccess();
+    return scope;
+  }
+
+  private async authorized<T>(uid: string, workspaceId: string, work: (tx: Tx, scope: Scope) => Promise<T>) {
+    if (this.config.get('DATA_ORGANIZATION_ENABLED') !== 'true' || !organizationId.test(workspaceId)) throw noAccess();
+    try {
+      if ((await this.accounts.me(uid)).identity !== 'organization') throw noAccess();
+      const { client, identity } = this.connection.connect();
+      return await client.$transaction(async tx => {
+        await assertWorkspaceRuntimeIdentity(tx, identity);
+        await tx.$queryRaw`SELECT set_config('statement_timeout', '4500', true)`;
+        const scope = await this.requireScope(tx, uid, workspaceId);
+        const value = await work(tx, scope);
+        const final = await this.requireScope(tx, uid, workspaceId);
+        if (scope.membership !== final.membership || scope.approval !== final.approval || scope.role !== final.role) throw noAccess();
+        return value;
+      }, { isolationLevel: 'ReadCommitted', maxWait: 3000, timeout: 6000 });
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      throw new ServiceUnavailableException('Organization records are unavailable. Try again in a moment.');
+    }
+  }
+
+  // Resolve names only after the SQL read has scoped the counterparties to
+  // current memberships. Query masks keep account identifiers and evidence private.
+  private async displayNames(uids: string[]) {
+    const ids = [...new Set(uids.filter(uid => organizationId.test(uid) && !/^__.*__$/.test(uid)))];
+    if (!ids.length) return new Map<string, string>();
+    const db = this.accounts.getDatabase();
+    const snapshots = await db.getAll(...ids.map(uid => accountDocument(db, uid)),
+      { fieldMask: ['uid', 'profile.full_name', 'identity.displayName'] });
+    const entries = snapshots.flatMap(row => {
+      const account = row.data();
+      const name = account?.profile?.full_name || account?.identity?.displayName;
+      return account?.uid === row.id && typeof name === 'string' && name.trim()
+        ? [[row.id, name.trim().slice(0, 120)] as const] : [];
+    });
+    return new Map(entries);
+  }
+
+  people(uid: string, workspaceId: string, { role, after }: { role: OrganizationRole | 'all'; after: string | null }) {
+    return this.authorized(uid, workspaceId, async (tx, scope) => {
+      const rows = await tx.$queryRaw<Member[]>`
+        WITH roster AS NOT MATERIALIZED (
+          SELECT m.id, m.uid, m.role::text, m."joinedAt" FROM workspace_memberships m
+          WHERE m."workspaceId"=${scope.id} AND (${role}='all' OR m.role::text=${role})
+            AND ((m.role='OWNER' AND m.uid=${scope.owner}) OR m.role<>'OWNER')
+            AND NOT EXISTS (SELECT 1 FROM deletion_tombstones d WHERE d.uid=m.uid AND d."resourceType"='person')
+        )
+        SELECT id, uid, role, "joinedAt" FROM roster
+        WHERE (${after}::text IS NULL OR (id>${after} AND EXISTS (SELECT 1 FROM roster WHERE id=${after})))
+        ORDER BY id ASC LIMIT ${pageSize + 1}`;
+      if (after && !rows.length) throw new NotFoundException('Refresh People to open the current membership list.');
+      const page = rows.slice(0, pageSize);
+      const names = await this.displayNames(page.map(row => row.uid));
+      return { version: 1, uid, workspaceId, workspaceName: scope.name, role, after,
+        entries: page.map(row => ({ id: row.id, role: row.role, name: names.get(row.uid) ?? null,
+          currentAccount: row.uid === uid, joinedAt: row.joinedAt.toISOString() })),
+        nextCursor: rows.length > pageSize ? page[pageSize - 1].id : null,
+      };
+    });
+  }
+
+  private async saved(tx: Tx, scope: Scope) {
+    const [row] = await tx.$queryRaw<View[]>`
+      SELECT approval_id AS approval, revision, period_days AS period, source, page_cursor AS cursor, event_id AS "eventId"
+      FROM organization_audit_positions WHERE membership_id=${scope.membership}`;
+    return { revision: row?.revision ?? 0, position: row?.approval === scope.approval
+      ? { period: row.period, source: row.source, cursor: row.cursor, eventId: row.eventId } : initialAuditPosition };
+  }
+
+  private async auditPage(tx: Tx, scope: Scope, uid: string, position: AuditPosition) {
+    const [clock] = await tx.$queryRaw<{ at: Date }[]>`SELECT date_trunc('milliseconds', clock_timestamp()) AS at`;
+    const tokens = new OrganizationAuditCursor(this.config.get<string>('AUTH_RATE_LIMIT_KEY') || '',
+      [uid, scope.id, scope.membership, scope.approval], position);
+    const cursor = position.cursor ? tokens.read(position.cursor, clock.at) : null;
+    const asOf = cursor?.asOf ?? clock.at.toISOString();
+    const from = new Date(Date.parse(asOf) - position.period * dayMs).toISOString();
+    const newer = cursor?.direction === 'newer';
+    const seek = !cursor?.boundary ? Prisma.empty : newer
+      ? Prisma.sql`AND (a."createdAt", a.id) > (${cursor.boundary.at}::timestamptz AT TIME ZONE current_setting('TimeZone'), ${cursor.boundary.id})`
+      : Prisma.sql`AND (a."createdAt", a.id) < (${cursor.boundary.at}::timestamptz AT TIME ZONE current_setting('TimeZone'), ${cursor.boundary.id})`;
+    const direction = newer ? Prisma.sql`ASC` : Prisma.sql`DESC`;
+    // Existing audit writers use the database clock for the timestamp column.
+    // Convert the UTC page bounds into that clock's zone before using the index.
+    const rows = await tx.$queryRaw<AuditRow[]>`
+      SELECT a.id, kind.source, a.operation, a.outcome::text, a."resourceType", a."resourceId", a."createdAt" AT TIME ZONE current_setting('TimeZone') AS at,
+        CASE WHEN actor.id IS NOT NULL THEN actor.uid END AS actor,
+        CASE WHEN a."actorType"='system' THEN 'system'
+          WHEN COALESCE(a."actorUid",a.uid)=${uid} THEN 'you'
+          WHEN a.operation IN ('institution.approved','institution.revoked') THEN 'reviewer'
+          WHEN actor.uid=${scope.owner} THEN 'owner' WHEN actor.id IS NOT NULL THEN 'member'
+          ELSE 'former' END AS "actorKind"
+      FROM audit_events a
+      JOIN (VALUES ${topicSQL}) AS kind(operation,source) ON kind.operation=a.operation
+      LEFT JOIN workspace_memberships actor ON actor."workspaceId"=a."workspaceId"
+        AND actor.uid=COALESCE(a."actorUid",CASE WHEN a."actorType"='user' THEN a.uid END)
+        AND NOT EXISTS (SELECT 1 FROM deletion_tombstones d WHERE d.uid=actor.uid AND d."resourceType"='person')
+      WHERE a."workspaceId"=${scope.id} AND (${position.source}='all' OR kind.source=${position.source})
+        AND a."createdAt" BETWEEN (${from}::timestamptz AT TIME ZONE current_setting('TimeZone'))
+          AND (${asOf}::timestamptz AT TIME ZONE current_setting('TimeZone')) ${seek}
+      ORDER BY a."createdAt" ${direction}, a.id ${direction} LIMIT ${pageSize + 1}`;
+    const page = rows.slice(0, pageSize);
+    if (newer) page.reverse();
+    if (cursor?.boundary && !page.length) throw changedAudit();
+    const olderPage = newer || rows.length > pageSize;
+    const newerPage = newer ? rows.length > pageSize : cursor?.direction === 'older';
+    const token = (row: AuditRow, direction: 'older' | 'newer') =>
+      tokens.sign({ asOf, boundary: { at: row.at.toISOString(), id: row.id }, direction });
+    return { page, from, asOf, first: tokens.sign({ asOf, boundary: null, direction: 'first' }),
+      older: olderPage ? token(page[page.length - 1], 'older') : null, newer: newerPage ? token(page[0], 'newer') : null };
+  }
+
+  audit(uid: string, workspaceId: string, query: AuditPosition | null) {
+    return this.authorized(uid, workspaceId, async (tx, scope) => {
+      const saved = await this.saved(tx, scope);
+      let position = query ?? saved.position;
+      let pageExpired = false;
+      const result = await this.auditPage(tx, scope, uid, position).catch(error => {
+        if (query || !position.cursor || !(error instanceof HttpException) || error.getStatus() !== 409) throw error;
+        pageExpired = true;
+        position = { ...position, cursor: null, eventId: null };
+        return this.auditPage(tx, scope, uid, position);
+      });
+      const names = await this.displayNames(result.page.flatMap(row =>
+        ['owner', 'member', 'you'].includes(row.actorKind) && row.actor ? [row.actor] : []));
+      const entries = result.page.map(row => ({
+        id: row.id, source: row.source, operation: row.operation, outcome: row.outcome, actorKind: row.actorKind,
+        actorName: row.actor && ['owner', 'member'].includes(row.actorKind) ? names.get(row.actor) ?? null : null,
+        target: ['invitation', 'workspace', 'institutionApproval', 'membership'].includes(row.resourceType) ? row.resourceType : 'workspace',
+        reference: row.resourceId && organizationId.test(row.resourceId) ? row.resourceId : null, at: row.at.toISOString(),
+      }));
+      const eventId = entries.some(row => row.id === position.eventId) ? position.eventId : null;
+      return { version: 1, uid, workspaceId, workspaceName: scope.name, revision: saved.revision,
+        position: { ...position, eventId }, pageExpired, from: result.from, asOf: result.asOf, older: result.older, newer: result.newer, entries };
+    });
+  }
+
+  saveAudit(uid: string, workspaceId: string, command: { commandId: string; expectedRevision: number; position: AuditPosition }) {
+    return this.authorized(uid, workspaceId, async (tx, scope) => {
+      const operation = 'organization.audit.position';
+      const key = 'org-audit-v1-' + digest([uid, command.commandId]);
+      const payloadDigest = digest([scope.id, scope.membership, scope.approval, command.expectedRevision, command.position]);
+      await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${scope.membership}::text, 0))`;
+      const existing = await tx.commandResult.findUnique({ where: { commandId: key },
+        select: { uid: true, workspaceId: true, kind: true, status: true, payloadDigest: true, revision: true } });
+      const revision = command.expectedRevision + 1;
+      if (existing) {
+        if (existing.uid !== uid || existing.workspaceId !== workspaceId || existing.kind !== operation ||
+            existing.status !== 'COMMITTED' || existing.revision !== revision || existing.payloadDigest !== payloadDigest) throw changedAudit();
+        return { version: 1, uid, workspaceId, revision, commandId: command.commandId, replayed: true };
+      }
+      const current = await this.saved(tx, scope);
+      if (current.revision !== command.expectedRevision) throw changedAudit();
+      const { period, source, cursor, eventId } = command.position;
+      const { first, page } = await this.auditPage(tx, scope, uid, command.position);
+      if (eventId && !page.some(row => row.id === eventId)) throw changedAudit();
+      await tx.$executeRaw`
+        INSERT INTO organization_audit_positions(membership_id, approval_id, revision, period_days, source, page_cursor, event_id)
+          VALUES (${scope.membership}, ${scope.approval}, ${revision}, ${period}, ${source}, ${cursor ?? first}, ${eventId})
+        ON CONFLICT (membership_id) DO UPDATE SET approval_id=EXCLUDED.approval_id, revision=EXCLUDED.revision,
+          period_days=EXCLUDED.period_days, source=EXCLUDED.source, page_cursor=EXCLUDED.page_cursor,
+          event_id=EXCLUDED.event_id, updated_at=CURRENT_TIMESTAMP`;
+      const receipt = { version: 1, uid, workspaceId, revision, commandId: command.commandId, replayed: false };
+      await tx.commandResult.create({ select: { id: true }, data: { uid, workspaceId, commandId: key, kind: operation,
+        status: 'COMMITTED', payloadDigest, revision, committedAt: new Date(), resultJson: receipt } });
+      return receipt;
+    });
+  }
+}

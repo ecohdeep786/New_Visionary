@@ -4,11 +4,13 @@ import { primaryWorkspaceCopy } from '@/lib/primaryWorkspaceCopy';
 import { parentCopy } from '@/lib/parentCopy';
 import { roomCopy } from '@/lib/roomCopy';
 import WorkspaceEmptyState from '@/components/dashboard/WorkspaceEmptyState';
+import AccountOrganization from '@/components/dashboard/AccountOrganization';
 
 export default function AccountRelationships({ childrenView = false, people = false, reports = false }) {
   const { ctx: { locale } } = useWorkspace();
   const copy = childrenView || reports ? parentCopy(locale) : primaryWorkspaceCopy(locale);
   const message = roomCopy(locale).unavailable;
+  if (people) return <AccountOrganization area="people" />;
   if (reports) return <div className="v-page" lang={locale}>
     <header><Link to="/dashboard/child" className="v-action-link">{copy('Return to children')}</Link>
       <h1 className="v-title mt-3">{copy('Their learning, in context')}</h1></header>
@@ -26,9 +28,9 @@ export default function AccountRelationships({ childrenView = false, people = fa
     </section>
   </div>;
   return <div className="v-page" lang={locale}>
-    <header><h1 className="v-title">{copy(people ? 'People & connections' : 'Connections')}</h1>
+    <header><h1 className="v-title">{copy('Connections')}</h1>
       <p className="mt-2 text-sm leading-6 text-[#6e6e73]">{copy('Your personal and work relationships, each with its own permission.')}</p></header>
-    <details className="v-connection-request"><summary>{copy(people ? 'Invite someone to your organization' : 'Connect with a teacher or collaborator')}</summary>
+    <details className="v-connection-request"><summary>{copy('Connect with a teacher or collaborator')}</summary>
       <p className="v-muted mt-3">{message}</p></details>
     <p className="v-notice">{message}</p>
     {['Requests', 'Connected', 'Closed history'].map(label => <section key={label}>

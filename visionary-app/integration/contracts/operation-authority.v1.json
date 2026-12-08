@@ -12,6 +12,10 @@
     "No client UID/role/workspace/consent flag, preview guard, signed URL, queue event, payer status or ML output independently grants authority."
   ],
   "stores": {
+    "organizationAudit": {
+      "state": "observed",
+      "authority": "PostgreSQL owns active institution approval, membership, append-only event history, and revisioned audit position. Firebase supplies account identity and scoped display names."
+    },
     "privacyJobs": {
       "state": "observed",
       "authority": "Owner-scoped Firestore request status with fenced export leases and audit metadata. GCS owns the immutable export bytes. SQL resolves current personal workspace ownership."
@@ -908,6 +912,18 @@
       ],
       "state": "observed"
     },
+    "organizationAudit": {
+      "actor": "Current verified organization account with expected-session account match. Changes require exact Origin and CSRF.",
+      "workspace": "Canonical workspace owner or administrator membership, non-personal workspace, active institution approval and current deletion state.",
+      "object": "The audit reads append-only actions through a pinned keyset page. Preferences use membership-scoped revisions and command receipts.",
+      "source": "The active member directory projects display names and roles. Audit projects bounded organization event attributes and actor labels.",
+      "consent": "Filters and cursor are bound to the account, workspace, membership and approval.",
+      "stores": [
+        "organizationAudit",
+        "auth"
+      ],
+      "state": "observed"
+    },
     "privacyJobs": {
       "actor": "Current session, expected account and per-UID limits. Commands require Origin and CSRF. Deletion requests require explicit confirmation and recent sign-in.",
       "workspace": "Owner workspace is rechecked around export collection and delivery.",
@@ -1508,6 +1524,20 @@
       "profile": "classroomTeachingRead",
       "controller": "ClassroomController",
       "sourceFile": "backend/upstream/backend/src/classroom/classroom.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/organization/audit",
+      "profile": "organizationAudit",
+      "controller": "OrganizationController",
+      "sourceFile": "backend/upstream/backend/src/organization/organization.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/organization/people",
+      "profile": "organizationAudit",
+      "controller": "OrganizationController",
+      "sourceFile": "backend/upstream/backend/src/organization/organization.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -2166,6 +2196,13 @@
       "profile": "guideRuntime",
       "controller": "GuideController",
       "sourceFile": "backend/upstream/backend/src/guide/guide.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/organization/audit/position",
+      "profile": "organizationAudit",
+      "controller": "OrganizationController",
+      "sourceFile": "backend/upstream/backend/src/organization/organization.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -3378,6 +3415,10 @@
       "sha256Lf": "38a23bbee203a91d77042cf493d908e1d06a3e5ee9564c4166b9855e904ec921"
     },
     {
+      "file": "backend/upstream/backend/src/organization/organization.controller.ts",
+      "sha256Lf": "901b9d4126ec716825bfb58b4c9644e3200745a9fd01a87cdbfde788a3ca2e51"
+    },
+    {
       "file": "backend/upstream/backend/src/invitations/product-invitation.controller.ts",
       "sha256Lf": "40aae7c7784d238592803fb9a42239833153aceb19446430b355f0266944e2c9"
     },
@@ -3435,7 +3476,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sha256Lf": "247d20f14c456319eb4cd692319ba081cff1a580415243cecee1f4da3fbc236c"
+      "sha256Lf": "044398382fd2aec5d9ac009d8c51ebb36b1512fba17abd54404a5eb0edaf7e38"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/request-authority.ts",
@@ -3443,7 +3484,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.service.ts",
-      "sha256Lf": "23f4ea50bd61b761d53eb21e5a4144b6dfadfa622c3ca1d72fd2224dc2059bd0"
+      "sha256Lf": "ee196c8ca0cb4140e110a086a355ddc8517ef43e2ee13d36f6fe8054d3bde409"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/account-storage.ts",
@@ -3810,6 +3851,14 @@
       "sha256Lf": "15113363fac5b78065c97df4844697809b56acd581d4bde3fc610fed62d2152c"
     },
     {
+      "file": "backend/upstream/backend/src/organization/organization.contract.ts",
+      "sha256Lf": "d307b230cbda52ea86fc0faa8c20c14382d299f2d56f0284defb86a10968e127"
+    },
+    {
+      "file": "backend/upstream/backend/src/organization/organization.service.ts",
+      "sha256Lf": "d54e31f21df2fb1614188eca38e41323d32cf8c83bb3cd17b2750755e1dcc953"
+    },
+    {
       "file": "backend/upstream/backend/src/privacycore/privacy-jobs.service.ts",
       "sha256Lf": "ebf35881b87d71c952d90846c48721b0709090e9492dc36bd950b68439732d48"
     },
@@ -3883,15 +3932,15 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "304e45e885c64179dab5c39a653e758e3f266e309c1e68f6b45d3345ffeadb6d"
+      "sha256Lf": "6d21d4b6f9f1ba0cde3836c7ff4e125bfbc0cafb555243743d0665542496824b"
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "40c1628d9b0f2dedc5637f4a8aff1cb47c900f15341da15239c001ad6851665d"
+      "sha256Lf": "01a35b375eaa44a2f0acc55fd04d9629f2f37db8444e3b77a5c54bf4f5d8a2a3"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "19780ab67299c209922b2ecd15907514b7b75fda6687336922f9db06c88b716c"
+      "sha256Lf": "794f72f6b4e89d4f024df929f6215e29fbc5f577258d85f5d0ab98c53aa5c214"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

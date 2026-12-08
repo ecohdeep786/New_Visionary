@@ -8124,6 +8124,7 @@
         "frontend/src/api/firebase/sessionSignal.js",
         "frontend/src/api/firebase/signInMethods.js",
         "frontend/src/components/VisionaryLogo.jsx",
+        "frontend/src/components/dashboard/AccountOrganization.jsx",
         "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx",
         "frontend/src/components/dashboard/DashboardLayout.jsx",
@@ -8145,6 +8146,8 @@
         "frontend/src/components/landing/SpotIllustration/scenes-portraits.jsx",
         "frontend/src/components/landing/SpotIllustration/scenes-primary.jsx",
         "frontend/src/components/landing/SpotIllustration/scenes-wide.jsx",
+        "frontend/src/components/ui/ProductAction.jsx",
+        "frontend/src/components/ui/ProductPanel.jsx",
         "frontend/src/components/ui/dialog.jsx",
         "frontend/src/components/ui/dropdown-menu.jsx",
         "frontend/src/components/ui/sheet.jsx",
@@ -8198,6 +8201,7 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/settingsPreferences.js"
       ],
@@ -8216,6 +8220,16 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:265:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:59:13",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:65:9",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:154:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:159:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:160:55",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:162:62",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:165:9",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:177:32",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:193:25",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:194:25",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:126:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:130:51",
@@ -8264,12 +8278,13 @@
         "frontend/src/components/ui/dropdown-menu.jsx:63:3",
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:13:13",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:16:29",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:20:41",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:21:43",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:25:7",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:31:47",
+        "frontend/src/components/ui/ProductAction.jsx:37:10",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:15:13",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:18:29",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:22:41",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:23:43",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:27:7",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:33:47",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -8867,6 +8882,7 @@
         "frontend/src/api/firebase/sessionSignal.js",
         "frontend/src/api/firebase/signInMethods.js",
         "frontend/src/components/VisionaryLogo.jsx",
+        "frontend/src/components/dashboard/AccountOrganization.jsx",
         "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx",
         "frontend/src/components/dashboard/DashboardLayout.jsx",
@@ -8888,6 +8904,8 @@
         "frontend/src/components/landing/SpotIllustration/scenes-portraits.jsx",
         "frontend/src/components/landing/SpotIllustration/scenes-primary.jsx",
         "frontend/src/components/landing/SpotIllustration/scenes-wide.jsx",
+        "frontend/src/components/ui/ProductAction.jsx",
+        "frontend/src/components/ui/ProductPanel.jsx",
         "frontend/src/components/ui/dialog.jsx",
         "frontend/src/components/ui/dropdown-menu.jsx",
         "frontend/src/components/ui/sheet.jsx",
@@ -8941,6 +8959,7 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/settingsPreferences.js"
       ],
@@ -8955,6 +8974,16 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:265:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:59:13",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:65:9",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:154:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:159:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:160:55",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:162:62",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:165:9",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:177:32",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:193:25",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:194:25",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:126:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:130:51",
@@ -9003,12 +9032,13 @@
         "frontend/src/components/ui/dropdown-menu.jsx:63:3",
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:13:13",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:16:29",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:20:41",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:21:43",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:25:7",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:31:47",
+        "frontend/src/components/ui/ProductAction.jsx:37:10",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:15:13",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:18:29",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:22:41",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:23:43",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:27:7",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:33:47",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -9040,6 +9070,7 @@
         "frontend/src/api/firebase/sessionSignal.js",
         "frontend/src/api/firebase/signInMethods.js",
         "frontend/src/components/VisionaryLogo.jsx",
+        "frontend/src/components/dashboard/AccountOrganization.jsx",
         "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx",
         "frontend/src/components/dashboard/DashboardLayout.jsx",
@@ -9061,6 +9092,8 @@
         "frontend/src/components/landing/SpotIllustration/scenes-portraits.jsx",
         "frontend/src/components/landing/SpotIllustration/scenes-primary.jsx",
         "frontend/src/components/landing/SpotIllustration/scenes-wide.jsx",
+        "frontend/src/components/ui/ProductAction.jsx",
+        "frontend/src/components/ui/ProductPanel.jsx",
         "frontend/src/components/ui/dialog.jsx",
         "frontend/src/components/ui/dropdown-menu.jsx",
         "frontend/src/components/ui/sheet.jsx",
@@ -9114,6 +9147,7 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/settingsPreferences.js"
       ],
@@ -9128,6 +9162,16 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:265:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:59:13",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:65:9",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:154:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:159:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:160:55",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:162:62",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:165:9",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:177:32",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:193:25",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:194:25",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:126:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:130:51",
@@ -9176,12 +9220,13 @@
         "frontend/src/components/ui/dropdown-menu.jsx:63:3",
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:13:13",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:16:29",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:20:41",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:21:43",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:25:7",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:31:47",
+        "frontend/src/components/ui/ProductAction.jsx:37:10",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:15:13",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:18:29",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:22:41",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:23:43",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:27:7",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:33:47",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -9213,6 +9258,7 @@
         "frontend/src/api/firebase/sessionSignal.js",
         "frontend/src/api/firebase/signInMethods.js",
         "frontend/src/components/VisionaryLogo.jsx",
+        "frontend/src/components/dashboard/AccountOrganization.jsx",
         "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx",
         "frontend/src/components/dashboard/DashboardLayout.jsx",
@@ -9234,6 +9280,8 @@
         "frontend/src/components/landing/SpotIllustration/scenes-portraits.jsx",
         "frontend/src/components/landing/SpotIllustration/scenes-primary.jsx",
         "frontend/src/components/landing/SpotIllustration/scenes-wide.jsx",
+        "frontend/src/components/ui/ProductAction.jsx",
+        "frontend/src/components/ui/ProductPanel.jsx",
         "frontend/src/components/ui/dialog.jsx",
         "frontend/src/components/ui/dropdown-menu.jsx",
         "frontend/src/components/ui/sheet.jsx",
@@ -9287,6 +9335,7 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/settingsPreferences.js"
       ],
@@ -9301,6 +9350,16 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:265:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:59:13",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:65:9",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:154:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:159:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:160:55",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:162:62",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:165:9",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:177:32",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:193:25",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:194:25",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:126:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:130:51",
@@ -9349,12 +9408,13 @@
         "frontend/src/components/ui/dropdown-menu.jsx:63:3",
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:13:13",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:16:29",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:20:41",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:21:43",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:25:7",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:31:47",
+        "frontend/src/components/ui/ProductAction.jsx:37:10",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:15:13",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:18:29",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:22:41",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:23:43",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:27:7",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:33:47",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -11389,6 +11449,7 @@
         "frontend/src/api/firebase/signInMethods.js",
         "frontend/src/components/VisionaryLogo.jsx",
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx",
+        "frontend/src/components/dashboard/AccountOrganization.jsx",
         "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx",
         "frontend/src/components/dashboard/DashboardLayout.jsx",
@@ -11459,6 +11520,7 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/settingsPreferences.js"
       ],
@@ -11483,6 +11545,16 @@
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx:76:5",
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx:88:13",
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx:92:29",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:59:13",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:65:9",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:154:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:159:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:160:55",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:162:62",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:165:9",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:177:32",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:193:25",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:194:25",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:126:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:130:51",
@@ -11533,8 +11605,7 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountWorkspaceUpdates.jsx:19:7",
-        "frontend/src/pages/dashboard/AccountWorkspaceUpdates.jsx:27:9",
+        "frontend/src/pages/dashboard/AccountWorkspaceUpdates.jsx:22:9",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -11567,6 +11638,7 @@
         "frontend/src/api/firebase/signInMethods.js",
         "frontend/src/components/VisionaryLogo.jsx",
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx",
+        "frontend/src/components/dashboard/AccountOrganization.jsx",
         "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx",
         "frontend/src/components/dashboard/DashboardLayout.jsx",
@@ -11637,6 +11709,7 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/settingsPreferences.js"
       ],
@@ -11657,6 +11730,16 @@
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx:76:5",
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx:88:13",
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx:92:29",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:59:13",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:65:9",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:154:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:159:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:160:55",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:162:62",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:165:9",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:177:32",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:193:25",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:194:25",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:126:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:130:51",
@@ -11707,8 +11790,7 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountWorkspaceUpdates.jsx:19:7",
-        "frontend/src/pages/dashboard/AccountWorkspaceUpdates.jsx:27:9",
+        "frontend/src/pages/dashboard/AccountWorkspaceUpdates.jsx:22:9",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -14122,6 +14204,33 @@
     },
     {
       "method": "GET",
+      "path": "/api/workspaces/:workspaceId/organization/audit",
+      "controller": "OrganizationController",
+      "handler": "audit",
+      "file": "backend/upstream/backend/src/organization/organization.controller.ts",
+      "line": 23,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/:workspaceId/organization/audit/position",
+      "controller": "OrganizationController",
+      "handler": "position",
+      "file": "backend/upstream/backend/src/organization/organization.controller.ts",
+      "line": 31,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspaces/:workspaceId/organization/people",
+      "controller": "OrganizationController",
+      "handler": "people",
+      "file": "backend/upstream/backend/src/organization/organization.controller.ts",
+      "line": 15,
+      "column": 3
+    },
+    {
+      "method": "GET",
       "path": "/api/workspaces/:workspaceId/preferences",
       "controller": "WorkspacePreferenceController",
       "handler": "read",
@@ -16407,6 +16516,394 @@
         "POST /api/account/notifications/position",
         "POST /api/account/notifications/read-all",
         "POST /api/account/notifications/:notificationId/read"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:59:13",
+      "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
+      "line": 59,
+      "column": 13,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => view.after ? navigate(orgPeopleURL({ ...view, after: null })) : query.refetch()}"
+        }
+      ],
+      "calls": [
+        "navigate",
+        "orgPeopleURL",
+        "query.refetch"
+      ],
+      "disabled": null,
+      "declarationSha256": "832247dce570bdd498a114bcb172b2832beaee1acf32b33743f9d0da61bc9742",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Approves organization roster and audit reads against the current institution and workspace membership. Saves audit filters and page position with revision checks.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/people",
+        "GET /api/workspaces/:workspaceId/organization/audit",
+        "POST /api/workspaces/:workspaceId/organization/audit/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:65:9",
+      "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
+      "line": 65,
+      "column": 9,
+      "tag": "select",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{event => navigate(orgPeopleURL({ role: event.target.value, after: null }))}"
+        }
+      ],
+      "calls": [
+        "navigate",
+        "orgPeopleURL"
+      ],
+      "disabled": null,
+      "declarationSha256": "2fbd31884bbf34809c5ea1c40c9aa57d543a772fa01a86ea9d068e197b4fd837",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Approves organization roster and audit reads against the current institution and workspace membership. Saves audit filters and page position with revision checks.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/people",
+        "GET /api/workspaces/:workspaceId/organization/audit",
+        "POST /api/workspaces/:workspaceId/organization/audit/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:154:7",
+      "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
+      "line": 154,
+      "column": 7,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => query.error?.status === 409 ? save(reset, true) : query.refetch()}"
+        }
+      ],
+      "calls": [
+        "query.refetch",
+        "save"
+      ],
+      "disabled": null,
+      "declarationSha256": "5ced9029dd2ca9649ee391262257316ce124fae58bd7a0512bcaab916689e3c7",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Approves organization roster and audit reads against the current institution and workspace membership. Saves audit filters and page position with revision checks.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/people",
+        "GET /api/workspaces/:workspaceId/organization/audit",
+        "POST /api/workspaces/:workspaceId/organization/audit/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:159:7",
+      "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
+      "line": 159,
+      "column": 7,
+      "tag": "form",
+      "events": [
+        {
+          "event": "onSubmit",
+          "expression": "{apply}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "5421ef2bd76193168164bfd0efa56dc557acf2017d15afd1f84ebdd56e4d85e9",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Approves organization roster and audit reads against the current institution and workspace membership. Saves audit filters and page position with revision checks.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/people",
+        "GET /api/workspaces/:workspaceId/organization/audit",
+        "POST /api/workspaces/:workspaceId/organization/audit/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:160:55",
+      "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
+      "line": 160,
+      "column": 55,
+      "tag": "select",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "90d492ede0f44bb62ca10139f23d1affa3cb9a9ffab5b3d3d0f20a3181abee8c",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Approves organization roster and audit reads against the current institution and workspace membership. Saves audit filters and page position with revision checks.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/people",
+        "GET /api/workspaces/:workspaceId/organization/audit",
+        "POST /api/workspaces/:workspaceId/organization/audit/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:162:62",
+      "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
+      "line": 162,
+      "column": 62,
+      "tag": "select",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "d16bd9787ee7da87a52acc7e8d074cc87a5fd44602108265c82edb48406342a4",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Approves organization roster and audit reads against the current institution and workspace membership. Saves audit filters and page position with revision checks.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/people",
+        "GET /api/workspaces/:workspaceId/organization/audit",
+        "POST /api/workspaces/:workspaceId/organization/audit/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:165:9",
+      "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
+      "line": 165,
+      "column": 9,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => save(reset, true)}"
+        }
+      ],
+      "calls": [
+        "save"
+      ],
+      "disabled": "disabled={pending}",
+      "declarationSha256": "1a542e3062f3df749c0edb4712c6c9e21d881f77d35d63d196e6cbb50f1599fe",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Approves organization roster and audit reads against the current institution and workspace membership. Saves audit filters and page position with revision checks.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/people",
+        "GET /api/workspaces/:workspaceId/organization/audit",
+        "POST /api/workspaces/:workspaceId/organization/audit/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:177:32",
+      "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
+      "line": 177,
+      "column": 32,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => save({ ...shown, eventId: row.id === shown.eventId ? null : row.id })}"
+        }
+      ],
+      "calls": [
+        "save"
+      ],
+      "disabled": "disabled={pending}",
+      "declarationSha256": "124d5206881ba5edfae077910e02a60de8c041b4ad4dc3fe54d009312892a860",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Approves organization roster and audit reads against the current institution and workspace membership. Saves audit filters and page position with revision checks.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/people",
+        "GET /api/workspaces/:workspaceId/organization/audit",
+        "POST /api/workspaces/:workspaceId/organization/audit/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:193:25",
+      "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
+      "line": 193,
+      "column": 25,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => save({ ...shown, cursor: value.newer, eventId: null })}"
+        }
+      ],
+      "calls": [
+        "save"
+      ],
+      "disabled": "disabled={pending}",
+      "declarationSha256": "8009bb7da8c475d426fc70ee82cfc271daac900533be2d19421337140ec9ad18",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Approves organization roster and audit reads against the current institution and workspace membership. Saves audit filters and page position with revision checks.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/people",
+        "GET /api/workspaces/:workspaceId/organization/audit",
+        "POST /api/workspaces/:workspaceId/organization/audit/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:194:25",
+      "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
+      "line": 194,
+      "column": 25,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => save({ ...shown, cursor: value.older, eventId: null })}"
+        }
+      ],
+      "calls": [
+        "save"
+      ],
+      "disabled": "disabled={pending}",
+      "declarationSha256": "46cf0eaf244e5ab43625ed87309188b0724972da3e70f8b895be9392c7326c57",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Approves organization roster and audit reads against the current institution and workspace membership. Saves audit filters and page position with revision checks.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/people",
+        "GET /api/workspaces/:workspaceId/organization/audit",
+        "POST /api/workspaces/:workspaceId/organization/audit/position"
       ],
       "hostedVerified": false
     },
@@ -50120,8 +50617,12 @@
         "/dashboard/ask",
         "/dashboard/class/:classId",
         "/dashboard/settings",
+        "/dashboard/connections",
         "/dashboard/privacy",
         "/dashboard/support",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
         "/dashboard/explore",
         "/dashboard/career",
         "/dashboard/portfolio/:shareId",
@@ -52625,9 +53126,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountRelationships.jsx:13:13",
+      "id": "frontend/src/pages/dashboard/AccountRelationships.jsx:15:13",
       "file": "frontend/src/pages/dashboard/AccountRelationships.jsx",
-      "line": 13,
+      "line": 15,
       "column": 13,
       "tag": "Link",
       "events": [],
@@ -52653,9 +53154,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountRelationships.jsx:16:29",
+      "id": "frontend/src/pages/dashboard/AccountRelationships.jsx:18:29",
       "file": "frontend/src/pages/dashboard/AccountRelationships.jsx",
-      "line": 16,
+      "line": 18,
       "column": 29,
       "tag": "Link",
       "events": [],
@@ -52681,9 +53182,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountRelationships.jsx:20:41",
+      "id": "frontend/src/pages/dashboard/AccountRelationships.jsx:22:41",
       "file": "frontend/src/pages/dashboard/AccountRelationships.jsx",
-      "line": 20,
+      "line": 22,
       "column": 41,
       "tag": "summary",
       "events": [],
@@ -52708,9 +53209,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountRelationships.jsx:21:43",
+      "id": "frontend/src/pages/dashboard/AccountRelationships.jsx:23:43",
       "file": "frontend/src/pages/dashboard/AccountRelationships.jsx",
-      "line": 21,
+      "line": 23,
       "column": 43,
       "tag": "button",
       "events": [],
@@ -52735,9 +53236,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountRelationships.jsx:25:7",
+      "id": "frontend/src/pages/dashboard/AccountRelationships.jsx:27:7",
       "file": "frontend/src/pages/dashboard/AccountRelationships.jsx",
-      "line": 25,
+      "line": 27,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -52763,9 +53264,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountRelationships.jsx:31:47",
+      "id": "frontend/src/pages/dashboard/AccountRelationships.jsx:33:47",
       "file": "frontend/src/pages/dashboard/AccountRelationships.jsx",
-      "line": 31,
+      "line": 33,
       "column": 47,
       "tag": "summary",
       "events": [],
@@ -52790,36 +53291,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountWorkspaceUpdates.jsx:19:7",
+      "id": "frontend/src/pages/dashboard/AccountWorkspaceUpdates.jsx:22:9",
       "file": "frontend/src/pages/dashboard/AccountWorkspaceUpdates.jsx",
-      "line": 19,
-      "column": 7,
-      "tag": "select",
-      "events": [],
-      "calls": [],
-      "disabled": "disabled",
-      "declarationSha256": "a49bcfd38363a677844dca745c33439996dda3b52e6f7dd1efa214bacf4e6ac1",
-      "routeIds": [
-        "/dashboard/notifications",
-        "/dashboard/audit"
-      ],
-      "reviewProfile": "authenticated-account",
-      "state": "connected",
-      "execution": "server",
-      "classificationReason": "The Notifications route reads per-person updates from the server. Organization audit still awaits its history service.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [
-        "GET /api/account/notifications"
-      ],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/dashboard/AccountWorkspaceUpdates.jsx:27:9",
-      "file": "frontend/src/pages/dashboard/AccountWorkspaceUpdates.jsx",
-      "line": 27,
+      "line": 22,
       "column": 9,
       "tag": "Link",
       "events": [],
@@ -52834,7 +53308,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "The Notifications route reads per-person updates from the server. Organization audit still awaits its history service.",
+      "classificationReason": "Notifications reads the signed-in account's updates. The organization audit uses its own role-checked server surface.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
@@ -74137,6 +74611,10 @@
       "sourceSha256": "18394e223c71c889c173ed7db9af63da8cc33cb96e21b3ee611ee2711851c739"
     },
     {
+      "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
+      "sourceSha256": "f0fd26ecc14960e98acdab71c62dce4ff065fb711fdd60f9d3bcf21c499473fb"
+    },
+    {
       "file": "frontend/src/components/dashboard/AccountPrivacy.jsx",
       "sourceSha256": "6c5df9b46ad35c16424898943a094ed69208e79e4ec56cea7b12152a0af8dfa6"
     },
@@ -74966,7 +75444,7 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "a8c6cddee0a16793413c7b1c825709eca8a095178491c1ca0686847ace2076d2"
+      "sourceSha256": "c8ceb8e72ed3c773701065a39bfbf434f9edcfdae1d35bc34f20c4013ec90e06"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
@@ -75254,7 +75732,7 @@
     },
     {
       "file": "frontend/src/lib/organizationCopy.js",
-      "sourceSha256": "d6f1a65fce6488923dffa44306c23f25c8ecf53f97eded040dee9fa8827f88eb"
+      "sourceSha256": "5a6d33dc1babae0860ab412e686cf276dd9ef001a036649e0c022c9e2f4d7e45"
     },
     {
       "file": "frontend/src/lib/PageMeta.jsx",
@@ -75430,11 +75908,11 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountRelationships.jsx",
-      "sourceSha256": "05697931f828342e8a137b46c9e9a5ac898d488237ef1270e8e365c10dcf602f"
+      "sourceSha256": "428d01b043098e166fa3570efdec7711fd1f16dfff14c6e7da48c57a2ab7d6eb"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountWorkspaceUpdates.jsx",
-      "sourceSha256": "d2a54e09f3673e706357b57cc08a8c65cdee88de02a41315e08c4989edff7362"
+      "sourceSha256": "2d151d23dd1578bf9a62032e2353a1b534298bab53d153012ae638f4ded205cf"
     },
     {
       "file": "frontend/src/pages/dashboard/ArtifactStudio.jsx",
@@ -75881,6 +76359,10 @@
       "sourceSha256": "8bd8622462bf7eed2a9f4249e69d69057f64009bd3814ff120d9140e42915279"
     },
     {
+      "file": "frontend/src/services/organizationClient.js",
+      "sourceSha256": "f19b95937863fff3e3d1610434ca86fe80619211aca587e0597804d1135bdf5c"
+    },
+    {
       "file": "frontend/src/services/organizationContentIntegrity.ts",
       "sourceSha256": "d03666d3517736c6450a9288adc74a4bbed469c50f1310963d1d4fb921981bcc"
     },
@@ -76000,7 +76482,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sourceSha256": "247d20f14c456319eb4cd692319ba081cff1a580415243cecee1f4da3fbc236c"
+      "sourceSha256": "044398382fd2aec5d9ac009d8c51ebb36b1512fba17abd54404a5eb0edaf7e38"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.controller.ts",
@@ -76093,6 +76575,10 @@
     {
       "file": "backend/upstream/backend/src/notifications/support.controller.ts",
       "sourceSha256": "41739c1114801bca7795ae5eafff010c7db0b3220df45989a8322adecf569457"
+    },
+    {
+      "file": "backend/upstream/backend/src/organization/organization.controller.ts",
+      "sourceSha256": "901b9d4126ec716825bfb58b4c9644e3200745a9fd01a87cdbfde788a3ca2e51"
     },
     {
       "file": "backend/upstream/backend/src/overview/overview.controller.ts",
@@ -76319,6 +76805,21 @@
           "GET /api/auth/csrf",
           "POST /api/auth/session",
           "GET /api/auth/me"
+        ]
+      },
+      "frontend/src/components/dashboard/AccountOrganization.jsx": {
+        "profile": "authenticated-account",
+        "state": "connected",
+        "execution": "server",
+        "reason": "Approves organization roster and audit reads against the current institution and workspace membership. Saves audit filters and page position with revision checks.",
+        "followUp": [
+          "SCOPE-06",
+          "SYNC-02"
+        ],
+        "endpoints": [
+          "GET /api/workspaces/:workspaceId/organization/people",
+          "GET /api/workspaces/:workspaceId/organization/audit",
+          "POST /api/workspaces/:workspaceId/organization/audit/position"
         ]
       },
       "frontend/src/components/dashboard/AccountPrivacy.jsx": {
@@ -77942,7 +78443,7 @@
         "profile": "authenticated-account",
         "state": "connected",
         "execution": "server",
-        "reason": "The Notifications route reads per-person updates from the server. Organization audit still awaits its history service.",
+        "reason": "Notifications reads the signed-in account's updates. The organization audit uses its own role-checked server surface.",
         "followUp": [
           "SCOPE-06",
           "PLAT-01"
@@ -80138,12 +80639,12 @@
   },
   "counts": {
     "routes": 71,
-    "registeredEndpoints": 182,
-    "controlDeclarations": 1788,
-    "routeReachableDeclarations": 1051,
-    "controlFiles": 231,
+    "registeredEndpoints": 185,
+    "controlDeclarations": 1797,
+    "routeReachableDeclarations": 1060,
+    "controlFiles": 232,
     "states": {
-      "connected": 956,
+      "connected": 965,
       "preview": 18,
       "missing": 58,
       "intentionally-unreleased": 756

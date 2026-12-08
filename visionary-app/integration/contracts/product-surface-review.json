@@ -177,6 +177,14 @@
         "GET /api/auth/me"
       ]
     },
+    "frontend/src/components/dashboard/AccountOrganization.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Approves organization roster and audit reads against the current institution and workspace membership. Saves audit filters and page position with revision checks.",
+      "followUp": ["SCOPE-06", "SYNC-02"],
+      "endpoints": ["GET /api/workspaces/:workspaceId/organization/people","GET /api/workspaces/:workspaceId/organization/audit","POST /api/workspaces/:workspaceId/organization/audit/position"]
+    },
     "frontend/src/components/dashboard/AccountPrivacy.jsx": {
       "profile": "client-presentation",
       "state": "connected",
@@ -1769,7 +1777,7 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "The Notifications route reads per-person updates from the server. Organization audit still awaits its history service.",
+      "reason": "Notifications reads the signed-in account's updates. The organization audit uses its own role-checked server surface.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"

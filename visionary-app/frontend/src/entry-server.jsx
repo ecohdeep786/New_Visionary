@@ -8,6 +8,7 @@ import { ROUTE_META } from './lib/routeMeta';
 import { createConnectedWorkspaces, workspacePages } from './services/connectedWorkspaces';
 import { workspaceSettingsKey } from './services/settingsPreferences';
 import { privacyRequestsClient, privacyRequestsKey } from './services/privacyRequestsClient';
+import { auditSelection, orgAuditKey, organizationClient, orgPeopleKey, peopleSelection } from './services/organizationClient';
 import { careerClient, careerKey, careerSelection, loadCareerPage, portfolioKey, readPortfolio } from './services/careerClient';
 import { accountUpdatesClient, casesSelection, inboxKey, inboxSelection, loadSupportPage, noticeSummaryKey, supportKey } from './services/accountUpdatesClient';
 import { createPersonalCurriculum } from './services/personalCurriculum';
@@ -95,6 +96,17 @@ async function learningPage(url, account, workspace, read, preference) {
     const client = continuityClient({ accountId: uid, workspaceId, identity: account.identity }, currentAccount,
       (path, options) => read('/workspaces' + path, options));
     add('continuity-next', [account.identity], client.next());
+  }
+  if (account.identity === 'organization' && account.account_features?.organization && !workspace.isPersonal) {
+    const client = organizationClient(uid, workspaceId, currentAccount, read);
+    if (pathname === '/dashboard/people') {
+      const selection = peopleSelection(searchParams);
+      addQuery(orgPeopleKey(uid, workspaceId, selection), client.people(selection));
+    }
+    if (pathname === '/dashboard/audit') {
+      const selection = auditSelection(searchParams);
+      addQuery(orgAuditKey(uid, workspaceId, selection), client.audit(selection));
+    }
   }
   if (pathname === '/dashboard/privacy' && (account.account_features?.privacy_exports || account.account_features?.privacy_deletions)) {
     addQuery(privacyRequestsKey(uid), privacyRequestsClient(uid, currentAccount, read).status());

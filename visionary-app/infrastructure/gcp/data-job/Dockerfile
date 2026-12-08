@@ -42,6 +42,7 @@ COPY backend/upstream/backend/prisma/migrations/20261209000037_classroom_guide/ 
 COPY backend/upstream/backend/prisma/migrations/20261209000038_career_workspace/ ./prisma/migrations/20261209000038_career_workspace/
 COPY backend/upstream/backend/prisma/migrations/20261209000039_notifications_support/ ./prisma/migrations/20261209000039_notifications_support/
 COPY backend/upstream/backend/prisma/migrations/20261209000040_workspace_settings/ ./prisma/migrations/20261209000040_workspace_settings/
+COPY backend/upstream/backend/prisma/migrations/20261209000041_organization_audit/ ./prisma/migrations/20261209000041_organization_audit/
 COPY backend/upstream/backend/src/data/ ./src/data/
 COPY infrastructure/gcp/data-job/tsconfig.json ./tsconfig.json
 RUN ./node_modules/.bin/prisma generate && ./node_modules/.bin/tsc -p tsconfig.json && npm prune --omit=dev --ignore-scripts --no-audit --no-fund
@@ -93,6 +94,7 @@ COPY --from=build --chown=node:node /build/prisma/migrations/20261209000037_clas
 COPY --from=build --chown=node:node /build/prisma/migrations/20261209000038_career_workspace/ ./prisma/migrations/20261209000038_career_workspace/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261209000039_notifications_support/ ./prisma/migrations/20261209000039_notifications_support/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261209000040_workspace_settings/ ./prisma/migrations/20261209000040_workspace_settings/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261209000041_organization_audit/ ./prisma/migrations/20261209000041_organization_audit/
 USER node
 ENTRYPOINT ["node", "dist/src/data/migration-command.js"]
 CMD ["plan"]
