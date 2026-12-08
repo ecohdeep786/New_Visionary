@@ -54,7 +54,7 @@
     },
     "curriculumPlace": {
       "state": "observed",
-      "authority": "Firestore visionary_accounts/{uid}/learningCurriculumProgress/{workspaceId}: one server-written document per account and personal workspace holding only an opaque node reference; titles and ancestry come from the current published PostgreSQL release, never from the stored document"
+      "authority": "Firestore visionary_accounts/{uid}/learningCurriculumProgress/{workspaceId} holds the opaque node reference and revision. The signed-in owner saves it alongside a learningCommands receipt in one transaction. Titles and ancestry come from the current published PostgreSQL release."
     },
     "knowledge": {
       "state": "observed",
@@ -2191,7 +2191,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/personal-curriculum.controller.ts",
-      "sha256Lf": "578eacc3a23b6fa36cc860df2d516d8383c939602e4d4d0c9e50a32ba8a8fcee"
+      "sha256Lf": "2ddb6cd03073cda637761406983ece37e72b815cd264754b7785170156677997"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.controller.ts",
@@ -2331,7 +2331,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/personal-curriculum.service.ts",
-      "sha256Lf": "a7d4a210ae7c6d267eda770de55349d051e7bb9afd2c7a83e79b91983f344492"
+      "sha256Lf": "f80b619c4de8b2e0f939857450fa21ac5604fb53014eebd2c9efc726dd239e50"
     },
     {
       "file": "backend/upstream/backend/src/learning/curriculum-selection.ts",
@@ -2535,7 +2535,7 @@
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "acd46a5e89673cfb354d1c8bcf45d6790705cbf5e7811fffb70e10441849355c"
+      "sha256Lf": "cda9538141f5cbc5c48856c3c87db5af65cd57658b8c608d0184bad6c1b15896"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

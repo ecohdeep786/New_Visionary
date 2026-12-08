@@ -228,6 +228,10 @@
         "nodeId": {
           "max": 600,
           "unit": "utf16"
+        },
+        "commandId": {
+          "max": 36,
+          "unit": "utf16"
         }
       }
     },

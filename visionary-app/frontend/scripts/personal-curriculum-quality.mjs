@@ -338,6 +338,7 @@ try {
   const initialPlace = await api(page, progressRoute, cbseIdentity);
   assert.equal(initialPlace.status, 200);
   assert.equal(initialPlace.body.progress, null);
+  assert.equal(initialPlace.body.revision, 0);
   await context.route(url => url.origin !== base, route => route.request().isNavigationRequest() ? route.abort() : route.continue());
   // The link names what it opens; it never promises a textbook for a syllabus.
   const official = pc.getByRole('link', { name: /Read in the official syllabus/ });
@@ -374,11 +375,16 @@ try {
   const place = await api(page, progressRoute, cbseIdentity);
   assert.equal(place.status, 200); assert.equal(place.cache, 'no-store');
   assert.equal(place.body.progress.nodeId, chapterId); assert.equal(place.body.progress.kind, 'chapter');
+  assert.equal(place.body.revision, 1);
   assert.deepEqual(place.body.progress.trail.map(item => item.title), ['Science', 'Science-Textbook for class IX-NCERT Publication', 'Cell']);
-  const again = await command(page, '/api/account/learning/curriculum/progress', cbseIdentity, { version: 1, workspaceId: cbseIdentity.workspaceId, nodeId: chapterId });
+  const saveRoute = '/api/account/learning/curriculum/progress';
+  const chapterCommand = { version: 1, workspaceId: cbseIdentity.workspaceId, nodeId: chapterId,
+    commandId: randomUUID(), expectedRevision: place.body.revision };
+  const again = await command(page, saveRoute, cbseIdentity, chapterCommand);
   assert.equal(again.status, 201); assert.equal(again.body.progress.startedAt, place.body.progress.startedAt);
+  assert.equal(again.body.revision, place.body.revision);
   for (const node of [scienceSubject, 'cisce-class9-2027-en-r2:subject:mathematics']) {
-    const refused = await command(page, '/api/account/learning/curriculum/progress', cbseIdentity, { version: 1, workspaceId: cbseIdentity.workspaceId, nodeId: node });
+    const refused = await command(page, saveRoute, cbseIdentity, { ...chapterCommand, nodeId: node, commandId: randomUUID() });
     assert.equal(refused.status, node === scienceSubject ? 400 : 404);
   }
   assert.equal((await api(page, progressRoute, cbseIdentity)).body.progress.nodeId, chapterId);
@@ -408,8 +414,18 @@ try {
   { const [popup] = await Promise.all([context.waitForEvent('page'), official.press('Enter')]); await popup.close(); }
   await pc.getByText(/Your place is saved to your account\./).waitFor();
   assert.notEqual(nodeId(), chapterId);
+  const latestPlace = await api(page, progressRoute, cbseIdentity);
+  assert.equal(latestPlace.body.progress.nodeId, nodeId());
+  assert.equal(latestPlace.body.revision, 2);
+  const stale = await command(page, saveRoute, cbseIdentity, { ...chapterCommand, commandId: randomUUID() });
+  assert.equal(stale.status, 409);
+  assert.equal(stale.body.currentRevision, latestPlace.body.revision);
+  const replayed = await command(page, saveRoute, cbseIdentity, chapterCommand);
+  assert.equal(replayed.status, 201);
+  assert.equal(replayed.body.replayed, true);
+  assert.equal(replayed.body.revision, place.body.revision);
   assert.equal((await api(page, progressRoute, cbseIdentity)).body.progress.nodeId, nodeId());
-  await step('a newer topic replaces the place without inventing progress');
+  await step('a stale save and an earlier replay preserve the newer topic');
 
   const latestSession = await command(page, '/api/account/learning/sessions', cbseIdentity, {
     version: 1, commandId: randomUUID(), workspaceId: cbseIdentity.workspaceId, conceptId: 'different:newer',

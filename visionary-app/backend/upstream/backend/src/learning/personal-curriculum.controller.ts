@@ -4,6 +4,7 @@ import { Request } from 'express';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
 import { OverviewPolicyError } from '../overview/overview.service';
+import { learningId } from './learning.contract';
 import { PersonalCurriculumService } from './personal-curriculum.service';
 
 const reference = /^[A-Za-z0-9_:.~-]{1,180}$/;
@@ -78,9 +79,15 @@ export class PersonalCurriculumController extends ProductRequestAuthority {
     this.enabled(); this.csrf(req);
     if (!body || typeof body !== 'object' || Array.isArray(body)) throw new BadRequestException('Invalid learning place request.');
     const raw = body as Record<string, unknown>;
-    if (raw.version !== 1 || typeof raw.nodeId !== 'string' || !nodeReference.test(raw.nodeId)) throw new BadRequestException('Invalid learning place request.');
-    const workspaceId = this.workspace(raw, ['version', 'workspaceId', 'nodeId']);
+    if (raw.version !== 1 || typeof raw.nodeId !== 'string' || !nodeReference.test(raw.nodeId) ||
+        typeof raw.commandId !== 'string' || !learningId.test(raw.commandId) ||
+        typeof raw.expectedRevision !== 'number' || !Number.isSafeInteger(raw.expectedRevision) ||
+        raw.expectedRevision < 0 || raw.expectedRevision >= Number.MAX_SAFE_INTEGER) {
+      throw new BadRequestException('Invalid learning place request. Refresh the page before saving your place.');
+    }
+    const { nodeId, commandId, expectedRevision } = raw;
+    const workspaceId = this.workspace(raw, ['version', 'workspaceId', 'nodeId', 'commandId', 'expectedRevision']);
     const { uid } = await this.commandAccount(req);
-    return this.run(uid, () => this.curriculum.start(uid, workspaceId, raw.nodeId as string));
+    return this.run(uid, () => this.curriculum.start(uid, workspaceId, { nodeId, commandId, expectedRevision }));
   }
 }

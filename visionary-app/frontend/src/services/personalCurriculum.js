@@ -3,6 +3,7 @@ import { createAuthTransport } from '../api/firebase/authTransport.js';
 const request = createAuthTransport({ basePath: '/api' });
 const reference = /^[A-Za-z0-9_:.~-]{1,180}$/;
 const nodeReference = /^[A-Za-z0-9_:.~-]{1,600}$/;
+const commandReference = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const medium = /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/;
 const digest = /^[a-f0-9]{64}$/;
 const kinds = ['subject', 'book', 'chapter', 'topic', 'concept'];
@@ -105,11 +106,12 @@ export function createPersonalCurriculum(getAccountId, transport = request) {
     return result;
   }
   function place(result, accountId, workspaceId) {
-    if (!result || result.version !== 1 || result.uid !== accountId || result.workspaceId !== workspaceId) throw invalid();
+    if (!result || result.version !== 1 || result.uid !== accountId || result.workspaceId !== workspaceId ||
+        !Number.isSafeInteger(result.revision) || result.revision < 0) throw invalid();
     const saved = result.progress;
     // No saved place is a complete answer, not an error.
     if (saved === null) return result;
-    if (!saved || !['chapter', 'topic', 'concept'].includes(saved.kind) || !id(saved.nodeId) || !text(saved.title) ||
+    if (!saved || result.revision < 1 || !['chapter', 'topic', 'concept'].includes(saved.kind) || !id(saved.nodeId) || !text(saved.title) ||
         !Array.isArray(saved.trail) || saved.trail.length !== kinds.indexOf(saved.kind) + 1 ||
         saved.trail.some(item => !id(item.id) || !text(item.title)) ||
         !unique(saved.trail) || saved.trail.at(-1).id !== saved.nodeId ||
@@ -129,17 +131,24 @@ export function createPersonalCurriculum(getAccountId, transport = request) {
     if (profile?.id !== accountId) throw Object.assign(invalid(), { status: 401 });
     return readProgress(accountId, workspaceId, opts, check);
   }
-  async function start(accountId, workspaceId, nodeId, signal) {
-    if (!reference.test(workspaceId || '') || !id(nodeId)) throw invalid();
+  async function start(accountId, workspaceId, command, signal) {
+    const { nodeId, commandId, expectedRevision } = command || {};
+    if (!reference.test(workspaceId || '') || !id(nodeId) || !commandReference.test(commandId || '') ||
+        !Number.isSafeInteger(expectedRevision) || expectedRevision < 0 || expectedRevision >= Number.MAX_SAFE_INTEGER) throw invalid();
     const { check, options: opts } = options(accountId, signal); check();
     const profile = await transport('/auth/me?passive=1', opts); check();
     if (profile?.id !== accountId) throw Object.assign(invalid(), { status: 401 });
-    const result = await transport(`${path( '/progress')}`, { ...opts, method: 'POST', body: { version: 1, workspaceId, nodeId } }); check();
+    const result = await transport(path('/progress'), {
+      ...opts, method: 'POST', body: { version: 1, workspaceId, nodeId, commandId, expectedRevision },
+    }); check();
     place(result, accountId, workspaceId);
-    if (result.progress?.nodeId !== nodeId) throw invalid();
+    if (result.progress?.nodeId !== nodeId || ![expectedRevision, expectedRevision + 1].includes(result.revision) ||
+        typeof result.replayed !== 'boolean' || typeof result.committedAt !== 'string' ||
+        !Number.isFinite(Date.parse(result.committedAt))) throw invalid();
     const confirmed = await readProgress(accountId, workspaceId, opts, check);
+    if (confirmed.revision > result.revision) throw Object.assign(invalid(), { status: 409, code: 'revision_conflict' });
     if (confirmed.progress?.nodeId !== nodeId ||
-        Date.parse(confirmed.progress.updatedAt) < Date.parse(result.progress.updatedAt)) throw invalid();
+        confirmed.revision !== result.revision || confirmed.progress.updatedAt !== result.progress.updatedAt) throw invalid();
     return confirmed;
   }
   return { overview, node, prepare, progress, start };
