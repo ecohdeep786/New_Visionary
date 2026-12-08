@@ -196,6 +196,17 @@ test('the journey offers a real place to return to and never a fabricated lesson
   assert.doesNotMatch(learning, /StudentLibraryStatus|Published sources are not available here yet/);
 });
 
+test('signed-in Progress reads the personal curriculum place and keeps the existing account history', () => {
+  const page = readFileSync(new URL('../src/pages/dashboard/WorkspaceServiceRoom.jsx', import.meta.url), 'utf8');
+  assert.match(page, /active\?\.isPersonal && active\.role === 'OWNER'/);
+  assert.match(page, /role === 'student' && <CurriculumPlace accountId=\{account\.id\} workspaceId=\{workspaceId\}/);
+  assert.match(page, /useCurriculumProgress\(accountId, workspaceId\)/);
+  assert.match(page, /\/dashboard\/learn\?node=\$\{encodeURIComponent\(saved\.nodeId\)\}/);
+  assert.match(page, /<ConnectedLearningHistory accountId=\{account\.id\} embedded/);
+  assert.ok(page.indexOf('place.isPaused || place.isError') < page.indexOf('!place.data.progress'));
+  assert.doesNotMatch(page, /<(?:select|input) disabled|localStorage|learningPipelineService/);
+});
+
 test('Apple HIG source review preserves full ancestry, visible focus and 44px source links', () => {
   const component = readFileSync(new URL('../src/components/dashboard/PersonalCurriculum.jsx', import.meta.url), 'utf8');
   const styles = readFileSync(new URL('../src/components/dashboard/personal-curriculum.css', import.meta.url), 'utf8');

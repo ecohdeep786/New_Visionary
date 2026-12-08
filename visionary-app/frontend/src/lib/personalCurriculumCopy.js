@@ -59,6 +59,7 @@ const entries = [
   ['Continue', 'जारी रखें', 'চালিয়ে যান'],
   ['Opened on {date}', '{date} को खोला गया', '{date} খোলা হয়েছিল'],
   ['Checking where you left off…', 'देखा जा रहा है कि आप कहाँ थे…', 'কোথায় ছিলেন দেখা হচ্ছে…'],
+  ['Open the official source for a chapter or topic to save your place here.', 'अपना स्थान यहाँ सहेजने के लिए किसी अध्याय या विषय का आधिकारिक स्रोत खोलें।', 'এখানে আপনার অবস্থান সংরক্ষণ করতে কোনো অধ্যায় বা বিষয়ের অফিসিয়াল উৎস খুলুন।'],
   // The official document is named by its verified kind: the published board
   // sources are syllabuses, so the action must not promise a textbook.
   ['syllabus', 'सिलेबस', 'সিলেবাস'],
