@@ -5,6 +5,7 @@ import { privacyCopy } from '@/lib/privacyCopy';
 import SpotIllustration from '@/components/landing/SpotIllustration';
 import ApprovedPrivacyPolicy from './ApprovedPrivacyPolicy';
 import ConnectedConsents from './ConnectedConsents';
+import PrivacyRequests from './PrivacyRequests';
 
 export default function AccountPrivacy() {
   const { account } = useAuth();
@@ -20,6 +21,8 @@ export default function AccountPrivacy() {
       <section className="v-card"><h2 className="text-lg font-medium">{t('Review sharing permissions')}</h2>
         <Link className="v-button mt-5" to="/dashboard/connections">{t('Open connections')}</Link></section>
     </div>
+    {(account.account_features?.privacy_exports || account.account_features?.privacy_deletions) &&
+      <PrivacyRequests key={account.id} uid={account.id} features={account.account_features} locale={locale} />}
     <ConnectedConsents accountId={account.id} /><ApprovedPrivacyPolicy accountId={account.id} />
   </div>;
 }

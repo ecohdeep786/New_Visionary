@@ -8487,6 +8487,7 @@
         "frontend/src/components/dashboard/DashboardTopbar.jsx",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
+        "frontend/src/components/dashboard/PrivacyRequests.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx",
         "frontend/src/components/dashboard/WorkspaceOpening.jsx",
@@ -8500,6 +8501,8 @@
         "frontend/src/components/landing/SpotIllustration/scenes-portraits.jsx",
         "frontend/src/components/landing/SpotIllustration/scenes-primary.jsx",
         "frontend/src/components/landing/SpotIllustration/scenes-wide.jsx",
+        "frontend/src/components/ui/ProductAction.jsx",
+        "frontend/src/components/ui/ProductPanel.jsx",
         "frontend/src/components/ui/dialog.jsx",
         "frontend/src/components/ui/dropdown-menu.jsx",
         "frontend/src/components/ui/sheet.jsx",
@@ -8552,6 +8555,7 @@
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/privacyPolicyClient.js",
+        "frontend/src/services/privacyRequestsClient.js",
         "frontend/src/services/settingsPreferences.js"
       ],
       "roles": [
@@ -8569,7 +8573,7 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:265:7",
-        "frontend/src/components/dashboard/AccountPrivacy.jsx:21:9",
+        "frontend/src/components/dashboard/AccountPrivacy.jsx:22:9",
         "frontend/src/components/dashboard/ApprovedPrivacyPolicy.jsx:17:90",
         "frontend/src/components/dashboard/ApprovedPrivacyPolicy.jsx:23:33",
         "frontend/src/components/dashboard/ConnectedConsents.jsx:84:63",
@@ -8618,6 +8622,14 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
+        "frontend/src/components/dashboard/PrivacyRequests.jsx:91:7",
+        "frontend/src/components/dashboard/PrivacyRequests.jsx:102:11",
+        "frontend/src/components/dashboard/PrivacyRequests.jsx:105:11",
+        "frontend/src/components/dashboard/PrivacyRequests.jsx:116:28",
+        "frontend/src/components/dashboard/PrivacyRequests.jsx:119:9",
+        "frontend/src/components/dashboard/PrivacyRequests.jsx:121:11",
+        "frontend/src/components/dashboard/PrivacyRequests.jsx:125:13",
+        "frontend/src/components/dashboard/PrivacyRequests.jsx:129:15",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:118:17",
@@ -8626,6 +8638,7 @@
         "frontend/src/components/ui/dropdown-menu.jsx:63:3",
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
+        "frontend/src/components/ui/ProductAction.jsx:37:10",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -13262,12 +13275,57 @@
       "column": 3
     },
     {
+      "method": "POST",
+      "path": "/api/account/privacy/deletions",
+      "controller": "PrivacyJobsController",
+      "handler": "requestDeletion",
+      "file": "backend/upstream/backend/src/privacycore/privacy-jobs.controller.ts",
+      "line": 56,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/account/privacy/exports",
+      "controller": "PrivacyJobsController",
+      "handler": "startExport",
+      "file": "backend/upstream/backend/src/privacycore/privacy-jobs.controller.ts",
+      "line": 45,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/account/privacy/exports/:exportId",
+      "controller": "PrivacyJobsController",
+      "handler": "status",
+      "file": "backend/upstream/backend/src/privacycore/privacy-jobs.controller.ts",
+      "line": 22,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/account/privacy/exports/:exportId/download",
+      "controller": "PrivacyJobsController",
+      "handler": "download",
+      "file": "backend/upstream/backend/src/privacycore/privacy-jobs.controller.ts",
+      "line": 30,
+      "column": 3
+    },
+    {
       "method": "GET",
       "path": "/api/account/privacy/policy",
       "controller": "PrivacyPolicyController",
       "handler": "policy",
       "file": "backend/upstream/backend/src/privacycore/privacy-policy.controller.ts",
       "line": 10,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/account/privacy/requests",
+      "controller": "PrivacyJobsController",
+      "handler": "requests",
+      "file": "backend/upstream/backend/src/privacycore/privacy-jobs.controller.ts",
+      "line": 14,
       "column": 3
     },
     {
@@ -16353,9 +16411,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountPrivacy.jsx:21:9",
+      "id": "frontend/src/components/dashboard/AccountPrivacy.jsx:22:9",
       "file": "frontend/src/components/dashboard/AccountPrivacy.jsx",
-      "line": 21,
+      "line": 22,
       "column": 9,
       "tag": "Link",
       "events": [],
@@ -35679,6 +35737,301 @@
       "hostedVerified": false
     },
     {
+      "id": "frontend/src/components/dashboard/PrivacyRequests.jsx:91:7",
+      "file": "frontend/src/components/dashboard/PrivacyRequests.jsx",
+      "line": 91,
+      "column": 7,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => result.refetch()}"
+        }
+      ],
+      "calls": [
+        "result.refetch"
+      ],
+      "disabled": null,
+      "declarationSha256": "0c62a0ca4897dd88eb2968009a15e49124578bb99ad9e5a093e0115aee750c49",
+      "routeIds": [
+        "/dashboard/privacy"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores private export and deletion request status in the authenticated document. Export downloads require the current account and workspace.",
+      "followUp": [
+        "PRIV-01",
+        "PRIV-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/privacy/requests",
+        "GET /api/account/privacy/exports/:exportId",
+        "GET /api/account/privacy/exports/:exportId/download",
+        "POST /api/account/privacy/exports",
+        "POST /api/account/privacy/deletions"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/PrivacyRequests.jsx:102:11",
+      "file": "frontend/src/components/dashboard/PrivacyRequests.jsx",
+      "line": 102,
+      "column": 11,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => perform('download')}"
+        }
+      ],
+      "calls": [
+        "perform"
+      ],
+      "disabled": "disabled={Boolean(pending)}",
+      "declarationSha256": "3ad7241477aa42e1cc6092a1becc090c64b3e74409d4c71109bf8f57d4920b0e",
+      "routeIds": [
+        "/dashboard/privacy"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores private export and deletion request status in the authenticated document. Export downloads require the current account and workspace.",
+      "followUp": [
+        "PRIV-01",
+        "PRIV-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/privacy/requests",
+        "GET /api/account/privacy/exports/:exportId",
+        "GET /api/account/privacy/exports/:exportId/download",
+        "POST /api/account/privacy/exports",
+        "POST /api/account/privacy/deletions"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/PrivacyRequests.jsx:105:11",
+      "file": "frontend/src/components/dashboard/PrivacyRequests.jsx",
+      "line": 105,
+      "column": 11,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => perform('export')}"
+        }
+      ],
+      "calls": [
+        "perform"
+      ],
+      "disabled": "disabled={Boolean(pending) || Boolean(activeExport(job))}",
+      "declarationSha256": "573ca273577637e391ded21adeb9f1c098434211331796a16831a73ec43f2c5a",
+      "routeIds": [
+        "/dashboard/privacy"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores private export and deletion request status in the authenticated document. Export downloads require the current account and workspace.",
+      "followUp": [
+        "PRIV-01",
+        "PRIV-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/privacy/requests",
+        "GET /api/account/privacy/exports/:exportId",
+        "GET /api/account/privacy/exports/:exportId/download",
+        "POST /api/account/privacy/exports",
+        "POST /api/account/privacy/deletions"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/PrivacyRequests.jsx:116:28",
+      "file": "frontend/src/components/dashboard/PrivacyRequests.jsx",
+      "line": 116,
+      "column": 28,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{openConfirmation}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={Boolean(pending)}",
+      "declarationSha256": "d69c2c793efaf7fe84590290c71286230af1a31f527f99ceef97c2b1587a5590",
+      "routeIds": [
+        "/dashboard/privacy"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores private export and deletion request status in the authenticated document. Export downloads require the current account and workspace.",
+      "followUp": [
+        "PRIV-01",
+        "PRIV-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/privacy/requests",
+        "GET /api/account/privacy/exports/:exportId",
+        "GET /api/account/privacy/exports/:exportId/download",
+        "POST /api/account/privacy/exports",
+        "POST /api/account/privacy/deletions"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/PrivacyRequests.jsx:119:9",
+      "file": "frontend/src/components/dashboard/PrivacyRequests.jsx",
+      "line": 119,
+      "column": 9,
+      "tag": "dialog",
+      "events": [
+        {
+          "event": "onCancel",
+          "expression": "{event => { if (pending) event.preventDefault(); }}"
+        }
+      ],
+      "calls": [
+        "event.preventDefault"
+      ],
+      "disabled": null,
+      "declarationSha256": "2b8317075efffb01cbbf1d88e92e27dc0388413bff51e3e368129be8e5fd2408",
+      "routeIds": [
+        "/dashboard/privacy"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores private export and deletion request status in the authenticated document. Export downloads require the current account and workspace.",
+      "followUp": [
+        "PRIV-01",
+        "PRIV-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/privacy/requests",
+        "GET /api/account/privacy/exports/:exportId",
+        "GET /api/account/privacy/exports/:exportId/download",
+        "POST /api/account/privacy/exports",
+        "POST /api/account/privacy/deletions"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/PrivacyRequests.jsx:121:11",
+      "file": "frontend/src/components/dashboard/PrivacyRequests.jsx",
+      "line": 121,
+      "column": 11,
+      "tag": "form",
+      "events": [
+        {
+          "event": "onSubmit",
+          "expression": "{event => { event.preventDefault(); if (confirm === 'DELETE') void perform('deletion'); }}"
+        }
+      ],
+      "calls": [
+        "event.preventDefault",
+        "perform"
+      ],
+      "disabled": null,
+      "declarationSha256": "7d7166a785b600712352c7ec67c272c11bcea1218d95d144aebf33fe1afc6e45",
+      "routeIds": [
+        "/dashboard/privacy"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores private export and deletion request status in the authenticated document. Export downloads require the current account and workspace.",
+      "followUp": [
+        "PRIV-01",
+        "PRIV-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/privacy/requests",
+        "GET /api/account/privacy/exports/:exportId",
+        "GET /api/account/privacy/exports/:exportId/download",
+        "POST /api/account/privacy/exports",
+        "POST /api/account/privacy/deletions"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/PrivacyRequests.jsx:125:13",
+      "file": "frontend/src/components/dashboard/PrivacyRequests.jsx",
+      "line": 125,
+      "column": 13,
+      "tag": "input",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{event => setConfirm(event.target.value)}"
+        }
+      ],
+      "calls": [
+        "setConfirm"
+      ],
+      "disabled": "disabled={Boolean(pending)}",
+      "declarationSha256": "7711eb601c67c0b1510dae116a4489956da79c6095d16d2fd1f3faf500e53754",
+      "routeIds": [
+        "/dashboard/privacy"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores private export and deletion request status in the authenticated document. Export downloads require the current account and workspace.",
+      "followUp": [
+        "PRIV-01",
+        "PRIV-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/privacy/requests",
+        "GET /api/account/privacy/exports/:exportId",
+        "GET /api/account/privacy/exports/:exportId/download",
+        "POST /api/account/privacy/exports",
+        "POST /api/account/privacy/deletions"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/PrivacyRequests.jsx:129:15",
+      "file": "frontend/src/components/dashboard/PrivacyRequests.jsx",
+      "line": 129,
+      "column": 15,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => dialog.current?.close()}"
+        }
+      ],
+      "calls": [
+        "dialog.current?.close"
+      ],
+      "disabled": "disabled={Boolean(pending)}",
+      "declarationSha256": "ae16291931f897c829aa0a71f46300ebc08d4c73cf27522a0a2e1170494ceaf1",
+      "routeIds": [
+        "/dashboard/privacy"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores private export and deletion request status in the authenticated document. Export downloads require the current account and workspace.",
+      "followUp": [
+        "PRIV-01",
+        "PRIV-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/privacy/requests",
+        "GET /api/account/privacy/exports/:exportId",
+        "GET /api/account/privacy/exports/:exportId/download",
+        "POST /api/account/privacy/exports",
+        "POST /api/account/privacy/deletions"
+      ],
+      "hostedVerified": false
+    },
+    {
       "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:376:9",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
       "line": 376,
@@ -49767,6 +50120,7 @@
         "/dashboard/ask",
         "/dashboard/class/:classId",
         "/dashboard/settings",
+        "/dashboard/privacy",
         "/dashboard/support",
         "/dashboard/explore",
         "/dashboard/career",
@@ -73784,7 +74138,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/AccountPrivacy.jsx",
-      "sourceSha256": "ceec65fe555beb16d5ced0c3cd93d1dfb320b182378e6a93a48773513cd58f05"
+      "sourceSha256": "6c5df9b46ad35c16424898943a094ed69208e79e4ec56cea7b12152a0af8dfa6"
     },
     {
       "file": "frontend/src/components/dashboard/AccountRoleHome.jsx",
@@ -74093,6 +74447,10 @@
     {
       "file": "frontend/src/components/dashboard/PreviewDashboardLayout.jsx",
       "sourceSha256": "039158b9e4bc11c713a51cf898c483698ea8f4f7702ad84e4ca7d95215425dab"
+    },
+    {
+      "file": "frontend/src/components/dashboard/PrivacyRequests.jsx",
+      "sourceSha256": "f495ddabfd1dd2ff36fd121de9a3ef091af89549905d145de98021298827f37a"
     },
     {
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
@@ -74608,7 +74966,7 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "21326469242761d64f6feeb38b0cfb9923d211b37932de2ba55d4419defcac1c"
+      "sourceSha256": "a8c6cddee0a16793413c7b1c825709eca8a095178491c1ca0686847ace2076d2"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
@@ -74924,7 +75282,7 @@
     },
     {
       "file": "frontend/src/lib/privacyCopy.js",
-      "sourceSha256": "a440bd5cd54e345904b3b594ea92b771e824ca3f0292fcb458dfc885e1eddcb4"
+      "sourceSha256": "ed3b7dbce5295baad5f5d8ac99592fd87ba6e5c1f8d0e796b19053ab08e75571"
     },
     {
       "file": "frontend/src/lib/productSetup.js",
@@ -75559,6 +75917,10 @@
       "sourceSha256": "44000b05d3b9025c34740883f07b6ccf2573b4474bf9e5cf04bcf94e950285b2"
     },
     {
+      "file": "frontend/src/services/privacyRequestsClient.js",
+      "sourceSha256": "4f7e984eb42d7e05e276489f3ae936fa85ffa51edc598580e2a9c928d8cb586a"
+    },
+    {
       "file": "frontend/src/services/privateProjects.js",
       "sourceSha256": "761708a1066097a8a0601cb983f69c2b971a393372d2cccaa0c91538659dd603"
     },
@@ -75638,7 +76000,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sourceSha256": "c552e2098d93df8b5b660e94b5671ffcb21107f1def6be4676ef5862343538eb"
+      "sourceSha256": "247d20f14c456319eb4cd692319ba081cff1a580415243cecee1f4da3fbc236c"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.controller.ts",
@@ -75743,6 +76105,10 @@
     {
       "file": "backend/upstream/backend/src/preferences/workspace-preference.controller.ts",
       "sourceSha256": "d46f3a779ade450a3dd2bd259e4894f41c4d510bf6adfa3f995edd72f3715423"
+    },
+    {
+      "file": "backend/upstream/backend/src/privacycore/privacy-jobs.controller.ts",
+      "sourceSha256": "38a23bbee203a91d77042cf493d908e1d06a3e5ee9564c4166b9855e904ec921"
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-policy.controller.ts",
@@ -75963,6 +76329,23 @@
         "followUp": [
           "SCOPE-06",
           "PLAT-01"
+        ]
+      },
+      "frontend/src/components/dashboard/PrivacyRequests.jsx": {
+        "profile": "authenticated-account",
+        "state": "connected",
+        "execution": "server",
+        "reason": "Restores private export and deletion request status in the authenticated document. Export downloads require the current account and workspace.",
+        "followUp": [
+          "PRIV-01",
+          "PRIV-02"
+        ],
+        "endpoints": [
+          "GET /api/account/privacy/requests",
+          "GET /api/account/privacy/exports/:exportId",
+          "GET /api/account/privacy/exports/:exportId/download",
+          "POST /api/account/privacy/exports",
+          "POST /api/account/privacy/deletions"
         ]
       },
       "frontend/src/components/dashboard/AccountRoleHome.jsx": {
@@ -79755,12 +80138,12 @@
   },
   "counts": {
     "routes": 71,
-    "registeredEndpoints": 177,
-    "controlDeclarations": 1780,
-    "routeReachableDeclarations": 1043,
-    "controlFiles": 230,
+    "registeredEndpoints": 182,
+    "controlDeclarations": 1788,
+    "routeReachableDeclarations": 1051,
+    "controlFiles": 231,
     "states": {
-      "connected": 948,
+      "connected": 956,
       "preview": 18,
       "missing": 58,
       "intentionally-unreleased": 756

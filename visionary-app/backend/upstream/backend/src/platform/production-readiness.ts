@@ -66,6 +66,7 @@ export async function checkCloudStorage(
   bucket: string,
   signal: AbortSignal,
   request: typeof fetch = fetch,
+  object = 'file-01/readiness',
 ) {
   // Use the Cloud Run workload's access token, with the same deadline as
   // the storage request. The default credential discovery can wait without
@@ -85,7 +86,6 @@ export async function checkCloudStorage(
 
   // This reserved key is outside the upload key format but inside the
   // runtime's existing object-read prefix. The probe never creates an object.
-  const object = 'file-01/readiness';
   const url = new URL('https://storage.googleapis.com/storage/v1/b/' + bucket + '/o/' + encodeURIComponent(object));
   url.searchParams.set('fields', 'kind');
   const result = await request(url, {
@@ -274,6 +274,11 @@ export function productionReadiness(
       const bucket = config.get<string>('DATA_PROJECT_UPLOAD_BUCKET');
       if (bucket !== project + '-file-quarantine') throw Error('Cloud Storage binding is unavailable.');
       await checkCloudStorage(bucket, signal);
+      if (config.get('DATA_PRIVACY_EXPORTS_ENABLED') === 'true') {
+        const exportsBucket = config.get<string>('DATA_PRIVACY_EXPORT_BUCKET');
+        if (exportsBucket !== project + '-privacy-exports') throw Error('Private export bucket binding is unavailable.');
+        await checkCloudStorage(exportsBucket, signal, fetch, 'account-exports/v1/readiness');
+      }
     },
   }, unavailable => console.log(JSON.stringify({
     event: 'product.dependencies.readiness',

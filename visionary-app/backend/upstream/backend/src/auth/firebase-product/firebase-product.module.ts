@@ -25,6 +25,8 @@ import { ClassworkStudyService } from '../../classroom/classwork-study.service';
 import { ProductProjects } from '../../projects/product-projects';
 import { PrivacyPolicyController } from '../../privacycore/privacy-policy.controller';
 import { PrivacyPolicyService } from '../../privacycore/privacy-policy.service';
+import { PrivacyJobsController } from '../../privacycore/privacy-jobs.controller';
+import { PrivacyJobsService } from '../../privacycore/privacy-jobs.service';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { FirebaseAdminModule } from '../firebase/firebase-admin.module';
@@ -76,7 +78,7 @@ import { ProductOverviewStore } from '../../overview/product-overview.store';
   imports: [ConfigModule.forRoot({ isGlobal: true }), FirebaseAdminModule],
   controllers: [
     AccountPreferenceController, WorkspacePreferenceController, ActivityController, ContinuityQueryController, ProjectsController, WorkspaceMembershipController, OverviewController,
-    ProductConsentController, ProductInvitationController, PrivacyPolicyController, FirebaseProductController, BillingController,
+    ProductConsentController, ProductInvitationController, PrivacyPolicyController, PrivacyJobsController, FirebaseProductController, BillingController,
     AccountController, FeedbackController, KnowledgeProjectionController, LearningController, LearningResumeController, LearningPracticeController, LearningExamplesController,
     LearningLibraryController, LearningHistoryController, LocalMigrationController, PersonalCurriculumController, PersonalWorkspaceController,
     GuideController, IntelligenceStatusController, ClassroomController, CareerController, PortfolioController, NotificationController, SupportController,
@@ -84,7 +86,7 @@ import { ProductOverviewStore } from '../../overview/product-overview.store';
   providers: [
     AccountPreferenceService, ActivityService, ContinuityQueryService, ProductProjects, WorkspaceRuntimeConnection, WorkspaceMembershipService, ProductOverviewStore,
     { provide: OverviewService, useFactory: (store: ProductOverviewStore) => new OverviewService(store), inject: [ProductOverviewStore] },
-    ProductConsentService, ProductInvitationService, PrivacyPolicyService, FirebaseProductService, BillingService, BillingRepository,
+    ProductConsentService, ProductInvitationService, PrivacyPolicyService, PrivacyJobsService, FirebaseProductService, BillingService, BillingRepository,
     RazorpayProvider, FeedbackService, KnowledgeProjectionService, LearningService, LearningWorkspaceAccess, PersonalCurriculumService,
     LocalMigrationService, PersonalWorkspaceService, GuideService, IntelligenceGateway, ClassroomDatabase, ClassroomService, ClassworkService, ClassroomHomeService,
     ClassroomGradebookService, ClassworkStudyService, ClassroomCurriculumService, ClassroomTeachingService,

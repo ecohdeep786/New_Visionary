@@ -187,6 +187,14 @@
         "PLAT-01"
       ]
     },
+    "frontend/src/components/dashboard/PrivacyRequests.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Restores private export and deletion request status in the authenticated document. Export downloads require the current account and workspace.",
+      "followUp": ["PRIV-01", "PRIV-02"],
+      "endpoints": ["GET /api/account/privacy/requests","GET /api/account/privacy/exports/:exportId","GET /api/account/privacy/exports/:exportId/download","POST /api/account/privacy/exports","POST /api/account/privacy/deletions"]
+    },
     "frontend/src/components/dashboard/AccountRoleHome.jsx": {
       "profile": "authenticated-account",
       "state": "connected",

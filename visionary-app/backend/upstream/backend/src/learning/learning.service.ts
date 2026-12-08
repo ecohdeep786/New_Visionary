@@ -274,6 +274,34 @@ export class LearningService {
       ...(session.status === 'active' && practice ? { practice } : {}) };
   }
 
+  /** A single read snapshot of the owner's lessons. The controller's workspace
+   * authority wraps this export as it wraps interactive resume. */
+  async personalExport(uid: string, workspaceId: string) {
+    const maximum = 500;
+    return this.stored(async () => {
+      const db = this.accounts.getDatabase();
+      return db.runTransaction(async tx => {
+        const rows = await tx.get(this.sessions(db, uid).where('workspaceId', '==', workspaceId)
+          .orderBy(FieldPath.documentId()).limit(maximum + 1));
+        if (rows.size > maximum) return null;
+        const items = rows.docs.filter(row => !this.archivedExample(row.data()));
+        const result = [];
+        for (let offset = 0; offset < items.length; offset += 50) {
+          const batch = items.slice(offset, offset + 50);
+          const positions = await tx.getAll(...batch.map(item => item.ref.collection('resume').doc('current')));
+          for (const [index, row] of batch.entries()) {
+            const data = row.data();
+            const { session, resume, effectiveStep } = this.resumeView(data, uid, workspaceId, row.id, positions[index].data());
+            result.push({ session, resume, effectiveStep,
+              ...(data.importedLesson && { importedLesson: this.importedSnapshot(data).unit }),
+            });
+          }
+        }
+        return result;
+      }, { readOnly: true });
+    });
+  }
+
   async readResume(uid: string, workspaceId: string, sessionId: string) {
     return this.stored(async () => {
       const db = this.accounts.getDatabase();

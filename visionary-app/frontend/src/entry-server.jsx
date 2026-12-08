@@ -7,6 +7,7 @@ import { authLink, linkForDestination, safeReturnTo } from './lib/authReturnTo';
 import { ROUTE_META } from './lib/routeMeta';
 import { createConnectedWorkspaces, workspacePages } from './services/connectedWorkspaces';
 import { workspaceSettingsKey } from './services/settingsPreferences';
+import { privacyRequestsClient, privacyRequestsKey } from './services/privacyRequestsClient';
 import { careerClient, careerKey, careerSelection, loadCareerPage, portfolioKey, readPortfolio } from './services/careerClient';
 import { accountUpdatesClient, casesSelection, inboxKey, inboxSelection, loadSupportPage, noticeSummaryKey, supportKey } from './services/accountUpdatesClient';
 import { createPersonalCurriculum } from './services/personalCurriculum';
@@ -94,6 +95,9 @@ async function learningPage(url, account, workspace, read, preference) {
     const client = continuityClient({ accountId: uid, workspaceId, identity: account.identity }, currentAccount,
       (path, options) => read('/workspaces' + path, options));
     add('continuity-next', [account.identity], client.next());
+  }
+  if (pathname === '/dashboard/privacy' && (account.account_features?.privacy_exports || account.account_features?.privacy_deletions)) {
+    addQuery(privacyRequestsKey(uid), privacyRequestsClient(uid, currentAccount, read).status());
   }
   if (account.account_features?.notifications || account.account_features?.support_cases) {
     const client = accountUpdatesClient(uid, currentAccount, read);

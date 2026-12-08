@@ -12,6 +12,10 @@
     "No client UID/role/workspace/consent flag, preview guard, signed URL, queue event, payer status or ML output independently grants authority."
   ],
   "stores": {
+    "privacyJobs": {
+      "state": "observed",
+      "authority": "Owner-scoped Firestore request status with fenced export leases and audit metadata. GCS owns the immutable export bytes. SQL resolves current personal workspace ownership."
+    },
     "classroom": {
       "state": "observed",
       "authority": "PostgreSQL owns class enrollment, assignment and submission drafts, immutable publication and response versions, private review drafts, released feedback and revision-fenced command receipts"
@@ -904,6 +908,20 @@
       ],
       "state": "observed"
     },
+    "privacyJobs": {
+      "actor": "Current session, expected account and per-UID limits. Commands require Origin and CSRF. Deletion requests require explicit confirmation and recent sign-in.",
+      "workspace": "Owner workspace is rechecked around export collection and delivery.",
+      "object": "Firestore transactions commit job state, idempotent receipts, worker leases and audit events.",
+      "source": "Personal learning data is delivered as a generation-pinned private storage attachment during the approved download window.",
+      "consent": "Deletion intake records a request for review. The preservation policy governs any later erasure.",
+      "stores": [
+        "privacyJobs",
+        "learning",
+        "overview",
+        "auth"
+      ],
+      "state": "observed"
+    },
     "workspacePreference": {
       "actor": "Verified session and expected account. Changes require exact Origin and CSRF.",
       "workspace": "Restored identifiers and workspace settings require current membership and deletion checks.",
@@ -1178,10 +1196,31 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "GET /api/account/privacy/exports/:exportId",
+      "profile": "privacyJobs",
+      "controller": "PrivacyJobsController",
+      "sourceFile": "backend/upstream/backend/src/privacycore/privacy-jobs.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/account/privacy/exports/:exportId/download",
+      "profile": "privacyJobs",
+      "controller": "PrivacyJobsController",
+      "sourceFile": "backend/upstream/backend/src/privacycore/privacy-jobs.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "GET /api/account/privacy/policy",
       "profile": "ownerRead",
       "controller": "PrivacyPolicyController",
       "sourceFile": "backend/upstream/backend/src/privacycore/privacy-policy.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/account/privacy/requests",
+      "profile": "privacyJobs",
+      "controller": "PrivacyJobsController",
+      "sourceFile": "backend/upstream/backend/src/privacycore/privacy-jobs.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -1791,6 +1830,20 @@
       "profile": "consentRevoke",
       "controller": "ProductConsentController",
       "sourceFile": "backend/upstream/backend/src/consent/product-consent.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/account/privacy/deletions",
+      "profile": "privacyJobs",
+      "controller": "PrivacyJobsController",
+      "sourceFile": "backend/upstream/backend/src/privacycore/privacy-jobs.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/account/privacy/exports",
+      "profile": "privacyJobs",
+      "controller": "PrivacyJobsController",
+      "sourceFile": "backend/upstream/backend/src/privacycore/privacy-jobs.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -3321,6 +3374,10 @@
       "sha256Lf": "f2c713500f932eaa8c1c462945d9921f9ce2706f34d65de3913a9207a4cefe68"
     },
     {
+      "file": "backend/upstream/backend/src/privacycore/privacy-jobs.controller.ts",
+      "sha256Lf": "38a23bbee203a91d77042cf493d908e1d06a3e5ee9564c4166b9855e904ec921"
+    },
+    {
       "file": "backend/upstream/backend/src/invitations/product-invitation.controller.ts",
       "sha256Lf": "40aae7c7784d238592803fb9a42239833153aceb19446430b355f0266944e2c9"
     },
@@ -3378,7 +3435,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sha256Lf": "c552e2098d93df8b5b660e94b5671ffcb21107f1def6be4676ef5862343538eb"
+      "sha256Lf": "247d20f14c456319eb4cd692319ba081cff1a580415243cecee1f4da3fbc236c"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/request-authority.ts",
@@ -3386,7 +3443,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.service.ts",
-      "sha256Lf": "e96fad612a22e04621bda5cb22b314516ca9ebcc316521067e3589ff2c48bb9f"
+      "sha256Lf": "23f4ea50bd61b761d53eb21e5a4144b6dfadfa622c3ca1d72fd2224dc2059bd0"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/account-storage.ts",
@@ -3606,7 +3663,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.service.ts",
-      "sha256Lf": "93765eda127b79329c09c472d8d6c5e00b5f576688096c8afde0b6887472f03c"
+      "sha256Lf": "ee9b7d022a8304f9a92d01ea6d0121f1598cf517e3779f58e0552d1491abe612"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.contract.ts",
@@ -3753,6 +3810,22 @@
       "sha256Lf": "15113363fac5b78065c97df4844697809b56acd581d4bde3fc610fed62d2152c"
     },
     {
+      "file": "backend/upstream/backend/src/privacycore/privacy-jobs.service.ts",
+      "sha256Lf": "ebf35881b87d71c952d90846c48721b0709090e9492dc36bd950b68439732d48"
+    },
+    {
+      "file": "backend/upstream/backend/src/privacycore/privacy-jobs.store.ts",
+      "sha256Lf": "78550431987a04f017c67666263afe7a0941be975698c340226e40704981f00c"
+    },
+    {
+      "file": "backend/upstream/backend/src/privacycore/privacy-export.gcs.ts",
+      "sha256Lf": "a6a30788349d25266138a7039aee1e89948d1eb94fbf4e14b1053d85ff680efc"
+    },
+    {
+      "file": "backend/upstream/backend/src/privacycore/main-privacy-worker.ts",
+      "sha256Lf": "7d060bd047af2660479cbab34b1db7033267b65ea073d66ad4dbd6b67354ee94"
+    },
+    {
       "file": "backend/upstream/backend/src/privacycore/privacy-policy.service.ts",
       "sha256Lf": "5f12256143de4f27d9c6f42ceb689f9ccfdf36772064995f548cec1f38351cef"
     },
@@ -3810,15 +3883,15 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "02c422595a5077122ae7873a301f04426783cf17cf780067c9fa0c1669d67580"
+      "sha256Lf": "304e45e885c64179dab5c39a653e758e3f266e309c1e68f6b45d3345ffeadb6d"
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "8aae7893d23df5a9a53d84e586cb9302028c448f13321a2a4c5ababfba47eb6f"
+      "sha256Lf": "40c1628d9b0f2dedc5637f4a8aff1cb47c900f15341da15239c001ad6851665d"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "f0030c568468a9747fc82056e9ba5ead7d6925eef853192ab884ea03e2dc48a3"
+      "sha256Lf": "19780ab67299c209922b2ecd15907514b7b75fda6687336922f9db06c88b716c"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

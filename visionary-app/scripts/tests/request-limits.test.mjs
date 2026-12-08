@@ -17,6 +17,7 @@ const controllerPaths = [
   'workspaces/personal-workspace.controller.ts', 'workspaces/workspace-membership.controller.ts',
   'invitations/product-invitation.controller.ts',
   'privacycore/privacy-policy.controller.ts',
+  'privacycore/privacy-jobs.controller.ts',
   'consent/product-consent.controller.ts',
   'projects/projects.controller.ts',
   'classroom/classroom.controller.ts',
@@ -83,7 +84,7 @@ test('observed parser order, byte budgets, field units and deadline stay source-
   assert.match(read(`${backend}auth/firebase-product/profile.ts`), /JSON\.stringify\(input\)\.length > 16000/);
   for (const [id, p] of Object.entries(policy.profiles)) {
     for (const key of ['responseBytes', 'depth', 'arrayItems', 'objectKeys', 'serverDeadlineMs']) assert.ok(Number.isSafeInteger(p[key]) && p[key] > 0, `${id}.${key}`);
-    if (p.wireFormat === 'binary attachment') assert.equal(p.requestBytes, 0);
+    if (p.wireFormat?.endsWith(' attachment')) assert.equal(p.requestBytes, 0);
     else assert.ok(Number.isSafeInteger(p.requestBytes) && p.requestBytes > 0);
     if (p.clientDeadlineMs !== null) assert.ok(p.serverDeadlineMs < p.clientDeadlineMs);
     for (const cap of Object.values(p.text || {})) { assert.ok(cap.max > 0); assert.ok(['utf16', 'codepoints'].includes(cap.unit)); }
@@ -96,10 +97,10 @@ function exactJsonBytes(bytes, seed = 'x') {
   return JSON.stringify({ text: seed.repeat(Math.floor(remaining / width)) + 'x'.repeat(remaining % width) });
 }
 for (const [id, profile] of Object.entries(policy.profiles)) {
-  if (profile.wireFormat === 'binary attachment') {
+  if (profile.wireFormat?.endsWith(' attachment')) {
     test(`${id} has a bodyless request and can deliver every supported file size`, () => {
       assert.equal(profile.requestBytes, 0);
-      assert.equal(profile.responseBytes, policy.observed.projectUploadFileBytes);
+      assert.equal(profile.responseBytes, id === 'saved-file-download' ? policy.observed.projectUploadFileBytes : 8 * 1024 * 1024);
       assert.equal(profile.serverDeadlineMs, 25000);
     });
     continue;

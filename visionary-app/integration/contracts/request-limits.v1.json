@@ -241,6 +241,16 @@
         }
       }
     },
+    "account-export-download": {
+      "requestBytes": 0,
+      "responseBytes": 8388608,
+      "depth": 1,
+      "arrayItems": 1,
+      "objectKeys": 1,
+      "clientDeadlineMs": 120000,
+      "serverDeadlineMs": 25000,
+      "wireFormat": "JSON attachment"
+    },
     "saved-file-download": {
       "requestBytes": 0,
       "responseBytes": 26214400,
@@ -299,6 +309,11 @@
     "POST /api/auth/logout-all": "existing-json",
     "POST /api/auth/logout": "existing-json",
     "GET /api/account/privacy/policy": "existing-json",
+    "GET /api/account/privacy/requests": "existing-json",
+    "GET /api/account/privacy/exports/:exportId": "existing-json",
+    "GET /api/account/privacy/exports/:exportId/download": "account-export-download",
+    "POST /api/account/privacy/exports": "existing-json",
+    "POST /api/account/privacy/deletions": "existing-json",
     "GET /api/account/overview": "existing-json",
     "GET /api/account/devices": "existing-json",
     "GET /api/account/invoices": "existing-json",

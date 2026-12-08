@@ -1,0 +1,123 @@
+const { createHash } = require('node:crypto');
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
+const { GcsPrivacyExports, maxPrivacyExportBytes } = require('../upstream/backend/dist/src/privacycore/privacy-export.gcs.js');
+const { privacyJobView } = require('../upstream/backend/dist/src/privacycore/privacy-jobs.store.js');
+
+const id = 'a'.repeat(64);
+const bucket = 'disposable-privacy-exports';
+const name = 'account-exports/v1/' + id + '.json';
+const bytes = Buffer.from('{"example":"synthetic artifact"}');
+const digest = createHash('sha256').update(bytes).digest('hex');
+const metadata = { name, bucket, generation: '572', size: String(bytes.length), contentType: 'application/json', metadata: { sha256: digest } };
+
+test('an export uses create-only storage and a replay reads the pinned generation', async () => {
+  let uploads = 0;
+  const adapter = new GcsPrivacyExports(bucket, async () => 'fixture-only', async (url, init) => {
+    assert.equal(url.origin, 'https://storage.googleapis.com');
+    assert.equal(init.headers.Authorization, 'Bearer fixture-only');
+    assert.equal(init.redirect, 'error');
+    assert.equal(init.cache, 'no-store');
+    if (init.method === 'POST') {
+      assert.equal(url.searchParams.get('ifGenerationMatch'), '0');
+      assert.equal(url.searchParams.get('uploadType'), 'multipart');
+      assert.match(init.headers['Content-Type'], /^multipart\/related; boundary=/);
+      assert.ok(init.body.includes(bytes));
+      assert.ok(init.body.includes('"cacheControl":"private, no-store"'));
+      return ++uploads === 1 ? Response.json(metadata) : new Response(null, { status: 412 });
+    }
+    assert.ok(url.pathname.endsWith(encodeURIComponent(name)));
+    if (url.searchParams.get('alt') !== 'media') return Response.json(metadata);
+    assert.equal(url.searchParams.get('generation'), '572');
+    assert.equal(url.searchParams.get('ifGenerationMatch'), '572');
+    return new Response(bytes);
+  });
+  const pinned = await adapter.put(id, bytes);
+  assert.deepEqual(pinned, { generation: '572', size: bytes.length, digest });
+  assert.deepEqual(await adapter.put(id, bytes), pinned);
+  assert.deepEqual(await adapter.read(id, pinned), bytes);
+});
+
+test('the attachment rejects tampering, oversized bytes and unknown generation metadata', async () => {
+  let delivered = Buffer.alloc(bytes.length);
+  const adapter = new GcsPrivacyExports(bucket, async () => 'fixture-only', async url =>
+    url.searchParams.get('alt') === 'media' ? new Response(delivered) : Response.json({ ...metadata, generation: '0' }));
+  const artifact = { generation: '572', size: bytes.length, digest };
+  await assert.rejects(adapter.read(id, artifact), /integrity/);
+  delivered = Buffer.alloc(bytes.length + 1);
+  await assert.rejects(adapter.read(id, artifact), /size changed/);
+  await assert.rejects(adapter.find(id), /Invalid export metadata/);
+  await assert.rejects(adapter.put(id, Buffer.alloc(maxPrivacyExportBytes + 1)), /Invalid export size/);
+  await assert.rejects(adapter.find('../other'), /Invalid export ID/);
+});
+
+test('the client view expires exactly at the server deadline and omits internal authority', () => {
+  const job = { id, uid: 'fixture-session-owner', kind: 'export', state: 'ready',
+    requestedAt: 100, updatedAt: 200, downloadUntil: 300, artifact: { generation: '572' }, workspaceId: 'private' };
+  assert.equal(privacyJobView(job, 299).state, 'ready');
+  const expired = privacyJobView(job, 300);
+  assert.equal(expired.state, 'expired');
+  assert.equal(expired.downloadUntil, null);
+  assert.deepEqual(Object.keys(expired).sort(), ['downloadUntil', 'id', 'kind', 'requestedAt', 'state', 'updatedAt']);
+});
+
+
+const emulator = process.env.VISIONARY_PRIVACY_QA_FIRESTORE_HOST;
+test('an expired worker lease is fenced and concurrent account commands converge', { skip: !emulator }, async () => {
+  assert.match(emulator, /^127\.0\.0\.1:\d{2,5}$/);
+  assert.ok(Number(emulator.split(':')[1]) <= 65535);
+  // This contract uses a separate disposable project and a fresh fixture UID.
+  process.env.FIRESTORE_EMULATOR_HOST = emulator;
+  const backendRequire = require('node:module').createRequire(require('node:path').resolve(__dirname, '../upstream/backend/package.json'));
+  const { initializeApp, deleteApp } = backendRequire('firebase-admin/app');
+  const { getFirestore } = backendRequire('firebase-admin/firestore');
+  const { randomUUID } = require('node:crypto');
+  const { PrivacyJobsStore } = require('../upstream/backend/dist/src/privacycore/privacy-jobs.store.js');
+  const app = initializeApp({ projectId: 'demo-visionary-privacy-tests' }, randomUUID());
+  const db = getFirestore(app);
+  let now = Date.now();
+  const store = new PrivacyJobsStore(db, () => now);
+  const uid = 'privacy-disposable-' + randomUUID();
+  const policy = { policyVersion: 'fixture', policyDigest: 'a'.repeat(64) };
+  try {
+    const one = randomUUID(), two = randomUUID();
+    const [first, second] = await Promise.all([
+      store.request(uid, 'export', one, policy, 'personal-fixture'),
+      store.request(uid, 'export', two, policy, 'personal-fixture'),
+    ]);
+    assert.equal(first.job.id, second.job.id);
+    assert.notEqual(first.created, second.created);
+    assert.equal((await store.export('other-' + uid, first.job.id)), null);
+    const lease = await store.claim();
+    assert.equal(lease?.id, first.job.id);
+    assert.equal(await store.claim(), null);
+    now = lease.dueAt + 1;
+    const restarted = new PrivacyJobsStore(db, () => now);
+    const next = await restarted.claim();
+    assert.equal(next?.id, lease.id);
+    assert.notEqual(next?.lease, lease.lease);
+    const artifact = { generation: '572', size: bytes.length, digest };
+    assert.equal(await store.settle(lease, artifact), false);
+    assert.equal(await restarted.settle(next, artifact), true);
+    assert.equal(await store.confirmDownload('other-' + uid, next.id, artifact), false);
+    assert.equal(await store.confirmDownload(uid, next.id, artifact), true);
+    assert.equal((await store.status(uid)).exportJob.state, 'ready');
+    now += 86400001;
+    const renewed = await store.request(uid, 'export', randomUUID(), policy, 'personal-fixture');
+    assert.notEqual(renewed.job.id, next.id);
+    for (const original of [one, two]) {
+      const replay = await store.request(uid, 'export', original, policy, 'personal-fixture');
+      assert.equal(replay.job.id, next.id);
+      assert.equal(replay.created, false);
+    }
+    // Leave the isolated queue terminal so repeated rehearsals can reuse it.
+    const last = await store.claim();
+    assert.equal(last.id, renewed.job.id);
+    await store.settle(last, null, false);
+    const records = await db.collection('visionary_privacy_jobs').doc(next.id).collection('events').get();
+    assert.ok(records.docs.some(event => event.get('event') === 'download_authorized'));
+  } finally {
+    await db.terminate();
+    await deleteApp(app);
+  }
+});

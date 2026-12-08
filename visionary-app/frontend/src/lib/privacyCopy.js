@@ -8,5 +8,33 @@ const entries=[
 ];
 entries.push(['Revocation could not be confirmed. Refresh to check its current status before retrying.','वापसी पक्की नहीं हो सकी। फिर प्रयास से पहले वर्तमान स्थिति देखें।','প্রত্যাহার নিশ্চিত হয়নি। আবার চেষ্টার আগে বর্তমান অবস্থা দেখুন。'.slice(0,999)],['Expires','समाप्त होगा','মেয়াদ শেষ হবে'],['Revoke {purpose} consent','{purpose} की सहमति वापस लें','{purpose} সম্মতি প্রত্যাহার করুন'],['No consents on this page.','इस पृष्ठ पर कोई सहमति नहीं।','এই পৃষ্ঠায় সম্মতি নেই।'],['Revoked','वापस ली गई','প্রত্যাহৃত'],['Expired','समाप्त','মেয়াদোত্তীর্ণ'],['Active','सक्रिय','সক্রিয়']);
 entries.push(['Cloud consent controls','क्लाउड सहमति नियंत्रण','ক্লাউড সম্মতি নিয়ন্ত্রণ'],['Review and revoke purposes you previously allowed. Revoking consent preserves your saved records. Content already delivered to a device cannot be recalled.','पहले दी गई अनुमतियाँ देखें और वापस लें। सहमति वापस लेने पर सहेजे रिकॉर्ड बने रहते हैं। किसी डिवाइस को पहले से दी गई सामग्री वापस नहीं मंगाई जा सकती।','আগে দেওয়া অনুমতিগুলো দেখুন ও প্রত্যাহার করুন। সম্মতি প্রত্যাহারে সংরক্ষিত রেকর্ড থাকে। ইতিমধ্যে ডিভাইসে পাঠানো সামগ্রী ফেরানো যায় না。'],['Cloud consent controls are not available yet. Your records are preserved.','क्लाउड सहमति नियंत्रण अभी उपलब्ध नहीं हैं। आपके रिकॉर्ड सुरक्षित हैं।','ক্লাউড সম্মতি নিয়ন্ত্রণ এখনো নেই। আপনার রেকর্ড সংরক্ষিত।'],['Refresh consent records','सहमति रिकॉर्ड फिर पढ़ें','সম্মতি রেকর্ড আবার পড়ুন'],['Loading your consent records…','सहमति रिकॉर्ड लोड हो रहे हैं…','সম্মতি রেকর্ড লোড হচ্ছে…'],['Revoke consent','सहमति वापस लें','সম্মতি প্রত্যাহার করুন'],['Revoking…','वापस ले रहे हैं…','প্রত্যাহার হচ্ছে…'],['Next consent records','अगले सहमति रिकॉर्ड','পরের সম্মতি রেকর্ড'],['Consent revoked. Your saved records are preserved. Content already delivered to a device cannot be recalled.','सहमति वापस ली गई। आपके सहेजे रिकॉर्ड सुरक्षित हैं। किसी डिवाइस को पहले से दी गई सामग्री वापस नहीं मंगाई जा सकती।','সম্মতি প্রত্যাহৃত। সংরক্ষিত রেকর্ড অপরিবর্তিত। ইতিমধ্যে ডিভাইসে পাঠানো সামগ্রী ফেরানো যায় না।'],['Consent controls could not be loaded. Your saved data has not changed.','सहमति नियंत्रण लोड नहीं हो सके। आपका सहेजा डेटा अपरिवर्तित है।','সম্মতি নিয়ন্ত্রণ লোড হয়নি। সংরক্ষিত ডেটা অপরিবর্তিত।'],['Consent controls could not be refreshed. Try again.','सहमति नियंत्रण फिर पढ़े नहीं जा सके। फिर प्रयास करें।','সম্মতি নিয়ন্ত্রণ রিফ্রেশ হয়নি। আবার চেষ্টা করুন।'],['Document sharing','दस्तावेज़ साझा करना','নথি ভাগ করা'],['Downloads','डाउनलोड','ডাউনলোড'],['Learning sessions','सीख-सत्र','শেখার সেশন'],['Model context','मॉडल संदर्भ','মডেল প্রসঙ্গ'],['Optional telemetry','वैकल्पिक टेलीमेट्री','ঐচ্ছিক টেলিমেট্রি'],['Account-wide','पूरे खाते के लिए','পুরো অ্যাকাউন্টের জন্য'],['For one item','एक वस्तु के लिए','একটি আইটেমের জন্য']);
+entries.push(
+  ["Privacy requests","गोपनीयता अनुरोध","গোপনীয়তার অনুরোধ"],
+  ["Loading your privacy requests…","आपके गोपनीयता अनुरोध लोड हो रहे हैं…","আপনার গোপনীয়তার অনুরোধ লোড হচ্ছে…"],
+  ["Your privacy requests could not be loaded.","आपके गोपनीयता अनुरोध लोड नहीं हो सके।","আপনার গোপনীয়তার অনুরোধ লোড করা যায়নি।"],
+  ["Refresh status","स्थिति रीफ़्रेश करें","অবস্থা রিফ্রেশ করুন"],
+  ["Export saved lessons","सहेजे गए पाठ निर्यात करें","সংরক্ষিত পাঠ রপ্তানি করুন"],
+  ["Download a copy of your personal lessons, including transferred lessons and saved positions.","ट्रांसफ़र किए गए पाठों और सहेजे गए स्थानों समेत अपने निजी पाठों की कॉपी डाउनलोड करें।","স্থানান্তরিত পাঠ ও সংরক্ষিত অবস্থানসহ আপনার ব্যক্তিগত পাঠগুলোর একটি কপি ডাউনলোড করুন।"],
+  ["Your export is queued.","आपका निर्यात कतार में है।","আপনার রপ্তানি অপেক্ষায় আছে।"],
+  ["Preparing your export…","आपका निर्यात तैयार हो रहा है…","আপনার রপ্তানি প্রস্তুত হচ্ছে…"],
+  ["Your export is ready.","आपका निर्यात तैयार है।","আপনার রপ্তানি প্রস্তুত।"],
+  ["The download window ended. You can request a new export.","डाउनलोड की समय सीमा खत्म हो गई है। आप नया निर्यात अनुरोध भेज सकते हैं।","ডাউনলোডের সময় শেষ হয়েছে। আপনি আবার রপ্তানির অনুরোধ করতে পারেন।"],
+  ["We could not prepare your export. You can try again.","आपका निर्यात तैयार नहीं हो सका। आप फिर कोशिश कर सकते हैं।","আপনার রপ্তানি প্রস্তুত করা যায়নি। আবার চেষ্টা করতে পারেন।"],
+  ["Download available until {date} UTC.","डाउनलोड {date} UTC तक उपलब्ध है।","{date} UTC পর্যন্ত ডাউনলোড করা যাবে।"],
+  ["Request export","निर्यात का अनुरोध करें","রপ্তানির অনুরোধ করুন"],
+  ["Download lessons","पाठ डाउनलोड करें","পাঠ ডাউনলোড করুন"],
+  ["Your download started.","आपका डाउनलोड शुरू हो गया।","আপনার ডাউনলোড শুরু হয়েছে।"],
+  ["Account deletion","खाता मिटाना","অ্যাকাউন্ট মুছে ফেলা"],
+  ["Submit a request for review. You can check its status here from any device.","समीक्षा के लिए अनुरोध भेजें। आप किसी भी डिवाइस से यहाँ उसकी स्थिति देख सकते हैं।","পর্যালোচনার জন্য অনুরোধ পাঠান। যেকোনো ডিভাইস থেকে এখানে এর অবস্থা দেখতে পারবেন।"],
+  ["Awaiting review","समीक्षा बाकी है","পর্যালোচনার অপেক্ষায়"],
+  ["Requested {date} UTC.","अनुरोध का समय {date} UTC।","অনুরোধের সময় {date} UTC।"],
+  ["Request account deletion","खाता मिटाने का अनुरोध करें","অ্যাকাউন্ট মুছে ফেলার অনুরোধ করুন"],
+  ["Confirm deletion request","खाता मिटाने के अनुरोध की पुष्टि करें","মুছে ফেলার অনুরোধ নিশ্চিত করুন"],
+  ["Your account stays active while the request is reviewed.","अनुरोध की समीक्षा के दौरान आपका खाता सक्रिय रहेगा।","অনুরোধের পর্যালোচনা চলাকালীন আপনার অ্যাকাউন্ট সক্রিয় থাকবে।"],
+  ["Type DELETE to confirm","पुष्टि के लिए DELETE लिखें","নিশ্চিত করতে DELETE লিখুন"],
+  ["Submit request","अनुरोध भेजें","অনুরোধ পাঠান"],
+  ["Sign out and sign in again to confirm this request.","अनुरोध की पुष्टि के लिए साइन आउट करें और फिर साइन इन करें।","অনুরোধ নিশ্চিত করতে সাইন আউট করে আবার সাইন ইন করুন।"],
+  ["Your request could not be confirmed. Try again.","आपके अनुरोध की पुष्टि नहीं हो सकी। फिर कोशिश करें।","আপনার অনুরোধ নিশ্চিত করা যায়নি। আবার চেষ্টা করুন।"]
+);
 const translations=Object.fromEntries(entries.map(([en,hi,bn])=>[en,{en,hi,bn}]));
 export const privacyCopy=locale=>(value,params={})=>(translations[value]?.[locale]||settingsCopy(locale)(value)).replace(/\{(\w+)\}/g,(token,key)=>Object.hasOwn(params,key)?String(params[key]):token);

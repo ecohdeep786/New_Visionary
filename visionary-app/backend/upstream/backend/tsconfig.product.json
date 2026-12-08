@@ -11,6 +11,7 @@
   },
   "files": [
     "src/main-product.ts",
+    "src/privacycore/main-privacy-worker.ts",
     "src/privacycore/privacy-preservation-policy.v1.json"
   ],
   "include": [],

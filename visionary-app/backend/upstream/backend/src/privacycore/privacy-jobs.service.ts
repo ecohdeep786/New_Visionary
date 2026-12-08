@@ -1,0 +1,151 @@
+import { BadRequestException, HttpException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { GoogleAuth } from 'google-auth-library';
+import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
+import { LearningService } from '../learning/learning.service';
+import { LearningWorkspaceAccess } from '../learning/learning-workspace-access';
+import { WorkspaceRuntimeConnection } from '../overview/workspace-runtime-connection';
+import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-identity';
+import { workspaceCloudSqlTarget } from '../workspaces/workspace-sql-target';
+import { GcsPrivacyExports, maxPrivacyExportBytes, type PrivacyExportStorage } from './privacy-export.gcs';
+import { PrivacyJobsStore, privacyJobId, privacyJobView, type PrivacyJob } from './privacy-jobs.store';
+import { PrivacyPolicyService } from './privacy-policy.service';
+
+@Injectable()
+export class PrivacyJobsService {
+  private storage?: PrivacyExportStorage;
+
+  constructor(private readonly accounts: FirebaseProductService, private readonly config: ConfigService,
+    private readonly policy: PrivacyPolicyService, private readonly learning: LearningService,
+    private readonly access: LearningWorkspaceAccess, private readonly connection: WorkspaceRuntimeConnection) {}
+
+  get exportsEnabled() { return this.config.get('DATA_PRIVACY_EXPORTS_ENABLED') === 'true'; }
+  get deletionsEnabled() { return this.config.get('DATA_PRIVACY_DELETION_REQUESTS_ENABLED') === 'true'; }
+
+  exportStorage() {
+    if (this.storage) return this.storage;
+    const target = workspaceCloudSqlTarget(this.config);
+    const bucket = this.config.get<string>('DATA_PRIVACY_EXPORT_BUCKET');
+    if (bucket !== target.project + '-privacy-exports') throw Error('Invalid personal export bucket binding.');
+    const auth = new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/devstorage.read_write'] });
+    return this.storage = new GcsPrivacyExports(bucket, () => auth.getAccessToken());
+  }
+
+  private async run<T>(operation: (store: PrivacyJobsStore) => Promise<T>) {
+    try {
+      await this.accounts.confirmDatabaseIdentity();
+      return await operation(new PrivacyJobsStore(this.accounts.getDatabase()));
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      throw new ServiceUnavailableException('Your privacy requests could not be loaded. Try again in a moment.');
+    }
+  }
+
+  async status(uid: string) {
+    if (!this.exportsEnabled && !this.deletionsEnabled) throw new NotFoundException();
+    return this.run(async store => {
+      const { exportJob, deletionJob } = await store.status(uid);
+      return { version: 1, uid,
+        exportJob: this.exportsEnabled && exportJob ? privacyJobView(exportJob) : null,
+        deletionJob: this.deletionsEnabled && deletionJob ? privacyJobView(deletionJob) : null,
+      };
+    });
+  }
+
+  async detail(uid: string, id: string) {
+    if (!this.exportsEnabled || !privacyJobId.test(id)) throw new NotFoundException();
+    return this.run(async store => {
+      const job = await store.export(uid, id);
+      if (!job) throw new NotFoundException();
+      return { version: 1, uid, job: privacyJobView(job) };
+    });
+  }
+
+  async request(uid: string, kind: 'export' | 'deletion', body: unknown) {
+    if (!(kind === 'export' ? this.exportsEnabled : this.deletionsEnabled)) throw new NotFoundException();
+    const { version, commandId, confirmation } = (body ?? {}) as Record<string, unknown>;
+    const expected = kind === 'export' ? ['version', 'commandId'] : ['version', 'commandId', 'confirmation'];
+    if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(key => !expected.includes(key)) ||
+        version !== 1 || typeof commandId !== 'string' || !/^[a-zA-Z0-9_-]{16,100}$/.test(commandId) ||
+        kind === 'deletion' && confirmation !== 'DELETE') throw new BadRequestException('Confirm the privacy request before continuing.');
+    return this.run(async store => {
+      const { policyVersion, policyDigest } = this.policy.view(uid);
+      if (kind === 'export') {
+        this.exportStorage();
+        const { client, identity } = this.connection.connect();
+        const owner = await client.$transaction(async tx => {
+          await assertWorkspaceRuntimeIdentity(tx, identity);
+          return tx.workspace.findFirst({
+            where: { uid, isPersonal: true, memberships: { some: { uid, role: 'OWNER' } } },
+            select: { id: true },
+          });
+        });
+        if (!owner) throw new NotFoundException('Your personal workspace is unavailable.');
+        return this.access.withOwner(uid, owner.id, async () => {
+          const result = await store.request(uid, kind, commandId, { policyVersion, policyDigest }, owner.id);
+          return { version: 1, uid, created: result.created, job: privacyJobView(result.job) };
+        });
+      }
+      const result = await store.request(uid, kind, commandId, { policyVersion, policyDigest });
+      return { version: 1, uid, created: result.created, job: privacyJobView(result.job) };
+    });
+  }
+
+  private validateArchive(job: PrivacyJob, bytes: Buffer) {
+    const archive = JSON.parse(bytes.toString('utf-8'));
+    if (archive?.version !== 1 || archive.exportId !== job.id || archive.uid !== job.uid ||
+        archive.workspaceId !== job.workspaceId || !Array.isArray(archive.savedLessons)) throw Error('Export content could not be confirmed.');
+  }
+
+  async download(uid: string, id: string, verifySession: () => Promise<unknown>) {
+    if (!this.exportsEnabled || !privacyJobId.test(id)) throw new NotFoundException();
+    return this.run(async store => {
+      const job = await store.export(uid, id);
+      if (!job || !job.workspaceId || !job.artifact || privacyJobView(job).state !== 'ready') throw new NotFoundException();
+      const { artifact } = job;
+      const bytes = await this.access.withOwner(uid, job.workspaceId, async () => {
+        const bytes = await this.exportStorage().read(id, artifact);
+        this.validateArchive(job, bytes);
+        return bytes;
+      });
+      await verifySession();
+      if (!await store.confirmDownload(uid, id, artifact)) throw new NotFoundException();
+      return bytes;
+    });
+  }
+
+  /** Called by the private job. Its lease is durable across process exits. */
+  async processOne(): Promise<boolean> {
+    if (!this.exportsEnabled) throw Error('Personal exports are disabled.');
+    const storage = this.exportStorage();
+    return this.run(async store => {
+      const claim = await store.claim();
+      if (!claim) return false;
+      try {
+        const artifact = await this.access.withOwner(claim.uid, claim.workspaceId, async () => {
+          const policy = this.policy.view(claim.uid);
+          if (policy.policyDigest !== claim.policyDigest) return null;
+          const prior = await storage.find(claim.id);
+          if (prior) {
+            this.validateArchive(claim, await storage.read(claim.id, prior));
+            return prior;
+          }
+          const lessons = await this.learning.personalExport(claim.uid, claim.workspaceId);
+          if (!lessons) return null;
+          const bytes = Buffer.from(JSON.stringify({
+            version: 1, exportId: claim.id, uid: claim.uid, workspaceId: claim.workspaceId,
+            exportedAt: new Date().toISOString(), savedLessons: lessons,
+          }));
+          if (bytes.length > maxPrivacyExportBytes) return null;
+          const saved = await storage.put(claim.id, bytes);
+          this.validateArchive(claim, await storage.read(claim.id, saved));
+          return saved;
+        });
+        await store.settle(claim, artifact, false);
+      } catch (error) {
+        await store.settle(claim, null, !(error instanceof NotFoundException));
+      }
+      return true;
+    });
+  }
+}

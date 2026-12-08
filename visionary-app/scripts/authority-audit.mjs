@@ -14,7 +14,7 @@ const controllerFiles = [
   'auth/firebase-product/firebase-product.controller.ts', 'auth/firebase-product/account.controller.ts',
   'billing/billing.controller.ts', 'feedback/feedback.controller.ts',
   'learning/learning-resume.controller.ts', 'learning/learning-practice.controller.ts', 'learning/learning-examples.controller.ts', 'learning/library.controller.ts', 'learning/personal-curriculum.controller.ts', 'learning/learning.controller.ts', 'learning/knowledge-projection.controller.ts',
-  'workspaces/personal-workspace.controller.ts', 'privacycore/privacy-policy.controller.ts', 'invitations/product-invitation.controller.ts',
+  'workspaces/personal-workspace.controller.ts', 'privacycore/privacy-policy.controller.ts', 'privacycore/privacy-jobs.controller.ts', 'invitations/product-invitation.controller.ts',
   'consent/product-consent.controller.ts',
   'projects/projects.controller.ts', 'workspaces/workspace-membership.controller.ts', 'classroom/classroom.controller.ts',
   'career/career.controller.ts', 'career/portfolio.controller.ts',
@@ -58,6 +58,7 @@ const provenanceFiles = [...controllerFiles, ...[
   'overview/overview.service.ts', 'overview/overview-projections.ts', 'overview/overview-types.ts',
   'overview/product-overview.store.ts', 'overview/postgres-overview.store.ts',
   'invitations/product-invitation.service.ts', 'invitations/invitation.service.ts', 'invitations/invitation-store.ts', 'invitations/institution-approval.ts',
+  'privacycore/privacy-jobs.service.ts', 'privacycore/privacy-jobs.store.ts', 'privacycore/privacy-export.gcs.ts', 'privacycore/main-privacy-worker.ts',
   'privacycore/privacy-policy.service.ts', 'privacycore/privacy-policy.ts', 'privacycore/privacy-preservation-policy.v1.json',
   'workspaces/provision-types.ts', 'workspaces/provision-store.ts', 'workspaces/firestore-provision-links.ts',
   'workspaces/workspace-membership.service.ts', 'workspaces/membership-revision.ts', 'workspaces/workspace-runtime-identity.ts',
@@ -134,6 +135,7 @@ export const profiles = {
   consentRead: profile('Current live visionary-research/named-default session/device and expected account; cursor signed for this UID with bounded expiry', 'No workspace selector or membership grant', 'Explicit environment/target binding and actual DML-only SQL role/schema/database; twenty own grants per page; erased subjects denied', 'No private source bytes exposed', 'Consent status only; no new grant or policy publication', ['consent']),
   consentRevoke: profile('Current pinned live identity realm, session/device, expected account, Origin/CSRF and per-UID rate admission', 'No client account/workspace selector accepted', 'Actual DML-only bound runtime; owner-only SQL consent/share revocation, audit and outbox transaction; retries return the same receipt', 'No source access granted or previously delivered bytes recalled', 'No new consent, deletion, default training or consumer deployment; connected delivery remains separately gated', ['consent']),
   institutionInvitations: profile('Current session, account and CSRF; verified provider email on acceptance; bounded UID rate admission', 'Canonical PostgreSQL workspace, admin-only recovery and configured independent reviewers', 'Local emulator and synthetic SQL only; transaction binds invitation to its locked issuance approval', 'No source publication or private learning access', 'Current adult privacy admission before issuing, looking up, accepting or approving; recovery returns no recipient or token', ['workspaceProvision']),
+  privacyJobs: profile('Current session, expected account and per-UID limits. Commands require Origin and CSRF. Deletion requests require explicit confirmation and recent sign-in.', 'Owner workspace is rechecked around export collection and delivery.', 'Firestore transactions commit job state, idempotent receipts, worker leases and audit events.', 'Personal learning data is delivered as a generation-pinned private storage attachment during the approved download window.', 'Deletion intake records a request for review. The preservation policy governs any later erasure.', ['privacyJobs', 'learning', 'overview', 'auth']),
   workspacePreference: profile('Verified session and expected account. Changes require exact Origin and CSRF.', 'Restored identifiers and workspace settings require current membership and deletion checks.', 'Revision-checked SQL preferences and command receipts commit together. Workspace drafts bind to the current membership grant.', 'The account can restore appearance and view state. A saved activity must belong to the account within its selected workspace.', 'Preferences carry no workspace or activity permissions.', ['workspaceProvision']),
   workspaceLeave: profile('Verified session, account binding, CSRF and bounded per-UID commands', 'Only the current non-owner shared membership may end', 'Locked grant revision and account-scoped command receipt with atomic audit and outbox', 'Grants no content rights', 'Ends only the caller’s own membership', ['workspaceProvision']),
   workspaceProvision: profile('Verified current session/device, expected-account match, exact Origin/CSRF and per-UID 10/minute rate admission; UID derived by commandAccount', 'Creates only the authenticated owner personal workspace and OWNER membership; caller role/workspace hints rejected', 'Explicit opt-in runtime-only SQL identity; target/UID-scoped command receipt, workspace, member, audit and outbox commit in one SQL transaction', 'No educational source or publication access granted', 'Existing Firestore account/profile/billing preserved; dedicated pending/completed locator is not a permission grant', ['workspaceProvision']),
@@ -148,6 +150,7 @@ export const profiles = {
 };
 
 const storeDefinitions = {
+  privacyJobs: { state: 'observed', authority: 'Owner-scoped Firestore request status with fenced export leases and audit metadata. GCS owns the immutable export bytes. SQL resolves current personal workspace ownership.' },
   classroom: { state: 'observed', authority: 'PostgreSQL owns class enrollment, assignment and submission drafts, immutable publication and response versions, private review drafts, released feedback and revision-fenced command receipts' },
   continuity: { state: 'observed', authority: 'PostgreSQL activities, immutable activity_checkpoints, scoped activity_drafts and command_results commit in one transaction. The private project remains independently authoritative.' },
   career: { state: 'observed', authority: 'Scoped PostgreSQL career goals, evidence, self-reviews, portfolio snapshots and idempotent commands. Source admission uses the owning Build and Learn services.' },
@@ -227,6 +230,7 @@ const assignments = {
   consentRevoke: ['POST /api/account/privacy/consents/revoke'],
   public: ['GET /api/auth/methods', 'GET /api/billing/catalog'],
   csrf: ['GET /api/auth/csrf'], exchange: ['POST /api/auth/session'], sessionRead: ['GET /api/auth/me'],
+  privacyJobs: ["GET /api/account/privacy/requests","GET /api/account/privacy/exports/:exportId","GET /api/account/privacy/exports/:exportId/download","POST /api/account/privacy/exports","POST /api/account/privacy/deletions"],
   ownerRead: ['GET /api/account/privacy/policy', 'GET /api/account/overview', 'GET /api/account/devices', 'GET /api/account/invoices'],
   ownerWrite: ['POST /api/auth/onboarding', 'PATCH /api/auth/profile', 'POST /api/auth/onboarding/introduction'],
   logout: ['POST /api/auth/logout'], logoutAll: ['POST /api/auth/logout-all'],
