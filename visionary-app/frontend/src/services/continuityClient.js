@@ -3,6 +3,7 @@ import { learningViews } from './learningResumeClient.js';
 import { projectActivityId, projectPositionSteps } from './projectPositionClient.js';
 import { classroomId, classroomLink, classroomRole, classroomSteps } from './classroomClient.js';
 import { calendarDueDate } from './classroomAssessment.js';
+import { careerSteps, careerURL } from './careerClient.js';
 
 const request = createAuthTransport({ basePath: '/api/workspaces' });
 const workspaceReference = /^[A-Za-z0-9:._-]{1,128}$/;
@@ -75,6 +76,8 @@ function confirmedAction(action, scope) {
       route === '/dashboard/ask?' + new URLSearchParams({ conversation: activityId })) {
     return { kind, activityId, title, route, step, updatedAt };
   }
+  if (kind === 'CAREER' && scope.identity === 'professional' && sessionReference.test(activityId) &&
+      careerSteps.includes(step) && route === careerURL(activityId, step)) return { kind, activityId, title, route, step, updatedAt };
   throw unconfirmed();
 }
 
@@ -91,7 +94,9 @@ function confirmedHome(reply, scope) {
   const teaching = reply.teaching ?? null;
   if (teaching && (scope.identity !== 'teacher' || ![teaching.activeClasses, teaching.pendingReviews]
     .every(count => Number.isSafeInteger(count) && count >= 0))) throw unconfirmed();
-  return { ...next, secondary, teaching: teaching && { activeClasses: teaching.activeClasses, pendingReviews: teaching.pendingReviews } };
+  const career = reply.career === undefined ? null : confirmedAction(reply.career, scope);
+  if (career && career.kind !== 'CAREER') throw unconfirmed();
+  return { ...next, secondary, ...(career && { career }), teaching: teaching && { activeClasses: teaching.activeClasses, pendingReviews: teaching.pendingReviews } };
 }
 
 export function continuityClient(scope, currentAccount, transport = request) {

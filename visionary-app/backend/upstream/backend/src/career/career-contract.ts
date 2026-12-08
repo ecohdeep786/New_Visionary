@@ -1,0 +1,120 @@
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { learningId } from '../learning/learning.contract';
+import { resumeWorkspaceId } from '../learning/learning-resume.contract';
+
+export type CareerActor = { uid: string; workspaceId: string };
+export const careerEligible = (profile: { age_band?: string; identity?: string; onboarding_complete?: boolean }) =>
+  profile.age_band === 'adult' && profile.identity === 'professional' && profile.onboarding_complete === true;
+export const careerUnavailable = () => new NotFoundException({ code: 'career_unavailable', message: 'This career item is unavailable.' });
+export const portfolioUnavailable = () => new NotFoundException({ code: 'portfolio_unavailable', message: 'This portfolio link is unavailable.' });
+export const careerChanged = () => new ConflictException({ code: 'revision_conflict', message: 'Your saved career work changed.' });
+const invalid = () => new BadRequestException('Invalid career request.');
+const projectPattern = /^prj_[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
+const fileDigest = /^[a-f0-9]{64}$/;
+const steps = ['direction', 'evidence', 'review', 'portfolio'] as const;
+export type CareerStep = typeof steps[number];
+export type ProjectPin = { projectId: string; revision: number };
+export type EvidenceSource = { kind: 'project'; id: string; revision: number } | { kind: 'lesson'; id: string };
+export type GoalDraft = {
+  title: string; outcome: string; category: string; skill: string; step: CareerStep;
+  evidence: { source: EvidenceSource | null; note: string };
+  portfolio: ProjectPin | null;
+  recipient: string;
+};
+
+function record(input: unknown, keys: string[]) {
+  if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(key => !keys.includes(key))) throw invalid();
+  return input as Record<string, unknown>;
+}
+function text(input: unknown, maximum: number, required = false) {
+  if (typeof input !== 'string' || Buffer.byteLength(input) > maximum || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\p{Surrogate}]/u.test(input) ||
+      required && !input.trim()) throw invalid();
+  return input;
+}
+export function careerId(input: unknown) {
+  if (typeof input !== 'string' || !learningId.test(input)) throw invalid();
+  return input;
+}
+export function careerWorkspace(input: string) {
+  if (!resumeWorkspaceId.test(input)) throw invalid();
+  return input;
+}
+function projectId(input: unknown) {
+  if (typeof input !== 'string' || !projectPattern.test(input)) throw invalid();
+  return input;
+}
+function revision(input: unknown, minimum = 1) {
+  if (typeof input !== 'number' || !Number.isSafeInteger(input) || input < minimum || input >= 2147483647) throw invalid();
+  return input;
+}
+function command(value: Record<string, unknown>) {
+  if (value.version !== 1) throw invalid();
+  return careerId(value.commandId);
+}
+function projectPin(input: unknown): ProjectPin {
+  const value = record(input, ['projectId','revision']);
+  return { projectId: projectId(value.projectId), revision: revision(value.revision) };
+}
+function evidenceSource(input: unknown): EvidenceSource {
+  const value = record(input, ['kind','id','revision']);
+  if (value.kind === 'project') return { kind: 'project', id: projectId(value.id), revision: revision(value.revision) };
+  if (value.kind === 'lesson' && value.revision === undefined) return { kind: 'lesson', id: careerId(value.id) };
+  throw invalid();
+}
+export function goalData(input: unknown): GoalDraft {
+  const value = record(input, ['title','outcome','category','skill','step','evidence','portfolio','recipient']);
+  const evidence = record(value.evidence, ['source','note']);
+  if (!steps.includes(value.step as CareerStep)) throw invalid();
+  return { title: text(value.title, 180, true).trim(), outcome: text(value.outcome, 6000),
+    category: text(value.category, 100, true).trim(), skill: text(value.skill, 160, true).trim(), step: value.step as CareerStep,
+    evidence: { source: evidence.source === null ? null : evidenceSource(evidence.source), note: text(evidence.note, 6000) },
+    portfolio: value.portfolio === null ? null : projectPin(value.portfolio), recipient: text(value.recipient ?? '', 254) };
+}
+export function goalCommand(input: unknown) {
+  const value = record(input, ['version','commandId','id','expectedRevision','data']);
+  return { commandId: command(value), id: careerId(value.id), expectedRevision: revision(value.expectedRevision, 0), data: goalData(value.data) };
+}
+export function evidenceCommand(input: unknown) {
+  const value = record(input, ['version','commandId','expectedRevision','source','note']);
+  return { commandId: command(value), expectedRevision: revision(value.expectedRevision), source: evidenceSource(value.source),
+    note: text(value.note, 6000) };
+}
+export function reviewCommand(input: unknown) {
+  const value = record(input, ['version','commandId','goalId','expectedRevision','body']);
+  return { commandId: command(value), goalId: careerId(value.goalId), expectedRevision: revision(value.expectedRevision, 0),
+    body: text(value.body, 12000) };
+}
+export function shareCommand(input: unknown) {
+  const value = record(input, ['version','commandId','goalId','pin','digest','recipient']);
+  const recipient = text(value.recipient, 254, true).trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient) || typeof value.digest !== 'string' || !fileDigest.test(value.digest)) throw invalid();
+  return { commandId: command(value), goalId: careerId(value.goalId), pin: projectPin(value.pin), digest: value.digest, recipient };
+}
+export function revokeCommand(input: unknown) {
+  const value = record(input, ['version','commandId']);
+  return { commandId: command(value) };
+}
+export function goalQuery(input: unknown) {
+  const value = record(input, ['goal','after']);
+  return { goal: value.goal === undefined ? null : careerId(value.goal), after: value.after === undefined ? null : careerId(value.after) };
+}
+export function scopeQuery(input: unknown) {
+  const value = record(input, ['goal','after']);
+  return { goal: careerId(value.goal), after: value.after === undefined ? null : careerId(value.after) };
+}
+export const pageQuery = (input: unknown) => {
+  const value = record(input, ['after']);
+  return value.after === undefined ? null : careerId(value.after);
+};
+export function sourceQuery(input: unknown) {
+  const value = record(input, ['project','lesson']);
+  return { project: value.project === undefined ? null : projectId(value.project),
+    lesson: value.lesson === undefined ? null : careerId(value.lesson) };
+}
+export function pinQuery(input: unknown) {
+  const value = record(input, ['project','revision','after']);
+  if (value.revision !== undefined && (typeof value.revision !== 'string' || !/^[1-9]\d{0,9}$/.test(value.revision))) throw invalid();
+  if (value.after !== undefined && (typeof value.after !== 'string' || !/^[1-9]\d{0,9}$/.test(value.after))) throw invalid();
+  return { projectId: projectId(value.project), revision: value.revision === undefined ? null : revision(Number(value.revision)),
+    after: value.after === undefined ? null : revision(Number(value.after)) };
+}

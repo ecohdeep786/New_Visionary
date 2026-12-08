@@ -745,6 +745,21 @@
       "environment": "production-source"
     },
     {
+      "id": "/dashboard/portfolio/:shareId",
+      "path": "/dashboard/portfolio/:shareId",
+      "index": false,
+      "component": "AccountPortfolio",
+      "componentImport": "@/pages/dashboard/AccountPortfolio",
+      "redirect": null,
+      "segment": "protected",
+      "auth": "required",
+      "guards": [
+        "ProtectedRoute",
+        "OnboardingGate"
+      ],
+      "environment": "production-source"
+    },
+    {
       "id": "/dashboard/classes",
       "path": "/dashboard/classes",
       "index": false,
@@ -963,10 +978,10 @@
     }
   ],
   "summary": {
-    "total": 70,
+    "total": 71,
     "public": 24,
     "auth": 6,
-    "protected": 36,
+    "protected": 37,
     "redirects": 2,
     "catchAll": "*",
     "siteOrigin": "https://visionary.org.in"

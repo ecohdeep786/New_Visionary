@@ -17,6 +17,8 @@ import { LocalMigrationController } from '../migration/local-migration.controlle
 import { LearningLibraryController } from '../learning/library.controller';
 import { GuideController } from '../guide/guide.controller';
 import { ClassroomController } from '../classroom/classroom.controller';
+import { CareerController } from '../career/career.controller';
+import { PortfolioController } from '../career/portfolio.controller';
 
 type PageRead = (path: string, options?: { accountId?: string }) => Promise<unknown>;
 export type RenderedPage = { status: number; location?: string; html?: string };
@@ -44,6 +46,8 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
   const library = app.get(LearningLibraryController);
   const guide = app.get(GuideController);
   const classrooms = app.get(ClassroomController);
+  const career = app.get(CareerController);
+  const portfolio = app.get(PortfolioController);
   return async (req: Request): Promise<RenderedPage> => {
     const url = new URL(origin);
     const requested = req.originalUrl;
@@ -105,6 +109,21 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
         if (conversation) return conversation[2]
           ? await guide.detail(scoped, conversation[1], conversation[2], query)
           : await guide.list(scoped, conversation[1], query);
+        const careerPath = /^\/workspaces\/([^/]+)\/career\/(.+)$/.exec(resource.pathname);
+        if (careerPath) {
+          const workspace = decodeURIComponent(careerPath[1]);
+          const route = careerPath[2];
+          const evidence = /^goals\/([a-f\d-]+)\/evidence$/.exec(route);
+          if (evidence) return await career.evidence(scoped, workspace, evidence[1], query);
+          if (route === 'goals') return await career.goals(scoped, workspace, query);
+          if (route === 'self-reviews') return await career.review(scoped, workspace, query);
+          if (route === 'sources') return await career.sources(scoped, workspace, query);
+          if (route === 'sources/revisions') return await career.revisions(scoped, workspace, query);
+          if (route === 'portfolio/preview') return await career.preview(scoped, workspace, query);
+          if (route === 'portfolio/shares') return await career.shares(scoped, workspace, query);
+        }
+        const portfolioPath = /^\/portfolio\/shares\/([a-f\d-]+)$/.exec(resource.pathname);
+        if (portfolioPath) return await portfolio.read(scoped, portfolioPath[1]);
         const project = /^\/workspaces\/([A-Za-z0-9_-]+)\/projects(?:\/(prj_[a-f\d-]+))?$/.exec(resource.pathname);
         if (project) return project[2] ? await projects.getProject(scoped, project[1], project[2]) :
           await projects.list(scoped, project[1], query.after, query.search, query.status);

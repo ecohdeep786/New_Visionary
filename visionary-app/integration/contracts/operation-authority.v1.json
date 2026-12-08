@@ -20,6 +20,10 @@
       "state": "observed",
       "authority": "PostgreSQL activities, immutable activity_checkpoints, scoped activity_drafts and command_results commit in one transaction. The private project remains independently authoritative."
     },
+    "career": {
+      "state": "observed",
+      "authority": "Scoped PostgreSQL career goals, evidence, self-reviews, portfolio snapshots and idempotent commands. Source admission uses the owning Build and Learn services."
+    },
     "projects": {
       "state": "observed",
       "authority": "PostgreSQL build_projects and build_revisions under a separately bound project identity. Creation receipts, ownership and historical revisions are immutable to this role."
@@ -495,6 +499,72 @@
       "consent": "Only the learner’s private question can seed the Guide draft. The receipt contains identifiers, never draft text",
       "stores": [
         "classroom",
+        "auth"
+      ],
+      "state": "observed"
+    },
+    "careerRead": {
+      "actor": "Verified expected adult professional and bounded read budget",
+      "workspace": "Owner or current member in the selected workspace",
+      "object": "Lists owner-only goals, evidence and self-review drafts",
+      "source": "Sources use owned saved lesson or Build revision coordinates",
+      "consent": "Company membership does not authorize another person’s career work",
+      "stores": [
+        "career",
+        "projects",
+        "learning",
+        "auth"
+      ],
+      "state": "observed"
+    },
+    "careerWrite": {
+      "actor": "Verified expected adult professional, exact Origin and CSRF and bounded write budget",
+      "workspace": "Current workspace scope checked under canonical locks",
+      "object": "Revision-fenced goal and review saves and idempotent evidence receipts",
+      "source": "Only an owned Build revision or saved lesson can be linked",
+      "consent": "The receipt carries identifiers and revisions",
+      "stores": [
+        "career",
+        "projects",
+        "learning",
+        "auth"
+      ],
+      "state": "observed"
+    },
+    "portfolioOwnerRead": {
+      "actor": "Verified expected adult professional with bounded read budget",
+      "workspace": "Current owning workspace scope",
+      "object": "Reads owner share history or an exact saved preview",
+      "source": "Preview contains the saved description and authored source files",
+      "consent": "The preview grants no recipient permissions",
+      "stores": [
+        "career",
+        "projects",
+        "auth"
+      ],
+      "state": "observed"
+    },
+    "portfolioRead": {
+      "actor": "Verified expected account with per-account read budget",
+      "workspace": "Original owner and sharing workspace scope are current",
+      "object": "Reads an active share addressed to the verified recipient UID or its owner",
+      "source": "The snapshot digest pins the saved project revision",
+      "consent": "Revocation prevents subsequent reads",
+      "stores": [
+        "career",
+        "auth"
+      ],
+      "state": "observed"
+    },
+    "portfolioWrite": {
+      "actor": "Verified expected adult professional, exact Origin and CSRF and bounded command budget",
+      "workspace": "Current private project ownership and workspace scope confirmed",
+      "object": "Idempotent grant for one preview digest or revocation of an owned link",
+      "source": "Snapshot contains the selected saved description and authored source files",
+      "consent": "The grant binds a provider-verified recipient UID",
+      "stores": [
+        "career",
+        "projects",
         "auth"
       ],
       "state": "observed"
@@ -1163,6 +1233,13 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "GET /api/portfolio/shares/:shareId",
+      "profile": "portfolioRead",
+      "controller": "PortfolioController",
+      "sourceFile": "backend/upstream/backend/src/career/portfolio.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "GET /api/system/intelligence/status",
       "profile": "guideRuntime",
       "controller": "IntelligenceStatusController",
@@ -1195,6 +1272,55 @@
       "profile": "classroomRead",
       "controller": "ClassroomController",
       "sourceFile": "backend/upstream/backend/src/classroom/classroom.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/career/goals",
+      "profile": "careerRead",
+      "controller": "CareerController",
+      "sourceFile": "backend/upstream/backend/src/career/career.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/career/goals/:goalId/evidence",
+      "profile": "careerRead",
+      "controller": "CareerController",
+      "sourceFile": "backend/upstream/backend/src/career/career.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/career/portfolio/preview",
+      "profile": "portfolioOwnerRead",
+      "controller": "CareerController",
+      "sourceFile": "backend/upstream/backend/src/career/career.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/career/portfolio/shares",
+      "profile": "portfolioOwnerRead",
+      "controller": "CareerController",
+      "sourceFile": "backend/upstream/backend/src/career/career.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/career/self-reviews",
+      "profile": "careerRead",
+      "controller": "CareerController",
+      "sourceFile": "backend/upstream/backend/src/career/career.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/career/sources",
+      "profile": "careerRead",
+      "controller": "CareerController",
+      "sourceFile": "backend/upstream/backend/src/career/career.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/career/sources/revisions",
+      "profile": "careerRead",
+      "controller": "CareerController",
+      "sourceFile": "backend/upstream/backend/src/career/career.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -1748,6 +1874,41 @@
       "profile": "classroomWrite",
       "controller": "ClassroomController",
       "sourceFile": "backend/upstream/backend/src/classroom/classroom.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/career/goals",
+      "profile": "careerWrite",
+      "controller": "CareerController",
+      "sourceFile": "backend/upstream/backend/src/career/career.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/career/goals/:goalId/evidence",
+      "profile": "careerWrite",
+      "controller": "CareerController",
+      "sourceFile": "backend/upstream/backend/src/career/career.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/career/portfolio/shares",
+      "profile": "portfolioWrite",
+      "controller": "CareerController",
+      "sourceFile": "backend/upstream/backend/src/career/career.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/career/portfolio/shares/:shareId/revoke",
+      "profile": "portfolioWrite",
+      "controller": "CareerController",
+      "sourceFile": "backend/upstream/backend/src/career/career.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/career/self-reviews",
+      "profile": "careerWrite",
+      "controller": "CareerController",
+      "sourceFile": "backend/upstream/backend/src/career/career.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -2719,11 +2880,25 @@
     },
     {
       "id": "professional-career-and-portfolio",
-      "profile": "domain",
-      "datedCheckpointClassification": "preview",
+      "profile": "careerWrite",
+      "datedCheckpointClassification": "connected",
       "currentAuthorityNotEstablishedByCheckpoint": true,
       "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
-      "registeredRoutes": [],
+      "registeredRoutes": [
+        "GET /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals",
+        "GET /api/workspaces/:workspaceId/career/goals/:goalId/evidence",
+        "POST /api/workspaces/:workspaceId/career/goals/:goalId/evidence",
+        "GET /api/workspaces/:workspaceId/career/self-reviews",
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/sources",
+        "GET /api/workspaces/:workspaceId/career/sources/revisions",
+        "GET /api/workspaces/:workspaceId/career/portfolio/preview",
+        "GET /api/workspaces/:workspaceId/career/portfolio/shares",
+        "POST /api/workspaces/:workspaceId/career/portfolio/shares",
+        "POST /api/workspaces/:workspaceId/career/portfolio/shares/:shareId/revoke",
+        "GET /api/portfolio/shares/:shareId"
+      ],
       "followUpSourceIds": [
         "ROLE-07",
         "BUILD-06"
@@ -3018,6 +3193,14 @@
       "sha256Lf": "f51ce1e199dce15ea79d187d97f26993622d047a091ae6b5d31d2f6035dcf6d7"
     },
     {
+      "file": "backend/upstream/backend/src/career/career.controller.ts",
+      "sha256Lf": "7b3927616d975df299b8602eb6e824bb9fec23c0d713253b1a4b94325493096b"
+    },
+    {
+      "file": "backend/upstream/backend/src/career/portfolio.controller.ts",
+      "sha256Lf": "38649d6ed2c76e59dfa8fc9a0a5883c14821a5817401391c1617ae2f91ddf9ee"
+    },
+    {
       "file": "backend/upstream/backend/src/overview/overview.controller.ts",
       "sha256Lf": "c6777075de65521bde758ad789592ded3708da277c3fcbb8b89a60dbd38a50ed"
     },
@@ -3027,7 +3210,7 @@
     },
     {
       "file": "backend/upstream/backend/src/continuity/continuity-query.controller.ts",
-      "sha256Lf": "c0bee35909cbad5502d82497d2f1f9ad08a0477a9dec07bfc23c2efaa5fd2aac"
+      "sha256Lf": "7eef3a3b48c7892ae92045b6f579a4f44d01127e250a089b2205d623c451cade"
     },
     {
       "file": "backend/upstream/backend/src/preferences/account-preference.controller.ts",
@@ -3035,7 +3218,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sha256Lf": "42f4b61f558922f3b21cb4bc8081913c0ed6b97208f0c41b2d5a28f14e92eb20"
+      "sha256Lf": "68ee541e18ab7f14d0d3ddc0df4e5c0748a22e52d5e5885da5483597868fa039"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/request-authority.ts",
@@ -3067,7 +3250,7 @@
     },
     {
       "file": "backend/upstream/backend/src/continuity/continuity-query.service.ts",
-      "sha256Lf": "be1bb7d1e5688175e21de24d4b41e103a7b45968cfd64d9e762f4a8f5dddb68e"
+      "sha256Lf": "aacc9ee64daff8d3d0e75194480a240a788022785ba2d0948af540d2b9a12c6c"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-workspace-access.ts",
@@ -3108,6 +3291,22 @@
     {
       "file": "backend/upstream/backend/src/guide/intelligence-gateway.ts",
       "sha256Lf": "1a8a5a8a8b2a1d2558f9f367c37565f98cb2cdfdf5f41ec6afc89aad4a848b55"
+    },
+    {
+      "file": "backend/upstream/backend/src/career/career-contract.ts",
+      "sha256Lf": "f814c6d68afaea976586d864bafbdda2f52a331221e60b646dcf9dc3eb4d07da"
+    },
+    {
+      "file": "backend/upstream/backend/src/career/career-database.ts",
+      "sha256Lf": "9a2bcbdc675e47520b49be0159c3e4517828ff25b9ade5b563047a05dd89381f"
+    },
+    {
+      "file": "backend/upstream/backend/src/career/career.service.ts",
+      "sha256Lf": "b9320b3c2a34b50fbdc4829635353771b1cca08ba0be0957083747ab663434f6"
+    },
+    {
+      "file": "backend/upstream/backend/src/career/portfolio.service.ts",
+      "sha256Lf": "c8b39fcc9fc4f2a9c7fc2406cc2e31bcfc1f6de307c7f4a85162833c3f293daf"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-source-contract.ts",
@@ -3299,7 +3498,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/project-service.ts",
-      "sha256Lf": "bcac53fb23be4ffcd85c93a52df42ec73923a60f17f3539d180366b892b71ae9"
+      "sha256Lf": "bec333a9175a57d65abc4882d6aa9fe171ee76c718d984b7d5dd8d5eee05cc04"
     },
     {
       "file": "backend/upstream/backend/src/projects/product-projects.ts",
@@ -3427,15 +3626,15 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "a50403f54e01c16aac06de4264a89b625887cddf7de109f80f8a9736b50afb5f"
+      "sha256Lf": "b6221cbebe7aad3e612542bbaeba669379d7497251d30c16cef81b599ad42235"
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "9b584e6da1a2e7edf2e955770ce9a8daf2fff3f4a90dce022fefb8d53850683c"
+      "sha256Lf": "9e97321392b2319bd37c91df4bcf839b73fec7ddffead1bacfdb7ee16ebbbb0a"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "96b4a196f10048a427cc8029d9a54f1f96c3bbda78d3001dfe5b88dad98e5afd"
+      "sha256Lf": "0c6d828814413061b68b7eaefbdbd88b796b9dbe2bfa136b4a6d9d85af1761c7"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

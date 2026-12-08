@@ -9,6 +9,7 @@ import { AssignmentDueDate } from '@/components/dashboard/ClassroomAssessment';
 import { useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
 import { classroomHomeKinds } from '@/services/continuityClient';
 import { classroomCopy } from '@/lib/classroomCopy';
+import { careerCopy } from '@/lib/careerCopy';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { dateLocale } from '@/lib/datetime';
 import { guideContinuityCopy } from '@/lib/guideContinuityCopy';
@@ -75,6 +76,7 @@ export default function ContinueCard({ role, locale, priority, recommendation })
   const classes = classroomCopy(locale);
   const curriculum = personalCurriculumCopy(locale);
   const guide = guideContinuityCopy(locale);
+  const career = careerCopy(locale);
   const checking = recommendation.isPending && !recommendation.isPaused;
   const action = recommendation.isError || recommendation.isPaused ? null : recommendation.data;
   const due = action?.kind === 'PRACTICE';
@@ -93,6 +95,7 @@ export default function ContinueCard({ role, locale, priority, recommendation })
     : project ? { path: '/dashboard/build', label: projectCopy(locale)('Back to projects') } : browse;
   const primaryLabel = roleStart ? priority.action.label : firstStep ? t('Start learning') : due ? t('Review lesson')
     : lesson ? t('Continue learning') : project ? t('Continue project') : ask ? guide('Continue draft')
+      : action?.kind === 'CAREER' ? career('Continue career goal')
       : classroom ? classes(classroomLabel(action)) : curriculum('Continue');
   const detail = roleStart ? priority.detail : firstStep ? copy('Begin with one idea, explore it, then put it to use.')
     : lesson ? t(lessonStepLabel[action.step]) : project ? projectCopy(locale)(action.step === 'history' ? 'Version history' : 'Your working document')
@@ -151,5 +154,9 @@ export default function ContinueCard({ role, locale, priority, recommendation })
       <SpotIllustration subject={role === 'teacher' ? 'document' : role === 'professional' ? 'briefcase' : 'learn'} className="v-home-priority-art" />
     </ProductPanel>
     {action && <ClassroomQueue action={action} role={role} locale={locale} />}
+    {action?.career && action.kind !== 'CAREER' && <ProductPanel className="v-home-module grid gap-2">
+      <h2 className="text-lg font-semibold">{action.career.title}</h2>
+      <ProductAction className="justify-self-start" to={action.career.route}>{career('Continue career goal')}</ProductAction>
+    </ProductPanel>}
   </>;
 }

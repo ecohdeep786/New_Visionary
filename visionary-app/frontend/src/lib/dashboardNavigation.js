@@ -9,7 +9,14 @@ function primaryNavigation(role){switch(role){
  case 'professional':return [item('home','Home',Home),item('learn','Learn',BookOpen),item('ask','Ask',VisionaryBotIcon),item('practice','Practice',PencilRuler),item('build','Build',Boxes),item('career','Career',Briefcase)];
  default:return [item('home','Home',Home),item('learn','Learn',BookOpen),item('ask','Ask',VisionaryBotIcon),item('practice','Practice',PencilRuler),item('build','Build',Boxes)];}}
 function secondaryItems(role){const common=[item('progress','Progress',BarChart3),item('notifications','Notifications',Bell),item('personalization','Personalization',SlidersHorizontal),item('privacy','Privacy',Shield),item('subscription','Plans & usage',Crown)];if(role==='teacher')return [item('ask','Ask',VisionaryBotIcon),item('growth','Teacher Growth',BookOpen),item('library','Library',LibraryBig),item('build','Build',Boxes),...common];if(role==='organization')return [item('library','Content',LibraryBig),item('audit','Audit',FolderClock),...common.filter(i=>i.key!=='progress').map(i=>i.key==='subscription'?{...i,label:'Seats & billing'}:i)];if(role==='student'||role==='professional')return [item('classes','Classes',GraduationCap),item('connections','Connections',Users),...common];return role==='parent'?common.filter(i=>i.key!=='progress'):common;}
-export function canAccessDashboardPath(role,path){const section=path.split('/')[2]||'home';if(['profile','settings','support','workspaces','ask','guide','connections','learn','practice','build','explore','privacy','personalization','notifications','progress','subscription'].includes(section))return true;if(section==='class')return ['student','professional','teacher'].includes(role);return [...navigationFor(role),...secondaryNavigation(role)].some(i=>i.key===section);}
+export function canAccessDashboardPath(role, path) {
+  const section = path.split('/')[2] || 'home';
+  if (['profile','settings','support','workspaces','ask','guide','connections','learn','practice','build','portfolio',
+    'explore','privacy','personalization','notifications','progress','subscription'].includes(section)) return true;
+  if (section === 'class') return ['student','professional','teacher'].includes(role);
+  if (section === 'growth') return role === 'professional' || role === 'teacher';
+  return [...navigationFor(role), ...secondaryNavigation(role)].some(item => item.key === section);
+}
 
 /* FAP-75: routes whose experience is an organization workspace (People, Cohorts,
  * Curriculum, Analytics). When another identity deep-links one of them, the

@@ -33,6 +33,65 @@
   "sourceLanguageQualification": "per published source/edition; no catalog coverage inferred",
   "admission": "adult-only current server; guardian-first child admission pending",
   "files": {
+    "frontend/src/components/dashboard/CareerEvidence.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Saves revision-checked evidence from owned Build revisions and saved lessons.",
+      "followUp": ["ROLE-07", "BUILD-06"],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/career/goals/:goalId/evidence",
+        "POST /api/workspaces/:workspaceId/career/goals/:goalId/evidence",
+        "GET /api/workspaces/:workspaceId/career/sources",
+        "GET /api/workspaces/:workspaceId/career/sources/revisions"
+      ]
+    },
+    "frontend/src/components/dashboard/CareerSourcePicker.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Lists the source records available to the current career workspace and account.",
+      "followUp": ["ROLE-07", "BUILD-06"],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/career/sources",
+        "GET /api/workspaces/:workspaceId/career/sources/revisions"
+      ]
+    },
+    "frontend/src/components/dashboard/CareerPortfolio.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Previews, creates, opens and revokes recipient-bound saved revision links.",
+      "followUp": ["ROLE-07", "BUILD-06"],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/career/portfolio/preview",
+        "GET /api/workspaces/:workspaceId/career/portfolio/shares",
+        "POST /api/workspaces/:workspaceId/career/portfolio/shares",
+        "POST /api/workspaces/:workspaceId/career/portfolio/shares/:shareId/revoke",
+        "GET /api/portfolio/shares/:shareId"
+      ]
+    },
+    "frontend/src/components/dashboard/PortfolioVersion.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Displays the authorized pinned description and source files as read-only text.",
+      "followUp": ["ROLE-07", "BUILD-06"],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/career/portfolio/preview",
+        "GET /api/portfolio/shares/:shareId"
+      ]
+    },
+    "frontend/src/pages/dashboard/AccountPortfolio.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Reads one shared revision for its current recipient or owner.",
+      "followUp": ["ROLE-07", "BUILD-06"],
+      "endpoints": [
+        "GET /api/portfolio/shares/:shareId"
+      ]
+    },
     "frontend/src/App.jsx": {
       "profile": "client-presentation",
       "state": "connected",
@@ -1582,13 +1641,19 @@
       ]
     },
     "frontend/src/pages/dashboard/AccountCareer.jsx": {
-      "profile": "client-presentation",
-      "state": "intentionally-unreleased",
-      "execution": "client",
-      "reason": "Presents the three career steps; server-dependent goal saving is disabled.",
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace.",
       "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
+        "ROLE-07",
+        "BUILD-06"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals",
+        "GET /api/workspaces/:workspaceId/career/self-reviews",
+        "POST /api/workspaces/:workspaceId/career/self-reviews"
       ]
     },
     "frontend/src/pages/dashboard/AccountGuide.jsx": {
@@ -3358,21 +3423,40 @@
     },
     {
       "id": "professional-career-and-portfolio",
-      "state": "preview",
-      "execution": "browser-local",
+      "state": "connected",
+      "execution": "server",
       "routes": [
         "/dashboard/career",
+        "/dashboard/growth",
+        "/dashboard/portfolio/:shareId",
         "/dashboard/build"
       ],
       "files": [
-        "frontend/src/pages/dashboard/ProfessionalCareer.jsx"
+        "frontend/src/pages/dashboard/AccountCareer.jsx",
+        "frontend/src/components/dashboard/CareerEvidence.jsx",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx",
+        "frontend/src/pages/dashboard/AccountPortfolio.jsx"
       ],
-      "reason": "Personal goals/projects/portfolio reviews are local; employer shares require distinct current grants and explicit distribution.",
+      "reason": "Professional goals and reviews are owner bound. Evidence uses exact source revisions. Portfolio links share a frozen preview with one verified recipient and enforce revocation.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
       ],
-      "endpoints": []
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals",
+        "GET /api/workspaces/:workspaceId/career/goals/:goalId/evidence",
+        "POST /api/workspaces/:workspaceId/career/goals/:goalId/evidence",
+        "GET /api/workspaces/:workspaceId/career/self-reviews",
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/sources",
+        "GET /api/workspaces/:workspaceId/career/sources/revisions",
+        "GET /api/workspaces/:workspaceId/career/portfolio/preview",
+        "GET /api/workspaces/:workspaceId/career/portfolio/shares",
+        "POST /api/workspaces/:workspaceId/career/portfolio/shares",
+        "POST /api/workspaces/:workspaceId/career/portfolio/shares/:shareId/revoke",
+        "GET /api/portfolio/shares/:shareId"
+      ]
     },
     {
       "id": "organization-governance",

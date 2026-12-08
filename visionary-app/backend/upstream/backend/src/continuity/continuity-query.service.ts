@@ -7,6 +7,7 @@ import { ActivityService } from './activity.service';
 import { GuideService } from '../guide/guide.service';
 import { ClassroomHomeService } from '../classroom/classroom-home.service';
 import type { ClassroomActor } from '../classroom/classroom-contract';
+import { CareerService } from '../career/career.service';
 
 function lessonTitle(concept: string) {
   const parts = concept.split(':').filter(Boolean);
@@ -15,7 +16,7 @@ function lessonTitle(concept: string) {
   return label.replace(/[-_]+/g, ' ').replace(/\b[a-z]/g, letter => letter.toUpperCase()).trim().slice(0, 80) || 'Learning unit';
 }
 
-type HomeOptions = { includeProjects: boolean; identity?: string; classroom?: ClassroomActor | null };
+type HomeOptions = { includeProjects: boolean; includeCareer?: boolean; identity?: string; classroom?: ClassroomActor | null };
 
 function recentOrder(left: { targetWorkspaceId?: string; updatedAt: string }, right: typeof left) {
   return Number(Boolean(left.targetWorkspaceId)) - Number(Boolean(right.targetWorkspaceId)) ||
@@ -26,17 +27,19 @@ function recentOrder(left: { targetWorkspaceId?: string; updatedAt: string }, ri
 export class ContinuityQueryService {
   constructor(private readonly access: LearningWorkspaceAccess, private readonly learning: LearningService,
     private readonly curriculum: PersonalCurriculumService, private readonly config: ConfigService,
-    private readonly activities: ActivityService, private readonly guide: GuideService, private readonly classroom: ClassroomHomeService) {}
+    private readonly activities: ActivityService, private readonly guide: GuideService, private readonly classroom: ClassroomHomeService,
+    private readonly career: CareerService) {}
 
   async next(uid: string, workspaceId: string, options: HomeOptions) {
     const scope = await this.access.currentScope(uid, workspaceId);
     const member = scope !== 'guest';
-    const [lessons, project, draft, classroom] = await Promise.all([
+    const [lessons, project, draft, classroom, career] = await Promise.all([
       scope === 'personal' ? this.learning.latestResume(uid, workspaceId) : null,
       member && options.includeProjects
         ? this.activities.latestProject({ uid, workspaceId }, this.config.get('DATA_PROJECT_SOURCE_EDITOR_ENABLED') === 'true') : null,
       member && this.config.get('DATA_GUIDE_ENABLED') === 'true' ? this.guide.latestDraft({ uid, workspaceId }) : null,
       member && options.classroom ? this.classroom.read(options.classroom) : null,
+      member && options.includeCareer ? this.career.latest({ uid, workspaceId }) : null,
     ]);
     if (lessons?.incomplete) throw new ServiceUnavailableException('Your recent lesson could not be confirmed.');
     const projectStep = project?.checkpoint?.stepKey ?? 'editor';
@@ -60,7 +63,7 @@ export class ContinuityQueryService {
     const askAction = draft && { activityId: draft.id, kind: 'ASK', title: 'Ask draft', step: 'composer',
       route: '/dashboard/ask?' + new URLSearchParams({ conversation: draft.id }),
       reason: 'Your place is saved.', primaryLabel: 'Continue draft', updatedAt: draft.updatedAt.toISOString() };
-    const recent = [lessonAction(lessons?.active ?? null, 'LEARN'), projectAction, askAction, classroom?.recent ?? null];
+    const recent = [lessonAction(lessons?.active ?? null, 'LEARN'), projectAction, askAction, classroom?.recent ?? null, career];
     const latest = recent.filter(value => value !== null).sort(recentOrder)[0];
     const queue = classroom?.queue ?? [];
     const next = latest ?? (options.identity === 'teacher' ? queue[0] : null) ?? lessonAction(lessons?.due ?? null, 'PRACTICE')
@@ -70,7 +73,7 @@ export class ContinuityQueryService {
       throw new ServiceUnavailableException('Your workspace changed. Check your saved activities again.');
     }
     const secondary = queue.filter(item => item.route !== next.route).slice(0, 4);
-    return { version: 1, uid, workspaceId, next, secondary, teaching: classroom?.teaching ?? null, stale: false };
+    return { version: 1, uid, workspaceId, next, secondary, teaching: classroom?.teaching ?? null, ...(career && { career }), stale: false };
   }
 
   private async startingPoint(uid: string, workspaceId: string, personal: boolean, identity?: string) {

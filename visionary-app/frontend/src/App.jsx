@@ -122,6 +122,7 @@ const Support = page(import.meta.glob('/src/pages/dashboard/Support.jsx'))
 const Relationships = page(import.meta.glob('/src/pages/dashboard/AccountRelationships.jsx'))
 const Explore = page(import.meta.glob('/src/pages/dashboard/Explore.jsx'))
 const Career = page(import.meta.glob('/src/pages/dashboard/AccountCareer.jsx'))
+const AccountPortfolio = page(import.meta.glob('/src/pages/dashboard/AccountPortfolio.jsx'))
 const AccountLearners = page(import.meta.glob('/src/pages/dashboard/AccountLearners.jsx'))
 const AccountClassroom = page(import.meta.glob('/src/pages/dashboard/AccountClassroom.jsx'))
 const OrganizationRooms = page(import.meta.glob('/src/pages/dashboard/OrganizationRooms.jsx'))
@@ -241,6 +242,7 @@ export const productRoutes = createRoutesFromElements(
           <Route path="people" element={<Relationships people />} />
           <Route path="explore" element={<Explore />} />
           <Route path="career" element={<Career />} />
+          <Route path="portfolio/:shareId" element={<AccountPortfolio />} />
           <Route path="classes" element={<AccountClassroom />} />
           <Route path="prepare" element={<AccountClassroom prepare />} />
           <Route path="learners" element={<AccountLearners />} />

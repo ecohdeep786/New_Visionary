@@ -299,6 +299,35 @@ export class PrivateProjectService {
     return this.withSources(id, actor, (sources, tx, scope) => sources.read(tx, scope, query));
   }
 
+  portfolioRevisions(id: string, actor: ProjectOwner, before: number | null) {
+    projectId(id);
+    return this.scoped(actor, async (tx, owner) => {
+      const project = await this.find(tx, owner, id);
+      if (!project) throw new ProjectError('unavailable');
+      const rows = await tx.$queryRaw<{ revision: number; savedAt: Date }[]>`
+        SELECT revision_no AS revision,saved_at AS "savedAt" FROM build_revisions
+        WHERE project_id=${id} AND (${before}::int IS NULL OR revision_no<${before}::int)
+        ORDER BY revision_no DESC LIMIT 21`;
+      return { title: project.title, items: rows.slice(0, 20), next: rows.length > 20 ? rows[19].revision : null };
+    });
+  }
+
+  portfolioRevision(id: string, actor: ProjectOwner, version: number, includeFiles: boolean) {
+    projectId(id);
+    return this.scoped(actor, async (tx, owner) => {
+      if (!await this.find(tx, owner, id)) throw new ProjectError('unavailable');
+      const [row] = await tx.$queryRaw<Pick<RevisionRow, 'payload_text' | 'content_digest' | 'saved_at'>[]>`
+        SELECT payload_text,content_digest,saved_at FROM build_revisions WHERE project_id=${id} AND revision_no=${version}`;
+      if (!row) throw new ProjectError('unknown_revision');
+      if (contentDigest(row.payload_text) !== row.content_digest) throw new ProjectError('integrity');
+      const { title, body } = JSON.parse(row.payload_text);
+      if (typeof title !== 'string' || !title.trim() || title.length > 180 || typeof body !== 'string') throw new ProjectError('integrity');
+      const files = includeFiles && this.sources ? (await this.sources.atRevision(tx, id, version)).files : [];
+      if (includeFiles && !this.sources) throw new ProjectError('unavailable');
+      return { title, body: includeFiles ? body : '', savedAt: row.saved_at.toISOString(), files };
+    });
+  }
+
   saveSourceDraft(id: string, actor: ProjectOwner, command: SourceCommand) {
     return this.withSources(id, actor, (sources, tx, scope) => sources.command(tx, scope, command));
   }

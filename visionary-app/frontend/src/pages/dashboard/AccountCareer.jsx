@@ -1,36 +1,215 @@
-import { Link } from 'react-router-dom';
-import { ArrowRight, BriefcaseBusiness, Layers, Target } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useWorkspace } from '@/hooks/useWorkspace';
-import { professionalCopy } from '@/lib/professionalCopy';
-import { roomCopy } from '@/lib/roomCopy';
-import SpotIllustration from '@/components/landing/SpotIllustration';
-import WorkspaceDetails from '@/components/dashboard/WorkspaceDetails';
+import { useClassroomDraft as useServerDraft } from '@/hooks/useClassroomDraft';
+import { useCareerAction } from '@/hooks/useCareerAction';
+import { firebaseAuth } from '@/api/firebase/authAdapter';
+import { careerCopy } from '@/lib/careerCopy';
+import { careerAccessLost, careerClient, careerKey, careerSelection, careerSteps, careerURL, loadCareerPage } from '@/services/careerClient';
+import ProductAction from '@/components/ui/ProductAction';
+import ClassroomDraftStatus from '@/components/dashboard/ClassroomDraftStatus';
+import CareerEvidence from '@/components/dashboard/CareerEvidence';
+import CareerPortfolio from '@/components/dashboard/CareerPortfolio';
 
-const steps = [['career-direction', '1. Set your direction', Target], ['career-evidence', '2. Build skill evidence', Layers], ['career-work', '3. Show your work', BriefcaseBusiness]];
-export default function AccountCareer() {
-  const { ctx: { locale }, active } = useWorkspace();
-  const t = professionalCopy(locale);
-  const unavailable = roomCopy(locale).unavailable;
-  return <div className="v-page v-career-page" lang={locale}>
-    <header className="v-career-heading"><div><p className="v-home-eyebrow">{active.isPersonal ? t('Personal professional workspace') : active.name}</p>
-      <h1 className="v-title mt-2">{t('Your next capability')}</h1><p className="v-muted mt-2">{t('Set a purpose, practise one skill, then keep work you can explain. Saved work stays in this workspace until you explicitly share an artifact.')}</p>
-    </div><SpotIllustration subject="briefcase" className="v-career-illustration" /></header>
-    <nav className="v-capability-route" aria-label={t('Your next capability')}>{steps.map(([id, label, Icon]) =>
-      <a className="v-capability-route-step" key={id} href={'#' + id}><Icon size={20} aria-hidden="true" /><span>{t(label)}</span><ArrowRight size={16} aria-hidden="true" /></a>)}</nav>
-    <WorkspaceDetails title={t(active.isPersonal ? 'Your personal professional space' : 'Company learning space')}><p>{active.name}</p></WorkspaceDetails>
-    <section id="career-direction" className="v-card v-career-step"><h2 className="text-lg font-medium">{t(steps[0][1])}</h2>
-      <p className="v-muted mt-2">{t('A target is your choice, not a prediction about your career.')}</p>
-      <p id="career-status" className="v-notice mt-4">{unavailable}</p>
-      <fieldset disabled aria-describedby="career-status" className="mt-4 grid gap-4"><label className="text-sm">{t('Career or skill goal')}<input className="v-field mt-2" placeholder={t('For example, make evidence-based decisions')} /></label>
-        <label className="text-sm">{t('What would useful progress look like?')}<textarea className="v-field mt-2" rows={3} placeholder={t('Describe a work problem or outcome without confidential details.')} /></label>
-        <label className="text-sm">{t('Connect to a capability you started')}<select className="v-field mt-2"><option>{t('Not linked yet')}</option></select></label>
-        <button className="v-button primary justify-self-start" type="button">{t('Save direction')}</button></fieldset>
-      <WorkspaceDetails title={t('Latest saved direction')}><p className="v-muted">{unavailable}</p></WorkspaceDetails>
-    </section>
-    <section id="career-evidence" className="v-card v-career-step"><h2 className="text-lg font-medium">{t(steps[1][1])}</h2>
-      <Link className="v-button mt-4" to="/dashboard/learn">{t('Explore capabilities')}</Link></section>
-    <section id="career-work" className="v-card v-career-step"><div className="flex flex-wrap items-center justify-between gap-3"><div>
-      <h2 className="text-lg font-medium">{t(steps[2][1])}</h2><p className="v-muted mt-2">{t('Completed work is application evidence, not automatic mastery or a credential.')}</p></div>
-      <Link className="v-button" to="/dashboard/build">{t('Open Build')}</Link></div></section>
+const labels = { direction: 'Goal', evidence: 'Evidence', review: 'Self-review', portfolio: 'Portfolio' };
+const normalize = value => ({ ...value, title: value.title.trim(), category: value.category.trim(), skill: value.skill.trim() });
+const bytes = value => new TextEncoder().encode(value).length;
+const validGoal = value => [value.title, value.category, value.skill].every(field => field.trim()) &&
+  bytes(value.title) <= 180 && bytes(value.category) <= 100 && bytes(value.skill) <= 160 && bytes(value.recipient) <= 254;
+const emptyGoal = { title: '', outcome: '', category: '', skill: '', step: 'direction',
+  evidence: { source: null, note: '' }, portfolio: null, recipient: '' };
+const DraftStatus = ({ draft, t }) => <ClassroomDraftStatus draft={draft} copy={t} leaveLabel="Leave career editor?" />;
+
+export default function AccountCareer({ growth = false }) {
+  const { ctx, active } = useWorkspace();
+  if (!ctx) return null;
+  return <CareerPage key={JSON.stringify([ctx.personId, ctx.workspaceId])} context={ctx} active={active} growth={growth} />;
+}
+
+function CareerPage({ context: { personId, workspaceId, locale }, active, growth }) {
+  const t = careerCopy(locale);
+  const [search] = useSearchParams();
+  const selection = careerSelection(search);
+  const { goal: id, page } = selection;
+  const step = selection.step ?? (growth ? 'review' : null);
+  const path = growth ? '/dashboard/growth' : '/dashboard/career';
+  const cache = useQueryClient();
+  const client = useMemo(() => careerClient(personId, workspaceId, () => firebaseAuth.currentProfile()?.id), [personId, workspaceId]);
+  const scope = useMemo(() => ['account', personId, 'career', workspaceId], [personId, workspaceId]);
+  const key = careerKey(personId, workspaceId, id, step, page);
+  const current = useQuery({ queryKey: key, queryFn: ({ signal }) => loadCareerPage(client, { goal: id, step, page }, signal), retry: false });
+  const creating = search.has('new');
+  const [epoch, setEpoch] = useState(0);
+  const visible = current.error && careerAccessLost(current.error) ? null : current.data;
+  const goal = visible?.goals.selected;
+  async function reload() {
+    const result = await current.refetch();
+    if (result.error) throw result.error;
+    setEpoch(value => value + 1);
+  }
+  function showGoal(value) {
+    cache.setQueryData(key, data => data && { ...data, goals: { ...data.goals, selected: value,
+      items: data.goals.items.map(item => item.id === value.id ? { ...item, title: value.data.title,
+        category: value.data.category, skill: value.data.skill, step: value.data.step, updatedAt: value.updatedAt } : item) } });
+  }
+  return <div className="v-page grid gap-5" lang={locale}>
+    <header className="grid gap-2">
+      <p className="v-section-label">{t(active.isPersonal ? 'Personal workspace' : 'Company workspace')} · {active.name}</p>
+      <h1 className="v-title">{t(growth ? 'Professional growth' : 'Career')}</h1>
+      <p className="v-muted">{t('Personal goals and projects stay private when you join or leave a company.')}</p>
+    </header>
+    {!visible ? <section className="v-card grid gap-3" role="status">
+      <p>{t(current.error ? careerAccessLost(current.error) ? 'This career workspace is unavailable.' : 'Your career work could not be checked.' : 'Opening your career workspace…')}</p>
+      {current.error && <ProductAction className="justify-self-start" onClick={() => current.refetch()}>{t('Try again')}</ProductAction>}
+    </section> : <div className="grid gap-5 lg:grid-cols-[minmax(14rem,1fr)_minmax(0,2.4fr)]">
+      <aside className="v-card grid gap-3 self-start" aria-label={t('Career goals')}>
+        <h2 className="text-lg font-semibold">{t('Career goals')}</h2>
+        <ProductAction className="justify-self-start" variant="primary" to={path + '?new=1'}>{t('New goal')}</ProductAction>
+        {visible.goals.items.length > 0 && <nav className="grid gap-2" aria-label={t('Saved goals')}>
+          {visible.goals.items.map(item => <ProductAction key={item.id} variant="quiet"
+            aria-current={!creating && item.id === goal?.id ? 'page' : undefined}
+            to={careerURL(item.id, null, path)} className="justify-start text-left">{item.title}</ProductAction>)}
+        </nav>}
+        {visible.goals.next && <ProductAction to={path + '?' + new URLSearchParams({ after: visible.goals.next })}>{t('Older goals')}</ProductAction>}
+        {page && <ProductAction to={path}>{t('Latest goals')}</ProductAction>}
+      </aside>
+      <section className="min-w-0 grid gap-4" aria-label={t('Career goal workspace')}>
+        {creating || !goal
+          ? <NewGoal key={page ?? 'latest'} client={client} t={t} scope={scope} path={path} cancel={goal ? careerURL(goal.id, null, path) : null} />
+          : <CareerGoal key={JSON.stringify([goal.id, visible.step, epoch])} goal={goal} step={visible.step}
+            client={client} scope={scope} panel={visible.panel} t={t} path={path} showGoal={showGoal} reload={reload} />}
+      </section>
+    </div>}
   </div>;
+}
+
+function DirectionFields({ value, onChange, t }) {
+  return <>
+    <label className="grid gap-1 text-sm font-medium">{t('Career or skill goal')}
+      <input className="v-field" required maxLength={180} value={value.title} onChange={event => onChange({ title: event.target.value })} />
+    </label>
+    <div className="grid gap-3 sm:grid-cols-2">
+      <label className="grid gap-1 text-sm font-medium">{t('Professional category')}
+        <input className="v-field" required maxLength={100} value={value.category} onChange={event => onChange({ category: event.target.value })} />
+      </label>
+      <label className="grid gap-1 text-sm font-medium">{t('Skill track')}
+        <input className="v-field" required maxLength={160} value={value.skill} onChange={event => onChange({ skill: event.target.value })} />
+      </label>
+    </div>
+    <label className="grid gap-1 text-sm font-medium">{t('What would useful progress look like?')}
+      <textarea className="v-field" rows={4} maxLength={1500} value={value.outcome} onChange={event => onChange({ outcome: event.target.value })} />
+    </label>
+  </>;
+}
+
+function NewGoal({ client, t, scope, path, cancel }) {
+  const action = useCareerAction();
+  const [data, setData] = useState(emptyGoal);
+  const ids = useRef(null);
+  const navigate = useNavigate();
+  const cache = useQueryClient();
+  function create(event) {
+    event.preventDefault();
+    const value = normalize(data);
+    if (!validGoal(value)) return;
+    const key = JSON.stringify(value);
+    if (ids.current?.key !== key) ids.current = { key, id: crypto.randomUUID() };
+    return action.run(key, async commandId => {
+      const { id } = await client.saveGoal({ commandId, expectedRevision: 0, data: value, id: ids.current.id });
+      await cache.invalidateQueries({ queryKey: scope });
+      navigate(careerURL(id, 'direction', path));
+    });
+  }
+  return <form className="v-card grid gap-4" onSubmit={create}>
+    <h2 className="text-lg font-semibold">{t('New career goal')}</h2>
+    <DirectionFields value={data} t={t} onChange={next => setData({ ...data, ...next })} />
+    <div className="flex flex-wrap gap-2">
+      <ProductAction variant="primary" type="submit" busy={action.pending} disabled={!validGoal(data)}>{t('Create goal')}</ProductAction>
+      {cancel && <ProductAction to={cancel}>{t('Cancel')}</ProductAction>}
+    </div>
+    {action.notice && <p role="alert">{t(action.notice)}</p>}
+  </form>;
+}
+
+function CareerGoal({ goal, step, client, scope, panel, t, path, showGoal, reload }) {
+  const [record, setRecord] = useState(goal);
+  const [failed, setFailed] = useState(false);
+  const draftCommand = useRef(null);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    if (record.data.step === step) return;
+    const controller = new AbortController();
+    const persist = async () => {
+      const latest = (await client.goals(record.id, null, controller.signal)).selected;
+      if (latest.data.step !== step) {
+        if (draftCommand.current?.revision !== latest.revision) draftCommand.current = { revision: latest.revision, id: crypto.randomUUID() };
+        await client.saveGoal({ commandId: draftCommand.current.id, id: latest.id, expectedRevision: latest.revision,
+          data: { ...latest.data, step } }, controller.signal);
+      }
+      const saved = (await client.goals(record.id, null, controller.signal)).selected;
+      if (saved.data.step !== step) throw Error();
+      setRecord(saved);
+    };
+    void persist().catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, [client, record, retry, step]);
+  return <>
+    <header className="v-card grid gap-3">
+      <h2 className="text-xl font-semibold">{goal.data.title}</h2>
+      <p className="v-muted">{goal.data.category} · {goal.data.skill}</p>
+      <nav className="flex flex-wrap gap-2" aria-label={t('Career steps')}>
+        {careerSteps.map(item => <ProductAction variant={step === item ? 'primary' : 'secondary'} key={item}
+          to={careerURL(goal.id, item, path)} aria-current={step === item ? 'step' : undefined}>{t(labels[item])}</ProductAction>)}
+      </nav>
+    </header>
+    {record.data.step !== step
+      ? <div className="v-card grid gap-2" role="status">
+        <p>{t(failed ? 'The saved step could not be confirmed.' : 'Opening the saved step…')}</p>
+        {failed && <ProductAction className="justify-self-start" onClick={() => { setFailed(false); setRetry(value => value + 1); }}>{t('Try again')}</ProductAction>}
+      </div>
+      : step === 'review' ? <SelfReview id={goal.id} client={client} saved={panel.draft} t={t} />
+      : <GoalDraft record={record} client={client} step={step} scope={scope} panel={panel} t={t} showGoal={showGoal} reload={reload} />}
+  </>;
+}
+
+function GoalDraft({ record, client, step, scope, panel, t, showGoal, reload }) {
+  const seed = { revision: record.revision, value: record.data };
+  const draft = useServerDraft(seed, {
+    write: (value, commandId, expectedRevision) => client.saveGoal({ id: record.id, commandId, expectedRevision, data: value }),
+    read: async () => {
+      const goal = (await client.goals(record.id, null)).selected;
+      showGoal(goal);
+      return { revision: goal.revision, value: goal.data };
+    }, validate: validGoal, normalize,
+  });
+  const ready = !draft.unsettled && draft.phase !== 'conflict';
+  const props = { t, scope, id: record.id, client, draft, ready, panel, reload };
+  return <>
+    {step === 'direction' && <section className="v-card grid gap-4">
+      <h2 className="text-lg font-semibold">{t('Goal details')}</h2>
+      <DirectionFields value={draft.value} t={t} onChange={next => draft.setValue({ ...draft.value, ...next })} />
+    </section>}
+    {step === 'evidence' && <CareerEvidence {...props} />}
+    {step === 'portfolio' && <CareerPortfolio {...props} />}
+    <DraftStatus draft={draft} t={t} />
+  </>;
+}
+
+function SelfReview({ id, client, saved, t }) {
+  const draft = useServerDraft({ revision: saved.revision, value: saved.body }, {
+    write: (body, commandId, expectedRevision) => client.saveReview({ commandId, goalId: id, expectedRevision, body }),
+    read: async () => {
+      const checked = await client.review(id);
+      return { revision: checked.revision, value: checked.body };
+    },
+  });
+  return <section className="v-card grid gap-4" aria-label={t('Private self-review')}>
+    <h2 className="text-lg font-semibold">{t('Private self-review')}</h2>
+    <p className="v-muted">{t('Use this private reflection to record what you learned and what to improve.')}</p>
+    <label className="grid gap-1 text-sm font-medium">{t('Your reflection')}
+      <textarea className="v-field" rows={7} maxLength={3000} value={draft.value} onChange={event => draft.setValue(event.target.value)} />
+    </label>
+    <DraftStatus draft={draft} t={t} />
+  </section>;
 }

@@ -10,12 +10,14 @@ import WorkspaceIntro from '@/components/dashboard/WorkspaceIntro';
 import ClassroomCurriculumLibrary from '@/components/dashboard/ClassroomCurriculumLibrary';
 import TeachingRooms from './TeachingRooms';
 import OrganizationRooms from './OrganizationRooms';
+import AccountCareer from './AccountCareer';
 
 export default function WorkspaceServiceRoom({ area }) {
   const { ctx: { role, locale }, active } = useWorkspace();
   const { account } = useAuth();
   if (area === 'library' && role === 'teacher') return <ClassroomCurriculumLibrary />;
   if (area === 'library' && role === 'organization') return <OrganizationRooms area="library" />;
+  if (area === 'growth' && role === 'professional') return <AccountCareer growth />;
   if (area === 'library' || area === 'growth') return <TeachingRooms key={area} area={area} />;
   if (area !== 'progress') return <UnavailableRecord area={area} />;
   const t = key => learningProgressText(locale, key);

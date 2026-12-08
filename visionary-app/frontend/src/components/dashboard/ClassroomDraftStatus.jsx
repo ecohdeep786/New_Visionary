@@ -1,6 +1,6 @@
 import ProductAction from '@/components/ui/ProductAction';
 
-export default function ClassroomDraftStatus({ draft, copy: t }) {
+export default function ClassroomDraftStatus({ draft, copy: t, leaveLabel = 'Leave classroom editor?' }) {
   const { phase, dirty, save, resolve, blocker, leavePrompt } = draft;
   return <>
     <div className="v-classroom-actions">
@@ -17,9 +17,9 @@ export default function ClassroomDraftStatus({ draft, copy: t }) {
           'Save could not be confirmed.' : dirty ? 'Unsaved changes' : 'Saved to your account')}</p>
       </>}
     </div>
-    <dialog ref={leavePrompt} className="v-card v-classroom-dialog" aria-label={t('Leave classroom editor?')}
+    <dialog ref={leavePrompt} className="v-card v-classroom-dialog" aria-label={t(leaveLabel)}
       onCancel={event => { event.preventDefault(); blocker.reset?.(); }}>
-      <h2>{t('Leave classroom editor?')}</h2>
+      <h2>{t(leaveLabel)}</h2>
       <p>{t('Keep editing to save the changes in this window.')}</p>
       <div className="v-classroom-actions">
         <ProductAction autoFocus onClick={() => blocker.reset?.()}>{t('Keep editing')}</ProductAction>

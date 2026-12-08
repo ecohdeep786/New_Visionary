@@ -16,7 +16,7 @@ export function organizationPolicy(user, invitations, now=Date.now()) {
  return {profile,...organizationProfiles[profile],organizationEmail:user.organization_id};
 }
 const sectionCapabilities={people:'members',cohorts:'academic',curriculum:'academic',library:'academic',analytics:'analytics',audit:'audit',subscription:'billing'};
-const commonSections=['home','workspaces','connections','notifications','personalization','privacy','profile','settings','support'];
+const commonSections=['home','workspaces','connections','notifications','personalization','privacy','profile','settings','support','portfolio'];
 /* FAP-89: what kind of route a path is inside an organization workspace —
  * "capability" (gated by the viewer's administrative profile), "common"
  * (always available) or "personal" (belongs to personal learning workspaces;

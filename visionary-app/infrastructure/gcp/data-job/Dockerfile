@@ -39,6 +39,7 @@ COPY backend/upstream/backend/prisma/migrations/20261209000034_classroom_study_g
 COPY backend/upstream/backend/prisma/migrations/20261209000035_classroom_curriculum/ ./prisma/migrations/20261209000035_classroom_curriculum/
 COPY backend/upstream/backend/prisma/migrations/20261209000036_classroom_assessment/ ./prisma/migrations/20261209000036_classroom_assessment/
 COPY backend/upstream/backend/prisma/migrations/20261209000037_classroom_guide/ ./prisma/migrations/20261209000037_classroom_guide/
+COPY backend/upstream/backend/prisma/migrations/20261209000038_career_workspace/ ./prisma/migrations/20261209000038_career_workspace/
 COPY backend/upstream/backend/src/data/ ./src/data/
 COPY infrastructure/gcp/data-job/tsconfig.json ./tsconfig.json
 RUN ./node_modules/.bin/prisma generate && ./node_modules/.bin/tsc -p tsconfig.json && npm prune --omit=dev --ignore-scripts --no-audit --no-fund
@@ -87,6 +88,7 @@ COPY --from=build --chown=node:node /build/prisma/migrations/20261209000034_clas
 COPY --from=build --chown=node:node /build/prisma/migrations/20261209000035_classroom_curriculum/ ./prisma/migrations/20261209000035_classroom_curriculum/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261209000036_classroom_assessment/ ./prisma/migrations/20261209000036_classroom_assessment/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261209000037_classroom_guide/ ./prisma/migrations/20261209000037_classroom_guide/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261209000038_career_workspace/ ./prisma/migrations/20261209000038_career_workspace/
 USER node
 ENTRYPOINT ["node", "dist/src/data/migration-command.js"]
 CMD ["plan"]

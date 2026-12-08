@@ -6,6 +6,7 @@ import App, { productRoutes } from './App';
 import { authLink, linkForDestination, safeReturnTo } from './lib/authReturnTo';
 import { ROUTE_META } from './lib/routeMeta';
 import { createConnectedWorkspaces, workspacePages } from './services/connectedWorkspaces';
+import { careerClient, careerKey, careerSelection, loadCareerPage, portfolioKey, readPortfolio } from './services/careerClient';
 import { createPersonalCurriculum } from './services/personalCurriculum';
 import { continuityClient, supportsContinuityHome } from './services/continuityClient';
 import { privateProjects } from './services/privateProjects';
@@ -88,6 +89,14 @@ async function learningPage(url, account, workspace, read) {
       (path, options) => read('/workspaces' + path, options));
     add('continuity-next', [account.identity], client.next());
   }
+  if (pathname === '/dashboard/career' || pathname === '/dashboard/growth' && account.identity === 'professional') {
+    const selection = careerSelection(searchParams);
+    if (pathname === '/dashboard/growth' && !selection.step) selection.step = 'review';
+    const client = careerClient(uid, workspaceId, currentAccount, read);
+    addQuery(careerKey(uid, workspaceId, selection.goal, selection.step, selection.page), loadCareerPage(client, selection));
+  }
+  const share = /^\/dashboard\/portfolio\/([^/]+)$/.exec(pathname);
+  if (share) addQuery(portfolioKey(uid, share[1]), readPortfolio(uid, share[1], currentAccount, read));
   if (home || (ask && !sessionId)) add('learning-overview', [], history());
   if (home || practice) {
     add('practice-queue', [], listPracticeQueue(uid, { workspaceId, currentAccount, request })
