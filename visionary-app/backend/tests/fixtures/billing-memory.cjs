@@ -3,14 +3,18 @@ const { randomUUID } = require('node:crypto');
 exports.billingMemory = () => {
   const clone = value => value && typeof value === 'object' ? typeof value.toMillis === 'function' && typeof value.toDate === 'function' ? value : Array.isArray(value) ? value.map(clone) : Object.fromEntries(Object.entries(value).map(([key, item]) => [key, clone(item)])) : value;
   const rows = new Map(); let queue = Promise.resolve();
-  const snapshot = key => ({ id: key.split('/').at(-1), exists: rows.has(key), data: () => clone(rows.get(key)), ref: document(key) });
+  const snapshot = key => {
+    const value = clone(rows.get(key));
+    return { id: key.split('/').at(-1), exists: rows.has(key), data: () => clone(value), ref: document(key) };
+  };
   const requirePath = (key, parity) => {
     if (typeof key !== 'string' || !key || key.includes('//') || key.split('/').some(part => !part) || key.split('/').length % 2 !== parity)
       throw Error('Invalid Firestore ' + (parity ? 'collection' : 'document') + ' path');
     return key;
   };
   const document = key => (requirePath(key, 0), { key, id: key.split('/').at(-1), get: async () => snapshot(key), collection: name => collection(`${key}/${name}`) });
-  const fieldValue = ([name, row], field) => typeof field === 'string' ? field.split('.').reduce((value, part) => value?.[part], row) : name.split('/').at(-1);
+  const isDocumentId = field => typeof field !== 'string' || field === '__name__';
+  const fieldValue = ([name, row], field) => isDocumentId(field) ? name.split('/').at(-1) : field.split('.').reduce((value, part) => value?.[part], row);
   const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
   const collection = (key, conditions = [], maximum = Infinity, after = [], order = []) => (requirePath(key, 1), {
     doc: id => document(`${key}/${id || randomUUID()}`),
@@ -19,9 +23,11 @@ exports.billingMemory = () => {
     orderBy: (field, direction = 'asc') => collection(key, conditions, maximum, after, [...order, [field, direction === 'desc' ? -1 : 1]]),
     startAfter: (...values) => collection(key, conditions, maximum, values, order),
     get: async () => {
-      const indexes = order.length ? order : [[null, 1]];
+      // Firestore appends the document ID to resolve equal ordering values.
+      const last = order.at(-1);
+      const indexes = last && isDocumentId(last[0]) ? order : [...order, [null, last?.[1] ?? 1]];
       const valuesOf = row => indexes.map(([field]) => fieldValue(row, field));
-      const compareValues = (left, right) => indexes.reduce((result, [, direction], i) => result || compare(left[i], right[i]) * direction, 0);
+      const compareValues = (left, right) => indexes.slice(0, right.length).reduce((result, [, direction], i) => result || compare(left[i], right[i]) * direction, 0);
       const cursor = after[0]?.ref ? valuesOf([after[0].ref.key, after[0].data()]) : after;
       let selected = [...rows].filter(([name, data]) => name.startsWith(key + '/') && name.slice(key.length + 1).indexOf('/') < 0 && (!cursor.length || compareValues(valuesOf([name, data]), cursor) > 0) && conditions.every(([field, operator, value]) => {
         const actual = fieldValue([name, data], field);
