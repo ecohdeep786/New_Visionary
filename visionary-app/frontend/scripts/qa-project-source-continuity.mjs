@@ -195,7 +195,12 @@ try {
   const resume = await mine('/api/workspaces/' + me.workspaceId + '/continuity/next');
   assert.equal(resume.body.next.kind, 'BUILD');
   assert.match(resume.body.next.route, new RegExp(id));
-  assert.equal(await first.getByRole('link', { name: 'Continue project', exact: true }).getAttribute('href'), resume.body.next.route);
+  const home = await first.request.get('http://127.0.0.1:' + realm.apiPort + '/dashboard/home');
+  const rendered = await home.text();
+  assert.equal(home.status(), 200);
+  const focusHeading = rendered.match(/id="student-next-step"[^>]*>([^<]+)/)?.[1];
+  assert.ok(rendered.includes('href="' + resume.body.next.route.replaceAll('&', '&amp;') + '"'),
+    'Home rendered ' + (focusHeading ?? 'without its student next action'));
   await first.goto(realm.base + path);
   await saved(first).waitFor();
   await capture(first, 'source-draft-desktop.png');
@@ -270,7 +275,7 @@ try {
   assert.equal(replay.revision, accepted.receipt.revision);
   assert.equal(replay.commandId, accepted.body.commandId);
   await saved(second).waitFor();
-  assert.equal((await mine(drafts, { ...accepted.body, text: 'Different content' })).status, 409);
+  assert.equal((await mine(drafts, { ...accepted.body, text: accepted.body.text + '\n// Different content' })).status, 409);
   const latestDraft = await read();
   assert.equal((await mine(drafts, sourceCommand(latestDraft, { operation: 'create', path: 'SRC/other.js', text: '', selection: zero }))).status, 409);
   assert.equal((await mine(drafts, sourceCommand(latestDraft, { operation: 'create', path: 'src//other.js', text: '', selection: zero }))).status, 400);

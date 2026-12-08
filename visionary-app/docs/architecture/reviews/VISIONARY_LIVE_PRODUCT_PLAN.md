@@ -120,3 +120,15 @@ Application revision `559a25c15b28c7145d600f8ea0478a81450e4a98` passed the brows
 The root build and 985 frontend tests passed. The compiled backend passed 251 production-suite tests and four continuity contracts. The product image passed its non-root API and SSR checks. The migration image applied, verified and replayed the migration registry over isolated PostgreSQL.
 
 Hosted Ask acceptance requires migration 29, the scoped grants in `infrastructure/gcp/guide/grants.sql`, and two authenticated sessions against the approved cloud environment. The intelligence capability endpoint currently reports `awaiting_model_runtime`. Connected model dispatch, run recovery after a worker restart, consented voice and live reply verification remain open.
+
+### Build source drafts and project versions
+
+Build supports a private source file tree alongside the project brief, milestones and uploaded attachments. Migration 30 stores text files, the selected path, cursor range and scroll position in a source draft. It supports up to 64 text files of 8 KiB each. The draft command checks the current workspace membership, project ownership, project head and draft revision. A replay returns the original command receipt. Home can reopen a project with source edits before the learner uses the separate brief editor.
+
+Saving a project version checks the confirmed draft revision and manifest digest, then attaches an immutable source snapshot in the same transaction as the new version. The draft can be compared with its saved base. When the project head advances, the learner can keep the draft changes on the new base or load the saved files. Restoring a previous project version restores its exact source snapshot. A version saved by an older document editor inherits its source from the authoritative revision history.
+
+At application revision `bb7e5eab79faa1222f864ad0a53ea4af6a91372f`, two independently signed-in browser sessions restored the same private file tree, selected file and cursor range. The browser journey verified the server-rendered editor, Home resume, stale edits, a lost response and replay, rebase, exact version restore, old document-writer compatibility and revoked workspace access. The editor passed layout checks at 320, 390, 768, 1024 and 1440 px. The signed-in app browser reopened `Cell observation notebook` from Home with both sample source files.
+
+The root build and 985 frontend tests passed. The compiled backend passed 251 production-suite checks, four continuity contracts and 26 private-project contracts. The product image passed its non-root API and SSR checks. The data job image passed apply, verify and replay using isolated PostgreSQL. The browser and container receipts are under `artifacts/qa/build-source-continuity/bb7e5eab79faa1222f864ad0a53ea4af6a91372f/`.
+
+Hosted verification requires migration 30 and the scoped project-role grants in `infrastructure/gcp/project-source-editor/grants.sql`. The sandbox worker, resumable logs and preview, reviewed deployment and Copilot adapter remain open.
