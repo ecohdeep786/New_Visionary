@@ -41,7 +41,7 @@ Run this checkout's HTTP and API processes for browser inspection. The browser h
 
 The earlier root check passed with 978 frontend tests at the initial continuity checkpoint. The two-profile browser journey recorded 20 steps at application commit `2f20b759a6ef8388e22e5129842abc3db0660dc5`, including offline recovery, stale edits and access revocation. The receipt and 11 screenshots are under `artifacts/qa/internal-continuity/2f20b759a6ef8388e22e5129842abc3db0660dc5/` in this checkout. The browser evidence uses disposable PostgreSQL and Firebase emulators. Two repository-wide checks for browser storage and legacy imports still fail on the baseline migration inventory.
 
-The navigation and font audits passed. The design audit passed 68 connected-route samples, including keyboard focus, phone layouts and 200% text. This run exercised English navigation. Hindi and Bengali account switching still need verification on this candidate.
+The initial navigation and font audits passed. The initial design audit passed 68 connected-route samples, including keyboard focus, phone layouts and 200% text. It exercised English navigation.
 
 ### Staging database acceptance, 8 December 2026
 
@@ -52,5 +52,29 @@ These executions used the existing data job in `visionary-product-dev-174851`, r
 | `visionary-data-staging-rzhwr` and `visionary-data-staging-kt7gn` | Prisma recorded migration 25. A separate job checked the three continuity tables and the narrow project-role grants. The ordinary workspace role cannot read draft records. Project-role draft write/readback was exercised against disposable PostgreSQL. The same round trip with the staging project role remains open. |
 | `visionary-data-staging-r8wjd` | Prisma recorded migration 27 for `account_preferences`. The workspace runtime role has the columns it needs for select, insert and update. Its existing membership tables retain read-only grants. |
 | `visionary-data-staging-4fvhz` and `visionary-data-staging-d6wvm` | The production workspace store, running as `visionary_staging_runtime`, wrote revision 1 for a disposable identity. A second execution restored it, replayed the original command and rejected a stale command. A different account had its own empty preference. Revoking membership hid the preference and blocked replay. Cleanup confirmed removal of the test records. |
+| `visionary-data-staging-pczdq` | The worktree's readiness probe verified the required workspace preference columns and grants using the actual runtime role in a read-only transaction. A separate PostgreSQL regression withdrew one required column grant and confirmed that readiness then failed. |
 
 The raw Prisma migration digests are `472b95038711eeaea84c691e58160571172f53face08490f9f4dd12f69b7dbc4` (25) and `f2d41be4584028dc759216ff9bc493ea7029246413ceee66d01458e846851d9a` (27). Both workspace executions used the same compiled store, SHA-256 `41a8c4ba26379e569e1b872d27065302a576d9305c9b89060bfe45c5b27b55f9`.
+
+### Review candidate
+
+Implementation `4fb1927513406dc1d95090072d4f22f5f8a3ead7` is on `codex/visionary-live-product`. The new account endpoints are `GET /api/account/preferences` and `PATCH /api/account/preferences`. In the initial HTML for `/dashboard/workspaces`, the signed-in user sees the authorized workspace rows and their current selection. Returning to a shared workspace skips personal lesson reads. `/dashboard/home` presents a retry when recent activity could only be partially read.
+
+The compiled browser journey passed 24 checks in two independent profiles with disposable PostgreSQL, Firebase Authentication and Firestore emulators. It recorded 12 screenshots. Navigation passed 11 samples and checked English, Hindi and Bengali account language. The design audit passed 68 samples. The worktree copy of the browser receipt, screenshots, audit results and staging receipt is at `artifacts/qa/internal-continuity/4fb1927513406dc1d95090072d4f22f5f8a3ead7/`.
+
+| Check | Result |
+| --- | --- |
+| Root `npm run check` | The check caught an outdated source digest after the readiness change. The handoff includes the regenerated operation inventory. The check covers frontend lint, typecheck, 980 frontend tests, the Vite client build and the SSR build. |
+| Nest build, lint and production dependency checks | Passed. The compiled backend passed 250 tests. Four additional continuity protocol tests passed with disposable PostgreSQL, including simultaneous commands and access withdrawal. |
+| Production Docker image | The exact candidate served login HTML, redirected protected navigation, enforced API authorization and ran as a non-root user. The migration image passed apply, verify and replay with its two isolated test databases. |
+| Browser storage and legacy imports | Both repository guards still fail. Their inventory includes 55 storage references in 21 files and 63 imports in 46 files. Scoped migration and consented readback remain work in the blueprint. |
+
+### Blueprint acceptance still open
+
+| Rows | Evidence available and release work remaining |
+| --- | --- |
+| AC-01–04, 19–24, 28 | The browser and database suites covered lesson and project drafts, stale revisions, response loss, membership withdrawal, scoped object reads, selected text and lesson view. Hosted two-device verification, the remaining selection and offline cases, and the full Home priority order are open. |
+| AC-05–14 | Ask threads and runs, Build sandbox execution, classroom, guardian, professional, organization, inbox and support workflows still require their owning services and complete browser journeys. |
+| AC-15–18 | Staging verified last-workspace restoration and revocation. Remaining account preferences and the consented, replay-safe legacy transfer are open. The blueprint puts the migration engine and learning importer in Phase 2, with each later surface responsible for its own importer. |
+| AC-25–27, 29–30 | The compiled checks covered five lesson viewport widths, contrast, tap targets, reduced motion and 200% text. Device performance budgets, all controls, privacy export and full operational evidence remain open. |
+| E2E-01–08 and cloud release | The test journey covered parts of the student, settings and resilience flows. All eight whole-product release journeys still need acceptance. The existing staging jobs recorded the Prisma migrations. The private staging browser path, durable workers, dependent schema and service readiness, independent code review and production promotion remain open. |
