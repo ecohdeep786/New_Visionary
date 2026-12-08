@@ -14,6 +14,7 @@ import { learningResumeClient } from './services/learningResumeClient';
 import { localMigrationClient } from './services/localMigrationClient';
 import { createLearningLibrary, createReadingPositionClient } from './services/learningLibrary';
 import { accountLocale, workspaceErrorCopy } from './hooks/ConnectedWorkspaceProvider';
+import { guideClient, guideConversationKey, guideHistoryKey, guideSelection } from './services/guideClient';
 
 const handler = createStaticHandler(productRoutes);
 
@@ -55,10 +56,13 @@ async function learningPage(url, account, workspace, read) {
   const sessionId = searchParams.get(ask ? 'learning' : 'session');
   const queries = [];
   function add(kind, parts, result) {
-    const key = ['account', uid, kind, workspaceId, ...parts];
+    addQuery(['account', uid, kind, workspaceId, ...parts], result);
+  }
+  function addQuery(key, result) {
     queries.push(result.then(data => ({ key, data }), cause => {
       const status = Number.isInteger(cause?.status) ? cause.status : 503;
-      const code = ['library_unavailable', 'edition_changed'].includes(cause?.code) ? cause.code : undefined;
+      const code = ['library_unavailable', 'edition_changed', 'guide_disabled', 'guide_unavailable', 'guide_store_unavailable'].includes(cause?.code)
+        ? cause.code : undefined;
       return { key, error: { status, code } };
     }));
   }
@@ -85,6 +89,14 @@ async function learningPage(url, account, workspace, read) {
     add('device-transfer', [], transfer.status());
   }
   if ((ask || (learn && account.identity === 'student')) && !sessionId) add('personal-curriculum-place', [], curriculum.progress(uid, workspaceId));
+  if (pathname === '/dashboard/ask') {
+    const scope = guideSelection(searchParams);
+    const client = guideClient(uid, workspaceId, currentAccount, (path, options) => read('/workspaces' + path, options));
+    const list = client.list(scope);
+    addQuery(guideHistoryKey(uid, workspaceId, scope.archived, scope.after), list);
+    const id = scope.id ?? (!scope.learning && !scope.archived && !scope.after ? (await list.catch(() => null))?.items[0]?.id : null);
+    if (id) addQuery(guideConversationKey(uid, workspaceId, id), client.detail(id));
+  }
   if (library || explore) {
     const locale = accountLocale(account);
     if (library && sessionId) {

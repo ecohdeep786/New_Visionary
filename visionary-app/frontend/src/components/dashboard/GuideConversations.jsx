@@ -1,0 +1,164 @@
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { onlineManager, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { History, Info, Plus, VolumeX } from 'lucide-react';
+import { firebaseAuth } from '@/api/firebase/authAdapter';
+import { guideContinuityCopy } from '@/lib/guideContinuityCopy';
+import { guideAccessLost, guideClient, guideConversationKey, guideHistoryKey, guideSelection } from '@/services/guideClient';
+import GuideDraftComposer from '@/components/dashboard/GuideDraftComposer';
+import ProductAction from '@/components/ui/ProductAction';
+import ProductPanel from '@/components/ui/ProductPanel';
+
+const currentAccount = () => firebaseAuth.currentProfile()?.id;
+const subscribeOnline = callback => onlineManager.subscribe(callback);
+const isOnline = () => onlineManager.isOnline();
+const onlineOnServer = () => true;
+const readPolicy = { retry: false, staleTime: 0, gcTime: 0, refetchOnWindowFocus: 'always', refetchOnReconnect: 'always' };
+const askPath = ({ id, archived, after, learning } = {}) => {
+  const params = new URLSearchParams({ ...(id && { conversation: id }), ...(archived && { archived: '1' }),
+    ...(after && { after }), ...(learning && { learning }) });
+  return '/dashboard/ask' + (params.size ? '?' + params : '');
+};
+
+export default function GuideConversations({ uid, workspaceId, locale, contextCandidate, renderContext, unavailableCopy }) {
+  const [params] = useSearchParams();
+  const online = useSyncExternalStore(subscribeOnline, isOnline, onlineOnServer);
+  const scope = guideSelection(params);
+  const client = useMemo(() => guideClient(uid, workspaceId, currentAccount), [uid, workspaceId]);
+  const historyKey = guideHistoryKey(uid, workspaceId, scope.archived, scope.after);
+  const history = useQuery({ ...readPolicy, queryKey: historyKey, queryFn: ({ signal }) => client.list(scope, signal),
+    refetchInterval: 30000 });
+  const implicitAllowed = !scope.learning && !scope.archived && !scope.after;
+  const firstId = implicitAllowed ? history.data?.items[0]?.id : null;
+  const [implicitId, setImplicitId] = useState(firstId);
+  const id = scope.id ?? (implicitAllowed ? implicitId ?? firstId : null);
+  useEffect(() => { if (firstId) setImplicitId(prior => prior ?? firstId); }, [firstId]);
+  const key = useMemo(() => guideConversationKey(uid, workspaceId, id), [uid, workspaceId, id]);
+  const conversation = useQuery({ ...readPolicy, queryKey: key, queryFn: ({ signal }) => client.detail(id, signal),
+    enabled: Boolean(id), refetchInterval: query =>
+      ['pending', 'running'].includes(query.state.data?.run?.status) ? 2500 : 30000 });
+  const cache = useQueryClient();
+  const nav = useNavigate();
+  const t = guideContinuityCopy(locale);
+  const [starting, setStarting] = useState(false);
+  const [startFailed, setStartFailed] = useState(false);
+  const creation = useRef(null);
+  const createAbort = useRef(null);
+  const ready = history.isSuccess && !history.isPaused && online;
+  const disabled = history.error?.code === 'guide_disabled';
+  const liveList = guideAccessLost(history.error) ? null : history.data;
+  const detail = guideAccessLost(conversation.error) || guideAccessLost(history.error) ? null : conversation.data;
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
+  useEffect(() => () => createAbort.current?.abort(), []);
+  const onRead = useCallback(async latest => {
+    await cache.cancelQueries({ queryKey: key, exact: true });
+    const denied = cache.getQueryState(key)?.error;
+    if (guideAccessLost(denied)) throw denied;
+    const present = cache.getQueryData(key);
+    if ((!present?.conversation.archivedAt || latest.conversation.archivedAt) &&
+        (present?.draft?.revision ?? 0) <= (latest.draft?.revision ?? 0)) cache.setQueryData(key, latest);
+    void cache.invalidateQueries({ queryKey: ['account', uid, 'guide-history', workspaceId] });
+    void cache.invalidateQueries({ queryKey: ['account', uid, 'continuity-next', workspaceId] });
+    return cache.getQueryData(key) ?? latest;
+  }, [cache, key, uid, workspaceId]);
+
+  async function start() {
+    if (!ready || createAbort.current) return;
+    const controller = new AbortController();
+    createAbort.current = controller;
+    const context = scope.learning || !id ? contextCandidate : null;
+    const attempt = creation.current ?? { commandId: crypto.randomUUID(), conversationId: crypto.randomUUID(), context };
+    creation.current = attempt;
+    setStartFailed(false);
+    setStarting(true);
+    try {
+      await client.create(attempt, controller.signal);
+      const created = await client.detail(attempt.conversationId, controller.signal);
+      await cache.invalidateQueries({ queryKey: ['account', uid, 'guide-history', workspaceId] });
+      controller.signal.throwIfAborted();
+      cache.setQueryData(guideConversationKey(uid, workspaceId, attempt.conversationId), created);
+      creation.current = null;
+      nav(askPath({ id: attempt.conversationId }));
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      if ([400, 401, 403, 404, 409].includes(error?.status)) creation.current = null;
+      setStartFailed(true);
+    } finally {
+      if (createAbort.current === controller) createAbort.current = null;
+      if (!controller.signal.aborted) setStarting(false);
+    }
+  }
+
+  const repliesUnavailable = liveList?.capabilities.find(item => item.capability === 'ask')?.state !== 'ready';
+  const voiceUnavailable = liveList?.capabilities.find(item => item.capability === 'voice')?.state !== 'ready';
+  const viewReady = ready && conversation.isSuccess && !conversation.isPaused;
+  return <>
+    <div className="guide-account-summary">
+      {liveList && repliesUnavailable && <p className="v-muted text-sm flex gap-2 items-start" role="status">
+        <Info size={17} className="shrink-0" aria-hidden="true" />{t('Guide replies are unavailable. You can still save your question.')}
+      </p>}
+      {liveList && voiceUnavailable && <span className="guide-text-mode"><VolumeX size={16} aria-hidden="true" />{t('Text mode · Live voice unavailable')}</span>}
+    </div>
+    {!ready && <div className="v-product-notice" role="status">
+      <Info size={18} aria-hidden="true" />
+      <span>{disabled ? unavailableCopy : t(!online ? 'Reconnect to save or refresh your conversations.'
+        : history.isError || history.isPaused ? 'Your conversations could not be checked.' : 'Opening your conversations…')}</span>
+      {!disabled && online && (history.isError || history.isPaused) && <ProductAction variant="quiet" onClick={() => history.refetch()}>{t('Try again')}</ProductAction>}
+    </div>}
+    <div className="guide-account-columns">
+      <div className="guide-account-thread">
+        {id && !detail && ready && <ProductPanel className="guide-thread-unavailable" role="status">
+          <p>{t(conversation.isError || conversation.isPaused
+            ? guideAccessLost(conversation.error) ? 'This conversation is unavailable.' : 'The conversation could not be opened. Try again to confirm it.'
+            : 'Opening this conversation…')}</p>
+          {conversation.isError && !guideAccessLost(conversation.error) && <ProductAction onClick={() => conversation.refetch()}>{t('Try again')}</ProductAction>}
+        </ProductPanel>}
+        {detail && <>
+          {['pending', 'running'].includes(detail.run?.status) && <p className="v-muted" role="status">{t('Guide is still working…')}</p>}
+          {detail.run?.status === 'failed' && <p className="v-muted" role="status">{t('The last reply could not be completed.')}</p>}
+          {detail.turns.length > 0 && <ol className="guide-thread-turns" aria-label={t('Guide conversation')}>
+            {detail.turns.map(turn => <li key={turn.sequence}>
+              <p className="text-sm font-semibold">{turn.role === 'user' ? t('You') : 'Visionary Guide'}</p>
+              <p>{turn.text}</p>
+            </li>)}
+          </ol>}
+          <GuideDraftComposer key={id} detail={detail} client={client} ready={viewReady} onRead={onRead} t={t} />
+        </>}
+        {!id && ready && <ProductPanel className="guide-thread-empty">
+          <p>{t('Start a conversation to save a question with your account.')}</p>
+          <ProductAction variant="primary" onClick={start} busy={starting}>
+            <Plus size={18} aria-hidden="true" />{t(startFailed ? 'Try again' : 'New conversation')}
+          </ProductAction>
+        </ProductPanel>}
+        {startFailed && <p className="text-sm v-muted" role="alert">{t('The conversation could not be opened. Try again to confirm it.')}</p>}
+        {renderContext(id && detail ? detail.context : undefined)}
+      </div>
+      {liveList && <ProductPanel as="aside" variant="soft" className="guide-account-history" aria-labelledby="guide-history-title">
+        <div className="guide-draft-heading">
+          <h2 id="guide-history-title" className="flex items-center gap-2 font-semibold">
+            <History size={17} aria-hidden="true" />{t(scope.archived ? 'Archived' : 'Conversations')}
+          </h2>
+          {id && <ProductAction onClick={start} busy={starting} disabled={!ready} variant="quiet" aria-label={t('New conversation')}>
+            <Plus size={18} aria-hidden="true" />
+          </ProductAction>}
+        </div>
+        {liveList.items.length > 0 ? <ul className="guide-account-history-list">
+          {liveList.items.map(item => <li key={item.id}>
+            <ProductAction variant="quiet" to={askPath({ id: item.id, archived: scope.archived })}
+              aria-current={id === item.id ? 'page' : undefined}>
+              {t('Conversation from {date}', { date: date.format(new Date(item.createdAt)) })}
+            </ProductAction>
+          </li>)}
+        </ul> : <p className="text-sm v-muted">{t(scope.archived ? 'No archived conversations' : 'No conversations yet')}</p>}
+        <div className="guide-history-links">
+          {liveList.nextCursor && <ProductAction variant="quiet" to={askPath({ id, archived: scope.archived, after: liveList.nextCursor, learning: scope.learning })}>
+            {t('Older conversations')}
+          </ProductAction>}
+          <ProductAction variant="quiet" to={askPath({ id, archived: !scope.archived, learning: scope.learning })}>
+            {t(scope.archived ? 'Open recent conversations' : 'Open archived conversations')}
+          </ProductAction>
+        </div>
+      </ProductPanel>}
+    </div>
+  </>;
+}

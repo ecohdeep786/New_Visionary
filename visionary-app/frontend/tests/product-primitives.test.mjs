@@ -42,12 +42,15 @@ test('student surfaces remove duplicate chrome without removing real actions', (
   const home = read('components/dashboard/ConnectedStudentHome.jsx');
   const curriculum = read('components/dashboard/PersonalCurriculum.jsx');
   const guide = read('pages/dashboard/AccountGuide.jsx');
+  const guideConversations = read('components/dashboard/GuideConversations.jsx');
   assert.match(home, /variant="plain" className="v-student-stats"/);
   assert.match(home, /grid gap-3 sm:grid-cols-2/);
   assert.doesNotMatch(home, /Pick up your saved lesson|Browse your subjects and example lessons/);
   assert.match(curriculum, /const title = isRoot \? t\('Subjects'\) : selected\.title/);
   assert.match(curriculum, /\{!isRoot && <nav className="pc-trail"/);
-  assert.match(guide, /role="status"[^>]*>.*\{messages.guide\}/);
+  assert.match(guide, /unavailableCopy=\{messages.guide\}/);
+  assert.match(guideConversations, /role="status"/);
+  assert.match(guideConversations, /disabled \? unavailableCopy/);
   assert.doesNotMatch(guide, /guide-composer|guide-example-card/);
   assert.match(guide, /className="guide-context-card"/);
 });

@@ -5031,6 +5031,7 @@
         "frontend/src/lib/datetime.js",
         "frontend/src/lib/feedbackCopy.js",
         "frontend/src/lib/gettingStartedCopy.js",
+        "frontend/src/lib/guideContinuityCopy.js",
         "frontend/src/lib/guideCopy.js",
         "frontend/src/lib/homeCopy.js",
         "frontend/src/lib/learningCopy.js",
@@ -5095,22 +5096,22 @@
         "frontend/src/components/auth/AuthUI.jsx:201:7",
         "frontend/src/components/dashboard/AccountRoleHome.jsx:69:57",
         "frontend/src/components/dashboard/AccountRoleHome.jsx:115:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:41:76",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:47:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:51:11",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:64:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:70:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:83:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:139:45",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:142:24",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:142:163",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:150:15",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:155:30",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:159:48",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:172:9",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:185:187",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:198:11",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:202:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:42:76",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:48:7",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:52:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:65:7",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:71:7",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:84:7",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:142:45",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:145:24",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:145:163",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:153:15",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:158:30",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:162:48",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:175:9",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:188:187",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:201:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:205:11",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:114:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:115:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:118:51",
@@ -5265,6 +5266,7 @@
         "frontend/src/lib/datetime.js",
         "frontend/src/lib/feedbackCopy.js",
         "frontend/src/lib/gettingStartedCopy.js",
+        "frontend/src/lib/guideContinuityCopy.js",
         "frontend/src/lib/guideCopy.js",
         "frontend/src/lib/homeCopy.js",
         "frontend/src/lib/learningCopy.js",
@@ -5329,22 +5331,22 @@
         "frontend/src/components/auth/AuthUI.jsx:201:7",
         "frontend/src/components/dashboard/AccountRoleHome.jsx:69:57",
         "frontend/src/components/dashboard/AccountRoleHome.jsx:115:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:41:76",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:47:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:51:11",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:64:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:70:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:83:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:139:45",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:142:24",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:142:163",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:150:15",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:155:30",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:159:48",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:172:9",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:185:187",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:198:11",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:202:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:42:76",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:48:7",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:52:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:65:7",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:71:7",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:84:7",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:142:45",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:145:24",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:145:163",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:153:15",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:158:30",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:162:48",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:175:9",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:188:187",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:201:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:205:11",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:114:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:115:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:118:51",
@@ -5421,6 +5423,7 @@
         "recent-learning-history",
         "learning-practice-queue",
         "learning-resume-position",
+        "guide-conversation-continuity",
         "ask-guide-model-turn",
         "stage-change-bridge-continuity",
         "teacher-private-growth",
@@ -6670,6 +6673,8 @@
         "frontend/src/components/dashboard/DashboardSidebar.jsx",
         "frontend/src/components/dashboard/DashboardTopbar.jsx",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx",
+        "frontend/src/components/dashboard/GuideConversations.jsx",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx",
@@ -6704,6 +6709,7 @@
         "frontend/src/lib/connectionAvailability.js",
         "frontend/src/lib/dashboardNavigation.js",
         "frontend/src/lib/feedbackCopy.js",
+        "frontend/src/lib/guideContinuityCopy.js",
         "frontend/src/lib/guideCopy.js",
         "frontend/src/lib/learningSessionPresentation.js",
         "frontend/src/lib/navigationPresentation.js",
@@ -6730,6 +6736,7 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/guideClient.js",
         "frontend/src/services/learningResumeClient.js",
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/personalCurriculum.js"
@@ -6788,6 +6795,18 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
+        "frontend/src/components/dashboard/GuideConversations.jsx:106:72",
+        "frontend/src/components/dashboard/GuideConversations.jsx:114:76",
+        "frontend/src/components/dashboard/GuideConversations.jsx:125:11",
+        "frontend/src/components/dashboard/GuideConversations.jsx:129:11",
+        "frontend/src/components/dashboard/GuideConversations.jsx:141:18",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:139:5",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:142:23",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:146:7",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:161:9",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:162:23",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:168:11",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:169:11",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:118:17",
@@ -6797,7 +6816,7 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountGuide.jsx:82:29",
+        "frontend/src/pages/dashboard/AccountGuide.jsx:92:25",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -6810,6 +6829,7 @@
         "recent-learning-history",
         "learning-practice-queue",
         "learning-resume-position",
+        "guide-conversation-continuity",
         "ask-guide-model-turn",
         "voice-and-visual-learning",
         "personal-curriculum"
@@ -12008,6 +12028,15 @@
     },
     {
       "method": "GET",
+      "path": "/api/system/intelligence/status",
+      "controller": "IntelligenceStatusController",
+      "handler": "status",
+      "file": "backend/upstream/backend/src/guide/intelligence-status.controller.ts",
+      "line": 14,
+      "column": 3
+    },
+    {
+      "method": "GET",
       "path": "/api/workspaces/:workspaceId/activities",
       "controller": "ActivityController",
       "handler": "list",
@@ -12085,6 +12114,78 @@
       "handler": "next",
       "file": "backend/upstream/backend/src/continuity/continuity-query.controller.ts",
       "line": 16,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspaces/:workspaceId/guide/conversations",
+      "controller": "GuideController",
+      "handler": "list",
+      "file": "backend/upstream/backend/src/guide/guide.controller.ts",
+      "line": 25,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/:workspaceId/guide/conversations",
+      "controller": "GuideController",
+      "handler": "create",
+      "file": "backend/upstream/backend/src/guide/guide.controller.ts",
+      "line": 33,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspaces/:workspaceId/guide/conversations/:conversationId",
+      "controller": "GuideController",
+      "handler": "detail",
+      "file": "backend/upstream/backend/src/guide/guide.controller.ts",
+      "line": 40,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/:workspaceId/guide/conversations/:conversationId/archive",
+      "controller": "GuideController",
+      "handler": "archive",
+      "file": "backend/upstream/backend/src/guide/guide.controller.ts",
+      "line": 53,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+      "controller": "GuideController",
+      "handler": "draft",
+      "file": "backend/upstream/backend/src/guide/guide.controller.ts",
+      "line": 46,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/:workspaceId/guide/conversations/:conversationId/turns",
+      "controller": "GuideController",
+      "handler": "turn",
+      "file": "backend/upstream/backend/src/guide/guide.controller.ts",
+      "line": 60,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspaces/:workspaceId/guide/runs/:runId/events",
+      "controller": "GuideController",
+      "handler": "events",
+      "file": "backend/upstream/backend/src/guide/guide.controller.ts",
+      "line": 68,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/:workspaceId/guide/transcriptions",
+      "controller": "GuideController",
+      "handler": "transcribe",
+      "file": "backend/upstream/backend/src/guide/guide.controller.ts",
+      "line": 74,
       "column": 3
     },
     {
@@ -18487,9 +18588,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:41:76",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:42:76",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 41,
+      "line": 42,
       "column": 76,
       "tag": "Link",
       "events": [],
@@ -18518,9 +18619,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:47:7",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:48:7",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 47,
+      "line": 48,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -18558,9 +18659,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:51:11",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:52:11",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 51,
+      "line": 52,
       "column": 11,
       "tag": "Link",
       "events": [],
@@ -18590,9 +18691,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:64:7",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:65:7",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 64,
+      "line": 65,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -18628,9 +18729,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:70:7",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:71:7",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 70,
+      "line": 71,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -18659,9 +18760,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:83:7",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:84:7",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 83,
+      "line": 84,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -18691,9 +18792,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:139:45",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:142:45",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 139,
+      "line": 142,
       "column": 45,
       "tag": "Link",
       "events": [],
@@ -18723,9 +18824,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:142:24",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:145:24",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 142,
+      "line": 145,
       "column": 24,
       "tag": "ProductAction",
       "events": [
@@ -18761,9 +18862,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:142:163",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:145:163",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 142,
+      "line": 145,
       "column": 163,
       "tag": "Link",
       "events": [],
@@ -18793,9 +18894,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:150:15",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:153:15",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 150,
+      "line": 153,
       "column": 15,
       "tag": "ProductAction",
       "events": [
@@ -18829,9 +18930,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:155:30",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:158:30",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 155,
+      "line": 158,
       "column": 30,
       "tag": "Link",
       "events": [],
@@ -18860,9 +18961,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:159:48",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:162:48",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 159,
+      "line": 162,
       "column": 48,
       "tag": "summary",
       "events": [],
@@ -18891,9 +18992,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:172:9",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:175:9",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 172,
+      "line": 175,
       "column": 9,
       "tag": "Link",
       "events": [],
@@ -18923,9 +19024,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:185:187",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:188:187",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 185,
+      "line": 188,
       "column": 187,
       "tag": "ProductAction",
       "events": [
@@ -18959,9 +19060,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:198:11",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:201:11",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 198,
+      "line": 201,
       "column": 11,
       "tag": "Link",
       "events": [],
@@ -18991,9 +19092,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:202:11",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:205:11",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 202,
+      "line": 205,
       "column": 11,
       "tag": "Link",
       "events": [],
@@ -24114,6 +24215,419 @@
         "SYNC-02"
       ],
       "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:106:72",
+      "file": "frontend/src/components/dashboard/GuideConversations.jsx",
+      "line": 106,
+      "column": 72,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => history.refetch()}"
+        }
+      ],
+      "calls": [
+        "history.refetch"
+      ],
+      "disabled": null,
+      "declarationSha256": "9a8fb3d8ad3e44fbbf3c2c14bfd6a2ab7921acd9f370a436892dcff184ded0e8",
+      "routeIds": [
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Loads private conversation history and creates a conversation through a replayable server command.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guide/conversations",
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
+        "POST /api/workspaces/:workspaceId/guide/conversations"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:114:76",
+      "file": "frontend/src/components/dashboard/GuideConversations.jsx",
+      "line": 114,
+      "column": 76,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => conversation.refetch()}"
+        }
+      ],
+      "calls": [
+        "conversation.refetch"
+      ],
+      "disabled": null,
+      "declarationSha256": "fa79ffcc0e51103fedcc75cef73381c25efacb1f3c0669de6042c9b21d14e344",
+      "routeIds": [
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Loads private conversation history and creates a conversation through a replayable server command.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guide/conversations",
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
+        "POST /api/workspaces/:workspaceId/guide/conversations"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:125:11",
+      "file": "frontend/src/components/dashboard/GuideConversations.jsx",
+      "line": 125,
+      "column": 11,
+      "tag": "GuideDraftComposer",
+      "events": [
+        {
+          "event": "onRead",
+          "expression": "{onRead}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "ff903bed213454308598006ee2e24c83269965bc0b79767e33e92b9b938b1541",
+      "routeIds": [
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Loads private conversation history and creates a conversation through a replayable server command.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guide/conversations",
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
+        "POST /api/workspaces/:workspaceId/guide/conversations"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:129:11",
+      "file": "frontend/src/components/dashboard/GuideConversations.jsx",
+      "line": 129,
+      "column": 11,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{start}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "d4a302111f97568943539fa45d8c3c892431e7dd4af1c4a1aef2d06ce64f6f7c",
+      "routeIds": [
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Loads private conversation history and creates a conversation through a replayable server command.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guide/conversations",
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
+        "POST /api/workspaces/:workspaceId/guide/conversations"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:141:18",
+      "file": "frontend/src/components/dashboard/GuideConversations.jsx",
+      "line": 141,
+      "column": 18,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{start}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={!ready}",
+      "declarationSha256": "46f4df218f0cb6e0fd9d0e0caf4db7f0e068c87135dde6079acf87aacf7f7a8b",
+      "routeIds": [
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Loads private conversation history and creates a conversation through a replayable server command.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guide/conversations",
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
+        "POST /api/workspaces/:workspaceId/guide/conversations"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:139:5",
+      "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
+      "line": 139,
+      "column": 5,
+      "tag": "form",
+      "events": [
+        {
+          "event": "onSubmit",
+          "expression": "{event => { event.preventDefault(); void save(); }}"
+        }
+      ],
+      "calls": [
+        "event.preventDefault",
+        "save"
+      ],
+      "disabled": null,
+      "declarationSha256": "6017a423e399d1bc482b8f7e5f2ed782027760139a8d40a103d1b92bd9ffeb46",
+      "routeIds": [
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores question text and selection and confirms draft or archive commands by reading back the server record.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/archive",
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:142:23",
+      "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
+      "line": 142,
+      "column": 23,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{archive}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={!ready || unsaved || conflict}",
+      "declarationSha256": "375f5f2d8f984a69fb6e632d1a1edec42cfeceadb142e77db6bea06f812e6622",
+      "routeIds": [
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores question text and selection and confirms draft or archive commands by reading back the server record.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/archive",
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:146:7",
+      "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
+      "line": 146,
+      "column": 7,
+      "tag": "textarea",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{readField}"
+        },
+        {
+          "event": "onSelect",
+          "expression": "{readField}"
+        },
+        {
+          "event": "onScroll",
+          "expression": "{readField}"
+        },
+        {
+          "event": "onBlur",
+          "expression": "{() => { if (dirty && status === 'idle') void save(); }}"
+        }
+      ],
+      "calls": [
+        "save"
+      ],
+      "disabled": null,
+      "declarationSha256": "847707b61517a03b0e2812ffa8dd5245bc69956b95b05a4059633a43d0aded94",
+      "routeIds": [
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores question text and selection and confirms draft or archive commands by reading back the server record.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/archive",
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:161:9",
+      "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
+      "line": 161,
+      "column": 9,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => resolveConflict(false)}"
+        }
+      ],
+      "calls": [
+        "resolveConflict"
+      ],
+      "disabled": "disabled={!ready}",
+      "declarationSha256": "2b88c07f70b3b7863adc3ada5b33a7256e5eb19885adb2363c4e1240588386a7",
+      "routeIds": [
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores question text and selection and confirms draft or archive commands by reading back the server record.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/archive",
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:162:23",
+      "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
+      "line": 162,
+      "column": 23,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => resolveConflict(true)}"
+        }
+      ],
+      "calls": [
+        "resolveConflict"
+      ],
+      "disabled": "disabled={!ready}",
+      "declarationSha256": "2e9a95b741bae6ef3a7f7f04388bd0b6c0742259e401296ac82ad85f0cc327ff",
+      "routeIds": [
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores question text and selection and confirms draft or archive commands by reading back the server record.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/archive",
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:168:11",
+      "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
+      "line": 168,
+      "column": 11,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => blocker.reset()}"
+        }
+      ],
+      "calls": [
+        "blocker.reset"
+      ],
+      "disabled": null,
+      "declarationSha256": "3609eb489b97353724c0461061fa41ebd544c94ecc725756817713462d38c1e0",
+      "routeIds": [
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores question text and selection and confirms draft or archive commands by reading back the server record.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/archive",
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:169:11",
+      "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
+      "line": 169,
+      "column": 11,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => blocker.proceed()}"
+        }
+      ],
+      "calls": [
+        "blocker.proceed"
+      ],
+      "disabled": null,
+      "declarationSha256": "a063d7af7d9695177989676c3c2feb70b2ffbcfdddb0b6d41e2d6f1e8df3810a",
+      "routeIds": [
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores question text and selection and confirms draft or archive commands by reading back the server record.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/archive",
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId"
+      ],
       "hostedVerified": false
     },
     {
@@ -40146,10 +40660,10 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:82:29",
+      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:92:25",
       "file": "frontend/src/pages/dashboard/AccountGuide.jsx",
-      "line": 82,
-      "column": 29,
+      "line": 92,
+      "column": 25,
       "tag": "ProductAction",
       "events": [
         {
@@ -40159,14 +40673,14 @@
       ],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "8e9a81291858c5c0ad12cd08a261f0db2caf52f45ec7546dbae268c64a730564",
+      "declarationSha256": "12ec6089002521b93d694e6b261f2988607ce54eb2e19fd3d23718cc09bec564",
       "routeIds": [
         "/dashboard/ask"
       ],
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Shows the learner's verified lesson context and curriculum place. Conversation creation and model inference await a provider.",
+      "classificationReason": "Opens private server-rendered Guide conversations with verified lesson or curriculum context, an account-owned question draft and archive.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
@@ -40174,7 +40688,9 @@
       "endpointEvidence": [
         "GET /api/account/learning/history",
         "GET /api/account/learning/sessions/:sessionId/resume",
-        "GET /api/account/learning/curriculum/progress"
+        "GET /api/account/learning/curriculum/progress",
+        "GET /api/workspaces/:workspaceId/guide/conversations",
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId"
       ],
       "hostedVerified": false
     },
@@ -62324,7 +62840,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "sourceSha256": "321961c5868480267474d0fd9d32362e748cc37d73bade52b616fd16d7a097bd"
+      "sourceSha256": "5d9c8eb1b80428e306a89a3b199e936c1dbb16436a0e14549facb25853eef28e"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx",
@@ -62385,6 +62901,14 @@
     {
       "file": "frontend/src/components/dashboard/GuideActivity.jsx",
       "sourceSha256": "56ebd27019c822ee5e85a88bacb7070dbd5b7ef634c820dff49ca110c8b25ea8"
+    },
+    {
+      "file": "frontend/src/components/dashboard/GuideConversations.jsx",
+      "sourceSha256": "567daf702e88ad1ca9283d0fe34b6382a1e90274b052f3a0b2cfd2cd160c5dfc"
+    },
+    {
+      "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
+      "sourceSha256": "fde1b903908e8131b175263838bb636e14ea65e56da8548922524d49e0948b88"
     },
     {
       "file": "frontend/src/components/dashboard/GuideEntry.jsx",
@@ -62992,7 +63516,7 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "f0c2c572ec0d711efb3683000f87467e66ea24700348cf9902f8608d24bea060"
+      "sourceSha256": "979efd7bd135021ab290fc2cbb3502b19102e4a1c15504e663891f5133341c48"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
@@ -63157,6 +63681,10 @@
     {
       "file": "frontend/src/lib/gettingStartedCopy.js",
       "sourceSha256": "7fae21f1113a6ae2713e295c32224e687fb06e56ce4ab92911ef4e075f60db60"
+    },
+    {
+      "file": "frontend/src/lib/guideContinuityCopy.js",
+      "sourceSha256": "76d4d139c8f67e8c6599bb29d10c4a5506a213a01bd743be32501435733c275f"
     },
     {
       "file": "frontend/src/lib/guideCopy.js",
@@ -63368,7 +63896,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountGuide.jsx",
-      "sourceSha256": "3492f272148b2ce01b80ddd2ceec08190ae2858770fe2456f5c5472713d6b437"
+      "sourceSha256": "22d88488e632e4b8e1028ed00b4d168273a4682b4245569b899e730d538bd87e"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
@@ -63712,7 +64240,7 @@
     },
     {
       "file": "frontend/src/services/continuityClient.js",
-      "sourceSha256": "ead5a57a15d502eb444f6d5f4b42cae4c8ad78639f02b7e66ed4182e188a7d11"
+      "sourceSha256": "2ebee490a742b3f1aac68d72f04b4e1ed44feba7d13823cedcbe25fc0c4bc500"
     },
     {
       "file": "frontend/src/services/curriculumBridgeService.ts",
@@ -63733,6 +64261,10 @@
     {
       "file": "frontend/src/services/feedbackClient.js",
       "sourceSha256": "d887311b8e6463025803896a1dda0a9587ddedf30effdefeefa2406231c056fa"
+    },
+    {
+      "file": "frontend/src/services/guideClient.js",
+      "sourceSha256": "298c16a5db5ce518960440525ccd04b25176e9fc0be721abba144c853a2803c8"
     },
     {
       "file": "frontend/src/services/guideEntryService.ts",
@@ -63914,7 +64446,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sourceSha256": "edc1dfbde3b151491b11506af7473415ab4f065457b260681fe817f9af49572f"
+      "sourceSha256": "f0c4574d84ef8dc242469942ac74e1d43be0dca2460947957b5c3171d52897fe"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.controller.ts",
@@ -63935,6 +64467,14 @@
     {
       "file": "backend/upstream/backend/src/feedback/feedback.controller.ts",
       "sourceSha256": "65f077538052d5d15bf79fda17dc3a38941f06db97f147137920a3fa99774dff"
+    },
+    {
+      "file": "backend/upstream/backend/src/guide/guide.controller.ts",
+      "sourceSha256": "915bf1ac95f7c49fb0ab8873c924e9e451447da4fe6500a9280f9a37977b8a96"
+    },
+    {
+      "file": "backend/upstream/backend/src/guide/intelligence-status.controller.ts",
+      "sourceSha256": "10a3b2ece49ead85a787964b3ea05a2a15d035f0c6863aab3e7de32ae16fccdc"
     },
     {
       "file": "backend/upstream/backend/src/invitations/product-invitation.controller.ts",
@@ -65597,7 +66137,7 @@
         "profile": "authenticated-account",
         "state": "connected",
         "execution": "server",
-        "reason": "Shows the learner's verified lesson context and curriculum place. Conversation creation and model inference await a provider.",
+        "reason": "Opens private server-rendered Guide conversations with verified lesson or curriculum context, an account-owned question draft and archive.",
         "followUp": [
           "SCOPE-06",
           "PLAT-01"
@@ -65605,7 +66145,37 @@
         "endpoints": [
           "GET /api/account/learning/history",
           "GET /api/account/learning/sessions/:sessionId/resume",
-          "GET /api/account/learning/curriculum/progress"
+          "GET /api/account/learning/curriculum/progress",
+          "GET /api/workspaces/:workspaceId/guide/conversations",
+          "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId"
+        ]
+      },
+      "frontend/src/components/dashboard/GuideConversations.jsx": {
+        "profile": "authenticated-account",
+        "state": "connected",
+        "execution": "server",
+        "reason": "Loads private conversation history and creates a conversation through a replayable server command.",
+        "followUp": [
+          "SYNC-02"
+        ],
+        "endpoints": [
+          "GET /api/workspaces/:workspaceId/guide/conversations",
+          "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
+          "POST /api/workspaces/:workspaceId/guide/conversations"
+        ]
+      },
+      "frontend/src/components/dashboard/GuideDraftComposer.jsx": {
+        "profile": "authenticated-account",
+        "state": "connected",
+        "execution": "server",
+        "reason": "Restores question text and selection and confirms draft or archive commands by reading back the server record.",
+        "followUp": [
+          "SYNC-02"
+        ],
+        "endpoints": [
+          "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+          "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/archive",
+          "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId"
         ]
       },
       "frontend/src/components/dashboard/ConnectedLessonResume.jsx": {
@@ -66881,6 +67451,32 @@
         ]
       },
       {
+        "id": "guide-conversation-continuity",
+        "state": "connected",
+        "execution": "server",
+        "routes": [
+          "/dashboard/ask",
+          "/dashboard/home"
+        ],
+        "files": [
+          "frontend/src/pages/dashboard/AccountGuide.jsx",
+          "frontend/src/components/dashboard/GuideConversations.jsx",
+          "frontend/src/components/dashboard/GuideDraftComposer.jsx",
+          "frontend/src/services/guideClient.js"
+        ],
+        "reason": "Guide history, composer drafts and archive use account-and-workspace scoped SQL. Home can reopen the latest Guide draft. Hosted acceptance is pending.",
+        "followUp": [
+          "SYNC-02"
+        ],
+        "endpoints": [
+          "GET /api/workspaces/:workspaceId/guide/conversations",
+          "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
+          "POST /api/workspaces/:workspaceId/guide/conversations",
+          "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+          "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/archive"
+        ]
+      },
+      {
         "id": "ask-guide-model-turn",
         "state": "missing",
         "execution": "unconnected-adapter",
@@ -67374,12 +67970,12 @@
   },
   "counts": {
     "routes": 69,
-    "registeredEndpoints": 99,
-    "controlDeclarations": 1545,
-    "routeReachableDeclarations": 808,
-    "controlFiles": 204,
+    "registeredEndpoints": 108,
+    "controlDeclarations": 1557,
+    "routeReachableDeclarations": 820,
+    "controlFiles": 206,
     "states": {
-      "connected": 677,
+      "connected": 689,
       "preview": 39,
       "missing": 58,
       "intentionally-unreleased": 771

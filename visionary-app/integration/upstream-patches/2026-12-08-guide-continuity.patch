@@ -1,0 +1,84 @@
+diff --git a/visionary-app/backend/upstream/backend/prisma/schema.prisma b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+index 592af7f8..8adafe93 100644
+--- a/visionary-app/backend/upstream/backend/prisma/schema.prisma
++++ b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+@@ -453,0 +454 @@ model Person {
++  guideConversations GuideConversation[]
+@@ -485,0 +487 @@ model Workspace {
++  guideConversations GuideConversation[]
+@@ -743,0 +746,75 @@ model CommandResult {
++model GuideConversation {
++  id             String     @id
++  uid            String
++  workspaceId    String
++  contextKind    String?
++  contextId      String?
++  sourceRevision String?
++  createdAt      DateTime   @default(now())
++  updatedAt      DateTime   @default(now())
++  archivedAt     DateTime?
++  person         Person     @relation(fields: [uid], references: [uid], onDelete: Cascade)
++  workspace      Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
++  draft          GuideDraft?
++  turns          GuideTurn[]
++  runs           GuideRun[]
++
++  @@index([uid, workspaceId, updatedAt, id], map: "guide_conversations_owner_history_idx")
++  @@map("guide_conversations")
++}
++
++model GuideDraft {
++  conversationId String    @id
++  text           String
++  revision       Int
++  selectionStart Int
++  selectionEnd   Int
++  scrollTop      Int
++  updatedAt      DateTime  @default(now())
++  conversation   GuideConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
++
++  @@map("guide_drafts")
++}
++
++model GuideRun {
++  id             String   @id
++  conversationId String
++  status         String
++  adapterVersion String
++  createdAt      DateTime @default(now())
++  updatedAt      DateTime @default(now())
++  conversation   GuideConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
++  events         GuideRunEvent[]
++  turns          GuideTurn[]
++
++  @@unique([conversationId, id])
++  @@index([conversationId, createdAt, id])
++  @@map("guide_runs")
++}
++
++model GuideTurn {
++  conversationId String
++  sequence       Int
++  role           String
++  text           String
++  sources        Json     @default("[]")
++  runId          String?
++  createdAt      DateTime @default(now())
++  conversation   GuideConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
++  run            GuideRun? @relation(fields: [conversationId, runId], references: [conversationId, id], onDelete: Cascade)
++
++  @@id([conversationId, sequence])
++  @@map("guide_turns")
++}
++
++model GuideRunEvent {
++  runId       String
++  sequence    Int
++  state       String
++  createdAt   DateTime @default(now())
++  run         GuideRun @relation(fields: [runId], references: [id], onDelete: Cascade)
++
++  @@id([runId, sequence])
++  @@map("guide_run_events")
++}
++

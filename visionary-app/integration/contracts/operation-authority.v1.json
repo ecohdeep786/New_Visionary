@@ -99,6 +99,45 @@
       ],
       "state": "observed"
     },
+    "guideRead": {
+      "actor": "Current device session, expected account and bounded history request.",
+      "workspace": "Scope requires current account and workspace membership including deletion checks.",
+      "object": "Read bounded, owner-only conversations, immutable turns and run events from the bound SQL workspace.",
+      "source": "Pinned context is checked against its owning lesson or published release on read.",
+      "consent": "Membership never shares another person’s conversation.",
+      "stores": [
+        "auth",
+        "overview",
+        "learning"
+      ],
+      "state": "observed"
+    },
+    "guideWrite": {
+      "actor": "Current device session, expected account, Origin and CSRF with per-UID admission.",
+      "workspace": "Current workspace membership and private conversation owner checked before commit.",
+      "object": "Draft revision preconditions and stable command receipts protect retries, concurrent edits and archive.",
+      "source": "Only server-verified lesson or curriculum references can attach to a new conversation.",
+      "consent": "Draft writes retain the composer position. Receipts contain revision and identifiers.",
+      "stores": [
+        "auth",
+        "overview",
+        "learning"
+      ],
+      "state": "observed"
+    },
+    "guideRuntime": {
+      "actor": "Current session and expected UID. Turn and voice commands require Origin and CSRF.",
+      "workspace": "Turn and voice attempts require current workspace membership. Turns additionally require the private conversation owner.",
+      "object": "Capability observation and typed runtime unavailability preserve the existing draft.",
+      "source": "No source or audio is accepted by a disconnected runtime.",
+      "consent": "Provider, model consent and voice permissions remain separate activation requirements.",
+      "stores": [
+        "auth",
+        "overview",
+        "learning"
+      ],
+      "state": "observed"
+    },
     "learningHistoryRead": {
       "actor": "Verified device session and expected account with a bounded read budget",
       "workspace": "The server verifies personal workspace ownership before and after the read",
@@ -960,6 +999,13 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "GET /api/system/intelligence/status",
+      "profile": "guideRuntime",
+      "controller": "IntelligenceStatusController",
+      "sourceFile": "backend/upstream/backend/src/guide/intelligence-status.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "GET /api/workspaces/:workspaceId/activities",
       "profile": "activityRead",
       "controller": "ActivityController",
@@ -985,6 +1031,27 @@
       "profile": "continuityNextRead",
       "controller": "ContinuityQueryController",
       "sourceFile": "backend/upstream/backend/src/continuity/continuity-query.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/guide/conversations",
+      "profile": "guideRead",
+      "controller": "GuideController",
+      "sourceFile": "backend/upstream/backend/src/guide/guide.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
+      "profile": "guideRead",
+      "controller": "GuideController",
+      "sourceFile": "backend/upstream/backend/src/guide/guide.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/guide/runs/:runId/events",
+      "profile": "guideRead",
+      "controller": "GuideController",
+      "sourceFile": "backend/upstream/backend/src/guide/guide.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -1370,6 +1437,41 @@
       "profile": "activityWrite",
       "controller": "ActivityController",
       "sourceFile": "backend/upstream/backend/src/continuity/activity.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/guide/conversations",
+      "profile": "guideWrite",
+      "controller": "GuideController",
+      "sourceFile": "backend/upstream/backend/src/guide/guide.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/archive",
+      "profile": "guideWrite",
+      "controller": "GuideController",
+      "sourceFile": "backend/upstream/backend/src/guide/guide.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+      "profile": "guideWrite",
+      "controller": "GuideController",
+      "sourceFile": "backend/upstream/backend/src/guide/guide.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/turns",
+      "profile": "guideRuntime",
+      "controller": "GuideController",
+      "sourceFile": "backend/upstream/backend/src/guide/guide.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/guide/transcriptions",
+      "profile": "guideRuntime",
+      "controller": "GuideController",
+      "sourceFile": "backend/upstream/backend/src/guide/guide.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -1959,6 +2061,23 @@
       ]
     },
     {
+      "id": "guide-conversation-continuity",
+      "profile": "guideWrite",
+      "datedCheckpointClassification": "connected",
+      "currentAuthorityNotEstablishedByCheckpoint": true,
+      "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
+      "registeredRoutes": [
+        "GET /api/workspaces/:workspaceId/guide/conversations",
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
+        "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/archive"
+      ],
+      "followUpSourceIds": [
+        "SYNC-02"
+      ]
+    },
+    {
       "id": "ask-guide-model-turn",
       "profile": "domain",
       "datedCheckpointClassification": "missing",
@@ -2287,6 +2406,14 @@
       "sha256Lf": "3eb7d32f384783b9ccf895ff118285ecd17165a9d1292e3f643339068e3b4e91"
     },
     {
+      "file": "backend/upstream/backend/src/guide/guide.controller.ts",
+      "sha256Lf": "915bf1ac95f7c49fb0ab8873c924e9e451447da4fe6500a9280f9a37977b8a96"
+    },
+    {
+      "file": "backend/upstream/backend/src/guide/intelligence-status.controller.ts",
+      "sha256Lf": "10a3b2ece49ead85a787964b3ea05a2a15d035f0c6863aab3e7de32ae16fccdc"
+    },
+    {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
       "sha256Lf": "10eac3fae21e5b85a390e967efb2a3eda0de6f4737c153d1bf44b7546bc51261"
     },
@@ -2372,7 +2499,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sha256Lf": "edc1dfbde3b151491b11506af7473415ab4f065457b260681fe817f9af49572f"
+      "sha256Lf": "f0c4574d84ef8dc242469942ac74e1d43be0dca2460947957b5c3171d52897fe"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/request-authority.ts",
@@ -2404,7 +2531,7 @@
     },
     {
       "file": "backend/upstream/backend/src/continuity/continuity-query.service.ts",
-      "sha256Lf": "e943be63f0372bf6765e9a86b16f6c1cfb2f68917f45ec6041e17393699546f3"
+      "sha256Lf": "dd5bc5bc975ed13b82b49a152c20b1a00b68112957a23136d2751990ff723cb4"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-workspace-access.ts",
@@ -2425,6 +2552,18 @@
     {
       "file": "backend/upstream/backend/src/migration/local-migration.service.ts",
       "sha256Lf": "7ebf335d3c1b9407938f0ede559aaad0a1ac6631657347ff634d1d20472e7065"
+    },
+    {
+      "file": "backend/upstream/backend/src/guide/guide.contract.ts",
+      "sha256Lf": "774ba227c339cf16abee34a7cfd6282da55b4adf6861f1a155ea7f01c43164cd"
+    },
+    {
+      "file": "backend/upstream/backend/src/guide/guide.service.ts",
+      "sha256Lf": "1e295dd80ed0cc5bc7c750a6a11378d44d5e8f2b0c2995883bed95974ffff798"
+    },
+    {
+      "file": "backend/upstream/backend/src/guide/intelligence-gateway.ts",
+      "sha256Lf": "1a8a5a8a8b2a1d2558f9f367c37565f98cb2cdfdf5f41ec6afc89aad4a848b55"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.service.ts",
@@ -2676,15 +2815,15 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "17a93d2e688bfac57b1a09db3712c1c39680575290509072ab1b5e130c6d2fa2"
+      "sha256Lf": "9e628ec56161a64dc772bfaf576e412416af945c2afdc9661359c440b5fca9c2"
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "bc04e4d7675a3df20726beb6ff2a628cceaa527ada3b621212a5bfe57187338e"
+      "sha256Lf": "d6e635641145cb37ae20b93cdc7dbe3aa03086eb58d62c300749b7e405b48c19"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "cd7c032443bcad03f2cc733f056c2cf63c8b7c4a9294302ab74d8e1a4b2c73be"
+      "sha256Lf": "0013eaf1470af3e162a47d341c464bc5ff9579f99ed50c073e45140c7a216262"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

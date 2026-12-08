@@ -148,6 +148,26 @@ export async function checkProjectContinuityAccess(tx: Prisma.TransactionClient)
   if (!access?.allowed) throw Error('Project continuity is unavailable.');
 }
 
+export async function checkGuideAccess(tx: Prisma.TransactionClient) {
+  const [access] = await tx.$queryRaw<{ allowed: boolean }[]>`
+    WITH mutable(name) AS (VALUES ('guide_conversations'), ('guide_drafts')),
+    read_only(name) AS (VALUES ('guide_turns'), ('guide_runs'), ('guide_run_events')),
+    writable(table_name, column_name) AS (VALUES ('guide_conversations','updatedAt'), ('guide_conversations','archivedAt'),
+      ('guide_drafts','text'), ('guide_drafts','revision'), ('guide_drafts','selectionStart'),
+      ('guide_drafts','selectionEnd'), ('guide_drafts','scrollTop'), ('guide_drafts','updatedAt')),
+    receipt(column_name, readable) AS (VALUES ('id',true), ('uid',true), ('workspaceId',true), ('commandId',true),
+      ('kind',true), ('status',true), ('payloadDigest',true), ('revision',true),
+      ('resultJson',false), ('attemptedAt',false), ('committedAt',false))
+    SELECT (SELECT bool_and(has_table_privilege(name,'SELECT') AND has_table_privilege(name,'INSERT')
+      AND NOT has_table_privilege(name,'UPDATE,DELETE,TRUNCATE,TRIGGER')) FROM mutable)
+      AND (SELECT bool_and(has_table_privilege(name,'SELECT') AND NOT has_table_privilege(name,'DELETE,TRUNCATE,TRIGGER')
+        AND NOT has_any_column_privilege(name,'INSERT,UPDATE')) FROM read_only)
+      AND (SELECT bool_and(has_column_privilege(table_name,column_name,'UPDATE')) FROM writable)
+      AND (SELECT bool_and(has_column_privilege('command_results', column_name, 'INSERT')
+        AND (NOT readable OR has_column_privilege('command_results', column_name, 'SELECT'))) FROM receipt) AS allowed`;
+  if (!access?.allowed) throw Error('Guide continuity is unavailable.');
+}
+
 export async function checkPublishedCurriculum(tx: Prisma.TransactionClient) {
   const [catalog] = await tx.$queryRaw<{ published: boolean }[]>`
     SELECT EXISTS (SELECT 1 FROM curriculum_releases r
@@ -184,6 +204,7 @@ export function productionReadiness(
         await assertWorkspaceRuntimeIdentity(tx, identity);
         await checkWorkspacePreferenceAccess(tx);
         if (config.get('DATA_LOCAL_MIGRATION_ENABLED') === 'true') await checkLocalMigrationAccess(tx);
+        if (config.get('DATA_GUIDE_ENABLED') === 'true') await checkGuideAccess(tx);
         if (config.get('DATA_PERSONAL_CURRICULUM_ENABLED') === 'true') await checkPublishedCurriculum(tx);
       }, { maxWait: 1_500, timeout: 3_000 });
     },

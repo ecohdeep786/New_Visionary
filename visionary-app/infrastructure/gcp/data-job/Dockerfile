@@ -30,6 +30,7 @@ COPY backend/upstream/backend/prisma/migrations/20261207000025_continuity_kernel
 COPY backend/upstream/backend/prisma/migrations/20261208000026_library_reading_positions/ ./prisma/migrations/20261208000026_library_reading_positions/
 COPY backend/upstream/backend/prisma/migrations/20261208000027_account_workspace_preference/ ./prisma/migrations/20261208000027_account_workspace_preference/
 COPY backend/upstream/backend/prisma/migrations/20261209000028_local_learning_migration/ ./prisma/migrations/20261209000028_local_learning_migration/
+COPY backend/upstream/backend/prisma/migrations/20261209000029_guide_continuity/ ./prisma/migrations/20261209000029_guide_continuity/
 COPY backend/upstream/backend/src/data/ ./src/data/
 COPY infrastructure/gcp/data-job/tsconfig.json ./tsconfig.json
 RUN ./node_modules/.bin/prisma generate && ./node_modules/.bin/tsc -p tsconfig.json && npm prune --omit=dev --ignore-scripts --no-audit --no-fund
@@ -69,6 +70,7 @@ COPY --from=build --chown=node:node /build/prisma/migrations/20261207000025_cont
 COPY --from=build --chown=node:node /build/prisma/migrations/20261208000026_library_reading_positions/ ./prisma/migrations/20261208000026_library_reading_positions/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261208000027_account_workspace_preference/ ./prisma/migrations/20261208000027_account_workspace_preference/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261209000028_local_learning_migration/ ./prisma/migrations/20261209000028_local_learning_migration/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261209000029_guide_continuity/ ./prisma/migrations/20261209000029_guide_continuity/
 USER node
 ENTRYPOINT ["node", "dist/src/data/migration-command.js"]
 CMD ["plan"]

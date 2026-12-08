@@ -4,6 +4,7 @@ import { LearningService } from '../learning/learning.service';
 import { LearningWorkspaceAccess } from '../learning/learning-workspace-access';
 import { PersonalCurriculumService } from '../learning/personal-curriculum.service';
 import { ActivityService } from './activity.service';
+import { GuideService } from '../guide/guide.service';
 
 function lessonTitle(concept: string) {
   const parts = concept.split(':').filter(Boolean);
@@ -16,16 +17,23 @@ function lessonTitle(concept: string) {
 export class ContinuityQueryService {
   constructor(private readonly access: LearningWorkspaceAccess, private readonly learning: LearningService,
     private readonly curriculum: PersonalCurriculumService, private readonly config: ConfigService,
-    private readonly activities: ActivityService) {}
+    private readonly activities: ActivityService, private readonly guide: GuideService) {}
 
   async next(uid: string, workspaceId: string, includeProjects: boolean) {
     const next = await this.access.withOwner(uid, workspaceId, async () => {
-      const [{ active, due, incomplete }, project] = await Promise.all([
+      const [{ active, due, incomplete }, project, draft] = await Promise.all([
         this.learning.latestResume(uid, workspaceId),
         includeProjects ? this.activities.latestProject({ uid, workspaceId }) : null,
+        this.config.get('DATA_GUIDE_ENABLED') === 'true' ? this.guide.latestDraft({ uid, workspaceId }) : null,
       ]);
       if (incomplete) throw new ServiceUnavailableException('Your recent lesson could not be confirmed.');
       const localProject = project?.activity.workspaceId === workspaceId;
+      if (draft && (!active || draft.updatedAt.getTime() > Date.parse(active.session.updatedAt)) &&
+          (!localProject || draft.updatedAt.getTime() > project.activity.updatedAt.getTime())) {
+        return { activityId: draft.id, kind: 'ASK', title: 'Ask draft', step: 'composer',
+          route: '/dashboard/ask?' + new URLSearchParams({ conversation: draft.id }),
+          reason: 'Your place is saved.', primaryLabel: 'Continue draft', updatedAt: draft.updatedAt.toISOString() };
+      }
       if (project && (!active || (localProject && project.activity.updatedAt.getTime() > Date.parse(active.session.updatedAt)))) {
         const { activity, checkpoint, object } = project;
         if (!['editor', 'history'].includes(checkpoint.stepKey)) {

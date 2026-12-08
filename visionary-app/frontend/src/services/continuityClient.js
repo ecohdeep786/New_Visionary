@@ -38,6 +38,10 @@ function confirmedAction(reply, { accountId, workspaceId }) {
       route === '/dashboard/learn?' + new URLSearchParams({ node: activityId })) {
     return { kind, title, subtitle, route, updatedAt };
   }
+  if (kind === 'ASK' && sessionReference.test(activityId) && step === 'composer' &&
+      route === '/dashboard/ask?' + new URLSearchParams({ conversation: activityId })) {
+    return { kind, activityId, title, route, step };
+  }
   throw unconfirmed();
 }
 

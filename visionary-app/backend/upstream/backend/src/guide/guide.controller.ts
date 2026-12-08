@@ -1,0 +1,81 @@
+import { Body, Controller, Get, Header, HttpCode, NotFoundException, Param, Post, Query, Req } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import type { Request } from 'express';
+import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
+import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
+import { archiveInput, createConversation, draftInput, guideId, guideWorkspace, historyQuery, sequenceQuery } from './guide.contract';
+import { GuideService } from './guide.service';
+import { IntelligenceGateway } from './intelligence-gateway';
+
+@Controller('workspaces/:workspaceId/guide')
+export class GuideController extends ProductRequestAuthority {
+  constructor(accounts: FirebaseProductService, config: ConfigService, private readonly guide: GuideService,
+    private readonly intelligence: IntelligenceGateway) { super(accounts, config); }
+
+  private async actor(req: Request, workspaceId: string, operation: string, limit: number, write = false) {
+    if (write) this.csrf(req);
+    const { uid } = await this.commandAccount(req, write);
+    if (this.config.get('DATA_GUIDE_ENABLED') !== 'true') {
+      throw new NotFoundException({ code: 'guide_disabled', message: 'Guide conversations are unavailable.' });
+    }
+    await this.service.rateLimit('guide-' + operation, uid, limit);
+    return { uid, workspaceId: guideWorkspace(workspaceId) };
+  }
+
+  @Get('conversations')
+  @Header('Cache-Control', 'no-store')
+  async list(@Req() req: Request, @Param('workspaceId') workspaceId: string, @Query() query: unknown) {
+    const actor = await this.actor(req, workspaceId, 'history', 90);
+    const view = await this.guide.list(actor, historyQuery(query));
+    return { ...view, intelligence: this.intelligence.status() };
+  }
+
+  @Post('conversations')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async create(@Req() req: Request, @Param('workspaceId') workspaceId: string, @Body() body: unknown) {
+    return this.guide.create(await this.actor(req, workspaceId, 'create', 15, true), createConversation(body));
+  }
+
+  @Get('conversations/:conversationId')
+  @Header('Cache-Control', 'no-store')
+  async detail(@Req() req: Request, @Param('workspaceId') workspaceId: string, @Param('conversationId') id: string, @Query() query: unknown) {
+    return this.guide.detail(await this.actor(req, workspaceId, 'detail', 120), guideId(id), sequenceQuery(query, 'before'));
+  }
+
+  @Post('conversations/:conversationId/draft')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async draft(@Req() req: Request, @Param('workspaceId') workspaceId: string, @Param('conversationId') id: string, @Body() body: unknown) {
+    return this.guide.save(await this.actor(req, workspaceId, 'draft', 60, true), guideId(id), draftInput(body));
+  }
+
+  @Post('conversations/:conversationId/archive')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async archive(@Req() req: Request, @Param('workspaceId') workspaceId: string, @Param('conversationId') id: string, @Body() body: unknown) {
+    return this.guide.archive(await this.actor(req, workspaceId, 'archive', 15, true), guideId(id), archiveInput(body));
+  }
+
+  @Post('conversations/:conversationId/turns')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async turn(@Req() req: Request, @Param('workspaceId') workspaceId: string, @Param('conversationId') id: string) {
+    await this.guide.requireWritable(await this.actor(req, workspaceId, 'turn', 20, true), guideId(id));
+    this.intelligence.unavailable('ask');
+  }
+
+  @Get('runs/:runId/events')
+  @Header('Cache-Control', 'no-store')
+  async events(@Req() req: Request, @Param('workspaceId') workspaceId: string, @Param('runId') id: string, @Query() query: unknown) {
+    return this.guide.events(await this.actor(req, workspaceId, 'run', 120), guideId(id), sequenceQuery(query, 'after'));
+  }
+
+  @Post('transcriptions')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async transcribe(@Req() req: Request, @Param('workspaceId') workspaceId: string) {
+    await this.guide.requireWorkspace(await this.actor(req, workspaceId, 'voice', 10, true));
+    this.intelligence.unavailable('voice');
+  }
+}

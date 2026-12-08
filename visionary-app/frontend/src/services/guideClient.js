@@ -1,0 +1,104 @@
+import { createAuthTransport } from '../api/firebase/authTransport.js';
+
+const request = createAuthTransport({ basePath: '/api/workspaces' });
+const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
+const node = /^[A-Za-z0-9_:.~-]{1,600}$/;
+const workspace = /^[A-Za-z0-9:._-]{1,128}$/;
+const timestamp = value => typeof value === 'string' && Number.isFinite(Date.parse(value));
+const counter = value => Number.isSafeInteger(value) && value >= 0 && value <= 2147483647;
+const unconfirmed = () => Object.assign(new Error('Your saved conversation could not be confirmed.'), { status: 503 });
+const reference = value => typeof value === 'string' && uuid.test(value);
+const runStates = ['pending', 'running', 'completed', 'failed', 'cancelled'];
+
+export const guideHistoryKey = (uid, workspaceId, archived, after) => ['account', uid, 'guide-history', workspaceId, archived, after];
+export const guideConversationKey = (uid, workspaceId, id) => ['account', uid, 'guide-conversation', workspaceId, id];
+export const guideAccessLost = error => [401, 403, 404].includes(error?.status);
+
+export function guideSelection(search) {
+  return { id: search.get('conversation'), archived: search.get('archived') === '1', after: search.get('after'),
+    learning: search.get('learning') };
+}
+
+function historyItem(item) {
+  if (!reference(item?.id) || typeof item.hasContext !== 'boolean' || !timestamp(item.createdAt) ||
+      !timestamp(item.updatedAt) || (item.archivedAt !== null && !timestamp(item.archivedAt))) throw unconfirmed();
+  return item;
+}
+
+function draftRecord(draft) {
+  if (!draft || typeof draft.text !== 'string' || draft.text.length > 4000 || !counter(draft.revision) ||
+      draft.revision < 1 || !timestamp(draft.updatedAt) || !counter(draft.selectionStart) || !counter(draft.selectionEnd) ||
+      draft.selectionStart > draft.selectionEnd || draft.selectionEnd > draft.text.length ||
+      !counter(draft.scrollTop) || draft.scrollTop > 1000000) throw unconfirmed();
+  return draft;
+}
+
+function lessonContext(value) {
+  if (value === null || value?.state === 'unavailable') return value;
+  if (value?.state !== 'ready' || !['lesson', 'curriculum'].includes(value.kind) ||
+      typeof value.id !== 'string' || !(value.kind === 'lesson' ? reference(value.id) : node.test(value.id)) ||
+      typeof value.title !== 'string' || !value.title || value.title.length > 600 ||
+      typeof value.sourceRevision !== 'string' || !value.sourceRevision) throw unconfirmed();
+  return value;
+}
+
+export function guideClient(uid, workspaceId, currentAccount, transport = request) {
+  const base = '/' + encodeURIComponent(workspaceId) + '/guide/conversations';
+  const guard = () => {
+    if (!uid || currentAccount() !== uid) throw Object.assign(new Error('The signed-in account changed.'), { status: 401 });
+    if (typeof workspaceId !== 'string' || !workspace.test(workspaceId)) throw unconfirmed();
+  };
+  const conversationPath = id => {
+    if (!reference(id)) throw Object.assign(new Error('Invalid conversation reference.'), { status: 404 });
+    return base + '/' + id;
+  };
+  async function send(path, signal, body) {
+    guard();
+    const reply = await transport(path, { accountId: uid, signal, beforeSend: guard, ...(body !== undefined && { method: 'POST', body }) });
+    signal?.throwIfAborted();
+    guard();
+    if (reply?.version !== 1 || reply.uid !== uid || reply.workspaceId !== workspaceId) throw unconfirmed();
+    return reply;
+  }
+  async function write(path, id, command, kind, revision, signal) {
+    const reply = await send(path, signal, { version: 1, ...command });
+    if (reply.conversationId !== id || reply.commandId !== command.commandId || reply.kind !== kind ||
+        reply.revision !== revision || typeof reply.replayed !== 'boolean') throw unconfirmed();
+    return reply;
+  }
+  return {
+    async list({ after, archived } = {}, signal) {
+      const params = new URLSearchParams({ ...(after && { after }), ...(archived && { archived: '1' }) });
+      const reply = await send(base + (params.size ? '?' + params : ''), signal);
+      const capabilities = reply.intelligence?.capabilities;
+      if (!Array.isArray(reply.items) || reply.items.length > 20 ||
+          (reply.nextCursor !== null && (typeof reply.nextCursor !== 'string' || reply.nextCursor.length !== 61)) ||
+          reply.intelligence?.version !== 1 || !Array.isArray(capabilities) || capabilities.length !== 5 ||
+          capabilities.some(item => !['ask', 'tutor', 'voice', 'practice', 'build'].includes(item?.capability) ||
+            !['ready', 'awaiting_model_runtime', 'degraded'].includes(item.state) ||
+            (item.state === 'ready' ? typeof item.adapterVersion !== 'string' : item.adapterVersion !== null)) ||
+          new Set(capabilities.map(item => item.capability)).size !== 5) throw unconfirmed();
+      return { items: reply.items.map(historyItem), nextCursor: reply.nextCursor, capabilities };
+    },
+    async detail(id, signal, before = null) {
+      const reply = await send(conversationPath(id) + (before ? '?before=' + before : ''), signal);
+      const conversation = historyItem(reply.conversation);
+      if (conversation.id !== id || !Array.isArray(reply.turns) || reply.turns.length > 20 ||
+          reply.turns.some((turn, index) => !counter(turn?.sequence) || turn.sequence < 1 ||
+            (index > 0 && turn.sequence <= reply.turns[index - 1].sequence) || !['user', 'guide'].includes(turn.role) ||
+            typeof turn.text !== 'string' || turn.text.length > 12000) ||
+          (reply.before !== null && (!counter(reply.before) || reply.before !== reply.turns[0]?.sequence)) ||
+          (reply.run !== null && (!reference(reply.run?.id) || !runStates.includes(reply.run.status) ||
+            typeof reply.run.adapterVersion !== 'string' || !timestamp(reply.run.updatedAt)))) throw unconfirmed();
+      return { conversation, draft: reply.draft === null ? null : draftRecord(reply.draft), context: lessonContext(reply.context),
+        turns: reply.turns, before: reply.before, run: reply.run };
+    },
+    create(command, signal) { return write(base, command.conversationId, command, 'guide.conversation.created', 1, signal); },
+    save(id, command, signal) {
+      return write(conversationPath(id) + '/draft', id, command, 'guide.draft.saved', command.expectedRevision + 1, signal);
+    },
+    archive(id, command, signal) {
+      return write(conversationPath(id) + '/archive', id, command, 'guide.conversation.archived', Math.max(1, command.expectedRevision), signal);
+    },
+  };
+}

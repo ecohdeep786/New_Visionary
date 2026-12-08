@@ -12,6 +12,7 @@ import { useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
 import { usePracticeQueue } from '@/hooks/usePracticeQueue';
 import { personalCurriculumCopy } from '@/lib/personalCurriculumCopy';
 import { projectCopy } from '@/lib/projectCopy';
+import { guideContinuityCopy } from '@/lib/guideContinuityCopy';
 import { conceptLabel, lessonStepLabel, phaseKey } from '@/lib/learningSessionPresentation';
 import { dateLocale } from '@/lib/datetime';
 import ProductAction from '@/components/ui/ProductAction';
@@ -113,13 +114,15 @@ export default function ConnectedStudentHome({ account, active, locale }) {
   const due = action?.kind === 'PRACTICE';
   const lesson = action?.kind === 'LEARN' || due;
   const project = action?.kind === 'BUILD';
+  const ask = action?.kind === 'ASK';
+  const guide = guideContinuityCopy(locale);
   const targetWorkspace = action?.targetWorkspaceId;
   const targetName = targetWorkspace && workspaces?.find(row => row.id === targetWorkspace)?.name;
   const firstStep = action?.kind === 'FIRST_STEP';
-  const askHref = lesson ? `/dashboard/ask?learning=${encodeURIComponent(action.activityId)}` : '/dashboard/ask';
+  const askHref = lesson ? `/dashboard/ask?learning=${encodeURIComponent(action.activityId)}` : ask ? action.route : '/dashboard/ask';
   const projectDetail = project && projectCopy(locale)(action.step === 'history' ? 'Version history' : 'Your working document');
   const primaryLabel = firstStep ? t('Start learning') : due ? t('Review lesson') : lesson ? t('Continue learning')
-    : project ? t('Continue project') : curriculumCopy('Continue');
+    : project ? t('Continue project') : ask ? guide('Continue draft') : curriculumCopy('Continue');
   async function openInWorkspace() {
     const from = window.location.href;
     setSwitching(true);
@@ -142,7 +145,7 @@ export default function ConnectedStudentHome({ account, active, locale }) {
             actions={<><ProductAction variant="primary" busy={recommendation.isFetching} onClick={() => recommendation.refetch()}>{t('Try again')}</ProductAction><Link className="v-home-secondary" to="/dashboard/learn">{t('Browse curriculum')}</Link></>} />
           : <>
             <p className="v-home-priority-label"><Sparkles size={16} aria-hidden="true" />{firstStep ? copy('Next for you') : t(due ? 'Practice due' : 'Continue where you left off')}</p>
-            <h2 id="student-next-step">{firstStep ? t('Start learning') : action.title}</h2>
+            <h2 id="student-next-step">{firstStep ? t('Start learning') : ask ? guide('Ask draft') : action.title}</h2>
             <p className="v-muted">{firstStep ? copy('Begin with one idea, explore it, then put it to use.')
               : lesson ? t(lessonStepLabel[action.step]) : projectDetail || action.subtitle}</p>
             {targetName && <p className="v-muted">{t('Workspace: {name}', { name: targetName })}</p>}

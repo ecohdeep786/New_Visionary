@@ -1,6 +1,7 @@
 import { useSearchParams } from 'react-router-dom';
-import { ArrowUpRight, Info } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import GuideMark from '@/components/dashboard/GuideMark';
+import GuideConversations from '@/components/dashboard/GuideConversations';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { guideCopy } from '@/lib/guideCopy';
 import { roomCopy } from '@/lib/roomCopy';
@@ -68,21 +69,34 @@ export default function AccountGuide() {
   const contextWarning = contextOffline
     ? (requestedLearning ? requested : saved || latest) ? t('Could not refresh. The sessions below are from the last successful check.') : t('Reconnect to check your saved learning.')
     : t('Some saved learning could not be checked. Retry before relying on this context.');
-  return <div lang={locale} className="guide-shell guide-premium guide-fresh"><section className="guide-conversation" aria-label={copy('Guide conversation')}>
+  const contextCandidate = !personal || checking || contextFailed ? null
+    : requestedLearning ? requested ? { kind: 'lesson', id: requested.id } : null
+    : saved ? { kind: 'curriculum', id: saved.nodeId }
+    : latest ? { kind: 'lesson', id: latest.id } : null;
+  function renderContext(attached) {
+    if (attached === null) return null;
+    const view = attached?.state === 'ready'
+      ? { title: attached.title, to: '/dashboard/learn?' + new URLSearchParams({
+        [attached.kind === 'lesson' ? 'session' : 'node']: attached.id,
+      }), label: t('Open lesson') }
+      : attached?.state === 'unavailable' ? { title: t('This learning session is unavailable'), to: '/dashboard/learn', label: t('Back to Learn') }
+      : lessonContext;
+    const showWarning = attached === undefined && contextFailed;
+    return <ProductPanel variant="soft" className="guide-context-card" aria-labelledby="guide-context-title" aria-busy={attached === undefined && checking}>
+      <p className="v-section-label">{t('Lesson context')}</p>
+      {attached === undefined && checking && <p className="sr-only" role="status">{t('Checking your saved sessions…')}</p>}
+      <h2 id="guide-context-title" className="mt-2 text-xl font-semibold">{view.title}</h2>
+      {view.detail && <p className="v-muted mt-2">{view.detail}</p>}
+      {(view.to || showWarning) && <div className="mt-4 flex flex-wrap gap-3">
+        {view.to && <ProductAction to={view.to}>{view.label}<ArrowUpRight size={16} aria-hidden="true" /></ProductAction>}
+        {showWarning && <ProductAction variant={view.to ? 'secondary' : 'primary'} busy={retrying} onClick={retryContext}>{t('Try again')}</ProductAction>}
+      </div>}
+      {showWarning && <p className="v-muted mt-3" role={contextOffline ? 'status' : 'alert'}>{contextWarning}</p>}
+    </ProductPanel>;
+  }
+  return <div lang={locale} className="guide-shell guide-premium guide-fresh guide-account"><section className="guide-conversation" aria-label={copy('Guide conversation')}>
     <header><h1 className="flex items-center gap-2 text-lg font-semibold"><GuideMark size={26} />Visionary Guide</h1></header>
-    <p className="v-product-notice" role="status"><Info size={18} aria-hidden="true" /><span>{messages.guide}</span></p>
-    <div className="guide-messages"><div className="guide-entry-content">
-      <ProductPanel variant="soft" className="guide-context-card" aria-labelledby="guide-context-title" aria-busy={checking}>
-        <p className="v-section-label">{t('Lesson context')}</p>
-        {checking && <p className="sr-only" role="status">{t('Checking your saved sessions…')}</p>}
-        <h2 id="guide-context-title" className="mt-2 text-xl font-semibold">{lessonContext.title}</h2>
-        {lessonContext.detail && <p className="v-muted mt-2">{lessonContext.detail}</p>}
-        {(lessonContext.to || contextFailed) && <div className="mt-4 flex flex-wrap gap-3">
-          {lessonContext.to && <ProductAction to={lessonContext.to}>{lessonContext.label}<ArrowUpRight size={16} aria-hidden="true" /></ProductAction>}
-          {contextFailed && <ProductAction variant={lessonContext.to ? 'secondary' : 'primary'} busy={retrying} onClick={retryContext}>{t('Try again')}</ProductAction>}
-        </div>}
-        {contextFailed && <p className="v-muted mt-3" role={contextOffline ? 'status' : 'alert'}>{contextWarning}</p>}
-      </ProductPanel>
-    </div></div>
+    <GuideConversations key={JSON.stringify([account.id, workspaceId])} uid={account.id} workspaceId={workspaceId}
+      locale={locale} contextCandidate={contextCandidate} renderContext={renderContext} unavailableCopy={messages.guide} />
   </section></div>;
 }

@@ -660,6 +660,22 @@
           "afterSha256": "1d1c325441eca71577257601466836f1b6ae8a18933aa7a4eba10d0bf2869183"
         }
       ]
+    },
+    {
+      "id": "2026-12-08-guide-continuity",
+      "date": "2026-12-08",
+      "decision": "Desktop master blueprint, section 6.4 and WP-03.",
+      "reason": "Persist private Guide conversations, drafts, turns and observable runs in the workspace schema.",
+      "diff": "integration/upstream-patches/2026-12-08-guide-continuity.patch",
+      "diffSha256": "2b7bc23d21584b5ac747a11582d5cd834c6ab14d647ee227b654640137325064",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "1d1c325441eca71577257601466836f1b6ae8a18933aa7a4eba10d0bf2869183",
+          "afterSha256": "b4fec2011fb6f46cc1acfb0b91e3b07f8896446ae9c9103e8fcd78ad67e410a7"
+        }
+      ]
     }
   ]
 }

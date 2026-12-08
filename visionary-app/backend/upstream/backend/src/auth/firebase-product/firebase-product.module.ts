@@ -26,6 +26,10 @@ import { LearningExamplesController } from '../../learning/learning-examples.con
 import { LearningWorkspaceAccess } from '../../learning/learning-workspace-access';
 import { LocalMigrationController } from '../../migration/local-migration.controller';
 import { LocalMigrationService } from '../../migration/local-migration.service';
+import { GuideController } from '../../guide/guide.controller';
+import { GuideService } from '../../guide/guide.service';
+import { IntelligenceGateway } from '../../guide/intelligence-gateway';
+import { IntelligenceStatusController } from '../../guide/intelligence-status.controller';
 import { LearningController } from '../../learning/learning.controller';
 import { LearningService } from '../../learning/learning.service';
 import { PersonalCurriculumController } from '../../learning/personal-curriculum.controller';
@@ -55,13 +59,14 @@ import { ProductOverviewStore } from '../../overview/product-overview.store';
     ProductConsentController, ProductInvitationController, PrivacyPolicyController, FirebaseProductController, BillingController,
     AccountController, FeedbackController, KnowledgeProjectionController, LearningController, LearningResumeController, LearningPracticeController, LearningExamplesController,
     LearningLibraryController, LearningHistoryController, LocalMigrationController, PersonalCurriculumController, PersonalWorkspaceController,
+    GuideController, IntelligenceStatusController,
   ],
   providers: [
     AccountPreferenceService, ActivityService, ContinuityQueryService, ProductProjects, WorkspaceRuntimeConnection, WorkspaceMembershipService, ProductOverviewStore,
     { provide: OverviewService, useFactory: (store: ProductOverviewStore) => new OverviewService(store), inject: [ProductOverviewStore] },
     ProductConsentService, ProductInvitationService, PrivacyPolicyService, FirebaseProductService, BillingService, BillingRepository,
     RazorpayProvider, FeedbackService, KnowledgeProjectionService, LearningService, LearningWorkspaceAccess, PersonalCurriculumService,
-    LocalMigrationService, PersonalWorkspaceService,
+    LocalMigrationService, PersonalWorkspaceService, GuideService, IntelligenceGateway,
   ],
 })
 export class FirebaseProductModule {}

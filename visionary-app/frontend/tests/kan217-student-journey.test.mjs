@@ -70,7 +70,7 @@ test("Ask keeps verified lesson context while conversations are unavailable", ()
   assert.doesNotMatch(guide, /sessions.items.find\(item => item.id === requestedLearning\)/);
   assert.match(guide, /requestedLearning[\s\S]*requestedAccessLost[\s\S]*This learning session is unavailable/);
   assert.match(guide, /Ask about this lesson/);
-  assert.match(guide, /role="status"[^\n]*messages.guide/);
+  assert.match(guide, /unavailableCopy=\{messages.guide\}/);
   assert.doesNotMatch(guide, /<textarea|eligibleJourneys|JourneyPreview/);
   // Behaviour of a Guide that is not connected is not described as if it were.
   assert.doesNotMatch(guide, /How Guide helps/);

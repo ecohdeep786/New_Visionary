@@ -15,6 +15,7 @@ import { LearningPracticeController } from '../learning/learning-practice.contro
 import { LearningHistoryController } from '../learning/learning-history.controller';
 import { LocalMigrationController } from '../migration/local-migration.controller';
 import { LearningLibraryController } from '../learning/library.controller';
+import { GuideController } from '../guide/guide.controller';
 
 type PageRead = (path: string, options?: { accountId?: string }) => Promise<unknown>;
 export type RenderedPage = { status: number; location?: string; html?: string };
@@ -40,6 +41,7 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
   const history = app.get(LearningHistoryController);
   const migration = app.get(LocalMigrationController);
   const library = app.get(LearningLibraryController);
+  const guide = app.get(GuideController);
   return async (req: Request): Promise<RenderedPage> => {
     const url = new URL(origin);
     const requested = req.originalUrl;
@@ -62,6 +64,10 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
         });
         if (path === '/auth/me?passive=1&projectFeatures=1') return await accounts.me(scoped, '1', undefined, '1');
         if (path === '/auth/me?passive=1&libraryFeatures=1') return await accounts.me(scoped, '1', '1');
+        const conversation = /^\/workspaces\/([A-Za-z0-9_-]+)\/guide\/conversations(?:\/([a-f\d-]+))?$/.exec(resource.pathname);
+        if (conversation) return conversation[2]
+          ? await guide.detail(scoped, conversation[1], conversation[2], query)
+          : await guide.list(scoped, conversation[1], query);
         const project = /^\/workspaces\/([A-Za-z0-9_-]+)\/projects(?:\/(prj_[a-f\d-]+))?$/.exec(resource.pathname);
         if (project) return project[2] ? await projects.getProject(scoped, project[1], project[2]) :
           await projects.list(scoped, project[1], query.after, query.search, query.status);

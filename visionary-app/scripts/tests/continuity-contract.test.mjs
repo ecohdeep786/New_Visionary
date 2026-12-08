@@ -56,6 +56,7 @@ test('Home cannot replace an unconfirmed recent activity with a project or curri
     { progress: () => assert.fail('An incomplete read cannot choose the curriculum.') },
     { get: () => 'true' },
     { latestProject: async () => ({ activity: {}, checkpoint: { stepKey: 'editor' }, object: {} }) },
+    { latestDraft: async () => ({ id: 'an-ask-draft', updatedAt: new Date() }) },
   );
   for (const includeProjects of [true, false]) {
     await assert.rejects(service.next(uid, workspaceId, includeProjects), rejectsStatus(503));

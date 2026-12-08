@@ -41,6 +41,28 @@
 .guide-preview-details > summary { list-style-position: inside; }
 .guide-preview-details > p { max-width: 560px; margin: 8px auto; line-height: 1.7; }
 .guide-premium .guide-recent-conversation { border: 0; padding: 12px 0; background: transparent; }
+.guide-account .guide-account-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 20px; }
+.guide-account .guide-account-summary:empty { display: none; }
+.guide-text-mode { display: inline-flex; min-height: 28px; align-items: center; gap: 7px; font-size: .8125rem; color: var(--v-muted); }
+.guide-account-columns { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 16px; }
+.guide-account-thread { display: grid; gap: 16px; min-width: 0; }
+.guide-account-thread > *, .guide-account-history { min-width: 0; overflow-wrap: anywhere; }
+.guide-account .guide-draft-panel, .guide-account .guide-account-history, .guide-thread-empty, .guide-thread-unavailable { padding: clamp(12px, 2vw, 20px); }
+.guide-thread-empty, .guide-thread-unavailable { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.guide-draft-heading, .guide-draft-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.guide-draft-field { width: 100%; min-width: 0; margin: 10px 0; padding: 12px; resize: vertical; min-height: 144px; border: 1px solid var(--v-border); border-radius: 12px; color: var(--v-ink); background: var(--v-surface); font-size: 1rem; line-height: 1.55; }
+.guide-draft-field:focus-visible { outline: 2px solid var(--v-action); outline-offset: 2px; }
+.guide-draft-field[readonly] { background: var(--v-soft); }
+.guide-account-history-list { margin: 6px 0; padding: 0; list-style: none; max-height: 320px; overflow-y: auto; }
+.guide-account-history-list a, .guide-history-links a { width: 100%; justify-content: flex-start; text-align: left; white-space: normal; }
+.guide-account-history-list a[aria-current="page"] { background: var(--v-surface); color: var(--v-action); border-color: var(--v-border); }
+.guide-history-links { margin-top: 4px; }
+.guide-thread-turns { display: grid; gap: 12px; list-style: none; padding: 0; }
+.guide-thread-turns li { padding: 12px 16px; border-radius: 12px; background: var(--v-soft); white-space: pre-wrap; }
+.guide-leave-notice { margin-top: 12px; border-top: 1px solid var(--v-border); padding-top: 12px; }
+@media (min-width: 1120px) {
+  .guide-account-columns { grid-template-columns: minmax(0, 1fr) minmax(220px, 29%); }
+}
 .workspace-voice-panel { width: 340px !important; border-radius: 24px !important; padding: 24px !important; background: var(--v-surface, #fff) !important; border-color: var(--v-border, #e2e7ed) !important; box-shadow: 0 16px 60px #1c30401f !important; }
 .workspace-voice-panel .workspace-voice-panel-head h2 { font-size: 22px; letter-spacing: -.03em; font-weight: 500; }
 .workspace-voice-panel .workspace-voice-eyebrow { font-size: 10px; letter-spacing: .12em; color: var(--v-muted, #68717d); }

@@ -1586,7 +1586,7 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Shows the learner's verified lesson context and curriculum place. Conversation creation and model inference await a provider.",
+      "reason": "Opens private server-rendered Guide conversations with verified lesson or curriculum context, an account-owned question draft and archive.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
@@ -1594,7 +1594,33 @@
       "endpoints": [
         "GET /api/account/learning/history",
         "GET /api/account/learning/sessions/:sessionId/resume",
-        "GET /api/account/learning/curriculum/progress"
+        "GET /api/account/learning/curriculum/progress",
+        "GET /api/workspaces/:workspaceId/guide/conversations",
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId"
+      ]
+    },
+    "frontend/src/components/dashboard/GuideConversations.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Loads private conversation history and creates a conversation through a replayable server command.",
+      "followUp": ["SYNC-02"],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/guide/conversations",
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
+        "POST /api/workspaces/:workspaceId/guide/conversations"
+      ]
+    },
+    "frontend/src/components/dashboard/GuideDraftComposer.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Restores question text and selection and confirms draft or archive commands by reading back the server record.",
+      "followUp": ["SYNC-02"],
+      "endpoints": [
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/archive",
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId"
       ]
     },
     "frontend/src/components/dashboard/ConnectedLessonResume.jsx": {
@@ -2811,6 +2837,27 @@
         "POST /api/account/learning/sessions/:sessionId/checks",
         "POST /api/account/learning/sessions/:sessionId/assessments",
         "POST /api/account/learning/sessions/:sessionId/cancel"
+      ]
+    },
+    {
+      "id": "guide-conversation-continuity",
+      "state": "connected",
+      "execution": "server",
+      "routes": ["/dashboard/ask", "/dashboard/home"],
+      "files": [
+        "frontend/src/pages/dashboard/AccountGuide.jsx",
+        "frontend/src/components/dashboard/GuideConversations.jsx",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx",
+        "frontend/src/services/guideClient.js"
+      ],
+      "reason": "Guide history, composer drafts and archive use account-and-workspace scoped SQL. Home can reopen the latest Guide draft. Hosted acceptance is pending.",
+      "followUp": ["SYNC-02"],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/guide/conversations",
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
+        "POST /api/workspaces/:workspaceId/guide/conversations",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/archive"
       ]
     },
     {
