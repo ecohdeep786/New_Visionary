@@ -23,6 +23,12 @@ const fromRecord = (r) => r.head?.payload ?? empty(r.project.title);
 
 const savedFileIds = record => (record?.head?.files ?? []).map(file => file.uploadId);
 
+function editorLocation({ pathname, search }) {
+  const params = new URLSearchParams(search);
+  params.delete('review');
+  return pathname + '?' + params;
+}
+
 function editorState(record, content) {
   const base = fromRecord(record);
   return {
@@ -147,8 +153,7 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
     (client.position && position?.open !== false ? draftNeedsSave || viewNeedsSave : documentDirty));
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
-      unsaved &&
-      (currentLocation.pathname !== nextLocation.pathname || currentLocation.search !== nextLocation.search),
+      unsaved && editorLocation(currentLocation) !== editorLocation(nextLocation),
   );
   const leaveDialog = useRef(null);
   useEffect(() => {
