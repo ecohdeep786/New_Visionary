@@ -3,15 +3,19 @@ import { ConfigService } from '@nestjs/config';
 import type { Request } from 'express';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
-import { assignmentDraft, assignmentPublish, classroomActor, classroomId, classroomPage, classroomReceipt, classroomUnavailable,
-  createClassroom, joinClassroom, releaseReview, reviewDraft, workDraft, type ClassroomActor } from './classroom-contract';
+import { assignmentDraft, assignmentPublish, classroomActor, classroomId, classroomPage, classroomReceipt, classroomStudyVersion,
+  classroomUnavailable, createClassroom, gradebookPreference, gradebookQuery, joinClassroom, releaseReview, reviewDraft, studyAttempt,
+  studyPosition, workDraft, type ClassroomActor } from './classroom-contract';
+import { ClassroomGradebookService } from './classroom-gradebook.service';
 import { ClassroomService } from './classroom.service';
+import { ClassworkStudyService } from './classwork-study.service';
 import { ClassworkService } from './classwork.service';
 
 @Controller('workspaces/:workspaceId')
 export class ClassroomController extends ProductRequestAuthority {
   constructor(accounts: FirebaseProductService, config: ConfigService, private readonly classrooms: ClassroomService,
-    private readonly classwork: ClassworkService) { super(accounts, config); }
+    private readonly classwork: ClassworkService, private readonly gradebooks: ClassroomGradebookService,
+    private readonly studies: ClassworkStudyService) { super(accounts, config); }
 
   private async actor(req: Request, workspace: string, write = false): Promise<ClassroomActor> {
     if (write) this.csrf(req);
@@ -69,7 +73,15 @@ export class ClassroomController extends ProductRequestAuthority {
   @Header('Cache-Control', 'no-store')
   async gradebook(@Req() req: Request, @Param('workspaceId') workspace: string,
     @Param('classId') id: string, @Query() query: Record<string, unknown>) {
-    return this.classwork.gradebook(await this.actor(req, workspace), classroomId(id), classroomPage(query));
+    return this.gradebooks.read(await this.actor(req, workspace), classroomId(id), gradebookQuery(query));
+  }
+
+  @Post('classes/:classId/gradebook/preferences')
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(200)
+  async saveGradebook(@Req() req: Request, @Param('workspaceId') workspace: string,
+    @Param('classId') id: string, @Body() input: unknown) {
+    return this.gradebooks.save(await this.actor(req, workspace, true), classroomId(id), gradebookPreference(input));
   }
 
   @Post('classes/:classId/assignments')
@@ -111,6 +123,34 @@ export class ClassroomController extends ProductRequestAuthority {
   @Header('Cache-Control', 'no-store')
   async submission(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('submissionId') id: string) {
     return this.classwork.read(await this.actor(req, workspace), classroomId(id));
+  }
+
+  @Get('submissions/:submissionId/study')
+  @Header('Cache-Control', 'no-store')
+  async study(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('submissionId') id: string,
+    @Query() query: Record<string, unknown>) {
+    return this.studies.read(await this.actor(req, workspace), classroomId(id), classroomStudyVersion(query));
+  }
+
+  @Post('submissions/:submissionId/study')
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(200)
+  async saveStudy(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('submissionId') id: string, @Body() input: unknown) {
+    return this.studies.save(await this.actor(req, workspace, true), classroomId(id), studyPosition(input));
+  }
+
+  @Post('submissions/:submissionId/study/attempts')
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(200)
+  async answerStudy(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('submissionId') id: string, @Body() input: unknown) {
+    return this.studies.answer(await this.actor(req, workspace, true), classroomId(id), studyAttempt(input));
+  }
+
+  @Post('submissions/:submissionId/study/retry')
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(200)
+  async retryStudy(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('submissionId') id: string, @Body() input: unknown) {
+    return this.studies.answer(await this.actor(req, workspace, true), classroomId(id), studyAttempt(input), true);
   }
 
   @Post('submissions/:submissionId/draft')

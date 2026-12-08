@@ -3,8 +3,11 @@ import ProductAction from '@/components/ui/ProductAction';
 import { useClassroomDraft } from '@/hooks/useClassroomDraft';
 import { useClassroomCommand } from '@/hooks/useClassroomCommand';
 import ClassroomDraftStatus from './ClassroomDraftStatus';
+import ClassroomPracticeEditor, { completePractice, normalizePractice } from './ClassroomPracticeEditor';
+import { classroomLink } from '@/services/classroomClient';
 
-const assignmentValues = row => ({ title: row.title, instructions: row.instructions, maxPoints: row.maxPoints });
+const assignmentValues = row => ({ title: row.title, instructions: row.instructions, maxPoints: row.maxPoints,
+  practice: normalizePractice(row.practice) });
 const answerValues = row => ({ answer: row.answer, step: row.step });
 const reviewValues = row => ({ feedback: row.feedback, points: row.points });
 const draftState = (row, pick) => {
@@ -12,7 +15,7 @@ const draftState = (row, pick) => {
   return { revision: row.revision, value: pick(row) };
 };
 const eligiblePoints = points => Number.isSafeInteger(points) && points >= 1 && points <= 10000;
-const normalizeAssignment = value => ({ ...value, title: value.title.trim() });
+const normalizeAssignment = value => ({ ...value, title: value.title.trim(), practice: normalizePractice(value.practice) });
 export const classroomStateName = {
   draft: 'Draft', submitted: 'Submitted', returned: 'Returned for revision', graded: 'Graded',
 };
@@ -50,12 +53,14 @@ export function AssignmentDraftPanel({ assignment, client, t, reload }) {
   const initial = draftState(assignment.draft, assignmentValues);
   const editor = useClassroomDraft(initial, {
     normalize: normalizeAssignment,
-    validate: value => Boolean(value.title.trim() && eligiblePoints(value.maxPoints)),
+    validate: value => Boolean(value.title.trim() && eligiblePoints(value.maxPoints) &&
+      new TextEncoder().encode(JSON.stringify(normalizePractice(value.practice))).length <= 12000),
     write: (value, commandId, expectedRevision) => client.saveAssignment(id, { ...value, commandId, expectedRevision }),
     read: async () => draftState((await client.assignment(id)).draft, assignmentValues),
   });
   const action = useClassroomCommand();
   const valid = editor.value.title.trim() && eligiblePoints(editor.value.maxPoints);
+  const readyToPublish = completePractice(editor.value.practice);
   async function publish() {
     const expectedRevision = editor.saved.revision;
     await action.run('publish:' + expectedRevision, async commandId => {
@@ -82,11 +87,15 @@ export function AssignmentDraftPanel({ assignment, client, t, reload }) {
       value={editor.value.maxPoints} disabled={action.busy}
       onChange={event => editor.setValue({ ...editor.value, maxPoints: event.target.value === '' ? '' : Number(event.target.value) })} /></label>
     {!valid && <p role="status">{t('Enter a title and a point total between 1 and 10,000.')}</p>}
+    <ClassroomPracticeEditor questions={editor.value.practice} disabled={action.busy} t={t}
+      onChange={practice => editor.setValue({ ...editor.value, practice })} />
+    {!editor.canSave && valid && <p role="status">{t('Shorten the rehearsal text to save the draft.')}</p>}
+    {!readyToPublish && <p className="v-muted">{t('Complete each rehearsal question before publishing.')}</p>}
     <ClassroomDraftStatus draft={editor} copy={t} />
     <ConfirmClassroomAction label={t('Publish version')} confirmation={t('Publish assignment version?')}
       detail={t('Learners in this class will be able to open this version.')}
       busy={action.busy} t={t}
-      disabled={!valid || editor.unsettled || editor.phase === 'conflict' || !editor.saved.value.instructions.trim() ||
+      disabled={!valid || !readyToPublish || editor.unsettled || editor.phase === 'conflict' || !editor.saved.value.instructions.trim() ||
         published?.draftRevision === editor.saved.revision} onConfirm={publish} />
     <ResultNotice action={action} t={t} />
   </section>;
@@ -233,6 +242,8 @@ export function ClassroomSubmissionPanel({ view, client, t, reload, onStep }) {
       <p role="status">{t(classroomStateName[submission.state])} · {t('Published version {number}', { number: assignment.version })}</p>
       {view.learnerName && <p>{view.learnerName}</p>}
       <p className="v-classroom-prose">{assignment.instructions}</p>
+      {role === 'learner' && <ProductAction to={classroomLink(view.classroom.classId, { assignment: assignment.assignmentId,
+        submission: submission.submissionId, step: 'study' })}>{t('Private study')}</ProductAction>}
     </header>
     <div className="v-classroom-submission-layout">
       {history.length > 0 && <section className="v-card v-classroom-card" aria-label={t('Submission history')}>

@@ -27,7 +27,8 @@
   gap: 0.625rem 1rem;
 }
 
-.v-classroom-fields > label {
+.v-classroom-fields > label,
+.v-classroom-fields > .v-classroom-field {
   flex: 1 1 13rem;
   min-width: 0;
 }
@@ -88,12 +89,14 @@
 }
 
 .v-classroom-table {
-  overflow-x: auto;
+  max-block-size: 32rem;
+  overflow: auto;
 }
 
 .v-classroom-table table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
 }
 
 .v-classroom-table th,
@@ -101,6 +104,32 @@
   padding: 0.625rem 0.75rem;
   text-align: start;
   border-bottom: 1px solid var(--v-line);
+}
+
+.v-classroom-table thead th,
+.v-classroom-table tbody th {
+  position: sticky;
+  background: var(--v-surface);
+}
+
+.v-classroom-table thead th {
+  inset-block-start: 0;
+  z-index: 2;
+}
+
+.v-classroom-table th:first-child {
+  inset-inline-start: 0;
+}
+
+.v-classroom-table thead th:first-child {
+  z-index: 3;
+}
+
+.v-classroom-card .v-classroom-choice {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  padding: 0.5rem 0;
 }
 
 .v-classroom-dialog {

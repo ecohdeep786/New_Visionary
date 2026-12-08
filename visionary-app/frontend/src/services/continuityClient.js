@@ -30,7 +30,7 @@ function classroomAction(action, scope) {
   const review = kind === 'CLASSROOM_REVIEW';
   const expectedStep = review ? 'review' : kind === 'CLASSROOM_PREPARATION' ? 'prepare' : 'understand';
   if (role !== (learner ? 'learner' : 'teacher') || Boolean(submissionId) !== (review || kind === 'CLASSWORK') ||
-      (kind === 'CLASSWORK' ? !classroomSteps.includes(step) : step !== expectedStep) ||
+      (kind === 'CLASSWORK' ? step !== 'study' && !classroomSteps.includes(step) : step !== expectedStep) ||
       (kind === 'CLASSROOM_ASSIGNMENT' && queued !== true) ||
       (queued !== undefined && (queued !== true || (!review && kind !== 'CLASSROOM_ASSIGNMENT') || action.targetWorkspaceId !== undefined))) throw unconfirmed();
   if (route !== classroomLink(classId, { ...(review && { tab: 'gradebook' }), assignment: assignmentId,

@@ -37,13 +37,18 @@ export async function lockClassroomScopes(tx: ClassroomTx, scopes: ClassroomScop
 export async function verifyClassroomAccess(tx: ClassroomTx) {
   const [identity] = await tx.$queryRaw<{ allowed: boolean }[]>`
     WITH relations(name) AS (VALUES ('classrooms'),('classroom_enrollments'),('assignments'),('assignment_versions'),('submissions'),
-      ('classwork_drafts'),('submission_revisions'),('submission_review_drafts'),('submission_reviews'),('classroom_commands')),
+      ('classwork_drafts'),('submission_revisions'),('submission_review_drafts'),('submission_reviews'),('classroom_commands'),
+      ('classwork_studies'),('classwork_study_attempts'),('classroom_gradebook_preferences')),
     allowed_updates(name,col) AS (VALUES ('classrooms','name'),('classroom_enrollments','revoked_at'),
-      ('assignments','title'),('assignments','instructions'),('assignments','max_points'),('assignments','draft_revision'),
+      ('assignments','title'),('assignments','instructions'),('assignments','max_points'),('assignments','draft_revision'),('assignments','practice_questions'),
       ('assignments','current_version'),('assignments','updated_at'),('submissions','assignment_version'),
       ('submissions','current_revision'),('submissions','state'),('classwork_drafts','revision'),('classwork_drafts','answer'),
       ('classwork_drafts','step'),('classwork_drafts','updated_at'),('submission_review_drafts','revision'),
-      ('submission_review_drafts','feedback'),('submission_review_drafts','points'),('submission_review_drafts','updated_at'))
+      ('submission_review_drafts','feedback'),('submission_review_drafts','points'),('submission_review_drafts','updated_at'),
+      ('classwork_studies','question'),('classwork_studies','mode'),('classwork_studies','position'),('classwork_studies','selected_option'),
+      ('classwork_studies','revision'),('classwork_studies','round'),('classwork_studies','updated_at'),
+      ('classroom_gradebook_preferences','assignment_id'),('classroom_gradebook_preferences','status'),
+      ('classroom_gradebook_preferences','revision'),('classroom_gradebook_preferences','updated_at'))
     SELECT (SELECT bool_and(has_table_privilege(name,'SELECT') AND has_table_privilege(name,'INSERT')
         AND NOT has_table_privilege(name,'UPDATE,DELETE,TRUNCATE,TRIGGER')) FROM relations)
       AND (SELECT bool_and(has_column_privilege(name,col,'UPDATE')) FROM allowed_updates)

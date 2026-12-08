@@ -1,38 +1,17 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { classroomConflict, classroomRevisionConflict, classroomUnavailable, type ClassroomActor,
   type ClassroomStep, type assignmentPublish, type workDraft, type reviewDraft, type releaseReview } from './classroom-contract';
 import { ClassroomDatabase, type ClassroomTx } from './classroom-database';
-import { assignmentById, assignmentVersion, classEnvelope, classRole, classView, classroomCommand, enrollment, enrollmentAuthority,
-  scopedAssignment, scopedClassroom } from './classroom-scope';
+import { assignmentById, assignmentVersion, classEnvelope, classRole, classView, classroomCommand, scopedAssignment,
+  scopedSubmission, type SubmissionRow } from './classroom-scope';
 
-type SubmissionRow = { id: string; classroom_id: string; assignment_id: string; learner_uid: string; learner_workspace_id: string;
-  assignment_version: number; current_revision: number; state: 'draft' | 'submitted' | 'returned' | 'graded' };
 type DraftRow = { revision: number; answer: string; step: ClassroomStep; updated_at: Date };
 type ReviewRow = { revision: number; feedback: string; points: number | null; updated_at: Date };
 type HistoryRow = { revision_no: number; assignment_version: number; answer: string; submitted_at: Date;
   decision: 'returned' | 'graded' | null; feedback: string | null; points: number | null; released_at: Date | null };
 const unavailableState = () => classroomConflict('classwork_state_changed', 'The submission status changed. Reopen the saved work.');
 const writable = (submission: SubmissionRow) => submission.state === 'draft' || submission.state === 'returned';
-
-async function submissionById(tx: ClassroomTx, id: string) {
-  const [row] = await tx.$queryRaw<SubmissionRow[]>`SELECT * FROM submissions WHERE id=${id}::uuid`;
-  if (!row) throw classroomUnavailable();
-  return row;
-}
-
-async function scopedSubmission(tx: ClassroomTx, actor: ClassroomActor, id: string, write: boolean) {
-  const initial = await submissionById(tx, id);
-  if (actor.role === 'learner' && (initial.learner_uid !== actor.uid || initial.learner_workspace_id !== actor.workspaceId))
-    throw classroomUnavailable();
-  const learner = { uid: initial.learner_uid, workspaceId: initial.learner_workspace_id };
-  const classroom = await scopedClassroom(tx, actor, initial.classroom_id, write, [learner]);
-  await enrollment(tx, classroom.id, learner);
-  const submission = await submissionById(tx, id);
-  if (actor.role === 'teacher' && !submission.current_revision) throw classroomUnavailable();
-  return { classroom, submission };
-}
 
 async function learnerDraft(tx: ClassroomTx, id: string) {
   const [row] = await tx.$queryRaw<DraftRow[]>`SELECT revision,answer,step,updated_at FROM classwork_drafts WHERE submission_id=${id}::uuid`;
@@ -200,22 +179,4 @@ export class ClassworkService {
     });
   }
 
-  gradebook(actor: ClassroomActor, classId: string, after: string | null) {
-    classRole(actor, 'teacher');
-    return this.db.transaction(async tx => {
-      await scopedClassroom(tx, actor, classId, false);
-      const entries = await tx.$queryRaw<{ id: string; learner_name: string; title: string; state: SubmissionRow['state'];
-        points: number | null; max_points: number; assignment_id: string; current_revision: number }[]>`
-        SELECT s.id,s.assignment_id,e.learner_name,v.title,s.state,r.points,v.max_points,s.current_revision
-        FROM submissions s JOIN classroom_enrollments e ON e.classroom_id=s.classroom_id AND e.learner_uid=s.learner_uid AND e.revoked_at IS NULL
-        JOIN assignment_versions v ON v.assignment_id=s.assignment_id AND v.version_no=s.assignment_version
-        LEFT JOIN submission_reviews r ON r.submission_id=s.id AND r.submission_revision=s.current_revision
-        WHERE s.classroom_id=${classId}::uuid AND s.current_revision>0 AND (${enrollmentAuthority})
-          ${after ? Prisma.sql`AND s.id>${after}::uuid` : Prisma.empty} ORDER BY s.id LIMIT 21`;
-      return { ...classEnvelope(actor), classId, items: entries.slice(0, 20).map(entry => ({
-        submissionId: entry.id, assignmentId: entry.assignment_id, title: entry.title, learnerName: entry.learner_name,
-        state: entry.state, points: entry.points, maxPoints: entry.max_points, revision: entry.current_revision })),
-      nextAfter: entries.length > 20 ? entries[19].id : null };
-    });
-  }
 }

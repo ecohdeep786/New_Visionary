@@ -2084,6 +2084,53 @@
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/reviews"
       ]
     },
+    "frontend/src/components/dashboard/ClassroomPracticeEditor.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Saves teacher-authored rehearsal questions with an assignment draft and publishes the exact version.",
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft",
+        "POST /api/workspaces/:workspaceId/assignments/:assignmentId/publish"
+      ]
+    },
+    "frontend/src/components/dashboard/ClassroomStudyPanel.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Resumes the enrolled learner’s private question, rehearsal position and attempts from its published assignment version.",
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/submissions/:submissionId/study",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/attempts",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/retry"
+      ]
+    },
+    "frontend/src/components/dashboard/ClassroomGradebook.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Reads current submitted work and stores teacher-only status and assignment filters within the classroom.",
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/classes/:classId/gradebook",
+        "POST /api/workspaces/:workspaceId/classes/:classId/gradebook/preferences"
+      ]
+    },
     "frontend/src/pages/dashboard/TeachingRooms.jsx": {
       "profile": "client-presentation",
       "state": "intentionally-unreleased",
@@ -3172,9 +3219,12 @@
       "files": [
         "frontend/src/pages/dashboard/AccountClassroom.jsx",
         "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx"
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
+        "frontend/src/components/dashboard/ClassroomPracticeEditor.jsx",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx",
+        "frontend/src/components/dashboard/ClassroomGradebook.jsx"
       ],
-      "reason": "PostgreSQL records class enrollment, immutable assignment versions and response revisions, and explicitly released feedback. SSR restores authorized work. Hosted acceptance remains pending.",
+      "reason": "PostgreSQL records enrollment, immutable assignment versions, private study and rehearsal attempts, submission and review revisions, and teacher gradebook filters. SSR restores the current authorized work.",
       "followUp": [
         "ROLE-01",
         "ROLE-02",
@@ -3199,7 +3249,12 @@
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/revisions",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/reviews",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/return",
-        "POST /api/workspaces/:workspaceId/submissions/:submissionId/finalize"
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/finalize",
+        "GET /api/workspaces/:workspaceId/submissions/:submissionId/study",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/attempts",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/retry",
+        "POST /api/workspaces/:workspaceId/classes/:classId/gradebook/preferences"
       ]
     },
     {

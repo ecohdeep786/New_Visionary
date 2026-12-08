@@ -74,6 +74,8 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
           if (classes[3] === 'gradebook') return await classrooms.gradebook(scoped, workspace, classes[2], query);
           return await classrooms.detail(scoped, workspace, classes[2], query);
         }
+        const study = /^\/workspaces\/([^/]+)\/submissions\/([a-f\d-]+)\/study$/.exec(resource.pathname);
+        if (study) return await classrooms.study(scoped, decodeURIComponent(study[1]), study[2], query);
         const classwork = /^\/workspaces\/([^/]+)\/(assignments|submissions)\/([a-f\d-]+)$/.exec(resource.pathname);
         if (classwork) return classwork[2] === 'assignments' ? await classrooms.assignment(scoped, decodeURIComponent(classwork[1]), classwork[3])
           : await classrooms.submission(scoped, decodeURIComponent(classwork[1]), classwork[3]);

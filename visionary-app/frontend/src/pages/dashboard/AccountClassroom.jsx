@@ -3,11 +3,13 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
-import { classroomClient, classroomLink, classroomRole, classroomSelection, loadClassroomPage } from '@/services/classroomClient';
+import { classroomClient, classroomLink, classroomRole, classroomSelection, gradebookParams, loadClassroomPage } from '@/services/classroomClient';
 import { classroomCopy } from '@/lib/classroomCopy';
 import { useClassroomCommand } from '@/hooks/useClassroomCommand';
 import ProductAction from '@/components/ui/ProductAction';
 import { AssignmentDraftPanel, ClassroomSubmissionPanel, PublishedClasswork, classroomStateName } from '@/components/dashboard/ClassroomWorkPanels';
+import ClassroomGradebook from '@/components/dashboard/ClassroomGradebook';
+import ClassroomStudyPanel from '@/components/dashboard/ClassroomStudyPanel';
 import '@/styles/classroom.css';
 
 const unavailable = failure => [400, 401, 403, 404, 409].includes(failure?.status);
@@ -25,13 +27,15 @@ function ClassroomPage({ scope, prepare }) {
   const { classId } = useParams();
   const [params] = useSearchParams();
   const selection = classroomSelection(params);
-  const { tab, assignmentId, submissionId } = selection;
+  const { tab, assignmentId, submissionId, study, studyVersion } = selection;
+  const filterStatus = selection.gradebookFilters?.status;
+  const filterAssignment = selection.gradebookFilters?.assignmentId ?? null;
   const location = useLocation();
   const navigate = useNavigate();
   const { serverSession } = useAuth();
   const seed = serverSession?.path === location.pathname + location.search &&
     serverSession.classroom?.workspaceId === workspaceId ? serverSession.classroom : null;
-  const key = JSON.stringify([classId, tab, assignmentId, submissionId]);
+  const key = JSON.stringify([classId, tab, assignmentId, submissionId, study, studyVersion, filterStatus, filterAssignment]);
   const [state, setState] = useState({ key, ...seed });
   const [refresh, setRefresh] = useState(0);
   const initial = useRef(seed?.data ? key : null);
@@ -46,13 +50,14 @@ function ClassroomPage({ scope, prepare }) {
       return;
     }
     const controller = new AbortController();
-    loadClassroomPage(client, classId, { tab, assignmentId, submissionId }, controller.signal).then(data => {
+    const gradebookFilters = filterStatus === undefined ? null : { status: filterStatus, assignmentId: filterAssignment };
+    loadClassroomPage(client, classId, { tab, assignmentId, submissionId, study, studyVersion, gradebookFilters }, controller.signal).then(data => {
       if (!controller.signal.aborted) setState({ key, data });
     }).catch(error => {
       if (!controller.signal.aborted) setState({ key, unavailable: unavailable(error), retry: !unavailable(error) });
     });
     return () => controller.abort();
-  }, [classId, client, key, prepare, role, refresh, tab, assignmentId, submissionId]);
+  }, [classId, client, key, prepare, role, refresh, tab, assignmentId, submissionId, study, studyVersion, filterStatus, filterAssignment]);
   const reload = useCallback(() => setRefresh(value => value + 1), []);
   const onStep = useCallback(step => {
     if (!classId || !submissionId || params.get('step') === step) return;
@@ -170,8 +175,11 @@ function ClassroomRoom({ view, selection, client, t, reload, onStep }) {
       {panels.map(item => <Link key={item} to={classroomLink(classId, { tab: item })}
         className="v-button" aria-current={tab === item ? 'page' : undefined}>{t(label[item])}</Link>)}
     </nav>}
-    {view.submission ? <>
-      <ProductAction to={classroomLink(classId, { tab })}>{t(tab === 'gradebook' ? 'Back to gradebook' : 'Back to assignments')}</ProductAction>
+    {view.study ? <ClassroomStudyPanel key={JSON.stringify([view.study.submissionId, view.study.assignmentVersion])}
+      study={view.study} submission={view.submission} client={client} t={t} /> : view.submission ? <>
+      <ProductAction to={classroomLink(classId, { tab, ...gradebookParams(tab === 'gradebook' ? selection.gradebookFilters : null) })}>
+        {t(tab === 'gradebook' ? 'Back to gradebook' : 'Back to assignments')}
+      </ProductAction>
       <ClassroomSubmissionPanel key={JSON.stringify([view.submission.submission.submissionId, view.submission.submission.state])}
         view={view.submission} client={client} t={t} reload={reload} onStep={onStep} />
     </> : view.assignment ? <>
@@ -179,7 +187,9 @@ function ClassroomRoom({ view, selection, client, t, reload, onStep }) {
       {teacher ? <AssignmentDraftPanel key={view.assignment.assignmentId} assignment={view.assignment} client={client} t={t} reload={reload} />
         : <PublishedClasswork key={view.assignment.assignmentId} assignment={view.assignment} client={client} t={t} onOpen={onOpenWork} />}
     </> : tab === 'roster' && view.roster ? <Roster key={classId} roster={view.roster} classroom={classroom} client={client} t={t} reload={reload} />
-      : tab === 'gradebook' && view.gradebook ? <Gradebook key={classId} gradebook={view.gradebook} client={client} t={t} />
+      : tab === 'gradebook' && view.gradebook ? <ClassroomGradebook
+        key={JSON.stringify([classId, view.gradebook.filters, view.gradebook.preference.revision])}
+        gradebook={view.gradebook} detail={view.detail} explicit={Boolean(selection.gradebookFilters)} client={client} t={t} reload={reload} />
         : <AssignmentList key={classId} detail={view.detail} client={client} t={t} />}
   </>;
 }
@@ -251,36 +261,6 @@ function Roster({ roster, classroom, client, t, reload }) {
       </li>)}
     </ul> : <p className="v-muted">{t('No learners have joined.')}</p>}
     {after && <ProductAction busy={action.busy} onClick={more}>{t('Load more learners')}</ProductAction>}
-    {actionMessage(action, t)}
-  </section>;
-}
-
-function Gradebook({ gradebook, client, t }) {
-  const [additional, setAdditional] = useState(null);
-  const action = useClassroomCommand();
-  const rows = [...gradebook.items, ...(additional?.items ?? [])];
-  const after = additional ? additional.nextAfter : gradebook.nextAfter;
-  async function more() {
-    await action.run('gradebook:' + after, async () => {
-      const next = await client.gradebook(gradebook.classId, after);
-      setAdditional({ ...next, items: [...(additional?.items ?? []), ...next.items] });
-    });
-  }
-  return <section className="v-card v-classroom-card" aria-label={t('Gradebook')}>
-    <h2>{t('Gradebook')}</h2>
-    {rows.length ? <div className="v-classroom-table" role="region" tabIndex={0} aria-label={t('Submitted work')}>
-      <table>
-        <thead><tr>{['Learner','Assignment','Status','Points'].map(label => <th scope="col" key={label}>{t(label)}</th>)}</tr></thead>
-        <tbody>{rows.map(row => <tr key={row.submissionId}>
-          <td>{row.learnerName}</td>
-          <td><Link className="v-action-link" to={classroomLink(gradebook.classId,
-            { tab: 'gradebook', assignment: row.assignmentId, submission: row.submissionId })}>{row.title}</Link></td>
-          <td>{t(classroomStateName[row.state])}</td>
-          <td>{row.points === null ? '—' : t('{points} of {total} points', { points: row.points, total: row.maxPoints })}</td>
-        </tr>)}</tbody>
-      </table>
-    </div> : <p className="v-muted">{t('No submitted work yet.')}</p>}
-    {after && <ProductAction busy={action.busy} onClick={more}>{t('Load more submissions')}</ProductAction>}
     {actionMessage(action, t)}
   </section>;
 }

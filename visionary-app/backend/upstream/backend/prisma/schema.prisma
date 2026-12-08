@@ -454,6 +454,7 @@ model Person {
   classrooms Classroom[]
   classroomEnrollments ClassroomEnrollment[]
   classroomCommands ClassroomCommand[]
+  classroomGradebookPreferences ClassroomGradebookPreference[]
   guideConversations GuideConversation[]
   preferences AccountPreference?
   localMigrations LocalMigration[]
@@ -490,6 +491,7 @@ model Workspace {
   classrooms Classroom[]
   classroomEnrollments ClassroomEnrollment[]
   classroomCommands ClassroomCommand[]
+  classroomGradebookPreferences ClassroomGradebookPreference[]
   guideConversations GuideConversation[]
   lastActiveFor AccountPreference[]
   localMigrations LocalMigration[]
@@ -1412,6 +1414,7 @@ model Classroom {
   teacher      Person @relation(fields: [teacherUid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
   enrollments  ClassroomEnrollment[]
   assignments  ClassroomAssignment[]
+  gradebookPreferences ClassroomGradebookPreference[]
 
   @@index([workspaceId, teacherUid, id], map: "classrooms_teacher_scope_idx")
   @@map("classrooms")
@@ -1441,6 +1444,7 @@ model ClassroomAssignment {
   classroomId    String @map("classroom_id") @db.Uuid
   title          String
   instructions   String
+  practiceQuestions Json @default("[]") @map("practice_questions")
   maxPoints      Int @map("max_points")
   draftRevision  Int @default(1) @map("draft_revision")
   currentVersion Int @default(0) @map("current_version")
@@ -1448,6 +1452,7 @@ model ClassroomAssignment {
   classroom      Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   versions       ClassroomAssignmentVersion[]
   submissions    ClassroomSubmission[]
+  gradebookPreferences ClassroomGradebookPreference[]
 
   @@unique([classroomId, id])
   @@map("assignments")
@@ -1459,11 +1464,13 @@ model ClassroomAssignmentVersion {
   draftRevision Int @map("draft_revision")
   title         String
   instructions  String
+  practiceQuestions Json @default("[]") @map("practice_questions")
   maxPoints     Int @map("max_points")
   publishedAt   DateTime @default(dbgenerated("clock_timestamp()")) @map("published_at") @db.Timestamptz(6)
   assignment    ClassroomAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   submissions   ClassroomSubmission[]
   revisions     ClassroomSubmissionRevision[]
+  studies       ClassworkStudy[]
 
   @@id([assignmentId, versionNo])
   @@unique([assignmentId, draftRevision])
@@ -1485,10 +1492,12 @@ model ClassroomSubmission {
   published          ClassroomAssignmentVersion @relation(fields: [assignmentId, assignmentVersion], references: [assignmentId, versionNo], onDelete: Cascade, onUpdate: NoAction)
   revisions          ClassroomSubmissionRevision[]
   draft              ClassroomWorkDraft?
+  studies            ClassworkStudy[]
 
   @@unique([assignmentId, learnerUid])
   @@unique([id, assignmentId])
   @@index([classroomId, learnerUid, learnerWorkspaceId], map: "submissions_scope_idx")
+  @@index([classroomId, state, id], map: "submissions_gradebook_status_idx")
   @@map("submissions")
 }
 
@@ -1501,6 +1510,57 @@ model ClassroomWorkDraft {
   submission   ClassroomSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@map("classwork_drafts")
+}
+
+model ClassworkStudy {
+  submissionId      String @map("submission_id") @db.Uuid
+  assignmentId      String @map("assignment_id") @db.Uuid
+  assignmentVersion Int @map("assignment_version")
+  revision          Int @default(1)
+  question          String @default("")
+  mode              String @default("question")
+  position          Int @default(0)
+  round             Int @default(0)
+  selectedOption    Int? @map("selected_option")
+  updatedAt         DateTime @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+  submission        ClassroomSubmission @relation(fields: [submissionId, assignmentId], references: [id, assignmentId], onDelete: Cascade, onUpdate: NoAction)
+  published         ClassroomAssignmentVersion @relation(fields: [assignmentId, assignmentVersion], references: [assignmentId, versionNo], onDelete: Cascade, onUpdate: NoAction)
+  attempts          ClassworkStudyAttempt[]
+
+  @@id([submissionId, assignmentVersion])
+  @@map("classwork_studies")
+}
+
+model ClassworkStudyAttempt {
+  submissionId      String @map("submission_id") @db.Uuid
+  assignmentVersion Int @map("assignment_version")
+  position          Int
+  round             Int
+  selectedOption    Int @map("selected_option")
+  correct           Boolean
+  attemptedAt       DateTime @default(dbgenerated("clock_timestamp()")) @map("attempted_at") @db.Timestamptz(6)
+  study             ClassworkStudy @relation(fields: [submissionId, assignmentVersion], references: [submissionId, assignmentVersion], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([submissionId, assignmentVersion, position, round])
+  @@index([submissionId, assignmentVersion, round(sort: Desc)], map: "classwork_study_attempts_recent_idx")
+  @@map("classwork_study_attempts")
+}
+
+model ClassroomGradebookPreference {
+  classroomId  String @map("classroom_id") @db.Uuid
+  workspaceId  String @map("workspace_id")
+  uid          String
+  assignmentId String? @map("assignment_id") @db.Uuid
+  status       String @default("all")
+  revision     Int @default(1)
+  updatedAt    DateTime @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+  classroom    Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  person       Person @relation(fields: [uid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+  assignment   ClassroomAssignment? @relation(fields: [classroomId, assignmentId], references: [classroomId, id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([classroomId, workspaceId, uid])
+  @@map("classroom_gradebook_preferences")
 }
 
 model ClassroomSubmissionRevision {

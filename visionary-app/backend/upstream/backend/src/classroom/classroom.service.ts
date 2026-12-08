@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
-import { classroomConflict, classroomRevisionConflict, classroomUnavailable, type ClassroomActor,
+import { classroomConflict, classroomRevisionConflict, classroomUnavailable, completePracticeQuestions, type ClassroomActor,
   type createClassroom, type joinClassroom, type assignmentDraft, type assignmentPublish } from './classroom-contract';
 import { ClassroomDatabase, lockClassroomScopes } from './classroom-database';
 import { assignmentVersion, classEnvelope, classHostAuthority, classRole, classView, classroomCommand, enrollmentAuthority,
@@ -112,7 +112,7 @@ export class ClassroomService {
       const published = assignment.current_version ? await assignmentVersion(tx, id, assignment.current_version) : null;
       return { ...classEnvelope(actor), classroom: classView(actor, classroom), assignmentId: id, published,
         ...(actor.role === 'teacher' && { draft: { title: assignment.title, instructions: assignment.instructions,
-          maxPoints: assignment.max_points, revision: assignment.draft_revision } }) };
+          maxPoints: assignment.max_points, revision: assignment.draft_revision, practice: assignment.practice_questions } }) };
     });
   }
 
@@ -122,8 +122,8 @@ export class ClassroomService {
       await scopedClassroom(tx, actor, classId, true);
       return classroomCommand(tx, actor, 'create_assignment', classId, input, async () => {
         const id = randomUUID();
-        await tx.$executeRaw`INSERT INTO assignments(id,classroom_id,title,instructions,max_points)
-          VALUES (${id}::uuid,${classId}::uuid,${input.title},${input.instructions},${input.maxPoints})`;
+        await tx.$executeRaw`INSERT INTO assignments(id,classroom_id,title,instructions,max_points,practice_questions)
+          VALUES (${id}::uuid,${classId}::uuid,${input.title},${input.instructions},${input.maxPoints},${JSON.stringify(input.practice ?? [])}::jsonb)`;
         return { id, revision: 1 };
       });
     });
@@ -137,6 +137,7 @@ export class ClassroomService {
         if (assignment.draft_revision !== input.expectedRevision) throw classroomRevisionConflict();
         const [saved] = await tx.$queryRaw<{ draft_revision: number }[]>`
           UPDATE assignments SET title=${input.title},instructions=${input.instructions},max_points=${input.maxPoints},
+            practice_questions=${JSON.stringify(input.practice ?? assignment.practice_questions)}::jsonb,
             draft_revision=draft_revision+1,updated_at=clock_timestamp() WHERE id=${id}::uuid RETURNING draft_revision`;
         return { id, revision: saved.draft_revision };
       });
@@ -150,12 +151,16 @@ export class ClassroomService {
       return classroomCommand(tx, actor, 'publish_assignment', id, input, async () => {
         if (assignment.draft_revision !== input.expectedRevision) throw classroomRevisionConflict();
         if (!assignment.instructions.trim()) throw classroomConflict('assignment_incomplete', 'Add instructions before publishing.');
+        if (!completePracticeQuestions(assignment.practice_questions)) {
+          throw classroomConflict('practice_incomplete', 'Finish each rehearsal question before publishing.');
+        }
         const [existing] = await tx.$queryRaw<{ version_no: number }[]>`SELECT version_no FROM assignment_versions
           WHERE assignment_id=${id}::uuid AND draft_revision=${input.expectedRevision}`;
         if (existing) return { id, assignmentVersion: existing.version_no };
         const version = assignment.current_version + 1;
-        await tx.$executeRaw`INSERT INTO assignment_versions(assignment_id,version_no,draft_revision,title,instructions,max_points)
-          VALUES (${id}::uuid,${version},${assignment.draft_revision},${assignment.title},${assignment.instructions},${assignment.max_points})`;
+        await tx.$executeRaw`INSERT INTO assignment_versions(assignment_id,version_no,draft_revision,title,instructions,max_points,practice_questions)
+          VALUES (${id}::uuid,${version},${assignment.draft_revision},${assignment.title},${assignment.instructions},${assignment.max_points},
+            ${JSON.stringify(assignment.practice_questions)}::jsonb)`;
         await tx.$executeRaw`UPDATE assignments SET current_version=${version} WHERE id=${id}::uuid`;
         return { id, assignmentVersion: version };
       });

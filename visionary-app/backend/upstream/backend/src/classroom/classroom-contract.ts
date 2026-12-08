@@ -2,6 +2,9 @@ import { BadRequestException, ConflictException, NotFoundException } from '@nest
 
 export type ClassroomActor = { uid: string; workspaceId: string; role: 'teacher' | 'learner'; name: string };
 export type ClassroomStep = 'understand' | 'respond' | 'review' | 'revise';
+export type PracticeQuestion = { id: string; prompt: string; options: string[]; answerIndex: number | null; explanation: string };
+export const gradebookStatuses = ['all', 'submitted', 'returned', 'graded'] as const;
+type GradebookStatus = typeof gradebookStatuses[number];
 export const classroomUnavailable = () => new NotFoundException({
   code: 'classroom_unavailable', message: 'This class or classroom record is unavailable.',
 });
@@ -59,6 +62,67 @@ function command(value: unknown, fields: string[]) {
   return { row, commandId: classroomId(row.commandId) };
 }
 
+function practiceQuestions(input: unknown): PracticeQuestion[] {
+  if (!Array.isArray(input) || input.length > 8) throw invalid();
+  const rows = input.map(value => {
+    if (!value || typeof value !== 'object' || Array.isArray(value) ||
+        Object.keys(value).sort().join(',') !== 'answerIndex,explanation,id,options,prompt' ||
+        !Array.isArray(value.options) || value.options.length < 2 || value.options.length > 4) throw invalid();
+    return { id: classroomId(value.id), prompt: text(value.prompt, 180, false),
+      options: value.options.map((choice: unknown) => text(choice, 100, false)),
+      answerIndex: value.answerIndex === null ? null : integer(value.answerIndex, 0, value.options.length - 1),
+      explanation: text(value.explanation, 800, true) };
+  });
+  if (new Set(rows.map(row => row.id)).size !== rows.length || Buffer.byteLength(JSON.stringify(rows)) > 12000) throw invalid();
+  return rows;
+}
+
+export function completePracticeQuestions(questions: PracticeQuestion[]) {
+  return questions.every(question => question.prompt && question.answerIndex !== null && question.options.every(Boolean) &&
+    new Set(question.options.map(option => option.toLowerCase())).size === question.options.length);
+}
+
+export function classroomStudyVersion(query: Record<string, unknown>) {
+  if (Object.keys(query).some(key => key !== 'assignmentVersion')) throw invalid();
+  const value = query.assignmentVersion;
+  if (value === undefined) return null;
+  if (typeof value !== 'string' || !/^[1-9]\d{0,9}$/.test(value)) throw invalid();
+  return integer(Number(value), 1);
+}
+
+export function studyPosition(value: unknown) {
+  const { row, commandId } = command(value, ['assignmentVersion', 'expectedRevision', 'question', 'mode', 'position', 'choice']);
+  if (row.mode !== 'question' && row.mode !== 'practice') throw invalid();
+  return { commandId, assignmentVersion: integer(row.assignmentVersion, 1), expectedRevision: integer(row.expectedRevision, 0),
+    question: text(row.question, 8000, true), mode: row.mode, position: integer(row.position, 0, 7),
+    choice: row.choice === null ? null : integer(row.choice, 0, 3) };
+}
+
+export function studyAttempt(value: unknown) {
+  const { row, commandId } = command(value, ['assignmentVersion', 'expectedRevision', 'position', 'round']);
+  return { commandId, assignmentVersion: integer(row.assignmentVersion, 1), expectedRevision: integer(row.expectedRevision, 1),
+    position: integer(row.position, 0, 7), round: integer(row.round, 0) };
+}
+
+function gradebookStatus(value: unknown): GradebookStatus {
+  if (!gradebookStatuses.includes(value as GradebookStatus)) throw invalid();
+  return value as GradebookStatus;
+}
+
+export function gradebookQuery(query: Record<string, unknown>) {
+  if (Object.keys(query).some(key => !['after', 'status', 'filterAssignment'].includes(key))) throw invalid();
+  return { after: query.after === undefined ? null : classroomId(query.after),
+    explicit: query.status !== undefined || query.filterAssignment !== undefined,
+    status: query.status === undefined ? 'all' as const : gradebookStatus(query.status),
+    assignmentId: query.filterAssignment === undefined ? null : classroomId(query.filterAssignment) };
+}
+
+export function gradebookPreference(value: unknown) {
+  const { row, commandId } = command(value, ['expectedRevision', 'status', 'assignmentId']);
+  return { commandId, expectedRevision: integer(row.expectedRevision, 0),
+    status: gradebookStatus(row.status), assignmentId: row.assignmentId === null ? null : classroomId(row.assignmentId) };
+}
+
 export function createClassroom(value: unknown) {
   const { row, commandId } = command(value, ['name', 'subject']);
   return { commandId, name: text(row.name, 100, false, true), subject: text(row.subject, 100, false) };
@@ -77,10 +141,13 @@ export function classroomReceipt(value: unknown) {
 
 export function assignmentDraft(value: unknown, create = false) {
   const fields = ['title', 'instructions', 'maxPoints'];
+  const withPractice = value !== null && typeof value === 'object' && Object.prototype.hasOwnProperty.call(value, 'practice');
+  if (withPractice) fields.push('practice');
   const { row, commandId } = command(value, create ? fields : [...fields, 'expectedRevision']);
   return {
     commandId, title: text(row.title, 180, false, true), instructions: text(row.instructions, 12000, true),
     maxPoints: integer(row.maxPoints, 1, 10000), expectedRevision: create ? 0 : integer(row.expectedRevision, 1),
+    ...(withPractice && { practice: practiceQuestions(row.practice) }),
   };
 }
 

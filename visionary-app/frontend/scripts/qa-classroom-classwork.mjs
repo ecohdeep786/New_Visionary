@@ -118,9 +118,25 @@ try {
   const assignmentId = new URL(tp.url()).searchParams.get('assignment');
   const assignmentPath = '/assignments/' + assignmentId;
   await tp.getByLabel('Instructions').fill(instructions);
+  await tp.getByText('Rehearsal questions', { exact: true }).click();
+  const authored = [
+    { prompt: 'Which tool makes cell boundaries easier to see?', options: ['Stopwatch', 'Microscope', 'Thermometer'],
+      answerIndex: 1, explanation: 'A microscope magnifies the sample.' },
+    { prompt: 'Which detail can support your response?', options: ['A guess', 'The visible cell boundary', 'The label on the drawer'],
+      answerIndex: 1, explanation: 'Use an observation from the sample as evidence.' },
+  ];
+  for (const [index, item] of authored.entries()) {
+    await button(tp, 'Add question').click();
+    const fields = tp.getByRole('group', { name: 'Question ' + (index + 1), exact: true });
+    await fields.getByLabel('Question prompt').fill(item.prompt);
+    for (const [option, value] of item.options.entries()) await fields.getByLabel('Choice ' + (option + 1), { exact: true }).fill(value);
+    await fields.getByLabel('Correct choice').selectOption(String(item.answerIndex));
+    await fields.getByLabel('Explanation (optional)').fill(item.explanation);
+  }
   await saved(tp);
   const draft = expectStatus(await read(firstTeacher, assignmentPath));
   assert.equal(draft.draft.instructions, instructions);
+  assert.deepEqual(draft.draft.practice.map(({ id, ...item }) => item), authored);
   assert.equal(draft.published, null);
   const preparationHome = await openServerPage(tp, base + '/dashboard/home', 'Continue preparation');
   assert.ok(!preparationHome.includes(instructions));
@@ -171,8 +187,8 @@ try {
   await lp.context().close();
   mark('Teacher Home reopened the preparation draft. Learner Home showed the published assignment, and the teacher could not read the unsubmitted response.');
 
-  const secondLearner = await device(learner, { width: 390, height: 844 });
-  const mobile = secondLearner.page;
+  let secondLearner = await device(learner, { width: 390, height: 844 });
+  let mobile = secondLearner.page;
   assert.equal(secondLearner.me.personId, lm.personId);
   const learnerHome = await openServerPage(mobile, base + '/dashboard/home', 'Continue classwork');
   assert.ok(!learnerHome.includes(firstAnswer));
@@ -184,12 +200,71 @@ try {
   await learnerResume.click();
   assert.equal(await mobile.getByLabel('Your response').inputValue(), firstAnswer);
   await mobile.screenshot({ path: join(evidence, 'learner-mobile-resume.png'), animations: 'disabled' });
+  await link(mobile, 'Private study').click();
+  const question = 'Which of my observations best explains the difference between the two samples?';
+  await mobile.getByLabel('Your private question', { exact: true }).fill(question);
+  await button(mobile, 'Rehearsal').click();
+  await saved(mobile);
+  await button(mobile, 'Next question').click();
+  await mobile.getByText('Question 2 of 2', { exact: true }).waitFor();
+  await mobile.getByRole('radio', { name: authored[1].options[0], exact: true }).check();
+  await saved(mobile);
+  const studyPath = submissionPath + '/study';
+  const studyUrl = mobile.url();
+  const privateStudy = expectStatus(await read(secondLearner, studyPath));
+  assert.equal(privateStudy.draft.question, question);
+  assert.equal(privateStudy.draft.position, 1);
+  assert.equal(privateStudy.draft.choice, 0);
+  assert.equal(privateStudy.result, null);
+  assert.ok(privateStudy.questions.every(item => !('answerIndex' in item) && !('explanation' in item)));
+  assert.equal((await read(firstTeacher, studyPath)).status, 404);
+  await mobile.context().close();
+
+  secondLearner = await device(learner, { width: 390, height: 844 });
+  mobile = secondLearner.page;
+  const studyHome = await openServerPage(mobile, base + '/dashboard/home', 'Continue private study');
+  assert.ok(!studyHome.includes(question) && !studyHome.includes(authored[1].prompt));
+  const studyLink = link(mobile, 'Continue private study');
+  assert.equal(new URL(await studyLink.getAttribute('href'), base).href, studyUrl);
+  const studyDocument = await mobile.request.get(studyUrl);
+  assert.equal(studyDocument.status(), 200);
+  assert.ok(!(await studyDocument.text()).includes(authored[1].explanation));
+  await studyLink.click();
+  const selected = mobile.getByRole('radio', { name: authored[1].options[0], exact: true });
+  assert.equal(await selected.isChecked(), true);
+  await mobile.screenshot({ path: join(evidence, 'learner-rehearsal-resume.png'), animations: 'disabled' });
+  const checked = await command(mobile, api(secondLearner, studyPath + '/attempts'), 'Check answer');
+  await mobile.getByText(authored[1].explanation, { exact: true }).waitFor();
+  assert.deepEqual(expectStatus(await call(mobile, api(secondLearner, studyPath + '/attempts'), lm.personId, checked.request)), checked.data);
+  const incorrect = expectStatus(await read(secondLearner, studyPath));
+  assert.equal(incorrect.attempts.length, 1);
+  assert.equal(incorrect.result.correct, false);
+  await command(mobile, api(secondLearner, studyPath + '/retry'), 'Try again');
+  const correct = mobile.getByRole('radio', { name: authored[1].options[1], exact: true });
+  await correct.check();
+  await saved(mobile);
+  await command(mobile, api(secondLearner, studyPath + '/attempts'), 'Check answer');
+  const attempts = expectStatus(await read(secondLearner, studyPath));
+  assert.deepEqual(attempts.attempts.map(item => item.correct), [true, false]);
+  assert.equal(attempts.draft.question, question);
+  await link(mobile, 'Back to classwork').click();
+  assert.equal(await mobile.getByLabel('Your response').inputValue(), firstAnswer);
+  mark('Another sign-in continued the exact private question, rehearsal position and selected answer. Server scoring kept both attempts and rejected teacher access.');
   await button(mobile, 'Review').click();
   await saved(mobile);
   const submitted = await command(mobile, api(secondLearner, submissionPath + '/revisions'), 'Submit response', 'Submit this response?');
   assert.deepEqual(expectStatus(await call(mobile, api(secondLearner, submissionPath + '/revisions'), lm.personId, submitted.request)), submitted.data);
   const gradebookUrl = classUrl + '?tab=gradebook';
   await openServerPage(tp, gradebookUrl, title);
+  const filters = tp.getByRole('form', { name: 'Gradebook filters' });
+  await filters.getByLabel('Assignment', { exact: true }).selectOption(assignmentId);
+  await filters.getByLabel('Submission status', { exact: true }).selectOption('submitted');
+  await button(tp, 'Apply filters').click();
+  await tp.waitForURL(url => url.searchParams.get('status') === 'submitted' && url.searchParams.get('filterAssignment') === assignmentId);
+  const storedFilters = expectStatus(await read(firstTeacher, classPath + '/gradebook')).preference;
+  assert.equal(storedFilters.assignmentId, assignmentId);
+  assert.equal(storedFilters.status, 'submitted');
+  assert.ok(!JSON.stringify(expectStatus(await read(firstTeacher, submissionPath))).includes(question));
   await link(tp, title).click();
   await heading(tp, 'Teacher review draft').waitFor();
   assert.equal(await tp.getByText(firstAnswer, { exact: true }).count(), 1);
@@ -205,13 +280,27 @@ try {
 
   const secondTeacher = await device(teacher);
   const desktop = secondTeacher.page;
+  await openServerPage(desktop, gradebookUrl, title);
+  const restoredFilters = desktop.getByRole('form', { name: 'Gradebook filters' });
+  assert.equal(await restoredFilters.getByLabel('Assignment', { exact: true }).inputValue(), assignmentId);
+  assert.equal(await restoredFilters.getByLabel('Submission status', { exact: true }).inputValue(), 'submitted');
+  await desktop.waitForURL(url => url.searchParams.get('status') === 'submitted' && url.searchParams.get('filterAssignment') === assignmentId);
+  await desktop.screenshot({ path: join(evidence, 'teacher-gradebook-filter-resume.png'), animations: 'disabled' });
+  const staleFilters = await call(desktop, api(secondTeacher, classPath + '/gradebook/preferences'), tm.personId, {
+    version: 1, commandId: randomUUID(), expectedRevision: storedFilters.revision - 1, status: 'all', assignmentId: null,
+  });
+  assert.equal(expectStatus(staleFilters, 409).code, 'revision_conflict');
+  assert.equal((await read(secondLearner, classPath + '/gradebook')).status, 404);
   const teacherHome = await openServerPage(desktop, base + '/dashboard/home', 'Continue review');
   assert.ok(!teacherHome.includes(firstFeedback) && !teacherHome.includes(firstAnswer));
   const teacherResume = link(desktop, 'Continue review');
   const reviewTarget = new URL(await teacherResume.getAttribute('href'), base);
   assert.equal(reviewTarget.searchParams.get('step'), 'review');
   reviewTarget.searchParams.delete('step');
-  assert.equal(reviewTarget.href, reviewUrl);
+  const savedReview = new URL(reviewUrl);
+  savedReview.searchParams.delete('status');
+  savedReview.searchParams.delete('filterAssignment');
+  assert.equal(reviewTarget.href, savedReview.href);
   await desktop.screenshot({ path: join(evidence, 'teacher-continue-home.png'), animations: 'disabled' });
   await teacherResume.click();
   try {
@@ -247,10 +336,12 @@ try {
     [2, nextAnswer, 8], [1, firstAnswer, null],
   ]);
   assert.equal(result.history[1].review.feedback, firstFeedback);
-  const grades = expectStatus(await read(secondTeacher, classPath + '/gradebook'));
+  assert.equal(expectStatus(await read(secondTeacher, classPath + '/gradebook')).items.length, 0);
+  const grades = expectStatus(await read(secondTeacher, classPath + '/gradebook?status=graded&filterAssignment=' + assignmentId));
+  assert.equal(grades.preference.status, 'submitted');
   assert.deepEqual(grades.items.map(row => [row.submissionId, row.state, row.revision, row.points]), [[submissionId, 'graded', 2, 8]]);
   await mobile.screenshot({ path: join(evidence, 'learner-released-grade.png'), animations: 'disabled' });
-  mark('Teacher Home resumed the private review in an independent sign-in. Learner Home reopened the returned response at Revise. The teacher released a grade on revision two.');
+  mark('An independent teacher session restored Gradebook filters and the review draft. A stale filter write was rejected. The completed grade left the Submitted filter and appeared under Graded.');
 
   const write = (actor, path, data) => call(actor.page, api(actor, path), actor.me.personId, { version: 1, commandId: randomUUID(), ...data });
   const isolated = expectStatus(await write(secondTeacher, '/classes', { name: 'Enrollment access check', subject: '' }));
@@ -263,10 +354,16 @@ try {
   const enrollment = expectStatus(await write(secondLearner, '/classes/join', { code: access.classroom.joinCode }));
   assert.equal(enrollment.id, isolated.id);
   assert.ok(expectStatus(await read(secondLearner, homePath)).secondary.some(item => item.assignmentId === unstarted.id));
+  const isolatedSubmission = expectStatus(await write(secondLearner, '/assignments/' + unstarted.id + '/submissions', {}));
+  const isolatedStudy = '/submissions/' + isolatedSubmission.id + '/study';
+  expectStatus(await write(secondLearner, isolatedStudy, {
+    assignmentVersion: 1, expectedRevision: 0, question: 'Private note from the access check.', mode: 'question', position: 0, choice: null,
+  }));
   const roster = expectStatus(await read(secondTeacher, isolatedPath + '/roster'));
   assert.equal(roster.items.length, 1);
   expectStatus(await write(secondTeacher, isolatedPath + '/roster/' + roster.items[0].enrollmentId + '/revoke', {}));
   assert.equal((await read(secondLearner, isolatedPath)).status, 404);
+  assert.equal((await read(secondLearner, isolatedStudy)).status, 404);
   assert.equal((await write(secondLearner, '/classes/join', { code: access.classroom.joinCode })).status, 404);
   const afterRemoval = expectStatus(await read(secondLearner, homePath));
   assert.ok(!JSON.stringify(afterRemoval).includes(isolated.id));
@@ -275,19 +372,58 @@ try {
 
   const demonstration = expectStatus(await write(secondTeacher, classPath + '/assignments', {
     title: 'Compare two microscope samples', instructions: 'Compare the visible boundaries in two cell samples.', maxPoints: 10,
+    practice: authored.map(item => ({ ...item, id: randomUUID() })),
   }));
   const demoAssignmentPath = '/assignments/' + demonstration.id;
   expectStatus(await write(secondTeacher, demoAssignmentPath + '/publish', { expectedRevision: demonstration.revision }));
   const demo = expectStatus(await write(secondLearner, demoAssignmentPath + '/submissions', {}));
   const answer = 'The onion sample had a rigid boundary. I’ll compare it with the cheek cell outline next.';
   expectStatus(await write(secondLearner, '/submissions/' + demo.id + '/draft', { expectedRevision: 1, step: 'respond', answer }));
-  const demoHome = await openServerPage(mobile, base + '/dashboard/home', 'Continue classwork');
+  const demoStudyPath = '/submissions/' + demo.id + '/study';
+  const demoQuestion = 'How should I describe the boundaries I can see in the two samples?';
+  const study = expectStatus(await write(secondLearner, demoStudyPath, {
+    assignmentVersion: 1, expectedRevision: 0, question: demoQuestion, mode: 'practice', position: 1, choice: null,
+  }));
+  expectStatus(await write(secondLearner, demoStudyPath, {
+    assignmentVersion: 1, expectedRevision: study.revision, question: demoQuestion, mode: 'practice', position: 1, choice: 1,
+  }));
+  const nextPrompt = 'Which detail helps you compare the two cell samples?';
+  const edited = expectStatus(await write(secondTeacher, demoAssignmentPath + '/draft', {
+    title: 'Compare two microscope samples', instructions: 'Compare the visible boundaries in two cell samples.', maxPoints: 10,
+    practice: authored.map((item, index) => ({ ...item, id: randomUUID(), prompt: index === 1 ? nextPrompt : item.prompt })),
+    expectedRevision: demonstration.revision,
+  }));
+  expectStatus(await write(secondTeacher, demoAssignmentPath + '/publish', { expectedRevision: edited.revision }));
+  const pinned = expectStatus(await read(secondLearner, demoStudyPath));
+  assert.equal(pinned.questions[1].prompt, authored[1].prompt);
+  assert.equal(pinned.assignmentVersion, 1);
+  const beforeAdopt = expectStatus(await read(secondLearner, '/submissions/' + demo.id));
+  expectStatus(await write(secondLearner, '/submissions/' + demo.id + '/adopt', { expectedRevision: beforeAdopt.draft.revision }));
+  const archived = expectStatus(await read(secondLearner, demoStudyPath + '?assignmentVersion=1'));
+  assert.equal(archived.historic, true);
+  assert.equal(archived.draft.question, demoQuestion);
+  assert.equal(archived.draft.choice, 1);
+  const obsolete = await write(secondLearner, demoStudyPath, {
+    assignmentVersion: 1, expectedRevision: archived.draft.revision, question: 'Obsolete edit', mode: 'question', position: 1, choice: 1,
+  });
+  assert.equal(expectStatus(obsolete, 409).code, 'study_version_changed');
+  const currentStudy = expectStatus(await read(secondLearner, demoStudyPath));
+  assert.equal(currentStudy.assignmentVersion, 2);
+  assert.equal(currentStudy.questions[1].prompt, nextPrompt);
+  const moved = expectStatus(await write(secondLearner, demoStudyPath, {
+    assignmentVersion: 2, expectedRevision: currentStudy.draft.revision, question: demoQuestion, mode: 'practice', position: 1, choice: null,
+  }));
+  expectStatus(await write(secondLearner, demoStudyPath, {
+    assignmentVersion: 2, expectedRevision: moved.revision, question: demoQuestion, mode: 'practice', position: 1, choice: 1,
+  }));
+  const demoHome = await openServerPage(mobile, base + '/dashboard/home', 'Continue private study');
   assert.ok(!demoHome.includes(answer));
-  const continueLink = link(mobile, 'Continue classwork');
+  const continueLink = link(mobile, 'Continue private study');
   const demoUrl = new URL(await continueLink.getAttribute('href'), base);
   assert.equal(demoUrl.searchParams.get('submission'), demo.id);
   await continueLink.click();
-  assert.equal(await mobile.getByLabel('Your response', { exact: true }).inputValue(), answer);
+  assert.equal(await mobile.getByRole('radio', { name: authored[1].options[1], exact: true }).isChecked(), true);
+  mark('Publishing a new assignment left the prior rehearsal pinned to its source. Adopting the new version kept earlier study read-only and restored the new position from Home.');
   proof.homeUrl = base + '/dashboard/home';
   proof.resumeUrl = demoUrl.href;
   proof.passed = true;

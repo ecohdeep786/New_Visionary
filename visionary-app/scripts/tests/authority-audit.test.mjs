@@ -13,7 +13,9 @@ const route = name => mapping.registered.find(row => row.route === name);
 const mutation = change => { const value = structuredClone(mapping); change(value); return value; };
 
 test('committed source inventory is complete and reproducible', () => {
-  assert.deepEqual(verifyMapping(mapping), { registered:139, infrastructure:8, proposed:12, future:15, productGroups:45 });
+  assert.deepEqual(verifyMapping(mapping), { registered:144, infrastructure:8, proposed:12, future:15, productGroups:45 });
+  assert.equal(route('GET /api/workspaces/:workspaceId/submissions/:submissionId/study').profile, 'classroomStudyRead');
+  assert.equal(route('POST /api/workspaces/:workspaceId/submissions/:submissionId/study/attempts').profile, 'classroomStudyWrite');
   assert.equal(route('POST /api/account/migration/local/:migrationId/commit').profile, 'deviceTransfer');
   assert.equal(route('GET /api/account/learning/history').profile, 'learningHistoryRead');
   assert.equal(route('GET /api/account/preferences').profile, 'workspacePreference');

@@ -17,9 +17,9 @@ import { personalCurriculumCopy } from '@/lib/personalCurriculumCopy';
 import { projectCopy } from '@/lib/projectCopy';
 import { roleMentorCopy } from '@/lib/roleMentorCopy';
 
-const classworkStep = { understand: 'Understand', respond: 'Respond', review: 'Review', revise: 'Revise' };
+const classworkStep = { understand: 'Understand', respond: 'Respond', review: 'Review', revise: 'Revise', study: 'Private study' };
 const classroomLabel = action => ({
-  CLASSWORK: 'Continue classwork',
+  CLASSWORK: action.step === 'study' ? 'Continue private study' : 'Continue classwork',
   CLASSROOM_PREPARATION: 'Continue preparation',
   CLASSROOM_REVIEW: action.queued ? 'Review submission' : 'Continue review',
   CLASSROOM_ASSIGNMENT: 'View assignment',

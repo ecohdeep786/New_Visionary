@@ -5,7 +5,7 @@ import { ClassroomDatabase, lockClassroomScopes, type ClassroomTx } from './clas
 import { classHostAuthority, enrollmentAuthority } from './classroom-scope';
 
 type ClassroomHomeKind = 'CLASSWORK' | 'CLASSROOM_PREPARATION' | 'CLASSROOM_REVIEW' | 'CLASSROOM_ASSIGNMENT';
-type ClassroomHomeStep = ClassroomStep | 'prepare';
+type ClassroomHomeStep = ClassroomStep | 'prepare' | 'study';
 type WorkRow = { classId: string; assignmentId: string; submissionId: string | null; workspaceId: string;
   title: string; classroomName: string; kind: ClassroomHomeKind; step: ClassroomHomeStep; updatedAt: Date };
 
@@ -28,17 +28,20 @@ async function learnerHome(tx: ClassroomTx, actor: ClassroomActor) {
   const { uid, workspaceId } = actor;
   const [recent] = await tx.$queryRaw<WorkRow[]>`
     SELECT s.classroom_id AS "classId",s.assignment_id AS "assignmentId",s.id AS "submissionId",
-      e.learner_workspace_id AS "workspaceId",v.title,c.name AS "classroomName",'CLASSWORK' AS kind,d.step,d.updated_at AS "updatedAt"
+      e.learner_workspace_id AS "workspaceId",v.title,c.name AS "classroomName",'CLASSWORK' AS kind,
+      CASE WHEN st.updated_at>d.updated_at THEN 'study' ELSE d.step END AS step,
+      GREATEST(st.updated_at,d.updated_at) AS "updatedAt"
     FROM classroom_enrollments e
     JOIN classrooms c ON c.id=e.classroom_id
     JOIN submissions s ON s.classroom_id=e.classroom_id AND s.learner_uid=e.learner_uid
       AND s.learner_workspace_id=e.learner_workspace_id
     JOIN assignment_versions v ON v.assignment_id=s.assignment_id AND v.version_no=s.assignment_version
     JOIN classwork_drafts d ON d.submission_id=s.id
+    LEFT JOIN classwork_studies st ON st.submission_id=s.id AND st.assignment_version=s.assignment_version
     WHERE e.learner_uid=${uid} AND e.revoked_at IS NULL AND s.state IN ('draft','returned')
       AND e.learner_workspace_id IN (${viewerWorkspaces(uid)})
       AND (${classHostAuthority}) AND (${enrollmentAuthority})
-    ORDER BY (e.learner_workspace_id=${workspaceId}) DESC,d.updated_at DESC,s.id DESC LIMIT 1`;
+    ORDER BY (e.learner_workspace_id=${workspaceId}) DESC,"updatedAt" DESC,s.id DESC LIMIT 1`;
   const assignments = await tx.$queryRaw<WorkRow[]>`
     SELECT c.id AS "classId",a.id AS "assignmentId",NULL::uuid AS "submissionId",e.learner_workspace_id AS "workspaceId",
       v.title,c.name AS "classroomName",'CLASSROOM_ASSIGNMENT' AS kind,'understand' AS step,v.published_at AS "updatedAt"
