@@ -85,9 +85,8 @@ test("Practice uses the server review queue", () => {
   assert.doesNotMatch(practice, /answerIndex|correct answer|question:/i);
 });
 
-test("Teacher Prepare and Growth link to published content", () => {
-  assert.match(teaching, /to="\/dashboard\/explore"/);
-  assert.doesNotMatch(teaching, /listJourneys|JourneyPreview|guide-example-card/);
+test("Teacher Prepare and Growth stay focused on the teacher's task", () => {
+  assert.doesNotMatch(teaching, /listJourneys|JourneyPreview|guide-example-card|\/dashboard\/explore/);
 });
 
 test("practice verifies cursor progress when an entire page contains archived samples", async () => {

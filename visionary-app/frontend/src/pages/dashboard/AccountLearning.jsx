@@ -43,21 +43,19 @@ export default function AccountLearning({ practice = false }) {
     </div>;
   }
 
-  const explore = <ProductAction to="/dashboard/explore">{t('Explore published sources')}</ProductAction>;
   let content;
   if (practice) content = <ConnectedPracticeQueue locale={locale} />;
   else if (resumeSession) {
     content = <ConnectedLessonResume locale={locale} sessionId={resumeSession} openPractice={params.get('step') === 'practice'} />;
   } else if (student) content = <PersonalCurriculum accountId={account.id} workspaceId={workspaceId} locale={locale} />;
-  else content = <ProductPanel aria-labelledby="live-learning-sources">
-    <ProductState titleId="live-learning-sources" title={t('Published sources')} icon={BookOpen}
-      description={t('Browse the curriculum sources available in this workspace.')} actions={explore} />
+  else content = <ProductPanel aria-labelledby="learning-library-title">
+    <ProductState titleId="learning-library-title" title={t('Learning library')} icon={BookOpen}
+      description={t('Browse the curriculum sources available in this workspace.')}
+      actions={<ProductAction to="/dashboard/learn/sources">{t('Open learning library')}</ProductAction>} />
   </ProductPanel>;
 
   return <div className="v-page v-learn-page" lang={locale}>
-    <WorkspaceIntro title={title} description={!practice && student && !resumeSession ? copy('Your curriculum, subject by subject.') : undefined} icon={icon}>
-      {!practice && student && !resumeSession && explore}
-    </WorkspaceIntro>
+    <WorkspaceIntro title={title} description={!practice && student && !resumeSession ? copy('Your curriculum, subject by subject.') : undefined} icon={icon} />
     {content}
     {personal && <WorkspaceDetails title={workspacePresentationCopy(locale)('learn')} className="v-learning-options">
       <ConnectedLearningHistory accountId={account.id} embedded />

@@ -83,8 +83,8 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale }) {
     onSuccess: (result, request) => {
       if (request.signal.aborted || request.account !== accountId || request.workspace !== workspaceId || firebaseAuth.currentProfile()?.id !== request.account) return;
       const key = ['account', accountId, 'personal-curriculum-place', workspaceId];
-      // Show the confirmed place at once, then re-read it: a slower progress
-      // request that started earlier must not replace it with older state.
+      // The separate readback already confirmed the place. Refresh the query
+      // so an earlier read cannot replace it with older data.
       queryClient.setQueryData(key, result);
       queryClient.invalidateQueries({ queryKey: key });
     },
@@ -202,7 +202,7 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale }) {
   const starting = start.variables?.node === selected?.id ? start : null;
   let placeStatus = null;
   if (starting?.isPending) placeStatus = { role: 'status', text: t('Saving your place…') };
-  else if (starting?.isError && !starting.variables.signal.aborted) placeStatus = { role: 'alert', text: t('Your place could not be saved. The {source} still opens.', { source: official }) };
+  else if (starting?.isError && !starting.variables.signal.aborted) placeStatus = { role: 'alert', text: t('Your saved place could not be confirmed.') };
   else if (savedHere) placeStatus = { role: 'status', text: `${t('Your place is saved to your account.')} ${t('Opened on {date}', { date: openedDate(locale, saved.updatedAt) })}` };
 
   return <section className="personal-curriculum" lang={locale} aria-labelledby="pc-title" aria-busy={query.isFetching} data-view={isRoot ? 'root' : 'node'}>

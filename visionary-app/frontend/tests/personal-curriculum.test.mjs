@@ -21,6 +21,7 @@ function fixture(path, options = {}) {
       version: 1, uid: 'u1', workspaceId: 'personal', status: 'ready', selection, release, source,
       trail: [subject, book], node: book, children: [chapter], ...(options.invalidChildren ? {children: [subject]} : {}), ...(options.node || {}),
     };
+    if (url === '/account/learning/curriculum/progress' && opts.method === 'POST' && options.committed) return options.committed;
     if (url.startsWith('/account/learning/curriculum/progress')) return options.progress === undefined ? {version: 1, uid: 'u1', workspaceId: 'personal', progress: null} : options.progress;
     if (url.startsWith('/account/learning/curriculum')) return options.overview || {
       version: 1, uid: 'u1', workspaceId: 'personal', status: 'ready', selection, release,
@@ -117,13 +118,18 @@ test('a saved place is read without selectors and an empty place is a complete a
   assert.equal(empty.progress, null);
 });
 
-test('starting a chapter posts only workspace and node and echoes the saved place', async () => {
+test('starting a chapter posts the workspace and node and separately reads back the saved place', async () => {
   const {calls, transport} = fixture('progress', {progress: {version: 1, uid: 'u1', workspaceId: 'personal', progress: place}});
   const client = createPersonalCurriculum(() => 'u1', transport);
   const result = await client.start('u1', 'personal', chapter.id);
   assert.equal(result.progress.nodeId, chapter.id);
   const [url, options] = calls.find(([url]) => url === '/account/learning/curriculum/progress');
   assert.equal(options.method, 'POST'); assert.deepEqual(options.body, {version: 1, workspaceId: 'personal', nodeId: chapter.id});
+  assert.deepEqual(calls.map(([url, opts]) => [url, opts.method || 'GET']), [
+    ['/auth/me?passive=1', 'GET'],
+    ['/account/learning/curriculum/progress', 'POST'],
+    ['/account/learning/curriculum/progress?workspaceId=personal', 'GET'],
+  ]);
   // A response for another node, a foreign account or a broken trail fails closed.
   const elsewhere = fixture('progress', {progress: {version: 1, uid: 'u1', workspaceId: 'personal', progress: {...place, nodeId: book.id, kind: 'book'}}});
   await assert.rejects(createPersonalCurriculum(() => 'u1', elsewhere.transport).start('u1', 'personal', chapter.id), /could not be verified/);
@@ -131,6 +137,15 @@ test('starting a chapter posts only workspace and node and echoes the saved plac
   await assert.rejects(createPersonalCurriculum(() => 'u1', foreign.transport).progress('u1', 'personal'), /could not be verified/);
   const broken = fixture('progress', {progress: {version: 1, uid: 'u1', workspaceId: 'personal', progress: {...place, trail: [{id: subject.id, title: 'Science'}]}}});
   await assert.rejects(createPersonalCurriculum(() => 'u1', broken.transport).progress('u1', 'personal'), /could not be verified/);
+});
+
+test('starting a chapter stays unconfirmed if the server readback is empty or older than the write', async () => {
+  const committed = {version: 1, uid: 'u1', workspaceId: 'personal', progress: place};
+  const older = {...place, updatedAt: '2026-12-04T09:58:00.000Z'};
+  for (const progress of [null, older]) {
+    const {transport} = fixture('progress', {committed, progress: {...committed, progress}});
+    await assert.rejects(createPersonalCurriculum(() => 'u1', transport).start('u1', 'personal', chapter.id), /could not be verified/);
+  }
 });
 
 test('an account change before starting never posts the place', async () => {

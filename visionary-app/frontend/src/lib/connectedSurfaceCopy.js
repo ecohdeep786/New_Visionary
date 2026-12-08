@@ -44,7 +44,7 @@ const entries = [
   ["Retry practice action","अभ्यास की क्रिया फिर आज़माएँ","অনুশীলনের কাজটি আবার চেষ্টা করুন"],
   ["Continue reading","पढ़ना जारी रखें","পড়া চালিয়ে যান"],
   ["Explore","खोजें","অন্বেষণ"],
-  ["Explore published sources","प्रकाशित स्रोत खोजें","প্রকাশিত উৎস অন্বেষণ করুন"],
+  ["Open learning library","अध्ययन लाइब्रेरी खोलें","পড়ার লাইব্রেরি খুলুন"],
   ["Open Guide","Guide खोलें","Guide খুলুন"],
   ["View history","इतिहास देखें","ইতিহাস দেখুন"],
   ["Browse the curriculum sources available in this workspace.","इस कार्यक्षेत्र में उपलब्ध पाठ्यक्रम स्रोत देखें।","এই কর্মক্ষেত্রে উপলব্ধ পাঠ্যক্রমের উৎস দেখুন।"],

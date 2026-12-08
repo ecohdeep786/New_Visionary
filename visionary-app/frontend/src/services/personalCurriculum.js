@@ -117,13 +117,17 @@ export function createPersonalCurriculum(getAccountId, transport = request) {
         typeof saved.updatedAt !== 'string' || !Number.isFinite(Date.parse(saved.updatedAt))) throw invalid();
     return result;
   }
+  async function readProgress(accountId, workspaceId, opts, check) {
+    const result = await transport(`${path('/progress')}?workspaceId=${encodeURIComponent(workspaceId)}`, opts);
+    check();
+    return place(result, accountId, workspaceId);
+  }
   async function progress(accountId, workspaceId, signal) {
     if (!reference.test(workspaceId || '')) throw invalid();
     const { check, options: opts } = options(accountId, signal); check();
     const profile = await transport('/auth/me?passive=1', opts); check();
     if (profile?.id !== accountId) throw Object.assign(invalid(), { status: 401 });
-    const result = await transport(`${path( '/progress')}?workspaceId=${encodeURIComponent(workspaceId)}`, opts); check();
-    return place(result, accountId, workspaceId);
+    return readProgress(accountId, workspaceId, opts, check);
   }
   async function start(accountId, workspaceId, nodeId, signal) {
     if (!reference.test(workspaceId || '') || !id(nodeId)) throw invalid();
@@ -133,7 +137,10 @@ export function createPersonalCurriculum(getAccountId, transport = request) {
     const result = await transport(`${path( '/progress')}`, { ...opts, method: 'POST', body: { version: 1, workspaceId, nodeId } }); check();
     place(result, accountId, workspaceId);
     if (result.progress?.nodeId !== nodeId) throw invalid();
-    return result;
+    const confirmed = await readProgress(accountId, workspaceId, opts, check);
+    if (confirmed.progress?.nodeId !== nodeId ||
+        Date.parse(confirmed.progress.updatedAt) < Date.parse(result.progress.updatedAt)) throw invalid();
+    return confirmed;
   }
   return { overview, node, prepare, progress, start };
 }

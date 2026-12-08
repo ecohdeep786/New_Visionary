@@ -91,7 +91,10 @@ try {
   await page.getByRole('heading',{name:'Explore',exact:true}).waitFor();
   assert.equal(await page.getByRole('slider').count(),0);
   await page.goto(origin+'/dashboard/learn');
-  await page.getByRole('link',{name:'Explore published sources',exact:true}).click();
+  const learn = page.locator('.v-learn-page');
+  await learn.getByRole('heading',{name:'Learn',exact:true}).waitFor();
+  assert.equal(await learn.locator('a[href="/dashboard/explore"],a[href="/dashboard/learn/sources"]').count(),0);
+  await page.goto(origin+'/dashboard/explore');
   await page.getByRole('heading',{name:'Explore',exact:true}).waitFor();
   await page.getByText('The source catalogue is unavailable.',{exact:true}).waitFor();
   catalogStatus = 200;
@@ -146,7 +149,8 @@ try {
   assert.equal(await other.getByRole('button',{name:'Practice fractions',exact:true}).count(),0);
   await other.getByRole('navigation',{name:'Primary navigation'}).getByRole('link',{name:'Learn',exact:true}).click();
   await personalWorkspace.waitFor();
-  await other.getByRole('link',{name:'Explore published sources',exact:true}).click();
+  assert.equal(await other.locator('main a[href="/dashboard/explore"]').count(),0);
+  await other.goto(origin+'/dashboard/explore');
   await other.getByRole('link',{name:'Test stage',exact:true}).waitFor();
   assert.deepEqual(mismatchedLearningRequests,[]);
   await otherContext.close();

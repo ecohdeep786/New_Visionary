@@ -10,10 +10,7 @@ export default function PersonalLearningWorkspace({ locale }) {
       titleId="personal-learning-workspace-title"
       title={t('Open your personal workspace')}
       description={t('Your lessons and practice are saved in your personal workspace.')}
-      actions={<>
-        <ProductAction to="/dashboard/workspaces" variant="primary">{t('Workspaces')}</ProductAction>
-        <ProductAction to="/dashboard/explore">{t('Explore published sources')}</ProductAction>
-      </>}
+      actions={<ProductAction to="/dashboard/workspaces" variant="primary">{t('Workspaces')}</ProductAction>}
     />
   </ProductPanel>;
 }
