@@ -9,7 +9,7 @@ export default function CareerEvidence({ t, client, scope, id, draft, ready, pan
   const [history, setHistory] = useState(panel.history);
   const submit = useCareerAction();
   const paging = useCareerAction();
-  const write = value => draft.setValue({ ...draft.value, evidence: { ...evidence, ...value } });
+  const write = patch => draft.setValue(current => ({ ...current, evidence: { ...current.evidence, ...patch } }));
   function selectKind(event) {
     setKind(event.target.value);
     write({ source: null });

@@ -9605,7 +9605,7 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountPortfolio.jsx:28:45",
+        "frontend/src/pages/dashboard/AccountPortfolio.jsx:32:35",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -48252,14 +48252,14 @@
       "events": [
         {
           "event": "onChange",
-          "expression": "{next => draft.setValue({ ...draft.value, ...next })}"
+          "expression": "{next => draft.setValue(current => ({ ...current, ...next }))}"
         }
       ],
       "calls": [
         "draft.setValue"
       ],
       "disabled": null,
-      "declarationSha256": "37c1a6da90724119726c49324afb973503d6b8ecb705671bff42f6ba2a895eb4",
+      "declarationSha256": "952ccd490a859194f37a788fdf6a33ca04e314bc6a7897fcf3219e139efcf762",
       "routeIds": [
         "/dashboard/career",
         "/dashboard/library",
@@ -49618,10 +49618,10 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountPortfolio.jsx:28:45",
+      "id": "frontend/src/pages/dashboard/AccountPortfolio.jsx:32:35",
       "file": "frontend/src/pages/dashboard/AccountPortfolio.jsx",
-      "line": 28,
-      "column": 45,
+      "line": 32,
+      "column": 35,
       "tag": "ProductAction",
       "events": [
         {
@@ -71647,11 +71647,11 @@
     },
     {
       "file": "frontend/src/components/dashboard/CareerEvidence.jsx",
-      "sourceSha256": "d4ee35419b1fe2aaf4c990f4202448cfee9bc727cb50f6d80f2d3d032e8d5de2"
+      "sourceSha256": "f9b1e0a39e2c2e31672eb92838f7ec4eb2a0a5c938e87148624348063eb6ea13"
     },
     {
       "file": "frontend/src/components/dashboard/CareerPortfolio.jsx",
-      "sourceSha256": "82064d54553ee5067bffb0efaafc8d3266813c95ef1017dd10c55e70194b3e42"
+      "sourceSha256": "7db59ecdb4ec2f275058ec7a9c50c6e095836f437a38eeb6ef31414da7530a99"
     },
     {
       "file": "frontend/src/components/dashboard/CareerSourcePicker.jsx",
@@ -72839,7 +72839,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "sourceSha256": "48f55dd34d2bbbd51c146183450b71f83529073e3730dacb1d72b7cddec534f3"
+      "sourceSha256": "599a9404c1c6273f9fe6625eaf9e80ebcec8020fcaa12828fcf946586b390e32"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
@@ -72863,7 +72863,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountPortfolio.jsx",
-      "sourceSha256": "cf8c782d86c1c6250717aacf544bedc767fbaf1c22b7e79a21957785005c76d5"
+      "sourceSha256": "51acaaad51af432b3143a84ba8a51de30e9665bb51ade0a08e162317aca333c9"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountPreferences.jsx",

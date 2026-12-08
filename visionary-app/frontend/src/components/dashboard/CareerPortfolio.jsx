@@ -60,7 +60,7 @@ export default function CareerPortfolio({ t, scope, id, client, draft, ready, pa
     enabled: Boolean(pin && reviewed === pinKey), retry: false,
   });
   const shown = reviewed === pinKey && preview.isSuccess && !preview.isPaused ? preview.data : null;
-  const change = value => draft.setValue({ ...draft.value, ...value });
+  const change = patch => draft.setValue(current => ({ ...current, ...patch }));
   const cancel = () => setConfirmation(null);
   function confirm(event) {
     event.preventDefault();

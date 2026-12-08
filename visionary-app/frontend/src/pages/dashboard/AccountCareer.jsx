@@ -188,7 +188,7 @@ function GoalDraft({ record, client, step, scope, panel, t, showGoal, reload }) 
   return <>
     {step === 'direction' && <section className="v-card grid gap-4">
       <h2 className="text-lg font-semibold">{t('Goal details')}</h2>
-      <DirectionFields value={draft.value} t={t} onChange={next => draft.setValue({ ...draft.value, ...next })} />
+      <DirectionFields value={draft.value} t={t} onChange={next => draft.setValue(current => ({ ...current, ...next }))} />
     </section>}
     {step === 'evidence' && <CareerEvidence {...props} />}
     {step === 'portfolio' && <CareerPortfolio {...props} />}
