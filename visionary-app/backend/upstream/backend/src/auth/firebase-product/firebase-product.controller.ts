@@ -39,12 +39,14 @@ export class FirebaseProductController extends ProductRequestAuthority {
       const { uid } = await this.commandAccount(req, false);
       const profile = await this.service.me(uid);
       const privateProjects = this.config.get('DATA_BUILD_PROJECTS_ENABLED') === 'true' && activeProjectAccount(profile);
+      const sources = privateProjects && this.config.get('DATA_PROJECT_SOURCE_EDITOR_ENABLED') === 'true';
+      const runs = sources && this.config.get('DATA_BUILD_RUNS_ENABLED') === 'true';
       return { ...profile, workspace_features: {
         private_projects: privateProjects,
         private_project_continuity: privateProjects && this.config.get('DATA_CONTINUITY_ENABLED') === 'true',
-        private_project_source_editor: privateProjects && this.config.get('DATA_PROJECT_SOURCE_EDITOR_ENABLED') === 'true',
-        private_project_runs: privateProjects && this.config.get('DATA_PROJECT_SOURCE_EDITOR_ENABLED') === 'true' &&
-          this.config.get('DATA_BUILD_RUNS_ENABLED') === 'true',
+        private_project_source_editor: sources,
+        private_project_runs: runs,
+        private_project_deployments: runs && this.config.get('DATA_BUILD_DEPLOYMENTS_ENABLED') === 'true',
         private_project_revision_files: privateProjects && this.config.get('DATA_PROJECT_UPLOADS_ENABLED') === 'true' &&
           this.config.get('DATA_PROJECT_REVISION_FILES_ENABLED') === 'true',
         private_project_downloads: privateProjects && this.config.get('DATA_PROJECT_UPLOADS_ENABLED') === 'true' &&

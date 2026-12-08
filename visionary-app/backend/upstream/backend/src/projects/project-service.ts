@@ -13,6 +13,7 @@ import { commandKey, contentDigest, encodePayload } from './project-lookups';
 import type { projectSourceQuery, SourceCommand, SourcePin } from './project-source-contract';
 import type { ProjectSources } from './project-sources';
 import { ProjectRuns, type startBuildRun } from './project-runs';
+import type { ProjectDeployments, prepareDeployment, confirmDeployment } from './project-deployments';
 import {
   ProjectError,
   type ProjectOwner,
@@ -94,7 +95,7 @@ export class PrivateProjectService {
   constructor(private readonly db: PrismaClient, private readonly quarantine?: QuarantineStorage,
     private readonly wakeInspection?: () => Promise<void>, private readonly originals?: GenerationReader,
     private readonly downloadPolicyVersion?: string, private readonly sources?: ProjectSources,
-    private readonly runs?: ProjectRuns) {}
+    private readonly runs?: ProjectRuns, private readonly deployments?: ProjectDeployments) {}
 
   private scoped<T>(actor: ProjectOwner, run: (tx: Tx, owner: ProjectOwner) => Promise<T>, timeout?: number) {
     const owner = { ...actor };
@@ -330,6 +331,36 @@ export class PrivateProjectService {
   private runStore() {
     if (!this.runs) throw new ProjectError('unavailable');
     return this.runs;
+  }
+
+  listDeployments(id: string, actor: ProjectOwner, before: number | null) {
+    const deployments = this.deploymentStore();
+    return this.withSources(id, actor, (_sources, tx, scope) => deployments.list(tx, scope, before));
+  }
+
+  readDeployment(id: string, actor: ProjectOwner, deploymentId: string | null) {
+    const deployments = this.deploymentStore();
+    return this.withSources(id, actor, (_sources, tx, scope) => deployments.read(tx, scope, deploymentId));
+  }
+
+  prepareDeployment(id: string, actor: ProjectOwner, input: ReturnType<typeof prepareDeployment>) {
+    const deployments = this.deploymentStore();
+    return this.withSources(id, actor, (_sources, tx, scope) => deployments.prepare(tx, scope, input));
+  }
+
+  readDeploymentReview(id: string, actor: ProjectOwner, reviewId: string) {
+    const deployments = this.deploymentStore();
+    return this.withSources(id, actor, (_sources, tx, scope) => deployments.review(tx, scope, reviewId));
+  }
+
+  confirmDeployment(id: string, actor: ProjectOwner, input: ReturnType<typeof confirmDeployment>) {
+    const deployments = this.deploymentStore();
+    return this.withSources(id, actor, (_sources, tx, scope) => deployments.confirm(tx, scope, input));
+  }
+
+  private deploymentStore() {
+    if (!this.deployments) throw new ProjectError('unavailable');
+    return this.deployments;
   }
 
   private withSources<T>(id: string, actor: ProjectOwner,

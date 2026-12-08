@@ -520,6 +520,21 @@
       "environment": "production-source"
     },
     {
+      "id": "/dashboard/build/release",
+      "path": "/dashboard/build/release",
+      "index": false,
+      "component": "AccountBuildRelease",
+      "componentImport": "@/pages/dashboard/AccountBuildRelease",
+      "redirect": null,
+      "segment": "protected",
+      "auth": "required",
+      "guards": [
+        "ProtectedRoute",
+        "OnboardingGate"
+      ],
+      "environment": "production-source"
+    },
+    {
       "id": "/dashboard/ask",
       "path": "/dashboard/ask",
       "index": false,
@@ -948,10 +963,10 @@
     }
   ],
   "summary": {
-    "total": 69,
+    "total": 70,
     "public": 24,
     "auth": 6,
-    "protected": 35,
+    "protected": 36,
     "redirects": 2,
     "catchAll": "*",
     "siteOrigin": "https://visionary.org.in"

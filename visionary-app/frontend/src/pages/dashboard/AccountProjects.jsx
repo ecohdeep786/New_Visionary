@@ -47,6 +47,7 @@ function ProjectAccess({scope}) {
   const activityId = params.get('activity');
   const sourceRevision = params.get('revision');
   const runId = params.get('run');
+  const reviewId = params.get('review');
   const seed = initial?.projectId === id && initial.activityId === activityId && (initial.sourceRevision ?? null) === sourceRevision ? initial : null;
   const openSourceRevision = number => setParams(previous => {
     const next = new URLSearchParams(previous);
@@ -64,9 +65,15 @@ function ProjectAccess({scope}) {
     next.set('run', run.runId);
     return next;
   });
+  const openReview = review => setParams(previous => {
+    const next = new URLSearchParams(previous);
+    if (review) next.set('review', review);
+    else next.delete('review');
+    return next;
+  }, { replace: true });
   return id ? <PrivateProjectEditor key={JSON.stringify([id, activityId])} client={client} id={id} activityId={activityId}
     initial={seed} locale={locale} onBack={()=>setParams({})} sourceRevision={sourceRevision} onSourceRevision={openSourceRevision}
-    runId={runId} onRun={openRun}/> :
+    runId={runId} onRun={openRun} reviewId={reviewId} onReview={openReview}/> :
     <PrivateProjectList client={client} initialPage={seed?.page} locale={locale} open={id=>setParams({artifact:id})}/>;
 }
 

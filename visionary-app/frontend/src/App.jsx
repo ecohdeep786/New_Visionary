@@ -116,6 +116,7 @@ const RoleHome = page(import.meta.glob('/src/components/dashboard/AccountRoleHom
 const AccountLearning = page(import.meta.glob('/src/pages/dashboard/AccountLearning.jsx'))
 const LearningLibrary = page(import.meta.glob('/src/components/dashboard/LearningLibrary.jsx'))
 const AccountProjects = page(import.meta.glob('/src/pages/dashboard/AccountProjects.jsx'))
+const AccountBuildRelease = page(import.meta.glob('/src/pages/dashboard/AccountBuildRelease.jsx'))
 const AccountGuide = page(import.meta.glob('/src/pages/dashboard/AccountGuide.jsx'))
 const Support = page(import.meta.glob('/src/pages/dashboard/Support.jsx'))
 const Relationships = page(import.meta.glob('/src/pages/dashboard/AccountRelationships.jsx'))
@@ -224,6 +225,7 @@ export const productRoutes = createRoutesFromElements(
           <Route path="learn/:topicId" element={<AccountLearning />} />
           <Route path="practice" element={<AccountLearning practice />} />
           <Route path="build" element={<AccountProjects />} />
+          <Route path="build/release" element={<AccountBuildRelease />} />
           <Route path="ask" element={<AccountGuide />} />
           <Route path="subscription" element={<Subscription />} />
           <Route path="class/:classId" element={<ServiceRoom area="class" />} />

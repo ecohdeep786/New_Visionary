@@ -13,7 +13,7 @@ const route = name => mapping.registered.find(row => row.route === name);
 const mutation = change => { const value = structuredClone(mapping); change(value); return value; };
 
 test('committed source inventory is complete and reproducible', () => {
-  assert.deepEqual(verifyMapping(mapping), { registered:115, infrastructure:8, proposed:12, future:15, productGroups:44 });
+  assert.deepEqual(verifyMapping(mapping), { registered:120, infrastructure:8, proposed:12, future:15, productGroups:45 });
   assert.equal(route('POST /api/account/migration/local/:migrationId/commit').profile, 'deviceTransfer');
   assert.equal(route('GET /api/account/learning/history').profile, 'learningHistoryRead');
   assert.equal(route('GET /api/account/preferences').profile, 'workspacePreference');
@@ -98,7 +98,7 @@ test('future list/download/export/job/support operations have non-public require
   assert.equal(mapping.future.find(x=>x.operation==='export.request-status').profile,'domain');
   assert.equal(mapping.future.find(x=>x.operation==='export.worker-execute').profile,'privateJob');
   assert.equal(mapping.future.find(x=>x.operation==='export.download').profile,'privateFile');
-  assert.equal(mapping.future.find(x=>x.operation==='build.review-and-deploy').profile,'domain');
+  assert.equal(mapping.future.find(x=>x.operation==='build.hosted-application-distribution').profile,'domain');
 });
 test('guardian, institution, coaching and stage grants are separate, with one future profile owner', () => {
   assert.match(mapping.profiles.guardian.actor,/not a payer/);

@@ -24,6 +24,7 @@ import { FilePolicyError } from '../file/upload.service';
 import { projectHistoryPage } from './project-lookups';
 import { projectSourceCommand, projectSourcePin, projectSourceQuery } from './project-source-contract';
 import { buildRunCursor, buildRunId, startBuildRun } from './project-runs';
+import { confirmDeployment, deploymentCursor, deploymentId, prepareDeployment } from './project-deployments';
 import { isConsentVersion } from '../consent/consent-types';
 import { SavedFileDelivery } from './saved-file-delivery';
 import { readProjectPart } from './read-project-part';
@@ -384,6 +385,39 @@ export class ProjectsController extends ProductRequestAuthority {
   @Header('Cache-Control', 'no-store')
   cancelRun(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('id') id: string, @Param('runId') runId: string) {
     return this.access(req, workspace, true, (service, owner) => service.cancelRun(id, owner, buildRunId(runId)));
+  }
+
+  @Get(':id/deployments')
+  @Header('Cache-Control', 'no-store')
+  listDeployments(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('id') id: string,
+    @Query() query: Record<string, unknown>) {
+    return this.access(req, workspace, false, (service, owner) => service.listDeployments(id, owner, deploymentCursor(query)));
+  }
+
+  @Get(':id/deployments/reviews/:reviewId')
+  @Header('Cache-Control', 'no-store')
+  getDeploymentReview(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('id') id: string,
+    @Param('reviewId') reviewId: string) {
+    return this.access(req, workspace, false, (service, owner) => service.readDeploymentReview(id, owner, deploymentId(reviewId)));
+  }
+
+  @Get(':id/deployments/:deploymentId')
+  @Header('Cache-Control', 'no-store')
+  getDeployment(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('id') id: string,
+    @Param('deploymentId') release: string) {
+    return this.access(req, workspace, false, (service, owner) => service.readDeployment(id, owner, release === 'current' ? null : deploymentId(release)));
+  }
+
+  @Post(':id/deployments/reviews')
+  @Header('Cache-Control', 'no-store')
+  prepareDeployment(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('id') id: string, @Body() command: unknown) {
+    return this.access(req, workspace, true, (service, owner) => service.prepareDeployment(id, owner, prepareDeployment(command)));
+  }
+
+  @Post(':id/deployments')
+  @Header('Cache-Control', 'no-store')
+  confirmDeployment(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('id') id: string, @Body() command: unknown) {
+    return this.access(req, workspace, true, (service, owner) => service.confirmDeployment(id, owner, confirmDeployment(command)));
   }
 
   @Get(':id/revisions')

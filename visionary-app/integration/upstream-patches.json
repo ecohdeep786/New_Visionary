@@ -708,6 +708,22 @@
           "afterSha256": "512a0c13b27bfc7238e66acac1c2bbff785ae0d843eb7e5c91070f58101df055"
         }
       ]
+    },
+    {
+      "id": "2026-12-08-build-deployments",
+      "date": "2026-12-08",
+      "decision": "Desktop master blueprint, section 6.5 and WP-04.",
+      "reason": "Persist immutable Build publication reviews and rollback-aware release history.",
+      "diff": "integration/upstream-patches/2026-12-08-build-deployments.patch",
+      "diffSha256": "d6040a74b1d26dac25af62a277215afec7716647d2f2db9820e079af50b74e1e",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "512a0c13b27bfc7238e66acac1c2bbff785ae0d843eb7e5c91070f58101df055",
+          "afterSha256": "ff19854654998becd956d68a251520249a2494e10835d94a80304e2c35a7b2b8"
+        }
+      ]
     }
   ]
 }

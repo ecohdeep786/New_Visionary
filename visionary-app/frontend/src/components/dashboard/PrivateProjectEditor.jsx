@@ -4,7 +4,7 @@ import PrivateProjectFiles from './PrivateProjectFiles';
 import SavedFileDownload from './SavedFileDownload';
 import ProjectCriteria from './ProjectCriteria';
 import ProjectSourceEditor from './ProjectSourceEditor';
-import ProjectRunPanel from './ProjectRunPanel';
+import ProjectDelivery from './ProjectDelivery';
 import { projectCopy } from '@/lib/projectCopy';
 import { projectSourceCopy } from '@/lib/projectSourceCopy';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
@@ -69,7 +69,7 @@ function SavedDetails({ draft, files, t, client, projectId, version }) {
 }
 
 export default function PrivateProjectEditor({ client, id, activityId, locale, onBack, initial, sourceRevision = null, onSourceRevision,
-  runId = null, onRun }) {
+  runId = null, onRun, reviewId = null, onReview }) {
   const t = projectCopy(locale);
   const copy = connectedSurfaceCopy(locale);
   const [record, setRecord] = useState(initial?.record ?? null),
@@ -491,8 +491,9 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
             head={record.project.currentRevision} revision={sourceRevisionParameter(sourceRevision)} seed={initial?.sourceRevision === sourceRevision ? initial?.source : undefined}
             refresh={reloadSources} locked={busy || Boolean(pending) || Boolean(newer)} onState={setSourceState} onLatest={reviewProjectForSources}
             onDraft={() => onSourceRevision(null)} locale={locale} />}
-          {client.runs && record && <ProjectRunPanel id={id} client={client.runs} locale={locale} seed={initial?.runs} selected={runId}
-            head={record.head} blocked={blocked || dirty || Boolean(sourceState?.unsaved)} onOpen={onRun}/>}
+          {client.runs && record && <ProjectDelivery id={id} client={client} locale={locale} seed={initial} runId={runId}
+            head={record.head} blocked={blocked || dirty || Boolean(sourceState?.unsaved)} onRun={onRun}
+            reviewId={reviewId} onReview={onReview}/>}
           <div className="v-project-workbench grid gap-6 xl:grid-cols-[1.2fr_1fr]">
             <section className="v-project-document-editor">
               <label className="text-sm">

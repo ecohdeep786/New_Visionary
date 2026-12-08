@@ -3,6 +3,7 @@ import { privateProjectUploads } from './privateProjectUploads.js';
 import { projectPositionClient } from './projectPositionClient.js';
 import { projectSourceClient } from './projectSourceClient.js';
 import { projectRunClient } from './projectRunClient.js';
+import { projectDeploymentClient } from './projectDeploymentClient.js';
 import { createAuthTransport } from '../api/firebase/authTransport.js';
 
 const transport = createAuthTransport({ basePath: '/api' });
@@ -20,6 +21,7 @@ export function privateProjects(scope, currentAccount, active, request = transpo
   let continuityEnabled = false;
   let sourceEditorEnabled = false;
   let runsEnabled = false;
+  let deploymentsEnabled = false;
   function applyFeatures(features) {
     uploadsEnabled = features?.private_project_uploads === true;
     downloadsEnabled = uploadsEnabled && features.private_project_downloads === true;
@@ -27,6 +29,7 @@ export function privateProjects(scope, currentAccount, active, request = transpo
     continuityEnabled = features?.private_project_continuity === true;
     sourceEditorEnabled = features?.private_project_source_editor === true;
     runsEnabled = sourceEditorEnabled && features.private_project_runs === true;
+    deploymentsEnabled = runsEnabled && features.private_project_deployments === true;
     return features?.private_projects === true;
   }
   applyFeatures(initialFeatures);
@@ -49,6 +52,7 @@ export function privateProjects(scope, currentAccount, active, request = transpo
   };
   const sources = projectSourceClient(personId, workspaceId, path, scopedRequest);
   const runs = projectRunClient(personId, workspaceId, path, scopedRequest);
+  const deployments = projectDeploymentClient(personId, workspaceId, path, scopedRequest);
   function owned(p) {
     if (
       !projectId(p?.projectId) ||
@@ -113,6 +117,7 @@ export function privateProjects(scope, currentAccount, active, request = transpo
     get position() { return continuityEnabled ? position : null; },
     get sources() { return sourceEditorEnabled ? sources : null; },
     get runs() { return runsEnabled ? runs : null; },
+    get deployments() { return deploymentsEnabled ? deployments : null; },
     files: privateProjectUploads(path, scopedRequest),
     get downloadsEnabled() { return downloadsEnabled; },
     async downloadFile(id, version, file, signal) {

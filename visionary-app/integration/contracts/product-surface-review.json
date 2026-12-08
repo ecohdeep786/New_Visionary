@@ -2315,6 +2315,28 @@
         "POST /api/workspaces/:workspaceId/projects"
       ]
     },
+    "frontend/src/components/dashboard/ProjectDelivery.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Private publishers review the exact run artifact, explicitly confirm publication and verify the stored release through readback.",
+      "followUp": ["BUILD-09", "SYNC-02"],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/projects/:id/deployments",
+        "GET /api/workspaces/:workspaceId/projects/:id/deployments/:deploymentId",
+        "GET /api/workspaces/:workspaceId/projects/:id/deployments/reviews/:reviewId",
+        "POST /api/workspaces/:workspaceId/projects/:id/deployments/reviews",
+        "POST /api/workspaces/:workspaceId/projects/:id/deployments"
+      ]
+    },
+    "frontend/src/pages/dashboard/AccountBuildRelease.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "The authenticated deployment URL reads and verifies an active or immutable historical artifact for the private project owner.",
+      "followUp": ["BUILD-09", "SYNC-02"],
+      "endpoints": ["GET /api/workspaces/:workspaceId/projects/:id/deployments/:deploymentId"]
+    },
     "frontend/src/components/dashboard/ProjectRunPanel.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
@@ -2962,6 +2984,26 @@
         "GET /api/workspaces/:workspaceId/projects/:id/runs/:runId",
         "GET /api/workspaces/:workspaceId/projects/:id/runs/:runId/events",
         "POST /api/workspaces/:workspaceId/projects/:id/runs/:runId/cancel"
+      ]
+    },
+    {
+      "id": "private-project-deployments",
+      "state": "connected",
+      "execution": "server",
+      "routes": ["/dashboard/build", "/dashboard/build/release"],
+      "files": [
+        "frontend/src/components/dashboard/ProjectDelivery.jsx",
+        "frontend/src/pages/dashboard/AccountBuildRelease.jsx",
+        "frontend/src/services/projectDeploymentClient.js"
+      ],
+      "reason": "Explicit publisher confirmation records the reviewed revision and private preview artifact in immutable release history. Verified deployment URLs and rollback read from the owning project. Hosted acceptance is pending.",
+      "followUp": ["BUILD-09", "SYNC-02"],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/projects/:id/deployments",
+        "GET /api/workspaces/:workspaceId/projects/:id/deployments/:deploymentId",
+        "GET /api/workspaces/:workspaceId/projects/:id/deployments/reviews/:reviewId",
+        "POST /api/workspaces/:workspaceId/projects/:id/deployments/reviews",
+        "POST /api/workspaces/:workspaceId/projects/:id/deployments"
       ]
     },
     {

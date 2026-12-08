@@ -57,7 +57,7 @@ function useRunEvents(client, id, runId, seed, refresh) {
   return { page: page?.run.runId === runId ? page : null, error: error && error.runId === runId ? error.kind : null };
 }
 
-export default function ProjectRunPanel({ id, client, locale, seed, selected, head, blocked, onOpen }) {
+export default function ProjectRunPanel({ id, client, locale, seed, selected, head, blocked, onOpen, onReview, reviewing }) {
   const t = projectSourceCopy(locale);
   const panelId = useId();
   const active = useRef(true);
@@ -175,6 +175,10 @@ export default function ProjectRunPanel({ id, client, locale, seed, selected, he
       <p role="status">{t('Revision {number}', { number: item.projectRevision })} · {t(runName[status])}</p>
       {activeBuildRun(status) && <ProductAction busy={busy} onClick={cancel}>
         <Square size={14} aria-hidden="true" />{t('Cancel run')}
+      </ProductAction>}
+      {page?.previewHtml && status === 'succeeded' && onReview && <ProductAction
+        busy={reviewing} disabled={blocked || head?.revisionNo !== item.projectRevision} onClick={() => onReview(item)}>
+        {t('Review & deploy')}
       </ProductAction>}
     </div>}
     {page && <div className="v-project-run-output">

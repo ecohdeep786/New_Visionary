@@ -420,6 +420,30 @@
       ],
       "state": "observed"
     },
+    "projectDeploymentRead": {
+      "actor": "Current expected account, eligible profile, verified device and read budget",
+      "workspace": "Current workspace membership and private project owner checked for every history, review and artifact read",
+      "object": "The active ordinal and pinned historical artifacts are read from append-only SQL records with a verified digest",
+      "source": "The rendered release stays inside an authenticated sandboxed viewer",
+      "consent": "A release link grants no independent access",
+      "stores": [
+        "projects",
+        "auth"
+      ],
+      "state": "observed"
+    },
+    "projectDeploymentWrite": {
+      "actor": "Current expected account and device, eligible profile, CSRF, exact origin and command budget",
+      "workspace": "Current private project and workspace authority checked while preparing or confirming a review",
+      "object": "An explicit confirmation consumes one review of a pinned artifact. The project head and active deployment must match the review.",
+      "source": "Rollback creates a new immutable record from the reviewed prior artifact",
+      "consent": "Private preview publication carries no public or provider authority",
+      "stores": [
+        "projects",
+        "auth"
+      ],
+      "state": "observed"
+    },
     "projectRunWrite": {
       "actor": "Expected account, current device, eligible profile, exact origin and CSRF",
       "workspace": "Current workspace and private project owner checked on admission, replay and cancellation",
@@ -1131,6 +1155,27 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "GET /api/workspaces/:workspaceId/projects/:id/deployments",
+      "profile": "projectDeploymentRead",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/projects/:id/deployments/:deploymentId",
+      "profile": "projectDeploymentRead",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/projects/:id/deployments/reviews/:reviewId",
+      "profile": "projectDeploymentRead",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "GET /api/workspaces/:workspaceId/projects/:id/drafts",
       "profile": "projectSourceRead",
       "controller": "ProjectsController",
@@ -1579,6 +1624,20 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "POST /api/workspaces/:workspaceId/projects/:id/deployments",
+      "profile": "projectDeploymentWrite",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/projects/:id/deployments/reviews",
+      "profile": "projectDeploymentWrite",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "POST /api/workspaces/:workspaceId/projects/:id/drafts",
       "profile": "projectSourceWrite",
       "controller": "ProjectsController",
@@ -1784,7 +1843,7 @@
       "exposure": "unregistered-required-boundary"
     },
     {
-      "operation": "build.review-and-deploy",
+      "operation": "build.hosted-application-distribution",
       "profile": "domain",
       "exposure": "unregistered-required-boundary"
     },
@@ -2235,6 +2294,24 @@
       ]
     },
     {
+      "id": "private-project-deployments",
+      "profile": "projectDeploymentWrite",
+      "datedCheckpointClassification": "connected",
+      "currentAuthorityNotEstablishedByCheckpoint": true,
+      "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
+      "registeredRoutes": [
+        "GET /api/workspaces/:workspaceId/projects/:id/deployments",
+        "GET /api/workspaces/:workspaceId/projects/:id/deployments/:deploymentId",
+        "GET /api/workspaces/:workspaceId/projects/:id/deployments/reviews/:reviewId",
+        "POST /api/workspaces/:workspaceId/projects/:id/deployments/reviews",
+        "POST /api/workspaces/:workspaceId/projects/:id/deployments"
+      ],
+      "followUpSourceIds": [
+        "BUILD-09",
+        "SYNC-02"
+      ]
+    },
+    {
       "id": "learn-to-build-private-project",
       "profile": "projectWrite",
       "datedCheckpointClassification": "connected",
@@ -2545,7 +2622,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "sha256Lf": "f9cacf86c07504ba7577b34fd2082e1e47a92b42f0bf4c040439bf699d285dac"
+      "sha256Lf": "3b608e43db44a3f07b05c32d679be102b9c4f796d16a0fc436f3d7ae33cd57d5"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/account.controller.ts",
@@ -2605,7 +2682,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "sha256Lf": "19c62b327e820d40e1a8da1bdd7168df7bd87627f1e7ceb922006be8b447954e"
+      "sha256Lf": "b0f76e7f5692bf223eab4b4abf1604f5d6198ed54331d3f61b2da3110c2c5ea4"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/workspace-membership.controller.ts",
@@ -2714,6 +2791,14 @@
     {
       "file": "backend/upstream/backend/src/projects/project-run-authority.ts",
       "sha256Lf": "9517c01fa5e80470039b9fec80f28efc26e05516d0322c3ed5dbb9eefb00a7af"
+    },
+    {
+      "file": "backend/upstream/backend/src/projects/project-deployments.ts",
+      "sha256Lf": "0d5b0994d349d8c46381add33637bfee40fb3f8cc23cfca2899bceaf9c2f7f93"
+    },
+    {
+      "file": "backend/upstream/backend/src/projects/project-deployment-authority.ts",
+      "sha256Lf": "550eb3dcd83bb3384f18aa11f9429d9ba44e93911b1bc2e64ddaa34066341140"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.service.ts",
@@ -2837,11 +2922,11 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/project-service.ts",
-      "sha256Lf": "c015a0f29fbfa895e1ac3e286fe07df750165ccbc4ba03610d052518a773e99a"
+      "sha256Lf": "bcac53fb23be4ffcd85c93a52df42ec73923a60f17f3539d180366b892b71ae9"
     },
     {
       "file": "backend/upstream/backend/src/projects/product-projects.ts",
-      "sha256Lf": "cd4e7852dfdfda86a232369eb978c480275142a0558c68bebac197c5d125d584"
+      "sha256Lf": "ba6622e4c65b7b6a354edb85515bc5d7044b89034de4b72177df465b1d3f3010"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-types.ts",
@@ -2965,15 +3050,15 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "d7ffd409a725f8efa4f7936662cb878d30963a01f3c020de302ab4ddea54096d"
+      "sha256Lf": "62177604b8d0b6e43d4fdaacf8aba5c418765fd9f09737cf6321887389cb335b"
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "b40ce254b126b60de13c486aaa7169ef34dec2ca10679999aab3481e2a95aa0f"
+      "sha256Lf": "1a78b61126d8c29e7f4511a5250527905647f9bd7dcc1efacb47aa433ddc8785"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "d2712dfb4dff70050416e16683b29c2fe2d06c6c85fe5b5619883c73b41971e2"
+      "sha256Lf": "e1f8be58ffbbf9d9f2b932851f1d22c6c78feda133bbedc9073e377fb8552a3d"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

@@ -73,6 +73,13 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
           return runs[4] ? await projects.getRunEvents(scoped, workspace, runs[2], runs[3], query)
             : await projects.getRun(scoped, workspace, runs[2], runs[3]);
         }
+        const deployments = /^\/workspaces\/([^/]+)\/projects\/(prj_[a-f\d-]+)\/deployments(?:\/(?:(reviews)\/)?([a-f\d-]+|current))?$/.exec(resource.pathname);
+        if (deployments) {
+          const workspace = decodeURIComponent(deployments[1]);
+          if (!deployments[4]) return await projects.listDeployments(scoped, workspace, deployments[2], query);
+          return deployments[3] ? await projects.getDeploymentReview(scoped, workspace, deployments[2], deployments[4])
+            : await projects.getDeployment(scoped, workspace, deployments[2], deployments[4]);
+        }
         const conversation = /^\/workspaces\/([A-Za-z0-9_-]+)\/guide\/conversations(?:\/([a-f\d-]+))?$/.exec(resource.pathname);
         if (conversation) return conversation[2]
           ? await guide.detail(scoped, conversation[1], conversation[2], query)

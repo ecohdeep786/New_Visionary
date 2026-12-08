@@ -1,0 +1,93 @@
+.v-project-deployments,
+.v-deployment-review,
+.v-build-release {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.v-project-deployments h2,
+.v-deployment-review h3 {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.v-deployment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem 1rem;
+}
+
+.v-deployment-header,
+.v-deployment-list li {
+  justify-content: space-between;
+}
+
+.v-deployment-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.v-deployment-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem 1rem;
+  border-top: 1px solid var(--v-line);
+  padding: 0.75rem 0;
+}
+
+.v-deployment-metadata {
+  display: grid;
+  gap: 0.625rem;
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.v-deployment-metadata dt {
+  font-weight: 600;
+}
+
+.v-deployment-metadata dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.v-deployment-frame {
+  width: 100%;
+  height: 12rem;
+  background: #fff;
+  border: 1px solid var(--v-line);
+  border-radius: 0.75rem;
+}
+
+.v-deployment-frame--release {
+  display: block;
+  height: clamp(17rem, 56dvh, 38rem);
+}
+
+.v-deployment-confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+}
+
+.v-deployment-confirm input {
+  flex: 0 0 auto;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+}
+
+.v-deployment-dialog {
+  width: min(calc(100% - 1rem), 43rem);
+  max-height: calc(100dvh - 1rem);
+  overflow-y: auto;
+  border-radius: 0.75rem;
+  padding: clamp(0.875rem, 3vw, 1.5rem);
+}

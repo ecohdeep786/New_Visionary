@@ -11,6 +11,7 @@ import { continuityClient } from './services/continuityClient';
 import { privateProjects } from './services/privateProjects';
 import { sourceRevisionParameter } from './services/projectSourceClient';
 import { preloadProjectRuns } from './services/projectRunClient';
+import { deploymentAddress, readProjectRelease } from './services/projectDeploymentClient';
 import { createLearningClosure, listPracticeQueue, listRecentLearning, listSavedLearning } from './services/connectedLearning';
 import { learningResumeClient } from './services/learningResumeClient';
 import { localMigrationClient } from './services/localMigrationClient';
@@ -33,14 +34,19 @@ async function projectPage(url, accountId, workspaceId, read) {
     const client = privateProjects({ personId: accountId, workspaceId }, () => accountId, () => true, read, result.features);
     if (!projectId) result.page = await client.list();
     else {
-      const [record, position, source, runs] = await Promise.all([client.current(projectId), client.position?.read(projectId, activityId),
+      const reviewId = url.searchParams.get('review');
+      const [record, position, source, runs, deployments, review] = await Promise.all([client.current(projectId), client.position?.read(projectId, activityId),
         client.sources?.read(projectId, { revision: sourceRevisionParameter(sourceRevision) })
           .then(draft => ({ draft }), error => ({ unavailable: [401, 403, 404].includes(error?.status) })),
-        client.runs && preloadProjectRuns(client.runs, projectId, url.searchParams.get('run')).catch(() => ({ error: 'retry' }))]);
+        client.runs && preloadProjectRuns(client.runs, projectId, url.searchParams.get('run')).catch(() => ({ error: 'retry' })),
+        client.deployments?.list(projectId).catch(() => null),
+        client.deployments && reviewId ? client.deployments.review(projectId, reviewId).catch(() => null) : null]);
       result.record = record;
       result.position = position;
       result.source = source;
       result.runs = runs;
+      result.deployments = deployments;
+      result.review = review;
     }
   } catch { result.failed = true; }
   return result;
@@ -157,6 +163,14 @@ async function pageSession(url, read) {
     const active = workspaces.find(row => row.id === preference.lastWorkspaceId) || personal;
     session.workspace = { status: 'ready', workspaces, activeId: active.id, preferenceRevision: preference.revision, error: '' };
     if (url.pathname === '/dashboard/build') session.build = await projectPage(url, uid, active.id, read);
+    if (url.pathname === '/dashboard/build/release') {
+      const address = deploymentAddress(url.searchParams);
+      if (address && workspaces.some(workspace => workspace.id === address.workspaceId)) {
+        const reader = privateProjects({ personId: uid, workspaceId: address.workspaceId }, () => uid, () => true, read);
+        session.buildRelease = await readProjectRelease(reader, address).then(release => ({ release }),
+          error => ({ unavailable: [400, 401, 403, 404, 409].includes(error?.status) }));
+      } else session.buildRelease = { unavailable: true };
+    }
     session.queries = url.pathname === '/dashboard/workspaces'
       ? [{ key: ['account', uid, 'workspaces', null, personal.id], data: firstPage }]
       : await learningPage(url, account, active, read);
