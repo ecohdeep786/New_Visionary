@@ -1,6 +1,7 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import { fileURLToPath, URL } from 'node:url'
+import { worktreeRendering } from './scripts/worktree-rendering.mjs'
 
 const securityHeaders = {
   'X-Content-Type-Options': 'nosniff',
@@ -36,12 +37,17 @@ const productionSecurityHeaders = {
 // three conditions firebaseEmulatorFromEnvironment enforces (flag + demo
 // project + loopback emulator origin). Without the flags the header is
 // byte-identical to the published production CSP.
-function cspForRealm(headers) {
+function cspForRealm(headers, firebase) {
   const emulatorUrl = process.env.VITE_FIREBASE_AUTH_EMULATOR_URL
   const realmActive = process.env.VITE_FIREBASE_EMULATOR_TEST_ENABLED === 'true'
     && process.env.VITE_FIREBASE_PROJECT_ID?.startsWith('demo-')
     && /^http:\/\/(?:localhost|127\.0\.0\.1|\[::1\]):\d{1,5}$/.test(emulatorUrl || '')
-  if (!realmActive) return headers
+  if (!realmActive) {
+    const staging = 'visionary-product-dev-174851';
+    if (firebase.VITE_FIREBASE_PROJECT_ID !== staging || firebase.VITE_FIREBASE_AUTH_DOMAIN !== staging + '.firebaseapp.com') return headers;
+    return { ...headers, 'Content-Security-Policy': headers['Content-Security-Policy']
+      .replaceAll('https://visionary-research.firebaseapp.com', 'https://' + firebase.VITE_FIREBASE_AUTH_DOMAIN) };
+  }
   const origin = new URL(emulatorUrl).origin
   return {
     ...headers,
@@ -57,12 +63,17 @@ function cspForRealm(headers) {
   }
 }
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, isSsrBuild }) => {
   const isProd = mode === 'production'
-  const authApiTarget = process.env.VISIONARY_AUTH_TEST_PROXY || 'http://127.0.0.1:3001';
+  const firebase = loadEnv(mode, fileURLToPath(new URL('.', import.meta.url)), 'VITE_FIREBASE_');
+  const authApiTarget = process.env.VISIONARY_AUTH_TEST_PROXY || process.env.VISIONARY_WORKTREE_API || 'http://127.0.0.1:3001';
   if (process.env.VISIONARY_AUTH_TEST_PROXY && (isProd || !process.env.VITE_FIREBASE_PROJECT_ID?.startsWith('demo-') || !/^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(authApiTarget))) throw new Error('The test auth proxy requires a development demo project and loopback target.');
   return {
-    plugins: [react()],
+    plugins: [react(), worktreeRendering(authApiTarget, process.env.VITE_PREVIEW_API_TARGET || authApiTarget)],
+    ssr: {
+      noExternal: isSsrBuild ? true : ['react-router', 'react-router-dom'],
+      resolve: { conditions: ['module', 'module-sync', 'node', 'development|production'] },
+    },
     server: {
       host: '0.0.0.0',
       headers: securityHeaders,
@@ -81,12 +92,14 @@ export default defineConfig(({ mode }) => {
       },
     },
     preview: {
-      headers: cspForRealm(productionSecurityHeaders),
+      headers: cspForRealm(productionSecurityHeaders, firebase),
       // The invitation-realm journey gate runs a second registered backend on
       // 3002; previews default to the production test app on 3001.
-      proxy: { '/api': { target: process.env.VITE_PREVIEW_API_TARGET || 'http://127.0.0.1:3001', changeOrigin: false } },
+      proxy: { '/api': { target: process.env.VITE_PREVIEW_API_TARGET || authApiTarget, changeOrigin: false } },
     },
     build: {
+      manifest: !isSsrBuild,
+      copyPublicDir: !isSsrBuild,
       target: 'esnext',
       cssCodeSplit: true,
       chunkSizeWarningLimit: 600,
@@ -101,7 +114,7 @@ export default defineConfig(({ mode }) => {
       // Optimize rollup output
       rollupOptions: {
         output: {
-          manualChunks(id) {
+          ...(isSsrBuild ? { format: 'cjs', inlineDynamicImports: true } : { manualChunks(id) {
             // F-16-F4 / F-27 / F-28: shared copy modules flipped between their
             // own chunks and merges into neighbouring chunks between builds
             // (organizationAuthorCopy, then homeCopy/learningCopy/
@@ -137,10 +150,10 @@ export default defineConfig(({ mode }) => {
                * machinery it never executes before first paint. With natural
                * chunking those modules load with the surfaces that use them. */
             }
-          },
+          } }),
           // Ensure async chunks get inline dynamic imports
           chunkFileNames: 'assets/[name]-[hash].js',
-          entryFileNames: 'assets/[name]-[hash].js',
+          entryFileNames: isSsrBuild ? 'entry-server.cjs' : 'assets/[name]-[hash].js',
           assetFileNames: ({ name }) => {
             if (/\.(gif|jpe?g|png|webp|svg)$/.test(name || '')) return 'assets/images/[name]-[hash][extname]';
             return 'assets/[name]-[hash][extname]';

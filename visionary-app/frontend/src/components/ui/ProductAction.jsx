@@ -1,4 +1,5 @@
 import { forwardRef } from 'react';
+import { useIsRestoring } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 
@@ -21,7 +22,8 @@ const ProductAction = forwardRef(function ProductAction({
 }, ref) {
   const Component = to ? Link : href ? 'a' : 'button';
   const isButton = Component === 'button';
-  const unavailable = disabled || busy;
+  const restoring = useIsRestoring();
+  const unavailable = disabled || busy || (isButton && restoring);
   const destination = to ? { to } : href ? { href } : {};
 
   function handleClick(event) {

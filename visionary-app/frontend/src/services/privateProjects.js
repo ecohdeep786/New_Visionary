@@ -6,7 +6,7 @@ import { createAuthTransport } from '../api/firebase/authTransport.js';
 const transport = createAuthTransport({ basePath: '/api' });
 const projectId = (id) =>
   typeof id === 'string' && /^prj_[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id);
-export function privateProjects(scope, currentAccount, active, request = transport) {
+export function privateProjects(scope, currentAccount, active, request = transport, initialFeatures) {
   const { personId, workspaceId } = scope;
   function guard() {
     if (!active() || !personId || !workspaceId || currentAccount() !== personId)
@@ -16,6 +16,14 @@ export function privateProjects(scope, currentAccount, active, request = transpo
   let revisionFilesEnabled = false;
   let downloadsEnabled = false;
   let continuityEnabled = false;
+  function applyFeatures(features) {
+    uploadsEnabled = features?.private_project_uploads === true;
+    downloadsEnabled = uploadsEnabled && features.private_project_downloads === true;
+    revisionFilesEnabled = uploadsEnabled && features.private_project_revision_files === true;
+    continuityEnabled = features?.private_project_continuity === true;
+    return features?.private_projects === true;
+  }
+  applyFeatures(initialFeatures);
   async function scopedRequest(path, options) {
     guard();
     const reply = await request(path, {
@@ -109,11 +117,7 @@ export function privateProjects(scope, currentAccount, active, request = transpo
     async available() {
       const profile = await send('/auth/me?passive=1&projectFeatures=1');
       if (profile?.id !== personId) throw Error('Unverified account.');
-      uploadsEnabled = profile.workspace_features?.private_project_uploads === true;
-      downloadsEnabled = uploadsEnabled && profile.workspace_features?.private_project_downloads === true;
-      revisionFilesEnabled = uploadsEnabled && profile.workspace_features?.private_project_revision_files === true;
-      continuityEnabled = profile.workspace_features?.private_project_continuity === true;
-      return profile.workspace_features?.private_projects === true;
+      return applyFeatures(profile.workspace_features);
     },
     async list({ search = '', status = 'all', after = null } = {}) {
       const q = new URLSearchParams({ search, status });

@@ -37,7 +37,15 @@ test('strict command normalization binds the route and rejects arbitrary positio
     { ...valid, payload: { stepKey: 'editor', position: { answerText: 'private' } } },
     { ...valid, payload: { stepKey: 'editor', position: { scrollY: -1 } } },
     { ...valid, payload: { stepKey: 'editor', position: { mediaTime: Infinity } } },
+    { ...valid, payload: { stepKey: 'editor', position: { textSelection: { field: 'title', start: 0, end: 181, direction: 'forward', scrollTop: 0 } } } },
   ]) assert.throws(() => activityCommand('checkpoint', invalid, workspaceId), rejectsStatus(400));
+  const content = { title: 'Draft', body: 'First paragraph', sourceRevision: 0, milestones: [true, false, false], status: 'in-progress', fileIds: [] };
+  const draft = envelope({ content, stepKey: 'editor', position: { scrollY: 12,
+    textSelection: { field: 'body', start: 0, end: 5, direction: 'backward', scrollTop: 0 } } }, 1);
+  assert.deepEqual(activityCommand('draft', draft, workspaceId).payload, draft.payload);
+  for (const change of [{ milestones: [true] }, { milestones: [0, 0, 0] }, { status: 'published' }, { fileIds: ['another-project'] }]) {
+    assert.throws(() => activityCommand('draft', envelope({ content: { ...content, ...change } }, 1), workspaceId), rejectsStatus(400));
+  }
 });
 
 test('migration and activity protocol against a disposable PostgreSQL schema', { timeout: 120_000 }, async t => {
@@ -126,10 +134,19 @@ test('migration and activity protocol against a disposable PostgreSQL schema', {
     error => rejectsStatus(409)(error) && error.getResponse().currentRevision === 2 &&
       error.getResponse().currentCheckpoint.position.anchor === 'latest-version');
 
-  const draft = await right.command(scope, 'draft', envelope({ content: { title: 'A draft', body: 'Private draft', sourceRevision: 0 } }, 2), id);
+  const content = { title: 'A draft', body: 'Private draft', sourceRevision: 0, milestones: [true, false, true], status: 'in-progress', fileIds: [] };
+  const draftCommand = envelope({ content, stepKey: 'history', position: { anchor: 'version-history', scrollY: 840 } }, 2);
+  const draft = await right.command(scope, 'draft', draftCommand, id);
   assert.equal(draft.revision, 3);
   assert.equal(draft.checkpoint.position.scrollY, 840);
-  assert.equal((await left.readDraft(scope, id, draft.checkpoint.draftRef)).draft.content.body, 'Private draft');
+  const resumed = await left.read(scope, id);
+  assert.equal(resumed.checkpoint.stepKey, 'history');
+  assert.deepEqual((await left.readDraft(scope, id, resumed.checkpoint.draftRef)).draft.content, content);
+  const replay = await left.command(scope, 'draft', draftCommand, id);
+  assert.equal(replay.replayed, true);
+  assert.equal(replay.revision, draft.revision);
+  await assert.rejects(left.command(scope, 'draft', envelope({ content: { ...content, body: 'Other edit' } }, 2), id), rejectsStatus(409));
+  assert.deepEqual((await right.readDraft(scope, id, draft.checkpoint.draftRef)).draft.content, content);
   assert.ok(!JSON.stringify(draft).includes('Private draft'));
   assert.ok(!JSON.stringify((await db.commandResult.findMany())).includes('Private draft'));
   await assert.rejects(left.read(other, id), rejectsStatus(404));

@@ -12,6 +12,21 @@ const attr = (node, name) => node.attributes.properties.find(p => ts.isJsxAttrib
 const parse = (file, text) => ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, /\.[jt]sx$/.test(file) ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
 const position = (sf, node) => { const p = sf.getLineAndCharacterOfPosition(node.getStart(sf)); return { line: p.line + 1, column: p.character + 1 }; };
 
+function moduleImport(node, sf) {
+  if (!ts.isCallExpression(node)) return;
+  if (node.expression.kind === ts.SyntaxKind.ImportKeyword) {
+    const target = literal(node.arguments[0]);
+    if (!target) throw new Error(`Nonliteral dynamic import needs an explicit audit adapter: ${sf.fileName}`);
+    return target;
+  }
+  if (node.expression.getText(sf) !== 'import.meta.glob') return;
+  const target = literal(node.arguments[0]);
+  if (!/^\/src\/[\w/-]+\.[jt]sx?$/.test(target ?? '') || node.arguments.length !== 1) {
+    throw new Error(`Only an exact routed module can use the single-module glob adapter: ${sf.fileName}`);
+  }
+  return '@/' + target.slice(5).replace(/\.[jt]sx?$/, '');
+}
+
 export function typeValues(text, name) {
   const sf = parse('types.ts', text); let values;
   walk(sf, node => {
@@ -29,11 +44,8 @@ export function inspectSource(file, text) {
   if (sf.parseDiagnostics.length) throw new Error(`Cannot audit invalid syntax: ${file}`);
   walk(sf, node => {
     if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier) imports.push(literal(node.moduleSpecifier));
-    if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
-      const target = literal(node.arguments[0]);
-      if (!target) throw new Error(`Nonliteral dynamic import needs an explicit audit adapter: ${file}`);
-      imports.push(target);
-    }
+    const target = moduleImport(node, sf);
+    if (target) imports.push(target);
     if (!ts.isJsxOpeningElement(node) && !ts.isJsxSelfClosingElement(node)) return;
     const tag = node.tagName.getText(sf), attributes = node.attributes.properties.filter(ts.isJsxAttribute);
     const events = attributes.filter(p => /^on[A-Z]/.test(p.name.getText(sf))).map(p => ({ event: p.name.getText(sf), expression: p.initializer?.getText(sf) || '' }));
@@ -52,11 +64,17 @@ export function inspectSource(file, text) {
 }
 
 export function extractRoutes(text) {
-  const sf = parse('App.jsx', text), imports = new Map(), routes = [];
+  const sf = parse('App.jsx', text), imports = new Map(), redirects = new Map(), routes = [];
   walk(sf, n => {
     if (ts.isVariableDeclaration(n) && n.initializer) walk(n.initializer, c => {
-      if (ts.isCallExpression(c) && c.expression.kind === ts.SyntaxKind.ImportKeyword && literal(c.arguments[0])) imports.set(n.name.getText(sf), literal(c.arguments[0]));
+      const target = moduleImport(c, sf);
+      if (target) imports.set(n.name.getText(sf), target);
     });
+    if (ts.isFunctionDeclaration(n) && n.name && n.body?.statements.length === 1) {
+      const statement = n.body.statements[0];
+      const result = ts.isReturnStatement(statement) && statement.expression && opening(statement.expression);
+      if (result?.tagName?.getText(sf) === 'Navigate') redirects.set(n.name.text, result);
+    }
     if (ts.isImportDeclaration(n) && n.importClause?.name) imports.set(n.importClause.name.text, literal(n.moduleSpecifier));
   });
   const values = node => {
@@ -84,7 +102,9 @@ export function extractRoutes(text) {
     const initializer = attr(n, 'element')?.initializer;
     const inner = initializer && ts.isJsxExpression(initializer) ? initializer.expression : initializer;
     const elementNode = inner && ts.isConditionalExpression(inner) ? inner.whenTrue : inner;
-    const element = elementNode && opening(elementNode), component = element?.tagName.getText(sf);
+    const routed = elementNode && opening(elementNode);
+    const element = redirects.get(routed?.tagName.getText(sf)) ?? routed;
+    const component = element?.tagName.getText(sf);
     if (!component) throw new Error('Route element requires explicit review');
     const parentSegments = [];
     for (let a = n.parent; a; a = a.parent) if (ts.isJsxElement(a) && a.openingElement !== n && a.openingElement.tagName.getText(sf) === 'Route') {

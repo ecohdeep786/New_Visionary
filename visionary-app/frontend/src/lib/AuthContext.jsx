@@ -4,12 +4,13 @@ import { AuthContext } from './auth-context.js';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { resetQueryCache } from '@/lib/query-client';
 import { authErrorMessage, authFlowError } from '@/lib/authErrors';
-export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [isLoadingAuth, setIsLoadingAuth] = useState(true);
-  const [authError, setAuthError] = useState(null);
+export const AuthProvider = ({ children, initialSession }) => {
+  const [user, setUser] = useState(initialSession?.account ?? null);
+  const [isLoadingAuth, setIsLoadingAuth] = useState(!initialSession);
+  const [authError, setAuthError] = useState(initialSession?.unavailable
+    ? { type: 'unavailable', message: 'Your account could not be loaded. Please retry.' } : null);
   const requestVersion = useRef(0);
-  const accountId = useRef(null);
+  const accountId = useRef(initialSession?.account?.id ?? null);
   const accountEpoch = useRef(0), activeCommands = useRef(0), verifiedAt = useRef(0);
 
   const checkUserAuth = useCallback(async (options = {}) => {
@@ -63,7 +64,7 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   useEffect(() => {
-    checkUserAuth();
+    checkUserAuth({ quiet: Boolean(initialSession), passive: Boolean(initialSession) });
     const sessionChannel = openSessionChannel();
     sessionChannel?.addEventListener('message', event => {
       if (event.data !== 'changed') return;
@@ -113,6 +114,7 @@ export const AuthProvider = ({ children }) => {
     <AuthContext.Provider value={{
       user,
       account: user,
+      serverSession: user && accountEpoch.current === 0 && user.id === initialSession?.account?.id ? initialSession : null,
       isAuthenticated: Boolean(user),
       isLoadingAuth,
       isLoadingPublicSettings: false,

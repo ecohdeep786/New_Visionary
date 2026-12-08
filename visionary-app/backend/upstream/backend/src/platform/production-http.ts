@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { isAbsolute, join, extname } from 'node:path';
 import { static as serveStatic, json, raw } from 'express';
 import type { Request, Response, NextFunction } from 'express';
+import type { RenderedPage } from './product-page';
 import * as cookieParser from 'cookie-parser';
 import { AUTH_SESSION_POLICY_VERSION } from '../auth/firebase-product/session-policy';
 
@@ -22,6 +23,7 @@ export function configureProductionHttp(app: any, options: {
   firebaseAuthDomain: string;
   releaseCommit: string;
   readiness: () => Promise<boolean>;
+  render?: (request: Request) => Promise<RenderedPage>;
   globalLogoutEnabled?: boolean;
   requestTelemetry?: (event: RequestTelemetry) => void;
 }) {
@@ -96,6 +98,14 @@ export function configureProductionHttp(app: any, options: {
     let decodedPath: string;
     try { decodedPath = decodeURIComponent(req.path); } catch { return res.status(400).end(); }
     if (decodedPath.split('/').some(part => part.startsWith('.'))) return res.status(404).end();
+    if (options.render && decodedPath === '/index.html') return res.redirect(308, '/');
+    if (options.render && !extname(decodedPath)) {
+      res.setHeader('Cache-Control', 'private, no-store');
+      return options.render(req).then(page => {
+        if (page.location) return res.redirect(page.status, page.location);
+        res.status(page.status).type('html').send(page.html ?? '');
+      }).catch(() => res.status(503).type('html').send('<!doctype html><html lang="en"><title>Visionary is temporarily unavailable</title><main><h1>This page could not be opened.</h1><p>Reload to try again. Your saved work is retained.</p></main></html>'));
+    }
     files(req, res, () => {
       if (extname(req.path)) return res.status(404).end();
       res.setHeader('Cache-Control', 'no-cache'); res.sendFile(join(options.publicRoot, 'index.html'));

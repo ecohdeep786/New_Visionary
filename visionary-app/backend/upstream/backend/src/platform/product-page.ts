@@ -1,0 +1,88 @@
+import type { INestApplication } from '@nestjs/common';
+import type { Request } from 'express';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { FirebaseProductController } from '../auth/firebase-product/firebase-product.controller';
+import { ContinuityQueryController } from '../continuity/continuity-query.controller';
+import { PersonalCurriculumController } from '../learning/personal-curriculum.controller';
+import { OverviewController } from '../overview/overview.controller';
+import { ProjectsController } from '../projects/projects.controller';
+import { ActivityController } from '../continuity/activity.controller';
+import { LearningController } from '../learning/learning.controller';
+import { LearningResumeController } from '../learning/learning-resume.controller';
+import { LearningPracticeController } from '../learning/learning-practice.controller';
+import { LearningLibraryController } from '../learning/library.controller';
+
+type PageRead = (path: string, options?: { accountId?: string }) => Promise<unknown>;
+export type RenderedPage = { status: number; location?: string; html?: string };
+type Renderer = (template: string, url: URL, read: PageRead, manifest: unknown) => Promise<RenderedPage>;
+
+// This bundle is built from the same route tree as the browser and is kept
+// outside the static directory. Load it once; create account authority per request.
+export function productPage(app: INestApplication, publicRoot: string, origin: string) {
+  const template = readFileSync(join(publicRoot, 'index.html'), 'utf8');
+  const manifest = JSON.parse(readFileSync(join(publicRoot, '.vite', 'manifest.json'), 'utf8'));
+  const { renderPage }: { renderPage: Renderer } = require(join(publicRoot, '..', 'server', 'entry-server.cjs'));
+  if (typeof renderPage !== 'function') throw Error('The product page renderer is missing.');
+  const accounts = app.get(FirebaseProductController);
+  const overview = app.get(OverviewController);
+  const curriculum = app.get(PersonalCurriculumController);
+  const continuity = app.get(ContinuityQueryController);
+  const projects = app.get(ProjectsController);
+  const activities = app.get(ActivityController);
+  const learning = app.get(LearningController);
+  const lessons = app.get(LearningResumeController);
+  const practice = app.get(LearningPracticeController);
+  const library = app.get(LearningLibraryController);
+  return async (req: Request): Promise<RenderedPage> => {
+    const url = new URL(origin);
+    const requested = req.originalUrl;
+    if (!requested.startsWith('/') || requested.startsWith('//') || requested.includes('\\')) return { status: 400 };
+    const queryStart = requested.indexOf('?');
+    url.pathname = queryStart < 0 ? requested : requested.slice(0, queryStart);
+    url.search = queryStart < 0 ? '' : requested.slice(queryStart);
+    let identity: ReturnType<typeof accounts.me> | undefined;
+    const read: PageRead = async (path, options = {}) => {
+      try {
+        identity ??= accounts.me(req, '1');
+        const account = await identity;
+        if (path === '/auth/me?passive=1') return account;
+        if (!account?.id || account.id !== options.accountId) throw Object.assign(Error(), { status: 403 });
+        const resource = new URL(path, origin);
+        const query = Object.fromEntries(resource.searchParams);
+        const scoped: Request = Object.create(req, {
+          headers: { value: { ...req.headers, 'x-visionary-account': account.id } },
+          query: { value: query },
+        });
+        if (path === '/auth/me?passive=1&projectFeatures=1') return await accounts.me(scoped, '1', undefined, '1');
+        if (path === '/auth/me?passive=1&libraryFeatures=1') return await accounts.me(scoped, '1', '1');
+        const project = /^\/workspaces\/([A-Za-z0-9_-]+)\/projects(?:\/(prj_[a-f\d-]+))?$/.exec(resource.pathname);
+        if (project) return project[2] ? await projects.getProject(scoped, project[1], project[2]) :
+          await projects.list(scoped, project[1], query.after, query.search, query.status);
+        const activity = /^\/workspaces\/([A-Za-z0-9_-]+)\/activities(?:\/(c[a-z0-9]{24})(?:\/drafts\/(c[a-z0-9]{24}))?)?$/.exec(resource.pathname);
+        if (activity) {
+          if (activity[3]) return await activities.readDraft(scoped, activity[1], activity[2], activity[3]);
+          if (activity[2]) return await activities.read(scoped, activity[1], activity[2]);
+          return await activities.list(scoped, activity[1], query.after, query.limit, undefined, 'BUILD', query.objectId);
+        }
+        if (resource.pathname === '/overview/workspaces') return await overview.workspaces(scoped, query.after, query.limit);
+        if (resource.pathname === '/account/learning/curriculum') return await curriculum.overview(scoped, query);
+        if (resource.pathname === '/account/learning/curriculum/node') return await curriculum.node(scoped, query);
+        if (resource.pathname === '/account/learning/curriculum/progress') return await curriculum.progress(scoped, query);
+        if (resource.pathname === '/account/learning/practice') return await practice.list(scoped, query);
+        if (resource.pathname === '/account/learning/sessions') return await learning.list(scoped, query.workspaceId, query.after, query.limit);
+        const lesson = /^\/account\/learning\/sessions\/([a-f0-9-]+)(\/resume)?$/.exec(resource.pathname);
+        if (lesson) return lesson[2] ? await lessons.read(scoped, lesson[1], query) : await learning.get(scoped, lesson[1]);
+        if (resource.pathname === '/account/learning/library') return await library.catalog(scoped, query);
+        if (resource.pathname === '/account/learning/library/position') return await library.position(scoped, query);
+        const match = /^\/workspaces\/([A-Za-z0-9_-]+)\/continuity\/next$/.exec(resource.pathname);
+        if (match) return await continuity.next(scoped, match[1], query);
+        throw Object.assign(Error(), { status: 404 });
+      } catch (error) {
+        throw Object.assign(Error('The account read could not be completed.'), { status: error?.getStatus?.() ?? error?.status ?? 503 });
+      }
+    };
+    // Match the JSON representation returned by the API, including database timestamps.
+    return renderPage(template, url, async (path, options) => JSON.parse(JSON.stringify(await read(path, options))), manifest);
+  };
+}

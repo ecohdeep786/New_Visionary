@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { QueryClientProvider } from '@tanstack/react-query';
-import { getQueryClient } from '@/lib/query-client';
+import { IsRestoringProvider, QueryClientProvider } from '@tanstack/react-query';
+import { createQueryClient, queryClientInstance } from '@/lib/queryClientSetup';
+import { useAuth } from '@/lib/AuthContext';
 
 /* QueryProvider — mounts the shared query client around the dashboard shell.
  * The @tanstack modules are static imports of this module, which DashboardLayout
@@ -10,12 +11,22 @@ import { getQueryClient } from '@/lib/query-client';
  * Workspace changes invalidate the cache here — this component owns the client
  * (the listener previously lived in DashboardLayout via useQueryClient). */
 export default function QueryProvider({ children }) {
-  const [client, setClient] = useState(null);
-  useEffect(() => {
-    let mounted = true;
-    getQueryClient().then((qc) => { if (mounted) setClient(qc); });
-    return () => { mounted = false; };
-  }, []);
+  const { serverSession } = useAuth();
+  const [restoring, setRestoring] = useState(Boolean(serverSession));
+  useEffect(() => { setRestoring(false); }, []);
+  const [client] = useState(() => {
+    const current = queryClientInstance ?? createQueryClient();
+    for (const entry of serverSession?.queries ?? []) {
+      if (entry.key[1] === serverSession.account.id && !current.getQueryState(entry.key)) {
+        if (entry.error) {
+          const query = current.getQueryCache().build(current, { queryKey: entry.key });
+          query.setState({ status: 'error', error: Object.assign(Error('Account data could not be loaded.'), entry.error),
+            errorUpdatedAt: Date.now(), errorUpdateCount: 1 });
+        } else current.setQueryData(entry.key, entry.data);
+      }
+    }
+    return current;
+  });
   useEffect(() => {
     if (!client) return undefined;
     const invalidate = () => { client.invalidateQueries(); };
@@ -26,6 +37,5 @@ export default function QueryProvider({ children }) {
       window.removeEventListener('storage', invalidate);
     };
   }, [client]);
-  if (!client) return null;
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return <QueryClientProvider client={client}><IsRestoringProvider value={restoring}>{children}</IsRestoringProvider></QueryClientProvider>;
 }

@@ -6,6 +6,7 @@ import ProjectCriteria from './ProjectCriteria';
 import { projectCopy } from '@/lib/projectCopy';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { useProjectPosition } from '@/hooks/useProjectPosition';
+import { sameProjectView } from '@/services/projectPositionClient';
 import ProductAction from '@/components/ui/ProductAction';
 
 const milestones = [
@@ -17,6 +18,21 @@ const empty = (title) => ({ title, body: '', milestones: [false, false, false], 
 const fromRecord = (r) => r.head?.payload ?? empty(r.project.title);
 
 const savedFileIds = record => (record?.head?.files ?? []).map(file => file.uploadId);
+
+function editorState(record, content) {
+  const base = fromRecord(record);
+  return {
+    draft: {
+      title: content?.title ?? base.title, body: content?.body ?? base.body,
+      milestones: content?.milestones ?? base.milestones, status: content?.status ?? base.status,
+    },
+    fileIds: [...(content?.fileIds ?? savedFileIds(record))].sort(),
+  };
+}
+
+function signature(draft, fileIds) {
+  return draft && JSON.stringify([draft.title, draft.body, draft.milestones, draft.status, [...fileIds].sort()]);
+}
 
 function SavedDetails({ draft, files, t, client, projectId, version }) {
   return (
@@ -48,12 +64,12 @@ function SavedDetails({ draft, files, t, client, projectId, version }) {
   );
 }
 
-export default function PrivateProjectEditor({ client, id, activityId, locale, onBack }) {
+export default function PrivateProjectEditor({ client, id, activityId, locale, onBack, initial }) {
   const t = projectCopy(locale);
   const copy = connectedSurfaceCopy(locale);
-  const [record, setRecord] = useState(null),
-    [draft, setDraft] = useState(null);
-  const [fileIds, setFileIds] = useState([]);
+  const [record, setRecord] = useState(initial?.record ?? null),
+    [draft, setDraft] = useState(() => initial?.record ? editorState(initial.record, initial.position?.draft).draft : null);
+  const [fileIds, setFileIds] = useState(() => initial?.record ? editorState(initial.record, initial.position?.draft).fileIds : []);
   const [unavailableFile, setUnavailableFile] = useState(null);
   const [message, setMessage] = useState(''),
     [busy, setBusy] = useState(false),
@@ -64,13 +80,28 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
     lock = useRef(false);
   const editorAnchor = useRef(null);
   const historyAnchor = useRef(null);
+  const titleInput = useRef(null);
+  const bodyInput = useRef(null);
+  const textSelection = useRef(undefined);
+  const scrollByUser = useRef(false);
+  const panelByUser = useRef(false);
+  const [editedView, setEditedView] = useState(null);
   const restored = useRef(false);
   const requestedHistory = useRef(false);
+  const [draftLoaded, setDraftLoaded] = useState(false);
+  const [replaceOlderDraft, setReplaceOlderDraft] = useState(false);
+  const preserved = useRef(null);
   const { current: position, state: positionState, reload: reloadPosition, save: savePosition } =
-    useProjectPosition(client.position, id, activityId);
-  const dirty = record && (JSON.stringify(draft) !== JSON.stringify(fromRecord(record)) ||
-    JSON.stringify(fileIds) !== JSON.stringify(savedFileIds(record)));
+    useProjectPosition(client.position, id, activityId, initial?.position);
+  const workingSignature = signature(draft, fileIds);
+  const committedSignature = record && signature(fromRecord(record), savedFileIds(record));
+  const dirty = record && workingSignature !== committedSignature;
+  const confirmedDraft = record && editorState(record, position?.draft?.sourceRevision === record.project.currentRevision ? position.draft : null);
+  const draftNeedsSave = draftLoaded && confirmedDraft && (workingSignature !== signature(confirmedDraft.draft, confirmedDraft.fileIds) ||
+    replaceOlderDraft && position?.draft && position.draft.sourceRevision !== record.project.currentRevision);
+  const viewNeedsSave = draftLoaded && editedView && !sameProjectView(editedView, position);
   useEffect(() => {
+    if (initial?.record && reload === 0) return;
     let active = true;
     client
       .current(id)
@@ -89,7 +120,22 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
       active = false;
     };
   }, [client, id, reload]);
-  const unsaved = Boolean(dirty || pending);
+  useEffect(() => {
+    if (!record || !client.position || draftLoaded || positionState !== 'ready') return;
+    const latest = editorState(record, position?.draft);
+    const retained = preserved.current;
+    const next = retained ?? latest;
+    preserved.current = null;
+    setDraft(next.draft);
+    setFileIds(next.fileIds);
+    if (!retained && position?.draft && position.draft.sourceRevision !== record.project.currentRevision &&
+        signature(latest.draft, latest.fileIds) !== committedSignature) {
+      setNewer(record);
+      setMessage('A newer revision is available. Review it before saving.');
+    }
+    setDraftLoaded(true);
+  }, [client, record, position, positionState, draftLoaded, committedSignature]);
+  const unsaved = Boolean(pending || newer || (client.position && position?.open !== false ? draftNeedsSave || viewNeedsSave : dirty));
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
       unsaved &&
@@ -109,7 +155,7 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
     return () => window.removeEventListener('beforeunload', before);
   }, [unsaved]);
   async function commit(action) {
-    if (lock.current) return;
+    if (lock.current || client.position && ['saving', 'retry', 'conflict'].includes(positionState)) return;
     lock.current = true;
     setBusy(true);
     setMessage('');
@@ -124,6 +170,7 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
       setHistory(null);
       setNewer(null);
       setPending(null);
+      setReplaceOlderDraft(true);
       setMessage('Project saved.');
     } catch (e) {
       if (e.status === 412) {
@@ -175,7 +222,7 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
     }
   }, [client, id]);
   useEffect(() => {
-    if (!record || !position?.open || restored.current || positionState !== 'ready') return;
+    if (!record || !draftLoaded || !position?.open || restored.current || positionState !== 'ready') return;
     if (position.step === 'history' && record.project.currentRevision > 0 && !history) {
       if (!requestedHistory.current) {
         requestedHistory.current = true;
@@ -191,21 +238,82 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
     if (activityId || position.offset || position.step === 'history') {
       main.scrollTop += target.getBoundingClientRect().top - main.getBoundingClientRect().top + position.offset;
     }
-  }, [activityId, history, position, positionState, record, versions]);
+    const selection = position.textSelection;
+    if (selection) {
+      const input = selection.field === 'title' ? titleInput.current : bodyInput.current;
+      input?.setSelectionRange(selection.start, selection.end, selection.direction);
+      if (input) input.scrollTop = selection.scrollTop;
+      textSelection.current = selection;
+    }
+  }, [activityId, draftLoaded, history, position, positionState, record, versions]);
 
-  function saveCurrentPosition() {
+  const visibleView = useCallback(() => {
     const target = history ? historyAnchor.current : editorAnchor.current;
     const main = target?.closest('main');
-    const offset = main ? Math.max(0, Math.round(main.getBoundingClientRect().top - target.getBoundingClientRect().top)) : 0;
-    void savePosition(history ? 'history' : 'editor', offset);
+    const offset = main ? Math.min(10_000_000, Math.max(0, Math.round(main.getBoundingClientRect().top - target.getBoundingClientRect().top))) : 0;
+    return { step: history ? 'history' : 'editor', offset, textSelection: textSelection.current };
+  }, [history]);
+
+  function rememberText(field, input) {
+    if (!draftLoaded || document.activeElement !== input) return;
+    textSelection.current = { field, start: input.selectionStart, end: input.selectionEnd,
+      direction: input.selectionDirection || 'none', scrollTop: Math.max(0, Math.round(input.scrollTop)) };
+    setEditedView(visibleView());
   }
 
-  function loadSavedPosition() {
+  useEffect(() => {
+    if (!draftLoaded || !client.position) return;
+    const main = editorAnchor.current?.closest('main');
+    if (!main) return;
+    const mark = () => { scrollByUser.current = true; };
+    const track = () => { if (scrollByUser.current) setEditedView(visibleView()); };
+    if (panelByUser.current) {
+      panelByUser.current = false;
+      setEditedView(visibleView());
+    }
+    main.addEventListener('pointerdown', mark);
+    main.addEventListener('wheel', mark, { passive: true });
+    main.addEventListener('keydown', mark);
+    main.addEventListener('scroll', track, { passive: true });
+    return () => {
+      main.removeEventListener('pointerdown', mark);
+      main.removeEventListener('wheel', mark);
+      main.removeEventListener('keydown', mark);
+      main.removeEventListener('scroll', track);
+    };
+  }, [client, draftLoaded, visibleView]);
+
+  function saveCurrentPosition(withDraft = false, view = visibleView()) {
+    const content = withDraft && record && draft ? { ...draft, sourceRevision: record.project.currentRevision, fileIds: [...fileIds].sort() } : undefined;
+    void savePosition(view, content);
+  }
+
+  useEffect(() => {
+    if (!client.position || (!draftNeedsSave && !viewNeedsSave) || position?.open === false || busy || pending || newer ||
+        !['ready', 'saved'].includes(positionState)) return;
+    const flush = () => saveCurrentPosition(Boolean(draftNeedsSave), editedView ?? visibleView());
+    const timer = window.setTimeout(flush, 450);
+    const onHide = () => { if (document.hidden) flush(); };
+    document.addEventListener('visibilitychange', onHide);
+    return () => { window.clearTimeout(timer); document.removeEventListener('visibilitychange', onHide); };
+  });
+
+  function loadSavedPosition(keepEdits = false) {
     restored.current = false;
     requestedHistory.current = false;
+    scrollByUser.current = false;
+    panelByUser.current = false;
+    if (!keepEdits) { setEditedView(null); textSelection.current = undefined; }
+    preserved.current = keepEdits && draft ? { draft, fileIds } : null;
+    setDraftLoaded(false);
+    setRecord(null);
+    setDraft(null);
+    setNewer(null);
+    setReload(value => value + 1);
     reloadPosition();
   }
-  const blocked = busy || Boolean(pending) || Boolean(newer);
+  const blocked = busy || Boolean(pending) || Boolean(newer) || Boolean(client.position && !draftLoaded);
+  const saveBlocked = blocked || Boolean(client.position && ['saving', 'retry', 'conflict', 'unavailable'].includes(positionState));
   return (
     <div className="v-page" lang={locale}>
       {blocker.state === 'blocked' && (
@@ -239,7 +347,7 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
         {record && (
           <button
             className="v-button primary"
-            disabled={busy || !!newer || (!dirty && !pending) || !draft?.title.trim()}
+            disabled={saveBlocked && !pending || busy || (!dirty && !pending) || !draft?.title.trim()}
             onClick={() =>
               commit(
                 pending ?? {
@@ -258,17 +366,20 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
           </button>
         )}
       </header>
+      {record && !client.position && <p className="v-notice" role="status">{t('Automatic draft saving is unavailable. Choose Save to keep a project version.')}</p>}
       {record && client.position && position?.open !== false && (
         <div className="flex flex-wrap items-center gap-3">
           {['unavailable', 'conflict'].includes(positionState) ? <>
-            <ProductAction onClick={loadSavedPosition}>{copy('Load saved place')}</ProductAction>
+            <ProductAction onClick={() => loadSavedPosition(false)}>{copy('Load saved place')}</ProductAction>
+            {positionState === 'conflict' && <ProductAction onClick={() => loadSavedPosition(true)}>{t('Keep my edits')}</ProductAction>}
             <p className="v-muted text-sm" role="alert">{copy(positionState === 'conflict'
               ? 'This project position changed on another device.' : 'Your project position could not be checked.')}</p>
           </> : <>
-            <ProductAction busy={positionState === 'saving'} disabled={positionState === 'loading' || busy}
-              onClick={saveCurrentPosition}>{copy(positionState === 'retry' ? 'Try again' : 'Save my place')}</ProductAction>
-            {['saved', 'retry'].includes(positionState) && <p className="v-muted text-sm" role="status">
-              {copy(positionState === 'saved' ? 'Saved to your account' : 'Your project position could not be checked.')}
+            <ProductAction busy={positionState === 'saving'} disabled={!draftLoaded || busy || Boolean(pending || newer)}
+              onClick={() => { const view = visibleView(); setEditedView(view); saveCurrentPosition(Boolean(draftNeedsSave), view); }}>{copy(positionState === 'retry' ? 'Try again' : 'Save my place')}</ProductAction>
+            {(draftNeedsSave || viewNeedsSave || ['saving', 'saved', 'retry'].includes(positionState)) && <p className="v-muted text-sm" role="status">
+              {positionState === 'retry' ? copy('Your project position could not be checked.')
+                : draftNeedsSave || viewNeedsSave || positionState === 'saving' ? t('Saving your draft…') : copy('Saved to your account')}
             </p>}
           </>}
         </div>
@@ -299,6 +410,7 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
                 setRecord(newer);
                 setDraft(fromRecord(newer));
                 setFileIds(savedFileIds(newer));
+                setReplaceOlderDraft(true);
                 setNewer(null);
                 setMessage('');
               }}
@@ -311,6 +423,7 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
                 if (JSON.stringify(fileIds) === JSON.stringify(savedFileIds(record))) setFileIds(savedFileIds(newer));
                 setRecord(newer);
                 setNewer(null);
+                setReplaceOlderDraft(true);
                 setMessage('');
               }}
             >
@@ -324,10 +437,12 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
           <label className="text-sm" ref={editorAnchor}>
             {t('Project title')}
             <input
+              ref={titleInput}
               className="v-field mt-2"
               maxLength={180}
               value={draft.title}
               disabled={blocked}
+              onSelect={e => rememberText('title', e.currentTarget)}
               onChange={(e) => setDraft({ ...draft, title: e.target.value })}
             />
           </label>
@@ -336,9 +451,12 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
               <label className="text-sm">
                 {t('Your working document')}
                 <textarea
+                  ref={bodyInput}
                   className="v-field mt-2 min-h-[360px] leading-7"
                   value={draft.body}
                   disabled={blocked}
+                  onSelect={e => rememberText('body', e.currentTarget)}
+                  onScroll={e => rememberText('body', e.currentTarget)}
                   onChange={(e) => {
                     if (new TextEncoder().encode(e.target.value).length <= 16384)
                       setDraft({ ...draft, body: e.target.value });
@@ -410,7 +528,7 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
                 className="v-button"
                 disabled={busy}
                 aria-expanded={!!history}
-                onClick={() => (history ? setHistory(null) : versions())}
+                onClick={() => { panelByUser.current = true; if (history) setHistory(null); else void versions(); }}
               >
                 {t('Version history')}
               </button>

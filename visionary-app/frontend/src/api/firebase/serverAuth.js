@@ -55,6 +55,9 @@ export function createServerAuth({ request, identity, notify = () => {} }) {
   return {
     source: 'firebase',
     currentProfile: () => profile,
+    restoreServerProfile(value) {
+      if (generation === 0 && readSequence === 0 && !profile && value) save(value, generation);
+    },
     me({ passive = false } = {}) {
       if (pendingRead?.generation === generation && pendingRead.sequence === readSequence && pendingRead.passive === passive) return pendingRead.promise;
       const expected = generation, sequence = ++readSequence;

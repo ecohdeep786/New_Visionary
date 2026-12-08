@@ -5,6 +5,9 @@ frontend/**
 !frontend/package-lock.json
 !frontend/index.html
 !frontend/vite.config.js
+!frontend/scripts/
+frontend/scripts/**
+!frontend/scripts/worktree-rendering.mjs
 !frontend/postcss.config.js
 !frontend/tailwind.config.js
 !frontend/jsconfig.json

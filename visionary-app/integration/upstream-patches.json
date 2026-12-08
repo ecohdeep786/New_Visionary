@@ -606,6 +606,28 @@
           "afterSha256": "8843ec51d2217cdc7ccfeded99b9c215f97a1c210fe6a7d31a9c7f9460be45bd"
         }
       ]
+    },
+    {
+      "id": "2026-12-08-backend-lint-toolchain",
+      "date": "2026-12-08",
+      "decision": "Visionary master blueprint, required backend lint verification in section 0.4.",
+      "reason": "Install the ESLint and TypeScript parser versions used in this repository so the existing Nest lint command runs in a clean checkout. These are development dependencies.",
+      "diff": "integration/upstream-patches/2026-12-08-backend-lint-toolchain.patch",
+      "diffSha256": "310313515e035695fcd18fa0c30b36c52b21f4f9316350fd43db975ad1fda3d1",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/package.json",
+          "beforeSha256": "1af824286b4a3264acbeb572980be2002f9011eabe78ef5d21f8fcb5fc3f6224",
+          "afterSha256": "6a50e66adfa117f44018a8617930aba2b94e63463ac3800380a60a410f8dc432"
+        },
+        {
+          "source": "backend",
+          "path": "backend/package-lock.json",
+          "beforeSha256": "32843f483c0384b828ed3e77880f185fea1c6ae733a9d961b0569e764b9de1d9",
+          "afterSha256": "1133dd8fa3709b8aca676b18178bc550c8805c5459b8d13c476f686eaf87761d"
+        }
+      ]
     }
   ]
 }

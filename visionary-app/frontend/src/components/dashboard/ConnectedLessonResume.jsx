@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useIsRestoring, useQueryClient } from '@tanstack/react-query';
+import { useBlocker } from 'react-router-dom';
 import { ArrowRight, Bookmark, BookOpen, ChevronDown, CloudOff, RotateCcw } from 'lucide-react';
 import { lessonAccessLost, useLearningResume } from '@/hooks/useLearningResume';
 import { useAuth } from '@/lib/AuthContext';
@@ -42,6 +43,33 @@ async function newestLessonRead(cache, queryKey, latest, signal) {
   return cacheIsAhead ? cached : latest;
 }
 
+function SaveLessonEdits({ dirty, state, ready, save }) {
+  const blocker = useBlocker(({ currentLocation, nextLocation }) =>
+    (dirty || state === 'saving') && (currentLocation.pathname !== nextLocation.pathname || currentLocation.search !== nextLocation.search));
+  useEffect(() => {
+    if (blocker.state !== 'blocked') return;
+    if (!ready || ['retry', 'conflict', 'unavailable'].includes(state)) blocker.reset();
+    else if (!dirty && state !== 'saving') blocker.proceed();
+    else if (dirty && state !== 'saving') void save();
+  }, [blocker, dirty, ready, save, state]);
+  useEffect(() => {
+    if (!dirty && state !== 'saving') return;
+    const guard = event => { event.preventDefault(); event.returnValue = ''; };
+    window.addEventListener('beforeunload', guard);
+    const canSave = dirty && ready && ['idle', 'saved'].includes(state);
+    const flush = () => { if (canSave) void save(); };
+    const timer = canSave ? window.setTimeout(flush, 450) : undefined;
+    const hide = () => { if (document.hidden) flush(); };
+    document.addEventListener('visibilitychange', hide);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', hide);
+      window.removeEventListener('beforeunload', guard);
+    };
+  }, [dirty, ready, save, state]);
+  return null;
+}
+
 function LessonPractice({ practice, selection, disabled, locale, t, onSelect, onAction }) {
   const { round, total, question, passed, explanation } = practice;
   if (!question) return <p className="mt-3" role="status">{t('Example practice complete.')}</p>;
@@ -82,6 +110,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   const cache = useQueryClient();
   const { workspaceId } = scope;
   const { read, client, queryKey } = useLearningResume(scope);
+  const restoring = useIsRestoring();
   const state = connectedReadState(read);
   const [selected, setSelected] = useState(null);
   const [practiceEntry, setPracticeEntry] = useState(openPractice);
@@ -92,6 +121,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   const [saveState, setSaveState] = useState('idle');
   const [assessmentState, setAssessmentState] = useState('idle');
   const pending = useRef(null);
+  const editBase = useRef(null);
   const pendingAssessment = useRef(null);
   const write = useRef(null);
   const anchor = useRef(null);
@@ -171,7 +201,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   const saving = saveState === 'saving';
   const assessing = assessmentState === 'sending';
   const assessmentPending = !closed && (assessing || assessmentState === 'retry');
-  const editsLocked = saving || assessmentPending || !closed && (saveState === 'retry' || saveState === 'conflict');
+  const editsLocked = restoring || saving || assessmentPending || !closed && (saveState === 'retry' || saveState === 'conflict');
   const editedChoice = question && choice?.checkId === question.checkId && choice.teachingRevision === session.revision;
   const answer = editedChoice ? choice.selection : activePosition?.answerDraft?.selection ?? null;
   const view = lessonViews.find(item => item.id === displayedStep);
@@ -187,18 +217,23 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   const representationOpen = openEdit ?? savedOpen;
   const editedRepresentation = !sameRepresentation(representation, savedRepresentation);
   const editedDisclosure = representationOpen !== savedOpen;
-  const dirty = editedRepresentation || editedDisclosure || editedPractice ||
+  const dirty = selected !== null && selected !== data.effectiveStep || editedRepresentation || editedDisclosure || editedPractice ||
     Boolean(editedChoice && answer !== (activePosition?.answerDraft?.selection ?? null));
 
-  function selectAnswer(selection) {
-    setChoice({ checkId: question.checkId, teachingRevision: session.revision, selection });
+  function beginEdit() {
+    editBase.current ??= { expectedRevision: data.resume?.revision ?? 0, expectedTeachingRevision: session.revision };
     setSaveState('idle');
   }
 
+  function selectAnswer(selection) {
+    beginEdit();
+    setChoice({ checkId: question.checkId, teachingRevision: session.revision, selection });
+  }
+
   function select(id) {
+    beginEdit();
     setPracticeEntry(false);
     setSelected(id);
-    setSaveState('idle');
   }
 
   async function savePosition(action) {
@@ -210,6 +245,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
     const command = pending.current ?? {
       version: 1, commandId: crypto.randomUUID(), workspaceId, step: view.id,
       expectedRevision: data.resume?.revision ?? 0, expectedTeachingRevision: session.revision,
+      ...editBase.current,
       sourceVersion: session.sourceVersion, criteriaVersion: session.criteriaVersion,
       position: { anchor: 'lesson-view', offset: readPosition(anchor.current),
         ...(example && editedDisclosure ? { representationOpen } : {}) },
@@ -238,6 +274,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
           current.session.sourceVersion !== command.sourceVersion || current.session.criteriaVersion !== command.criteriaVersion) {
         setSaveState('conflict');
       } else {
+        editBase.current = null;
         setSelected(null);
         setChoice(null);
         if (command.practice) setPracticeChoice(null);
@@ -286,6 +323,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
       }
       if (current === latest) cache.setQueryData(queryKey, current);
       pendingAssessment.current = null;
+      editBase.current = null;
       setSelected(null);
       setChoice(null);
       setPracticeChoice(null);
@@ -307,6 +345,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   async function resolveConflict(keepView) {
     const next = await read.refetch();
     if (next.isError) return;
+    editBase.current = keepView ? { expectedRevision: next.data.resume?.revision ?? 0, expectedTeachingRevision: next.data.session.revision } : null;
     if (!keepView) {
       setPracticeEntry(false);
       setSelected(null);
@@ -319,6 +358,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   }
 
   return <ProductPanel aria-labelledby="resume-session-title">
+    {!closed && <SaveLessonEdits dirty={dirty} state={saveState} ready={!restoring && !stale && !assessmentPending} save={savePosition} />}
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
         {example && <p className="v-muted mb-1 text-sm">{learningCatalogueCopy(locale)('Visionary example')}</p>}
@@ -348,21 +388,21 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
           <input type="radio" name={`check-${session.id}`} checked={answer === index} onChange={() => selectAnswer(index)} />
           <span className="min-w-0 break-words">{option}</span>
         </label>)}
-        <p className="v-muted mt-2 text-sm">{t('Save your place to keep your choice as a draft.')}</p>
+        <p className="v-muted mt-2 text-sm">{t('Your choice is saved as a draft until you submit it.')}</p>
         {answer !== null && <ProductAction variant="quiet" onClick={() => selectAnswer(null)}
           disabled={stale || editsLocked}>{t('Clear selection')}</ProductAction>}
       </fieldset> : practiceStep ? <LessonPractice practice={practice} selection={practiceSelection} locale={locale} t={t}
-        disabled={stale || editsLocked} onSelect={selection => setPracticeChoice({ round: practice.round, selection })} onAction={savePosition} />
+        disabled={stale || editsLocked} onSelect={selection => { beginEdit(); setPracticeChoice({ round: practice.round, selection }); }} onAction={savePosition} />
         : <p className="v-muted mt-2">{view.id === 'explain' && example ? example.explanation : t(view.description)}</p>}
       {example && !closed && <div className="mt-4">
         <ProductAction aria-expanded={representationOpen} aria-controls="resume-representation" disabled={stale || editsLocked}
-          onClick={() => setOpenEdit(!representationOpen)}>
+          onClick={() => { beginEdit(); setOpenEdit(!representationOpen); }}>
           {t('Concept representation')}<ChevronDown size={16} aria-hidden="true" className={representationOpen ? 'rotate-180' : ''} />
         </ProductAction>
         <div id="resume-representation" className="mt-3" hidden={!representationOpen}>
           {representationOpen && <LearningRepresentation accountSave descriptors={example.representations} contentLocale={example.locale}
             value={representation} disabled={stale || editsLocked}
-            onChange={patch => setRepresentationEdits(previous => ({ ...previous, ...patch }))} />}
+            onChange={patch => { beginEdit(); setRepresentationEdits(previous => ({ ...previous, ...patch })); }} />}
         </div>
       </div>}
       <div className="mt-3 flex flex-wrap gap-2">
@@ -379,20 +419,20 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
       </div>
     </div> : <div className="mt-4 flex flex-wrap items-center gap-3">
       {!closed && <ProductAction variant={saveState === 'retry' || !(assessmentPending || question && view.id === 'check' || practiceStep?.question) ? 'primary' : 'secondary'}
-        disabled={stale || assessmentPending} busy={saving} onClick={() => savePosition()}>
+        disabled={restoring || stale || assessmentPending} busy={saving} onClick={() => savePosition()}>
         <Bookmark size={16} aria-hidden="true" />{t(saveState === 'retry'
           ? pending.current?.practice && pending.current.practice.kind !== 'draft' ? 'Retry practice action' : 'Retry saving position'
           : 'Save my place')}
       </ProductAction>}
       {!closed && (assessmentPending || question && view.id === 'check') &&
         <ProductAction variant="primary" busy={assessing}
-          disabled={stale || saving || saveState === 'retry' || !assessmentPending && answer === null} onClick={submitAnswer}>
+          disabled={restoring || stale || saving || saveState === 'retry' || !assessmentPending && answer === null} onClick={submitAnswer}>
           {t(assessmentState === 'retry' ? 'Retry submission' : 'Submit answer')}
         </ProductAction>}
       {!closed && assessmentState === 'retry' && <p className="v-muted" role="alert">{t('Your submission could not be confirmed. Retry to check its result.')}</p>}
       {!stale && !closed && <p className="v-muted" role="status">{saving ? t('Saving…') : saveState === 'retry'
         ? t('The save could not be confirmed. You can retry without creating another save.')
-        : dirty ? t('Changes to your view are ready to save.')
+        : dirty ? t('Saving…')
           : activePosition && view.id === activePosition.step ? t('Saved to your account') : ''}</p>}
       {stale && retry}
     </div>}

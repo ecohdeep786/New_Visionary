@@ -16,13 +16,13 @@ const ConnectedWorkspaceContext = createContext(null);
 
 const languageCodes = { English: 'en', Hindi: 'hi', Bengali: 'bn', বাংলা: 'bn' };
 
-function accountLocale(account) {
+export function accountLocale(account) {
 	return languageCodes[account?.preferred_language] || 'en';
 }
 
 const initial = { status: 'loading', workspaces: [], activeId: null, error: '' };
 
-function errorCopy(error) {
+export function workspaceErrorCopy(error) {
 	if (error?.status === 401) return 'Your session has ended. Sign in again to continue.';
 	if (error?.status === 403) return 'This account cannot open that workspace.';
 	if (error?.status === 429) return 'Too many requests. Wait a moment, then retry.';
@@ -36,9 +36,9 @@ export function ConnectedWorkspaceProvider({ children }) {
 }
 
 function AccountWorkspaces({ children }) {
-	const { account, isAuthenticated } = useAuth();
+	const { account, isAuthenticated, serverSession } = useAuth();
 	const accountId = isAuthenticated && account?.id ? account.id : null;
-	const [state, setState] = useState(initial);
+	const [state, setState] = useState(serverSession?.workspace ?? initial);
 	const revision = useRef(0);
 	const context = useMemo(() => accountId
 		? createConnectedWorkspaceContext({ getAccountId: () => firebaseAuth.currentProfile?.()?.id === accountId ? accountId : null })
@@ -59,13 +59,15 @@ function AccountWorkspaces({ children }) {
 			return !requestedId || workspaces.some(row => row.id === requestedId);
 		} catch (error) {
 			if (request !== revision.current) return false;
-			setState({ ...initial, status: 'unavailable', error: errorCopy(error) });
+			setState({ ...initial, status: 'unavailable', error: workspaceErrorCopy(error) });
 			return false;
 		}
 	}, [context]);
 	const refresh = useCallback(() => load(null, true), [load]);
 	useEffect(() => {
-		load();
+		// The initial document already completed the authenticated membership read.
+		// Every later mount, explicit retry, workspace switch and return from a hidden tab rechecks it.
+		if (serverSession?.workspace?.status !== 'ready') load(null);
 		// Recheck membership on return to this tab. Popup/window focus changes
 		// alone do not interrupt the open workspace controls.
 		const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };

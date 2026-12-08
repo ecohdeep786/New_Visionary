@@ -1,0 +1,201 @@
+import React from 'react';
+import { PassThrough } from 'node:stream';
+import { renderToPipeableStream } from 'react-dom/server';
+import { createStaticHandler, createStaticRouter, StaticRouterProvider } from 'react-router-dom';
+import App, { productRoutes } from './App';
+import { authLink, linkForDestination, safeReturnTo } from './lib/authReturnTo';
+import { ROUTE_META } from './lib/routeMeta';
+import { createConnectedWorkspaces, workspacePages } from './services/connectedWorkspaces';
+import { createPersonalCurriculum } from './services/personalCurriculum';
+import { continuityClient } from './services/continuityClient';
+import { privateProjects } from './services/privateProjects';
+import { createLearningClosure, listPracticeQueue, listSavedLearning } from './services/connectedLearning';
+import { learningResumeClient } from './services/learningResumeClient';
+import { createLearningLibrary, createReadingPositionClient } from './services/learningLibrary';
+import { accountLocale, workspaceErrorCopy } from './hooks/ConnectedWorkspaceProvider';
+
+const handler = createStaticHandler(productRoutes);
+
+async function projectPage(url, accountId, workspaceId, read) {
+  const projectId = url.searchParams.get('project') ?? url.searchParams.get('artifact');
+  const activityId = url.searchParams.get('activity');
+  const result = { workspaceId, projectId, activityId };
+  try {
+    const profile = await read('/auth/me?passive=1&projectFeatures=1', { accountId });
+    if (profile?.id !== accountId || typeof profile.workspace_features?.private_projects !== 'boolean') throw Error();
+    result.features = profile.workspace_features;
+    if (!result.features.private_projects) return result;
+    const client = privateProjects({ personId: accountId, workspaceId }, () => accountId, () => true, read, result.features);
+    if (!projectId) result.page = await client.list();
+    else {
+      const [record, position] = await Promise.all([client.current(projectId), client.position?.read(projectId, activityId)]);
+      result.record = record;
+      result.position = position;
+    }
+  } catch { result.failed = true; }
+  return result;
+}
+
+async function learningPage(url, account, workspaceId, read) {
+  const { pathname, searchParams } = url;
+  const uid = account.id;
+  const currentAccount = () => uid;
+  const request = (path, options) => read('/account/learning' + path, options);
+  const history = after => listSavedLearning(uid, { workspaceId, after, request });
+  const curriculum = createPersonalCurriculum(currentAccount, read);
+  const home = ['/dashboard', '/dashboard/', '/dashboard/home'].includes(pathname) && account.identity === 'student';
+  const learn = pathname === '/dashboard/learn';
+  const practice = pathname === '/dashboard/practice';
+  const ask = pathname === '/dashboard/ask';
+  const explore = pathname === '/dashboard/explore';
+  const library = pathname === '/dashboard/learn/sources';
+  const sessionId = searchParams.get(ask ? 'learning' : 'session');
+  const queries = [];
+  function add(kind, parts, result) {
+    const key = ['account', uid, kind, workspaceId, ...parts];
+    queries.push(result.then(data => ({ key, data }), cause => {
+      const status = Number.isInteger(cause?.status) ? cause.status : 503;
+      const code = ['library_unavailable', 'edition_changed'].includes(cause?.code) ? cause.code : undefined;
+      return { key, error: { status, code } };
+    }));
+  }
+  if (home) {
+    const client = continuityClient({ accountId: uid, workspaceId }, currentAccount, (path, options) => read('/workspaces' + path, options));
+    add('continuity-next', [], client.next());
+  }
+  if (home || (ask && !sessionId)) add('learning-overview', [], history(null));
+  if (home || practice) {
+    add('practice-queue', [], listPracticeQueue(uid, { workspaceId, currentAccount, request })
+      .then(page => ({ pages: [page], pageParams: [null] })));
+  }
+  if (learn || practice) add('saved-learning', [null], history(null));
+  if (sessionId && (learn || ask)) {
+    add('lesson-position', [sessionId], learningResumeClient({ accountId: uid, workspaceId, sessionId }, currentAccount, request).read());
+  }
+  if (learn && !sessionId && account.identity === 'student') {
+    const node = searchParams.get('node');
+    add('personal-curriculum', [node || 'root'], node ? curriculum.node(uid, workspaceId, node) : curriculum.overview(uid, workspaceId));
+  }
+  if ((ask || (learn && account.identity === 'student')) && !sessionId) add('personal-curriculum-place', [], curriculum.progress(uid, workspaceId));
+  if (library || explore) {
+    const locale = accountLocale(account);
+    if (library && sessionId) {
+      add('saved-source', [sessionId], createLearningClosure(currentAccount, request).source(uid, sessionId, workspaceId));
+    } else {
+      const node = library ? searchParams.get('node') : null;
+      const after = searchParams.get('after');
+      const edition = library ? searchParams.get('edition') : null;
+      const readingAfter = library ? searchParams.get('readingAfter') : null;
+      const scope = { accountId: uid, workspaceId, locale };
+      const catalog = createLearningLibrary(currentAccount, read)({ ...scope, node, after, edition, readingAfter });
+      add('source-library', [locale, node, after, edition, readingAfter], catalog);
+      if (library) {
+        if (!node) {
+          const savedAfter = searchParams.get('savedAfter');
+          add('library-sessions', [savedAfter], history(savedAfter));
+        }
+        if (!node || (await catalog.catch(() => null))?.trail.at(-1)?.kind === 'topic') {
+          add('library-position', [locale], createReadingPositionClient(currentAccount, read).read(scope));
+        }
+      }
+    }
+  }
+  return Promise.all(queries);
+}
+
+async function pageSession(url, read) {
+  let account;
+  try {
+    account = await read('/auth/me?passive=1');
+    if (typeof account?.id !== 'string' || typeof account.onboarding_complete !== 'boolean') throw Error();
+  } catch (error) {
+    return { account: null, ...(error?.status !== 401 && { unavailable: true }) };
+  }
+  const session = { account };
+  if (!account.onboarding_complete || !url.pathname.startsWith('/dashboard')) return session;
+  session.path = url.pathname + url.search;
+  const uid = account.id;
+  try {
+    const client = createConnectedWorkspaces(() => uid, read);
+    const workspaces = [];
+    for await (const rows of workspacePages(client.list, uid)) workspaces.push(...rows);
+    const personal = workspaces.find(row => row.isPersonal && row.role === 'OWNER');
+    if (!personal) return session;
+    const workspaceId = personal.id;
+    session.workspace = { status: 'ready', workspaces, activeId: workspaceId, error: '' };
+    if (url.pathname === '/dashboard/build') session.build = await projectPage(url, uid, workspaceId, read);
+    session.queries = await learningPage(url, account, workspaceId, read);
+  } catch (error) {
+    session.workspace = { status: 'unavailable', workspaces: [], activeId: null, error: workspaceErrorCopy(error) };
+  }
+  return session;
+}
+
+function markup(element) {
+  return new Promise((resolve, reject) => {
+    const output = new PassThrough();
+    const chunks = [];
+    output.on('data', part => chunks.push(part));
+    output.once('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    output.once('error', reject);
+    const stream = renderToPipeableStream(element, {
+      onAllReady() { stream.pipe(output); },
+      onError(error) { reject(error); },
+    });
+    const deadline = setTimeout(() => { stream.abort(); output.destroy(Error('Page rendering timed out.')); }, 10000);
+    output.once('close', () => clearTimeout(deadline));
+  });
+}
+
+function routeStyles(matches, manifest, template) {
+  const visited = new Set();
+  const styles = new Set();
+  function collect(key) {
+    if (!key || visited.has(key)) return;
+    visited.add(key);
+    const entry = manifest[key];
+    if (!entry) return;
+    for (const dependency of entry.imports ?? []) collect(dependency);
+    for (const file of entry.css ?? []) {
+      if (/^assets\/[\w./-]+\.css$/.test(file) && !template.includes('href="/' + file + '"')) styles.add(file);
+    }
+  }
+  for (const match of matches) collect(match.route.element?.type?.modulePath);
+  return [...styles].map(file => '<link rel="stylesheet" href="/' + file + '">').join('');
+}
+
+export async function renderPage(template, url, read, manifest = {}) {
+  const session = await pageSession(url, read);
+  const protectedPage = /^\/(dashboard(?:\/|$)|onboarding\/?$)/.test(url.pathname);
+  if (protectedPage && !session.account && !session.unavailable) {
+    return { status: 302, location: linkForDestination('/login', url.pathname + url.search) };
+  }
+  if (session.account && !session.account.onboarding_complete && url.pathname.startsWith('/dashboard')) {
+    return { status: 302, location: linkForDestination('/onboarding', url.pathname + url.search) };
+  }
+  if (url.pathname === '/signin') return { status: 302, location: authLink('/login', url) };
+  if (url.pathname === '/career') return { status: 302, location: '/careers' };
+  const topic = /^\/dashboard\/learn\/([^/]+)\/?$/.exec(url.pathname);
+  if (topic && topic[1] !== 'sources') {
+    let node;
+    try { node = decodeURIComponent(topic[1]); } catch { return { status: 400 }; }
+    return { status: 302, location: '/dashboard/learn?' + new URLSearchParams({ node }) };
+  }
+  if ((['/login', '/register'].includes(url.pathname) && session.account) ||
+      (['/', '/onboarding'].includes(url.pathname) && session.account?.onboarding_complete)) {
+    return { status: 302, location: session.account.onboarding_complete ? safeReturnTo(url) : authLink('/onboarding', url) };
+  }
+  const context = await handler.query(new Request(url));
+  if (context instanceof Response) return { status: context.status, location: context.headers.get('Location') };
+  const router = createStaticRouter(handler.dataRoutes, context);
+  const content = await markup(<App initialSession={session}>
+    <StaticRouterProvider router={router} context={context} hydrate={false} />
+  </App>);
+  const data = JSON.stringify(session).replace(/[<>&\u2028\u2029]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+  const title = ROUTE_META[url.pathname]?.title;
+  const styled = template.replace('</head>', () => routeStyles(context.matches, manifest, template) + '</head>');
+  const html = styled.replace('<div id="root"></div>', () => '<div id="root">' + content +
+    '</div><script type="application/json" id="visionary-server-state">' + data + '</script>');
+  return { status: session.unavailable && protectedPage ? 503 : context.matches.at(-1)?.route.path === '*' ? 404 : 200,
+    html: title ? html.replace(/<title>[^<]*<\/title>/, () => '<title>' + title.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</title>') : html };
+}

@@ -1,5 +1,6 @@
 import { BadRequestException, PayloadTooLargeException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { selectedFileIds } from '../projects/revision-files';
 
 export type Operation = 'ensure' | 'checkpoint' | 'complete' | 'abandon' | 'draft';
 
@@ -27,8 +28,8 @@ function revision(value: unknown): number {
 }
 
 function position(value: unknown): Prisma.InputJsonObject {
-  const input = fields(value, [], ['scrollY', 'anchor', 'tab', 'disclosure', 'mediaTime', 'selection']);
-  const result: Record<string, string | number> = {};
+  const input = fields(value, [], ['scrollY', 'anchor', 'tab', 'disclosure', 'mediaTime', 'selection', 'textSelection']);
+  const result: Record<string, Prisma.InputJsonValue> = {};
   for (const key of ['scrollY', 'mediaTime']) {
     const value = input[key];
     if (value === undefined) continue;
@@ -37,6 +38,14 @@ function position(value: unknown): Prisma.InputJsonObject {
   }
   for (const key of ['anchor', 'tab', 'disclosure', 'selection']) {
     if (input[key] !== undefined) result[key] = continuityId(input[key]);
+  }
+  if (input.textSelection !== undefined) {
+    const { field, start, end, direction, scrollTop } = fields(input.textSelection, ['field', 'start', 'end', 'direction', 'scrollTop']);
+    if ((field !== 'title' && field !== 'body') || typeof direction !== 'string' || !['forward', 'backward', 'none'].includes(direction) ||
+        typeof start !== 'number' || !Number.isInteger(start) || start < 0 ||
+        typeof end !== 'number' || !Number.isInteger(end) || end < start || end > (field === 'title' ? 180 : 16_384) ||
+        typeof scrollTop !== 'number' || !Number.isInteger(scrollTop) || scrollTop < 0 || scrollTop > 10_000_000) throw invalid();
+    result.textSelection = { field, start, end, direction, scrollTop };
   }
   return result;
 }
@@ -55,13 +64,25 @@ function payload(operation: Operation, input: unknown) {
       return { stepKey, position: position(value.position) };
     }
     case 'draft': {
-      const value = fields(input, ['content']);
-      const content = fields(value.content, ['title', 'body', 'sourceRevision']);
+      const value = fields(input, ['content'], ['stepKey', 'position']);
+      const content = fields(value.content, ['title', 'body', 'sourceRevision'], ['milestones', 'status', 'fileIds']);
       const { title, body } = content;
       if (typeof title !== 'string' || title.length > 180 || /[\u0000-\u001f\u007f]/.test(title) ||
           typeof body !== 'string' || body.includes('\0')) throw invalid();
       if (Buffer.byteLength(body, 'utf8') > 16_384) throw new PayloadTooLargeException('This draft is too long.');
-      return { content: { title, body, sourceRevision: revision(content.sourceRevision) } };
+      const milestones = content.milestones;
+      if (milestones !== undefined && (!Array.isArray(milestones) || milestones.length !== 3 || milestones.some(item => typeof item !== 'boolean'))) throw invalid();
+      const status = content.status;
+      if (status !== undefined && (typeof status !== 'string' || !['draft', 'in-progress', 'completed'].includes(status))) throw invalid();
+      let fileIds: string[] | undefined;
+      if (content.fileIds !== undefined) {
+        try { fileIds = selectedFileIds(content.fileIds); } catch { throw invalid(); }
+      }
+      const stepKey = steps.find(step => step === value.stepKey);
+      if ((value.position !== undefined || value.stepKey !== undefined) && (!stepKey || value.position === undefined)) throw invalid();
+      return { content: { title, body, sourceRevision: revision(content.sourceRevision),
+        ...(Array.isArray(milestones) && { milestones }), ...(typeof status === 'string' && { status }), ...(fileIds && { fileIds }) },
+        ...(stepKey && { stepKey, position: position(value.position) }) };
     }
     case 'complete':
     case 'abandon':

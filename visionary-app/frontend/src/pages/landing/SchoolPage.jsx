@@ -74,7 +74,7 @@ export default function SchoolPage() {
   const { search, hash, key } = useLocation();
   const topicId = new URLSearchParams(search).get("topic");
   const topic = HELP_TOPICS.find(item => item.id === topicId);
-  const [query, setQuery] = useState(() => window.history.state?.helpSearch || "");
+  const [query, setQuery] = useState("");
   const input = useRef(null);
   const heading = useRef(null);
   const searching = Boolean(query.trim());

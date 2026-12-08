@@ -1,7 +1,7 @@
 import React, { lazy, Suspense } from 'react'
 import { authLink } from '@/lib/authReturnTo'
 import AuthAction from '@/pages/AuthAction'
-import { createBrowserRouter, createRoutesFromElements, RouterProvider, Route, Outlet, Navigate } from 'react-router-dom'
+import { createRoutesFromElements, Route, Outlet, Navigate, useLocation } from 'react-router-dom'
 import PageNotFound from '@/lib/PageNotFound'
 import ScrollToTop from '@/components/ScrollToTop'
 import { MetaManager } from '@/lib/PageMeta'
@@ -95,59 +95,67 @@ import Landing from '@/pages/Landing'
 import CoachingPage from '@/pages/landing/CoachingPage'
 import AILearningPage from '@/pages/landing/AILearningPage'
 import StudentPage from '@/pages/landing/StudentPage'
-const Login = lazy(() => import('@/pages/Login'))
+// Vite records each routed module in the client manifest. The server uses its
+// matched modules to send the styles needed before client hydration.
+function page(modules) {
+  const [[path, load]] = Object.entries(modules);
+  const component = lazy(load);
+  if (import.meta.env.SSR) component.modulePath = path.slice(1);
+  return component;
+}
+const Login = page(import.meta.glob('/src/pages/Login.jsx'))
 // toaster exports Toaster as a NAMED export — map it to default for lazy()
 const LazyToaster = lazy(() => import('@/components/ui/toaster').then((m) => ({ default: m.Toaster })))
-const Register = lazy(() => import('@/pages/Register'))
-const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'))
-const ForgotUserId = lazy(() => import('@/pages/ForgotUserId'))
-const ResetPassword = lazy(() => import('@/pages/ResetPassword'))
-const Onboarding = lazy(() => import('@/pages/Onboarding'))
-const DashboardLayout = lazy(() => import('@/components/dashboard/DashboardLayout'))
-const RoleHome = lazy(() => import('@/components/dashboard/AccountRoleHome'))
-const AccountLearning = lazy(() => import('@/pages/dashboard/AccountLearning'))
-const LearningLibrary = lazy(() => import('@/components/dashboard/LearningLibrary'))
-const AccountProjects = lazy(() => import('@/pages/dashboard/AccountProjects'))
-const AccountGuide = lazy(() => import('@/pages/dashboard/AccountGuide'))
-const Support = lazy(() => import('@/pages/dashboard/Support'))
-const Relationships = lazy(() => import('@/pages/dashboard/AccountRelationships'))
-const Explore = lazy(() => import('@/pages/dashboard/Explore'))
-const Career = lazy(() => import('@/pages/dashboard/AccountCareer'))
-const TeachingRooms = lazy(() => import('@/pages/dashboard/TeachingRooms'))
-const OrganizationRooms = lazy(() => import('@/pages/dashboard/OrganizationRooms'))
-const ServiceRoom = lazy(() => import('@/pages/dashboard/WorkspaceServiceRoom'))
-const Profile = lazy(() => import('@/components/dashboard/ConnectedProfile'))
-const Workspaces = lazy(() => import('@/components/dashboard/ConnectedWorkspaces'))
-const Privacy = lazy(() => import('@/components/dashboard/AccountPrivacy'))
-const Settings = lazy(() => import('@/pages/dashboard/Settings'))
-const Preferences = lazy(() => import('@/pages/dashboard/AccountPreferences'))
-const WorkspaceUpdates = lazy(() => import('@/pages/dashboard/AccountWorkspaceUpdates'))
-const Subscription = lazy(() => import('@/pages/dashboard/AccountPlans'))
-const TeacherPage = lazy(() => import('@/pages/landing/TeacherPage'))
-const ParentPage = lazy(() => import('@/pages/landing/ParentPage'))
-const SchoolPage = lazy(() => import('@/pages/landing/SchoolPage'))
-const CollegePage = lazy(() => import('@/pages/landing/CollegePage'))
-const OrganizationPage = lazy(() => import('@/pages/landing/OrganizationPage'))
-const CompetitiveExamsPage = lazy(() => import('@/pages/landing/AboutUsPage'))
-const AboutPage = lazy(() => import('@/pages/landing/AboutUsPage'))
-const DownloadPage = lazy(() => import('@/pages/landing/DownloadPage'))
+const Register = page(import.meta.glob('/src/pages/Register.jsx'))
+const ForgotPassword = page(import.meta.glob('/src/pages/ForgotPassword.jsx'))
+const ForgotUserId = page(import.meta.glob('/src/pages/ForgotUserId.jsx'))
+const ResetPassword = page(import.meta.glob('/src/pages/ResetPassword.jsx'))
+const Onboarding = page(import.meta.glob('/src/pages/Onboarding.jsx'))
+const DashboardLayout = page(import.meta.glob('/src/components/dashboard/DashboardLayout.jsx'))
+const RoleHome = page(import.meta.glob('/src/components/dashboard/AccountRoleHome.jsx'))
+const AccountLearning = page(import.meta.glob('/src/pages/dashboard/AccountLearning.jsx'))
+const LearningLibrary = page(import.meta.glob('/src/components/dashboard/LearningLibrary.jsx'))
+const AccountProjects = page(import.meta.glob('/src/pages/dashboard/AccountProjects.jsx'))
+const AccountGuide = page(import.meta.glob('/src/pages/dashboard/AccountGuide.jsx'))
+const Support = page(import.meta.glob('/src/pages/dashboard/Support.jsx'))
+const Relationships = page(import.meta.glob('/src/pages/dashboard/AccountRelationships.jsx'))
+const Explore = page(import.meta.glob('/src/pages/dashboard/Explore.jsx'))
+const Career = page(import.meta.glob('/src/pages/dashboard/AccountCareer.jsx'))
+const TeachingRooms = page(import.meta.glob('/src/pages/dashboard/TeachingRooms.jsx'))
+const OrganizationRooms = page(import.meta.glob('/src/pages/dashboard/OrganizationRooms.jsx'))
+const ServiceRoom = page(import.meta.glob('/src/pages/dashboard/WorkspaceServiceRoom.jsx'))
+const Profile = page(import.meta.glob('/src/components/dashboard/ConnectedProfile.jsx'))
+const Workspaces = page(import.meta.glob('/src/components/dashboard/ConnectedWorkspaces.jsx'))
+const Privacy = page(import.meta.glob('/src/components/dashboard/AccountPrivacy.jsx'))
+const Settings = page(import.meta.glob('/src/pages/dashboard/Settings.jsx'))
+const Preferences = page(import.meta.glob('/src/pages/dashboard/AccountPreferences.jsx'))
+const WorkspaceUpdates = page(import.meta.glob('/src/pages/dashboard/AccountWorkspaceUpdates.jsx'))
+const Subscription = page(import.meta.glob('/src/pages/dashboard/AccountPlans.jsx'))
+const TeacherPage = page(import.meta.glob('/src/pages/landing/TeacherPage.jsx'))
+const ParentPage = page(import.meta.glob('/src/pages/landing/ParentPage.jsx'))
+const SchoolPage = page(import.meta.glob('/src/pages/landing/SchoolPage.jsx'))
+const CollegePage = page(import.meta.glob('/src/pages/landing/CollegePage.jsx'))
+const OrganizationPage = page(import.meta.glob('/src/pages/landing/OrganizationPage.jsx'))
+const CompetitiveExamsPage = page(import.meta.glob('/src/pages/landing/AboutUsPage.jsx'))
+const AboutPage = page(import.meta.glob('/src/pages/landing/AboutUsPage.jsx'))
+const DownloadPage = page(import.meta.glob('/src/pages/landing/DownloadPage.jsx'))
 
-const CareersPage = lazy(() => import('@/pages/landing/CareersPage'))
-const ResearchNewsPage = lazy(() => import('@/pages/landing/ResearchNewsPage'))
-const CommunityPage = lazy(() => import('@/pages/landing/CommunityPage'))
-const ContactPage = lazy(() => import('@/pages/landing/ContactPage'))
-const PartnersPage = lazy(() => import('@/pages/landing/PartnersPage'))
-const UpdatesPage = lazy(() => import('@/pages/landing/UpdatesPage'))
-const ReferralPage = lazy(() => import('@/pages/landing/ReferralPage'))
-const SafetyPage = lazy(() => import('@/pages/landing/SafetyPage'))
-const PrivacyPage = lazy(() => import('@/pages/landing/PrivacyPage'))
-const TermsPage = lazy(() => import('@/pages/landing/TermsPage'))
-const SecurityPage = lazy(() => import('@/pages/landing/SecurityPage'))
-const AccessibilityPage = lazy(() => import('@/pages/landing/AccessibilityPage'))
-const CookiesPage = lazy(() => import('@/pages/landing/CookiesPage'))
+const CareersPage = page(import.meta.glob('/src/pages/landing/CareersPage.jsx'))
+const ResearchNewsPage = page(import.meta.glob('/src/pages/landing/ResearchNewsPage.jsx'))
+const CommunityPage = page(import.meta.glob('/src/pages/landing/CommunityPage.jsx'))
+const ContactPage = page(import.meta.glob('/src/pages/landing/ContactPage.jsx'))
+const PartnersPage = page(import.meta.glob('/src/pages/landing/PartnersPage.jsx'))
+const UpdatesPage = page(import.meta.glob('/src/pages/landing/UpdatesPage.jsx'))
+const ReferralPage = page(import.meta.glob('/src/pages/landing/ReferralPage.jsx'))
+const SafetyPage = page(import.meta.glob('/src/pages/landing/SafetyPage.jsx'))
+const PrivacyPage = page(import.meta.glob('/src/pages/landing/PrivacyPage.jsx'))
+const TermsPage = page(import.meta.glob('/src/pages/landing/TermsPage.jsx'))
+const SecurityPage = page(import.meta.glob('/src/pages/landing/SecurityPage.jsx'))
+const AccessibilityPage = page(import.meta.glob('/src/pages/landing/AccessibilityPage.jsx'))
+const CookiesPage = page(import.meta.glob('/src/pages/landing/CookiesPage.jsx'))
 
 const RouteFallback = () => (
-  <main data-font-surface={fontSurfaceForPath(window.location.pathname)} className="flex min-h-screen items-center justify-center bg-[var(--product-canvas)]" aria-busy="true">
+  <main data-font-surface={fontSurfaceForPath(useLocation().pathname)} className="flex min-h-screen items-center justify-center bg-[var(--product-canvas)]" aria-busy="true">
     <span className="text-sm text-[var(--product-muted)]">Loading...</span>
   </main>
 )
@@ -167,10 +175,14 @@ function LandingEntry() {
   }
   return <Landing />;
 }
-const router = createBrowserRouter(createRoutesFromElements(
+function SignInRedirect() {
+  return <Navigate to={authLink('/login', useLocation())} replace />;
+}
+
+export const productRoutes = createRoutesFromElements(
   <Route element={<ApplicationFrame />}>
     <Route path="/" element={<LandingEntry />} />
-    <Route path="/signin" element={<Navigate to={authLink("/login")} replace />} />
+    <Route path="/signin" element={<SignInRedirect />} />
     <Route path="/login" element={<Login />} />
     <Route path="/register" element={<Register />} />
     <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -238,7 +250,7 @@ const router = createBrowserRouter(createRoutesFromElements(
     </Route>
     <Route path="*" element={<PageNotFound />} />
   </Route>
-))
+)
 
 function ApplicationFrame() {
   return (
@@ -261,10 +273,18 @@ function ApplicationFrame() {
   )
 }
 
-function App() {
+function App({ children, initialSession, router }) {
+  const [documentSession, setDocumentSession] = React.useState(initialSession);
+  React.useEffect(() => {
+    if (!router || !initialSession) return;
+    const locationKey = router.state.location.key;
+    return router.subscribe(state => {
+      if (state.location.key !== locationKey) setDocumentSession(undefined);
+    });
+  }, [router, initialSession]);
   return (
-    <AuthProvider>
-      <RouterProvider router={router} />
+    <AuthProvider initialSession={documentSession}>
+      {children}
       {/* Toaster is not needed for first paint: toast state lives at module
           scope in use-toast, so a toast fired before the chunk loads still
           renders once the Toaster mounts. Keeps the shadcn ui chain (and

@@ -108,8 +108,13 @@ export async function startCurriculumRealm({ root, workDir, config: override = {
   };
   const build = spawnSync(process.execPath, [vite, 'build', ...output], { cwd: frontend, env: buildEnv, encoding: 'utf8', timeout: 180_000 });
   assert.equal(build.status, 0, `${build.stdout}\n${build.stderr}`);
+  const serverDir = path.join(workDir, 'frontend-server');
+  const renderer = spawnSync(process.execPath, [vite, 'build', '--ssr', 'src/entry-server.jsx', '--outDir', serverDir],
+    { cwd: frontend, env: buildEnv, encoding: 'utf8', timeout: 180_000 });
+  assert.equal(renderer.status, 0, `${renderer.stdout}\n${renderer.stderr}`);
   preview = spawn(process.execPath, [vite, 'preview', '--host', new URL(base).hostname, '--port', String(new URL(base).port), '--strictPort', ...output], {
-    cwd: frontend, env: { ...buildEnv, VITE_FIREBASE_AUTH_EMULATOR_URL: `http://${authHost}`, VITE_PREVIEW_API_TARGET: `http://127.0.0.1:${apiPort}` },
+    cwd: frontend, env: { ...buildEnv, VISIONARY_WORKTREE_RENDERER: path.join(serverDir, 'entry-server.cjs'),
+      VITE_FIREBASE_AUTH_EMULATOR_URL: `http://${authHost}`, VITE_PREVIEW_API_TARGET: `http://127.0.0.1:${apiPort}` },
     stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true,
   });
   preview.stdout.on('data', chunk => { previewLog += chunk; }); preview.stderr.on('data', chunk => { previewLog += chunk; });

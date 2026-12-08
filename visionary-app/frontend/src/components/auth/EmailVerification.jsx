@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { authErrorMessage } from '@/lib/authErrors';
 import { authLink } from '@/lib/authReturnTo';
@@ -8,6 +8,7 @@ import { useAuth } from '@/lib/AuthContext';
 
 export default function EmailVerification({ email, onVerified, onRestart = undefined, initialMessage = '', initialCooldown = 0 }) {
   const { verifyEmail } = useAuth();
+  const location = useLocation();
   const pending = useRef(false);
   const [busy, setBusy] = useState(false), [message, setMessage] = useState(initialMessage), [cooldown, setCooldown] = useState(initialCooldown);
   useEffect(() => { if (!cooldown) return; const timer = setTimeout(() => setCooldown(value => Math.max(0, value - 1)), 1000); return () => clearTimeout(timer); }, [cooldown]);
@@ -26,6 +27,6 @@ export default function EmailVerification({ email, onVerified, onRestart = undef
     <button className={primaryBtnAutoClass + " identity-primary"} disabled={busy} onClick={() => act(true)}>{busy && <Spinner />}I verified my email</button>
     <button className="identity-link" disabled={busy || cooldown > 0} onClick={() => act(false)}>{cooldown ? 'Resend available in ' + cooldown + 's' : 'Resend verification link'}</button>
     {onRestart ? <button type="button" disabled={busy} onClick={onRestart} className="identity-link">Sign in again</button>
-      : <Link to={authLink("/login")} state={{ email }} className="identity-link">Sign in again</Link>}
+      : <Link to={authLink("/login", location)} state={{ email }} className="identity-link">Sign in again</Link>}
   </div>;
 }

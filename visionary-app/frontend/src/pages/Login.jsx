@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate, useLocation } from "react-router-dom";
 import AuthLayout from "@/components/AuthLayout";
 import { AuthMethods } from "@/components/SocialAuthButtons";
 import BillingAuthNotice from "@/components/auth/BillingAuthNotice";
@@ -20,6 +20,7 @@ const titles = {
 export default function Login() {
   const { user, isAuthenticated, isLoadingAuth, signInViaEmailPassword, authError } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const { view, email, openStep, setEmail, entryKey, isCurrent } = useIdentityEntry();
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -75,12 +76,12 @@ export default function Login() {
   const subtitle = view === "methods" ? "Choose how you sign in to your account." : view === "email" ? "Use the email address for your Visionary account." : null;
   return <AuthLayout title={titles[view === "phone" && !phoneEnabled ? "methods" : view]} supportingText={subtitle} step={view} agreement={view === "methods"}
     accountInfo={["password", "verification"].includes(view) ? email : null}
-    footer={view === "methods" && <>New to Visionary? <Link to={authLink("/register")}>Create an account</Link></>}>
+    footer={view === "methods" && <>New to Visionary? <Link to={authLink("/register", location)}>Create an account</Link></>}>
     <BillingAuthNotice action={view === "verification" ? "Verify your email" : "Sign in"} />
     {(view === "methods" || (view === "phone" && !phoneEnabled)) && <div className="identity-stack">
       <AuthMethods phoneEnabled={phoneEnabled} onEmail={() => go("email")} onPhone={() => go("phone")} />
       {authError && <p role="alert" className="identity-error">{authError.message}</p>}
-      <Link className="identity-link" to={authLink("/forgot-user-id")}>Forgot your sign-in email?</Link>
+      <Link className="identity-link" to={authLink("/forgot-user-id", location)}>Forgot your sign-in email?</Link>
     </div>}
     {view === "email" && <div className="identity-stack">
       <form className="identity-form" onSubmit={event => { event.preventDefault(); go("password"); }}>
@@ -97,7 +98,7 @@ export default function Login() {
         {error && <p id="login-error" role="alert" className="identity-error">{error}</p>}
         <button type="submit" disabled={busy} className={primaryBtnClass + " identity-primary"}>{busy && <Spinner />}{busy ? "Signing in…" : "Sign in"}</button>
       </form>
-      <div className="identity-actions"><Link className="identity-link" to={authLink("/forgot-password")} state={{ email }}>Forgot password?</Link>
+      <div className="identity-actions"><Link className="identity-link" to={authLink("/forgot-password", location)} state={{ email }}>Forgot password?</Link>
         <button type="button" disabled={busy} className="identity-link" onClick={() => go("email")}>Change email address</button></div>
     </div>}
     {view === "verification" && <EmailVerification email={email} onRestart={() => go("email")} onVerified={profile => navigate(authDestination(profile), { replace: true })} />}

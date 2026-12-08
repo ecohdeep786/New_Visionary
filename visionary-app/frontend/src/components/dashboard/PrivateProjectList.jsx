@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useIsRestoring } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Plus, Shapes } from 'lucide-react';
 import WorkspaceIntro from './WorkspaceIntro';
@@ -8,11 +9,12 @@ import { projectCopy } from '@/lib/projectCopy';
 import { roomCopy } from '@/lib/roomCopy';
 import { workspacePresentationCopy } from '@/lib/workspacePresentationCopy';
 
-export default function PrivateProjectList({ client, locale, open }) {
+export default function PrivateProjectList({ client, locale, open, initialPage }) {
+  const restoring = useIsRestoring();
   const t = projectCopy(locale),
     [search, setSearch] = useState(''),
     [status, setStatus] = useState('all');
-  const [page, setPage] = useState(null),
+  const [page, setPage] = useState(initialPage ?? null),
     [error, setError] = useState(false),
     [reload, setReload] = useState(0);
   const [title, setTitle] = useState(null),
@@ -23,7 +25,7 @@ export default function PrivateProjectList({ client, locale, open }) {
     generation = useRef(0);
   useEffect(() => {
     const current = ++generation.current;
-    setPage(null);
+    if (current > 1 || !initialPage) setPage(null);
     setError(false);
     const timer = setTimeout(
       () =>
@@ -87,7 +89,7 @@ export default function PrivateProjectList({ client, locale, open }) {
       >
         <button
           className="v-button primary"
-          disabled={title !== null}
+          disabled={restoring || title !== null}
           onClick={() => {
             setTitle('');
             setCreateError(false);
@@ -145,6 +147,7 @@ export default function PrivateProjectList({ client, locale, open }) {
           <input
             className="v-field"
             placeholder={t('Search projects')}
+            disabled={restoring}
             value={search}
             maxLength={180}
             onChange={(e) => setSearch(e.target.value)}
@@ -153,6 +156,7 @@ export default function PrivateProjectList({ client, locale, open }) {
         <select
           className="v-field !w-auto"
           aria-label={t('Project status')}
+          disabled={restoring}
           value={status}
           onChange={(e) => setStatus(e.target.value)}
         >
@@ -206,7 +210,7 @@ export default function PrivateProjectList({ client, locale, open }) {
           </ul>
         )}
         {page?.next && (
-          <button className="v-button" disabled={busy} onClick={more}>
+          <button className="v-button" disabled={restoring || busy} onClick={more}>
             {t('Show more')}
           </button>
         )}

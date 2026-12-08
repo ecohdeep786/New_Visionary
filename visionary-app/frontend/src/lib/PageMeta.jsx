@@ -7,8 +7,8 @@ export const SITE_URL = (import.meta.env.VITE_SITE_URL || "https://visionary.org
 
 /* Pristine index.html head values, captured before any route modifies them. */
 const ORIGINAL = {
-  title: document.title,
-  description: document.head.querySelector('meta[name="description"]')?.getAttribute("content"),
+  title: "Visionary — Learn, Ask, Build",
+  description: typeof document === "undefined" ? undefined : document.head.querySelector('meta[name="description"]')?.getAttribute("content"),
 };
 
 function upsertMeta(attr, key, content) {

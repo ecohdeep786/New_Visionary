@@ -2263,11 +2263,11 @@
     },
     {
       "file": "backend/upstream/backend/src/continuity/activity.contract.ts",
-      "sha256Lf": "0bb5431e7b3b841584a1601a3966e960b4caab28c1a89a0fafd0d2e30def492c"
+      "sha256Lf": "e90890e631f806a244384e408f6e6cab2fe84dd685456f2a607c96e05350ada0"
     },
     {
       "file": "backend/upstream/backend/src/continuity/activity.service.ts",
-      "sha256Lf": "a0dffe1cbf9168cce1eaab1821eebf8c7d6c0aa379edf835c112aaf3c7306245"
+      "sha256Lf": "b74f142d7ed4de3e73046ede84231fc2a617fd6048989e980d02b3cff69f9ec0"
     },
     {
       "file": "backend/upstream/backend/src/continuity/continuity-query.service.ts",
@@ -2431,7 +2431,7 @@
     },
     {
       "file": "backend/upstream/backend/src/file/manifest-store.ts",
-      "sha256Lf": "853b354a2320c69ecb7104adc77c39b8c578f47b9c704c022d0b9daabdaaca06"
+      "sha256Lf": "05598c734a4901ec0841950a3e0fdefaf6161fbaf69a7cf520b70c003437d4dd"
     },
     {
       "file": "backend/upstream/backend/src/overview/overview.service.ts",
@@ -2519,11 +2519,11 @@
     },
     {
       "file": "backend/upstream/backend/src/main-product.ts",
-      "sha256Lf": "2b59ea79fa53b831654fb8653c69b55e6c0b88521a915416967517d2c09edccb"
+      "sha256Lf": "5c157e217e4bf03c8ce5e082424340ef1ce918daf024b2b9b71c82e3ef715f48"
     },
     {
       "file": "backend/upstream/backend/src/platform/production-http.ts",
-      "sha256Lf": "7e603d4a4339a36d4063301c556c094c8888fb1aa966de1813990fbac48b5c60"
+      "sha256Lf": "cec6997653a4b7ba3e49061aae5534d5e831e28096d916908e35d52363e54a8e"
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",

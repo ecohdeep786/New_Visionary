@@ -39,6 +39,7 @@ WORKDIR /app/backend
 COPY --from=api --chown=0:0 /build/backend/node_modules ./node_modules
 COPY --from=api --chown=0:0 /build/backend/dist ./dist
 COPY --from=web --chown=0:0 /build/frontend/dist /app/public
+COPY --from=web --chown=0:0 /build/frontend/build/server /app/server
 COPY --from=web --chown=0:0 /build/frontend/web-realm.sha256 ./web-realm.sha256
 USER node
 EXPOSE 8080

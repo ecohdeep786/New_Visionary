@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate, useLocation } from "react-router-dom";
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import AuthLayout from "@/components/AuthLayout";
 import { AuthMethods } from "@/components/SocialAuthButtons";
@@ -21,6 +21,7 @@ const titles = {
 export default function Register() {
   const { user, isAuthenticated, isLoadingAuth, authError } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const { view, email, openStep, setEmail, entryKey, isCurrent } = useIdentityEntry();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -92,7 +93,7 @@ export default function Register() {
   const subtitle = view === "methods" ? "Choose how you’ll sign in to save your profile and learning history." : view === "email" ? "We’ll send a verification link to this address." : null;
   return <AuthLayout title={titles[view === "phone" && !phoneEnabled ? "methods" : view]} supportingText={subtitle} step={view} agreement={view === "methods" || view === "password"}
     accountInfo={["password", "verification"].includes(view) ? email : null}
-    footer={view === "methods" && <>Already have an account? <Link to={authLink("/login")}>Sign in</Link></>}>
+    footer={view === "methods" && <>Already have an account? <Link to={authLink("/login", location)}>Sign in</Link></>}>
     <BillingAuthNotice action={view === "verification" ? "Verify your email" : "Create an account"} />
     {(view === "methods" || (view === "phone" && !phoneEnabled)) && <div className="identity-stack"><AuthMethods phoneEnabled={phoneEnabled} onEmail={() => go("email")} onPhone={() => go("phone")} />
       {authError && <p role="alert" className="identity-error">{authError.message}</p>}</div>}
@@ -115,8 +116,8 @@ export default function Register() {
           inputRef={confirmation} disabled={busy} onChange={event => setConfirm(event.target.value)} invalid={invalidField === "confirm"}
           describedBy={invalidField === "confirm" ? "registration-error" : undefined} required />
         {error && <p id="registration-error" role="alert" className="identity-error">{error}</p>}
-        {duplicate && <div className="identity-actions"><Link className="identity-link" to={authLink("/login")} state={{ email }}>Sign in instead</Link>
-          <Link className="identity-link" to={authLink("/forgot-password")} state={{ email }}>Reset password</Link></div>}
+        {duplicate && <div className="identity-actions"><Link className="identity-link" to={authLink("/login", location)} state={{ email }}>Sign in instead</Link>
+          <Link className="identity-link" to={authLink("/forgot-password", location)} state={{ email }}>Reset password</Link></div>}
         <button type="submit" disabled={busy} className={primaryBtnClass + " identity-primary"}>{busy && <Spinner />}{busy ? "Creating account…" : "Create account"}</button>
       </form>
       <BackButton disabled={busy} onClick={() => go("email")} label="Change email address" />

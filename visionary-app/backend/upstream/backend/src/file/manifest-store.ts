@@ -145,7 +145,7 @@ export class PostgresManifestStore {
     const spaces = [...new Set(manifests.flatMap((m) => (m.workspaceId === null ? [] : [m.workspaceId])))];
     const includes = (column: Prisma.Sql) =>
       spaces.length ? Prisma.sql`${column} IN (${Prisma.join(spaces)})` : Prisma.sql`FALSE`;
-    // Match FILE-01's person ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ workspace ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ membership ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ upload lock order, across the entire export.
+    // Lock people, workspaces, memberships, and uploads in the same order as FILE-01.
     const people = await tx.$queryRaw<{ uid: string }[]>`SELECT p.uid FROM persons p WHERE p.uid=${uid}
       OR p.uid IN (SELECT w.uid FROM workspaces w WHERE ${includes(Prisma.sql`w.id`)}) ORDER BY p.uid FOR UPDATE`;
     const owners = new Set(people.map((p) => p.uid));

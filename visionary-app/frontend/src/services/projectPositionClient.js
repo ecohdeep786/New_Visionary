@@ -1,6 +1,34 @@
 export const projectActivityId = /^c[a-z0-9]{24}$/;
 export const projectPositionSteps = ['editor', 'history'];
 const unavailable = () => Object.assign(new Error('Your project position could not be confirmed.'), { status: 503 });
+const projectFileId = /^file_[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
+const bounded = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
+
+function readTextSelection(value) {
+  if (value === undefined) return undefined;
+  const { field, start, end, direction, scrollTop } = value ?? {};
+  if (!['title', 'body'].includes(field) || !['forward', 'backward', 'none'].includes(direction) ||
+      !bounded(start, 0, end) || !bounded(end, start, field === 'title' ? 180 : 16384) || !bounded(scrollTop, 0, 10_000_000)) throw unavailable();
+  return { field, start, end, direction, scrollTop };
+}
+
+export function sameProjectView(left, right) {
+  if (!left || !right || left.step !== right.step || left.offset !== right.offset) return false;
+  const a = left.textSelection, b = right.textSelection;
+  return a === b || Boolean(a && b && a.field === b.field && a.start === b.start && a.end === b.end &&
+    a.direction === b.direction && a.scrollTop === b.scrollTop);
+}
+
+function draftContent(content) {
+  if (!content || typeof content.title !== 'string' || content.title.length > 180 || typeof content.body !== 'string' ||
+      new TextEncoder().encode(content.body).length > 16384 || !bounded(content.sourceRevision, 0, 2147483646)) throw unavailable();
+  const { milestones, status, fileIds } = content;
+  if (milestones !== undefined && (!Array.isArray(milestones) || milestones.length !== 3 || milestones.some(x => typeof x !== 'boolean'))) throw unavailable();
+  if (status !== undefined && !['draft', 'in-progress', 'completed'].includes(status)) throw unavailable();
+  if (fileIds !== undefined && (!Array.isArray(fileIds) || fileIds.length > 100 || new Set(fileIds).size !== fileIds.length ||
+      fileIds.some(id => typeof id !== 'string' || !projectFileId.test(id)))) throw unavailable();
+  return content;
+}
 
 export function projectPositionClient(workspaceId, accountId, send) {
   const root = '/workspaces/' + encodeURIComponent(workspaceId) + '/activities';
@@ -18,7 +46,11 @@ export function projectPositionClient(workspaceId, accountId, send) {
     const { anchor, scrollY } = checkpoint.position ?? {};
     const knownAnchor = checkpoint.stepKey === 'history' ? 'version-history' : 'project-editor';
     const offset = anchor === knownAnchor && Number.isFinite(scrollY) && scrollY >= 0 && scrollY <= 10_000_000 ? scrollY : 0;
-    return { id: activity.id, revision, step: checkpoint.stepKey, offset, open: ['IN_PROGRESS', 'WAITING'].includes(activity.status) };
+    const draftRef = checkpoint.draftRef;
+    if (draftRef != null && !projectActivityId.test(draftRef)) throw unavailable();
+    const textSelection = readTextSelection(checkpoint.position?.textSelection);
+    return { id: activity.id, revision, step: checkpoint.stepKey, offset, open: ['IN_PROGRESS', 'WAITING'].includes(activity.status),
+      ...(textSelection && { textSelection }), ...(draftRef && { draftRef }) };
   }
 
   const route = id => {
@@ -35,7 +67,14 @@ export function projectPositionClient(workspaceId, accountId, send) {
       if (!list.items.length) return null;
       activityId = list.items[0].id;
     }
-    return confirmed(await send(route(activityId), { signal }), projectId, activityId);
+    const position = confirmed(await send(route(activityId), { signal }), projectId, activityId);
+    if (!position.draftRef) return position;
+    const reply = await send(route(activityId) + '/drafts/' + position.draftRef, { signal });
+    const draft = reply?.draft;
+    if (reply?.version !== 1 || draft?.id !== position.draftRef || draft.activityId !== activityId ||
+        draft.uid !== accountId || draft.workspaceId !== workspaceId || draft.kind !== 'BUILD' ||
+        !bounded(draft.revision, 1, position.revision) || !/^[a-f0-9]{64}$/.test(draft.contentDigest ?? '')) throw unavailable();
+    return { ...position, draft: draftContent(draft.content) };
   }
 
   const command = (objectId, commandId, expectedRevision, payload) => ({
@@ -48,17 +87,19 @@ export function projectPositionClient(workspaceId, accountId, send) {
       return confirmed(reply, projectId);
     },
     async save(projectId, current, change) {
-      const { step, offset, commandId } = change;
+      const { step, offset, textSelection, commandId, content } = change;
       const body = command(projectId, commandId, current.revision, {
-        stepKey: step, position: { anchor: step === 'history' ? 'version-history' : 'project-editor', scrollY: offset },
+        stepKey: step, position: { anchor: step === 'history' ? 'version-history' : 'project-editor', scrollY: offset, ...(textSelection && { textSelection }) },
+        ...(content && { content }),
       });
-      const reply = await send(route(current.id) + '/checkpoints', { method: 'POST', body });
+      const reply = await send(route(current.id) + (content ? '/drafts' : '/checkpoints'), { method: 'POST', body });
       const position = confirmed(reply, projectId, current.id);
-      if (position.revision !== current.revision + 1 || position.step !== step || position.offset !== offset) throw unavailable();
+      if (position.revision !== current.revision + 1 || !sameProjectView(position, change)) throw unavailable();
       const latest = await read(projectId, current.id);
       if (latest.revision !== position.revision) {
         throw Object.assign(new Error('This project position changed on another device.'), { status: 409 });
       }
+      if (content && (!latest.draft || Object.keys(content).some(key => JSON.stringify(latest.draft[key]) !== JSON.stringify(content[key])))) throw unavailable();
       return latest;
     },
   };

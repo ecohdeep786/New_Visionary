@@ -5,7 +5,8 @@ import PrivateProjectList from '@/components/dashboard/PrivateProjectList';
 import PrivateProjectEditor from '@/components/dashboard/PrivateProjectEditor';
 import UnavailableRecord from '@/components/dashboard/UnavailableRecord';
 import ProjectCriteria from '@/components/dashboard/ProjectCriteria';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { useAuth } from '@/lib/AuthContext';
 import { Shapes, Plus } from 'lucide-react';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { projectCopy } from '@/lib/projectCopy';
@@ -24,10 +25,15 @@ export default function AccountProjects() {
 function ProjectAccess({scope}) {
   const active=useRef(true);
   const {personId,workspaceId,locale}=scope;
+  const { serverSession } = useAuth();
+  const location = useLocation();
+  const initial = serverSession?.path === location.pathname + location.search &&
+    serverSession.build?.workspaceId === workspaceId ? serverSession.build : null;
+  const [initialFeatures] = useState(initial?.features);
   const [attempt,setAttempt]=useState(0);
-  const [available,setAvailable]=useState(null);
+  const [available,setAvailable]=useState(initial?.failed ? 'error' : initial?.features?.private_projects ?? null);
   const [params,setParams]=useSearchParams();
-  const client=useMemo(()=>privateProjects({personId,workspaceId},()=>firebaseAuth.currentProfile()?.id,()=>active.current),[personId,workspaceId]);
+  const client=useMemo(()=>privateProjects({personId,workspaceId},()=>firebaseAuth.currentProfile()?.id,()=>active.current,undefined,initialFeatures),[personId,workspaceId,initialFeatures]);
   useEffect(()=>{
     active.current=true;let current=true;
     client.available().then(on=>{if(current)setAvailable(on);}).catch(()=>{if(current)setAvailable('error');});
@@ -37,11 +43,12 @@ function ProjectAccess({scope}) {
   if(available==='error') return <div className="v-page" lang={locale}><p role="status">{projectCopy(locale)('Projects could not be loaded.')}</p>
     <button className="v-button" onClick={()=>{setAvailable(null);setAttempt(n=>n+1);}}>{projectCopy(locale)('Retry')}</button></div>;
   if(!available) return <ProjectPreview locale={locale}/>;
-  const id=params.get('artifact');
+  const id=params.get('project') ?? params.get('artifact');
   const activityId = params.get('activity');
+  const seed = initial?.projectId === id && initial.activityId === activityId ? initial : null;
   return id ? <PrivateProjectEditor key={JSON.stringify([id, activityId])} client={client} id={id} activityId={activityId}
-    locale={locale} onBack={()=>setParams({})}/> :
-    <PrivateProjectList client={client} locale={locale} open={id=>setParams({artifact:id})}/>;
+    initial={seed} locale={locale} onBack={()=>setParams({})}/> :
+    <PrivateProjectList client={client} initialPage={seed?.page} locale={locale} open={id=>setParams({artifact:id})}/>;
 }
 
 function ProjectPreview({locale}) {
@@ -49,7 +56,7 @@ function ProjectPreview({locale}) {
   const messages = roomCopy(locale);
   const [params] = useSearchParams();
   const [editor, setEditor] = useState(false);
-  if (params.has('artifact')) return <UnavailableRecord area="project" />;
+  if (params.has('artifact') || params.has('project')) return <UnavailableRecord area="project" />;
   if (editor) return <div className="v-page" lang={locale}>
     <h1 className="v-title">{t('Your project')}</h1>
     <header className="flex flex-wrap items-center justify-between gap-3">

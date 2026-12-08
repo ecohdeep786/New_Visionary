@@ -170,12 +170,18 @@ export class ActivityService {
           const prior = current ? (await this.snapshot(tx, current, project)).checkpoint : null;
           const revision = (current?.revision ?? 0) + 1;
           let draftRef = prior?.draftRef;
-          if (command.payload.content) {
-            if (command.payload.content.sourceRevision !== project.currentRevision) {
+          if ('content' in command.payload) {
+            const content = command.payload.content;
+            if (content.sourceRevision !== project.currentRevision) {
               throw new ConflictException({ error: 'source_revision_conflict', message: 'This project has a newer saved version.',
                 currentRevision: project.currentRevision, resolution: ['reload_latest', 'keep_my_draft'] });
             }
-            const content = command.payload.content;
+            if (content.fileIds?.length) {
+              const matching = await tx.projectFileUpload.count({ where: {
+                projectId: project.id, ownerUid: scope.uid, workspaceId: scope.workspaceId, uploadId: { in: content.fileIds },
+              } });
+              if (matching !== content.fileIds.length) throw unavailable();
+            }
             const draft = await tx.activityDraft.upsert({
               where: { activityId: activity.id },
               create: { ...scope, activityId: activity.id, kind: identity.kind, content, contentDigest: digest(content), revision },

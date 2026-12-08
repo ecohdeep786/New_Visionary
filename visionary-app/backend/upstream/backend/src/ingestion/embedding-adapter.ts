@@ -29,7 +29,7 @@ export class LocalDeterministicEmbedder implements EmbeddingAdapter {
   }
   private embedOne(text:string):readonly number[]{
     const vec=new Array<number>(this.descriptor.dimension).fill(0);
-    const tokens=text.toLowerCase().match(/[a-z0-9\u00C0-\u024F\u0900-\u097F\u0980-\u09FF]+/g)??[];
+    const tokens=text.toLowerCase().match(/(?:[a-z0-9]|[\u00C0-\u024F]|[\u0900-\u09FF])+/gu)??[];
     for(const token of tokens){
       let h=0x811c9dc5;
       for(let i=0;i<token.length;i++){h^=token.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}

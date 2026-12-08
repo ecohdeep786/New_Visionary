@@ -23,11 +23,38 @@ const receipt = {
 const password = 'QA-' + randomBytes(16).toString('hex');
 const email = 'continuity-' + randomUUID() + '@example.test';
 let realm, browser;
+const recentHttpErrors = [];
 process.env.DATA_CONTINUITY_ENABLED = 'true';
+
+function observe(page) {
+  page.on('response', response => {
+    if (response.status() < 400) return;
+    recentHttpErrors.push({ path: new URL(response.url()).pathname, status: response.status() });
+    if (recentHttpErrors.length > 20) recentHttpErrors.shift();
+  });
+  return page;
+}
 
 function record(step, result) {
   receipt.steps.push({ step, ...result });
   console.log(step, JSON.stringify(result));
+}
+
+// Multiple profiles intentionally reload the same account more often than one
+// learner. Pace groups of independent scenarios against its real minute quota.
+function nextAccountWindow() {
+  return delay(60_100 - Date.now() % 60_000);
+}
+
+async function waitForLesson(page, expected = page.locator('#resume-session-title')) {
+  const retry = page.getByRole('button', { name: 'Retry workspace', exact: true });
+  await expected.or(retry).first().waitFor();
+  if (await retry.isVisible()) {
+    await page.getByRole('alert').filter({ hasText: 'Too many requests' }).waitFor();
+    await nextAccountWindow();
+    await retry.click();
+  }
+  await expected.waitFor();
 }
 
 async function runEntryAudits() {
@@ -114,7 +141,7 @@ try {
   browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--no-proxy-server'] });
   const a = await browser.newContext({ viewport: receipt.browserProfiles[0], reducedMotion: 'reduce' });
   const b = await browser.newContext({ viewport: receipt.browserProfiles[1], reducedMotion: 'reduce' });
-  const first = await a.newPage(), second = await b.newPage();
+  const first = observe(await a.newPage()), second = observe(await b.newPage());
   for (const page of [first, second]) page.setDefaultTimeout(40_000);
 
   await first.goto(realm.base + '/student');
@@ -278,7 +305,45 @@ try {
   record('Student Home opened the newest SQL project and restored its version history', {
     activityRevision: savedEditor.body.revision, opened: 'history', saved: 'editor',
   });
-  const complete = await api(second, activity + '/complete', uid, envelope(savedEditor.body.revision, {}));
+  const writingProfile = await browser.newContext({ viewport: receipt.browserProfiles[0], reducedMotion: 'reduce' });
+  const writer = observe(await writingProfile.newPage());
+  await loginViaUi(writer, realm.base, { email, password });
+  const buildUrl = realm.base + '/dashboard/build?' + new URLSearchParams({ artifact: objectId, activity: created.body.activity.id });
+  await writer.goto(buildUrl);
+  const workingTitle = 'Fraction notes for tomorrow';
+  const workingText = 'Keep one worked example and a diagram.';
+  await writer.getByRole('textbox', { name: 'Project title' }).fill(workingTitle);
+  const bodyEditor = writer.getByRole('textbox', { name: 'Your working document' });
+  await bodyEditor.fill(workingText);
+  await writer.getByRole('checkbox', { name: 'Define the idea and success criteria' }).check();
+  await writer.getByRole('combobox', { name: 'Project status' }).selectOption('completed');
+  await bodyEditor.press('Home');
+  await bodyEditor.press('Shift+End');
+  await writer.getByRole('status').filter({ hasText: 'Saved to your account' }).waitFor();
+  await writingProfile.close();
+  const documentReply = await second.request.get(buildUrl, { headers: { Accept: 'text/html' } });
+  assert.equal(documentReply.status(), 200);
+  assert.match(documentReply.headers()['cache-control'], /no-store/);
+  const html = (await documentReply.text()).split('<script type="application/json" id="visionary-server-state">')[0];
+  assert.ok(html.includes(workingTitle) && html.includes(workingText), 'The authenticated initial HTML must contain the confirmed draft.');
+  await second.goto(buildUrl);
+  const restoredBody = second.getByRole('textbox', { name: 'Your working document' });
+  await second.waitForFunction(text => {
+    const input = document.querySelector('textarea');
+    return input?.value === text && !input.disabled && input.selectionStart === 0 && input.selectionEnd === text.length;
+  }, workingText);
+  assert.equal(await restoredBody.inputValue(), workingText);
+  assert.equal(await second.getByRole('checkbox', { name: 'Define the idea and success criteria' }).isChecked(), true);
+  assert.equal(await second.getByRole('combobox', { name: 'Project status' }).inputValue(), 'completed');
+  const resumedProject = await api(second, activity, uid);
+  const savedDraft = await api(second, activity + '/drafts/' + resumedProject.body.checkpoint.draftRef, uid);
+  assert.equal(savedDraft.body.draft.content.sourceRevision, 1);
+  assert.equal(savedDraft.body.draft.content.body, workingText);
+  await second.screenshot({ path: join(evidence, 'project-draft-restored.png') });
+  record('Unpublished project draft, milestones, status and selected text survived closing the writing browser', {
+    activityRevision: resumedProject.body.revision, projectRevision: 1, serverRendered: true, screenshot: 'project-draft-restored.png',
+  });
+  const complete = await api(second, activity + '/complete', uid, envelope(resumedProject.body.revision, {}));
   assert.equal(complete.status, 200, complete.body.message);
   assert.equal((await api(second, activity, uid)).body.activity.status, 'COMPLETED');
 
@@ -299,7 +364,7 @@ try {
   await homeLesson.getByRole('link', { name: 'Continue learning', exact: true }).click();
   await second.waitForURL(realm.base + lessonPath + '&step=review');
   record('Student Home retried a failed read and opened the most recently saved lesson view', {
-    step: 'review', exactRoute: true, savedReason: true, screenshot: 'student-home-saved-lesson.png',
+    lessonStep: 'review', exactRoute: true, savedReason: true, screenshot: 'student-home-saved-lesson.png',
   });
   const restoredView = second.getByRole('group', { name: 'Lesson view' }).getByRole('button', { name: 'Review', exact: true });
   await restoredView.waitFor();
@@ -333,6 +398,7 @@ try {
     { widths: [320, 390, 768, 1024, 1440] });
 
   if (process.argv.includes('--entry-audits')) await runEntryAudits();
+  await nextAccountWindow();
   const practicePath = '/api/account/learning/practice?' + new URLSearchParams({ workspaceId });
   assert.deepEqual((await api(second, practicePath, uid)).body.items, []);
   assert.equal((await api(second, practicePath + '&after=invalid', uid)).status, 400);
@@ -390,10 +456,12 @@ try {
   const draftPage = '/dashboard/learn?session=' + unfinished.body.sessionId;
   await second.goto(realm.base + draftPage);
   await second.getByRole('radio', { name: 'One half and one third' }).check();
-  await second.getByRole('button', { name: 'Save my place' }).click();
   await second.getByRole('status').filter({ hasText: 'Saved to your account' }).waitFor();
+  const confirmedChoice = await api(second, unfinishedPath + '/resume?' + new URLSearchParams({ workspaceId }), uid);
+  assert.deepEqual(confirmedChoice.body.resume?.answerDraft, { checkId: 'draft-check', selection: 1 },
+    'The first browser must persist the selection before displaying its confirmation.');
   const independentProfile = await browser.newContext({ viewport: receipt.browserProfiles[0], reducedMotion: 'reduce' });
-  const third = await independentProfile.newPage();
+  const third = observe(await independentProfile.newPage());
   await loginViaUi(third, realm.base, { email, password });
   await third.goto(realm.base + draftPage);
   const restoredChoice = third.getByRole('radio', { name: 'One half and one third' });
@@ -457,6 +525,7 @@ try {
     lostResponseReplayed: true, changedPayloadStatus: 409, screenshot: 'assessed-learning-result.png',
   });
 
+  await nextAccountWindow();
   const examplesPath = '/api/account/learning/examples';
   const exampleRequest = { version: 1, commandId: randomUUID(), workspaceId, example: 'cube' };
   assert.equal((await api(second, examplesPath, uid, exampleRequest, { token: false })).status, 403);
@@ -551,7 +620,7 @@ try {
     window.dispatchEvent(new Event('offline'));
     window.dispatchEvent(new Event('online'));
   });
-  await second.getByText('This lesson is closed. Its history stays with your account.', { exact: true }).waitFor();
+  await waitForLesson(second, second.getByText('This lesson is closed. Its history stays with your account.', { exact: true }));
   assert.equal(await unconfirmedSave.count(), 0);
   record('A closed example superseded the save retry on another browser', { closed: true });
 
@@ -645,21 +714,8 @@ try {
   assert.equal(assessedPractice.body.resume.revision, draftPractice.body.resume.revision + 1);
   assert.deepEqual(assessedPractice.body.resume.practice, { round: 0, selection: 0, passed: false });
   assert.match(assessedPractice.body.practice.explanation.en, /5 × 5 × 5 = 125/);
-  const workspaceOverview = response => new URL(response.url()).pathname === '/api/overview/workspaces';
-  async function openWithWorkspace(page, open) {
-    const [workspaceRead] = await Promise.all([page.waitForResponse(workspaceOverview), open()]);
-    // Several profiles share the synthetic learner's per-minute overview quota.
-    if (workspaceRead.status() === 429) {
-      const retryWorkspace = page.getByRole('button', { name: 'Retry workspace', exact: true });
-      await retryWorkspace.waitFor();
-      await delay(60_250 - Date.now() % 60_000);
-      const [retriedWorkspace] = await Promise.all([page.waitForResponse(workspaceOverview), retryWorkspace.click()]);
-      assert.equal(retriedWorkspace.status(), 200);
-    } else {
-      assert.equal(workspaceRead.status(), 200);
-    }
-  }
-  await openWithWorkspace(second, () => second.reload());
+  await second.reload();
+  await waitForLesson(second);
   await second.getByText('That answer was incorrect. Your answer is saved.', { exact: true }).waitFor();
   assert.equal((await api(second, practiceWritePath, uid, {
     ...practiceRetry, practice: { ...practiceRetry.practice, selection: 1 },
@@ -700,7 +756,8 @@ try {
       options: ['One half', 'One third'], answerIndex: 0,
     });
     assert.equal(closingCheck.status, 201, closingCheck.body.message);
-    await openWithWorkspace(third, () => third.goto(realm.base + '/dashboard/learn?session=' + closingSession.body.sessionId));
+    await third.goto(realm.base + '/dashboard/learn?session=' + closingSession.body.sessionId);
+    await waitForLesson(third);
     await third.getByRole('radio', { name: 'One half', exact: true }).check();
     await third.route('**' + closingPath + '/resume/assessments', async route => {
       const committed = await route.fetch();
@@ -781,6 +838,16 @@ try {
   record('Completion readback and membership revocation', { revision: complete.body.revision, revokedStatus: revoked.status });
   receipt.apiContinuityPassed = true;
   receipt.passed = process.exitCode !== 1;
+} catch (error) {
+  const pages = browser?.contexts().flatMap(context => context.pages()) ?? [];
+  const screens = await Promise.all(pages.map(async (page, index) => {
+    const screenshot = 'failure-' + index + '.png';
+    await page.screenshot({ path: join(evidence, screenshot), timeout: 3000 }).catch(() => {});
+    return { path: new URL(page.url()).pathname, screenshot,
+      messages: (await page.locator('h1,h2,[role="status"],[role="alert"]').allTextContents()).filter(Boolean).slice(0, 8) };
+  }));
+  record('Browser journey stopped', { recentHttpErrors, screens });
+  throw error;
 } finally {
   await browser?.close();
   await realm?.close();

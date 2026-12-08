@@ -119,7 +119,7 @@ function saveView(view) {
 
 export default function UpdatesPage() {
   const { hash, key } = useLocation();
-  const [view, setView] = useState(() => window.history.state?.updatesView ?? defaultView);
+  const [view, setView] = useState(defaultView);
   const currentView = useRef(view);
   useLayoutEffect(() => {
     const saved = window.history.state?.updatesView ?? currentView.current;

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import LandingNav from "@/components/landing/LandingNav";
 import Breadcrumb from "@/components/landing/Breadcrumb";
@@ -30,7 +30,13 @@ function ShareActions({ choice }) {
   const field = useRef(null);
   const operation = useRef(0);
   const [status, setStatus] = useState("");
-  const url = new URL(choice.path, window.location.origin).href;
+  const [origin, setOrigin] = useState("https://visionary.org.in");
+  const [shareAvailable, setShareAvailable] = useState(false);
+  useEffect(() => {
+    setOrigin(window.location.origin);
+    setShareAvailable(typeof navigator.share === "function");
+  }, []);
+  const url = new URL(choice.path, origin).href;
   function selectAddress(message) {
     if (!field.current) return;
     field.current.focus();
@@ -63,7 +69,7 @@ function ShareActions({ choice }) {
       <input ref={field} id="referral-signup-link" readOnly type="url" value={url} onFocus={event => event.currentTarget.select()} />
       <div className="referral-actions">
         <button type="button" className={CTA_LAW.inkPill} onClick={copyLink}>Copy link</button>
-        {typeof navigator.share === "function" && <button type="button" className={CTA_LAW.greyPill} onClick={shareLink}>Share…</button>}
+        {shareAvailable && <button type="button" className={CTA_LAW.greyPill} onClick={shareLink}>Share…</button>}
         <MoreLink to={choice.path}>{choice.action}</MoreLink>
       </div>
       <p role="status" className="referral-status">{status}</p>

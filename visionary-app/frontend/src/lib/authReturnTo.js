@@ -4,7 +4,9 @@
 import { billingPath, billingSelection } from './billingIntent.js';
 import { setupRoles } from './productSetup.js';
 
-export function setupRole(location = window.location) {
+const browserLocation = () => globalThis.window?.location ?? { pathname: '/', search: '', origin: 'https://visionary.org.in' };
+
+export function setupRole(location = browserLocation()) {
   const values = new URLSearchParams(location.search).getAll('setupRole');
   return values.length === 1 && Object.hasOwn(setupRoles, values[0]) ? values[0] : undefined;
 }
@@ -26,7 +28,7 @@ export function personaAuthLink(path, pathname) {
 // /\evil.com parses same-origin but normalizes to a protocol-relative
 // //evil.com when assigned to location.href — an open redirect. So require the
 // resolved path to be exactly one leading slash (no "//" prefix, no backslash).
-export function safeReturnTo(location = window.location) {
+export function safeReturnTo(location = browserLocation()) {
   let raw = new URLSearchParams(location.search).get("returnTo");
   if (!raw) {
     const selected = billingSelection(location.search);
@@ -42,8 +44,9 @@ export function safeReturnTo(location = window.location) {
     else return "/dashboard/home";
   }
   try {
-    const url = new URL(raw, window.location.origin);
-    if (url.origin !== window.location.origin) return "/dashboard/home";
+    const origin = location.origin ?? browserLocation().origin;
+    const url = new URL(raw, origin);
+    if (url.origin !== origin) return "/dashboard/home";
     // Strip app-bootstrap params: app-params.js persists these from the URL into
     // localStorage before the SDK initializes, so a crafted returnTo could
     // otherwise poison the freshly issued session — repointing the app at an
@@ -73,8 +76,8 @@ export function linkForDestination(path, destination) {
   return destination === '/dashboard/home' ? path : `${path}${path.includes("?") ? "&" : "?"}returnTo=${encodeURIComponent(destination)}`;
 }
 
-export function authLink(path) {
-  return withSetupRole(linkForDestination(path, safeReturnTo()), setupRole());
+export function authLink(path, location = browserLocation()) {
+  return withSetupRole(linkForDestination(path, safeReturnTo(location)), setupRole(location));
 }
 
 // An email can be opened on a different browser. Keep private query data in the
@@ -89,7 +92,7 @@ export function emailContinueUrl() {
 }
 
 function emailActionContinuation() {
-  const location = window.location;
+  const location = browserLocation();
   const query = new URLSearchParams(location.search);
   if (query.has('returnTo') || !query.has('continueUrl')) return location;
   try {

@@ -1,5 +1,7 @@
 import {professionalCopy} from './professionalCopy.js';
 const entries=[
+ ["Saving your draft…", "आपका ड्राफ़्ट सहेजा जा रहा है…", "আপনার খসড়া সংরক্ষণ করা হচ্ছে…"],
+ ["Automatic draft saving is unavailable. Choose Save to keep a project version.", "ड्राफ़्ट अभी अपने आप नहीं सहेजे जा सकते। प्रोजेक्ट का संस्करण रखने के लिए सहेजें चुनें।", "খসড়া এখন স্বয়ংক্রিয়ভাবে সংরক্ষণ করা যাচ্ছে না। প্রকল্পের একটি সংস্করণ রাখতে সংরক্ষণ করুন বেছে নিন।"],
  ["Download permission is inactive.", "डाउनलोड की अनुमति सक्रिय नहीं है।", "ডাউনলোডের অনুমতি সক্রিয় নেই।"],
  ["Download", "डाउनलोड करें", "ডাউনলোড করুন"],
  ["Download {name}", "{name} डाउनलोड करें", "{name} ডাউনলোড করুন"],

@@ -46,11 +46,11 @@ function ConnectedWorkspaceShell() {
   const userName = user?.full_name || user?.email?.split("@")[0] || "Learner";
   const role = user?.identity;
   const location = useLocation();
-  const [sidebarExpanded, setSidebarExpanded] = useState(() => window.matchMedia('(min-width: 1200px)').matches);
+  const [sidebarExpanded, setSidebarExpanded] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileLimit, setMobileLimit] = useState(4);
   const mobileNavigation = useRef(null);
-  const [offline, setOffline] = useState(() => !navigator.onLine);
+  const [offline, setOffline] = useState(false);
   const [connectionChanged, setConnectionChanged] = useState(false);
   const mobileTrigger = useRef(null);
   const navigationSelected = useRef(false);
@@ -71,6 +71,7 @@ function ConnectedWorkspaceShell() {
   useEffect(() => { setMobileOpen(false); }, [location.key]);
   useEffect(() => {
     const update = () => { setOffline(!navigator.onLine); setConnectionChanged(true); };
+    setOffline(!navigator.onLine);
     window.addEventListener('online', update);
     window.addEventListener('offline', update);
     return () => { window.removeEventListener('online', update); window.removeEventListener('offline', update); };
@@ -83,6 +84,7 @@ function ConnectedWorkspaceShell() {
   }, []);
   useEffect(() => {
     const wide = window.matchMedia('(min-width: 1200px)');
+    setSidebarExpanded(wide.matches);
     const adapt = event => setSidebarExpanded(event.matches);
     wide.addEventListener('change', adapt);
     return () => wide.removeEventListener('change', adapt);
