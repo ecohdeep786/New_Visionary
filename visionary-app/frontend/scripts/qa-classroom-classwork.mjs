@@ -103,7 +103,7 @@ try {
   const { page: tp, me: tm } = firstTeacher;
   const catalogPath = '/classroom/library';
   const release = expectStatus(await read(firstTeacher, catalogPath)).releases
-    .find(item => item.board === 'CBSE' && /\b9\b/.test(item.grade) && item.medium === 'en');
+    .find(item => item.id.startsWith('cbse-class9-') && item.medium === 'en');
   assert.ok(release, 'Load the reviewed Class 9 curriculum into the disposable database.');
   const releaseQuery = '?' + new URLSearchParams({ release: release.id });
   const getMaterial = async name => {
@@ -118,7 +118,7 @@ try {
     assert.fail('Published topic is missing: ' + name);
   };
   const material = await getMaterial('Discovery of Cell');
-  const nextMaterial = await getMaterial('Cell');
+  const nextMaterial = await getMaterial('Plant and Animal Cells');
   await openServerPage(tp, base + '/dashboard/library', 'Published curriculum');
   await link(tp, [release.board, release.grade, release.exam, release.state].filter(Boolean).join(' · ')).click();
   await tp.getByLabel('Find a topic').fill(material.topic.title);
@@ -170,7 +170,13 @@ try {
   await picker.getByText(material.topic.title, { exact: true }).waitFor();
   await tp.screenshot({ path: join(evidence, 'teacher-published-curriculum-picker.png'), animations: 'disabled' });
   await button(picker, 'Attach this topic').click();
-  await saved(tp);
+  try {
+    await saved(tp);
+  } catch (error) {
+    const state = await tp.getByRole('region', { name: 'Assignment draft' }).locator('[role="status"],[role="alert"]').allTextContents();
+    console.error('Assignment draft state:', state);
+    throw error;
+  }
   const draft = expectStatus(await read(firstTeacher, assignmentPath));
   assert.equal(draft.draft.instructions, instructions);
   assert.deepEqual(draft.draft.practice.map(({ id, ...item }) => item), authored);

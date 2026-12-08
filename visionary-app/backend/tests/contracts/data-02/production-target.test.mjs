@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createHash} from 'node:crypto';
+import {createHash, randomUUID} from 'node:crypto';
 import {createRequire} from 'node:module';
 const local=createRequire(import.meta.url),{req,stagingDatabase,backend}=local('./postgres-fixture.cjs');
 const {assertCloudSqlUrl,assertSyntheticUrl,assertSeparateIdentities}=req('./dist/src/data/migration-identities.js');
@@ -75,6 +75,25 @@ test('actual command executes and verifies durable canonical migration with quot
     const result=await runMigrationCommand('apply',env,backend);assert.equal(result.status,'verified');
     const fresh=await runMigrationCommand('verify',env,backend);assert.equal(fresh.registryDigest,result.registryDigest);
     assert.equal((await f.db.$queryRawUnsafe('SELECT "appliedBy" FROM "_visionary_migrations"'))[0].appliedBy,f.migrationRole);
+
+    const { uid } = await f.db.person.create({ data: { uid: 'classroom_migration_verification' } });
+    const workspace = await f.db.workspace.create({ data: { uid, name: 'Classroom migration check', slug: uid } });
+    const classroomId = randomUUID();
+    const assignmentId = randomUUID();
+    const reference = { releaseId: 'reviewed-release', topicId: 'a'.repeat(600), digest: 'f'.repeat(64) };
+    await f.db.$executeRaw`INSERT INTO classrooms(id,workspace_id,teacher_uid,name,subject,join_code)
+      VALUES (${classroomId}::uuid,${workspace.id},${uid},'Migration check','',${randomUUID()}::uuid)`;
+    await f.db.$executeRaw`INSERT INTO assignments(id,classroom_id,title,instructions,max_points,curriculum_link)
+      VALUES (${assignmentId}::uuid,${classroomId}::uuid,'Topic attachment','Read the assigned topic.',10,${JSON.stringify(reference)}::jsonb)`;
+    await f.db.$executeRaw`INSERT INTO assignment_versions(assignment_id,version_no,draft_revision,title,instructions,max_points,curriculum_link)
+      SELECT id,1,draft_revision,title,instructions,max_points,curriculum_link FROM assignments WHERE id=${assignmentId}::uuid`;
+    const badLink = JSON.stringify({ ...reference, topicId: reference.topicId + 'b' });
+    for (const query of [
+      () => f.db.$executeRaw`UPDATE assignments SET curriculum_link=${badLink}::jsonb WHERE id=${assignmentId}::uuid`,
+      () => f.db.$executeRaw`UPDATE assignment_versions SET curriculum_link=${badLink}::jsonb WHERE assignment_id=${assignmentId}::uuid`,
+    ]) await assert.rejects(query, error => error.meta?.code === '23514');
+    const [stored] = await f.db.$queryRaw`SELECT curriculum_link FROM assignment_versions WHERE assignment_id=${assignmentId}::uuid`;
+    assert.deepEqual(stored.curriculum_link, reference);
     await assert.rejects(runMigrationCommand('rollback',env,backend),/ROLLBACK_DENIED/);
   }finally{await f.close();}
 });
