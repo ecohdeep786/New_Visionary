@@ -3,7 +3,7 @@ import {
 } from '@nestjs/common';
 import { Activity, ActivityStatus, Prisma } from '@prisma/client';
 import { createHash } from 'node:crypto';
-import { lockWorkspaceWriteScope } from '../file/file-store.sql';
+import { fileScope, lockWorkspaceWriteScope } from '../file/file-store.sql';
 import { ProductProjects } from '../projects/product-projects';
 import { activityCommand, Operation } from './activity.contract';
 
@@ -19,18 +19,20 @@ export class ActivityService {
   private readonly logger = new Logger(ActivityService.name);
   constructor(private readonly projects: ProductProjects) {}
 
+  private async confirmScope(tx: Tx, { uid, workspaceId }: Scope) {
+    if (!await lockWorkspaceWriteScope(tx, uid, workspaceId)) throw unavailable();
+    const membership = await tx.workspaceMembership.findUnique({
+      where: { uid_workspaceId: { uid, workspaceId } }, select: { role: true },
+    });
+    if (!membership || membership.role === 'GUEST') throw unavailable();
+  }
+
   private async scoped<T>(scope: Scope, run: (tx: Tx) => Promise<T>): Promise<T> {
     for (let attempt = 0; ; attempt++) {
       try {
         const client = await this.projects.continuityConnection();
         return await client.$transaction(async tx => {
-          const { uid, workspaceId } = scope;
-          if (!await lockWorkspaceWriteScope(tx, uid, workspaceId)) throw unavailable();
-          // An owner label or a former personal workspace cannot substitute for an active membership.
-          const membership = await tx.workspaceMembership.findUnique({
-            where: { uid_workspaceId: { uid, workspaceId } }, select: { role: true },
-          });
-          if (!membership || membership.role === 'GUEST') throw unavailable();
+          await this.confirmScope(tx, scope);
           return run(tx);
         });
       } catch (error) {
@@ -111,20 +113,25 @@ export class ActivityService {
   latestProject(scope: Scope) {
     return this.scoped(scope, async tx => {
       // Ensure creates revision one before the learner's first position is saved.
-      const [latest] = await tx.$queryRaw<{ id: string }[]>`
-        SELECT activity.id
+        const [latest] = await tx.$queryRaw<{ id: string; workspaceId: string }[]>`
+          SELECT activity.id, activity."workspaceId"
         FROM activities AS activity
         JOIN build_projects AS project ON project.id = activity."objectId"
           AND project.workspace_id = activity."workspaceId" AND project.owner_uid = activity.uid
-        WHERE activity.uid = ${scope.uid} AND activity."workspaceId" = ${scope.workspaceId}
+          JOIN workspace_memberships AS membership ON membership."workspaceId" = activity."workspaceId"
+            AND membership.uid = activity.uid AND membership.role IN ('OWNER', 'ADMIN', 'MEMBER')
+          WHERE activity.uid = ${scope.uid}
+            AND (${fileScope(Prisma.sql`activity.uid`, Prisma.sql`activity."workspaceId"`)})
           AND activity.kind = 'BUILD' AND activity."objectType" = 'project'
           AND activity.status IN ('IN_PROGRESS', 'WAITING') AND project.status <> 'completed'
           AND activity.revision > 1
           AND (activity."currentStep" <> 'history' OR project.current_revision > 0)
-        ORDER BY activity."updatedAt" DESC, activity.id DESC LIMIT 1`;
+          ORDER BY (activity."workspaceId" = ${scope.workspaceId}) DESC, activity."updatedAt" DESC, activity.id DESC LIMIT 1`;
       if (!latest) return null;
-      const activity = await this.activity(tx, scope, latest.id);
-      return this.snapshot(tx, activity, await this.project(tx, scope, activity.objectId));
+        const target = { uid: scope.uid, workspaceId: latest.workspaceId };
+        if (target.workspaceId !== scope.workspaceId) await this.confirmScope(tx, target);
+        const activity = await this.activity(tx, target, latest.id);
+        return this.snapshot(tx, activity, await this.project(tx, target, activity.objectId));
     });
   }
 

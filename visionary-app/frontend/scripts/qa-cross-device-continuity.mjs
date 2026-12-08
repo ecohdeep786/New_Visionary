@@ -185,15 +185,101 @@ try {
   const initialPreference = await api(second, preferencesPath, uid);
   assert.equal(initialPreference.body.lastWorkspaceId, null);
   assert.equal(initialPreference.body.revision, 0);
+  const priorityPins = { version: 1, workspaceId, sourceVersion: 'qa-published-v1', criteriaVersion: 'qa-rubric-v1' };
+  const startPriorityLesson = async conceptId => {
+    const response = await api(first, '/api/account/learning/sessions', uid, {
+      ...priorityPins, commandId: randomUUID(), conceptId, provider: 'Curriculum provider', sourceId: 'curriculum:fractions',
+    });
+    assert.equal(response.status, 201, response.body.message);
+    return response.body;
+  };
+  const closePriorityLesson = async (id, expectedRevision) => {
+    const response = await api(first, '/api/account/learning/sessions/' + id + '/cancel', uid,
+      { ...priorityPins, commandId: randomUUID(), expectedRevision });
+    assert.equal(response.status, 201, response.body.message);
+  };
+  const serverHome = async page => {
+    const url = new URL('/dashboard/home', realm.base);
+    url.port = String(realm.apiPort);
+    const response = await page.request.get(url.href, { headers: { Accept: 'text/html' } });
+    assert.equal(response.status(), 200);
+    assert.match(response.headers()['cache-control'], /no-store/);
+    const html = await response.text();
+    const boundary = html.indexOf('<script type="application/json" id="visionary-server-state">');
+    assert.ok(boundary > 0);
+    return page.evaluate(markup => {
+      const hero = new DOMParser().parseFromString(markup, 'text/html').querySelector('.v-home-priority');
+      return { text: hero?.textContent, link: hero?.querySelector('.v-home-actions a.primary')?.getAttribute('href') };
+    }, html.slice(0, boundary));
+  };
+  const openLesson = await startPriorityLesson('parts-of-a-whole');
+  const readyLesson = await startPriorityLesson('equivalent-fractions');
+  const readyPath = '/api/account/learning/sessions/' + readyLesson.sessionId;
+  const readyCheck = await api(first, readyPath + '/checks', uid, {
+    ...priorityPins, commandId: randomUUID(), expectedRevision: readyLesson.revision, checkId: 'equal-parts-check',
+    strategy: 'worked_example', validation: 'passed', prompt: 'Which fractions are equal?',
+    options: ['One half and two quarters', 'One half and one quarter'], answerIndex: 0,
+  });
+  assert.equal(readyCheck.status, 201, readyCheck.body.message);
+  const graded = await api(first, readyPath + '/assessments', uid, {
+    ...priorityPins, commandId: randomUUID(), expectedRevision: readyCheck.body.revision, checkId: 'equal-parts-check', selection: 0,
+  });
+  assert.equal(graded.body.phase, 'check_passed', graded.body.message);
+  assert.equal((await api(second, nextPath, uid)).body.next.activityId, openLesson.sessionId);
+  await closePriorityLesson(openLesson.sessionId, openLesson.revision);
+  const due = (await api(second, nextPath, uid)).body.next;
+  assert.equal(due.kind, 'PRACTICE');
+  assert.equal(due.step, 'practice');
+  assert.equal(due.activityId, readyLesson.sessionId);
+  const dueDocument = await serverHome(second);
+  assert.match(dueDocument.text, /Practice due/);
+  assert.equal(dueDocument.link, due.route);
+  await second.goto(realm.base + '/dashboard/home');
+  const reviewLink = second.getByRole('link', { name: 'Review lesson', exact: true });
+  await reviewLink.waitFor();
+  await second.screenshot({ path: join(evidence, 'home-practice-due.png') });
+  await reviewLink.click();
+  await second.waitForURL(realm.base + due.route);
+  const practiceView = second.getByRole('group', { name: 'Lesson view' }).getByRole('button', { name: 'Practice', exact: true });
+  await practiceView.waitFor();
+  assert.equal(await practiceView.getAttribute('aria-pressed'), 'true');
+  await second.screenshot({ path: join(evidence, 'practice-deep-link.png') });
+  record('Two devices ranked unfinished work above a newer assessment and opened the due lesson from server-rendered Home',
+    { savedStep: due.step, serverRendered: true, screenshots: ['home-practice-due.png', 'practice-deep-link.png'] });
+  await nextAccountWindow();
   const groupOwner = 'workspace-qa-' + randomUUID();
   const group = await realm.f.db.workspace.create({ data: { name: 'Study group', slug: 'study-' + randomUUID(),
     owner: { create: { uid: groupOwner } }, memberships: { create: { uid, role: 'MEMBER', source: 'qa' } } } });
-  await first.goto(realm.base + '/dashboard/workspaces');
+  const groupRoot = '/api/workspaces/' + group.id;
+  const notes = await api(first, groupRoot + '/projects', uid, { commandId: randomUUID(), title: 'Study group notebook' });
+  assert.equal(notes.status, 201, notes.body.message);
+  const groupCommand = (expectedRevision, payload) => ({ version: 1, workspaceId: group.id, commandId: randomUUID(),
+    expectedRevision, objectId: notes.body.projectId, payload });
+  const started = await api(first, groupRoot + '/activities', uid, groupCommand(0, { kind: 'BUILD', objectType: 'project' }));
+  assert.equal(started.status, 200, started.body.message);
+  const groupActivity = groupRoot + '/activities/' + started.body.activity.id;
+  const positioned = await api(first, groupActivity + '/checkpoints', uid, groupCommand(started.body.revision,
+    { stepKey: 'editor', position: { anchor: 'project-editor' } }));
+  assert.equal(positioned.status, 200, positioned.body.message);
+  const elsewhere = (await api(second, nextPath, uid)).body.next;
+  assert.equal(elsewhere.targetWorkspaceId, group.id);
+  assert.equal(elsewhere.activityId, started.body.activity.id);
+  const local = await startPriorityLesson('reading-a-scale');
+  assert.equal((await api(second, nextPath, uid)).body.next.activityId, local.sessionId);
+  await closePriorityLesson(local.sessionId, local.revision);
+  const groupDocument = await serverHome(first);
+  assert.match(groupDocument.text, /Study group notebook/);
+  assert.match(groupDocument.text, /Workspace: Study group/);
+  await first.goto(realm.base + '/dashboard/home');
+  const continueProject = first.getByRole('button', { name: 'Continue project', exact: true });
+  await continueProject.waitFor();
+  await first.screenshot({ path: join(evidence, 'home-other-workspace.png') });
   const switchResult = first.waitForResponse(response => response.url().endsWith(preferencesPath) && response.request().method() === 'PATCH');
-  await first.getByRole('button', { name: /Study group.*Shared workspace/ }).click();
+  await continueProject.click();
   const switched = await switchResult;
   assert.equal(switched.status(), 200);
-  await first.waitForURL(realm.base + '/dashboard/home');
+  await first.waitForURL(realm.base + elsewhere.route);
+  await first.getByRole('textbox', { name: 'Your working document' }).waitFor();
   const savedCommand = switched.request().postDataJSON();
   const patch = { method: 'PATCH' };
   assert.equal((await api(second, preferencesPath, uid, savedCommand, patch)).body.replayed, true);
@@ -223,6 +309,15 @@ try {
   await second.waitForFunction(() => document.querySelector('.workspace-switcher button')?.textContent.includes('Study group'));
   await second.screenshot({ path: join(evidence, 'workspace-restored.png') });
   await realm.f.db.workspaceMembership.delete({ where: { uid_workspaceId: { uid, workspaceId: group.id } } });
+  const afterRevoke = await api(second, nextPath, uid);
+  assert.equal(afterRevoke.body.next.activityId, due.activityId);
+  assert.ok(!JSON.stringify(afterRevoke.body).includes('Study group notebook'));
+  assert.equal((await api(second, groupActivity, uid)).status, 404);
+  assert.doesNotMatch((await serverHome(second)).text, /Study group notebook/);
+  await closePriorityLesson(readyLesson.sessionId, graded.body.revision);
+  record('Home restored a project from an authorized workspace and removed it when membership ended', {
+    serverRendered: true, preferenceSaved: true, revokedStatus: 404, screenshot: 'home-other-workspace.png',
+  });
   const afterLeave = await api(second, preferencesPath, uid);
   assert.equal(afterLeave.body.lastWorkspaceId, null);
   assert.equal(afterLeave.body.revision, 1);

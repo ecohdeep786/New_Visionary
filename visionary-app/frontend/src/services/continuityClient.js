@@ -22,7 +22,7 @@ function confirmedAction(reply, { accountId, workspaceId }) {
   const { kind, activityId, title, subtitle, route, step, updatedAt } = action;
   if (!validText(title, 300) || typeof updatedAt !== 'string' || !Number.isFinite(Date.parse(updatedAt)) ||
       typeof activityId !== 'string') throw unconfirmed();
-  if (kind === 'LEARN' && sessionReference.test(activityId) && learningViews.includes(step) &&
+  if ((kind === 'LEARN' || kind === 'PRACTICE') && sessionReference.test(activityId) && learningViews.includes(step) &&
       route === '/dashboard/learn?' + new URLSearchParams({ session: activityId, step })) {
     return { kind, activityId, title, route, step };
   }
@@ -30,7 +30,9 @@ function confirmedAction(reply, { accountId, workspaceId }) {
   if (kind === 'BUILD' && projectActivityId.test(activityId) && typeof objectId === 'string' && projectId.test(objectId) &&
       projectPositionSteps.includes(step) &&
       route === '/dashboard/build?' + new URLSearchParams({ artifact: objectId, activity: activityId, step })) {
-    return { kind, title, route, step };
+    const target = action.targetWorkspaceId;
+    if (target !== undefined && (typeof target !== 'string' || !workspaceReference.test(target) || target === workspaceId)) throw unconfirmed();
+    return { kind, title, route, step, ...(target ? { targetWorkspaceId: target } : {}) };
   }
   if (kind === 'CURRICULUM' && nodeReference.test(activityId) && validText(subtitle, 3000) &&
       route === '/dashboard/learn?' + new URLSearchParams({ node: activityId })) {

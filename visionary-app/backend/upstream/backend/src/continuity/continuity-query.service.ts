@@ -20,25 +20,29 @@ export class ContinuityQueryService {
 
   async next(uid: string, workspaceId: string, includeProjects: boolean) {
     const next = await this.access.withOwner(uid, workspaceId, async () => {
-      const [{ active, incomplete }, project] = await Promise.all([
+      const [{ active, due, incomplete }, project] = await Promise.all([
         this.learning.latestResume(uid, workspaceId),
         includeProjects ? this.activities.latestProject({ uid, workspaceId }) : null,
       ]);
       if (incomplete) throw new ServiceUnavailableException('Your recent lesson could not be confirmed.');
-      if (project && (!active || project.activity.updatedAt.getTime() > Date.parse(active.session.updatedAt))) {
+      const localProject = project?.activity.workspaceId === workspaceId;
+      if (project && (!active || (localProject && project.activity.updatedAt.getTime() > Date.parse(active.session.updatedAt)))) {
         const { activity, checkpoint, object } = project;
         if (!['editor', 'history'].includes(checkpoint.stepKey)) {
           throw new ServiceUnavailableException('Your project position could not be checked.');
         }
         return { activityId: activity.id, kind: 'BUILD', title: object.title, step: checkpoint.stepKey, objectId: object.id,
+          ...(localProject ? {} : { targetWorkspaceId: activity.workspaceId }),
           route: '/dashboard/build?' + new URLSearchParams({ artifact: object.id, activity: activity.id, step: checkpoint.stepKey }),
           reason: 'Your place is saved.', primaryLabel: 'Continue', updatedAt: activity.updatedAt.toISOString() };
       }
-      if (active) {
-        const { session, effectiveStep } = active;
-        return { activityId: session.sessionId, kind: 'LEARN', title: lessonTitle(session.concept.conceptId), step: effectiveStep,
+      const lesson = active ?? due;
+      if (lesson) {
+        const { session, effectiveStep } = lesson;
+        return { activityId: session.sessionId, kind: active ? 'LEARN' : 'PRACTICE', title: lessonTitle(session.concept.conceptId), step: effectiveStep,
           route: '/dashboard/learn?' + new URLSearchParams({ session: session.sessionId, step: effectiveStep }),
-          reason: 'Your place is saved.', primaryLabel: 'Continue', updatedAt: session.updatedAt };
+          reason: active ? 'Your place is saved.' : 'Your lesson is ready for review.',
+          primaryLabel: active ? 'Continue' : 'Review lesson', updatedAt: session.updatedAt };
       }
 
       if (this.config.get('DATA_PERSONAL_CURRICULUM_ENABLED') !== 'true') {

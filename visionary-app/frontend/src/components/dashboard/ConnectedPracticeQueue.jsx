@@ -57,7 +57,7 @@ export default function ConnectedPracticeQueue({ locale }) {
           {t('Resume practice')}<ArrowRight size={16} aria-hidden="true" />
         </ProductAction>
       </div>}
-      {due.length > 0 && <div className="mt-4">{due.map(item => <Link className="v-list-row" key={item.id} to={`/dashboard/learn?session=${encodeURIComponent(item.id)}`}>
+      {due.length > 0 && <div className="mt-4">{due.map(item => <Link className="v-list-row" key={item.id} to={`/dashboard/learn?session=${encodeURIComponent(item.id)}&step=${item.phase === 'check_passed' ? 'practice' : 'review'}`}>
         <div className="min-w-0"><p className="font-medium">{conceptLabel(item.concept)}</p><p className="v-muted mt-1 text-sm">{t(phaseKey(item.phase, item.status))} · <time dateTime={item.updatedAt}>{formatter.format(new Date(item.updatedAt))}</time></p></div>
         <span className="v-home-row-action" aria-hidden="true"><ArrowRight size={18} /></span>
       </Link>)}</div>}

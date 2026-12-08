@@ -216,6 +216,23 @@ test('migration and activity protocol against a disposable PostgreSQL schema', {
   assert.equal(complete.activity.status, 'COMPLETED');
   assert.equal((await right.read(scope, id)).revision, 4);
   await assert.rejects(right.command(scope, 'abandon', envelope({}, 4), id), rejectsStatus(409));
+  const sharedId = 'another-workspace';
+  const sharedScope = { uid, workspaceId: sharedId };
+  const sharedProject = 'prj_' + randomUUID();
+  await db.buildProject.create({ data: { id: sharedProject, ownerUid: uid, workspaceId: sharedId,
+    createKey: randomUUID(), initialTitle: 'Group notebook', title: 'Group notebook' } });
+  const sharedCommand = (payload, revision) => ({ ...envelope(payload, revision), workspaceId: sharedId, objectId: sharedProject });
+  const opened = await left.command(sharedScope, 'ensure', sharedCommand({ kind: 'BUILD', objectType: 'project' }, 0));
+  assert.equal(await right.latestProject(scope), null);
+  await left.command(sharedScope, 'checkpoint', sharedCommand({ stepKey: 'editor', position: { anchor: 'project-editor' } }, 1), opened.activity.id);
+  assert.equal((await right.latestProject(scope)).activity.id, opened.activity.id);
+  assert.equal(await right.latestProject(other), null);
+  const membership = { uid_workspaceId: sharedScope };
+  await db.workspaceMembership.update({ where: membership, data: { role: 'GUEST' } });
+  assert.equal(await right.latestProject(scope), null);
+  await db.workspaceMembership.update({ where: membership, data: { role: 'OWNER' } });
+  await db.deletionTombstone.create({ data: { uid, resourceId: sharedId, resourceType: 'workspace', reason: 'qa' } });
+  assert.equal(await right.latestProject(scope), null);
   const beforeRevoke = await db.activityCheckpoint.count({ where: { activityId: id } });
   await db.workspaceMembership.delete({ where: { uid_workspaceId: scope } });
   await assert.rejects(right.read(scope, id), rejectsStatus(404));

@@ -84,7 +84,8 @@ test('live resume and practice advance past pages of earlier sample records', as
     await saveDue(sample, new Date(Date.UTC(2026, 0, 1, 0, 0, index)).toISOString());
   }
   const recent = await live.latestResume('owner', scope.workspaceId);
-  assert.equal(recent.active.session.sessionId, lesson.sessionId);
+  assert.equal(recent.active, null);
+  assert.equal(recent.due.session.sessionId, lesson.sessionId);
   assert.equal(recent.incomplete, false);
   const first = await live.practice('owner', scope.workspaceId);
   assert.deepEqual(first.items, []);

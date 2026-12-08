@@ -5093,19 +5093,20 @@
         "frontend/src/components/auth/AuthUI.jsx:201:7",
         "frontend/src/components/dashboard/AccountRoleHome.jsx:69:57",
         "frontend/src/components/dashboard/AccountRoleHome.jsx:115:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:21:10",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:67:45",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:70:24",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:70:163",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:81:30",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:85:48",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:97:9",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:110:187",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:119:11",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:121:90",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:134:17",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:146:11",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:150:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:23:10",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:84:45",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:87:24",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:87:163",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:95:15",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:100:30",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:104:48",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:117:9",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:130:187",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:139:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:141:90",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:154:17",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:166:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:170:11",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:114:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:115:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:118:51",
@@ -5321,19 +5322,20 @@
         "frontend/src/components/auth/AuthUI.jsx:201:7",
         "frontend/src/components/dashboard/AccountRoleHome.jsx:69:57",
         "frontend/src/components/dashboard/AccountRoleHome.jsx:115:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:21:10",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:67:45",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:70:24",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:70:163",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:81:30",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:85:48",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:97:9",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:110:187",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:119:11",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:121:90",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:134:17",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:146:11",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:150:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:23:10",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:84:45",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:87:24",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:87:163",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:95:15",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:100:30",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:104:48",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:117:9",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:130:187",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:139:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:141:90",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:154:17",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:166:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:170:11",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:114:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:115:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:118:51",
@@ -17856,7 +17858,7 @@
       "events": [],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "8e5bb0b16c50c12a12c4ddbd3c55bffd3d5ac08f3b2f5343bffb18deca07244a",
+      "declarationSha256": "5524ef9b4e448f89381fe7e5870f8646700536bf4f09a4b0fbfee4c3b871155b",
       "routeIds": [
         "/dashboard/learn",
         "/dashboard/learn/:topicId",
@@ -18176,9 +18178,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:21:10",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:23:10",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 21,
+      "line": 23,
       "column": 10,
       "tag": "Link",
       "events": [],
@@ -18205,9 +18207,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:67:45",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:84:45",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 67,
+      "line": 84,
       "column": 45,
       "tag": "Link",
       "events": [],
@@ -18235,9 +18237,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:70:24",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:87:24",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 70,
+      "line": 87,
       "column": 24,
       "tag": "ProductAction",
       "events": [
@@ -18271,9 +18273,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:70:163",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:87:163",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 70,
+      "line": 87,
       "column": 163,
       "tag": "Link",
       "events": [],
@@ -18301,9 +18303,43 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:81:30",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:95:15",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 81,
+      "line": 95,
+      "column": 15,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{targetWorkspace ? openInWorkspace : undefined}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "e4fae55aefc38803add6c416919b4b7b4167726671414c59eb4c25153d8c6402",
+      "routeIds": [
+        "/dashboard#index",
+        "/dashboard/home"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
+      "followUp": [
+        "CONTENT-04",
+        "SCOPE-06"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/sessions",
+        "GET /api/account/learning/practice",
+        "GET /api/workspaces/:workspaceId/continuity/next"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:100:30",
+      "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
+      "line": 100,
       "column": 30,
       "tag": "Link",
       "events": [],
@@ -18330,9 +18366,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:85:48",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:104:48",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 85,
+      "line": 104,
       "column": 48,
       "tag": "summary",
       "events": [],
@@ -18359,9 +18395,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:97:9",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:117:9",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 97,
+      "line": 117,
       "column": 9,
       "tag": "Link",
       "events": [],
@@ -18389,9 +18425,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:110:187",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:130:187",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 110,
+      "line": 130,
       "column": 187,
       "tag": "ProductAction",
       "events": [
@@ -18423,9 +18459,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:119:11",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:139:11",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 119,
+      "line": 139,
       "column": 11,
       "tag": "Link",
       "events": [],
@@ -18453,9 +18489,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:121:90",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:141:90",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 121,
+      "line": 141,
       "column": 90,
       "tag": "Link",
       "events": [],
@@ -18483,9 +18519,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:134:17",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:154:17",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 134,
+      "line": 154,
       "column": 17,
       "tag": "Link",
       "events": [],
@@ -18513,9 +18549,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:146:11",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:166:11",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 146,
+      "line": 166,
       "column": 11,
       "tag": "Link",
       "events": [],
@@ -18543,9 +18579,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:150:11",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:170:11",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 150,
+      "line": 170,
       "column": 11,
       "tag": "Link",
       "events": [],
@@ -61824,7 +61860,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx",
-      "sourceSha256": "6fc87dc32714d1c02e0dfb5d93ed54f6a60d6a3cf958949673b21a19a143810a"
+      "sourceSha256": "7a181b65b79d9d82ccea65df8b959ab24f9771c0ca824f6f1536f04e11f65b29"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedProfile.jsx",
@@ -61832,7 +61868,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "sourceSha256": "b700a9bab2b25f057abaee942faf1e37c08ca7c10a22f918ebed49d751ba10e3"
+      "sourceSha256": "6eb8883ecb6dc3f48003301bce6888af8a916624fd8978c26ce562e79aae7e9a"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx",
@@ -62628,7 +62664,7 @@
     },
     {
       "file": "frontend/src/lib/connectedSurfaceCopy.js",
-      "sourceSha256": "2d00c4bfecb721e77dd2f0c68089fe0d79990066dad712b1226ab75ee0404967"
+      "sourceSha256": "369c5ac3557eec5c390603bb0e4d44cbe6f5910d83346d90b332e93d7802c16d"
     },
     {
       "file": "frontend/src/lib/connectionAvailability.js",
@@ -63216,7 +63252,7 @@
     },
     {
       "file": "frontend/src/services/continuityClient.js",
-      "sourceSha256": "effe7bc21bf123348f65f124aec4b7985f309027e8450165b8f84e19c093dc3f"
+      "sourceSha256": "ead5a57a15d502eb444f6d5f4b42cae4c8ad78639f02b7e66ed4182e188a7d11"
     },
     {
       "file": "frontend/src/services/curriculumBridgeService.ts",
@@ -66793,11 +66829,11 @@
   "counts": {
     "routes": 69,
     "registeredEndpoints": 94,
-    "controlDeclarations": 1535,
-    "routeReachableDeclarations": 798,
+    "controlDeclarations": 1536,
+    "routeReachableDeclarations": 799,
     "controlFiles": 203,
     "states": {
-      "connected": 660,
+      "connected": 661,
       "preview": 46,
       "missing": 58,
       "intentionally-unreleased": 771

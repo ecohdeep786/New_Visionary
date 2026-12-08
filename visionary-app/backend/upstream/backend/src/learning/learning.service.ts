@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, HttpException, Injectable, Logger, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { FieldPath, Firestore } from 'firebase-admin/firestore';
+import { FieldPath, Firestore, type Query } from 'firebase-admin/firestore';
 import { createHash, randomUUID } from 'node:crypto';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { accountPath } from '../auth/firebase-product/account-storage';
@@ -227,26 +227,41 @@ export class LearningService {
     return this.stored(async () => {
       const db = this.accounts.getDatabase();
       const limit = this.fixtureMode ? 1 : 30;
-      const query = this.sessions(db, uid).where('workspaceId', '==', workspaceId)
-        .where('status', '==', 'active').orderBy('updatedAt', 'desc').limit(limit);
+      const scope = this.sessions(db, uid).where('workspaceId', '==', workspaceId).where('status', '==', 'active');
       return db.runTransaction(async tx => {
-        let page = query;
-        for (let batch = 0; batch < 4; batch++) {
-          const { docs } = await tx.get(page);
-          const latest = docs.find(item => !this.archivedExample(item.data()));
-          if (latest) {
-            const saved = latest.data();
-            if (!learningId.test(latest.id) || typeof saved.updatedAt !== 'string' || !Number.isFinite(Date.parse(saved.updatedAt))) {
-              throw new ServiceUnavailableException('Your recent lesson could not be confirmed.');
+        const candidate = async (filter: Query) => {
+          const query = filter.orderBy('updatedAt', 'desc').orderBy(FieldPath.documentId(), 'desc').limit(limit);
+          let page = query;
+          for (let batch = 0; batch < 4; batch++) {
+            const { docs } = await tx.get(page);
+            const latest = docs.find(item => !this.archivedExample(item.data()));
+            if (latest) {
+              const data = latest.data();
+              if (!learningId.test(latest.id) || typeof data.updatedAt !== 'string' || !Number.isFinite(Date.parse(data.updatedAt))) {
+                throw new ServiceUnavailableException('Your recent lesson could not be confirmed.');
+              }
+              const position = await tx.get(latest.ref.collection('resume').doc('current'));
+              const view = this.resumeView(data, uid, workspaceId, latest.id, position.data());
+              const graded = ['check_passed', 'review_suggested'].includes(view.session.phase);
+              return { view, due: graded && !(data.practiceActive === true && view.practice?.question), incomplete: false };
             }
-            const position = await tx.get(latest.ref.collection('resume').doc('current'));
-            return { active: this.resumeView(saved, uid, workspaceId, latest.id, position.data()), incomplete: false };
+            const last = docs.at(-1);
+            if (!last || docs.length < limit) return { view: null, due: false, incomplete: false };
+            page = query.startAfter(last);
           }
-          const last = docs.at(-1);
-          if (!last || docs.length < limit) return { active: null, incomplete: false };
-          page = query.startAfter(last);
-        }
-        return { active: null, incomplete: true };
+          return { view: null, due: false, incomplete: true };
+        };
+        const latest = await candidate(scope);
+        if (!latest.due) return { active: latest.view, due: null, incomplete: latest.incomplete };
+        // A recent assessment can be newer than unfinished work. Query both
+        // indexed kinds in the same snapshot before recommending a review.
+        const [teaching, practice] = await Promise.all([
+          candidate(scope.where('loop.phase', 'in', ['explain', 'check'])),
+          candidate(scope.where('practiceActive', '==', true)),
+        ]);
+        const active = [teaching, practice].filter(item => item.view && !item.due).map(item => item.view)
+          .sort((a, b) => b.session.updatedAt.localeCompare(a.session.updatedAt) || b.session.sessionId.localeCompare(a.session.sessionId))[0] ?? null;
+        return { active, due: latest.view, incomplete: teaching.incomplete || practice.incomplete };
       }, { readOnly: true });
     });
   }

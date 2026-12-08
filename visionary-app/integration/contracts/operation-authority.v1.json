@@ -2300,11 +2300,11 @@
     },
     {
       "file": "backend/upstream/backend/src/continuity/activity.service.ts",
-      "sha256Lf": "b74f142d7ed4de3e73046ede84231fc2a617fd6048989e980d02b3cff69f9ec0"
+      "sha256Lf": "46f2625e163279808bfcd8e83004baa9872b0fb2952cc1e92113c90240297565"
     },
     {
       "file": "backend/upstream/backend/src/continuity/continuity-query.service.ts",
-      "sha256Lf": "f8085573318fcabcc6044759260bff210ad83e694a9e5644b7c2c0515ee61941"
+      "sha256Lf": "958dfd3d0aa05e60a5def1698ec3b8d741699bd812737ead3fbc832a573449fd"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-workspace-access.ts",
@@ -2364,7 +2364,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.service.ts",
-      "sha256Lf": "2f106f927cff1b4fafc9a41fba0ff90e6722fec0b56b0cb583445c44a4f5e5d7"
+      "sha256Lf": "9c4f10da4025f21cf6dcae8b65b31d1ea561650c36a79943b0c96e82eeae058d"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.contract.ts",
