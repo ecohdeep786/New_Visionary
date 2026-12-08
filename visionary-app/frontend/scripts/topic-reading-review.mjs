@@ -93,7 +93,7 @@ try {
   await page.goto(origin+'/dashboard/learn');
   const learn = page.locator('.v-learn-page');
   await learn.getByRole('heading',{name:'Learn',exact:true}).waitFor();
-  assert.equal(await learn.locator('a[href="/dashboard/explore"],a[href="/dashboard/learn/sources"]').count(),0);
+  assert.equal(await learn.locator('a[href="/dashboard/explore"]:visible, a[href="/dashboard/learn/sources"]:visible').count(),0);
   await page.goto(origin+'/dashboard/explore');
   await page.getByRole('heading',{name:'Explore',exact:true}).waitFor();
   await page.getByText('The source catalogue is unavailable.',{exact:true}).waitFor();

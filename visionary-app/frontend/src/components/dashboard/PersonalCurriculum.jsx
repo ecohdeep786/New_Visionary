@@ -80,13 +80,11 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale }) {
   });
   const start = useMutation({
     mutationFn: ({ signal, account, workspace, node }) => client.start(account, workspace, node, signal),
-    onSuccess: (result, request) => {
+    onSettled: (_result, _error, request) => {
       if (request.signal.aborted || request.account !== accountId || request.workspace !== workspaceId || firebaseAuth.currentProfile()?.id !== request.account) return;
-      const key = ['account', accountId, 'personal-curriculum-place', workspaceId];
-      // The separate readback already confirmed the place. Refresh the query
-      // so an earlier read cannot replace it with older data.
-      queryClient.setQueryData(key, result);
-      queryClient.invalidateQueries({ queryKey: key });
+      // Refetch even when the command response was lost. Only the current
+      // query can update the visible place and retain a newer access result.
+      return queryClient.invalidateQueries({ queryKey: ['account', accountId, 'personal-curriculum-place', workspaceId], exact: true });
     },
   });
   function requestPreparation() {
@@ -196,13 +194,16 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale }) {
   const level = isRoot ? 'Subjects' : levelTitles[selected?.kind] || 'Concepts';
   const leaf = selected?.kind === 'concept';
   const count = (kind, value) => t(`{count} ${value === 1 ? singular[kind] : plural[kind]}`, { count: value });
-  const saved = place.data?.progress || null;
+  const placeUnavailable = place.isError || place.isPaused;
+  const saved = placeUnavailable ? null : place.data?.progress || null;
   const savedHere = Boolean(selected && saved?.nodeId === selected.id);
   const official = source ? t('official {source}', { source: t(sourceNouns[source.kind] || 'source') }) : '';
   const starting = start.variables?.node === selected?.id ? start : null;
   let placeStatus = null;
   if (starting?.isPending) placeStatus = { role: 'status', text: t('Saving your place…') };
-  else if (starting?.isError && !starting.variables.signal.aborted) placeStatus = { role: 'alert', text: t('Your saved place could not be confirmed.') };
+  else if ((starting?.isError && !starting.variables.signal.aborted) || (starting?.isSuccess && placeUnavailable)) {
+    placeStatus = { role: 'alert', text: t('Your saved place could not be confirmed.') };
+  }
   else if (savedHere) placeStatus = { role: 'status', text: `${t('Your place is saved to your account.')} ${t('Opened on {date}', { date: openedDate(locale, saved.updatedAt) })}` };
 
   return <section className="personal-curriculum" lang={locale} aria-labelledby="pc-title" aria-busy={query.isFetching} data-view={isRoot ? 'root' : 'node'}>

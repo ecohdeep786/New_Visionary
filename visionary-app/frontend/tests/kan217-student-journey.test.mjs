@@ -172,6 +172,8 @@ test("Curriculum saved-place failure is visible without blocking the published o
   assert.match(curriculum, /pc-place-recovery/);
   assert.match(curriculum, /place.isError \|\| place.isPaused/);
   assert.match(curriculum, /place.refetch\(\)/);
+  assert.match(curriculum, /const saved = placeUnavailable \? null/);
+  assert.doesNotMatch(curriculum, /setQueryData/);
 });
 
 test("connected surfaces distinguish pending, paused, stale and confirmed-empty reads", () => {

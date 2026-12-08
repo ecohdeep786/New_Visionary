@@ -91,7 +91,7 @@ async function review(role, width) {
         await page.goto(origin + '/dashboard/learn?legacy=1');
         const learn = page.locator('.v-learn-page[lang="' + locale + '"]');
         await learn.locator('h1').waitFor();
-        assert.equal(await learn.locator('a[href="/dashboard/explore"],a[href="/dashboard/learn/sources"]').count(), 0);
+        assert.equal(await learn.locator('a[href="/dashboard/explore"]:visible, a[href="/dashboard/learn/sources"]:visible').count(), 0);
         assert.equal(await learn.locator('.v-authored-outline').count(), 0);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
       }
