@@ -230,3 +230,13 @@ An explicit share binds a frozen project description and source files to one sav
 Independent desktop and mobile sign-ins verified evidence, self-review and Home continuity. Frontend lint, type checks, 988 frontend tests, 98 route and authority checks and the production contract suites passed. The exact product and migration containers passed their isolated checks. The workspace role passed the Career grants check. Browser receipts and screenshots are under `artifacts/qa/career-workspace/c849d7779671f535e3b00eaaa1a4b3eb975bcf7f/`.
 
 Career is open in the app browser using disposable PostgreSQL and Firebase data. Hosted verification of migration 38 and the Career grants requires reauthentication for the existing staging jobs. Career mentoring remains pending the connected Guide runtime.
+
+### Classroom notifications and Support
+
+Application revision `7f7143ff738d088134f6ec2b2c0e8d7123e304be` adds migration 39. Submitting, returning and grading classwork record notifications in the same transaction as the Classroom change. The recipient's inbox and header count use current Classroom access. Read markers, filters, pages and scroll position are saved for the account. Notifications open the relevant submission or revision step.
+
+Support opens a private case and restores its confirmed reply and caret. Creating a case saves the selected case in the same transaction. Sending checks the draft revision, adds one ordered message and clears the confirmed reply. The case includes a server-generated request reference and an authorized workspace reference.
+
+Independent signed-in desktop and mobile browser sessions verified server-rendered delivery, read state, filter restoration, owner access, stale draft rejection, ordered reply replay and case closure. Frontend lint, both type checks, 988 frontend tests, 84 request and authority tests and 35 API contract tests passed. The clean source layout and import audit passed. The exact application image passed its non-root smoke test, and the migration image applied, verified and replayed through version 39 against isolated PostgreSQL. Receipts are under `artifacts/qa/account-updates/7f7143ff738d088134f6ec2b2c0e8d7123e304be/`.
+
+The app browser displays the learner's saved reply and the teacher's submission notifications using disposable PostgreSQL and Firebase identities. Existing staging-job verification requires Google Cloud reauthentication. Migration 39 and its scoped grants are pending hosted verification. Staff case routing and outbound delivery remain open.
