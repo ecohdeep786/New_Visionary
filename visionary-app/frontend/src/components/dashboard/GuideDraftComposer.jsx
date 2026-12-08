@@ -13,6 +13,8 @@ function sameField(left, right) {
 export default function GuideDraftComposer({ client, detail, ready, onRead, t }) {
   const id = detail.conversation.id;
   const archived = Boolean(detail.conversation.archivedAt);
+  const historical = detail.context?.kind === 'classwork' && detail.context.historical;
+  const readOnly = archived || historical;
   const saved = detail.draft ?? blank;
   const [edits, setEdits] = useState(null);
   const [status, setStatus] = useState('idle');
@@ -40,7 +42,7 @@ export default function GuideDraftComposer({ client, detail, ready, onRead, t })
   }, [archiving, blocker, unsaved]);
 
   const save = useCallback(async () => {
-    if (!ready || archived || inflight.current || conflict || (!dirty && !draftAttempt.current)) return;
+    if (!ready || readOnly || inflight.current || conflict || (!dirty && !draftAttempt.current)) return;
     const controller = new AbortController();
     inflight.current = controller;
     const attempt = draftAttempt.current ?? {
@@ -62,20 +64,20 @@ export default function GuideDraftComposer({ client, detail, ready, onRead, t })
       setStatus('idle');
     } catch (error) {
       if (controller.signal.aborted) return;
-      setStatus(error?.code === 'revision_conflict' ? 'conflict' : 'unconfirmed');
-      if (error?.code === 'revision_conflict' || [401, 403, 404].includes(error?.status)) {
+      setStatus(error?.status === 409 ? 'conflict' : 'unconfirmed');
+      if ([401, 403, 404, 409].includes(error?.status)) {
         try { await onRead(await client.detail(id, controller.signal)); }
         catch { /* The unsaved edit stays on this page. */ }
       }
     } finally {
       if (inflight.current === controller) inflight.current = null;
     }
-  }, [archived, client, conflict, dirty, displayed, id, onRead, ready]);
+  }, [client, conflict, dirty, displayed, id, onRead, readOnly, ready]);
 
   useEffect(() => {
     if (!unsaved && !archiving) return;
     const before = event => { event.preventDefault(); event.returnValue = ''; };
-    const autosave = ready && dirty && !archived && !conflict && status === 'idle';
+    const autosave = ready && dirty && !readOnly && !conflict && status === 'idle';
     const flush = () => { if (autosave) void save(); };
     const hidden = () => { if (document.hidden) flush(); };
     const timer = autosave ? window.setTimeout(flush, 750) : undefined;
@@ -86,11 +88,11 @@ export default function GuideDraftComposer({ client, detail, ready, onRead, t })
       window.removeEventListener('beforeunload', before);
       document.removeEventListener('visibilitychange', hidden);
     };
-  }, [archived, archiving, conflict, dirty, ready, save, status, unsaved]);
+  }, [archiving, conflict, dirty, readOnly, ready, save, status, unsaved]);
 
   function readField(event) {
     const target = event.currentTarget;
-    if (archived || archiving || !ready || (event.type === 'scroll' && target !== document.activeElement)) return;
+    if (readOnly || archiving || !ready || (event.type === 'scroll' && target !== document.activeElement)) return;
     const next = { text: target.value, selectionStart: target.selectionStart, selectionEnd: target.selectionEnd,
       scrollTop: Math.min(1000000, Math.max(0, Math.round(target.scrollTop))), revision: displayed.revision };
     if (!sameField(next, displayed)) setEdits(next);
@@ -144,22 +146,22 @@ export default function GuideDraftComposer({ client, detail, ready, onRead, t })
         </ProductAction>}
       </div>
       <textarea id="guide-account-draft" ref={field} className="guide-draft-field" maxLength={4000} value={displayed.text} rows={6}
-        readOnly={!ready || archived || archiving} placeholder={t('Ask in your own words…')}
+        readOnly={!ready || readOnly || archiving} placeholder={t('Ask in your own words…')}
         aria-describedby="guide-draft-status" onChange={readField} onSelect={readField} onScroll={readField}
         onBlur={() => { if (dirty && status === 'idle') void save(); }} />
       <div className="guide-draft-actions">
         <span className="v-muted text-sm flex items-center gap-2" id="guide-draft-status" role="status">
           {ready && saved.revision > 0 && !unsaved && !conflict && <CircleCheck size={16} aria-hidden="true" />}
           {status === 'unconfirmed' && <CloudOff size={16} aria-hidden="true" />}
-          {t(archived ? 'This conversation is archived.' : label)}
+          {t(archived ? 'This conversation is archived.' : historical ? 'This draft is from an earlier assignment version.' : label)}
         </span>
-        {!archived && <ProductAction type="submit" variant="primary" disabled={!ready || conflict || (!dirty && status !== 'unconfirmed')} busy={status === 'saving'}>
+        {!readOnly && <ProductAction type="submit" variant="primary" disabled={!ready || conflict || (!dirty && status !== 'unconfirmed')} busy={status === 'saving'}>
           {t(status === 'unconfirmed' ? 'Try again' : 'Save draft')}
         </ProductAction>}
       </div>
       {conflict && <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={t('Your draft changed on another device.')}>
         <ProductAction onClick={() => resolveConflict(false)} disabled={!ready}>{t('Use saved draft')}</ProductAction>
-        {!archived && <ProductAction onClick={() => resolveConflict(true)} disabled={!ready}>{t('Keep my edit')}</ProductAction>}
+        {!readOnly && <ProductAction onClick={() => resolveConflict(true)} disabled={!ready}>{t('Keep my edit')}</ProductAction>}
       </div>}
       {archiveFailed && !archived && <p className="text-sm v-muted mt-3" role="alert">{t('Archive could not be confirmed.')}</p>}
       {blocker.state === 'blocked' && <div className="guide-leave-notice" role="alert">

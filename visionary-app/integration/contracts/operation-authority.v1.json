@@ -130,27 +130,29 @@
     },
     "guideRead": {
       "actor": "Current device session, expected account and bounded history request.",
-      "workspace": "Scope requires current account and workspace membership including deletion checks.",
+      "workspace": "Scope requires current account and workspace membership including deletion checks. Classwork also requires active enrollment and class host scope.",
       "object": "Read bounded, owner-only conversations, immutable turns and run events from the bound SQL workspace.",
-      "source": "Pinned context is checked against its owning lesson or published release on read.",
+      "source": "Pinned context is checked against its owning lesson, published curriculum or assignment version.",
       "consent": "Membership never shares another person’s conversation.",
       "stores": [
         "auth",
         "overview",
-        "learning"
+        "learning",
+        "classroom"
       ],
       "state": "observed"
     },
     "guideWrite": {
       "actor": "Current device session, expected account, Origin and CSRF with per-UID admission.",
-      "workspace": "Current workspace membership and private conversation owner checked before commit.",
+      "workspace": "Current workspace membership, private conversation owner and any linked classroom enrollment checked before commit.",
       "object": "Draft revision preconditions and stable command receipts protect retries, concurrent edits and archive.",
-      "source": "Only server-verified lesson or curriculum references can attach to a new conversation.",
+      "source": "Classroom study admits assignment conversations. Guide creation admits verified lesson and curriculum references.",
       "consent": "Draft writes retain the composer position. Receipts contain revision and identifiers.",
       "stores": [
         "auth",
         "overview",
-        "learning"
+        "learning",
+        "classroom"
       ],
       "state": "observed"
     },
@@ -479,6 +481,18 @@
       "object": "Save, answer and retry use revision-fenced commands in the learner’s own submission scope",
       "source": "An answer is scored from the saved choice and immutable published practice question. An earlier assignment version is read-only",
       "consent": "The attempt and question stay private and do not affect teacher grades or provider data",
+      "stores": [
+        "classroom",
+        "auth"
+      ],
+      "state": "observed"
+    },
+    "classroomStudyGuide": {
+      "actor": "Current verified learner account, active Classroom and Guide, exact Origin and CSRF and per-account write budget",
+      "workspace": "Current enrollment and both workspace scopes are verified under canonical locks",
+      "object": "The learner opens their own versioned conversation using an idempotent command. The first draft uses the confirmed study revision",
+      "source": "The context pins the submission and its immutable published assignment version",
+      "consent": "Only the learner’s private question can seed the Guide draft. The receipt contains identifiers, never draft text",
       "stores": [
         "classroom",
         "auth"
@@ -1940,6 +1954,13 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/guide",
+      "profile": "classroomStudyGuide",
+      "controller": "ClassroomController",
+      "sourceFile": "backend/upstream/backend/src/classroom/classroom.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/retry",
       "profile": "classroomStudyWrite",
       "controller": "ClassroomController",
@@ -2675,6 +2696,7 @@
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/study",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/attempts",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/retry",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/guide",
         "POST /api/workspaces/:workspaceId/classes/:classId/gradebook/preferences"
       ],
       "followUpSourceIds": [
@@ -2993,7 +3015,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "sha256Lf": "6e5c9333e4badba1a4b049c9f37c7fb2278859347442f91b928ee7247baa663e"
+      "sha256Lf": "f51ce1e199dce15ea79d187d97f26993622d047a091ae6b5d31d2f6035dcf6d7"
     },
     {
       "file": "backend/upstream/backend/src/overview/overview.controller.ts",
@@ -3073,11 +3095,15 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.contract.ts",
-      "sha256Lf": "774ba227c339cf16abee34a7cfd6282da55b4adf6861f1a155ea7f01c43164cd"
+      "sha256Lf": "7c82c7691f8e651f0d13fd22993faabd7f6da1b53eed95d5eea53c212845ed8c"
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.service.ts",
-      "sha256Lf": "1e295dd80ed0cc5bc7c750a6a11378d44d5e8f2b0c2995883bed95974ffff798"
+      "sha256Lf": "cc4d566a30a1f3227dddda0aaae3cbea15c817739cd730a7bc5195cfb2cbb4f1"
+    },
+    {
+      "file": "backend/upstream/backend/src/guide/classwork-guide-source.ts",
+      "sha256Lf": "69b04904ef9020044098c1e4b1e5bc0df10056fb4d748ed708af93e63a73d62a"
     },
     {
       "file": "backend/upstream/backend/src/guide/intelligence-gateway.ts",
@@ -3113,7 +3139,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-contract.ts",
-      "sha256Lf": "ca8e7b294372ff94eef0c4bf117ccfc309588870621ce1d0e8376e8f77d31720"
+      "sha256Lf": "d828aa3ccd5925b15c029baee1bde751cdf5af3e2f7ddf896b28e13c036c1b0d"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-database.ts",
@@ -3141,7 +3167,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classwork-study.service.ts",
-      "sha256Lf": "1899b3bb99306660c3c81eecf8428a558dd44a7d05f0a525b127da0bfcec3fba"
+      "sha256Lf": "a31b9e8b4a21699e176d431a91d4e37d0633304ccf91b1e183abd7195b53f323"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-curriculum.ts",
@@ -3401,15 +3427,15 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "c9c20f2bca2f958f2d73978fe590c393e76516c0ec94bfc68b93bb603037f94e"
+      "sha256Lf": "a50403f54e01c16aac06de4264a89b625887cddf7de109f80f8a9736b50afb5f"
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "a7ac70503a73925f4054b21c1cac09ddc8ac61c7a0e15a3234ade2e945dda71d"
+      "sha256Lf": "9b584e6da1a2e7edf2e955770ce9a8daf2fff3f4a90dce022fefb8d53850683c"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "60b1bbdab4c5d08b751931a0ccf087c31dbcd80c5019bb1c8d0c1d602f8de691"
+      "sha256Lf": "96b4a196f10048a427cc8029d9a54f1f96c3bbda78d3001dfe5b88dad98e5afd"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

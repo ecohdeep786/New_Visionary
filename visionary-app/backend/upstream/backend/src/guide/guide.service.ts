@@ -1,12 +1,16 @@
 import { ConflictException, HttpException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
-import type { GuideConversation, Prisma } from '@prisma/client';
-import { createHash } from 'node:crypto';
+import { ConfigService } from '@nestjs/config';
+import { Prisma, type GuideConversation } from '@prisma/client';
+import { createHash, randomUUID } from 'node:crypto';
+import { classroomConflict, classroomRevisionConflict, type ClassroomActor, type studyGuide } from '../classroom/classroom-contract';
+import { assignmentVersion, classRole, classroomCommand, scopedSubmission } from '../classroom/classroom-scope';
 import { LearningWorkspaceAccess } from '../learning/learning-workspace-access';
 import { LearningService } from '../learning/learning.service';
 import { PersonalCurriculumService } from '../learning/personal-curriculum.service';
 import { WorkspaceRuntimeConnection } from '../overview/workspace-runtime-connection';
 import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-identity';
-import type { archiveInput, createConversation, draftInput, GuideContextInput, historyQuery } from './guide.contract';
+import { classworkGuideContext, visibleGuideContext } from './classwork-guide-source';
+import { guideDraftTextLimit, type archiveInput, type createConversation, type draftInput, type GuideContextInput, type historyQuery } from './guide.contract';
 
 type Actor = { uid: string; workspaceId: string };
 type Tx = Prisma.TransactionClient;
@@ -14,11 +18,10 @@ type Command = { uid: string; workspaceId: string; conversationId: string; comma
 const PAGE_SIZE = 20;
 const unavailable = () => new NotFoundException({ code: 'guide_unavailable', message: 'This conversation or workspace is unavailable.' });
 const changed = () => new ConflictException({ code: 'revision_conflict', message: 'This conversation changed on another device.' });
+const versionChanged = () => classroomConflict('study_version_changed', 'Open the current assignment version to continue in Ask.');
 const hash = (parts: unknown[]) => createHash('sha256').update(JSON.stringify(parts)).digest('hex');
 
-const historySelect = {
-  id: true, contextKind: true, createdAt: true, updatedAt: true, archivedAt: true,
-} satisfies Prisma.GuideConversationSelect;
+type HistoryRow = Pick<GuideConversation, 'id' | 'contextKind' | 'createdAt' | 'updatedAt' | 'archivedAt'>;
 const runSelect = { id: true, status: true, adapterVersion: true, createdAt: true, updatedAt: true } satisfies Prisma.GuideRunSelect;
 const TURN_PAGE_SIZE = 8;
 
@@ -26,7 +29,7 @@ function runView(run: Prisma.GuideRunGetPayload<{ select: typeof runSelect }> | 
   return run && { ...run, createdAt: run.createdAt.toISOString(), updatedAt: run.updatedAt.toISOString() };
 }
 
-function item(row: Pick<GuideConversation, keyof typeof historySelect>) {
+function item(row: HistoryRow) {
   return { id: row.id, hasContext: row.contextKind !== null, createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(), archivedAt: row.archivedAt?.toISOString() ?? null };
 }
@@ -47,7 +50,10 @@ async function authorize(tx: Tx, { uid, workspaceId }: Actor) {
 @Injectable()
 export class GuideService {
   constructor(private readonly connection: WorkspaceRuntimeConnection, private readonly lessons: LearningService,
-    private readonly learningAccess: LearningWorkspaceAccess, private readonly curriculum: PersonalCurriculumService) {}
+    private readonly learningAccess: LearningWorkspaceAccess, private readonly curriculum: PersonalCurriculumService,
+    private readonly config: ConfigService) {}
+
+  private get classroomEnabled() { return this.config.get('DATA_CLASSROOM_ENABLED') === 'true'; }
 
   private async scoped<T>(actor: Actor, read: (tx: Tx) => Promise<T>, write = false) {
     try {
@@ -98,20 +104,28 @@ export class GuideService {
     return { state: 'unavailable' as const };
   }
 
-  private async conversation(tx: Tx, actor: Actor, id: string) {
-    const found = await tx.guideConversation.findFirst({ where: { ...actor, id } });
-    if (!found) throw unavailable();
-    return found;
+  private async conversation(tx: Tx, actor: Actor, id: string, write = false) {
+    const row = await tx.guideConversation.findFirst({ where: { ...actor, id } });
+    if (!row) throw unavailable();
+    if (row.contextKind !== 'classwork') return { row, classwork: null };
+    if (!this.classroomEnabled || !row.contextId || !row.sourceRevision) throw unavailable();
+    // Admission requires a learner profile. Subsequent access is tied to the owner and active enrollment.
+    if (write) await scopedSubmission(tx, { ...actor, role: 'learner', name: '' }, row.contextId, true);
+    const classwork = await classworkGuideContext(tx, actor, row.contextId, row.sourceRevision);
+    if (!classwork) throw unavailable();
+    return { row, classwork };
   }
 
   list(actor: Actor, { cursor, archived }: ReturnType<typeof historyQuery>) {
     return this.scoped(actor, async tx => {
-      const rows = await tx.guideConversation.findMany({
-        where: { ...actor, archivedAt: archived ? { not: null } : null, ...(cursor && { OR: [
-          { updatedAt: { lt: cursor.updatedAt } }, { updatedAt: cursor.updatedAt, id: { lt: cursor.id } },
-        ] }) },
-        orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }], select: historySelect, take: PAGE_SIZE + 1,
-      });
+      const boundary = cursor?.updatedAt.toISOString();
+      const rows = await tx.$queryRaw<HistoryRow[]>`
+        SELECT g.id, g."contextKind", g."createdAt", g."updatedAt", g."archivedAt"
+        FROM guide_conversations g WHERE g.uid=${actor.uid} AND g."workspaceId"=${actor.workspaceId}
+          AND ${archived ? Prisma.sql`g."archivedAt" IS NOT NULL` : Prisma.sql`g."archivedAt" IS NULL`}
+          AND ${visibleGuideContext(actor, this.classroomEnabled)}
+          ${cursor ? Prisma.sql`AND (g."updatedAt", g.id)<(${boundary}::timestamp, ${cursor.id})` : Prisma.empty}
+        ORDER BY g."updatedAt" DESC, g.id DESC LIMIT ${PAGE_SIZE + 1}`;
       const items = rows.slice(0, PAGE_SIZE).map(item);
       const last = items.at(-1);
       return { version: 1, ...actor, items, nextCursor: rows.length > PAGE_SIZE && last ? last.updatedAt + '~' + last.id : null };
@@ -119,8 +133,8 @@ export class GuideService {
   }
 
   async detail(actor: Actor, id: string, before: number | null) {
-    const { row, ...view } = await this.scoped(actor, async tx => {
-      const row = await this.conversation(tx, actor, id);
+    const { row, classwork, ...view } = await this.scoped(actor, async tx => {
+      const { row, classwork } = await this.conversation(tx, actor, id);
       const [draft, turns, run] = await Promise.all([
         tx.guideDraft.findUnique({ where: { conversationId: id },
           select: { text: true, revision: true, selectionStart: true, selectionEnd: true, scrollTop: true, updatedAt: true } }),
@@ -131,33 +145,36 @@ export class GuideService {
           select: runSelect }),
       ]);
       const ordered = turns.slice(0, TURN_PAGE_SIZE).reverse().map(turn => ({ ...turn, createdAt: turn.createdAt.toISOString() }));
-      return { row, draft: draft && { ...draft, updatedAt: draft.updatedAt.toISOString() },
+      return { row, classwork, draft: draft && { ...draft, updatedAt: draft.updatedAt.toISOString() },
         turns: ordered, before: turns.length > TURN_PAGE_SIZE ? ordered[0].sequence : null, run: runView(run) };
     });
-    const context = await this.savedContext(actor, row);
-    if (context) await this.scoped(actor, tx => this.conversation(tx, actor, id));
+    const context = classwork ?? await this.savedContext(actor, row);
+    if (context && !classwork) await this.scoped(actor, tx => this.conversation(tx, actor, id));
     return { version: 1, ...actor, conversation: item(row), context, ...view };
   }
 
   async events(actor: Actor, runId: string, after: number | null) {
     return this.scoped(actor, async tx => {
-      const run = await tx.guideRun.findFirst({ where: { id: runId, conversation: actor }, select: runSelect });
+      const run = await tx.guideRun.findFirst({ where: { id: runId, conversation: actor },
+        select: { ...runSelect, conversationId: true } });
       if (!run) throw unavailable();
+      const { conversationId, ...view } = run;
+      await this.conversation(tx, actor, conversationId);
       const events = await tx.guideRunEvent.findMany({ where: { runId, ...(after && { sequence: { gt: after } }) },
         orderBy: { sequence: 'asc' }, take: PAGE_SIZE + 1, select: { sequence: true, state: true, createdAt: true } });
       const items = events.slice(0, PAGE_SIZE).map(event => ({ ...event, createdAt: event.createdAt.toISOString() }));
-      return { version: 1, ...actor, run: runView(run), items, nextCursor: items.at(-1)?.sequence ?? after, more: events.length > PAGE_SIZE };
+      return { version: 1, ...actor, run: runView(view), items, nextCursor: items.at(-1)?.sequence ?? after, more: events.length > PAGE_SIZE };
     });
   }
 
   latestDraft(actor: Actor) {
     return this.scoped(actor, async tx => {
       const [row] = await tx.$queryRaw<{ id: string; updatedAt: Date }[]>`
-        SELECT c.id, c."updatedAt" FROM guide_conversations c
-        JOIN guide_drafts d ON d."conversationId"=c.id
-        WHERE c.uid=${actor.uid} AND c."workspaceId"=${actor.workspaceId} AND c."archivedAt" IS NULL
-          AND d.text ~ '[^[:space:]]'
-        ORDER BY c."updatedAt" DESC, c.id DESC LIMIT 1`;
+        SELECT g.id, g."updatedAt" FROM guide_conversations g
+        JOIN guide_drafts d ON d."conversationId"=g.id
+        WHERE g.uid=${actor.uid} AND g."workspaceId"=${actor.workspaceId} AND g."archivedAt" IS NULL
+          AND d.text ~ '[^[:space:]]' AND ${visibleGuideContext(actor, this.classroomEnabled, true)}
+        ORDER BY g."updatedAt" DESC, g.id DESC LIMIT 1`;
       return row ?? null;
     });
   }
@@ -206,13 +223,41 @@ export class GuideService {
     }, true);
   }
 
+  openClasswork(actor: ClassroomActor, submissionId: string, input: ReturnType<typeof studyGuide>) {
+    classRole(actor, 'learner');
+    const { uid, workspaceId } = actor;
+    const { assignmentVersion: version, expectedRevision } = input;
+    return this.scoped({ uid, workspaceId }, async tx => {
+      const { submission } = await scopedSubmission(tx, actor, submissionId, true);
+      return classroomCommand(tx, actor, 'open_classwork_guide', submissionId, input, async () => {
+        if (version !== submission.assignment_version) throw versionChanged();
+        const scope = { uid, workspaceId, contextKind: 'classwork', contextId: submissionId, sourceRevision: String(version) };
+        const existing = await tx.guideConversation.findFirst({ where: { ...scope, archivedAt: null }, select: { id: true } });
+        if (existing) return { id: existing.id, assignmentVersion: version };
+        await assignmentVersion(tx, submission.assignment_id, version);
+        const [draft] = await tx.$queryRaw<{ question: string; revision: number }[]>`
+          SELECT question,revision FROM classwork_studies WHERE submission_id=${submissionId}::uuid AND assignment_version=${version}`;
+        if ((draft?.revision ?? 0) !== expectedRevision) throw classroomRevisionConflict();
+        const id = randomUUID();
+        await tx.guideConversation.create({ data: { ...scope, id }, select: { id: true } });
+        if (draft?.question && draft.question.length <= guideDraftTextLimit) {
+          const end = draft.question.length;
+          await tx.guideDraft.create({ data: { conversationId: id, text: draft.question, revision: 1,
+            selectionStart: end, selectionEnd: end, scrollTop: 0 }, select: { revision: true } });
+        }
+        return { id, assignmentVersion: version };
+      });
+    }, true);
+  }
+
   save(actor: Actor, id: string, { commandId, expectedRevision, ...draft }: ReturnType<typeof draftInput>) {
     const command = this.newCommand(actor, 'guide.draft.saved', id, commandId, { expectedRevision, ...draft });
     return this.scoped(actor, async tx => {
-      const conversation = await this.conversation(tx, actor, id);
+      const { row, classwork } = await this.conversation(tx, actor, id, true);
       const prior = await this.prior(tx, command);
       if (prior) return prior;
-      if (conversation.archivedAt) throw changed();
+      if (row.archivedAt) throw changed();
+      if (classwork?.historical) throw versionChanged();
       const current = await tx.guideDraft.findUnique({ where: { conversationId: id }, select: { revision: true } });
       if ((current?.revision ?? 0) !== expectedRevision) throw changed();
       const updatedAt = new Date();
@@ -228,14 +273,14 @@ export class GuideService {
   archive(actor: Actor, id: string, { commandId, expectedRevision }: ReturnType<typeof archiveInput>) {
     const command = this.newCommand(actor, 'guide.conversation.archived', id, commandId, expectedRevision);
     return this.scoped(actor, async tx => {
-      const conversation = await this.conversation(tx, actor, id);
+      const { row } = await this.conversation(tx, actor, id, true);
       const prior = await this.prior(tx, command);
       if (prior) return prior;
       const [draft, active] = await Promise.all([
         tx.guideDraft.findUnique({ where: { conversationId: id }, select: { revision: true } }),
         tx.guideRun.findFirst({ where: { conversationId: id, status: { in: ['pending', 'running'] } }, select: { id: true } }),
       ]);
-      if (conversation.archivedAt || active || (draft?.revision ?? 0) !== expectedRevision) throw changed();
+      if (row.archivedAt || active || (draft?.revision ?? 0) !== expectedRevision) throw changed();
       const updatedAt = new Date();
       await tx.guideConversation.update({ where: { id }, data: { updatedAt, archivedAt: updatedAt }, select: { id: true } });
       return this.commit(tx, command, Math.max(1, expectedRevision));
@@ -244,7 +289,11 @@ export class GuideService {
 
   async requireWritable(actor: Actor, id: string) {
     await this.scoped(actor, async tx => {
-      if ((await this.conversation(tx, actor, id)).archivedAt) throw changed();
+      const { row, classwork } = await this.conversation(tx, actor, id);
+      if (row.archivedAt) throw changed();
+      if (classwork?.historical) throw versionChanged();
+      if (classwork?.curriculum?.status === 'unavailable')
+        throw classroomConflict('curriculum_source_changed', 'The pinned curriculum is unavailable for a new reply.');
     });
   }
 

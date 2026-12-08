@@ -3,9 +3,10 @@ import { ConfigService } from '@nestjs/config';
 import type { Request } from 'express';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
+import { GuideService } from '../guide/guide.service';
 import { assignmentDraft, assignmentPublish, classroomActor, classroomCurriculumQuery, classroomId, classroomPage, classroomReceipt, classroomStudyVersion,
   classroomUnavailable, createClassroom, gradebookPreference, gradebookQuery, joinClassroom, learnerDirectoryQuery, releaseReview, reviewDraft,
-  reviewQueueQuery, studyAttempt,
+  reviewQueueQuery, studyAttempt, studyGuide,
   studyPosition, workDraft, type ClassroomActor } from './classroom-contract';
 import { ClassroomGradebookService } from './classroom-gradebook.service';
 import { ClassroomCurriculumService } from './classroom-curriculum';
@@ -19,7 +20,7 @@ export class ClassroomController extends ProductRequestAuthority {
   constructor(accounts: FirebaseProductService, config: ConfigService, private readonly classrooms: ClassroomService,
     private readonly classwork: ClassworkService, private readonly gradebooks: ClassroomGradebookService,
     private readonly studies: ClassworkStudyService, private readonly curriculum: ClassroomCurriculumService,
-    private readonly teaching: ClassroomTeachingService) { super(accounts, config); }
+    private readonly teaching: ClassroomTeachingService, private readonly guide: GuideService) { super(accounts, config); }
 
   private async actor(req: Request, workspace: string, write = false): Promise<ClassroomActor> {
     if (write) this.csrf(req);
@@ -174,6 +175,16 @@ export class ClassroomController extends ProductRequestAuthority {
   @HttpCode(200)
   async answerStudy(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('submissionId') id: string, @Body() input: unknown) {
     return this.studies.answer(await this.actor(req, workspace, true), classroomId(id), studyAttempt(input));
+  }
+
+  @Post('submissions/:submissionId/study/guide')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async openStudyGuide(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('submissionId') id: string,
+    @Body() input: unknown) {
+    const actor = await this.actor(req, workspace, true);
+    if (this.config.get('DATA_GUIDE_ENABLED') !== 'true') throw classroomUnavailable();
+    return this.guide.openClasswork(actor, classroomId(id), studyGuide(input));
   }
 
   @Post('submissions/:submissionId/study/retry')

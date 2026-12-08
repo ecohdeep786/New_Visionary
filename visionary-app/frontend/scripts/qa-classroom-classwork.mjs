@@ -516,9 +516,16 @@ try {
   assert.ok(expectStatus(await read(secondLearner, homePath)).secondary.some(item => item.assignmentId === unstarted.id));
   const isolatedSubmission = expectStatus(await write(secondLearner, '/assignments/' + unstarted.id + '/submissions', {}));
   const isolatedStudy = '/submissions/' + isolatedSubmission.id + '/study';
-  expectStatus(await write(secondLearner, isolatedStudy, {
+  const savedIsolatedStudy = expectStatus(await write(secondLearner, isolatedStudy, {
     assignmentVersion: 1, expectedRevision: 0, question: 'Private note from the access check.', mode: 'question', position: 0, choice: null,
   }));
+  const isolatedGuideInput = { assignmentVersion: 1, expectedRevision: savedIsolatedStudy.revision };
+  assert.equal((await write(secondTeacher, isolatedStudy + '/guide', isolatedGuideInput)).status, 404);
+  const openedIsolatedGuide = expectStatus(await write(secondLearner, isolatedStudy + '/guide', isolatedGuideInput));
+  const isolatedGuide = '/guide/conversations/' + openedIsolatedGuide.id;
+  assert.equal(expectStatus(await read(secondLearner, isolatedGuide)).draft.text, 'Private note from the access check.');
+  assert.equal((await read(secondTeacher, isolatedGuide)).status, 404);
+  assert.equal((await call(desktop, api(secondLearner, isolatedGuide), secondTeacher.me.personId)).status, 404);
   const roster = expectStatus(await read(secondTeacher, isolatedPath + '/roster'));
   assert.equal(roster.items.length, 1);
   const isolatedLearners = '/learners?class=' + isolated.id;
@@ -529,9 +536,15 @@ try {
   assert.equal((await read(secondLearner, isolatedPath)).status, 404);
   assert.equal((await read(secondLearner, isolatedPath + '/library')).status, 404);
   assert.equal((await read(secondLearner, isolatedStudy)).status, 404);
+  assert.equal((await read(secondLearner, isolatedGuide)).status, 404);
+  assert.equal((await write(secondLearner, isolatedGuide + '/draft', {
+    expectedRevision: 1, text: 'A newer draft', selectionStart: 0, selectionEnd: 0, scrollTop: 0,
+  })).status, 404);
+  assert.ok(!expectStatus(await read(secondLearner, '/guide/conversations')).items.some(item => item.id === openedIsolatedGuide.id));
   assert.equal((await write(secondLearner, '/classes/join', { code: access.classroom.joinCode })).status, 404);
   const afterRemoval = expectStatus(await read(secondLearner, homePath));
   assert.ok(!JSON.stringify(afterRemoval).includes(isolated.id));
+  assert.ok(!JSON.stringify(afterRemoval).includes(openedIsolatedGuide.id));
   mark('Gradebook showed the released score. Revoking a separate enrollment removed its assignment from Home and blocked class reads and re-entry.');
   proof.learnerUrl = base + '/dashboard/class/' + classId + '?' + new URLSearchParams({ assignment: assignmentId, submission: submissionId });
 
@@ -550,9 +563,46 @@ try {
   const study = expectStatus(await write(secondLearner, demoStudyPath, {
     assignmentVersion: 1, expectedRevision: 0, question: demoQuestion, mode: 'practice', position: 1, choice: null,
   }));
-  expectStatus(await write(secondLearner, demoStudyPath, {
+  const seed = expectStatus(await write(secondLearner, demoStudyPath, {
     assignmentVersion: 1, expectedRevision: study.revision, question: demoQuestion, mode: 'practice', position: 1, choice: 1,
   }));
+  const guideOpenPath = demoStudyPath + '/guide';
+  assert.equal(expectStatus(await write(secondLearner, guideOpenPath, {
+    assignmentVersion: 1, expectedRevision: seed.revision - 1,
+  }), 409).code, 'revision_conflict');
+  const demoStudyUrl = classUrl + '?' + new URLSearchParams({ assignment: demonstration.id, submission: demo.id, step: 'study' });
+  await openServerPage(mobile, demoStudyUrl, 'Ask about this assignment');
+  const opened = await command(mobile, api(secondLearner, guideOpenPath), 'Ask about this assignment');
+  const guideId = opened.data.id;
+  const guidePath = '/guide/conversations/' + guideId;
+  const guideUrl = base + '/dashboard/ask?conversation=' + guideId;
+  await mobile.waitForURL(guideUrl);
+  const original = expectStatus(await read(secondLearner, guidePath));
+  assert.equal(original.draft.text, demoQuestion);
+  assert.equal(original.context.assignmentVersion, 1);
+  assert.equal(original.context.id, demo.id);
+  assert.equal(original.context.assignmentId, demonstration.id);
+  assert.equal(original.context.curriculum.title, material.topic.title);
+  assert.ok(!JSON.stringify(original).includes(answer));
+  assert.equal(expectStatus(await call(mobile, api(secondLearner, guideOpenPath), secondLearner.me.personId, opened.request)).id, guideId);
+  assert.equal(expectStatus(await write(secondLearner, guideOpenPath, { assignmentVersion: 1, expectedRevision: seed.revision })).id, guideId);
+  assert.equal(expectStatus(await write(secondLearner, guidePath + '/turns', {}), 503).code, 'awaiting_model_runtime');
+  const guideQuestion = 'Which visible details support a careful comparison of the samples?';
+  const guideSaved = mobile.waitForResponse(response =>
+    response.url() === base + api(secondLearner, guidePath + '/draft') && response.request().method() === 'POST');
+  await mobile.getByRole('textbox', { name: 'Question draft' }).fill(guideQuestion);
+  assert.equal((await guideSaved).status(), 200);
+  await mobile.getByText('Draft saved to your account', { exact: true }).waitFor();
+  assert.equal(expectStatus(await read(secondLearner, guidePath)).draft.text, guideQuestion);
+  assert.equal(expectStatus(await read(secondLearner, demoStudyPath)).draft.question, demoQuestion);
+  await mobile.context().close();
+  secondLearner = await device(learner, { width: 390, height: 844 });
+  mobile = secondLearner.page;
+  await openServerPage(mobile, guideUrl, guideQuestion);
+  assert.equal(await mobile.getByRole('textbox', { name: 'Question draft' }).inputValue(), guideQuestion);
+  assert.equal(await link(mobile, 'Back to private study').count(), 1);
+  await mobile.screenshot({ path: join(evidence, 'learner-assignment-guide.png'), animations: 'disabled' });
+  mark('Private study opened one conversation for the assignment version. Its edited question survived a fresh sign-in and SSR, and enrollment revocation removed Guide access and continuation.');
   const nextPrompt = 'Which detail helps you compare the two cell samples?';
   const nextRubric = [{ id: randomUUID(), label: 'Comparison', description: 'Compare both visible samples.', maxPoints: 10 }];
   const edited = expectStatus(await write(secondTeacher, demoAssignmentPath + '/draft', {
@@ -581,6 +631,17 @@ try {
   assert.equal(archived.draft.question, demoQuestion);
   assert.equal(archived.draft.choice, 1);
   assert.deepEqual(archived.curriculum.reference, material.reference);
+  assert.equal(archived.guideConversation.id, guideId);
+  const earlierGuide = expectStatus(await read(secondLearner, guidePath));
+  assert.equal(earlierGuide.context.historical, true);
+  assert.equal(earlierGuide.context.curriculum.title, material.topic.title);
+  assert.equal(earlierGuide.draft.text, guideQuestion);
+  assert.equal(expectStatus(await write(secondLearner, guidePath + '/draft', {
+    expectedRevision: earlierGuide.draft.revision, text: 'An edit to the older version', selectionStart: 0, selectionEnd: 0, scrollTop: 0,
+  }), 409).code, 'study_version_changed');
+  await openServerPage(mobile, guideUrl, 'This draft is from an earlier assignment version.');
+  assert.equal(await mobile.getByRole('textbox', { name: 'Question draft' }).evaluate(field => field.readOnly), true);
+  assert.match(await link(mobile, 'Back to private study').getAttribute('href'), /studyVersion=1$/);
   const obsolete = await write(secondLearner, demoStudyPath, {
     assignmentVersion: 1, expectedRevision: archived.draft.revision, question: 'Obsolete edit', mode: 'question', position: 1, choice: 1,
   });
@@ -588,6 +649,14 @@ try {
   const currentStudy = expectStatus(await read(secondLearner, demoStudyPath));
   assert.equal(currentStudy.assignmentVersion, 2);
   assert.deepEqual(currentStudy.curriculum.reference, nextMaterial.reference);
+  const nextGuide = expectStatus(await write(secondLearner, guideOpenPath, {
+    assignmentVersion: 2, expectedRevision: currentStudy.draft.revision,
+  }));
+  assert.notEqual(nextGuide.id, guideId);
+  const currentGuide = expectStatus(await read(secondLearner, '/guide/conversations/' + nextGuide.id));
+  assert.equal(currentGuide.context.assignmentVersion, 2);
+  assert.equal(currentGuide.context.curriculum.title, nextMaterial.topic.title);
+  assert.equal(currentGuide.draft, null);
   const adopted = expectStatus(await read(secondLearner, '/submissions/' + demo.id));
   assert.equal(adopted.draft.answer, answer);
   assert.equal(adopted.assignment.dueDate, changedDate);
@@ -608,6 +677,7 @@ try {
   assert.equal(await mobile.getByRole('radio', { name: authored[1].options[1], exact: true }).isChecked(), true);
   mark('Publishing a new assignment left the prior rehearsal pinned to its source. Adopting the new version kept earlier study read-only and restored the new position from Home.');
   proof.homeUrl = base + '/dashboard/home';
+  proof.guideUrl = guideUrl;
   proof.resumeUrl = demoUrl.href;
   proof.libraryUrl = classLibraryUrl;
   proof.learnersUrl = learnersUrl;

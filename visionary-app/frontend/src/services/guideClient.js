@@ -33,8 +33,16 @@ function draftRecord(draft) {
   return draft;
 }
 
-function lessonContext(value) {
+function conversationContext(value) {
   if (value === null || value?.state === 'unavailable') return value;
+  if (value?.kind === 'classwork') {
+    if (value.state !== 'ready' || !reference(value.id) || !reference(value.classId) || !reference(value.assignmentId) ||
+        !counter(value.assignmentVersion) || value.assignmentVersion < 1 || String(value.assignmentVersion) !== value.sourceRevision ||
+        typeof value.title !== 'string' || !value.title || value.title.length > 180 || typeof value.historical !== 'boolean' ||
+        (value.curriculum !== null && (value.curriculum?.status !== 'unavailable' && (value.curriculum?.status !== 'ready' ||
+          typeof value.curriculum.title !== 'string' || !value.curriculum.title || value.curriculum.title.length > 600)))) throw unconfirmed();
+    return value;
+  }
   if (value?.state !== 'ready' || !['lesson', 'curriculum'].includes(value.kind) ||
       typeof value.id !== 'string' || !(value.kind === 'lesson' ? reference(value.id) : node.test(value.id)) ||
       typeof value.title !== 'string' || !value.title || value.title.length > 600 ||
@@ -90,7 +98,7 @@ export function guideClient(uid, workspaceId, currentAccount, transport = reques
           (reply.before !== null && (!counter(reply.before) || reply.before !== reply.turns[0]?.sequence)) ||
           (reply.run !== null && (!reference(reply.run?.id) || !runStates.includes(reply.run.status) ||
             typeof reply.run.adapterVersion !== 'string' || !timestamp(reply.run.updatedAt)))) throw unconfirmed();
-      return { conversation, draft: reply.draft === null ? null : draftRecord(reply.draft), context: lessonContext(reply.context),
+      return { conversation, draft: reply.draft === null ? null : draftRecord(reply.draft), context: conversationContext(reply.context),
         turns: reply.turns, before: reply.before, run: reply.run };
     },
     create(command, signal) { return write(base, command.conversationId, command, 'guide.conversation.created', 1, signal); },

@@ -4,6 +4,7 @@ import GuideMark from '@/components/dashboard/GuideMark';
 import GuideConversations from '@/components/dashboard/GuideConversations';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { guideCopy } from '@/lib/guideCopy';
+import { classroomCopy } from '@/lib/classroomCopy';
 import { roomCopy } from '@/lib/roomCopy';
 import { useAuth } from '@/lib/AuthContext';
 import { lessonAccessLost, useLearningResume } from '@/hooks/useLearningResume';
@@ -15,10 +16,12 @@ import { personalCurriculumCopy } from '@/lib/personalCurriculumCopy';
 import { conceptLabel, phaseKey } from '@/lib/learningSessionPresentation';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
+import { classroomLink } from '@/services/classroomClient';
 
 export default function AccountGuide() {
   const { ctx: { locale, workspaceId }, active } = useWorkspace();
   const copy = guideCopy(locale);
+  const classCopy = classroomCopy(locale);
   const messages = roomCopy(locale);
   const [params] = useSearchParams();
   const { account } = useAuth();
@@ -75,6 +78,20 @@ export default function AccountGuide() {
     : latest ? { kind: 'lesson', id: latest.id } : null;
   function renderContext(attached) {
     if (attached === null) return null;
+    if (attached?.kind === 'classwork') {
+      const to = classroomLink(attached.classId, { assignment: attached.assignmentId, submission: attached.id,
+        step: 'study', studyVersion: attached.assignmentVersion });
+      return <ProductPanel variant="soft" className="guide-context-card" aria-labelledby="guide-context-title">
+        <p className="v-section-label">{classCopy('Assignment context')}</p>
+        <h2 id="guide-context-title" className="mt-2 text-xl font-semibold">{attached.title}</h2>
+        <p className="v-muted mt-2">{classCopy('Published version {number}', { number: attached.assignmentVersion })}</p>
+        {attached.curriculum && <p className="v-muted mt-2">{attached.curriculum.status === 'ready'
+          ? attached.curriculum.title : classCopy('Pinned curriculum unavailable')}</p>}
+        <div className="mt-4 flex flex-wrap gap-3">
+          <ProductAction to={to}>{classCopy('Back to private study')}<ArrowUpRight size={16} aria-hidden="true" /></ProductAction>
+        </div>
+      </ProductPanel>;
+    }
     const view = attached?.state === 'ready'
       ? { title: attached.title, to: '/dashboard/learn?' + new URLSearchParams({
         [attached.kind === 'lesson' ? 'session' : 'node']: attached.id,

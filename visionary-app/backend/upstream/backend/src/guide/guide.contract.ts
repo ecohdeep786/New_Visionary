@@ -4,6 +4,7 @@ import { resumeWorkspaceId } from '../learning/learning-resume.contract';
 
 const nodeId = /^[A-Za-z0-9_:.~-]{1,600}$/;
 const revisionMax = 2147483647;
+export const guideDraftTextLimit = 4000;
 const invalid = () => new BadRequestException('Invalid Guide request.');
 
 function record(input: unknown, allowed: string[]) {
@@ -50,7 +51,7 @@ function command(value: Record<string, unknown>) {
 export function draftInput(input: unknown) {
   const value = record(input, ['version', 'commandId', 'expectedRevision', 'text', 'selectionStart', 'selectionEnd', 'scrollTop']);
   const { text } = value;
-  if (typeof text !== 'string' || text.length > 4000 || /[\u0000\p{Surrogate}]/u.test(text)) throw invalid();
+  if (typeof text !== 'string' || text.length > guideDraftTextLimit || /[\u0000\p{Surrogate}]/u.test(text)) throw invalid();
   const selectionStart = integer(value.selectionStart, 0, text.length);
   return { ...command(value), expectedRevision: integer(value.expectedRevision, 0, revisionMax - 1), text,
     selectionStart, selectionEnd: integer(value.selectionEnd, selectionStart, text.length),

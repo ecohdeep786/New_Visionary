@@ -2105,7 +2105,7 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Resumes the enrolled learner’s private question, rehearsal position and attempts from its published assignment version.",
+      "reason": "Resumes the enrolled learner’s private question, rehearsal and Guide conversation for the published assignment version.",
       "followUp": [
         "ROLE-01",
         "ROLE-02",
@@ -2115,7 +2115,8 @@
         "GET /api/workspaces/:workspaceId/submissions/:submissionId/study",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/study",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/attempts",
-        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/retry"
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/retry",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/guide"
       ]
     },
     "frontend/src/components/dashboard/ClassroomGradebook.jsx": {
@@ -3333,6 +3334,7 @@
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/study",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/attempts",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/retry",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/guide",
         "POST /api/workspaces/:workspaceId/classes/:classId/gradebook/preferences"
       ]
     },

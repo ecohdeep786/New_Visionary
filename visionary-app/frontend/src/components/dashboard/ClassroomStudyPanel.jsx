@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import ProductAction from '@/components/ui/ProductAction';
 import { useClassroomDraft } from '@/hooks/useClassroomDraft';
 import { useClassroomCommand } from '@/hooks/useClassroomCommand';
@@ -8,6 +8,7 @@ import ClassroomDraftStatus from './ClassroomDraftStatus';
 import { AssignedCurriculum } from './ClassroomCurriculumLibrary';
 
 const values = draft => ({ question: draft.question, mode: draft.mode, position: draft.position, choice: draft.choice });
+const askLink = ({ id, archived }) => '/dashboard/ask?' + new URLSearchParams({ conversation: id, ...(archived && { archived: '1' }) });
 
 export default function ClassroomStudyPanel({ study, submission, client, t }) {
   const [current, setCurrent] = useState(study);
@@ -35,6 +36,9 @@ export default function ClassroomStudyPanel({ study, submission, client, t }) {
     {current.historic ? <section className="v-card v-classroom-card">
       <h3>{t('Study from an earlier version')}</h3>
       {current.draft.question && <p className="v-classroom-prose">{current.draft.question}</p>}
+      {current.guideConversation && <div className="v-classroom-actions">
+        <ProductAction to={askLink(current.guideConversation)}>{t('Open Ask conversation')}</ProductAction>
+      </div>}
       <PracticeAttempts study={current} t={t} />
     </section> : <StudyEditor key={current.draft.revision} study={current} client={client} t={t} onCommit={setCurrent} />}
   </section>;
@@ -58,6 +62,7 @@ function StudyEditor({ study, client, t, onCommit }) {
   const choicesId = useId();
   const [confirmed, setConfirmed] = useState(study);
   const action = useClassroomCommand();
+  const navigate = useNavigate();
   const read = async () => {
     const snapshot = await client.study(submissionId, assignmentVersion);
     if (snapshot.historic) throw Object.assign(Error(), { status: 409 });
@@ -93,12 +98,23 @@ function StudyEditor({ study, client, t, onCommit }) {
   function move(next) {
     editor.setValue({ ...editor.value, position: next, choice: null });
   }
+  function openGuide() {
+    const expectedRevision = editor.saved.revision;
+    void action.run('open-study-guide:' + expectedRevision, async commandId => {
+      const { id } = await client.openStudyGuide(submissionId, { assignmentVersion, expectedRevision, commandId });
+      navigate(askLink({ id }));
+    });
+  }
+  const hasConversation = confirmed.guideConversation && !confirmed.guideConversation.archived;
   return <section className="v-card v-classroom-card" aria-label={t('Study workspace')}>
     <div className="v-classroom-actions" aria-label={t('Study section')}>
       <ProductAction aria-pressed={mode === 'question'} disabled={action.busy}
         onClick={() => editor.setValue({ ...editor.value, mode: 'question' })}>{t('Question')}</ProductAction>
       <ProductAction aria-pressed={mode === 'practice'} disabled={action.busy || !study.questions.length}
         onClick={() => editor.setValue({ ...editor.value, mode: 'practice' })}>{t('Rehearsal')}</ProductAction>
+      {study.askAvailable && <ProductAction onClick={openGuide} disabled={!ready || action.busy}>
+        {t(hasConversation ? 'Open Ask conversation' : 'Ask about this assignment')}
+      </ProductAction>}
     </div>
     {mode === 'question' ? <>
       <div className="v-classroom-field">
@@ -107,6 +123,8 @@ function StudyEditor({ study, client, t, onCommit }) {
           disabled={action.busy} onChange={event => editor.setValue({ ...editor.value, question: event.target.value })} />
       </div>
       <p className="v-muted">{t('Save a question to return to later. Your teacher can only see work you submit.')}</p>
+      {study.askAvailable && !hasConversation && question.length > 4000 &&
+        <p className="v-muted">{t('This question is saved in study. Ask drafts can hold up to 4,000 characters.')}</p>}
       {!study.questions.length && <p className="v-muted">{t('This version has no rehearsal questions.')}</p>}
     </> : <>
       <p className="v-muted">{t('Question {number} of {total}', { number: position + 1, total: study.questions.length })}</p>

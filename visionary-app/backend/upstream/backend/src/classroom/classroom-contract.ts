@@ -170,6 +170,11 @@ export function studyPosition(value: unknown) {
     choice: row.choice === null ? null : integer(row.choice, 0, 3) };
 }
 
+export function studyGuide(value: unknown) {
+  const { row, commandId } = command(value, ['assignmentVersion', 'expectedRevision']);
+  return { commandId, assignmentVersion: integer(row.assignmentVersion, 1), expectedRevision: integer(row.expectedRevision, 0) };
+}
+
 export function studyAttempt(value: unknown) {
   const { row, commandId } = command(value, ['assignmentVersion', 'expectedRevision', 'position', 'round']);
   return { commandId, assignmentVersion: integer(row.assignmentVersion, 1), expectedRevision: integer(row.expectedRevision, 1),

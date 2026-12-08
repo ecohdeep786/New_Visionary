@@ -169,6 +169,14 @@ export async function checkGuideAccess(tx: Prisma.TransactionClient) {
   if (!access?.allowed) throw Error('Guide continuity is unavailable.');
 }
 
+export async function checkClassroomGuideSchema(tx: Prisma.TransactionClient) {
+  const [present] = await tx.$queryRaw<{ ready: boolean }[]>`
+    SELECT EXISTS (SELECT 1 FROM pg_index
+      WHERE indexrelid=to_regclass('guide_conversations_active_classwork_version_idx')
+        AND indrelid=to_regclass('guide_conversations') AND indisvalid AND indisunique) AS ready`;
+  if (!present?.ready) throw Error('Assignment conversations are unavailable.');
+}
+
 export async function checkPublishedCurriculum(tx: Prisma.TransactionClient) {
   const [catalog] = await tx.$queryRaw<{ published: boolean }[]>`
     SELECT EXISTS (SELECT 1 FROM curriculum_releases r
@@ -205,8 +213,11 @@ export function productionReadiness(
         await assertWorkspaceRuntimeIdentity(tx, identity);
         await checkWorkspacePreferenceAccess(tx);
         if (config.get('DATA_LOCAL_MIGRATION_ENABLED') === 'true') await checkLocalMigrationAccess(tx);
-        if (config.get('DATA_GUIDE_ENABLED') === 'true') await checkGuideAccess(tx);
-        if (config.get('DATA_CLASSROOM_ENABLED') === 'true') await verifyClassroomAccess(tx);
+        const guideEnabled = config.get('DATA_GUIDE_ENABLED') === 'true';
+        const classroomEnabled = config.get('DATA_CLASSROOM_ENABLED') === 'true';
+        if (guideEnabled) await checkGuideAccess(tx);
+        if (classroomEnabled) await verifyClassroomAccess(tx);
+        if (guideEnabled && classroomEnabled) await checkClassroomGuideSchema(tx);
         if (config.get('DATA_PERSONAL_CURRICULUM_ENABLED') === 'true') await checkPublishedCurriculum(tx);
       }, { maxWait: 1_500, timeout: 3_000 });
     },

@@ -131,7 +131,7 @@ export default function GuideConversations({ uid, workspaceId, locale, contextCa
           </ProductAction>
         </ProductPanel>}
         {startFailed && <p className="text-sm v-muted" role="alert">{t('The conversation could not be opened. Try again to confirm it.')}</p>}
-        {renderContext(id && detail ? detail.context : undefined)}
+        {id ? detail && renderContext(detail.context) : renderContext(undefined)}
       </div>
       {liveList && <ProductPanel as="aside" variant="soft" className="guide-account-history" aria-labelledby="guide-history-title">
         <div className="guide-draft-heading">

@@ -6959,6 +6959,8 @@
         "frontend/src/lib/authReturnTo.js",
         "frontend/src/lib/billingIntent.js",
         "frontend/src/lib/classTabCopy.js",
+        "frontend/src/lib/classroomCopy.js",
+        "frontend/src/lib/classworkCopy.js",
         "frontend/src/lib/connectedReadState.js",
         "frontend/src/lib/connectedSurfaceCopy.js",
         "frontend/src/lib/connectionAvailability.js",
@@ -6966,12 +6968,15 @@
         "frontend/src/lib/feedbackCopy.js",
         "frontend/src/lib/guideContinuityCopy.js",
         "frontend/src/lib/guideCopy.js",
+        "frontend/src/lib/learningCopy.js",
         "frontend/src/lib/learningSessionPresentation.js",
+        "frontend/src/lib/legacyLearningCopy.js",
         "frontend/src/lib/navigationPresentation.js",
         "frontend/src/lib/notificationCopy.js",
         "frontend/src/lib/onboardingLearningContext.js",
         "frontend/src/lib/organizationCopy.js",
         "frontend/src/lib/personalCurriculumCopy.js",
+        "frontend/src/lib/primaryWorkspaceCopy.js",
         "frontend/src/lib/privacyCopy.js",
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/query-client.js",
@@ -6987,6 +6992,9 @@
         "frontend/src/pages/dashboard/AccountGuide.jsx",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx",
         "frontend/src/services/billingClient.js",
+        "frontend/src/services/classroomAssessment.js",
+        "frontend/src/services/classroomClient.js",
+        "frontend/src/services/classroomCurriculum.js",
         "frontend/src/services/connectedLearning.js",
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
@@ -7055,13 +7063,13 @@
         "frontend/src/components/dashboard/GuideConversations.jsx:125:11",
         "frontend/src/components/dashboard/GuideConversations.jsx:129:11",
         "frontend/src/components/dashboard/GuideConversations.jsx:141:18",
-        "frontend/src/components/dashboard/GuideDraftComposer.jsx:139:5",
-        "frontend/src/components/dashboard/GuideDraftComposer.jsx:142:23",
-        "frontend/src/components/dashboard/GuideDraftComposer.jsx:146:7",
-        "frontend/src/components/dashboard/GuideDraftComposer.jsx:161:9",
-        "frontend/src/components/dashboard/GuideDraftComposer.jsx:162:23",
-        "frontend/src/components/dashboard/GuideDraftComposer.jsx:168:11",
-        "frontend/src/components/dashboard/GuideDraftComposer.jsx:169:11",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:141:5",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:144:23",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:148:7",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:163:9",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:164:23",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:170:11",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:171:11",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:118:17",
@@ -7071,7 +7079,7 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountGuide.jsx:92:25",
+        "frontend/src/pages/dashboard/AccountGuide.jsx:109:25",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -7437,17 +7445,18 @@
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx:40:11",
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx:47:31",
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx:56:11",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:23:47",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:30:9",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:39:18",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:45:5",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:98:7",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:100:7",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:106:9",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:116:11",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:125:9",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:126:9",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:128:9",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:24:47",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:31:9",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:43:18",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:49:5",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:111:7",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:113:7",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:115:30",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:122:9",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:134:11",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:143:9",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:144:9",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:146:9",
         "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:41:5",
         "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:48:9",
         "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:49:9",
@@ -9554,17 +9563,18 @@
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx:40:11",
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx:47:31",
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx:56:11",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:23:47",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:30:9",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:39:18",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:45:5",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:98:7",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:100:7",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:106:9",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:116:11",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:125:9",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:126:9",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:128:9",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:24:47",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:31:9",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:43:18",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:49:5",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:111:7",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:113:7",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:115:30",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:122:9",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:134:11",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:143:9",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:144:9",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:146:9",
         "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:41:5",
         "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:48:9",
         "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:49:9",
@@ -9827,17 +9837,18 @@
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx:40:11",
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx:47:31",
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx:56:11",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:23:47",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:30:9",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:39:18",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:45:5",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:98:7",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:100:7",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:106:9",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:116:11",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:125:9",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:126:9",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:128:9",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:24:47",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:31:9",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:43:18",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:49:5",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:111:7",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:113:7",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:115:30",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:122:9",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:134:11",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:143:9",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:144:9",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:146:9",
         "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:41:5",
         "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:48:9",
         "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:49:9",
@@ -12711,7 +12722,7 @@
       "controller": "ClassroomController",
       "handler": "assignment",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 125,
+      "line": 126,
       "column": 3
     },
     {
@@ -12720,7 +12731,7 @@
       "controller": "ClassroomController",
       "handler": "draftAssignment",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 131,
+      "line": 132,
       "column": 3
     },
     {
@@ -12729,7 +12740,7 @@
       "controller": "ClassroomController",
       "handler": "publish",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 138,
+      "line": 139,
       "column": 3
     },
     {
@@ -12738,7 +12749,7 @@
       "controller": "ClassroomController",
       "handler": "startSubmission",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 145,
+      "line": 146,
       "column": 3
     },
     {
@@ -12747,7 +12758,7 @@
       "controller": "ClassroomController",
       "handler": "list",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 34,
+      "line": 35,
       "column": 3
     },
     {
@@ -12756,7 +12767,7 @@
       "controller": "ClassroomController",
       "handler": "create",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 66,
+      "line": 67,
       "column": 3
     },
     {
@@ -12765,7 +12776,7 @@
       "controller": "ClassroomController",
       "handler": "detail",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 80,
+      "line": 81,
       "column": 3
     },
     {
@@ -12774,7 +12785,7 @@
       "controller": "ClassroomController",
       "handler": "createAssignment",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 117,
+      "line": 118,
       "column": 3
     },
     {
@@ -12783,7 +12794,7 @@
       "controller": "ClassroomController",
       "handler": "gradebook",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 102,
+      "line": 103,
       "column": 3
     },
     {
@@ -12792,7 +12803,7 @@
       "controller": "ClassroomController",
       "handler": "saveGradebook",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 109,
+      "line": 110,
       "column": 3
     },
     {
@@ -12801,7 +12812,7 @@
       "controller": "ClassroomController",
       "handler": "classLibrary",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 59,
+      "line": 60,
       "column": 3
     },
     {
@@ -12810,7 +12821,7 @@
       "controller": "ClassroomController",
       "handler": "reviewQueue",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 52,
+      "line": 53,
       "column": 3
     },
     {
@@ -12819,7 +12830,7 @@
       "controller": "ClassroomController",
       "handler": "roster",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 87,
+      "line": 88,
       "column": 3
     },
     {
@@ -12828,7 +12839,7 @@
       "controller": "ClassroomController",
       "handler": "revoke",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 94,
+      "line": 95,
       "column": 3
     },
     {
@@ -12837,7 +12848,7 @@
       "controller": "ClassroomController",
       "handler": "join",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 73,
+      "line": 74,
       "column": 3
     },
     {
@@ -12846,7 +12857,7 @@
       "controller": "ClassroomController",
       "handler": "library",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 40,
+      "line": 41,
       "column": 3
     },
     {
@@ -12936,7 +12947,7 @@
       "controller": "ClassroomController",
       "handler": "learners",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 46,
+      "line": 47,
       "column": 3
     },
     {
@@ -13170,7 +13181,7 @@
       "controller": "ClassroomController",
       "handler": "submission",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 152,
+      "line": 153,
       "column": 3
     },
     {
@@ -13179,7 +13190,7 @@
       "controller": "ClassroomController",
       "handler": "adopt",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 193,
+      "line": 204,
       "column": 3
     },
     {
@@ -13188,7 +13199,7 @@
       "controller": "ClassroomController",
       "handler": "draftSubmission",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 186,
+      "line": 197,
       "column": 3
     },
     {
@@ -13197,7 +13208,7 @@
       "controller": "ClassroomController",
       "handler": "finalize",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 221,
+      "line": 232,
       "column": 3
     },
     {
@@ -13206,7 +13217,7 @@
       "controller": "ClassroomController",
       "handler": "returnWork",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 214,
+      "line": 225,
       "column": 3
     },
     {
@@ -13215,7 +13226,7 @@
       "controller": "ClassroomController",
       "handler": "draftReview",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 207,
+      "line": 218,
       "column": 3
     },
     {
@@ -13224,7 +13235,7 @@
       "controller": "ClassroomController",
       "handler": "submit",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 200,
+      "line": 211,
       "column": 3
     },
     {
@@ -13233,7 +13244,7 @@
       "controller": "ClassroomController",
       "handler": "study",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 158,
+      "line": 159,
       "column": 3
     },
     {
@@ -13242,7 +13253,7 @@
       "controller": "ClassroomController",
       "handler": "saveStudy",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 165,
+      "line": 166,
       "column": 3
     },
     {
@@ -13251,7 +13262,16 @@
       "controller": "ClassroomController",
       "handler": "answerStudy",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 172,
+      "line": 173,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/:workspaceId/submissions/:submissionId/study/guide",
+      "controller": "ClassroomController",
+      "handler": "openStudyGuide",
+      "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
+      "line": 180,
       "column": 3
     },
     {
@@ -13260,7 +13280,7 @@
       "controller": "ClassroomController",
       "handler": "retryStudy",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 179,
+      "line": 190,
       "column": 3
     }
   ],
@@ -18091,9 +18111,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:23:47",
+      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:24:47",
       "file": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx",
-      "line": 23,
+      "line": 24,
       "column": 47,
       "tag": "Link",
       "events": [],
@@ -18108,7 +18128,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes the enrolled learner’s private question, rehearsal position and attempts from its published assignment version.",
+      "classificationReason": "Resumes the enrolled learner’s private question, rehearsal and Guide conversation for the published assignment version.",
       "followUp": [
         "ROLE-01",
         "ROLE-02",
@@ -18118,14 +18138,15 @@
         "GET /api/workspaces/:workspaceId/submissions/:submissionId/study",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/study",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/attempts",
-        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/retry"
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/retry",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/guide"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:30:9",
+      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:31:9",
       "file": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx",
-      "line": 30,
+      "line": 31,
       "column": 9,
       "tag": "summary",
       "events": [],
@@ -18140,7 +18161,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes the enrolled learner’s private question, rehearsal position and attempts from its published assignment version.",
+      "classificationReason": "Resumes the enrolled learner’s private question, rehearsal and Guide conversation for the published assignment version.",
       "followUp": [
         "ROLE-01",
         "ROLE-02",
@@ -18150,14 +18171,15 @@
         "GET /api/workspaces/:workspaceId/submissions/:submissionId/study",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/study",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/attempts",
-        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/retry"
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/retry",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/guide"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:39:18",
+      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:43:18",
       "file": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx",
-      "line": 39,
+      "line": 43,
       "column": 18,
       "tag": "StudyEditor",
       "events": [
@@ -18177,7 +18199,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes the enrolled learner’s private question, rehearsal position and attempts from its published assignment version.",
+      "classificationReason": "Resumes the enrolled learner’s private question, rehearsal and Guide conversation for the published assignment version.",
       "followUp": [
         "ROLE-01",
         "ROLE-02",
@@ -18187,14 +18209,15 @@
         "GET /api/workspaces/:workspaceId/submissions/:submissionId/study",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/study",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/attempts",
-        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/retry"
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/retry",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/guide"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:45:5",
+      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:49:5",
       "file": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx",
-      "line": 45,
+      "line": 49,
       "column": 5,
       "tag": "summary",
       "events": [],
@@ -18209,7 +18232,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes the enrolled learner’s private question, rehearsal position and attempts from its published assignment version.",
+      "classificationReason": "Resumes the enrolled learner’s private question, rehearsal and Guide conversation for the published assignment version.",
       "followUp": [
         "ROLE-01",
         "ROLE-02",
@@ -18219,14 +18242,15 @@
         "GET /api/workspaces/:workspaceId/submissions/:submissionId/study",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/study",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/attempts",
-        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/retry"
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/retry",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/guide"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:98:7",
+      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:111:7",
       "file": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx",
-      "line": 98,
+      "line": 111,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -18248,7 +18272,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes the enrolled learner’s private question, rehearsal position and attempts from its published assignment version.",
+      "classificationReason": "Resumes the enrolled learner’s private question, rehearsal and Guide conversation for the published assignment version.",
       "followUp": [
         "ROLE-01",
         "ROLE-02",
@@ -18258,14 +18282,15 @@
         "GET /api/workspaces/:workspaceId/submissions/:submissionId/study",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/study",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/attempts",
-        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/retry"
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/retry",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/guide"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:100:7",
+      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:113:7",
       "file": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx",
-      "line": 100,
+      "line": 113,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -18287,7 +18312,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes the enrolled learner’s private question, rehearsal position and attempts from its published assignment version.",
+      "classificationReason": "Resumes the enrolled learner’s private question, rehearsal and Guide conversation for the published assignment version.",
       "followUp": [
         "ROLE-01",
         "ROLE-02",
@@ -18297,14 +18322,53 @@
         "GET /api/workspaces/:workspaceId/submissions/:submissionId/study",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/study",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/attempts",
-        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/retry"
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/retry",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/guide"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:106:9",
+      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:115:30",
       "file": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx",
-      "line": 106,
+      "line": 115,
+      "column": 30,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{openGuide}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={!ready || action.busy}",
+      "declarationSha256": "429fe99b996b06bcef1e53243e4b1d7a5302d379a0b27536bfd779eb08f2bec2",
+      "routeIds": [
+        "/dashboard/class/:classId",
+        "/dashboard/classes",
+        "/dashboard/prepare"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Resumes the enrolled learner’s private question, rehearsal and Guide conversation for the published assignment version.",
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/submissions/:submissionId/study",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/attempts",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/retry",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/guide"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:122:9",
+      "file": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx",
+      "line": 122,
       "column": 9,
       "tag": "textarea",
       "events": [
@@ -18326,7 +18390,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes the enrolled learner’s private question, rehearsal position and attempts from its published assignment version.",
+      "classificationReason": "Resumes the enrolled learner’s private question, rehearsal and Guide conversation for the published assignment version.",
       "followUp": [
         "ROLE-01",
         "ROLE-02",
@@ -18336,14 +18400,15 @@
         "GET /api/workspaces/:workspaceId/submissions/:submissionId/study",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/study",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/attempts",
-        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/retry"
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/retry",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/guide"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:116:11",
+      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:134:11",
       "file": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx",
-      "line": 116,
+      "line": 134,
       "column": 11,
       "tag": "input",
       "events": [
@@ -18365,7 +18430,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes the enrolled learner’s private question, rehearsal position and attempts from its published assignment version.",
+      "classificationReason": "Resumes the enrolled learner’s private question, rehearsal and Guide conversation for the published assignment version.",
       "followUp": [
         "ROLE-01",
         "ROLE-02",
@@ -18375,14 +18440,15 @@
         "GET /api/workspaces/:workspaceId/submissions/:submissionId/study",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/study",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/attempts",
-        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/retry"
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/retry",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/guide"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:125:9",
+      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:143:9",
       "file": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx",
-      "line": 125,
+      "line": 143,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -18404,7 +18470,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes the enrolled learner’s private question, rehearsal position and attempts from its published assignment version.",
+      "classificationReason": "Resumes the enrolled learner’s private question, rehearsal and Guide conversation for the published assignment version.",
       "followUp": [
         "ROLE-01",
         "ROLE-02",
@@ -18414,14 +18480,15 @@
         "GET /api/workspaces/:workspaceId/submissions/:submissionId/study",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/study",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/attempts",
-        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/retry"
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/retry",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/guide"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:126:9",
+      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:144:9",
       "file": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx",
-      "line": 126,
+      "line": 144,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -18444,7 +18511,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes the enrolled learner’s private question, rehearsal position and attempts from its published assignment version.",
+      "classificationReason": "Resumes the enrolled learner’s private question, rehearsal and Guide conversation for the published assignment version.",
       "followUp": [
         "ROLE-01",
         "ROLE-02",
@@ -18454,14 +18521,15 @@
         "GET /api/workspaces/:workspaceId/submissions/:submissionId/study",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/study",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/attempts",
-        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/retry"
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/retry",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/guide"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:128:9",
+      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:146:9",
       "file": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx",
-      "line": 128,
+      "line": 146,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -18483,7 +18551,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes the enrolled learner’s private question, rehearsal position and attempts from its published assignment version.",
+      "classificationReason": "Resumes the enrolled learner’s private question, rehearsal and Guide conversation for the published assignment version.",
       "followUp": [
         "ROLE-01",
         "ROLE-02",
@@ -18493,7 +18561,8 @@
         "GET /api/workspaces/:workspaceId/submissions/:submissionId/study",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/study",
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/attempts",
-        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/retry"
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/retry",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/guide"
       ],
       "hostedVerified": false
     },
@@ -28647,9 +28716,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:139:5",
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:141:5",
       "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
-      "line": 139,
+      "line": 141,
       "column": 5,
       "tag": "form",
       "events": [
@@ -28682,9 +28751,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:142:23",
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:144:23",
       "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
-      "line": 142,
+      "line": 144,
       "column": 23,
       "tag": "ProductAction",
       "events": [
@@ -28714,9 +28783,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:146:7",
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:148:7",
       "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
-      "line": 146,
+      "line": 148,
       "column": 7,
       "tag": "textarea",
       "events": [
@@ -28741,7 +28810,7 @@
         "save"
       ],
       "disabled": null,
-      "declarationSha256": "847707b61517a03b0e2812ffa8dd5245bc69956b95b05a4059633a43d0aded94",
+      "declarationSha256": "37dcaad939311e74bd2cbf5051743c2e0c32c188b9b470923b560e4865f3277d",
       "routeIds": [
         "/dashboard/ask"
       ],
@@ -28760,9 +28829,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:161:9",
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:163:9",
       "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
-      "line": 161,
+      "line": 163,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -28794,9 +28863,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:162:23",
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:164:23",
       "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
-      "line": 162,
+      "line": 164,
       "column": 23,
       "tag": "ProductAction",
       "events": [
@@ -28828,9 +28897,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:168:11",
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:170:11",
       "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
-      "line": 168,
+      "line": 170,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -28862,9 +28931,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:169:11",
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:171:11",
       "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
-      "line": 169,
+      "line": 171,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -47454,9 +47523,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:92:25",
+      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:109:25",
       "file": "frontend/src/pages/dashboard/AccountGuide.jsx",
-      "line": 92,
+      "line": 109,
       "column": 25,
       "tag": "ProductAction",
       "events": [
@@ -69712,7 +69781,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx",
-      "sourceSha256": "7078bf168dae9617c7a1da0edec4b1939a066fb43152c0005bec628bde756867"
+      "sourceSha256": "afe5a6877ac60ddcf51210bc238d9a925fd032d534839d3ecad1c966f611e602"
     },
     {
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
@@ -69828,11 +69897,11 @@
     },
     {
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "sourceSha256": "567daf702e88ad1ca9283d0fe34b6382a1e90274b052f3a0b2cfd2cd160c5dfc"
+      "sourceSha256": "72da58e994c03974e941c1d9178cdda90ece33277f5e6810974c7a0ba14008ac"
     },
     {
       "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
-      "sourceSha256": "fde1b903908e8131b175263838bb636e14ea65e56da8548922524d49e0948b88"
+      "sourceSha256": "4695e8e0c345f9b0c95c338a8f096fc9daa9f46838cfcf21a99da2ae67c89d47"
     },
     {
       "file": "frontend/src/components/dashboard/GuideEntry.jsx",
@@ -70564,7 +70633,7 @@
     },
     {
       "file": "frontend/src/lib/classroomCopy.js",
-      "sourceSha256": "c3c9d77c0d320c0bba966290323820261290b16f86f12dfedb348b6d5d2efae7"
+      "sourceSha256": "c7d6da46a7a6f14f3406ccfa5eeeee313b6a30f320b7bb5128afb29940f24b63"
     },
     {
       "file": "frontend/src/lib/classTabCopy.js",
@@ -70636,7 +70705,7 @@
     },
     {
       "file": "frontend/src/lib/guideContinuityCopy.js",
-      "sourceSha256": "76d4d139c8f67e8c6599bb29d10c4a5506a213a01bd743be32501435733c275f"
+      "sourceSha256": "7db69c0ae8285ae7448cb180c69724d278456159960bd0984922c171bc13b135"
     },
     {
       "file": "frontend/src/lib/guideCopy.js",
@@ -70860,7 +70929,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountGuide.jsx",
-      "sourceSha256": "22d88488e632e4b8e1028ed00b4d168273a4682b4245569b899e730d538bd87e"
+      "sourceSha256": "ee416d80dc69ef1434ad153ecc046fef14b8046a91a050201f4437ea361a3993"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountLearners.jsx",
@@ -71172,7 +71241,7 @@
     },
     {
       "file": "frontend/src/services/classroomClient.js",
-      "sourceSha256": "5a9a9a5956b695ceb57f7f2b47a3bae08fb97f609dadd33c94a61072aa1091da"
+      "sourceSha256": "4ab8ae05efae835160e25b3405c08c66151f500cb7a33cdb678b46d1cf7a5067"
     },
     {
       "file": "frontend/src/services/classroomCurriculum.js",
@@ -71244,7 +71313,7 @@
     },
     {
       "file": "frontend/src/services/guideClient.js",
-      "sourceSha256": "298c16a5db5ce518960440525ccd04b25176e9fc0be721abba144c853a2803c8"
+      "sourceSha256": "13b6a6933226a895fe5143cf9fe93f9baa5dc0693becaef54d9ac052addb0a8a"
     },
     {
       "file": "frontend/src/services/guideEntryService.ts",
@@ -71446,7 +71515,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "sourceSha256": "6e5c9333e4badba1a4b049c9f37c7fb2278859347442f91b928ee7247baa663e"
+      "sourceSha256": "f51ce1e199dce15ea79d187d97f26993622d047a091ae6b5d31d2f6035dcf6d7"
     },
     {
       "file": "backend/upstream/backend/src/consent/product-consent.controller.ts",
@@ -73675,7 +73744,7 @@
         "profile": "authenticated-account",
         "state": "connected",
         "execution": "server",
-        "reason": "Resumes the enrolled learner’s private question, rehearsal position and attempts from its published assignment version.",
+        "reason": "Resumes the enrolled learner’s private question, rehearsal and Guide conversation for the published assignment version.",
         "followUp": [
           "ROLE-01",
           "ROLE-02",
@@ -73685,7 +73754,8 @@
           "GET /api/workspaces/:workspaceId/submissions/:submissionId/study",
           "POST /api/workspaces/:workspaceId/submissions/:submissionId/study",
           "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/attempts",
-          "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/retry"
+          "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/retry",
+          "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/guide"
         ]
       },
       "frontend/src/components/dashboard/ClassroomGradebook.jsx": {
@@ -74981,6 +75051,7 @@
           "POST /api/workspaces/:workspaceId/submissions/:submissionId/study",
           "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/attempts",
           "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/retry",
+          "POST /api/workspaces/:workspaceId/submissions/:submissionId/study/guide",
           "POST /api/workspaces/:workspaceId/classes/:classId/gradebook/preferences"
         ]
       },
@@ -75334,12 +75405,12 @@
   },
   "counts": {
     "routes": 70,
-    "registeredEndpoints": 148,
-    "controlDeclarations": 1710,
-    "routeReachableDeclarations": 973,
+    "registeredEndpoints": 149,
+    "controlDeclarations": 1711,
+    "routeReachableDeclarations": 974,
     "controlFiles": 221,
     "states": {
-      "connected": 844,
+      "connected": 845,
       "preview": 39,
       "missing": 58,
       "intentionally-unreleased": 769

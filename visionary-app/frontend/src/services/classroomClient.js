@@ -98,6 +98,9 @@ function confirmedStudy(reply, submissionId, requested) {
       reply.historic !== (reply.assignmentVersion !== reply.activeVersion) ||
       (requested == null ? reply.historic : reply.assignmentVersion !== Number(requested)) ||
       !valid(reply.title, 1, 180) || !valid(reply.instructions, 1, 12000) || !confirmedAssignedCurriculum(reply.curriculum) ||
+      typeof reply.askAvailable !== 'boolean' ||
+      (reply.guideConversation !== null && (!reply.askAvailable || !classroomId(reply.guideConversation?.id) ||
+        typeof reply.guideConversation.archived !== 'boolean')) ||
       !Array.isArray(reply.savedVersions) || reply.savedVersions.length > 14 ||
       !reply.savedVersions.every(version => number(version) && version <= reply.activeVersion) ||
       !reply.savedVersions.includes(reply.activeVersion) || !reply.savedVersions.includes(reply.assignmentVersion)) throw unconfirmed();
@@ -110,7 +113,7 @@ function confirmedStudy(reply, submissionId, requested) {
       !number(draft.position, 0) || draft.position >= Math.max(1, questions.length) ||
       (draft.choice !== null && !cast(draft.position, draft.choice)) ||
       (draft.mode !== 'question' && (draft.mode !== 'practice' || questions.length === 0)) ||
-      (draft.revision === 0 ? draft.updatedAt !== null || reply.historic : !date(draft.updatedAt)) ||
+      (draft.revision === 0 ? draft.updatedAt !== null || reply.historic && !reply.guideConversation : !date(draft.updatedAt)) ||
       !Array.isArray(attempts) || attempts.length > 20 || !attempts.every(checkAttempt) ||
       (result !== null && (!checkAttempt(result) || result.position !== draft.position || result.round !== draft.round ||
         result.choice !== draft.choice || !valid(result.explanation, 0, 800)))) throw unconfirmed();
@@ -278,6 +281,12 @@ export function classroomClient(scope, active, currentAccount, request = transpo
     saveStudy: (submissionId, command) => write(workPath(submissionId) + '/study', command, submissionId),
     answerStudy: (submissionId, command) => write(workPath(submissionId) + '/study/attempts', command, submissionId),
     retryStudy: (submissionId, command) => write(workPath(submissionId) + '/study/retry', command, submissionId),
+    async openStudyGuide(submissionId, command) {
+      if (role !== 'learner') throw unavailable();
+      const receipt = await write(workPath(submissionId) + '/study/guide', command);
+      if (receipt.assignmentVersion !== command.assignmentVersion) throw unconfirmed();
+      return receipt;
+    },
   };
 }
 

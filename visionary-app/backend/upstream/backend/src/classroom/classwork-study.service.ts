@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { classroomConflict, classroomRevisionConflict, classroomUnavailable, completePracticeQuestions, type ClassroomActor,
   type CurriculumReference, type PracticeQuestion, type studyAttempt, type studyPosition } from './classroom-contract';
 import { ClassroomDatabase, type ClassroomTx } from './classroom-database';
@@ -21,7 +22,6 @@ async function scopedStudy(tx: ClassroomTx, actor: ClassroomActor, submissionId:
   const [stored] = await tx.$queryRaw<Study[]>`
     SELECT question,mode,position,selected_option AS choice,revision,round,updated_at AS "updatedAt" FROM classwork_studies
     WHERE submission_id=${submissionId}::uuid AND assignment_version=${version}`;
-  if (historic && !stored) throw classroomUnavailable();
   const [source] = await tx.$queryRaw<{ title: string; instructions: string; practice: PracticeQuestion[]; curriculum: CurriculumReference | null }[]>`
     SELECT title,instructions,practice_questions AS practice,curriculum_link AS curriculum FROM assignment_versions
     WHERE assignment_id=${submission.assignment_id}::uuid AND version_no=${version}`;
@@ -38,12 +38,23 @@ async function currentAttempt(tx: ClassroomTx, id: string, version: number, stud
 
 @Injectable()
 export class ClassworkStudyService {
-  constructor(private readonly db: ClassroomDatabase) {}
+  constructor(private readonly db: ClassroomDatabase, private readonly config: ConfigService) {}
 
   read(actor: ClassroomActor, id: string, requested: number | null) {
     classRole(actor, 'learner');
     return this.db.transaction(async tx => {
       const { submission, classroom, source, version, historic, current } = await scopedStudy(tx, actor, id, requested);
+      const askAvailable = this.config.get('DATA_GUIDE_ENABLED') === 'true';
+      const conversations = askAvailable ? await tx.$queryRaw<{ id: string; version: number; archived: boolean }[]>`
+        SELECT id,version,archived FROM (
+          SELECT DISTINCT ON ("sourceRevision") id,"sourceRevision"::int AS version,"archivedAt" IS NOT NULL AS archived
+          FROM guide_conversations WHERE uid=${actor.uid} AND "workspaceId"=${actor.workspaceId}
+            AND "contextKind"='classwork' AND "contextId"=${id}
+          ORDER BY "sourceRevision","archivedAt" ASC NULLS FIRST,"updatedAt" DESC,id DESC
+        ) links WHERE version<=${submission.assignment_version}
+        ORDER BY (version=${version}) DESC,version DESC LIMIT 12` : [];
+      const conversation = conversations.find(link => link.version === version) ?? null;
+      if (historic && current.revision === 0 && !conversation) throw classroomUnavailable();
       const saved = await tx.$queryRaw<{ version: number }[]>`
         SELECT assignment_version AS version FROM classwork_studies WHERE submission_id=${id}::uuid
         ORDER BY assignment_version DESC LIMIT 12`;
@@ -51,9 +62,11 @@ export class ClassworkStudyService {
         SELECT position,round,selected_option AS choice,correct,attempted_at AS "attemptedAt" FROM classwork_study_attempts
         WHERE submission_id=${id}::uuid AND assignment_version=${version} ORDER BY round DESC LIMIT 20`;
       const result = entries.find(entry => entry.position === current.position && entry.round === current.round);
+      const versions = [...new Set([...saved, ...conversations].map(row => row.version))].sort((a, b) => b - a).slice(0, 12);
       return { ...classEnvelope(actor), submissionId: id, classId: classroom.id, assignmentId: submission.assignment_id,
         title: source.title, instructions: source.instructions, assignmentVersion: version, activeVersion: submission.assignment_version, historic,
-        savedVersions: [...new Set([submission.assignment_version, version, ...saved.map(row => row.version)])].sort((a, b) => b - a),
+        savedVersions: [...new Set([submission.assignment_version, version, ...versions])].sort((a, b) => b - a),
+        askAvailable, guideConversation: conversation && { id: conversation.id, archived: conversation.archived },
         draft: { ...current, updatedAt: current.updatedAt?.toISOString() ?? null },
         curriculum: await assignedCurriculum(tx, source.curriculum),
         questions: source.practice.map(({ id, prompt, options }) => ({ id, prompt, options })),

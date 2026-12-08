@@ -1,6 +1,7 @@
 import { guideCopy } from './guideCopy';
 
 const messages = {
+  'This draft is from an earlier assignment version.': ['यह मसौदा असाइनमेंट के पिछले संस्करण का है।', 'এই খসড়াটি অ্যাসাইনমেন্টের আগের সংস্করণের।'],
   'New conversation': ['नई बातचीत', 'নতুন কথোপকথন'],
   'Conversations': ['बातचीत', 'কথোপকথন'],
   'Archived': ['संग्रहीत', 'আর্কাইভ'],
