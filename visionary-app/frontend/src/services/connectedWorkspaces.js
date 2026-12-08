@@ -67,6 +67,24 @@ export function createConnectedWorkspaces(getAccountId, transport = request) {
     list,
     find,
 
+    async preferences(accountId) {
+      const result = await call(accountId, '/account/preferences');
+      if (result?.version !== 1 || result.uid !== accountId || !Number.isSafeInteger(result.revision) ||
+          result.revision < 0 || result.revision > 2147483647 || (result.lastWorkspaceId !== null &&
+          (typeof result.lastWorkspaceId !== 'string' || !workspaceId.test(result.lastWorkspaceId)))) {
+        throw new Error('Your saved workspace could not be confirmed.');
+      }
+      return { lastWorkspaceId: result.lastWorkspaceId, revision: result.revision };
+    },
+
+    async saveSelection(accountId, command) {
+      const result = await call(accountId, '/account/preferences', { method: 'PATCH', body: command });
+      if (result?.version !== 1 || result.uid !== accountId || result.commandId !== command.commandId ||
+          result.lastWorkspaceId !== command.payload.lastWorkspaceId || typeof result.replayed !== 'boolean' ||
+          result.revision !== command.expectedRevision + 1) throw new Error('Your workspace selection could not be confirmed.');
+      return result.revision;
+    },
+
     async invitationAvailable(accountId) {
       const profile = await call(accountId, '/auth/me?passive=1&workspaceFeatures=1');
       if (profile?.id !== accountId) throw Object.assign(new Error('Your signed-in account changed.'), { status: 401 });

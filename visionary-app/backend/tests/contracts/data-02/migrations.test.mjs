@@ -94,7 +94,7 @@ test('continuity and reading positions upgrade a populated domain ledger and ret
   assert.equal((await runner.applyAll()).applied,0);
   assert.equal((await runner.verify()).consistent,true);
   const continuityReceipts=await f.db.$queryRawUnsafe('SELECT * FROM "_visionary_migrations" ORDER BY version');
-  const readingRunner=new MigrationRunner(store,registry);
+  const readingRunner=new MigrationRunner(store,registry.filter(migration=>migration.version<=26));
   const defaults=`ALTER DEFAULT PRIVILEGES FOR ROLE "${f.migrationRole}" IN SCHEMA "${f.schema}"`;
   await f.admin.$executeRawUnsafe(`${defaults} GRANT UPDATE ON TABLES TO "${f.runtimeRole}"`);
   await assert.rejects(readingRunner.applyAll(),/PRIVATE_READING_POSITION_RUNTIME_GRANTS_DENIED/);
@@ -106,6 +106,11 @@ test('continuity and reading positions upgrade a populated domain ledger and ret
   assert.equal((await f.db.$queryRawUnsafe('SELECT count(*) AS count FROM library_reading_positions'))[0].count,0n);
   assert.equal((await readingRunner.applyAll()).applied,0);
   assert.equal((await readingRunner.verify()).consistent,true);
+  const preferences=new MigrationRunner(store,registry);
+  assert.equal((await preferences.applyAll()).applied,1);
+  assert.equal(await f.db.accountPreference.count(),0);
+  assert.equal((await preferences.applyAll()).applied,0);
+  assert.equal((await preferences.verify()).consistent,true);
 }));
 
 test('actual runtime permits domain DML and denies DDL and migration receipts',()=>fixture(async f=>{

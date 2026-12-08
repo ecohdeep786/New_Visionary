@@ -1,0 +1,39 @@
+diff --git a/visionary-app/backend/upstream/backend/prisma/schema.prisma b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+index 0d5f98ee..042651af 100644
+--- a/visionary-app/backend/upstream/backend/prisma/schema.prisma
++++ b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+@@ -451,6 +451,7 @@ enum JobStatus {
+ /// session — the single join key to Firestore accounts. SQL stores no password
+ /// hashes, payment secrets, or billing authority.
+ model Person {
++  preferences AccountPreference?
+   activities Activity[]
+   libraryReadingPositions LibraryReadingPosition[]
+   buildProjects BuildProject[]
+@@ -481,6 +482,7 @@ model Person {
+ /// A workspace owned by one UID and shared with members via memberships.
+ /// The owning UID is authoritative; memberships carry per-member roles/purposes.
+ model Workspace {
++  lastActiveFor AccountPreference[]
+   libraryReadingPositions LibraryReadingPosition[]
+   activities Activity[]
+   buildProjects BuildProject[]
+@@ -510,6 +512,18 @@ model Workspace {
+   @@map("workspaces")
+ }
+ 
++model AccountPreference {
++  uid             String     @id
++  lastWorkspaceId String?
++  revision        Int        @default(0)
++  updatedAt       DateTime   @default(now()) @updatedAt
++  person          Person     @relation(fields: [uid], references: [uid], onDelete: Cascade)
++  lastWorkspace   Workspace? @relation(fields: [lastWorkspaceId], references: [id], onDelete: SetNull)
++
++  @@index([lastWorkspaceId])
++  @@map("account_preferences")
++}
++
+ /// Explicit membership linking a person to a workspace with a role/purpose.
+ /// Unique constraint prevents duplicate membership; source/version are tracked.
+ model WorkspaceMembership {

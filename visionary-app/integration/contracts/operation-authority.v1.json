@@ -576,6 +576,17 @@
       ],
       "state": "observed"
     },
+    "workspacePreference": {
+      "actor": "Verified session, expected account and CSRF on commands",
+      "workspace": "Checks current membership and deletion records",
+      "object": "Revision-checked SQL preference and command receipt commit together",
+      "source": "Returns the last workspace ID and preference revision",
+      "consent": "A preference grants no membership",
+      "stores": [
+        "workspaceProvision"
+      ],
+      "state": "observed"
+    },
     "workspaceLeave": {
       "actor": "Verified session, account binding, CSRF and bounded per-UID commands",
       "workspace": "Only the current non-owner shared membership may end",
@@ -797,6 +808,13 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "GET /api/account/preferences",
+      "profile": "workspacePreference",
+      "controller": "AccountPreferenceController",
+      "sourceFile": "backend/upstream/backend/src/preferences/account-preference.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "GET /api/account/privacy/consents",
       "profile": "consentRead",
       "controller": "ProductConsentController",
@@ -969,6 +987,13 @@
       "profile": "projectDownload",
       "controller": "ProjectsController",
       "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "PATCH /api/account/preferences",
+      "profile": "workspacePreference",
+      "controller": "AccountPreferenceController",
+      "sourceFile": "backend/upstream/backend/src/preferences/account-preference.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -1732,11 +1757,15 @@
     },
     {
       "id": "workspace-role-switching",
-      "profile": "domain",
-      "datedCheckpointClassification": "preview",
+      "profile": "workspacePreference",
+      "datedCheckpointClassification": "connected",
       "currentAuthorityNotEstablishedByCheckpoint": true,
       "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
-      "registeredRoutes": [],
+      "registeredRoutes": [
+        "GET /api/overview/workspaces",
+        "GET /api/account/preferences",
+        "PATCH /api/account/preferences"
+      ],
       "followUpSourceIds": [
         "DATA-03",
         "DATA-04",
@@ -2238,8 +2267,12 @@
       "sha256Lf": "e53d47e5bb1e7aa77c1d01bd8b0949e50ac7cb6f48a42924c2197b4d422d8dc9"
     },
     {
+      "file": "backend/upstream/backend/src/preferences/account-preference.controller.ts",
+      "sha256Lf": "b288d5cb3ef2b4295abe5b3f327c1888b8d1617f03c3fc8b9d7462a3e3deeaff"
+    },
+    {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sha256Lf": "1fc01d2bb9bd58135ab1b12adc52fda9b513f54ec5c18a0f6b1c2209345b0bd3"
+      "sha256Lf": "d96ade7737926c504d0d1bae5c9d150c8444e59d980ee135721cfa210dd28854"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/request-authority.ts",
@@ -2271,11 +2304,19 @@
     },
     {
       "file": "backend/upstream/backend/src/continuity/continuity-query.service.ts",
-      "sha256Lf": "544b1253a038e8aedb246e1f035bb9899469a7229f8e54b8828a9711db1e2735"
+      "sha256Lf": "f8085573318fcabcc6044759260bff210ad83e694a9e5644b7c2c0515ee61941"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-workspace-access.ts",
       "sha256Lf": "062511ad63d718e3e0ce197668604e4a4b0885ab95ec083e041d2af91199f22c"
+    },
+    {
+      "file": "backend/upstream/backend/src/preferences/account-preference.service.ts",
+      "sha256Lf": "2fb42302096e174342a9b767245186a87689420debd492795b6e22a6eb4363c4"
+    },
+    {
+      "file": "backend/upstream/backend/src/preferences/account-preference.store.ts",
+      "sha256Lf": "7babcc0fe89dabbcb6cbcf8a771291f3fff364aae4a8be6ee15feba3ccfe82f5"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.service.ts",
@@ -2531,11 +2572,11 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "c9aa259042576f45d86422d34f7bdeefdb3a61a42b487c773f3dd688fbd00957"
+      "sha256Lf": "23b9384af95c3b5fa005fb6abf3f694caf4fbdca9151700c8d05c9f7e4ca3e09"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "acd46a5e89673cfb354d1c8bcf45d6790705cbf5e7811fffb70e10441849355c"
+      "sha256Lf": "0bdb4dc68867c9d6d3d26e0eb62a1d32f3d79873c3f94b0c2a9022cc611647c7"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

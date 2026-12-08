@@ -48,6 +48,60 @@ test('strict command normalization binds the route and rejects arbitrary positio
   }
 });
 
+test('Home cannot replace an unconfirmed recent activity with a project or curriculum suggestion', async () => {
+  const { ContinuityQueryService } = req('./dist/src/continuity/continuity-query.service.js');
+  const service = new ContinuityQueryService(
+    { withOwner: (_uid, _workspaceId, action) => action() },
+    { latestResume: async () => ({ active: null, incomplete: true }) },
+    { progress: () => assert.fail('An incomplete read cannot choose the curriculum.') },
+    { get: () => 'true' },
+    { latestProject: async () => ({ activity: {}, checkpoint: { stepKey: 'editor' }, object: {} }) },
+  );
+  for (const includeProjects of [true, false]) {
+    await assert.rejects(service.next(uid, workspaceId, includeProjects), rejectsStatus(503));
+  }
+});
+
+test('workspace selection survives an API restart with read-only membership grants', async t => {
+  const f = await stagingDatabase();
+  t.after(() => f.close());
+  const { MigrationRunner } = req('./dist/src/data/migration-runner.js');
+  const { canonicalMigrations } = req('./dist/src/data/migration-registry.js');
+  const { AccountPreferenceStore } = req('./dist/src/preferences/account-preference.store.js');
+  await new MigrationRunner(f.store(), canonicalMigrations(backend)).applyAll();
+  const qualified = name => '"' + f.schema + '"."' + name + '"';
+  const role = '"' + f.runtimeRole + '"';
+  for (const name of ['persons', 'workspaces', 'workspace_memberships', 'deletion_tombstones']) {
+    await f.admin.$executeRawUnsafe('GRANT SELECT ON ' + qualified(name) + ' TO ' + role);
+  }
+  await f.admin.$executeRawUnsafe('GRANT SELECT, INSERT ON ' + qualified('command_results') + ' TO ' + role);
+  const grant = await readFile(new URL('../../infrastructure/gcp/account-preferences/grants.sql', import.meta.url), 'utf8');
+  await f.admin.$executeRawUnsafe(grant.replace(/^--.*$/gm, '').replace('product.account_preferences', qualified('account_preferences'))
+    .replace('WORKSPACE_ROLE', role).trim());
+  const actor = 'preference-member', owner = 'preference-owner';
+  await f.db.person.createMany({ data: [{ uid: actor }, { uid: owner }] });
+  const shared = await f.db.workspace.create({ data: { uid: owner, name: 'Shared', slug: 'preference-shared' } });
+  await f.db.workspaceMembership.create({ data: { uid: actor, workspaceId: shared.id, role: 'GUEST', source: 'qa' } });
+  const client = require('../../backend/tests/contracts/data-01/postgres-fixture.cjs').client(f.config.runtimeUrl);
+  t.after(() => client.$disconnect());
+  const target = { role: f.runtimeRole, schema: f.schema, database: new URL(f.config.runtimeUrl).pathname.slice(1) };
+  const first = new AccountPreferenceStore(f.runtime, target), second = new AccountPreferenceStore(client, target);
+  const command = { workspaceId: shared.id, commandId: randomUUID(), expectedRevision: 0 };
+  assert.deepEqual(await first.read(actor), { version: 1, uid: actor, lastWorkspaceId: null, revision: 0 });
+  const concurrent = await Promise.all([first.select(actor, command), second.select(actor, command)]);
+  assert.deepEqual(concurrent.map(reply => reply.replayed).sort(), [false, true]);
+  assert.deepEqual(await second.read(actor), { version: 1, uid: actor, lastWorkspaceId: shared.id, revision: 1 });
+  assert.equal((await second.read(owner)).lastWorkspaceId, null);
+  await assert.rejects(second.select(actor, { ...command, commandId: randomUUID() }), error => error.reason === 'conflict');
+  await assert.rejects(second.select(actor, { ...command, expectedRevision: 1 }), error => error.reason === 'conflict');
+  await f.db.deletionTombstone.create({ data: { uid: owner, resourceType: 'workspace', resourceId: shared.id } });
+  assert.equal((await first.read(actor)).lastWorkspaceId, null);
+  await assert.rejects(first.select(actor, command), error => error.reason === 'workspace');
+  await f.db.deletionTombstone.create({ data: { uid: actor, resourceType: 'person', resourceId: actor } });
+  await assert.rejects(second.read(actor), error => error.reason === 'account');
+  assert.equal(await f.db.commandResult.count({ where: { uid: actor } }), 1);
+});
+
 test('migration and activity protocol against a disposable PostgreSQL schema', { timeout: 120_000 }, async t => {
   assert.ok(process.env.DATA_TEST_DATABASE_URL, 'Set DATA_TEST_DATABASE_URL to the disposable synthetic test database.');
   const fixture = await stagingDatabase();

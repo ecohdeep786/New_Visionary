@@ -6,6 +6,7 @@ import { FirebaseProductController } from '../auth/firebase-product/firebase-pro
 import { ContinuityQueryController } from '../continuity/continuity-query.controller';
 import { PersonalCurriculumController } from '../learning/personal-curriculum.controller';
 import { OverviewController } from '../overview/overview.controller';
+import { AccountPreferenceController } from '../preferences/account-preference.controller';
 import { ProjectsController } from '../projects/projects.controller';
 import { ActivityController } from '../continuity/activity.controller';
 import { LearningController } from '../learning/learning.controller';
@@ -26,6 +27,7 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
   if (typeof renderPage !== 'function') throw Error('The product page renderer is missing.');
   const accounts = app.get(FirebaseProductController);
   const overview = app.get(OverviewController);
+  const preferences = app.get(AccountPreferenceController);
   const curriculum = app.get(PersonalCurriculumController);
   const continuity = app.get(ContinuityQueryController);
   const projects = app.get(ProjectsController);
@@ -66,6 +68,7 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
           return await activities.list(scoped, activity[1], query.after, query.limit, undefined, 'BUILD', query.objectId);
         }
         if (resource.pathname === '/overview/workspaces') return await overview.workspaces(scoped, query.after, query.limit);
+        if (resource.pathname === '/account/preferences') return await preferences.read(scoped);
         if (resource.pathname === '/account/learning/curriculum') return await curriculum.overview(scoped, query);
         if (resource.pathname === '/account/learning/curriculum/node') return await curriculum.node(scoped, query);
         if (resource.pathname === '/account/learning/curriculum/progress') return await curriculum.progress(scoped, query);

@@ -30,6 +30,8 @@ import { PersonalCurriculumService } from '../../learning/personal-curriculum.se
 import { KnowledgeProjectionController } from '../../learning/knowledge-projection.controller';
 import { KnowledgeProjectionService } from '../../learning/knowledge-projection.service';
 import { WorkspaceRuntimeConnection } from '../../overview/workspace-runtime-connection';
+import { AccountPreferenceController } from '../../preferences/account-preference.controller';
+import { AccountPreferenceService } from '../../preferences/account-preference.service';
 import { WorkspaceMembershipController } from '../../workspaces/workspace-membership.controller';
 import { WorkspaceMembershipService } from '../../workspaces/workspace-membership.service';
 import { PersonalWorkspaceController } from '../../workspaces/personal-workspace.controller';
@@ -46,13 +48,13 @@ import { ProductOverviewStore } from '../../overview/product-overview.store';
 @Module({
   imports: [ConfigModule.forRoot({ isGlobal: true }), FirebaseAdminModule],
   controllers: [
-    ActivityController, ContinuityQueryController, ProjectsController, WorkspaceMembershipController, OverviewController,
+    AccountPreferenceController, ActivityController, ContinuityQueryController, ProjectsController, WorkspaceMembershipController, OverviewController,
     ProductConsentController, ProductInvitationController, PrivacyPolicyController, FirebaseProductController, BillingController,
     AccountController, FeedbackController, KnowledgeProjectionController, LearningController, LearningResumeController, LearningPracticeController, LearningExamplesController,
     LearningLibraryController, PersonalCurriculumController, PersonalWorkspaceController,
   ],
   providers: [
-    ActivityService, ContinuityQueryService, ProductProjects, WorkspaceRuntimeConnection, WorkspaceMembershipService, ProductOverviewStore,
+    AccountPreferenceService, ActivityService, ContinuityQueryService, ProductProjects, WorkspaceRuntimeConnection, WorkspaceMembershipService, ProductOverviewStore,
     { provide: OverviewService, useFactory: (store: ProductOverviewStore) => new OverviewService(store), inject: [ProductOverviewStore] },
     ProductConsentService, ProductInvitationService, PrivacyPolicyService, FirebaseProductService, BillingService, BillingRepository,
     RazorpayProvider, FeedbackService, KnowledgeProjectionService, LearningService, LearningWorkspaceAccess, PersonalCurriculumService,

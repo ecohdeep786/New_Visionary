@@ -11,16 +11,15 @@ import { createConnectedWorkspaces, workspacePages } from './connectedWorkspaces
  * from the server on every load, so a stale or revoked membership can never
  * be reconstructed locally.
  *
- * The selection returned here is an ephemeral client preference (which server
- * workspace the shell hosts). Authority always stays with the list: a
- * selected id that is no longer in the account's server list falls back to
- * the personal workspace instead of being trusted.
+ * New sessions restore the account's confirmed workspace preference. A tab
+ * that already has a workspace keeps it while the membership remains valid.
  */
 export function createConnectedWorkspaceContext({ getAccountId, workspaces = createConnectedWorkspaces(getAccountId) } = {}) {
 	// The provision command ID is held across retries of the same uncertain
 	// write and cleared once the server has confirmed the workspace in a
 	// readback — the same replay-safe pattern the Workspaces page uses.
 	let provisioningCommand = null;
+	let pendingSelection = null;
 
 	async function collectPages(accountId, check) {
 		const rows = new Map();
@@ -63,7 +62,9 @@ export function createConnectedWorkspaceContext({ getAccountId, workspaces = cre
 			if (!personal) throw Object.assign(new Error('Your workspace is being prepared. Refresh in a moment.'), { status: 503 });
 			provisioningCommand = null;
 		}
-		return { workspaces: items, personal };
+		const preference = await workspaces.preferences(accountId);
+		check();
+		return { workspaces: items, personal, preference };
 	}
 
 	function select(id, context) {
@@ -73,7 +74,29 @@ export function createConnectedWorkspaceContext({ getAccountId, workspaces = cre
 		return id;
 	}
 
-	function reset() { provisioningCommand = null; }
+	async function choose(id, expectedRevision) {
+		const accountId = getAccountId();
+		if (!accountId) throw Object.assign(new Error('Your session has ended.'), { status: 401 });
+		if (!pendingSelection || pendingSelection.accountId !== accountId || pendingSelection.command.payload.lastWorkspaceId !== id) {
+			pendingSelection = { accountId, command: { version: 1, commandId: crypto.randomUUID(), expectedRevision, payload: { lastWorkspaceId: id } } };
+		}
+		const pending = pendingSelection;
+		try {
+			const revision = await workspaces.saveSelection(accountId, pending.command);
+			if (getAccountId() !== accountId) throw Object.assign(new Error('Your signed-in account changed.'), { status: 401 });
+			const saved = await load();
+			if (saved.preference.revision < revision || saved.preference.lastWorkspaceId !== id || !saved.workspaces.some(row => row.id === id)) {
+				throw Object.assign(new Error('Your saved workspace changed.'), { status: 409 });
+			}
+			if (pendingSelection === pending) pendingSelection = null;
+			return saved;
+		} catch (error) {
+			if (pendingSelection === pending && [400, 401, 403, 404, 409].includes(error?.status)) pendingSelection = null;
+			throw error;
+		}
+	}
 
-	return { load, select, reset };
+	function reset() { provisioningCommand = null; pendingSelection = null; }
+
+	return { load, select, choose, reset };
 }

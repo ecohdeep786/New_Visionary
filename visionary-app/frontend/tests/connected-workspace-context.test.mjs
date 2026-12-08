@@ -9,6 +9,7 @@ function mockWorkspaces(overrides = {}) {
 	const calls = { list: [], provision: [], find: [] };
 	return {
 		calls,
+		async preferences() { return { lastWorkspaceId: null, revision: 0 }; },
 		async list(accountId, after) {
 			calls.list.push({ accountId, after });
 			if (overrides.list) return overrides.list(calls.list.length, after);
@@ -140,4 +141,34 @@ test('a cycling cursor cannot publish a partial list of memberships', async () =
 	const context = createConnectedWorkspaceContext({ getAccountId: () => 'account-1', workspaces });
 	await assert.rejects(context.load(), /could not be confirmed/);
 	assert.equal(workspaces.calls.list.length, 3);
+});
+
+test('a lost workspace-switch acknowledgement reuses its command and confirms membership before success', async () => {
+	const commands = [];
+	const workspaces = mockWorkspaces();
+	workspaces.saveSelection = async (account, command) => {
+		assert.equal(account, 'account-1');
+		commands.push(command);
+		if (commands.length === 1) throw Object.assign(new Error('Connection interrupted'), { status: 503 });
+		return 2;
+	};
+	workspaces.preferences = async () => ({ revision: 2, lastWorkspaceId: org.id });
+	const context = createConnectedWorkspaceContext({ getAccountId: () => 'account-1', workspaces });
+	await assert.rejects(context.choose(org.id, 1), error => error.status === 503);
+	const confirmed = await context.choose(org.id, 2);
+	assert.deepEqual(commands[0], commands[1]);
+	assert.equal(commands[1].expectedRevision, 1);
+	assert.equal(confirmed.preference.lastWorkspaceId, org.id);
+	workspaces.preferences = async () => ({ revision: 3, lastWorkspaceId: personal.id });
+	await assert.rejects(context.choose(org.id, 2), error => error.status === 409);
+	assert.notEqual(commands[1].commandId, commands[2].commandId);
+});
+
+test('a selection acknowledgement for the previous account cannot publish a workspace', async () => {
+	let account = 'account-1';
+	const workspaces = mockWorkspaces();
+	workspaces.saveSelection = async () => { account = 'account-2'; return 1; };
+	const context = createConnectedWorkspaceContext({ getAccountId: () => account, workspaces });
+	await assert.rejects(context.choose(org.id, 0), error => error.status === 401);
+	assert.equal(workspaces.calls.list.length, 0);
 });

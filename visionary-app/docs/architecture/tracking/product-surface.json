@@ -11562,6 +11562,24 @@
     },
     {
       "method": "GET",
+      "path": "/api/account/preferences",
+      "controller": "AccountPreferenceController",
+      "handler": "read",
+      "file": "backend/upstream/backend/src/preferences/account-preference.controller.ts",
+      "line": 14,
+      "column": 3
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/account/preferences",
+      "controller": "AccountPreferenceController",
+      "handler": "select",
+      "file": "backend/upstream/backend/src/preferences/account-preference.controller.ts",
+      "line": 22,
+      "column": 3
+    },
+    {
+      "method": "GET",
       "path": "/api/account/privacy/consents",
       "controller": "ProductConsentController",
       "handler": "list",
@@ -19156,14 +19174,16 @@
         "/dashboard/workspaces"
       ],
       "reviewProfile": "authenticated-account",
-      "state": "missing",
+      "state": "connected",
       "execution": "server",
-      "classificationReason": "Uses the signed-in account’s overview, invitation eligibility and membership commands. Hosted use requires the configured owning services.",
+      "classificationReason": "Lists confirmed memberships and saves a workspace selection through the account preference API. After the write the page confirms both the membership and the selected workspace.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
       ],
       "endpointEvidence": [
+        "GET /api/account/preferences",
+        "PATCH /api/account/preferences",
         "GET /api/auth/me",
         "GET /api/overview/workspaces",
         "POST /api/account/workspace/provision",
@@ -19193,14 +19213,16 @@
         "/dashboard/workspaces"
       ],
       "reviewProfile": "authenticated-account",
-      "state": "missing",
+      "state": "connected",
       "execution": "server",
-      "classificationReason": "Uses the signed-in account’s overview, invitation eligibility and membership commands. Hosted use requires the configured owning services.",
+      "classificationReason": "Lists confirmed memberships and saves a workspace selection through the account preference API. After the write the page confirms both the membership and the selected workspace.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
       ],
       "endpointEvidence": [
+        "GET /api/account/preferences",
+        "PATCH /api/account/preferences",
         "GET /api/auth/me",
         "GET /api/overview/workspaces",
         "POST /api/account/workspace/provision",
@@ -19230,14 +19252,16 @@
         "/dashboard/workspaces"
       ],
       "reviewProfile": "authenticated-account",
-      "state": "missing",
+      "state": "connected",
       "execution": "server",
-      "classificationReason": "Uses the signed-in account’s overview, invitation eligibility and membership commands. Hosted use requires the configured owning services.",
+      "classificationReason": "Lists confirmed memberships and saves a workspace selection through the account preference API. After the write the page confirms both the membership and the selected workspace.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
       ],
       "endpointEvidence": [
+        "GET /api/account/preferences",
+        "PATCH /api/account/preferences",
         "GET /api/auth/me",
         "GET /api/overview/workspaces",
         "POST /api/account/workspace/provision",
@@ -19267,14 +19291,16 @@
         "/dashboard/workspaces"
       ],
       "reviewProfile": "authenticated-account",
-      "state": "missing",
+      "state": "connected",
       "execution": "server",
-      "classificationReason": "Uses the signed-in account’s overview, invitation eligibility and membership commands. Hosted use requires the configured owning services.",
+      "classificationReason": "Lists confirmed memberships and saves a workspace selection through the account preference API. After the write the page confirms both the membership and the selected workspace.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
       ],
       "endpointEvidence": [
+        "GET /api/account/preferences",
+        "PATCH /api/account/preferences",
         "GET /api/auth/me",
         "GET /api/overview/workspaces",
         "POST /api/account/workspace/provision",
@@ -19304,14 +19330,16 @@
         "/dashboard/workspaces"
       ],
       "reviewProfile": "authenticated-account",
-      "state": "missing",
+      "state": "connected",
       "execution": "server",
-      "classificationReason": "Uses the signed-in account’s overview, invitation eligibility and membership commands. Hosted use requires the configured owning services.",
+      "classificationReason": "Lists confirmed memberships and saves a workspace selection through the account preference API. After the write the page confirms both the membership and the selected workspace.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
       ],
       "endpointEvidence": [
+        "GET /api/account/preferences",
+        "PATCH /api/account/preferences",
         "GET /api/auth/me",
         "GET /api/overview/workspaces",
         "POST /api/account/workspace/provision",
@@ -19339,14 +19367,16 @@
         "/dashboard/workspaces"
       ],
       "reviewProfile": "authenticated-account",
-      "state": "missing",
+      "state": "connected",
       "execution": "server",
-      "classificationReason": "Uses the signed-in account’s overview, invitation eligibility and membership commands. Hosted use requires the configured owning services.",
+      "classificationReason": "Lists confirmed memberships and saves a workspace selection through the account preference API. After the write the page confirms both the membership and the selected workspace.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
       ],
       "endpointEvidence": [
+        "GET /api/account/preferences",
+        "PATCH /api/account/preferences",
         "GET /api/auth/me",
         "GET /api/overview/workspaces",
         "POST /api/account/workspace/provision",
@@ -19374,14 +19404,16 @@
         "/dashboard/workspaces"
       ],
       "reviewProfile": "authenticated-account",
-      "state": "missing",
+      "state": "connected",
       "execution": "server",
-      "classificationReason": "Uses the signed-in account’s overview, invitation eligibility and membership commands. Hosted use requires the configured owning services.",
+      "classificationReason": "Lists confirmed memberships and saves a workspace selection through the account preference API. After the write the page confirms both the membership and the selected workspace.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
       ],
       "endpointEvidence": [
+        "GET /api/account/preferences",
+        "PATCH /api/account/preferences",
         "GET /api/auth/me",
         "GET /api/overview/workspaces",
         "POST /api/account/workspace/provision",
@@ -19404,14 +19436,16 @@
         "/dashboard/workspaces"
       ],
       "reviewProfile": "authenticated-account",
-      "state": "missing",
+      "state": "connected",
       "execution": "server",
-      "classificationReason": "Uses the signed-in account’s overview, invitation eligibility and membership commands. Hosted use requires the configured owning services.",
+      "classificationReason": "Lists confirmed memberships and saves a workspace selection through the account preference API. After the write the page confirms both the membership and the selected workspace.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
       ],
       "endpointEvidence": [
+        "GET /api/account/preferences",
+        "PATCH /api/account/preferences",
         "GET /api/auth/me",
         "GET /api/overview/workspaces",
         "POST /api/account/workspace/provision",
@@ -19442,14 +19476,16 @@
         "/dashboard/workspaces"
       ],
       "reviewProfile": "authenticated-account",
-      "state": "missing",
+      "state": "connected",
       "execution": "server",
-      "classificationReason": "Uses the signed-in account’s overview, invitation eligibility and membership commands. Hosted use requires the configured owning services.",
+      "classificationReason": "Lists confirmed memberships and saves a workspace selection through the account preference API. After the write the page confirms both the membership and the selected workspace.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
       ],
       "endpointEvidence": [
+        "GET /api/account/preferences",
+        "PATCH /api/account/preferences",
         "GET /api/auth/me",
         "GET /api/overview/workspaces",
         "POST /api/account/workspace/provision",
@@ -19477,14 +19513,16 @@
         "/dashboard/workspaces"
       ],
       "reviewProfile": "authenticated-account",
-      "state": "missing",
+      "state": "connected",
       "execution": "server",
-      "classificationReason": "Uses the signed-in account’s overview, invitation eligibility and membership commands. Hosted use requires the configured owning services.",
+      "classificationReason": "Lists confirmed memberships and saves a workspace selection through the account preference API. After the write the page confirms both the membership and the selected workspace.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
       ],
       "endpointEvidence": [
+        "GET /api/account/preferences",
+        "PATCH /api/account/preferences",
         "GET /api/auth/me",
         "GET /api/overview/workspaces",
         "POST /api/account/workspace/provision",
@@ -19516,14 +19554,16 @@
         "/dashboard/workspaces"
       ],
       "reviewProfile": "authenticated-account",
-      "state": "missing",
+      "state": "connected",
       "execution": "server",
-      "classificationReason": "Uses the signed-in account’s overview, invitation eligibility and membership commands. Hosted use requires the configured owning services.",
+      "classificationReason": "Lists confirmed memberships and saves a workspace selection through the account preference API. After the write the page confirms both the membership and the selected workspace.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
       ],
       "endpointEvidence": [
+        "GET /api/account/preferences",
+        "PATCH /api/account/preferences",
         "GET /api/auth/me",
         "GET /api/overview/workspaces",
         "POST /api/account/workspace/provision",
@@ -19546,14 +19586,16 @@
         "/dashboard/workspaces"
       ],
       "reviewProfile": "authenticated-account",
-      "state": "missing",
+      "state": "connected",
       "execution": "server",
-      "classificationReason": "Uses the signed-in account’s overview, invitation eligibility and membership commands. Hosted use requires the configured owning services.",
+      "classificationReason": "Lists confirmed memberships and saves a workspace selection through the account preference API. After the write the page confirms both the membership and the selected workspace.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
       ],
       "endpointEvidence": [
+        "GET /api/account/preferences",
+        "PATCH /api/account/preferences",
         "GET /api/auth/me",
         "GET /api/overview/workspaces",
         "POST /api/account/workspace/provision",
@@ -19583,14 +19625,16 @@
         "/dashboard/workspaces"
       ],
       "reviewProfile": "authenticated-account",
-      "state": "missing",
+      "state": "connected",
       "execution": "server",
-      "classificationReason": "Uses the signed-in account’s overview, invitation eligibility and membership commands. Hosted use requires the configured owning services.",
+      "classificationReason": "Lists confirmed memberships and saves a workspace selection through the account preference API. After the write the page confirms both the membership and the selected workspace.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
       ],
       "endpointEvidence": [
+        "GET /api/account/preferences",
+        "PATCH /api/account/preferences",
         "GET /api/auth/me",
         "GET /api/overview/workspaces",
         "POST /api/account/workspace/provision",
@@ -19626,14 +19670,16 @@
         "/dashboard/workspaces"
       ],
       "reviewProfile": "authenticated-account",
-      "state": "missing",
+      "state": "connected",
       "execution": "server",
-      "classificationReason": "Uses the signed-in account’s overview, invitation eligibility and membership commands. Hosted use requires the configured owning services.",
+      "classificationReason": "Lists confirmed memberships and saves a workspace selection through the account preference API. After the write the page confirms both the membership and the selected workspace.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
       ],
       "endpointEvidence": [
+        "GET /api/account/preferences",
+        "PATCH /api/account/preferences",
         "GET /api/auth/me",
         "GET /api/overview/workspaces",
         "POST /api/account/workspace/provision",
@@ -19663,14 +19709,16 @@
         "/dashboard/workspaces"
       ],
       "reviewProfile": "authenticated-account",
-      "state": "missing",
+      "state": "connected",
       "execution": "server",
-      "classificationReason": "Uses the signed-in account’s overview, invitation eligibility and membership commands. Hosted use requires the configured owning services.",
+      "classificationReason": "Lists confirmed memberships and saves a workspace selection through the account preference API. After the write the page confirms both the membership and the selected workspace.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
       ],
       "endpointEvidence": [
+        "GET /api/account/preferences",
+        "PATCH /api/account/preferences",
         "GET /api/auth/me",
         "GET /api/overview/workspaces",
         "POST /api/account/workspace/provision",
@@ -19698,14 +19746,16 @@
         "/dashboard/workspaces"
       ],
       "reviewProfile": "authenticated-account",
-      "state": "missing",
+      "state": "connected",
       "execution": "server",
-      "classificationReason": "Uses the signed-in account’s overview, invitation eligibility and membership commands. Hosted use requires the configured owning services.",
+      "classificationReason": "Lists confirmed memberships and saves a workspace selection through the account preference API. After the write the page confirms both the membership and the selected workspace.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
       ],
       "endpointEvidence": [
+        "GET /api/account/preferences",
+        "PATCH /api/account/preferences",
         "GET /api/auth/me",
         "GET /api/overview/workspaces",
         "POST /api/account/workspace/provision",
@@ -31937,15 +31987,19 @@
         "/dashboard/growth",
         "/dashboard/progress"
       ],
-      "reviewProfile": "client-presentation",
+      "reviewProfile": "authenticated-account",
       "state": "connected",
-      "execution": "client",
-      "classificationReason": "Lists only workspaces returned by the account overview and rechecks membership on selection.",
+      "execution": "server",
+      "classificationReason": "Lists the account’s confirmed memberships. A workspace selection is saved with its expected revision and read back before navigation.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
       ],
-      "endpointEvidence": [],
+      "endpointEvidence": [
+        "GET /api/overview/workspaces",
+        "GET /api/account/preferences",
+        "PATCH /api/account/preferences"
+      ],
       "hostedVerified": false
     },
     {
@@ -61786,7 +61840,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "sourceSha256": "1a63730f9e8fda29ebbd51e7abf63f1a6f8b97c460d6623e319293a7d725491a"
+      "sourceSha256": "33473b9f528e01c3798b5ed852c7fa8f7c22c03508d111dffad490f072fd5bd8"
     },
     {
       "file": "frontend/src/components/dashboard/ContentIssueReport.jsx",
@@ -62446,11 +62500,11 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "90337422e36588c7f3a3efd40beba846dd9e0a706e4dd7bde760cef3c1382d36"
+      "sourceSha256": "054c7628172df24f331c25d3a74862366487771edc627fd08f02f0825a560171"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
-      "sourceSha256": "708ebd1f486833dc2043faab915f55508632241523a6ada8d306ee3b8810a28a"
+      "sourceSha256": "6939437e80272f80e9631acb1f84997b18c3e690ae0170c2c67b5005b11771f6"
     },
     {
       "file": "frontend/src/hooks/useConnectedLearningOverview.js",
@@ -63146,11 +63200,11 @@
     },
     {
       "file": "frontend/src/services/connectedWorkspaceContext.js",
-      "sourceSha256": "4d65843280625d9d31a7718dfe84e6e85a56382e203835de91cc895a0b11c60d"
+      "sourceSha256": "7c085461d6ca1df2b25ad8ef83bc9e2e6f3b3c0d120f3c59017e684dd8b27fd4"
     },
     {
       "file": "frontend/src/services/connectedWorkspaces.js",
-      "sourceSha256": "fe304ebc653f23751ed657e0c6a7cc06117d1fec665edb879a5ca2b329bf8be7"
+      "sourceSha256": "708b8c694955baaa0e7142dac592e7cbb5fe055c2ca0ee877d13b5260f56406f"
     },
     {
       "file": "frontend/src/services/consentClient.js",
@@ -63356,7 +63410,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sourceSha256": "1fc01d2bb9bd58135ab1b12adc52fda9b513f54ec5c18a0f6b1c2209345b0bd3"
+      "sourceSha256": "d96ade7737926c504d0d1bae5c9d150c8444e59d980ee135721cfa210dd28854"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.controller.ts",
@@ -63417,6 +63471,10 @@
     {
       "file": "backend/upstream/backend/src/overview/overview.controller.ts",
       "sourceSha256": "c6777075de65521bde758ad789592ded3708da277c3fcbb8b89a60dbd38a50ed"
+    },
+    {
+      "file": "backend/upstream/backend/src/preferences/account-preference.controller.ts",
+      "sourceSha256": "b288d5cb3ef2b4295abe5b3f327c1888b8d1617f03c3fc8b9d7462a3e3deeaff"
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-policy.controller.ts",
@@ -63764,10 +63822,12 @@
       },
       "frontend/src/components/dashboard/ConnectedWorkspaces.jsx": {
         "profile": "authenticated-account",
-        "state": "missing",
+        "state": "connected",
         "execution": "server",
-        "reason": "Uses the signed-in account’s overview, invitation eligibility and membership commands. Hosted use requires the configured owning services.",
+        "reason": "Lists confirmed memberships and saves a workspace selection through the account preference API. After the write the page confirms both the membership and the selected workspace.",
         "endpoints": [
+          "GET /api/account/preferences",
+          "PATCH /api/account/preferences",
           "GET /api/auth/me",
           "GET /api/overview/workspaces",
           "POST /api/account/workspace/provision",
@@ -64276,10 +64336,15 @@
         ]
       },
       "frontend/src/components/dashboard/WorkspaceSwitcher.jsx": {
-        "profile": "client-presentation",
+        "profile": "authenticated-account",
         "state": "connected",
-        "execution": "client",
-        "reason": "Lists only workspaces returned by the account overview and rechecks membership on selection.",
+        "execution": "server",
+        "reason": "Lists the account’s confirmed memberships. A workspace selection is saved with its expected revision and read back before navigation.",
+        "endpoints": [
+          "GET /api/overview/workspaces",
+          "GET /api/account/preferences",
+          "PATCH /api/account/preferences"
+        ],
         "followUp": [
           "SCOPE-06",
           "PLAT-01"
@@ -66065,8 +66130,8 @@
       },
       {
         "id": "workspace-role-switching",
-        "state": "preview",
-        "execution": "browser-local",
+        "state": "connected",
+        "execution": "server",
         "routes": [
           "/dashboard",
           "/dashboard/home",
@@ -66075,13 +66140,17 @@
         "files": [
           "frontend/src/components/dashboard/WorkspaceSwitcher.jsx"
         ],
-        "reason": "Role/workspace previews and browser storage events exist; verified server memberships and device convergence remain open.",
+        "reason": "Workspace membership determines the available roles. A new session restores the last permitted workspace from PostgreSQL. Open devices retain their current workspace.",
         "followUp": [
           "DATA-03",
           "DATA-04",
           "SYNC-02"
         ],
-        "endpoints": []
+        "endpoints": [
+          "GET /api/overview/workspaces",
+          "GET /api/account/preferences",
+          "PATCH /api/account/preferences"
+        ]
       },
       {
         "id": "content-catalog-source-choice",
@@ -66723,14 +66792,14 @@
   },
   "counts": {
     "routes": 69,
-    "registeredEndpoints": 92,
+    "registeredEndpoints": 94,
     "controlDeclarations": 1535,
     "routeReachableDeclarations": 798,
     "controlFiles": 203,
     "states": {
-      "connected": 644,
+      "connected": 660,
       "preview": 46,
-      "missing": 74,
+      "missing": 58,
       "intentionally-unreleased": 771
     }
   }

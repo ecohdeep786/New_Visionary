@@ -451,6 +451,7 @@ enum JobStatus {
 /// session — the single join key to Firestore accounts. SQL stores no password
 /// hashes, payment secrets, or billing authority.
 model Person {
+  preferences AccountPreference?
   activities Activity[]
   libraryReadingPositions LibraryReadingPosition[]
   buildProjects BuildProject[]
@@ -481,6 +482,7 @@ model Person {
 /// A workspace owned by one UID and shared with members via memberships.
 /// The owning UID is authoritative; memberships carry per-member roles/purposes.
 model Workspace {
+  lastActiveFor AccountPreference[]
   libraryReadingPositions LibraryReadingPosition[]
   activities Activity[]
   buildProjects BuildProject[]
@@ -508,6 +510,18 @@ model Workspace {
   @@index([uid])
 
   @@map("workspaces")
+}
+
+model AccountPreference {
+  uid             String     @id
+  lastWorkspaceId String?
+  revision        Int        @default(0)
+  updatedAt       DateTime   @default(now()) @updatedAt
+  person          Person     @relation(fields: [uid], references: [uid], onDelete: Cascade)
+  lastWorkspace   Workspace? @relation(fields: [lastWorkspaceId], references: [id], onDelete: SetNull)
+
+  @@index([lastWorkspaceId])
+  @@map("account_preferences")
 }
 
 /// Explicit membership linking a person to a workspace with a role/purpose.

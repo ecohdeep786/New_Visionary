@@ -52,7 +52,7 @@ export default function ConnectedWorkspaces() {
     mounted.current = true;
     return () => { mounted.current = false; };
   }, []);
-  const current = () => mounted.current && appClient.auth.currentProfile()?.id === accountId;
+  const current = () => mounted.current && firebaseAuth.currentProfile()?.id === accountId;
   const personalId = memberships?.find(row => row.isPersonal && row.role === 'OWNER')?.id || null;
   const query = useQuery({
     // A direct visit can reach the overview before the shell provisions the

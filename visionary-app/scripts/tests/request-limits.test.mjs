@@ -20,6 +20,7 @@ const controllerPaths = [
   'projects/projects.controller.ts',
   'continuity/activity.controller.ts',
   'continuity/continuity-query.controller.ts',
+  'preferences/account-preference.controller.ts',
   'overview/overview.controller.ts',
 ];
 

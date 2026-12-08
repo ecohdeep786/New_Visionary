@@ -13,7 +13,9 @@ const route = name => mapping.registered.find(row => row.route === name);
 const mutation = change => { const value = structuredClone(mapping); change(value); return value; };
 
 test('committed source inventory is complete and reproducible', () => {
-  assert.deepEqual(verifyMapping(mapping), { registered:92, infrastructure:8, proposed:12, future:15, productGroups:39 });
+  assert.deepEqual(verifyMapping(mapping), { registered:94, infrastructure:8, proposed:12, future:15, productGroups:39 });
+  assert.equal(route('GET /api/account/preferences').profile, 'workspacePreference');
+  assert.equal(route('PATCH /api/account/preferences').profile, 'workspacePreference');
   assert.equal(route('GET /api/workspaces/:workspaceId/projects/:id/revisions').profile, 'projectRead');
   assert.equal(route('POST /api/workspaces/:workspaceId/projects/:id/restore').profile, 'projectWrite');
   assert.equal(route('POST /api/account/workspaces/leave').profile, 'workspaceLeave');
@@ -107,7 +109,7 @@ test('guardian, institution, coaching and stage grants are separate, with one fu
 });
 test('dated UI group state never certifies current permission or provider availability', () => {
   for(const group of mapping.productGroups) assert.equal(group.currentAuthorityNotEstablishedByCheckpoint,true);
-  assert.equal(mapping.productGroups.find(x=>x.id==='workspace-role-switching').profile,'domain');
+  assert.equal(mapping.productGroups.find(x=>x.id==='workspace-role-switching').profile,'workspacePreference');
   assert.equal(mapping.productGroups.find(x=>x.id==='phone-organization-sso-qualification').registeredRoutes.length,0);
 });
 for(const [name,change] of [

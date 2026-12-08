@@ -88,6 +88,7 @@ try {
     cpSync(join(root, 'backend/upstream/backend/prisma/migrations/20261130000022_curriculum_ingestion'), join(backend, 'prisma/migrations/20261130000022_curriculum_ingestion'), { recursive: true });
     cpSync(join(root, 'backend/upstream/backend/prisma/migrations/20261207000025_continuity_kernel'), join(backend, 'prisma/migrations/20261207000025_continuity_kernel'), { recursive: true });
     cpSync(join(root, 'backend/upstream/backend/prisma/migrations/20261208000026_library_reading_positions'), join(backend, 'prisma/migrations/20261208000026_library_reading_positions'), { recursive: true });
+    cpSync(join(root, 'backend/upstream/backend/prisma/migrations/20261208000027_account_workspace_preference'), join(backend, 'prisma/migrations/20261208000027_account_workspace_preference'), { recursive: true });
     for (const file of ['data-01/postgres-fixture.cjs', 'data-02/postgres-fixture.cjs', 'data-03/provisioning.test.mjs', 'data-07/workspace-leave.sql.test.mjs']) {
       const destination = join(testRoot, 'contracts', file); mkdirSync(dirname(destination), { recursive: true });
       cpSync(join(root, 'backend/tests/contracts', file), destination);

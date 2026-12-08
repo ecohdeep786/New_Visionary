@@ -24,6 +24,7 @@ export class ContinuityQueryService {
         this.learning.latestResume(uid, workspaceId),
         includeProjects ? this.activities.latestProject({ uid, workspaceId }) : null,
       ]);
+      if (incomplete) throw new ServiceUnavailableException('Your recent lesson could not be confirmed.');
       if (project && (!active || project.activity.updatedAt.getTime() > Date.parse(active.session.updatedAt))) {
         const { activity, checkpoint, object } = project;
         if (!['editor', 'history'].includes(checkpoint.stepKey)) {
@@ -50,7 +51,6 @@ export class ContinuityQueryService {
           route: '/dashboard/learn?' + new URLSearchParams({ node: progress.nodeId }),
           reason: 'Your place is saved.', primaryLabel: 'Continue', updatedAt: progress.updatedAt };
       }
-      if (incomplete) throw new ServiceUnavailableException('Your recent lesson could not be confirmed.');
       return { activityId: null, kind: 'FIRST_STEP', title: 'Start learning', route: '/dashboard/learn',
         reason: 'No saved lesson or curriculum place.', primaryLabel: 'Start learning', updatedAt: null };
     });

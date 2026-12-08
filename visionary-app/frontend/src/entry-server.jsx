@@ -121,8 +121,9 @@ async function pageSession(url, read) {
     for await (const rows of workspacePages(client.list, uid)) workspaces.push(...rows);
     const personal = workspaces.find(row => row.isPersonal && row.role === 'OWNER');
     if (!personal) return session;
-    const workspaceId = personal.id;
-    session.workspace = { status: 'ready', workspaces, activeId: workspaceId, error: '' };
+    const preference = await client.preferences(uid);
+    const workspaceId = workspaces.find(row => row.id === preference.lastWorkspaceId)?.id || personal.id;
+    session.workspace = { status: 'ready', workspaces, activeId: workspaceId, preferenceRevision: preference.revision, error: '' };
     if (url.pathname === '/dashboard/build') session.build = await projectPage(url, uid, workspaceId, read);
     session.queries = await learningPage(url, account, workspaceId, read);
   } catch (error) {

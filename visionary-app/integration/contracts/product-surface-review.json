@@ -327,10 +327,12 @@
     },
     "frontend/src/components/dashboard/ConnectedWorkspaces.jsx": {
       "profile": "authenticated-account",
-      "state": "missing",
+      "state": "connected",
       "execution": "server",
-      "reason": "Uses the signed-in account’s overview, invitation eligibility and membership commands. Hosted use requires the configured owning services.",
+      "reason": "Lists confirmed memberships and saves a workspace selection through the account preference API. After the write the page confirms both the membership and the selected workspace.",
       "endpoints": [
+        "GET /api/account/preferences",
+        "PATCH /api/account/preferences",
         "GET /api/auth/me",
         "GET /api/overview/workspaces",
         "POST /api/account/workspace/provision",
@@ -839,10 +841,11 @@
       ]
     },
     "frontend/src/components/dashboard/WorkspaceSwitcher.jsx": {
-      "profile": "client-presentation",
+      "profile": "authenticated-account",
       "state": "connected",
-      "execution": "client",
-      "reason": "Lists only workspaces returned by the account overview and rechecks membership on selection.",
+      "execution": "server",
+      "reason": "Lists the account’s confirmed memberships. A workspace selection is saved with its expected revision and read back before navigation.",
+      "endpoints": ["GET /api/overview/workspaces", "GET /api/account/preferences", "PATCH /api/account/preferences"],
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
@@ -2628,8 +2631,8 @@
     },
     {
       "id": "workspace-role-switching",
-      "state": "preview",
-      "execution": "browser-local",
+      "state": "connected",
+      "execution": "server",
       "routes": [
         "/dashboard",
         "/dashboard/home",
@@ -2638,13 +2641,13 @@
       "files": [
         "frontend/src/components/dashboard/WorkspaceSwitcher.jsx"
       ],
-      "reason": "Role/workspace previews and browser storage events exist; verified server memberships and device convergence remain open.",
+      "reason": "Workspace membership determines the available roles. A new session restores the last permitted workspace from PostgreSQL. Open devices retain their current workspace.",
       "followUp": [
         "DATA-03",
         "DATA-04",
         "SYNC-02"
       ],
-      "endpoints": []
+      "endpoints": ["GET /api/overview/workspaces", "GET /api/account/preferences", "PATCH /api/account/preferences"]
     },
     {
       "id": "content-catalog-source-choice",

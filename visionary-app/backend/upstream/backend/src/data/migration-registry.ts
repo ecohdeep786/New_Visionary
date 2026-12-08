@@ -71,7 +71,10 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
   const ingestion=readFileSync(resolve(backendRoot,'prisma/migrations/20261130000022_curriculum_ingestion/migration.sql'),'utf8');
   const continuity=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261207000025_continuity_kernel/migration.sql'),'utf8'));
   const readingPositions=readFileSync(resolve(backendRoot,'prisma/migrations/20261208000026_library_reading_positions/migration.sql'),'utf8');
-  if (continuity[0]?.trim() !== 'BEGIN' || continuity.at(-1)?.trim() !== 'COMMIT') throw Error('INVALID_SQL_ARTIFACT');
+  const accountPreference=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261208000027_account_workspace_preference/migration.sql'),'utf8'));
+  for (const statements of [continuity, accountPreference]) {
+    if (statements[0]?.trim() !== 'BEGIN' || statements.at(-1)?.trim() !== 'COMMIT') throw Error('INVALID_SQL_ARTIFACT');
+  }
   return [registerMigration({version:1,name:'data-01-workspace-domain',requires:[],statements:splitSql(sql),reversible:false}),
     registerMigration({version:2,name:'data-04-invitation-reissue',requires:[1],statements:splitSql(reissue),reversible:false}),
     registerMigration({version:3,name:'data-04-institution-approval',requires:[2],statements:splitSql(institution),reversible:false}),
@@ -96,5 +99,6 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
     registerMigration({version:22,name:'curriculum-ingestion',requires:[21],statements:splitSql(ingestion),reversible:false}),
     // Versions 23 and 24 evolve the separate curriculum master. The data job owns the workspace domain.
     registerMigration({version:25,name:'continuity-kernel',requires:[22],statements:continuity.slice(1,-1),reversible:false}),
-    registerMigration({version:26,name:'library-reading-positions',requires:[15],statements:splitSql(readingPositions),reversible:false})];
+    registerMigration({version:26,name:'library-reading-positions',requires:[15],statements:splitSql(readingPositions),reversible:false}),
+    registerMigration({version:27,name:'account-workspace-preference',requires:[1],statements:accountPreference.slice(1,-1),reversible:false})];
 }

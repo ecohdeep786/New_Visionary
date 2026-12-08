@@ -628,6 +628,22 @@
           "afterSha256": "1133dd8fa3709b8aca676b18178bc550c8805c5459b8d13c476f686eaf87761d"
         }
       ]
+    },
+    {
+      "id": "2026-12-08-account-workspace-preference",
+      "date": "2026-12-08",
+      "decision": "Desktop master blueprint, sections 4.9 and 6.11.",
+      "reason": "Persist the last workspace and its revision for a verified account, with foreign keys for account deletion and workspace removal.",
+      "diff": "integration/upstream-patches/2026-12-08-account-workspace-preference.patch",
+      "diffSha256": "3686d17f021e990d695bd61c7945f3a08c6d7d3255575432ab2a5324a54a9522",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "8843ec51d2217cdc7ccfeded99b9c215f97a1c210fe6a7d31a9c7f9460be45bd",
+          "afterSha256": "30d30a3cfa5fc4ba56b56955c3befa2f062b67dce1a689b037be12c6a88e038c"
+        }
+      ]
     }
   ]
 }

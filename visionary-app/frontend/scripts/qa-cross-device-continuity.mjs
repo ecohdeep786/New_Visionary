@@ -79,8 +79,8 @@ async function runEntryAudits() {
   if (reports.some(report => report.status !== 0)) process.exitCode = 1;
 }
 
-async function api(page, route, uid, body, { token = true } = {}) {
-  return page.evaluate(async ({ route, uid, body, token }) => {
+async function api(page, route, uid, body, { token = true, method = body ? 'POST' : 'GET' } = {}) {
+  return page.evaluate(async ({ route, uid, body, token, method }) => {
     const headers = { Accept: 'application/json', 'X-Visionary-Account': uid };
     if (body) {
       headers['Content-Type'] = 'application/json';
@@ -89,11 +89,11 @@ async function api(page, route, uid, body, { token = true } = {}) {
         headers['X-CSRF-Token'] = (await csrf.json()).token;
       }
     }
-    const response = await fetch(route, { method: body ? 'POST' : 'GET', headers, cache: 'no-store',
+    const response = await fetch(route, { method, headers, cache: 'no-store',
       credentials: 'same-origin', ...(body ? { body: JSON.stringify(body) } : {}) });
     return { status: response.status, cache: response.headers.get('cache-control'),
       requestId: response.headers.get('x-request-id'), body: await response.json() };
-  }, { route, uid, body, token });
+  }, { route, uid, body, token, method });
 }
 
 async function identityReady(page) {
@@ -176,6 +176,52 @@ try {
   assert.equal(empty.cache, 'no-store');
   assert.equal((await api(second, nextPath.replace(workspaceId, randomUUID()), uid)).status, 404);
   assert.equal((await api(second, nextPath, 'other-account')).status, 409);
+  const preferencesPath = '/api/account/preferences';
+  const initialPreference = await api(second, preferencesPath, uid);
+  assert.equal(initialPreference.body.lastWorkspaceId, null);
+  assert.equal(initialPreference.body.revision, 0);
+  const groupOwner = 'workspace-qa-' + randomUUID();
+  const group = await realm.f.db.workspace.create({ data: { name: 'Study group', slug: 'study-' + randomUUID(),
+    owner: { create: { uid: groupOwner } }, memberships: { create: { uid, role: 'MEMBER', source: 'qa' } } } });
+  await first.goto(realm.base + '/dashboard/workspaces');
+  const switchResult = first.waitForResponse(response => response.url().endsWith(preferencesPath) && response.request().method() === 'PATCH');
+  await first.getByRole('button', { name: /Study group.*Shared workspace/ }).click();
+  const switched = await switchResult;
+  assert.equal(switched.status(), 200);
+  await first.waitForURL(realm.base + '/dashboard/home');
+  const savedCommand = switched.request().postDataJSON();
+  const patch = { method: 'PATCH' };
+  assert.equal((await api(second, preferencesPath, uid, savedCommand, patch)).body.replayed, true);
+  assert.equal((await api(second, preferencesPath, uid, { ...savedCommand, commandId: randomUUID() }, patch)).status, 409);
+  assert.equal((await api(second, preferencesPath, uid, savedCommand, { ...patch, token: false })).status, 403);
+  const switcher = second.locator('.workspace-switcher button[aria-haspopup="listbox"]');
+  assert.match(await switcher.textContent(), /Personal workspace/);
+  const documentUrl = new URL('/dashboard/workspaces', realm.base);
+  documentUrl.port = String(realm.apiPort);
+  const readDocument = async () => {
+    const response = await second.request.get(documentUrl.href, { headers: { Accept: 'text/html' } });
+    assert.equal(response.status(), 200);
+    assert.match(response.headers()['cache-control'], /no-store/);
+    const html = await response.text();
+    const state = /<script type="application\/json" id="visionary-server-state">([^<]+)<\/script>/.exec(html);
+    assert.ok(state);
+    return JSON.parse(state[1]).workspace;
+  };
+  assert.equal((await readDocument()).activeId, group.id);
+  await second.reload();
+  await second.waitForFunction(() => document.querySelector('.workspace-switcher button')?.textContent.includes('Study group'));
+  await second.screenshot({ path: join(evidence, 'workspace-restored.png') });
+  await realm.f.db.workspaceMembership.delete({ where: { uid_workspaceId: { uid, workspaceId: group.id } } });
+  const afterLeave = await api(second, preferencesPath, uid);
+  assert.equal(afterLeave.body.lastWorkspaceId, null);
+  assert.equal(afterLeave.body.revision, 1);
+  assert.equal((await api(second, preferencesPath, uid, savedCommand, patch)).status, 404);
+  assert.equal((await readDocument()).activeId, workspaceId);
+  await second.reload();
+  await second.waitForFunction(() => document.querySelector('.workspace-switcher button')?.textContent.includes('Personal workspace'));
+  record('Workspace restored in SSR and a second device after reload, with access rechecked after revocation', {
+    activeTabPreserved: true, replayed: true, staleWriteStatus: 409, revokedStatus: 404, screenshot: 'workspace-restored.png',
+  });
   const lesson = await api(first, '/api/account/learning/sessions', uid, {
     version: 1, commandId: randomUUID(), workspaceId, conceptId: 'equivalent-fractions',
     sourceVersion: 'local-qa-v1', criteriaVersion: 'local-qa-v1', provider: 'authored-sample', sourceId: 'sample:fractions',

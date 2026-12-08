@@ -9,8 +9,8 @@ import { createConnectedWorkspaceContext } from '@/services/connectedWorkspaceCo
  * Production workspace context (FHE-05). Mounted by the connected composition
  * root inside the dashboard shell. All state is derived from server-owned
  * records through connectedWorkspaceContext; nothing is read from or written
- * to a browser-local store. The active workspace is an ephemeral client
- * preference validated against the server list on every load.
+ * to a browser-local store. Each device retains its live selection while
+ * new sessions restore the last workspace confirmed by the server.
  */
 const ConnectedWorkspaceContext = createContext(null);
 
@@ -25,6 +25,7 @@ const initial = { status: 'loading', workspaces: [], activeId: null, error: '' }
 export function workspaceErrorCopy(error) {
 	if (error?.status === 401) return 'Your session has ended. Sign in again to continue.';
 	if (error?.status === 403) return 'This account cannot open that workspace.';
+	if (error?.status === 409) return 'Your workspace selection changed on another device. Refresh your workspaces and try again.';
 	if (error?.status === 429) return 'Too many requests. Wait a moment, then retry.';
 	if (error?.status === 503 || error?.status === 504 || error?.status === 404) return 'Workspace setup is temporarily unavailable.';
 	return 'Your workspaces could not be loaded. Check your connection and retry.';
@@ -40,27 +41,33 @@ function AccountWorkspaces({ children }) {
 	const accountId = isAuthenticated && account?.id ? account.id : null;
 	const [state, setState] = useState(serverSession?.workspace ?? initial);
 	const revision = useRef(0);
+	const selecting = useRef(false);
 	const context = useMemo(() => accountId
 		? createConnectedWorkspaceContext({ getAccountId: () => firebaseAuth.currentProfile?.()?.id === accountId ? accountId : null })
 		: null, [accountId]);
-	const load = useCallback(async (requestedId, quiet = false) => {
-		if (!context) return false;
+	const load = useCallback(async (requestedId, quiet = false, expectedRevision) => {
+		if (!context || selecting.current) return false;
+		if (requestedId) selecting.current = true;
 		const request = ++revision.current;
 		if (!quiet) setState(current => ({ ...current, status: 'loading', error: '' }));
 		try {
-			const { workspaces, personal } = await context.load();
+			const { workspaces, personal, preference } = requestedId
+				? await context.choose(requestedId, expectedRevision) : await context.load();
 			if (request !== revision.current) return false;
 			setState(current => {
-				const preferred = requestedId || current.activeId;
+				const preferred = requestedId || current.activeId || preference.lastWorkspaceId;
 				const confirmed = workspaces.find(row => row.id === preferred);
 				return { status: 'ready', workspaces, activeId: confirmed?.id || personal.id, error: '',
-					selectionLost: Boolean(preferred && !confirmed) };
+					preferenceRevision: preference.revision, selectionLost: Boolean(preferred && !confirmed) };
 			});
 			return !requestedId || workspaces.some(row => row.id === requestedId);
 		} catch (error) {
 			if (request !== revision.current) return false;
-			setState({ ...initial, status: 'unavailable', error: workspaceErrorCopy(error) });
+			setState(current => ({ ...initial, status: 'unavailable', error: workspaceErrorCopy(error),
+				activeId: [401, 403].includes(error?.status) ? null : current.activeId }));
 			return false;
+		} finally {
+			if (requestedId) selecting.current = false;
 		}
 	}, [context]);
 	const refresh = useCallback(() => load(null, true), [load]);
@@ -82,7 +89,8 @@ function AccountWorkspaces({ children }) {
 	}, [context, load, refresh]);
 	const active = useMemo(() => state.workspaces.find(row => row.id === state.activeId) || null, [state.workspaces, state.activeId]);
 	const locale = accountLocale(account);
-	const selectWorkspace = useCallback(id => load(id, true), [load]);
+	const selectWorkspace = useCallback(id => state.status === 'ready'
+		? load(id, true, state.preferenceRevision) : Promise.resolve(false), [load, state.status, state.preferenceRevision]);
 	const value = useMemo(() => {
 		const ctx = state.status === 'ready' && active && accountId
 			? { personId: accountId, workspaceId: active.id, role: account?.identity, locale }
