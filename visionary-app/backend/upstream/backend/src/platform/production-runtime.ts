@@ -9,6 +9,8 @@ const hostedRealms = {
   },
   staging: {
     projectId: 'visionary-product-dev-174851', origin: 'https://visionary-staging-911732943361.asia-south1.run.app',
+    browserService: 'visionary-staging-browser',
+    browserOrigin: 'https://visionary-staging-browser-911732943361.asia-south1.run.app',
     webDigest: '8b6ae842e1ff8b1b2e17cd7e16cc088ca73581e13ba8e2652874c87e825bcd17',
   },
 };
@@ -19,6 +21,9 @@ export function productionRuntimeSettings(config: Settings, webRealm?: string) {
   const kind = config.get('FIREBASE_PROJECT_KIND') ?? 'production';
   if (kind !== 'production' && kind !== 'staging') throw Error('Unknown hosted account realm.');
   const realm = hostedRealms[kind];
+  const browserService = config.get('K_SERVICE') === hostedRealms.staging.browserService;
+  if (browserService && kind !== 'staging') throw Error('The browser staging service requires the staging account realm.');
+  const origin = browserService ? hostedRealms.staging.browserOrigin : realm.origin;
   const authDomain = realm.projectId + '.firebaseapp.com';
   if ((webRealm !== undefined && webRealm !== realm.webDigest) ||
       (kind === 'staging' && (!webRealm || credential || config.get('AUTH_TRUST_PROXY_HOPS') !== '1'))) {
@@ -27,7 +32,7 @@ export function productionRuntimeSettings(config: Settings, webRealm?: string) {
   if (config.get('NODE_ENV') !== 'production' || typeof key !== 'string' || key.length < 32 ||
       config.get('FIREBASE_PROJECT_ID') !== realm.projectId ||
       config.get('FIRESTORE_DATABASE_ID') !== 'default' || config.get('FIREBASE_AUTH_DOMAIN') !== authDomain ||
-      config.get('AUTH_PUBLIC_ORIGIN') !== realm.origin ||
+      config.get('AUTH_PUBLIC_ORIGIN') !== origin ||
       typeof port !== 'string' || !/^[1-9]\d{0,4}$/.test(port) || Number(port) > 65535 ||
       !['1', '2'].includes(String(config.get('AUTH_TRUST_PROXY_HOPS'))) ||
       (credential && (typeof credential !== 'string' || !isAbsolute(credential))) ||

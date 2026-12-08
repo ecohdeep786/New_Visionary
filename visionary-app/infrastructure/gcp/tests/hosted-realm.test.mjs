@@ -40,6 +40,19 @@ test('staging requires its compiled web realm and never accepts production bindi
   ]) assert.throws(() => productionRuntimeSettings(settings(dev, change), devDigest));
 });
 
+test('the browser staging service has its own exact HTTPS origin and staging account realm', () => {
+  const browser = {
+    K_SERVICE: 'visionary-staging-browser',
+    AUTH_PUBLIC_ORIGIN: 'https://visionary-staging-browser-911732943361.asia-south1.run.app',
+  };
+  assert.equal(productionRuntimeSettings(settings(dev, browser), devDigest).port, 8080);
+  assert.throws(() => productionRuntimeSettings(settings(dev, browser), prodDigest));
+  assert.throws(() => productionRuntimeSettings(settings(prod, { K_SERVICE: browser.K_SERVICE }), prodDigest));
+  assert.throws(() => productionRuntimeSettings(settings(dev, { K_SERVICE: browser.K_SERVICE }), devDigest));
+  assert.throws(() => productionRuntimeSettings(settings(dev, { ...browser, K_SERVICE: 'visionary-staging' }), devDigest));
+  assert.throws(() => productionRuntimeSettings(settings(dev, { ...browser, AUTH_PUBLIC_ORIGIN: 'http://127.0.0.1:38148' }), devDigest));
+});
+
 test('incomplete or mixed browser settings cannot produce an admitted staging image', () => {
   const mixed = { ...prodWeb, VITE_FIREBASE_PROJECT_ID: dev, VITE_FIREBASE_AUTH_DOMAIN: dev + '.firebaseapp.com' };
   assert.throws(() => productionRuntimeSettings(settings(dev), webRealmDigest(mixed)));
