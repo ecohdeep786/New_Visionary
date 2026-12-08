@@ -110,28 +110,33 @@ export class ActivityService {
     });
   }
 
-  latestProject(scope: Scope) {
+  latestProject(scope: Scope, includeSources = false) {
     return this.scoped(scope, async tx => {
-      // Ensure creates revision one before the learner's first position is saved.
-        const [latest] = await tx.$queryRaw<{ id: string; workspaceId: string }[]>`
-          SELECT activity.id, activity."workspaceId"
-        FROM activities AS activity
-        JOIN build_projects AS project ON project.id = activity."objectId"
-          AND project.workspace_id = activity."workspaceId" AND project.owner_uid = activity.uid
-          JOIN workspace_memberships AS membership ON membership."workspaceId" = activity."workspaceId"
-            AND membership.uid = activity.uid AND membership.role IN ('OWNER', 'ADMIN', 'MEMBER')
-          WHERE activity.uid = ${scope.uid}
-            AND (${fileScope(Prisma.sql`activity.uid`, Prisma.sql`activity."workspaceId"`)})
-          AND activity.kind = 'BUILD' AND activity."objectType" = 'project'
-          AND activity.status IN ('IN_PROGRESS', 'WAITING') AND project.status <> 'completed'
-          AND activity.revision > 1
+      const sourceDraft = includeSources ? Prisma.sql`LEFT JOIN project_drafts source ON source.project_id = project.id` : Prisma.empty;
+      const changed = includeSources ? Prisma.sql`(activity.revision > 1 OR source.revision > 0)` : Prisma.sql`activity.revision > 1`;
+      const openedAt = includeSources ? Prisma.sql`GREATEST(activity."updatedAt", source.updated_at)` : Prisma.sql`activity."updatedAt"`;
+      const [latest] = await tx.$queryRaw<{ activityId: string | null; projectId: string; workspaceId: string; openedAt: Date }[]>`
+        SELECT project.id AS "projectId", project.workspace_id AS "workspaceId", activity.id AS "activityId", ${openedAt} AS "openedAt"
+        FROM build_projects project
+        JOIN workspace_memberships membership ON membership."workspaceId" = project.workspace_id
+          AND membership.uid = project.owner_uid AND membership.role IN ('OWNER', 'ADMIN', 'MEMBER')
+        LEFT JOIN activities activity ON activity."objectId"=project.id
+          AND activity."workspaceId"=project.workspace_id AND activity.uid=project.owner_uid
+          AND activity.kind='BUILD' AND activity."objectType"='project'
+          AND activity.status IN ('IN_PROGRESS', 'WAITING')
           AND (activity."currentStep" <> 'history' OR project.current_revision > 0)
-          ORDER BY (activity."workspaceId" = ${scope.workspaceId}) DESC, activity."updatedAt" DESC, activity.id DESC LIMIT 1`;
+        ${sourceDraft}
+        WHERE project.owner_uid = ${scope.uid} AND project.status <> 'completed'
+          AND (${fileScope(Prisma.sql`project.owner_uid`, Prisma.sql`project.workspace_id`)})
+          AND ${changed}
+        ORDER BY (project.workspace_id = ${scope.workspaceId}) DESC, "openedAt" DESC, project.id DESC LIMIT 1`;
       if (!latest) return null;
-        const target = { uid: scope.uid, workspaceId: latest.workspaceId };
-        if (target.workspaceId !== scope.workspaceId) await this.confirmScope(tx, target);
-        const activity = await this.activity(tx, target, latest.id);
-        return this.snapshot(tx, activity, await this.project(tx, target, activity.objectId));
+      const target = { uid: scope.uid, workspaceId: latest.workspaceId };
+      if (target.workspaceId !== scope.workspaceId) await this.confirmScope(tx, target);
+      const object = await this.project(tx, target, latest.projectId);
+      const position = latest.activityId ? await this.snapshot(tx, await this.activity(tx, target, latest.activityId), object)
+        : { activity: null, checkpoint: null, object };
+      return { ...position, workspaceId: latest.workspaceId, openedAt: latest.openedAt };
     });
   }
 

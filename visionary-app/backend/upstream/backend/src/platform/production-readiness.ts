@@ -223,6 +223,9 @@ export function productionReadiness(
         }, { maxWait: 1_500, timeout: 3_000 });
       },
     } : {}),
+    ...(config.get('DATA_PROJECT_SOURCE_EDITOR_ENABLED') === 'true' ? {
+      async projectSourceSql() { await projects.checkSourceAccess(); },
+    } : {}),
     async cloudStorage(signal) {
       const { project } = workspaceCloudSqlTarget(config);
       const bucket = config.get<string>('DATA_PROJECT_UPLOAD_BUCKET');

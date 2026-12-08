@@ -676,6 +676,22 @@
           "afterSha256": "b4fec2011fb6f46cc1acfb0b91e3b07f8896446ae9c9103e8fcd78ad67e410a7"
         }
       ]
+    },
+    {
+      "id": "2026-12-08-project-source-drafts",
+      "date": "2026-12-08",
+      "decision": "Desktop master blueprint, section 6.5 and WP-04.",
+      "reason": "Persist revision-bound private project source drafts and immutable source snapshots.",
+      "diff": "integration/upstream-patches/2026-12-08-project-source-drafts.patch",
+      "diffSha256": "e0f0646d1f87d7ad90291178dbd4d870e156285e165c2120fa9a1c1451c5c575",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "b4fec2011fb6f46cc1acfb0b91e3b07f8896446ae9c9103e8fcd78ad67e410a7",
+          "afterSha256": "d5c27d2617c313c3319fc7d084cf1692d8bba5c32be482f5ba12392ddeb05245"
+        }
+      ]
     }
   ]
 }

@@ -9,6 +9,7 @@ import { createConnectedWorkspaces, workspacePages } from './services/connectedW
 import { createPersonalCurriculum } from './services/personalCurriculum';
 import { continuityClient } from './services/continuityClient';
 import { privateProjects } from './services/privateProjects';
+import { sourceRevisionParameter } from './services/projectSourceClient';
 import { createLearningClosure, listPracticeQueue, listRecentLearning, listSavedLearning } from './services/connectedLearning';
 import { learningResumeClient } from './services/learningResumeClient';
 import { localMigrationClient } from './services/localMigrationClient';
@@ -21,7 +22,8 @@ const handler = createStaticHandler(productRoutes);
 async function projectPage(url, accountId, workspaceId, read) {
   const projectId = url.searchParams.get('project') ?? url.searchParams.get('artifact');
   const activityId = url.searchParams.get('activity');
-  const result = { workspaceId, projectId, activityId };
+  const sourceRevision = url.searchParams.get('revision');
+  const result = { workspaceId, projectId, activityId, sourceRevision };
   try {
     const profile = await read('/auth/me?passive=1&projectFeatures=1', { accountId });
     if (profile?.id !== accountId || typeof profile.workspace_features?.private_projects !== 'boolean') throw Error();
@@ -30,9 +32,12 @@ async function projectPage(url, accountId, workspaceId, read) {
     const client = privateProjects({ personId: accountId, workspaceId }, () => accountId, () => true, read, result.features);
     if (!projectId) result.page = await client.list();
     else {
-      const [record, position] = await Promise.all([client.current(projectId), client.position?.read(projectId, activityId)]);
+      const [record, position, source] = await Promise.all([client.current(projectId), client.position?.read(projectId, activityId),
+        client.sources?.read(projectId, { revision: sourceRevisionParameter(sourceRevision) })
+          .then(draft => ({ draft }), error => ({ unavailable: [401, 403, 404].includes(error?.status) }))]);
       result.record = record;
       result.position = position;
+      result.source = source;
     }
   } catch { result.failed = true; }
   return result;

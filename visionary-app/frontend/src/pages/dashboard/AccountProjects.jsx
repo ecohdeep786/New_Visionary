@@ -45,9 +45,18 @@ function ProjectAccess({scope}) {
   if(!available) return <ProjectPreview locale={locale}/>;
   const id=params.get('project') ?? params.get('artifact');
   const activityId = params.get('activity');
-  const seed = initial?.projectId === id && initial.activityId === activityId ? initial : null;
+  const sourceRevision = params.get('revision');
+  const seed = initial?.projectId === id && initial.activityId === activityId && (initial.sourceRevision ?? null) === sourceRevision ? initial : null;
+  const openSourceRevision = number => setParams(previous => {
+    const next = new URLSearchParams(previous);
+    next.delete('artifact');
+    next.set('project', id);
+    if (number === null) next.delete('revision');
+    else next.set('revision', String(number));
+    return next;
+  });
   return id ? <PrivateProjectEditor key={JSON.stringify([id, activityId])} client={client} id={id} activityId={activityId}
-    initial={seed} locale={locale} onBack={()=>setParams({})}/> :
+    initial={seed} locale={locale} onBack={()=>setParams({})} sourceRevision={sourceRevision} onSourceRevision={openSourceRevision}/> :
     <PrivateProjectList client={client} initialPage={seed?.page} locale={locale} open={id=>setParams({artifact:id})}/>;
 }
 

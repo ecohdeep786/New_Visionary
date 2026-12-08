@@ -1,6 +1,7 @@
 import { readSavedFile } from './readSavedFile.js';
 import { privateProjectUploads } from './privateProjectUploads.js';
 import { projectPositionClient } from './projectPositionClient.js';
+import { projectSourceClient } from './projectSourceClient.js';
 import { createAuthTransport } from '../api/firebase/authTransport.js';
 
 const transport = createAuthTransport({ basePath: '/api' });
@@ -16,11 +17,13 @@ export function privateProjects(scope, currentAccount, active, request = transpo
   let revisionFilesEnabled = false;
   let downloadsEnabled = false;
   let continuityEnabled = false;
+  let sourceEditorEnabled = false;
   function applyFeatures(features) {
     uploadsEnabled = features?.private_project_uploads === true;
     downloadsEnabled = uploadsEnabled && features.private_project_downloads === true;
     revisionFilesEnabled = uploadsEnabled && features.private_project_revision_files === true;
     continuityEnabled = features?.private_project_continuity === true;
+    sourceEditorEnabled = features?.private_project_source_editor === true;
     return features?.private_projects === true;
   }
   applyFeatures(initialFeatures);
@@ -41,6 +44,7 @@ export function privateProjects(scope, currentAccount, active, request = transpo
     if (!projectId(id)) throw Error('Invalid project.');
     return root + '/' + id;
   };
+  const sources = projectSourceClient(personId, workspaceId, path, scopedRequest);
   function owned(p) {
     if (
       !projectId(p?.projectId) ||
@@ -76,6 +80,7 @@ export function privateProjects(scope, currentAccount, active, request = transpo
       !Number.isSafeInteger(r.revisionNo) ||
       r.revisionNo < 1 ||
       !/^[a-f0-9]{64}$/.test(r.manifest?.contentDigest ?? '') ||
+      (r.manifest.sourceFilesDigest !== undefined && !/^[a-f0-9]{64}$/.test(r.manifest.sourceFilesDigest)) ||
       typeof r.payload?.body !== 'string' ||
       typeof r.payload?.title !== 'string' ||
       !Array.isArray(r.payload?.milestones) ||
@@ -94,13 +99,15 @@ export function privateProjects(scope, currentAccount, active, request = transpo
       r?.projectId !== id ||
       !['committed', 'duplicate'].includes(r.outcome) ||
       r.revisionNo !== command.baseRevision + 1 ||
-      !/^[a-f0-9]{64}$/.test(r.manifest?.contentDigest ?? '')
+      !/^[a-f0-9]{64}$/.test(r.manifest?.contentDigest ?? '') ||
+      (command.sourceDraft && r.manifest.sourceFilesDigest !== command.sourceDraft.digest)
     )
       throw Error('Unverified save receipt.');
     return r;
   }
   return {
     get position() { return continuityEnabled ? position : null; },
+    get sources() { return sourceEditorEnabled ? sources : null; },
     files: privateProjectUploads(path, scopedRequest),
     get downloadsEnabled() { return downloadsEnabled; },
     async downloadFile(id, version, file, signal) {

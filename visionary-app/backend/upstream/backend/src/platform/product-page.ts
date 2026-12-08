@@ -64,6 +64,8 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
         });
         if (path === '/auth/me?passive=1&projectFeatures=1') return await accounts.me(scoped, '1', undefined, '1');
         if (path === '/auth/me?passive=1&libraryFeatures=1') return await accounts.me(scoped, '1', '1');
+        const sources = /^\/workspaces\/([^/]+)\/projects\/(prj_[a-f\d-]+)\/drafts$/.exec(resource.pathname);
+        if (sources) return await projects.getSourceDraft(scoped, decodeURIComponent(sources[1]), sources[2], query);
         const conversation = /^\/workspaces\/([A-Za-z0-9_-]+)\/guide\/conversations(?:\/([a-f\d-]+))?$/.exec(resource.pathname);
         if (conversation) return conversation[2]
           ? await guide.detail(scoped, conversation[1], conversation[2], query)

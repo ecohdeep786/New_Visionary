@@ -22,6 +22,7 @@ import { FirebaseProductService } from '../auth/firebase-product/firebase-produc
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
 import { FilePolicyError } from '../file/upload.service';
 import { projectHistoryPage } from './project-lookups';
+import { projectSourceCommand, projectSourcePin, projectSourceQuery } from './project-source-contract';
 import { isConsentVersion } from '../consent/consent-types';
 import { SavedFileDelivery } from './saved-file-delivery';
 import { readProjectPart } from './read-project-part';
@@ -143,8 +144,14 @@ export class ProjectsController extends ProductRequestAuthority {
           ...(error instanceof UnavailableRevisionFile && { file: error.file }),
         });
         if (error.code === 'invalid_project') throw new BadRequestException('Invalid project command.');
-        if (error.code === 'unknown_revision' || error.code === 'unavailable')
+        if (error.code === 'unknown_revision' || error.code === 'source_path_unavailable' || error.code === 'unavailable')
           throw new NotFoundException('Project unavailable.');
+        if (error.code === 'draft_conflict')
+          throw new ConflictException({ code: error.code, message: 'Your source draft or project revision changed.' });
+        if (error.code === 'source_path_conflict')
+          throw new ConflictException({ code: error.code, message: 'Another file or folder uses that path.' });
+        if (error.code === 'source_file_limit')
+          throw new PayloadTooLargeException({ code: error.code, message: 'This source draft has reached its file limit.' });
         if (error.code === 'command_conflict')
           throw new ConflictException({
             message: 'This command was already used for a different edit.',
@@ -325,6 +332,28 @@ export class ProjectsController extends ProductRequestAuthority {
     }, 'download');
   }
 
+  @Get(':id/drafts')
+  @Header('Cache-Control', 'no-store')
+  getSourceDraft(
+    @Req() req: Request,
+    @Param('workspaceId') workspace: string,
+    @Param('id') id: string,
+    @Query() query: Record<string, unknown>,
+  ) {
+    return this.access(req, workspace, false, (service, owner) => service.sourceDraft(id, owner, projectSourceQuery(query)));
+  }
+
+  @Post(':id/drafts')
+  @Header('Cache-Control', 'no-store')
+  writeSourceDraft(
+    @Req() req: Request,
+    @Param('workspaceId') workspace: string,
+    @Param('id') id: string,
+    @Body() input: unknown,
+  ) {
+    return this.access(req, workspace, true, (service, owner) => service.saveSourceDraft(id, owner, projectSourceCommand(input)));
+  }
+
   @Get(':id/revisions')
   @Header('Cache-Control', 'no-store')
   history(
@@ -351,7 +380,8 @@ export class ProjectsController extends ProductRequestAuthority {
   ) {
     return this.access(req, workspace, true, async (s, o) => {
       const hasFiles = input !== null && typeof input === 'object' && Object.prototype.hasOwnProperty.call(input, 'fileIds');
-      const v = body(input, hasFiles ? ['commandId', 'baseRevision', 'draft', 'fileIds'] : ['commandId', 'baseRevision', 'draft']);
+      const hasSource = input !== null && typeof input === 'object' && Object.prototype.hasOwnProperty.call(input, 'sourceDraft');
+      const v = body(input, ['commandId', 'baseRevision', 'draft', ...(hasFiles ? ['fileIds'] : []), ...(hasSource ? ['sourceDraft'] : [])]);
       if (hasFiles && this.config.get('DATA_PROJECT_REVISION_FILES_ENABLED') !== 'true')
         throw new BadRequestException('File selection unavailable.');
       return receipt(
@@ -362,6 +392,7 @@ export class ProjectsController extends ProductRequestAuthority {
           expectedBaseRevision: integer(v.baseRevision),
           payload: draft(v.draft),
           fileIds: v.fileIds,
+          sourcePin: hasSource ? projectSourcePin(v.sourceDraft) : undefined,
         }),
       );
     });

@@ -42,6 +42,7 @@ export class FirebaseProductController extends ProductRequestAuthority {
       return { ...profile, workspace_features: {
         private_projects: privateProjects,
         private_project_continuity: privateProjects && this.config.get('DATA_CONTINUITY_ENABLED') === 'true',
+        private_project_source_editor: privateProjects && this.config.get('DATA_PROJECT_SOURCE_EDITOR_ENABLED') === 'true',
         private_project_revision_files: privateProjects && this.config.get('DATA_PROJECT_UPLOADS_ENABLED') === 'true' &&
           this.config.get('DATA_PROJECT_REVISION_FILES_ENABLED') === 'true',
         private_project_downloads: privateProjects && this.config.get('DATA_PROJECT_UPLOADS_ENABLED') === 'true' &&

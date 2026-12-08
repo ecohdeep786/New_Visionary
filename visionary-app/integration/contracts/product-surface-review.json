@@ -2315,6 +2315,17 @@
         "POST /api/workspaces/:workspaceId/projects"
       ]
     },
+    "frontend/src/components/dashboard/ProjectSourceEditor.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Reads and edits the private project file tree, retains the selected file and compares the draft with the saved project version.",
+      "followUp": ["SYNC-02"],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/projects/:id/drafts",
+        "POST /api/workspaces/:workspaceId/projects/:id/drafts"
+      ]
+    },
     "frontend/src/components/dashboard/PrivateProjectEditor.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
@@ -2900,6 +2911,25 @@
         "ACCEPT-05"
       ],
       "endpoints": []
+    },
+    {
+      "id": "private-project-source-drafts",
+      "state": "connected",
+      "execution": "server",
+      "routes": ["/dashboard/build", "/dashboard/home"],
+      "files": [
+        "frontend/src/pages/dashboard/AccountProjects.jsx",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
+        "frontend/src/services/projectSourceClient.js"
+      ],
+      "reason": "Private text files and editor selection are stored in the owning SQL project. Saving a project version pins the exact file tree for later readback. Hosted acceptance is pending.",
+      "followUp": ["SYNC-02"],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/projects/:id/drafts",
+        "POST /api/workspaces/:workspaceId/projects/:id/drafts",
+        "POST /api/workspaces/:workspaceId/projects/:id/revisions"
+      ]
     },
     {
       "id": "learn-to-build-private-project",

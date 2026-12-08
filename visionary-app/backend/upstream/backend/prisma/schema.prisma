@@ -1408,6 +1408,9 @@ model BuildProject {
   workspace       Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   revisions       BuildRevision[]
   uploads         ProjectFileUpload[]
+  sourceDraft     ProjectDraft?
+  sourceSnapshots ProjectSourceSnapshot[]
+  sourceCommands  ProjectDraftCommand[]
   @@unique([id, ownerUid, workspaceId], map: "build_projects_identity")
   @@unique([ownerUid, workspaceId, createKey])
   @@index([ownerUid, workspaceId, id], map: "build_projects_owner_list")
@@ -1428,9 +1431,62 @@ model BuildRevision {
   restorations  BuildRevision[] @relation("BuildRestore")
   filesDigest   String? @map("files_digest")
   files         BuildRevisionFile[]
+  sourceFiles   BuildRevisionSource?
   @@id([projectId, revisionNo])
   @@unique([projectId, saveKey])
   @@map("build_revisions")
+}
+
+model ProjectDraft {
+  projectId       String       @id @map("project_id")
+  baseRevision    Int          @map("base_revision")
+  revision        Int
+  manifestDigest  String       @map("manifest_digest")
+  sourceFiles     Json         @map("source_files")
+  selectedPath    String?      @map("selected_path")
+  selectionStart  Int          @default(0) @map("selection_start")
+  selectionEnd    Int          @default(0) @map("selection_end")
+  scrollTop       Int          @default(0) @map("scroll_top")
+  updatedAt       DateTime     @default(now()) @map("updated_at")
+  project         BuildProject @relation(fields: [projectId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("project_drafts")
+}
+
+model ProjectSourceSnapshot {
+  projectId   String       @map("project_id")
+  digest      String
+  sourceFiles Json         @map("source_files")
+  project     BuildProject @relation(fields: [projectId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  versions    BuildRevisionSource[]
+
+  @@id([projectId, digest])
+  @@map("project_source_snapshots")
+}
+
+model BuildRevisionSource {
+  projectId      String  @map("project_id")
+  revisionNo     Int     @map("revision_no")
+  snapshotDigest String  @map("snapshot_digest")
+  draftRevision  Int?    @map("draft_revision")
+  revision       BuildRevision          @relation(fields: [projectId, revisionNo], references: [projectId, revisionNo], onDelete: Cascade, onUpdate: NoAction)
+  snapshot       ProjectSourceSnapshot  @relation(fields: [projectId, snapshotDigest], references: [projectId, digest], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([projectId, revisionNo])
+  @@index([projectId, snapshotDigest], map: "build_revision_sources_snapshot_idx")
+  @@map("build_revision_sources")
+}
+
+model ProjectDraftCommand {
+  projectId      String   @map("project_id")
+  commandId      String   @map("command_id")
+  payloadDigest  String   @map("payload_digest")
+  revision       Int
+  manifestDigest String   @map("manifest_digest")
+  project        BuildProject @relation(fields: [projectId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([projectId, commandId])
+  @@map("project_draft_commands")
 }
 
 model BuildRevisionFile {

@@ -408,6 +408,30 @@
       ],
       "state": "observed"
     },
+    "projectSourceRead": {
+      "actor": "Current expected account, device session, adult onboarding and per-account read budget",
+      "workspace": "Current workspace permission and private project ownership checked under row locks",
+      "object": "A bounded file tree and one selected file resolve from a scoped draft or an exact immutable revision",
+      "source": "File paths, contents and selections belong to the authorized private project",
+      "consent": "Reading code grants no execution or distribution capability",
+      "stores": [
+        "projects",
+        "auth"
+      ],
+      "state": "observed"
+    },
+    "projectSourceWrite": {
+      "actor": "Current expected account, device session, exact origin and CSRF, adult onboarding and command budget",
+      "workspace": "Current workspace permission and private project ownership checked again on command replay",
+      "object": "Stable receipts and a two-revision precondition protect the mutable file tree. Saving a project version pins its complete source digest.",
+      "source": "Every text draft follows the portable path, size and count contracts",
+      "consent": "Authored source remains private to the account and separate execution and deployment authorities are required",
+      "stores": [
+        "projects",
+        "auth"
+      ],
+      "state": "observed"
+    },
     "libraryRead": {
       "actor": "Current verified session/device, expected account and per-UID read budget",
       "workspace": "Live workspace membership and tombstone checks in the same SQL snapshot",
@@ -1083,6 +1107,13 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "GET /api/workspaces/:workspaceId/projects/:id/drafts",
+      "profile": "projectSourceRead",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "GET /api/workspaces/:workspaceId/projects/:id/revisions",
       "profile": "projectRead",
       "controller": "ProjectsController",
@@ -1498,6 +1529,13 @@
     {
       "route": "POST /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/complete",
       "profile": "projectUploadWrite",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/projects/:id/drafts",
+      "profile": "projectSourceWrite",
       "controller": "ProjectsController",
       "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
       "exposure": "registered-controller"
@@ -2105,6 +2143,21 @@
       ]
     },
     {
+      "id": "private-project-source-drafts",
+      "profile": "projectSourceWrite",
+      "datedCheckpointClassification": "connected",
+      "currentAuthorityNotEstablishedByCheckpoint": true,
+      "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
+      "registeredRoutes": [
+        "GET /api/workspaces/:workspaceId/projects/:id/drafts",
+        "POST /api/workspaces/:workspaceId/projects/:id/drafts",
+        "POST /api/workspaces/:workspaceId/projects/:id/revisions"
+      ],
+      "followUpSourceIds": [
+        "SYNC-02"
+      ]
+    },
+    {
       "id": "learn-to-build-private-project",
       "profile": "projectWrite",
       "datedCheckpointClassification": "connected",
@@ -2407,7 +2460,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "sha256Lf": "915bf1ac95f7c49fb0ab8873c924e9e451447da4fe6500a9280f9a37977b8a96"
+      "sha256Lf": "860a5b415da5d1b9fc2f8d4b70547ee6a432951a2b6f6cf02350dc674f4fe962"
     },
     {
       "file": "backend/upstream/backend/src/guide/intelligence-status.controller.ts",
@@ -2415,7 +2468,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "sha256Lf": "10eac3fae21e5b85a390e967efb2a3eda0de6f4737c153d1bf44b7546bc51261"
+      "sha256Lf": "0a185b91f8916a96d71120a176d697bd1b81349947f27e84c23c799d979b24bc"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/account.controller.ts",
@@ -2475,7 +2528,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "sha256Lf": "c0dae766797572b41d01f20bfa21182d593958aa5da94df0925ca2c689f8a23b"
+      "sha256Lf": "76ef2989681f63c91c0a13dff4851a6511c076a2db1bcb355b89f68be5512b6a"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/workspace-membership.controller.ts",
@@ -2527,11 +2580,11 @@
     },
     {
       "file": "backend/upstream/backend/src/continuity/activity.service.ts",
-      "sha256Lf": "46f2625e163279808bfcd8e83004baa9872b0fb2952cc1e92113c90240297565"
+      "sha256Lf": "78f8bd9a5989514f52dd6f852a12ee5d527724e9d9f7f6ddec7e98e0a19e3722"
     },
     {
       "file": "backend/upstream/backend/src/continuity/continuity-query.service.ts",
-      "sha256Lf": "dd5bc5bc975ed13b82b49a152c20b1a00b68112957a23136d2751990ff723cb4"
+      "sha256Lf": "ab993b9304d4b3c399b911ee2ed470a28f3065d8059356feabcac093327a1584"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-workspace-access.ts",
@@ -2564,6 +2617,18 @@
     {
       "file": "backend/upstream/backend/src/guide/intelligence-gateway.ts",
       "sha256Lf": "1a8a5a8a8b2a1d2558f9f367c37565f98cb2cdfdf5f41ec6afc89aad4a848b55"
+    },
+    {
+      "file": "backend/upstream/backend/src/projects/project-source-contract.ts",
+      "sha256Lf": "cf6d16e0805f4e7d72597a458ffbd4e37595564147f4e2adfcecdeb8682d0803"
+    },
+    {
+      "file": "backend/upstream/backend/src/projects/project-sources.ts",
+      "sha256Lf": "145674abc6f60c5fa8b2d205ef33921abf9f97d6edebc5748e5f6f2605914fec"
+    },
+    {
+      "file": "backend/upstream/backend/src/projects/project-source-authority.ts",
+      "sha256Lf": "c481a6d5f916267f574ca94321ff5d72569f25ed95e812ecf89e5fd84f07ad38"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.service.ts",
@@ -2687,15 +2752,15 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/project-service.ts",
-      "sha256Lf": "567c273dfde19df887ec20b5d6b9522f9b4f17630762c8e2515d508d43f8c0b2"
+      "sha256Lf": "a6b18c6f9b00928c0299fbd02394762c01f40b0fe9052e27eee4a74cb401a6c4"
     },
     {
       "file": "backend/upstream/backend/src/projects/product-projects.ts",
-      "sha256Lf": "f786f34fac684e4ec45fb850a75a2d79b4613a5d5649255be0db0f3aaa8ea81b"
+      "sha256Lf": "3ae47a37fb4d213b36e038f52173c80b9becdff7677ef0a71a964345ac9ef978"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-types.ts",
-      "sha256Lf": "b7d73fed45d81227cb669bd598824125faed2bd179204151423f4b0b2f684ae7"
+      "sha256Lf": "56eb8bddb8fabc57dda555c6036c3b3f72308fb09cf22485a837e3b86b70b7b6"
     },
     {
       "file": "backend/upstream/backend/src/file/file-store.sql.ts",
@@ -2815,15 +2880,15 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "9e628ec56161a64dc772bfaf576e412416af945c2afdc9661359c440b5fca9c2"
+      "sha256Lf": "a55a60cd9c548332b162fad60b731a0cebd09bf0f12d59c94539a9bcd831addd"
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "d6e635641145cb37ae20b93cdc7dbe3aa03086eb58d62c300749b7e405b48c19"
+      "sha256Lf": "71440e1c58dab02f0541f269ef375a4e444b33133a5cff69eb5987e755ffd4f6"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "0013eaf1470af3e162a47d341c464bc5ff9579f99ed50c073e45140c7a216262"
+      "sha256Lf": "4940ab6f2a0154c46e3a174e643efbb875bcb2256e973804397543187100dc8a"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

@@ -3,10 +3,13 @@ import { useBlocker } from 'react-router-dom';
 import PrivateProjectFiles from './PrivateProjectFiles';
 import SavedFileDownload from './SavedFileDownload';
 import ProjectCriteria from './ProjectCriteria';
+import ProjectSourceEditor from './ProjectSourceEditor';
 import { projectCopy } from '@/lib/projectCopy';
+import { projectSourceCopy } from '@/lib/projectSourceCopy';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { useProjectPosition } from '@/hooks/useProjectPosition';
 import { sameProjectView } from '@/services/projectPositionClient';
+import { sourceRevisionParameter } from '@/services/projectSourceClient';
 import ProductAction from '@/components/ui/ProductAction';
 
 const milestones = [
@@ -64,7 +67,7 @@ function SavedDetails({ draft, files, t, client, projectId, version }) {
   );
 }
 
-export default function PrivateProjectEditor({ client, id, activityId, locale, onBack, initial }) {
+export default function PrivateProjectEditor({ client, id, activityId, locale, onBack, initial, sourceRevision = null, onSourceRevision }) {
   const t = projectCopy(locale);
   const copy = connectedSurfaceCopy(locale);
   const [record, setRecord] = useState(initial?.record ?? null),
@@ -90,12 +93,15 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
   const requestedHistory = useRef(false);
   const [draftLoaded, setDraftLoaded] = useState(false);
   const [replaceOlderDraft, setReplaceOlderDraft] = useState(false);
+  const [sourceState, setSourceState] = useState(null);
+  const [reloadSources, setReloadSources] = useState(0);
   const preserved = useRef(null);
   const { current: position, state: positionState, reload: reloadPosition, save: savePosition } =
     useProjectPosition(client.position, id, activityId, initial?.position);
   const workingSignature = signature(draft, fileIds);
   const committedSignature = record && signature(fromRecord(record), savedFileIds(record));
-  const dirty = record && workingSignature !== committedSignature;
+  const documentDirty = Boolean(record && workingSignature !== committedSignature);
+  const dirty = documentDirty || Boolean(sourceState?.pin);
   const confirmedDraft = record && editorState(record, position?.draft?.sourceRevision === record.project.currentRevision ? position.draft : null);
   const draftNeedsSave = draftLoaded && confirmedDraft && (workingSignature !== signature(confirmedDraft.draft, confirmedDraft.fileIds) ||
     replaceOlderDraft && position?.draft && position.draft.sourceRevision !== record.project.currentRevision);
@@ -135,7 +141,8 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
     }
     setDraftLoaded(true);
   }, [client, record, position, positionState, draftLoaded, committedSignature]);
-  const unsaved = Boolean(pending || newer || (client.position && position?.open !== false ? draftNeedsSave || viewNeedsSave : dirty));
+  const unsaved = Boolean(pending || newer || sourceState?.unsaved ||
+    (client.position && position?.open !== false ? draftNeedsSave || viewNeedsSave : documentDirty));
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
       unsaved &&
@@ -161,8 +168,15 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
     setMessage('');
     setPending(action);
     try {
-      await client[action.kind](id, action.command);
+      const receipt = await client[action.kind](id, action.command);
       const next = await client.current(id);
+      if (next.head?.revisionNo !== receipt.revisionNo || next.head?.manifest.contentDigest !== receipt.manifest.contentDigest ||
+          next.head?.manifest.sourceFilesDigest !== receipt.manifest.sourceFilesDigest) {
+        setNewer(next);
+        setPending(null);
+        setMessage('A newer revision is available. Review it before saving.');
+        return;
+      }
       if (next.head?.files?.some(f => f.uploadId === unavailableFile?.uploadId)) setUnavailableFile(null);
       setRecord(next);
       setFileIds(savedFileIds(next));
@@ -200,7 +214,9 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
         setMessage('This document has reached its size limit.');
       } else if ([400, 401, 403, 404, 409].includes(e.status)) {
         setPending(null);
-        setMessage('Your project could not be saved. Your edits are still here.');
+        if (e.code === 'draft_conflict') setReloadSources(value => value + 1);
+        setMessage(e.code === 'draft_conflict' ? 'The source draft changed. Check the latest files before saving.' :
+          'Your project could not be saved. Your edits are still here.');
       } else setMessage('The save could not be confirmed. Retry to check it.');
     } finally {
       lock.current = false;
@@ -313,7 +329,29 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
     reloadPosition();
   }
   const blocked = busy || Boolean(pending) || Boolean(newer) || Boolean(client.position && !draftLoaded);
-  const saveBlocked = blocked || Boolean(client.position && ['saving', 'retry', 'conflict', 'unavailable'].includes(positionState));
+  const saveBlocked = blocked || Boolean(client.position && ['saving', 'retry', 'conflict', 'unavailable'].includes(positionState)) ||
+    Boolean(client.sources && (!sourceState || sourceState.blocksVersion || sourceState.headRevision !== record?.project.currentRevision));
+  const sourceText = projectSourceCopy(locale);
+  async function reviewProjectForSources() {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    try {
+      const latest = await client.current(id);
+      if (documentDirty) setNewer(latest);
+      else {
+        setRecord(latest);
+        setDraft(fromRecord(latest));
+        setFileIds(savedFileIds(latest));
+      }
+      setMessage('');
+    } catch {
+      setMessage('Project history could not be opened.');
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
   return (
     <div className="v-page" lang={locale}>
       {blocker.state === 'blocked' && (
@@ -357,6 +395,7 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
                     baseRevision: record.project.currentRevision,
                     draft,
                     ...(client.revisionFilesEnabled && { fileIds }),
+                    ...(sourceState?.pin && { sourceDraft: sourceState.pin }),
                   },
                 },
               )
@@ -386,7 +425,7 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
       )}
       {message && (
         <p role="status" className="v-notice [overflow-wrap:anywhere]">
-          {t(message, { name: unavailableFile?.name ?? '' })}
+          {message === 'The source draft changed. Check the latest files before saving.' ? sourceText(message) : t(message, { name: unavailableFile?.name ?? '' })}
         </p>
       )}
       {!record &&
@@ -446,6 +485,10 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
               onChange={(e) => setDraft({ ...draft, title: e.target.value })}
             />
           </label>
+          {client.sources && record && <ProjectSourceEditor key={sourceRevision ?? 'draft'} id={id} client={client.sources}
+            head={record.project.currentRevision} revision={sourceRevisionParameter(sourceRevision)} seed={initial?.sourceRevision === sourceRevision ? initial?.source : undefined}
+            refresh={reloadSources} locked={busy || Boolean(pending) || Boolean(newer)} onState={setSourceState} onLatest={reviewProjectForSources}
+            onDraft={() => onSourceRevision(null)} locale={locale} />}
           <div className="v-project-workbench grid gap-6 xl:grid-cols-[1.2fr_1fr]">
             <section className="v-project-document-editor">
               <label className="text-sm">
@@ -547,6 +590,10 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
                         <h3 className="break-words">{r.payload.title}</h3>
                         <p className="whitespace-pre-wrap break-words">{r.payload.body}</p>
                         <SavedDetails draft={r.payload} files={r.files} t={t} client={client} projectId={id} version={r.revisionNo} />
+                        {client.sources && r.manifest.sourceFilesDigest && <ProductAction className="mt-3"
+                          disabled={sourceState?.unsaved} onClick={() => onSourceRevision(r.revisionNo)}>
+                          {sourceText('View source files')}
+                        </ProductAction>}
                         {r.revisionNo !== record.project.currentRevision && (
                           <button
                             className="v-button"

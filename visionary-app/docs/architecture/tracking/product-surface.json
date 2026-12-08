@@ -5425,6 +5425,7 @@
         "learning-resume-position",
         "guide-conversation-continuity",
         "ask-guide-model-turn",
+        "private-project-source-drafts",
         "stage-change-bridge-continuity",
         "teacher-private-growth",
         "personal-curriculum"
@@ -6432,6 +6433,7 @@
         "frontend/src/components/dashboard/PrivateProjectFiles.jsx",
         "frontend/src/components/dashboard/PrivateProjectList.jsx",
         "frontend/src/components/dashboard/ProjectCriteria.jsx",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/SavedFileDownload.jsx",
         "frontend/src/components/dashboard/UnavailableRecord.jsx",
@@ -6450,6 +6452,7 @@
         "frontend/src/components/landing/SpotIllustration/scenes-primary.jsx",
         "frontend/src/components/landing/SpotIllustration/scenes-wide.jsx",
         "frontend/src/components/ui/ProductAction.jsx",
+        "frontend/src/components/ui/ProductPanel.jsx",
         "frontend/src/components/ui/dialog.jsx",
         "frontend/src/components/ui/dropdown-menu.jsx",
         "frontend/src/components/ui/sheet.jsx",
@@ -6485,6 +6488,7 @@
         "frontend/src/lib/productSetup.js",
         "frontend/src/lib/professionalCopy.js",
         "frontend/src/lib/projectCopy.js",
+        "frontend/src/lib/projectSourceCopy.js",
         "frontend/src/lib/query-client.js",
         "frontend/src/lib/queryClientSetup.js",
         "frontend/src/lib/roleNotificationCopy.js",
@@ -6506,6 +6510,7 @@
         "frontend/src/services/privateProjectUploads.js",
         "frontend/src/services/privateProjects.js",
         "frontend/src/services/projectPositionClient.js",
+        "frontend/src/services/projectSourceClient.js",
         "frontend/src/services/readSavedFile.js"
       ],
       "roles": [
@@ -6562,26 +6567,28 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:320:9",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:333:13",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:336:13",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:344:9",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:348:11",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:373:13",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:374:46",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:378:13",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:394:11",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:407:13",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:420:13",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:439:13",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:453:17",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:475:13",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:495:17",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:511:15",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:527:15",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:540:25",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:551:27",
-        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:575:17",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:358:9",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:371:13",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:374:13",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:382:9",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:386:11",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:412:13",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:413:46",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:417:13",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:433:11",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:446:13",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:459:13",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:478:13",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:488:40",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:496:17",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:518:13",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:538:17",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:554:15",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:570:15",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:583:25",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:593:76",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:598:27",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx:622:17",
         "frontend/src/components/dashboard/PrivateProjectFiles.jsx:195:9",
         "frontend/src/components/dashboard/PrivateProjectFiles.jsx:206:7",
         "frontend/src/components/dashboard/PrivateProjectFiles.jsx:220:11",
@@ -6603,6 +6610,26 @@
         "frontend/src/components/dashboard/PrivateProjectList.jsx:201:17",
         "frontend/src/components/dashboard/PrivateProjectList.jsx:213:11",
         "frontend/src/components/dashboard/ProjectCriteria.jsx:6:852",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:52:9",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:248:30",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:249:9",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:255:33",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:256:27",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:259:21",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:261:7",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:262:18",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:266:7",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:267:7",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:271:28",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:277:7",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:281:9",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:288:9",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:291:11",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:298:27",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:304:29",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:305:29",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:308:28",
+        "frontend/src/components/dashboard/ProjectSourceEditor.jsx:312:15",
         "frontend/src/components/dashboard/SavedFileDownload.jsx:28:5",
         "frontend/src/components/dashboard/UnavailableRecord.jsx:16:5",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
@@ -6616,20 +6643,20 @@
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
         "frontend/src/pages/dashboard/AccountProjects.jsx:44:5",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:49:15",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:63:7",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:64:7",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:65:53",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:66:52",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:68:109",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:74:77",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:75:75",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:80:7",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:83:7",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:86:96",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:87:7",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:92:9",
-        "frontend/src/pages/dashboard/AccountProjects.jsx:93:9",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:58:15",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:72:7",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:73:7",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:74:53",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:75:52",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:77:109",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:83:77",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:84:75",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:89:7",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:92:7",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:95:96",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:96:7",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:101:9",
+        "frontend/src/pages/dashboard/AccountProjects.jsx:102:9",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -6640,6 +6667,7 @@
         "feedback-receipt",
         "workspace-role-switching",
         "student-home-next-action",
+        "private-project-source-drafts",
         "learn-to-build-private-project",
         "build-execution-public-apps",
         "professional-career-and-portfolio",
@@ -11771,7 +11799,7 @@
       "controller": "FirebaseProductController",
       "handler": "logout",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 83,
+      "line": 84,
       "column": 3
     },
     {
@@ -11780,7 +11808,7 @@
       "controller": "FirebaseProductController",
       "handler": "logoutAll",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 78,
+      "line": 79,
       "column": 3
     },
     {
@@ -11807,7 +11835,7 @@
       "controller": "FirebaseProductController",
       "handler": "onboarding",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 69,
+      "line": 70,
       "column": 3
     },
     {
@@ -11816,7 +11844,7 @@
       "controller": "FirebaseProductController",
       "handler": "introduction",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 75,
+      "line": 76,
       "column": 3
     },
     {
@@ -11825,7 +11853,7 @@
       "controller": "FirebaseProductController",
       "handler": "profile",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 72,
+      "line": 73,
       "column": 3
     },
     {
@@ -12194,7 +12222,7 @@
       "controller": "ProjectsController",
       "handler": "list",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 157,
+      "line": 164,
       "column": 3
     },
     {
@@ -12203,7 +12231,7 @@
       "controller": "ProjectsController",
       "handler": "create",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 168,
+      "line": 175,
       "column": 3
     },
     {
@@ -12212,7 +12240,7 @@
       "controller": "ProjectsController",
       "handler": "getProject",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 176,
+      "line": 183,
       "column": 3
     },
     {
@@ -12221,7 +12249,7 @@
       "controller": "ProjectsController",
       "handler": "listUploads",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 206,
+      "line": 213,
       "column": 3
     },
     {
@@ -12230,7 +12258,7 @@
       "controller": "ProjectsController",
       "handler": "beginUpload",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 181,
+      "line": 188,
       "column": 3
     },
     {
@@ -12239,7 +12267,7 @@
       "controller": "ProjectsController",
       "handler": "uploadProgress",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 217,
+      "line": 224,
       "column": 3
     },
     {
@@ -12248,7 +12276,7 @@
       "controller": "ProjectsController",
       "handler": "cancelUpload",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 283,
+      "line": 290,
       "column": 3
     },
     {
@@ -12257,7 +12285,7 @@
       "controller": "ProjectsController",
       "handler": "completeUpload",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 262,
+      "line": 269,
       "column": 3
     },
     {
@@ -12266,7 +12294,25 @@
       "controller": "ProjectsController",
       "handler": "appendUpload",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 228,
+      "line": 235,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspaces/:workspaceId/projects/:id/drafts",
+      "controller": "ProjectsController",
+      "handler": "getSourceDraft",
+      "file": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "line": 335,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/:workspaceId/projects/:id/drafts",
+      "controller": "ProjectsController",
+      "handler": "writeSourceDraft",
+      "file": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "line": 346,
       "column": 3
     },
     {
@@ -12275,7 +12321,7 @@
       "controller": "ProjectsController",
       "handler": "restore",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 369,
+      "line": 400,
       "column": 3
     },
     {
@@ -12284,7 +12330,7 @@
       "controller": "ProjectsController",
       "handler": "history",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 328,
+      "line": 357,
       "column": 3
     },
     {
@@ -12293,7 +12339,7 @@
       "controller": "ProjectsController",
       "handler": "save",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 344,
+      "line": 373,
       "column": 3
     },
     {
@@ -12302,7 +12348,7 @@
       "controller": "ProjectsController",
       "handler": "downloadFile",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 304,
+      "line": 311,
       "column": 3
     }
   ],
@@ -28691,9 +28737,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:320:9",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:358:9",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 320,
+      "line": 358,
       "column": 9,
       "tag": "dialog",
       "events": [
@@ -28727,9 +28773,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:333:13",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:371:13",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 333,
+      "line": 371,
       "column": 13,
       "tag": "button",
       "events": [
@@ -28762,9 +28808,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:336:13",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:374:13",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 336,
+      "line": 374,
       "column": 13,
       "tag": "button",
       "events": [
@@ -28797,9 +28843,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:344:9",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:382:9",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 344,
+      "line": 382,
       "column": 9,
       "tag": "button",
       "events": [
@@ -28830,15 +28876,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:348:11",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:386:11",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 348,
+      "line": 386,
       "column": 11,
       "tag": "button",
       "events": [
         {
           "event": "onClick",
-          "expression": "{() =>\n              commit(\n                pending ?? {\n                  kind: 'save',\n                  command: {\n                    commandId: crypto.randomUUID(),\n                    baseRevision: record.project.currentRevision,\n                    draft,\n                    ...(client.revisionFilesEnabled && { fileIds }),\n                  },\n                },\n              )\n            }"
+          "expression": "{() =>\n              commit(\n                pending ?? {\n                  kind: 'save',\n                  command: {\n                    commandId: crypto.randomUUID(),\n                    baseRevision: record.project.currentRevision,\n                    draft,\n                    ...(client.revisionFilesEnabled && { fileIds }),\n                    ...(sourceState?.pin && { sourceDraft: sourceState.pin }),\n                  },\n                },\n              )\n            }"
         }
       ],
       "calls": [
@@ -28846,7 +28892,7 @@
         "crypto.randomUUID"
       ],
       "disabled": "disabled={saveBlocked && !pending || busy || (!dirty && !pending) || !draft?.title.trim()}",
-      "declarationSha256": "5ecaf7f47a8ab0e015471ee4bdf6db1e3b283d05559f6c0563b1b750bdc8dc13",
+      "declarationSha256": "a64316638074e9dedef566a34bbb9a5f493849ef71f13adafd27d8654ed014e1",
       "routeIds": [
         "/dashboard/build"
       ],
@@ -28866,9 +28912,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:373:13",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:412:13",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 373,
+      "line": 412,
       "column": 13,
       "tag": "ProductAction",
       "events": [
@@ -28901,9 +28947,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:374:46",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:413:46",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 374,
+      "line": 413,
       "column": 46,
       "tag": "ProductAction",
       "events": [
@@ -28936,9 +28982,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:378:13",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:417:13",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 378,
+      "line": 417,
       "column": 13,
       "tag": "ProductAction",
       "events": [
@@ -28974,9 +29020,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:394:11",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:433:11",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 394,
+      "line": 433,
       "column": 11,
       "tag": "button",
       "events": [
@@ -29009,9 +29055,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:407:13",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:446:13",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 407,
+      "line": 446,
       "column": 13,
       "tag": "button",
       "events": [
@@ -29051,9 +29097,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:420:13",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:459:13",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 420,
+      "line": 459,
       "column": 13,
       "tag": "button",
       "events": [
@@ -29092,9 +29138,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:439:13",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:478:13",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 439,
+      "line": 478,
       "column": 13,
       "tag": "input",
       "events": [
@@ -29132,9 +29178,52 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:453:17",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:488:40",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 453,
+      "line": 488,
+      "column": 40,
+      "tag": "ProjectSourceEditor",
+      "events": [
+        {
+          "event": "onState",
+          "expression": "{setSourceState}"
+        },
+        {
+          "event": "onLatest",
+          "expression": "{reviewProjectForSources}"
+        },
+        {
+          "event": "onDraft",
+          "expression": "{() => onSourceRevision(null)}"
+        }
+      ],
+      "calls": [
+        "onSourceRevision"
+      ],
+      "disabled": null,
+      "declarationSha256": "553da6550796888e65883ae5a5c96087a825a2647aac77ef276fdb073daf30a9",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Current membership authorizes each read, conditional save and restore. The document in progress stays in memory until its owner saves it.",
+      "followUp": [
+        "BUILD-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id",
+        "GET /api/workspaces/:workspaceId/projects/:id/revisions",
+        "POST /api/workspaces/:workspaceId/projects/:id/revisions",
+        "POST /api/workspaces/:workspaceId/projects/:id/restore"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:496:17",
+      "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
+      "line": 496,
       "column": 17,
       "tag": "textarea",
       "events": [
@@ -29178,9 +29267,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:475:13",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:518:13",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 475,
+      "line": 518,
       "column": 13,
       "tag": "PrivateProjectFiles",
       "events": [
@@ -29216,9 +29305,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:495:17",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:538:17",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 495,
+      "line": 538,
       "column": 17,
       "tag": "input",
       "events": [
@@ -29252,9 +29341,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:511:15",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:554:15",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 511,
+      "line": 554,
       "column": 15,
       "tag": "select",
       "events": [
@@ -29287,9 +29376,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:527:15",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:570:15",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 527,
+      "line": 570,
       "column": 15,
       "tag": "button",
       "events": [
@@ -29323,9 +29412,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:540:25",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:583:25",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 540,
+      "line": 583,
       "column": 25,
       "tag": "summary",
       "events": [],
@@ -29351,9 +29440,44 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:551:27",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:593:76",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 551,
+      "line": 593,
+      "column": 76,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => onSourceRevision(r.revisionNo)}"
+        }
+      ],
+      "calls": [
+        "onSourceRevision"
+      ],
+      "disabled": "disabled={sourceState?.unsaved}",
+      "declarationSha256": "f153d91425dd65544efd1396ffe607f1616be7407bd2900b5c946e1c267d5684",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Current membership authorizes each read, conditional save and restore. The document in progress stays in memory until its owner saves it.",
+      "followUp": [
+        "BUILD-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id",
+        "GET /api/workspaces/:workspaceId/projects/:id/revisions",
+        "POST /api/workspaces/:workspaceId/projects/:id/revisions",
+        "POST /api/workspaces/:workspaceId/projects/:id/restore"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:598:27",
+      "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
+      "line": 598,
       "column": 27,
       "tag": "button",
       "events": [
@@ -29389,9 +29513,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:575:17",
+      "id": "frontend/src/components/dashboard/PrivateProjectEditor.jsx:622:17",
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "line": 575,
+      "line": 622,
       "column": 17,
       "tag": "button",
       "events": [
@@ -30467,6 +30591,675 @@
         "SYNC-02"
       ],
       "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:52:9",
+      "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
+      "line": 52,
+      "column": 9,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => onOpen(entry.path)}"
+        }
+      ],
+      "calls": [
+        "onOpen"
+      ],
+      "disabled": "disabled={disabled}",
+      "declarationSha256": "a25c35e82fe4d72301a08050d6bbc05003d92f277900f8a3065011b60c7f4559",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads and edits the private project file tree, retains the selected file and compares the draft with the saved project version.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id/drafts",
+        "POST /api/workspaces/:workspaceId/projects/:id/drafts"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:248:30",
+      "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
+      "line": 248,
+      "column": 30,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{onDraft}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "8318229d00cb2b6f6f61f70faf545a4a6c121cee806467394a4085e6f8be7a68",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads and edits the private project file tree, retains the selected file and compares the draft with the saved project version.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id/drafts",
+        "POST /api/workspaces/:workspaceId/projects/:id/drafts"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:249:9",
+      "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
+      "line": 249,
+      "column": 9,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => setPathInput('')}"
+        }
+      ],
+      "calls": [
+        "setPathInput"
+      ],
+      "disabled": "disabled={blocked || detached || headChanged}",
+      "declarationSha256": "ea80a99946333d90c88396387df0cc7ed9181fdde849f698e916c4043806406f",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads and edits the private project file tree, retains the selected file and compares the draft with the saved project version.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id/drafts",
+        "POST /api/workspaces/:workspaceId/projects/:id/drafts"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:255:33",
+      "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
+      "line": 255,
+      "column": 33,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => read()}"
+        }
+      ],
+      "calls": [
+        "read"
+      ],
+      "disabled": "disabled={!online}",
+      "declarationSha256": "8e30d65fe8bc7bde6b7c077b00bb9819d2774f999bf3c5e72e44b7ab6eb96921",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads and edits the private project file tree, retains the selected file and compares the draft with the saved project version.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id/drafts",
+        "POST /api/workspaces/:workspaceId/projects/:id/drafts"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:256:27",
+      "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
+      "line": 256,
+      "column": 27,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => perform()}"
+        }
+      ],
+      "calls": [
+        "perform"
+      ],
+      "disabled": "disabled={!ready}",
+      "declarationSha256": "0463a607f63a31d5c098133e1511e3cf9788a3dfa48ad04ba7de8b360bf16f6c",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads and edits the private project file tree, retains the selected file and compares the draft with the saved project version.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id/drafts",
+        "POST /api/workspaces/:workspaceId/projects/:id/drafts"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:259:21",
+      "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
+      "line": 259,
+      "column": 21,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{onLatest}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={locked}",
+      "declarationSha256": "257c179b9d82b9b21d42a3ec5c9deffbd0ef2ce5c912a1df7c2bac1031c16849",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads and edits the private project file tree, retains the selected file and compares the draft with the saved project version.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id/drafts",
+        "POST /api/workspaces/:workspaceId/projects/:id/drafts"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:261:7",
+      "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
+      "line": 261,
+      "column": 7,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => read(undefined, true)}"
+        }
+      ],
+      "calls": [
+        "read"
+      ],
+      "disabled": "disabled={!online || busy}",
+      "declarationSha256": "f4a7d30b07600e3c94ca145a6867f37ee8b9d9991c012a96d58d02095ff6e4b4",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads and edits the private project file tree, retains the selected file and compares the draft with the saved project version.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id/drafts",
+        "POST /api/workspaces/:workspaceId/projects/:id/drafts"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:262:18",
+      "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
+      "line": 262,
+      "column": 18,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => perform({ operation: view.files.some(file => file.path === buffer.path) ? 'write' : 'create', ...buffer })}"
+        }
+      ],
+      "calls": [
+        "perform",
+        "view.files.some"
+      ],
+      "disabled": "disabled={!ready || headChanged}",
+      "declarationSha256": "ec89d4d7117dc6c85ab47760f39527c63aec812382263f504a82379847b65d27",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads and edits the private project file tree, retains the selected file and compares the draft with the saved project version.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id/drafts",
+        "POST /api/workspaces/:workspaceId/projects/:id/drafts"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:266:7",
+      "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
+      "line": 266,
+      "column": 7,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => perform({ operation: 'rebase' }, Boolean(buffer))}"
+        }
+      ],
+      "calls": [
+        "Boolean",
+        "perform"
+      ],
+      "disabled": "disabled={!ready || phase === 'retry'}",
+      "declarationSha256": "b667df47ea43e62fd2b7b8779f16b9fc65b9e3696228bbab80ddc98b023ad050",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads and edits the private project file tree, retains the selected file and compares the draft with the saved project version.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id/drafts",
+        "POST /api/workspaces/:workspaceId/projects/:id/drafts"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:267:7",
+      "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
+      "line": 267,
+      "column": 7,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => {\n        if (window.confirm(t('Replace the source draft with the saved version files?'))) void perform({ operation: 'reset' });\n      }}"
+        }
+      ],
+      "calls": [
+        "perform",
+        "t",
+        "window.confirm"
+      ],
+      "disabled": "disabled={!ready || phase === 'retry'}",
+      "declarationSha256": "515a65a4a7227e4f25dafc027d1ee5513d96b93da012e605930bfb802bfcf9c2",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads and edits the private project file tree, retains the selected file and compares the draft with the saved project version.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id/drafts",
+        "POST /api/workspaces/:workspaceId/projects/:id/drafts"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:271:28",
+      "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
+      "line": 271,
+      "column": 28,
+      "tag": "form",
+      "events": [
+        {
+          "event": "onSubmit",
+          "expression": "{event => {\n      event.preventDefault();\n      if (!validSourcePath(pathInput)) { setError('Enter a file path like src/app.js.'); return; }\n      void perform({ operation: 'create', path: pathInput, text: '', selection: sourceSelectionStart });\n    }}"
+        }
+      ],
+      "calls": [
+        "event.preventDefault",
+        "perform",
+        "setError",
+        "validSourcePath"
+      ],
+      "disabled": null,
+      "declarationSha256": "75fcf0cbf4a503589319a3df96e391187e820fa304bf028659569d7586242ecb",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads and edits the private project file tree, retains the selected file and compares the draft with the saved project version.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id/drafts",
+        "POST /api/workspaces/:workspaceId/projects/:id/drafts"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:277:7",
+      "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
+      "line": 277,
+      "column": 7,
+      "tag": "input",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{event => setPathInput(event.target.value)}"
+        }
+      ],
+      "calls": [
+        "setPathInput"
+      ],
+      "disabled": null,
+      "declarationSha256": "3e905229f0add9f5214e651fe4a94708513de6f5b374cc14b212a6bab532d1b6",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads and edits the private project file tree, retains the selected file and compares the draft with the saved project version.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id/drafts",
+        "POST /api/workspaces/:workspaceId/projects/:id/drafts"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:281:9",
+      "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
+      "line": 281,
+      "column": 9,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => setPathInput(null)}"
+        }
+      ],
+      "calls": [
+        "setPathInput"
+      ],
+      "disabled": "disabled={busy}",
+      "declarationSha256": "42deceec771ea6eabc3380a4276ff12c75430a47656d4bd5bf0c95667c1065cb",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads and edits the private project file tree, retains the selected file and compares the draft with the saved project version.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id/drafts",
+        "POST /api/workspaces/:workspaceId/projects/:id/drafts"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:288:9",
+      "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
+      "line": 288,
+      "column": 9,
+      "tag": "SourceTree",
+      "events": [
+        {
+          "event": "onOpen",
+          "expression": "{open}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={blocked}",
+      "declarationSha256": "67f57a40fbbd5a10c6e8c0186e4866b58701d1def9897bbd19348c2c4c917fe9",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads and edits the private project file tree, retains the selected file and compares the draft with the saved project version.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id/drafts",
+        "POST /api/workspaces/:workspaceId/projects/:id/drafts"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:291:11",
+      "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
+      "line": 291,
+      "column": 11,
+      "tag": "SourceTree",
+      "events": [
+        {
+          "event": "onOpen",
+          "expression": "{open}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={blocked}",
+      "declarationSha256": "99eaedec8e157bac94b99c037d70de2312e78999165f95a7c54a7a81a59d8375",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads and edits the private project file tree, retains the selected file and compares the draft with the saved project version.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id/drafts",
+        "POST /api/workspaces/:workspaceId/projects/:id/drafts"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:298:27",
+      "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
+      "line": 298,
+      "column": 27,
+      "tag": "textarea",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{edit}"
+        },
+        {
+          "event": "onSelect",
+          "expression": "{edit}"
+        },
+        {
+          "event": "onScroll",
+          "expression": "{edit}"
+        },
+        {
+          "event": "onBlur",
+          "expression": "{buffer && phase === 'idle' ? save : undefined}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "12f685a5dd148bdd82cf0f74b26d5ba5167cfa4bfd384fa0baa95751d81336ba",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads and edits the private project file tree, retains the selected file and compares the draft with the saved project version.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id/drafts",
+        "POST /api/workspaces/:workspaceId/projects/:id/drafts"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:304:29",
+      "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
+      "line": 304,
+      "column": 29,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{save}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={!ready || !buffer || detached || headChanged || phase !== 'idle'}",
+      "declarationSha256": "f81cbfa7ef6a94465531049041ed5441fc4eed649e7baab1bb27b282486ca746",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads and edits the private project file tree, retains the selected file and compares the draft with the saved project version.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id/drafts",
+        "POST /api/workspaces/:workspaceId/projects/:id/drafts"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:305:29",
+      "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
+      "line": 305,
+      "column": 29,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => setCompare(value => !value)}"
+        }
+      ],
+      "calls": [
+        "setCompare"
+      ],
+      "disabled": "disabled={phase === 'conflict'}",
+      "declarationSha256": "4880c3c31611504295e1db2f5274d330d525f3d39cf6f9bc46bb04ce8bf8df83",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads and edits the private project file tree, retains the selected file and compares the draft with the saved project version.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id/drafts",
+        "POST /api/workspaces/:workspaceId/projects/:id/drafts"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:308:28",
+      "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
+      "line": 308,
+      "column": 28,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => {\n              if (window.confirm(t('Remove {path} from the source draft?', { path: editingFile.path })))\n                void perform({ operation: 'remove', path: editingFile.path });\n            }}"
+        }
+      ],
+      "calls": [
+        "perform",
+        "t",
+        "window.confirm"
+      ],
+      "disabled": "disabled={blocked || detached || headChanged}",
+      "declarationSha256": "aba07bd20cf23d75a6ef952a5333859d438405a6011a2fa8e1378ef599f87070",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads and edits the private project file tree, retains the selected file and compares the draft with the saved project version.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id/drafts",
+        "POST /api/workspaces/:workspaceId/projects/:id/drafts"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ProjectSourceEditor.jsx:312:15",
+      "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
+      "line": 312,
+      "column": 15,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => perform({\n                operation: 'create', path: view.baseFile.path, text: view.baseFile.text, selection: sourceSelectionStart,\n              })}"
+        }
+      ],
+      "calls": [
+        "perform"
+      ],
+      "disabled": "disabled={blocked || detached || headChanged}",
+      "declarationSha256": "70484b4bbecbcecd3a4785503873d4699711ce7240b1b72b07c0511f1ca18b4a",
+      "routeIds": [
+        "/dashboard/build"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads and edits the private project file tree, retains the selected file and compares the draft with the saved project version.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id/drafts",
+        "POST /api/workspaces/:workspaceId/projects/:id/drafts"
+      ],
       "hostedVerified": false
     },
     {
@@ -40879,22 +41672,26 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:49:15",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:58:15",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 49,
+      "line": 58,
       "column": 15,
       "tag": "PrivateProjectEditor",
       "events": [
         {
           "event": "onBack",
           "expression": "{()=>setParams({})}"
+        },
+        {
+          "event": "onSourceRevision",
+          "expression": "{openSourceRevision}"
         }
       ],
       "calls": [
         "setParams"
       ],
       "disabled": null,
-      "declarationSha256": "1d079f7cd68d6ae6fb7d7ab34e31c3f3ad42d1cf6eba7afdd2f57f530ebbb1a6",
+      "declarationSha256": "e85d8c0bb4db9647bc912151f0b8d5ab50aef4d4899a26fb59b314225e0549bf",
       "routeIds": [
         "/dashboard/build"
       ],
@@ -40911,9 +41708,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:63:7",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:72:7",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 63,
+      "line": 72,
       "column": 7,
       "tag": "button",
       "events": [
@@ -40943,9 +41740,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:64:7",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:73:7",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 64,
+      "line": 73,
       "column": 7,
       "tag": "button",
       "events": [],
@@ -40968,9 +41765,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:65:53",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:74:53",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 65,
+      "line": 74,
       "column": 53,
       "tag": "Link",
       "events": [],
@@ -40994,9 +41791,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:66:52",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:75:52",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 66,
+      "line": 75,
       "column": 52,
       "tag": "input",
       "events": [],
@@ -41019,9 +41816,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:68:109",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:77:109",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 68,
+      "line": 77,
       "column": 109,
       "tag": "textarea",
       "events": [],
@@ -41044,9 +41841,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:74:77",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:83:77",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 74,
+      "line": 83,
       "column": 77,
       "tag": "input",
       "events": [],
@@ -41069,9 +41866,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:75:75",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:84:75",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 75,
+      "line": 84,
       "column": 75,
       "tag": "select",
       "events": [],
@@ -41094,9 +41891,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:80:7",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:89:7",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 80,
+      "line": 89,
       "column": 7,
       "tag": "button",
       "events": [],
@@ -41119,9 +41916,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:83:7",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:92:7",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 83,
+      "line": 92,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -41145,9 +41942,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:86:96",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:95:96",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 86,
+      "line": 95,
       "column": 96,
       "tag": "input",
       "events": [],
@@ -41170,9 +41967,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:87:7",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:96:7",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 87,
+      "line": 96,
       "column": 7,
       "tag": "select",
       "events": [],
@@ -41195,9 +41992,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:92:9",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:101:9",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 92,
+      "line": 101,
       "column": 9,
       "tag": "button",
       "events": [
@@ -41227,9 +42024,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:93:9",
+      "id": "frontend/src/pages/dashboard/AccountProjects.jsx:102:9",
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "line": 93,
+      "line": 102,
       "column": 9,
       "tag": "Link",
       "events": [],
@@ -63028,7 +63825,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
-      "sourceSha256": "d8c204d503d33413cf8daa32927bdca4bad3ae9bcabe62775b08ffa1e19d0df2"
+      "sourceSha256": "8059eb32b2921ee645da6f64cc7934ee2bf1d03a5f528674afd3945059fc839c"
     },
     {
       "file": "frontend/src/components/dashboard/PrivateProjectFiles.jsx",
@@ -63049,6 +63846,10 @@
     {
       "file": "frontend/src/components/dashboard/ProjectCriteria.jsx",
       "sourceSha256": "be89b0318d9100e26fa58ffb414c24ff653e77effe5287032a63a8ea43254530"
+    },
+    {
+      "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
+      "sourceSha256": "464c6dd6f7a902f8648cab2ab085be6c4d2fbfe48b69dd36e9d8897bde09bcb7"
     },
     {
       "file": "frontend/src/components/dashboard/QueryProvider.jsx",
@@ -63516,7 +64317,7 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "979efd7bd135021ab290fc2cbb3502b19102e4a1c15504e663891f5133341c48"
+      "sourceSha256": "e0907f05346042292fae29d7e45ad0d2ec77c82324f53e64a282528d9e947852"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
@@ -63811,6 +64612,10 @@
       "sourceSha256": "a13cdd330f79cdcbb74331a4e0a537b92b91bd0675f85c99e295a540bf7029f5"
     },
     {
+      "file": "frontend/src/lib/projectSourceCopy.js",
+      "sourceSha256": "1bd594e862f81a6c24b3f0e6a9cd04a492faf94fcbc3c37a2d068b9d3fe965ad"
+    },
+    {
       "file": "frontend/src/lib/query-client.js",
       "sourceSha256": "246cc1e4c64dd9da5b12144cbebfe17e3fa28a7faa5af99f928b1bdb002e8ace"
     },
@@ -63912,7 +64717,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountProjects.jsx",
-      "sourceSha256": "625b499fd6cb5d4aeaebcf01f60cefe27fa53d2fa7de75b7543bdab81e786be3"
+      "sourceSha256": "ba8637388b0c28541df780b176f03618abbaaec727ff107277752dce3de24101"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountRelationships.jsx",
@@ -64240,7 +65045,7 @@
     },
     {
       "file": "frontend/src/services/continuityClient.js",
-      "sourceSha256": "2ebee490a742b3f1aac68d72f04b4e1ed44feba7d13823cedcbe25fc0c4bc500"
+      "sourceSha256": "fa1880ccf7ac0c0c10bd858be170c33f67dcc71d15d47f273dd09383a5771b87"
     },
     {
       "file": "frontend/src/services/curriculumBridgeService.ts",
@@ -64384,7 +65189,7 @@
     },
     {
       "file": "frontend/src/services/privateProjects.js",
-      "sourceSha256": "60cd7aa5c6a86c9dab421d3bd291a1ad351ef761a3c4aa370e342763c66f5dda"
+      "sourceSha256": "fc32e45ca032d15f826edc0366544a03f1697d208b7d7deb91ff409813fbcfd5"
     },
     {
       "file": "frontend/src/services/privateProjectUploads.js",
@@ -64393,6 +65198,10 @@
     {
       "file": "frontend/src/services/projectPositionClient.js",
       "sourceSha256": "5656a5f2d40049eb6b76f7eaa26e35354f292e3b183cdd855a6258de311276eb"
+    },
+    {
+      "file": "frontend/src/services/projectSourceClient.js",
+      "sourceSha256": "62da651ae002093ccd12cae69ae2e00fadbf0023c643c55d417c158ce2c99a48"
     },
     {
       "file": "frontend/src/services/readSavedFile.js",
@@ -64442,7 +65251,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "sourceSha256": "10eac3fae21e5b85a390e967efb2a3eda0de6f4737c153d1bf44b7546bc51261"
+      "sourceSha256": "0a185b91f8916a96d71120a176d697bd1b81349947f27e84c23c799d979b24bc"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
@@ -64470,7 +65279,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "sourceSha256": "915bf1ac95f7c49fb0ab8873c924e9e451447da4fe6500a9280f9a37977b8a96"
+      "sourceSha256": "860a5b415da5d1b9fc2f8d4b70547ee6a432951a2b6f6cf02350dc674f4fe962"
     },
     {
       "file": "backend/upstream/backend/src/guide/intelligence-status.controller.ts",
@@ -64534,7 +65343,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "sourceSha256": "c0dae766797572b41d01f20bfa21182d593958aa5da94df0925ca2c689f8a23b"
+      "sourceSha256": "76ef2989681f63c91c0a13dff4851a6511c076a2db1bcb355b89f68be5512b6a"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/personal-workspace.controller.ts",
@@ -66882,6 +67691,19 @@
           "POST /api/workspaces/:workspaceId/projects"
         ]
       },
+      "frontend/src/components/dashboard/ProjectSourceEditor.jsx": {
+        "profile": "authenticated-account",
+        "state": "connected",
+        "execution": "server",
+        "reason": "Reads and edits the private project file tree, retains the selected file and compares the draft with the saved project version.",
+        "followUp": [
+          "SYNC-02"
+        ],
+        "endpoints": [
+          "GET /api/workspaces/:workspaceId/projects/:id/drafts",
+          "POST /api/workspaces/:workspaceId/projects/:id/drafts"
+        ]
+      },
       "frontend/src/components/dashboard/PrivateProjectEditor.jsx": {
         "profile": "authenticated-account",
         "state": "connected",
@@ -67518,6 +68340,30 @@
         "endpoints": []
       },
       {
+        "id": "private-project-source-drafts",
+        "state": "connected",
+        "execution": "server",
+        "routes": [
+          "/dashboard/build",
+          "/dashboard/home"
+        ],
+        "files": [
+          "frontend/src/pages/dashboard/AccountProjects.jsx",
+          "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
+          "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
+          "frontend/src/services/projectSourceClient.js"
+        ],
+        "reason": "Private text files and editor selection are stored in the owning SQL project. Saving a project version pins the exact file tree for later readback. Hosted acceptance is pending.",
+        "followUp": [
+          "SYNC-02"
+        ],
+        "endpoints": [
+          "GET /api/workspaces/:workspaceId/projects/:id/drafts",
+          "POST /api/workspaces/:workspaceId/projects/:id/drafts",
+          "POST /api/workspaces/:workspaceId/projects/:id/revisions"
+        ]
+      },
+      {
         "id": "learn-to-build-private-project",
         "state": "connected",
         "execution": "server",
@@ -67970,12 +68816,12 @@
   },
   "counts": {
     "routes": 69,
-    "registeredEndpoints": 108,
-    "controlDeclarations": 1557,
-    "routeReachableDeclarations": 820,
-    "controlFiles": 206,
+    "registeredEndpoints": 110,
+    "controlDeclarations": 1579,
+    "routeReachableDeclarations": 842,
+    "controlFiles": 207,
     "states": {
-      "connected": 689,
+      "connected": 711,
       "preview": 39,
       "missing": 58,
       "intentionally-unreleased": 771

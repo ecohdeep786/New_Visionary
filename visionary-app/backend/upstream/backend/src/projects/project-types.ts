@@ -18,6 +18,7 @@ export interface RevisionManifest {
   contentDigest: string;
   byteSize: number;
   filesDigest?: string;
+  sourceFilesDigest?: string;
   restoredFrom: number | null;
 }
 
@@ -48,7 +49,8 @@ export interface SaveRefusal {
 
 export class ProjectError extends Error {
   constructor(
-    readonly code: 'unavailable' | 'invalid_project' | 'command_conflict' | 'unknown_revision' | 'file_unavailable' | 'download_permission' | 'integrity',
+    readonly code: 'unavailable' | 'invalid_project' | 'command_conflict' | 'unknown_revision' | 'file_unavailable' | 'download_permission' | 'integrity' |
+      'draft_conflict' | 'source_path_conflict' | 'source_path_unavailable' | 'source_file_limit',
   ) {
     super(code);
   }

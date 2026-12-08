@@ -1,0 +1,17 @@
+.project-source-panel { min-width: 0; overflow-wrap: anywhere; }
+.project-source-header, .project-source-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.project-source-header { justify-content: space-between; }
+.project-source-workbench { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.project-source-workbench > * { min-width: 0; }
+.project-source-tree { border-radius: 12px; background: var(--v-soft); padding: 8px; max-height: 20rem; overflow-y: auto; }
+.project-source-tree ul { margin: 0; padding: 0; list-style: none; }
+.project-source-tree .v-button { min-width: 0; width: 100%; justify-content: flex-start; text-align: left; white-space: normal; }
+.project-source-tree .v-button svg, .project-source-folder svg { flex: 0 0 auto; }
+.project-source-tree [aria-current="true"] { color: var(--v-action); background: var(--v-surface); }
+.project-source-folder { display: flex; align-items: center; gap: 8px; padding: 4px 10px 0; font: .82rem ui-monospace, monospace; }
+.project-source-create { display: grid; gap: 8px; width: min(100%, 30rem); }
+.project-source-code { display: block; margin-block: 8px; width: 100%; min-height: 180px; resize: vertical; font-family: ui-monospace, Consolas, monospace; }
+.project-source-comparison pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px; background: var(--v-soft); border-radius: 10px; max-height: 25rem; overflow-y: auto; }
+@media (min-width: 900px) {
+  .project-source-workbench { grid-template-columns: minmax(11rem, 26%) minmax(0, 1fr); }
+}

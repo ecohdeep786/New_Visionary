@@ -91,7 +91,15 @@ export async function startCurriculumRealm({ root, workDir, config: override = {
     const { ProductProjects } = req('./dist/src/projects/product-projects.js');
     const { PrivateProjectService } = req('./dist/src/projects/project-service.js');
     process.env.DATA_BUILD_PROJECTS_ENABLED = 'true';
-    const projects = new PrivateProjectService(f.runtime);
+    let sources;
+    if (config.syntheticProjectSources) {
+      const { ProjectSources } = req('./dist/src/projects/project-sources.js');
+      const { verifyProjectSourceAccess } = req('./dist/src/projects/project-source-authority.js');
+      process.env.DATA_PROJECT_SOURCE_EDITOR_ENABLED = 'true';
+      sources = new ProjectSources();
+      app.get(ProductProjects).checkSourceAccess = () => f.runtime.$transaction(verifyProjectSourceAccess);
+    }
+    const projects = new PrivateProjectService(f.runtime, undefined, undefined, undefined, undefined, sources);
     const projectRuntime = app.get(ProductProjects);
     projectRuntime.open = async () => projects;
     projectRuntime.continuityConnection = async () => f.runtime;
