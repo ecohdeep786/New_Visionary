@@ -5,7 +5,7 @@ import SpotIllustration from '@/components/landing/SpotIllustration';
 import GuideMark from './GuideMark';
 import { homeCopy } from '@/lib/homeCopy';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
-import { useCurriculumOutline } from '@/hooks/useCurriculumProgress';
+import { useCurriculumOutline, useCurriculumProgress } from '@/hooks/useCurriculumProgress';
 import { useConnectedLearningOverview } from '@/hooks/useConnectedLearningOverview';
 import { useContinuityNext } from '@/hooks/useContinuityNext';
 import { useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
@@ -18,15 +18,37 @@ import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
 import ProductState from '@/components/ui/ProductState';
 
-function SessionLine({ item, locale, t }) {
-  const formatter = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'medium' });
-  return <Link className="v-home-row" to={`/dashboard/learn?session=${encodeURIComponent(item.id)}`}>
-    <div className="v-home-row-copy">
-      <p className="v-home-row-title">{conceptLabel(item.concept)}</p>
-      <p className="v-muted">{t(phaseKey(item.phase, item.status))} · <time dateTime={item.updatedAt}>{formatter.format(new Date(item.updatedAt))}</time></p>
-    </div>
-    <span className="v-home-row-action" aria-hidden="true"><ArrowRight size={18} /></span>
-  </Link>;
+function RecentLearning({ sessions, accountId, workspaceId, locale }) {
+  const place = useCurriculumProgress(accountId, workspaceId);
+  const t = connectedSurfaceCopy(locale);
+  const denied = [sessions.error?.status, place.error?.status].some(status => [401, 403, 404].includes(status));
+  const rows = (denied ? [] : sessions.items).map(item => ({
+    to: '/dashboard/learn?' + new URLSearchParams({ session: item.id }), title: conceptLabel(item.concept),
+    detail: t(phaseKey(item.phase, item.status)), updatedAt: item.updatedAt,
+  }));
+  const saved = !denied && !place.isError && !place.isPaused && place.data?.progress;
+  if (saved) rows.push({ to: '/dashboard/learn?' + new URLSearchParams({ node: saved.nodeId }),
+    title: saved.title, detail: t('Curriculum reading'), updatedAt: saved.updatedAt });
+  rows.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+  const date = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'medium' });
+  const failed = sessions.isError || place.isError;
+  const offline = sessions.isPaused || place.isPaused;
+  const pending = sessions.isPending || place.isPending;
+  return <section className="v-home-module" aria-labelledby="student-activity-title">
+    <h2 id="student-activity-title" className="v-home-plan-title">{t('Recent learning')}</h2>
+    {rows.length > 0 && <div className="mt-3">{rows.slice(0, 4).map(row => <Link key={row.to} className="v-home-row" to={row.to}>
+      <div className="v-home-row-copy"><p className="v-home-row-title">{row.title}</p>
+        <p className="v-muted">{row.detail} · <time dateTime={row.updatedAt}>{date.format(new Date(row.updatedAt))}</time></p>
+      </div><span className="v-home-row-action" aria-hidden="true"><ArrowRight size={18} /></span>
+    </Link>)}</div>}
+    {failed ? <div role="alert" className="mt-3"><p className="v-muted">{t('Saved learning could not be loaded. Check your connection and retry.')}</p>
+      <ProductAction busy={sessions.isFetching || place.isFetching} onClick={() => Promise.all([sessions.refetch(), place.refetch()])}>{t('Try again')}</ProductAction></div>
+      : offline ? <p className="v-muted mt-3" role="status">{t('Reconnect to check your saved learning.')}</p>
+      : pending ? <p className="v-muted mt-3" role="status">{t('Checking your saved sessions…')}</p>
+      : !rows.length && (sessions.saved > 0 || sessions.more
+        ? <Link className="v-action-link mt-3 text-sm" to="/dashboard/progress">{t('Saved learning')}<ArrowRight size={16} aria-hidden="true" /></Link>
+        : <p className="v-muted mt-3">{t('No saved learning yet')}</p>)}
+  </section>;
 }
 
 function HomeSubjects({ accountId, workspaceId, locale }) {
@@ -166,20 +188,7 @@ export default function ConnectedStudentHome({ account, active, locale }) {
     <div className="v-home-modules">
       <HomeSubjects accountId={account.id} workspaceId={active.id} locale={locale} />
 
-      <section className="v-home-module" aria-labelledby="student-activity-title">
-        <h2 id="student-activity-title" className="v-home-plan-title">{t('Recent activity')}</h2>
-        {sessions.data
-          ? sessions.items.length
-            ? <div className="mt-3">{sessions.items.slice(0, 4).map(item => <SessionLine key={item.id} item={item} locale={locale} t={t} />)}</div>
-            : sessions.saved > 0 || sessions.more
-              ? <Link className="v-action-link mt-3 text-sm" to="/dashboard/progress">{t('Saved learning')}<ArrowRight size={16} aria-hidden="true" /></Link>
-            : <p className="v-muted mt-3">{t('No saved learning yet')}. {t('Start a lesson to see your progress here.')}</p>
-          : sessions.isError
-            ? <p className="v-muted mt-3" role="alert">{t('Saved learning could not be loaded. Check your connection and retry.')}</p>
-            : sessions.isPaused
-              ? <p className="v-muted mt-3" role="status">{t('Reconnect to check your saved learning.')}</p>
-              : <p className="v-muted mt-3" role="status">{t('Checking your saved sessions…')}</p>}
-      </section>
+      <RecentLearning sessions={sessions} accountId={account.id} workspaceId={active.id} locale={locale} />
 
       <section className="v-home-module" aria-labelledby="student-next-actions">
         <h2 id="student-next-actions" className="v-home-plan-title">{t('What next?')}</h2>

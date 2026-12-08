@@ -12,6 +12,7 @@ import { ActivityController } from '../continuity/activity.controller';
 import { LearningController } from '../learning/learning.controller';
 import { LearningResumeController } from '../learning/learning-resume.controller';
 import { LearningPracticeController } from '../learning/learning-practice.controller';
+import { LearningHistoryController } from '../learning/learning-history.controller';
 import { LearningLibraryController } from '../learning/library.controller';
 
 type PageRead = (path: string, options?: { accountId?: string }) => Promise<unknown>;
@@ -35,6 +36,7 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
   const learning = app.get(LearningController);
   const lessons = app.get(LearningResumeController);
   const practice = app.get(LearningPracticeController);
+  const history = app.get(LearningHistoryController);
   const library = app.get(LearningLibraryController);
   return async (req: Request): Promise<RenderedPage> => {
     const url = new URL(origin);
@@ -73,6 +75,7 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
         if (resource.pathname === '/account/learning/curriculum/node') return await curriculum.node(scoped, query);
         if (resource.pathname === '/account/learning/curriculum/progress') return await curriculum.progress(scoped, query);
         if (resource.pathname === '/account/learning/practice') return await practice.list(scoped, query);
+        if (resource.pathname === '/account/learning/history') return await history.list(scoped, query);
         if (resource.pathname === '/account/learning/sessions') return await learning.list(scoped, query.workspaceId, query.after, query.limit);
         const lesson = /^\/account\/learning\/sessions\/([a-f0-9-]+)(\/resume)?$/.exec(resource.pathname);
         if (lesson) return lesson[2] ? await lessons.read(scoped, lesson[1], query) : await learning.get(scoped, lesson[1]);

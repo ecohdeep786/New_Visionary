@@ -9,7 +9,7 @@ import { createConnectedWorkspaces, workspacePages } from './services/connectedW
 import { createPersonalCurriculum } from './services/personalCurriculum';
 import { continuityClient } from './services/continuityClient';
 import { privateProjects } from './services/privateProjects';
-import { createLearningClosure, listPracticeQueue, listSavedLearning } from './services/connectedLearning';
+import { createLearningClosure, listPracticeQueue, listRecentLearning, listSavedLearning } from './services/connectedLearning';
 import { learningResumeClient } from './services/learningResumeClient';
 import { createLearningLibrary, createReadingPositionClient } from './services/learningLibrary';
 import { accountLocale, workspaceErrorCopy } from './hooks/ConnectedWorkspaceProvider';
@@ -43,7 +43,7 @@ async function learningPage(url, account, workspace, read) {
   const uid = account.id;
   const currentAccount = () => uid;
   const request = (path, options) => read('/account/learning' + path, options);
-  const history = after => listSavedLearning(uid, { workspaceId, after, request });
+  const history = () => listRecentLearning(uid, { workspaceId, currentAccount, request });
   const curriculum = createPersonalCurriculum(currentAccount, read);
   const home = personalOwner && ['/dashboard', '/dashboard/', '/dashboard/home'].includes(pathname) && account.identity === 'student';
   const learn = personalOwner && pathname === '/dashboard/learn';
@@ -65,12 +65,12 @@ async function learningPage(url, account, workspace, read) {
     const client = continuityClient({ accountId: uid, workspaceId }, currentAccount, (path, options) => read('/workspaces' + path, options));
     add('continuity-next', [], client.next());
   }
-  if (home || (ask && !sessionId)) add('learning-overview', [], history(null));
+  if (home || (ask && !sessionId)) add('learning-overview', [], history());
   if (home || practice) {
     add('practice-queue', [], listPracticeQueue(uid, { workspaceId, currentAccount, request })
       .then(page => ({ pages: [page], pageParams: [null] })));
   }
-  if (learn || practice) add('saved-learning', [null], history(null));
+  if (learn || practice) add('saved-learning', [null], history());
   if (sessionId && (learn || ask)) {
     add('lesson-position', [sessionId], learningResumeClient({ accountId: uid, workspaceId, sessionId }, currentAccount, request).read());
   }
@@ -78,7 +78,7 @@ async function learningPage(url, account, workspace, read) {
     const node = learn ? searchParams.get('node') : null;
     add('personal-curriculum', [node || 'root'], node ? curriculum.node(uid, workspaceId, node) : curriculum.overview(uid, workspaceId));
   }
-  if ((ask || (learn && account.identity === 'student')) && !sessionId) add('personal-curriculum-place', [], curriculum.progress(uid, workspaceId));
+  if (home || ((ask || (learn && account.identity === 'student')) && !sessionId)) add('personal-curriculum-place', [], curriculum.progress(uid, workspaceId));
   if (library || explore) {
     const locale = accountLocale(account);
     if (library && sessionId) {
@@ -94,7 +94,7 @@ async function learningPage(url, account, workspace, read) {
       if (library) {
         if (!node) {
           const savedAfter = searchParams.get('savedAfter');
-          add('library-sessions', [savedAfter], history(savedAfter));
+          add('library-sessions', [savedAfter], listSavedLearning(uid, { workspaceId, after: savedAfter, request }));
         }
         if (!node || (await catalog.catch(() => null))?.trail.at(-1)?.kind === 'topic') {
           add('library-position', [locale], createReadingPositionClient(currentAccount, read).read(scope));

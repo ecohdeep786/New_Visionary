@@ -5095,21 +5095,22 @@
         "frontend/src/components/auth/AuthUI.jsx:201:7",
         "frontend/src/components/dashboard/AccountRoleHome.jsx:69:57",
         "frontend/src/components/dashboard/AccountRoleHome.jsx:115:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:23:10",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:40:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:46:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:59:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:115:45",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:118:24",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:118:163",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:126:15",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:131:30",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:135:48",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:148:9",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:161:187",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:175:17",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:187:11",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:191:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:39:76",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:45:7",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:49:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:62:7",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:68:7",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:81:7",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:137:45",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:140:24",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:140:163",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:148:15",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:153:30",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:157:48",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:170:9",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:183:187",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:196:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:200:11",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:114:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:115:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:118:51",
@@ -5327,21 +5328,22 @@
         "frontend/src/components/auth/AuthUI.jsx:201:7",
         "frontend/src/components/dashboard/AccountRoleHome.jsx:69:57",
         "frontend/src/components/dashboard/AccountRoleHome.jsx:115:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:23:10",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:40:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:46:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:59:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:115:45",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:118:24",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:118:163",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:126:15",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:131:30",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:135:48",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:148:9",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:161:187",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:175:17",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:187:11",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:191:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:39:76",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:45:7",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:49:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:62:7",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:68:7",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:81:7",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:137:45",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:140:24",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:140:163",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:148:15",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:153:30",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:157:48",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:170:9",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:183:187",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:196:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:200:11",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:114:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:115:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:118:51",
@@ -5563,13 +5565,13 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:258:7",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:104:7",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:105:19",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:108:17",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:119:11",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:125:13",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:105:7",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:106:19",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:109:17",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:120:11",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:126:13",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:131:48",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:127:13",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:132:48",
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:82:9",
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:89:7",
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:93:7",
@@ -5997,13 +5999,13 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:258:7",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:104:7",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:105:19",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:108:17",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:119:11",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:125:13",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:105:7",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:106:19",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:109:17",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:120:11",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:126:13",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:131:48",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:127:13",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:132:48",
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:82:9",
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:89:7",
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:93:7",
@@ -6258,13 +6260,13 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:258:7",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:104:7",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:105:19",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:108:17",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:119:11",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:125:13",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:105:7",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:106:19",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:109:17",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:120:11",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:126:13",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:131:48",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:127:13",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:132:48",
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:82:9",
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:89:7",
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:93:7",
@@ -7098,13 +7100,13 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:258:7",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:104:7",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:105:19",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:108:17",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:119:11",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:125:13",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:105:7",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:106:19",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:109:17",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:120:11",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:126:13",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:131:48",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:127:13",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:132:48",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:114:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:115:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:118:51",
@@ -10732,13 +10734,13 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:258:7",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:104:7",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:105:19",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:108:17",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:119:11",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:125:13",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:105:7",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:106:19",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:109:17",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:120:11",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:126:13",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:131:48",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:127:13",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:132:48",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:114:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:115:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:118:51",
@@ -10930,13 +10932,13 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:258:7",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:104:7",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:105:19",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:108:17",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:119:11",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:125:13",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:105:7",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:106:19",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:109:17",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:120:11",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:126:13",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:131:48",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:127:13",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:132:48",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:114:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:115:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:118:51",
@@ -11133,13 +11135,13 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:258:7",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:104:7",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:105:19",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:108:17",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:119:11",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:125:13",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:105:7",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:106:19",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:109:17",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:120:11",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:126:13",
-        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:131:48",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:127:13",
+        "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:132:48",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:114:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:115:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:118:51",
@@ -11420,6 +11422,15 @@
     },
     {
       "method": "GET",
+      "path": "/api/account/learning/history",
+      "controller": "LearningHistoryController",
+      "handler": "list",
+      "file": "backend/upstream/backend/src/learning/learning-history.controller.ts",
+      "line": 15,
+      "column": 3
+    },
+    {
+      "method": "GET",
       "path": "/api/account/learning/knowledge/models",
       "controller": "KnowledgeProjectionController",
       "handler": "models",
@@ -11478,7 +11489,7 @@
       "controller": "LearningPracticeController",
       "handler": "list",
       "file": "backend/upstream/backend/src/learning/learning-practice.controller.ts",
-      "line": 18,
+      "line": 17,
       "column": 3
     },
     {
@@ -16984,9 +16995,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:104:7",
+      "id": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:105:7",
       "file": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx",
-      "line": 104,
+      "line": 105,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -17006,19 +17017,19 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads owner-scoped saved learning from the server; no local data or interactive teaching is enabled.",
+      "classificationReason": "Reads the learner's saved sessions in descending activity order within the verified workspace.",
       "followUp": [
         "SCOPE-06"
       ],
       "endpointEvidence": [
-        "GET /api/account/learning/sessions"
+        "GET /api/account/learning/history"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:105:19",
+      "id": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:106:19",
       "file": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx",
-      "line": 105,
+      "line": 106,
       "column": 19,
       "tag": "ProductAction",
       "events": [
@@ -17044,19 +17055,19 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads owner-scoped saved learning from the server; no local data or interactive teaching is enabled.",
+      "classificationReason": "Reads the learner's saved sessions in descending activity order within the verified workspace.",
       "followUp": [
         "SCOPE-06"
       ],
       "endpointEvidence": [
-        "GET /api/account/learning/sessions"
+        "GET /api/account/learning/history"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:108:17",
+      "id": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:109:17",
       "file": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx",
-      "line": 108,
+      "line": 109,
       "column": 17,
       "tag": "ProductAction",
       "events": [
@@ -17083,19 +17094,19 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads owner-scoped saved learning from the server; no local data or interactive teaching is enabled.",
+      "classificationReason": "Reads the learner's saved sessions in descending activity order within the verified workspace.",
       "followUp": [
         "SCOPE-06"
       ],
       "endpointEvidence": [
-        "GET /api/account/learning/sessions"
+        "GET /api/account/learning/history"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:119:11",
+      "id": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:120:11",
       "file": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx",
-      "line": 119,
+      "line": 120,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -17123,19 +17134,19 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads owner-scoped saved learning from the server; no local data or interactive teaching is enabled.",
+      "classificationReason": "Reads the learner's saved sessions in descending activity order within the verified workspace.",
       "followUp": [
         "SCOPE-06"
       ],
       "endpointEvidence": [
-        "GET /api/account/learning/sessions"
+        "GET /api/account/learning/history"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:125:13",
+      "id": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:126:13",
       "file": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx",
-      "line": 125,
+      "line": 126,
       "column": 13,
       "tag": "ProductAction",
       "events": [
@@ -17159,19 +17170,19 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads owner-scoped saved learning from the server; no local data or interactive teaching is enabled.",
+      "classificationReason": "Reads the learner's saved sessions in descending activity order within the verified workspace.",
       "followUp": [
         "SCOPE-06"
       ],
       "endpointEvidence": [
-        "GET /api/account/learning/sessions"
+        "GET /api/account/learning/history"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:126:13",
+      "id": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:127:13",
       "file": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx",
-      "line": 126,
+      "line": 127,
       "column": 13,
       "tag": "ProductAction",
       "events": [
@@ -17197,19 +17208,19 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads owner-scoped saved learning from the server; no local data or interactive teaching is enabled.",
+      "classificationReason": "Reads the learner's saved sessions in descending activity order within the verified workspace.",
       "followUp": [
         "SCOPE-06"
       ],
       "endpointEvidence": [
-        "GET /api/account/learning/sessions"
+        "GET /api/account/learning/history"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:131:48",
+      "id": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:132:48",
       "file": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx",
-      "line": 131,
+      "line": 132,
       "column": 48,
       "tag": "ProductAction",
       "events": [
@@ -17236,12 +17247,12 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads owner-scoped saved learning from the server; no local data or interactive teaching is enabled.",
+      "classificationReason": "Reads the learner's saved sessions in descending activity order within the verified workspace.",
       "followUp": [
         "SCOPE-06"
       ],
       "endpointEvidence": [
-        "GET /api/account/learning/sessions"
+        "GET /api/account/learning/history"
       ],
       "hostedVerified": false
     },
@@ -18187,15 +18198,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:23:10",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:39:76",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 23,
-      "column": 10,
+      "line": 39,
+      "column": 76,
       "tag": "Link",
       "events": [],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "e16df7afe0fbcf90d34c24a750bebcab3bd681564a94df2d1d0d5b65f4a2d143",
+      "declarationSha256": "5953c60e1c22dd3ea852ee7458ebcc2b44035c4294f01e69cad500a06bb5769d",
       "routeIds": [
         "/dashboard#index",
         "/dashboard/home"
@@ -18203,22 +18214,96 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
+      "classificationReason": "Reads the next saved activity, published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
       ],
       "endpointEvidence": [
-        "GET /api/account/learning/sessions",
+        "GET /api/account/learning/history",
         "GET /api/account/learning/practice",
+        "GET /api/account/learning/curriculum",
+        "GET /api/account/learning/curriculum/progress",
         "GET /api/workspaces/:workspaceId/continuity/next"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:40:7",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:45:7",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 40,
+      "line": 45,
+      "column": 7,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => Promise.all([sessions.refetch(), place.refetch()])}"
+        }
+      ],
+      "calls": [
+        "Promise.all",
+        "place.refetch",
+        "sessions.refetch"
+      ],
+      "disabled": null,
+      "declarationSha256": "3de4a64bd659db2dee9eeca379150957e98134de617778b21f531e388d28a04f",
+      "routeIds": [
+        "/dashboard#index",
+        "/dashboard/home"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads the next saved activity, published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
+      "followUp": [
+        "CONTENT-04",
+        "SCOPE-06"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/history",
+        "GET /api/account/learning/practice",
+        "GET /api/account/learning/curriculum",
+        "GET /api/account/learning/curriculum/progress",
+        "GET /api/workspaces/:workspaceId/continuity/next"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:49:11",
+      "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
+      "line": 49,
+      "column": 11,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "destination": "/dashboard/progress",
+      "disabled": null,
+      "declarationSha256": "716eda9c32b27933c4c36ad1c1a173bcd28d7230d0302bb3eb710febc9012c4c",
+      "routeIds": [
+        "/dashboard#index",
+        "/dashboard/home"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads the next saved activity, published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
+      "followUp": [
+        "CONTENT-04",
+        "SCOPE-06"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/history",
+        "GET /api/account/learning/practice",
+        "GET /api/account/learning/curriculum",
+        "GET /api/account/learning/curriculum/progress",
+        "GET /api/workspaces/:workspaceId/continuity/next"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:62:7",
+      "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
+      "line": 62,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -18239,22 +18324,24 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
+      "classificationReason": "Reads the next saved activity, published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
       ],
       "endpointEvidence": [
-        "GET /api/account/learning/sessions",
+        "GET /api/account/learning/history",
         "GET /api/account/learning/practice",
+        "GET /api/account/learning/curriculum",
+        "GET /api/account/learning/curriculum/progress",
         "GET /api/workspaces/:workspaceId/continuity/next"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:46:7",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:68:7",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 46,
+      "line": 68,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -18268,22 +18355,24 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
+      "classificationReason": "Reads the next saved activity, published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
       ],
       "endpointEvidence": [
-        "GET /api/account/learning/sessions",
+        "GET /api/account/learning/history",
         "GET /api/account/learning/practice",
+        "GET /api/account/learning/curriculum",
+        "GET /api/account/learning/curriculum/progress",
         "GET /api/workspaces/:workspaceId/continuity/next"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:59:7",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:81:7",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 59,
+      "line": 81,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -18298,22 +18387,24 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
+      "classificationReason": "Reads the next saved activity, published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
       ],
       "endpointEvidence": [
-        "GET /api/account/learning/sessions",
+        "GET /api/account/learning/history",
         "GET /api/account/learning/practice",
+        "GET /api/account/learning/curriculum",
+        "GET /api/account/learning/curriculum/progress",
         "GET /api/workspaces/:workspaceId/continuity/next"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:115:45",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:137:45",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 115,
+      "line": 137,
       "column": 45,
       "tag": "Link",
       "events": [],
@@ -18328,22 +18419,24 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
+      "classificationReason": "Reads the next saved activity, published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
       ],
       "endpointEvidence": [
-        "GET /api/account/learning/sessions",
+        "GET /api/account/learning/history",
         "GET /api/account/learning/practice",
+        "GET /api/account/learning/curriculum",
+        "GET /api/account/learning/curriculum/progress",
         "GET /api/workspaces/:workspaceId/continuity/next"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:118:24",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:140:24",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 118,
+      "line": 140,
       "column": 24,
       "tag": "ProductAction",
       "events": [
@@ -18364,22 +18457,24 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
+      "classificationReason": "Reads the next saved activity, published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
       ],
       "endpointEvidence": [
-        "GET /api/account/learning/sessions",
+        "GET /api/account/learning/history",
         "GET /api/account/learning/practice",
+        "GET /api/account/learning/curriculum",
+        "GET /api/account/learning/curriculum/progress",
         "GET /api/workspaces/:workspaceId/continuity/next"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:118:163",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:140:163",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 118,
+      "line": 140,
       "column": 163,
       "tag": "Link",
       "events": [],
@@ -18394,22 +18489,24 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
+      "classificationReason": "Reads the next saved activity, published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
       ],
       "endpointEvidence": [
-        "GET /api/account/learning/sessions",
+        "GET /api/account/learning/history",
         "GET /api/account/learning/practice",
+        "GET /api/account/learning/curriculum",
+        "GET /api/account/learning/curriculum/progress",
         "GET /api/workspaces/:workspaceId/continuity/next"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:126:15",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:148:15",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 126,
+      "line": 148,
       "column": 15,
       "tag": "ProductAction",
       "events": [
@@ -18428,22 +18525,24 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
+      "classificationReason": "Reads the next saved activity, published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
       ],
       "endpointEvidence": [
-        "GET /api/account/learning/sessions",
+        "GET /api/account/learning/history",
         "GET /api/account/learning/practice",
+        "GET /api/account/learning/curriculum",
+        "GET /api/account/learning/curriculum/progress",
         "GET /api/workspaces/:workspaceId/continuity/next"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:131:30",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:153:30",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 131,
+      "line": 153,
       "column": 30,
       "tag": "Link",
       "events": [],
@@ -18457,22 +18556,24 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
+      "classificationReason": "Reads the next saved activity, published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
       ],
       "endpointEvidence": [
-        "GET /api/account/learning/sessions",
+        "GET /api/account/learning/history",
         "GET /api/account/learning/practice",
+        "GET /api/account/learning/curriculum",
+        "GET /api/account/learning/curriculum/progress",
         "GET /api/workspaces/:workspaceId/continuity/next"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:135:48",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:157:48",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 135,
+      "line": 157,
       "column": 48,
       "tag": "summary",
       "events": [],
@@ -18486,22 +18587,24 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
+      "classificationReason": "Reads the next saved activity, published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
       ],
       "endpointEvidence": [
-        "GET /api/account/learning/sessions",
+        "GET /api/account/learning/history",
         "GET /api/account/learning/practice",
+        "GET /api/account/learning/curriculum",
+        "GET /api/account/learning/curriculum/progress",
         "GET /api/workspaces/:workspaceId/continuity/next"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:148:9",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:170:9",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 148,
+      "line": 170,
       "column": 9,
       "tag": "Link",
       "events": [],
@@ -18516,22 +18619,24 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
+      "classificationReason": "Reads the next saved activity, published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
       ],
       "endpointEvidence": [
-        "GET /api/account/learning/sessions",
+        "GET /api/account/learning/history",
         "GET /api/account/learning/practice",
+        "GET /api/account/learning/curriculum",
+        "GET /api/account/learning/curriculum/progress",
         "GET /api/workspaces/:workspaceId/continuity/next"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:161:187",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:183:187",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 161,
+      "line": 183,
       "column": 187,
       "tag": "ProductAction",
       "events": [
@@ -18550,52 +18655,24 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
+      "classificationReason": "Reads the next saved activity, published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
       ],
       "endpointEvidence": [
-        "GET /api/account/learning/sessions",
+        "GET /api/account/learning/history",
         "GET /api/account/learning/practice",
+        "GET /api/account/learning/curriculum",
+        "GET /api/account/learning/curriculum/progress",
         "GET /api/workspaces/:workspaceId/continuity/next"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:175:17",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:196:11",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 175,
-      "column": 17,
-      "tag": "Link",
-      "events": [],
-      "calls": [],
-      "destination": "/dashboard/progress",
-      "disabled": null,
-      "declarationSha256": "716eda9c32b27933c4c36ad1c1a173bcd28d7230d0302bb3eb710febc9012c4c",
-      "routeIds": [
-        "/dashboard#index",
-        "/dashboard/home"
-      ],
-      "reviewProfile": "authenticated-account",
-      "state": "connected",
-      "execution": "server",
-      "classificationReason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
-      "followUp": [
-        "CONTENT-04",
-        "SCOPE-06"
-      ],
-      "endpointEvidence": [
-        "GET /api/account/learning/sessions",
-        "GET /api/account/learning/practice",
-        "GET /api/workspaces/:workspaceId/continuity/next"
-      ],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:187:11",
-      "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 187,
+      "line": 196,
       "column": 11,
       "tag": "Link",
       "events": [],
@@ -18610,22 +18687,24 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
+      "classificationReason": "Reads the next saved activity, published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
       ],
       "endpointEvidence": [
-        "GET /api/account/learning/sessions",
+        "GET /api/account/learning/history",
         "GET /api/account/learning/practice",
+        "GET /api/account/learning/curriculum",
+        "GET /api/account/learning/curriculum/progress",
         "GET /api/workspaces/:workspaceId/continuity/next"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:191:11",
+      "id": "frontend/src/components/dashboard/ConnectedStudentHome.jsx:200:11",
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "line": 191,
+      "line": 200,
       "column": 11,
       "tag": "Link",
       "events": [],
@@ -18640,14 +18719,16 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
+      "classificationReason": "Reads the next saved activity, published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
       ],
       "endpointEvidence": [
-        "GET /api/account/learning/sessions",
+        "GET /api/account/learning/history",
         "GET /api/account/learning/practice",
+        "GET /api/account/learning/curriculum",
+        "GET /api/account/learning/curriculum/progress",
         "GET /api/workspaces/:workspaceId/continuity/next"
       ],
       "hostedVerified": false
@@ -39801,7 +39882,7 @@
         "PLAT-01"
       ],
       "endpointEvidence": [
-        "GET /api/account/learning/sessions",
+        "GET /api/account/learning/history",
         "GET /api/account/learning/sessions/:sessionId/resume",
         "GET /api/account/learning/curriculum/progress"
       ],
@@ -61929,7 +62010,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedLearningHistory.jsx",
-      "sourceSha256": "aaca5eb7ea98afe0626be6ea06309bdfc490a9995dae0d56031bc61976e8bb22"
+      "sourceSha256": "f93ea0cbc9e145e2910ed86b56c8e6dc6dd012e9b6fc00f55d0320f34c734133"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
@@ -61949,7 +62030,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "sourceSha256": "58a4b923a4f9b496e7e6f823f070a17399d0ac8c17ad88d8e4fc65b084bb24ab"
+      "sourceSha256": "b2f95ebfe422a38c1637636ea6ae2b22e0f778caf2d9b06dd1e3ff2d45feba94"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx",
@@ -62617,7 +62698,7 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "2de2e7dd51b0095418a0b6ae171fa1ca1ca387d0b29e3c04ede29f9dad3f08d7"
+      "sourceSha256": "e9d20ab572332ce2c0a5fde7f3e15fffc8b84b1d914ba2f3a12331e17bc9df91"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
@@ -62625,7 +62706,7 @@
     },
     {
       "file": "frontend/src/hooks/useConnectedLearningOverview.js",
-      "sourceSha256": "96b06a5e77b5ee2fe9cc8349f5d7b39363f692794c63a0a09e0e4d501e785be0"
+      "sourceSha256": "e3cc483d67071d834b19888852ff7a0bf2296a2be901a10a26b27ea6a1cf86cc"
     },
     {
       "file": "frontend/src/hooks/useContinuityNext.js",
@@ -62745,7 +62826,7 @@
     },
     {
       "file": "frontend/src/lib/connectedSurfaceCopy.js",
-      "sourceSha256": "369c5ac3557eec5c390603bb0e4d44cbe6f5910d83346d90b332e93d7802c16d"
+      "sourceSha256": "9026e59058f9aafc04a7b943c6ec0ba0fc73bdf3d1052f814e43107e6e397081"
     },
     {
       "file": "frontend/src/lib/connectionAvailability.js",
@@ -62825,7 +62906,7 @@
     },
     {
       "file": "frontend/src/lib/learningSessionPresentation.js",
-      "sourceSha256": "aa01197aae740bb5ffc1af689140aec54535e405a92b362df1649737e6dc7dc7"
+      "sourceSha256": "40609fd7f561dbc9fcf83e752aea9fe448ea9cd8dc1cb516ee5e8b4d863f6c1d"
     },
     {
       "file": "frontend/src/lib/learningSurfaceCopy.js",
@@ -63313,7 +63394,7 @@
     },
     {
       "file": "frontend/src/services/connectedLearning.js",
-      "sourceSha256": "7f403e3b3039707361e21254fd0f058ff102da7578c3a04e92f1b2861a16015c"
+      "sourceSha256": "e008ee1edf2a70c3f81b2a8befbb03d3bc3a27a9113794fe89bfd63d278f69b1"
     },
     {
       "file": "frontend/src/services/connectedWorkspaceContext.js",
@@ -63527,7 +63608,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sourceSha256": "d96ade7737926c504d0d1bae5c9d150c8444e59d980ee135721cfa210dd28854"
+      "sourceSha256": "49a25b70462637f627f35a4c1a202079553d5add0f3ee3cad155339aa4868d4b"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.controller.ts",
@@ -63562,8 +63643,12 @@
       "sourceSha256": "c19bcf5edadf88e72b0b5e39742439d199bada54a519d38113944b152251eaf1"
     },
     {
+      "file": "backend/upstream/backend/src/learning/learning-history.controller.ts",
+      "sourceSha256": "f81682f0c4be104f6947c8afb50747547bd6c95e2e280fefe1a65e4c65e81988"
+    },
+    {
       "file": "backend/upstream/backend/src/learning/learning-practice.controller.ts",
-      "sourceSha256": "e6e7af6fcbc8377b3619ec5adf84e3cc48cb2524cecccbe6697dbfd0fea5a8ee"
+      "sourceSha256": "38dc7eda3520a915ebf8046d0cbe475de3eaa95e1a4d238fda00ec978ce3b117"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-resume.controller.ts",
@@ -63907,12 +63992,12 @@
         "profile": "authenticated-account",
         "state": "connected",
         "execution": "server",
-        "reason": "Reads owner-scoped saved learning from the server; no local data or interactive teaching is enabled.",
+        "reason": "Reads the learner's saved sessions in descending activity order within the verified workspace.",
         "followUp": [
           "SCOPE-06"
         ],
         "endpoints": [
-          "GET /api/account/learning/sessions"
+          "GET /api/account/learning/history"
         ]
       },
       "frontend/src/components/dashboard/ConnectedProfile.jsx": {
@@ -65208,7 +65293,7 @@
           "PLAT-01"
         ],
         "endpoints": [
-          "GET /api/account/learning/sessions",
+          "GET /api/account/learning/history",
           "GET /api/account/learning/sessions/:sessionId/resume",
           "GET /api/account/learning/curriculum/progress"
         ]
@@ -65967,14 +66052,16 @@
         "profile": "authenticated-account",
         "state": "connected",
         "execution": "server",
-        "reason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
+        "reason": "Reads the next saved activity, published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
         "followUp": [
           "CONTENT-04",
           "SCOPE-06"
         ],
         "endpoints": [
-          "GET /api/account/learning/sessions",
+          "GET /api/account/learning/history",
           "GET /api/account/learning/practice",
+          "GET /api/account/learning/curriculum",
+          "GET /api/account/learning/curriculum/progress",
           "GET /api/workspaces/:workspaceId/continuity/next"
         ]
       },
@@ -66909,12 +66996,12 @@
   },
   "counts": {
     "routes": 69,
-    "registeredEndpoints": 94,
-    "controlDeclarations": 1538,
-    "routeReachableDeclarations": 801,
+    "registeredEndpoints": 95,
+    "controlDeclarations": 1539,
+    "routeReachableDeclarations": 802,
     "controlFiles": 203,
     "states": {
-      "connected": 663,
+      "connected": 664,
       "preview": 46,
       "missing": 58,
       "intentionally-unreleased": 771

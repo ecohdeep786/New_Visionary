@@ -219,7 +219,7 @@ try {
   assert.equal(scopedHistory.body.items.every(item => item.workspaceId === cbseIdentity.workspaceId), true);
   await step('learning history rejects unscoped reads and confirms its active workspace');
 
-  const failedHomeReads = ['**/api/account/learning/sessions?*', '**/api/account/learning/practice?*', '**/api/workspaces/*/continuity/next'];
+  const failedHomeReads = ['**/api/account/learning/history?*', '**/api/account/learning/practice?*', '**/api/workspaces/*/continuity/next'];
   for (const pattern of failedHomeReads) await page.route(pattern, route => route.abort('internetdisconnected'));
   await page.goto(`${base}/dashboard/home`, { waitUntil: 'domcontentloaded' });
   await dismissIntroduction(page);
@@ -417,7 +417,7 @@ try {
   });
   assert.equal(latestSession.status, 201);
   const askNodeId = nodeId();
-  const failedGuideReads = ['**/api/account/learning/sessions?*', '**/api/account/learning/curriculum/progress?*'];
+  const failedGuideReads = ['**/api/account/learning/history?*', '**/api/account/learning/curriculum/progress?*'];
   for (const pattern of failedGuideReads) await page.route(pattern, route => route.abort('internetdisconnected'));
   await page.goto(`${base}/dashboard/ask`, { waitUntil: 'domcontentloaded' });
   const failedContext = page.locator('.guide-context-card');

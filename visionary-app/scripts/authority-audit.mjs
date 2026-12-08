@@ -8,6 +8,7 @@ const backend = 'backend/upstream/backend/src/';
 const target = 'integration/contracts/operation-authority.v1.json';
 const read = file => fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n');
 const controllerFiles = [
+  'learning/learning-history.controller.ts',
   'auth/firebase-product/firebase-product.controller.ts', 'auth/firebase-product/account.controller.ts',
   'billing/billing.controller.ts', 'feedback/feedback.controller.ts',
   'learning/learning-resume.controller.ts', 'learning/learning-practice.controller.ts', 'learning/learning-examples.controller.ts', 'learning/library.controller.ts', 'learning/personal-curriculum.controller.ts', 'learning/learning.controller.ts', 'learning/knowledge-projection.controller.ts',
@@ -49,6 +50,7 @@ const provenanceFiles = [...controllerFiles, ...[
 
 const profile = (actor, workspace, object, source, consent, stores, state = 'observed') => ({ actor, workspace, object, source, consent, stores, state });
 export const profiles = {
+  learningHistoryRead: profile('Verified device session and expected account with a bounded read budget', 'The server verifies personal workspace ownership before and after the read', 'Returns the current account’s saved sessions ordered by update time and session ID', 'Returns titles or concept references, phases and timestamps without learner answers', 'Private learning history', ['learning', 'overview', 'auth']),
   public: profile('Anonymous public caller; no authenticated identity inferred', 'No workspace grant', 'Public methods/catalog/static status only', 'No private content/source access', 'No private-data consent inferred', ['none']),
   csrf: profile('Anonymous bootstrap; random CSRF cookie/token is not identity', 'No workspace grant', 'Current browser CSRF cookie only', 'Not applicable', 'Not consent to product/provider processing', ['none']),
   exchange: profile('Firebase-verified ID token, current identity admission and rate limits; existing cookie/device binding retained', 'Onboarding role/preferences grant no verified membership', 'Verified UID account/session/device; current session-policy epoch/cutoff', 'No educational source grant', 'No guardian or model-processing consent inferred', ['auth']),
@@ -152,6 +154,7 @@ const assignments = {
   curriculumProgress: ['GET /api/account/learning/curriculum/progress', 'POST /api/account/learning/curriculum/progress'],
   learningResumeRead: ['GET /api/account/learning/sessions/:sessionId/resume'],
   learningPracticeRead: ['GET /api/account/learning/practice'],
+  learningHistoryRead: ['GET /api/account/learning/history'],
   learningExampleStart: ['POST /api/account/learning/examples'],
   continuityNextRead: ['GET /api/workspaces/:workspaceId/continuity/next'],
   learningResumeWrite: ['POST /api/account/learning/sessions/:sessionId/resume/checkpoints'],

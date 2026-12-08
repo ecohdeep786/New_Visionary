@@ -295,12 +295,12 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Reads owner-scoped saved learning from the server; no local data or interactive teaching is enabled.",
+      "reason": "Reads the learner's saved sessions in descending activity order within the verified workspace.",
       "followUp": [
         "SCOPE-06"
       ],
       "endpoints": [
-        "GET /api/account/learning/sessions"
+        "GET /api/account/learning/history"
       ]
     },
     "frontend/src/components/dashboard/ConnectedProfile.jsx": {
@@ -1592,7 +1592,7 @@
         "PLAT-01"
       ],
       "endpoints": [
-        "GET /api/account/learning/sessions",
+        "GET /api/account/learning/history",
         "GET /api/account/learning/sessions/:sessionId/resume",
         "GET /api/account/learning/curriculum/progress"
       ]
@@ -2351,14 +2351,16 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
+      "reason": "Reads the next saved activity, published subjects, saved reading place, recent lessons and due practice for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
       ],
       "endpoints": [
-        "GET /api/account/learning/sessions",
+        "GET /api/account/learning/history",
         "GET /api/account/learning/practice",
+        "GET /api/account/learning/curriculum",
+        "GET /api/account/learning/curriculum/progress",
         "GET /api/workspaces/:workspaceId/continuity/next"
       ]
     },

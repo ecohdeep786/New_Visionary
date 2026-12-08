@@ -30,9 +30,7 @@ export const lessonStepLabel = {
   explain: 'Understand', check: 'Check', practice: 'Practice', build: 'Build', review: 'Review',
 };
 
-/** The server page is keyed by session id, not by recency. Order it here so
- *  "latest" and "recent" mean the most recently updated saved sessions, and
- *  never offer a closed lesson as the place to continue. */
+/** Present the supplied page in recency order and offer active lessons to continue. */
 export function summariseSessions(items = []) {
   const ordered = items.filter(item => !item.archivedExample).sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
   const active = ordered.filter(item => item.status === 'active');

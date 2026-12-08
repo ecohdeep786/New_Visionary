@@ -3,6 +3,18 @@ import { learningId } from './learning.contract';
 import { isPracticeProgress, practiceCommand, type PracticeProgress } from './learning-example-practice';
 
 export const resumeWorkspaceId = /^[A-Za-z0-9:._-]{1,128}$/;
+export function learningPageScope(query: Record<string, unknown>) {
+  const { workspaceId, after } = query;
+  const invalid = () => new BadRequestException('Use the current workspace and a valid learning page cursor.');
+  if (Object.keys(query).some(key => key !== 'workspaceId' && key !== 'after') ||
+      typeof workspaceId !== 'string' || !resumeWorkspaceId.test(workspaceId)) throw invalid();
+  if (after === undefined) return { workspaceId };
+  if (typeof after !== 'string' || after.length !== 61) throw invalid();
+  const [updatedAt, id] = after.split('~');
+  const timestamp = Date.parse(updatedAt);
+  if (!Number.isFinite(timestamp) || new Date(timestamp).toISOString() !== updatedAt || !learningId.test(id ?? '')) throw invalid();
+  return { workspaceId, cursor: { updatedAt, id } };
+}
 export const resumeSteps = ['explain', 'check', 'practice', 'build', 'review'] as const;
 export type ResumeStep = typeof resumeSteps[number];
 

@@ -86,6 +86,19 @@
     }
   },
   "profiles": {
+    "learningHistoryRead": {
+      "actor": "Verified device session and expected account with a bounded read budget",
+      "workspace": "The server verifies personal workspace ownership before and after the read",
+      "object": "Returns the current account’s saved sessions ordered by update time and session ID",
+      "source": "Returns titles or concept references, phases and timestamps without learner answers",
+      "consent": "Private learning history",
+      "stores": [
+        "learning",
+        "overview",
+        "auth"
+      ],
+      "state": "observed"
+    },
     "public": {
       "actor": "Anonymous public caller; no authenticated identity inferred",
       "workspace": "No workspace grant",
@@ -742,6 +755,13 @@
       "profile": "curriculumProgress",
       "controller": "PersonalCurriculumController",
       "sourceFile": "backend/upstream/backend/src/learning/personal-curriculum.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/account/learning/history",
+      "profile": "learningHistoryRead",
+      "controller": "LearningHistoryController",
+      "sourceFile": "backend/upstream/backend/src/learning/learning-history.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -2187,6 +2207,10 @@
   ],
   "sourceEvidence": [
     {
+      "file": "backend/upstream/backend/src/learning/learning-history.controller.ts",
+      "sha256Lf": "f81682f0c4be104f6947c8afb50747547bd6c95e2e280fefe1a65e4c65e81988"
+    },
+    {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
       "sha256Lf": "10eac3fae21e5b85a390e967efb2a3eda0de6f4737c153d1bf44b7546bc51261"
     },
@@ -2208,7 +2232,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-practice.controller.ts",
-      "sha256Lf": "e6e7af6fcbc8377b3619ec5adf84e3cc48cb2524cecccbe6697dbfd0fea5a8ee"
+      "sha256Lf": "38dc7eda3520a915ebf8046d0cbe475de3eaa95e1a4d238fda00ec978ce3b117"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-examples.controller.ts",
@@ -2272,7 +2296,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sha256Lf": "d96ade7737926c504d0d1bae5c9d150c8444e59d980ee135721cfa210dd28854"
+      "sha256Lf": "49a25b70462637f627f35a4c1a202079553d5add0f3ee3cad155339aa4868d4b"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/request-authority.ts",
@@ -2280,7 +2304,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.service.ts",
-      "sha256Lf": "c4bc749f11249df210a252d033473f57961e5fe12792544362e43d4a2d4d9535"
+      "sha256Lf": "690b266b5b80f8cdf5fe939fe1096c188c2bea0f669f02f5eed5d36e895425c6"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/account-storage.ts",
@@ -2352,7 +2376,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-resume.contract.ts",
-      "sha256Lf": "7f6e27c9ac2d69624acdcce89290e861772c570a793c6b0a608e58e2d9e04be6"
+      "sha256Lf": "effc2f74d62ebc58367b25d8f539872add3f9bd1da2e2b1abe9e8ca6045c3dbb"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-example-practice.ts",
@@ -2364,7 +2388,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.service.ts",
-      "sha256Lf": "9c4f10da4025f21cf6dcae8b65b31d1ea561650c36a79943b0c96e82eeae058d"
+      "sha256Lf": "43b5b31e3829d8620fc4b772ce08b6087bc38bb0d081d4e0c0518dca573ae6b5"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.contract.ts",
@@ -2568,15 +2592,15 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "3b7aceda1dbe3bb740e9845d3dda9746d7d42e0d73b1df5aeceb9de2aa1ea1c8"
+      "sha256Lf": "b4c93d777a03fa1c1ae57a8c5930751423c1f29f2a3c07edee62e6dec8f62732"
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "23b9384af95c3b5fa005fb6abf3f694caf4fbdca9151700c8d05c9f7e4ca3e09"
+      "sha256Lf": "c6752d62cd9e2a0854f8de6109656fb760d0cf9dca56a045cdd04bb091d88db4"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "0bdb4dc68867c9d6d3d26e0eb62a1d32f3d79873c3f94b0c2a9022cc611647c7"
+      "sha256Lf": "bc17e5a6dc1eebaa04b0d36a56ad9481112b21d23c980f6e7ca927403cabcd2c"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
-import { createLearningClosure, listSavedLearning } from '@/services/connectedLearning';
+import { createLearningClosure, listRecentLearning } from '@/services/connectedLearning';
 import { useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { connectedReadState } from '@/lib/connectedReadState';
@@ -25,7 +25,8 @@ export default function ConnectedLearningHistory({ accountId, embedded = false }
   const [after, setAfter] = useState(null);
   const query = useQuery({
     queryKey: ['account', accountId, 'saved-learning', workspaceId, after],
-    queryFn: () => listSavedLearning(accountId, { after, workspaceId }),
+    queryFn: ({ signal }) => listRecentLearning(accountId, { after, workspaceId, signal,
+      currentAccount: () => firebaseAuth.currentProfile()?.id }),
     enabled: Boolean(accountId && workspaceId && status === 'ready'),
     refetchInterval: 30000,
     refetchOnWindowFocus: 'always',
@@ -37,7 +38,7 @@ export default function ConnectedLearningHistory({ accountId, embedded = false }
   // Authentication, workspace denial and a stale conflict need different recovery.
   const readState = connectedReadState(query);
   const errorStatus = query.error?.status;
-  const denied = [401, 403].includes(errorStatus), conflict = errorStatus === 409;
+  const denied = [401, 403, 404].includes(errorStatus), conflict = errorStatus === 409;
   const unavailable = denied || conflict;
   useEffect(() => {
     setAfter(null); setConfirmation(null); setNotice(null); returnFocus.current = null;

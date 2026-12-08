@@ -211,7 +211,9 @@ try {
       const document = new DOMParser().parseFromString(markup, 'text/html');
       const hero = document.querySelector('.v-home-priority');
       const subjects = [...document.querySelectorAll('[aria-labelledby="student-subjects-title"] .v-subject-card')];
+      const recent = [...document.querySelectorAll('[aria-labelledby="student-activity-title"] .v-home-row')];
       return { text: hero?.textContent, link: hero?.querySelector('.v-home-actions a.primary')?.getAttribute('href'),
+        recent: recent.map(row => row.getAttribute('href')),
         subjects: subjects.map(link => ({ title: link.querySelector('strong').textContent, href: link.getAttribute('href') })) };
     }, html.slice(0, boundary));
   };
@@ -419,6 +421,7 @@ try {
     assert.equal(current.body.progress.nodeId, topic.id);
     const updatedHome = await serverHome(first);
     assert.equal(updatedHome.link, publishedRoute(topic.id));
+    assert.equal(updatedHome.recent[0], publishedRoute(topic.id));
     record('A delayed curriculum save showed the newer chapter, preserved an explicit choice and reopened it in server-rendered Home',
       { conflictStatus: 409, replayedRevision: 1, restoredRevision: 2, source: 'published SQL curriculum', screenshot: 'curriculum-place-conflict.png' });
   } finally {
@@ -677,6 +680,20 @@ try {
     assert.equal(assessed.body.phase, 'check_passed', assessed.body.message);
   }
   const page = await api(second, practicePath, uid);
+  const historyPath = '/api/account/learning/history?' + new URLSearchParams({ workspaceId });
+  const recentPage = await api(second, historyPath, uid);
+  assert.equal(recentPage.status, 200, recentPage.body.message);
+  assert.equal(recentPage.body.items.length, 20);
+  assert.equal(recentPage.body.items[0].concept, 'queue-lesson-21');
+  const older = await api(second, historyPath + '&after=' + encodeURIComponent(recentPage.body.nextCursor), uid);
+  assert.equal(older.status, 200, older.body.message);
+  assert.ok(older.body.items.some(row => row.concept === 'queue-lesson-1'));
+  const keys = [...recentPage.body.items, ...older.body.items].map(row => row.updatedAt + '~' + row.sessionId);
+  assert.deepEqual(keys, [...new Set(keys)].sort().reverse());
+  assert.equal((await api(second, historyPath + '&after=invalid', uid)).status, 400);
+  assert.equal((await api(second, '/api/account/learning/history?workspaceId=' + randomUUID(), uid)).status, 404);
+  record('Learning history paged by saved time across both pages and reopened the saved curriculum topic in Home',
+    { firstPage: recentPage.body.items.length, secondPage: older.body.items.length, restrictedWorkspace: 404, serverRendered: true });
   assert.equal(page.body.items.length, 20);
   assert.ok(page.body.nextCursor);
   assert.deepEqual(Object.keys(page.body.items[0]).sort(), ['concept', 'phase', 'sessionId', 'updatedAt']);

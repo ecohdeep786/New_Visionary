@@ -46,6 +46,40 @@ export async function listPracticeQueue(uid, { workspaceId, after, signal, curre
   } };
 }
 
+export async function listRecentLearning(uid, { workspaceId, after, signal, currentAccount, request = requestLearning }) {
+  const guard = () => {
+    if (!uid || currentAccount() !== uid) throw Object.assign(new Error('Account changed.'), { status: 401 });
+  };
+  guard();
+  const validTime = value => typeof value === 'string' && Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
+  if (!/^[A-Za-z0-9:._-]{1,128}$/.test(workspaceId || '') || (after != null && (typeof after !== 'string' ||
+      after.length !== 61 || after[24] !== '~' || !validTime(after.slice(0, 24)) || !uuid.test(after.slice(25))))) {
+    throw Error('Invalid learning request.');
+  }
+  const params = new URLSearchParams({ workspaceId });
+  if (after) params.set('after', after);
+  const page = await request('/history?' + params, { accountId: uid, signal, beforeSend: guard });
+  guard();
+  const invalid = () => Error('The server returned an invalid learning history.');
+  if (page?.version !== 1 || page.uid !== uid || page.workspaceId !== workspaceId || !Array.isArray(page.items) || page.items.length > 20) throw invalid();
+  let previous = after;
+  const seen = new Set();
+  const items = page.items.map(row => {
+    if (!row || typeof row.sessionId !== 'string' || !uuid.test(row.sessionId) || seen.has(row.sessionId) || !validTime(row.updatedAt) ||
+        typeof row.concept !== 'string' || !row.concept.trim() || row.concept.length > 256 ||
+        !['active', 'cancelled'].includes(row.status) || !['explain', 'check', 'check_passed', 'review_suggested'].includes(row.phase) ||
+        (row.archivedExample !== undefined && row.archivedExample !== true)) throw invalid();
+    const cursor = row.updatedAt + '~' + row.sessionId;
+    if (previous && cursor >= previous) throw invalid();
+    previous = cursor;
+    seen.add(row.sessionId);
+    return { id: row.sessionId, concept: row.concept, updatedAt: row.updatedAt, status: row.status, phase: row.phase,
+      ...(row.archivedExample ? { archivedExample: true } : {}) };
+  });
+  if (page.nextCursor !== null && (items.length !== 20 || page.nextCursor !== previous)) throw invalid();
+  return { items, nextCursor: page.nextCursor };
+}
+
 export async function listSavedLearning(uid, { after, workspaceId, request = requestLearning } = {}) {
   if (!uid || typeof workspaceId !== 'string' || !/^[A-Za-z0-9:._-]{1,128}$/.test(workspaceId) || (after != null && !uuid.test(after))) throw Error('Invalid learning request.');
   const params = new URLSearchParams({ limit: '20', workspaceId });

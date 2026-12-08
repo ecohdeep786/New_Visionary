@@ -73,8 +73,20 @@ The compiled browser journey passed 24 checks in two independent profiles with d
 
 | Rows | Evidence available and release work remaining |
 | --- | --- |
-| AC-01–04, 19–24, 28 | The browser and database suites covered lesson and project drafts, stale revisions, response loss, membership withdrawal, scoped object reads, selected text and lesson view. Hosted two-device verification, the remaining selection and offline cases, and the full Home priority order are open. |
+| AC-01–04, 19–24, 28 | The browser and database suites covered lesson and project drafts, stale revisions, response loss, membership withdrawal, scoped object reads, selected text and lesson view. Home checks covered ongoing lessons, unfinished work in an authorized workspace, due practice and published reading. Hosted two-device verification, cross-role priorities and the remaining selection and offline cases are open. |
 | AC-05–14 | Ask threads and runs, Build sandbox execution, classroom, guardian, professional, organization, inbox and support workflows still require their owning services and complete browser journeys. |
 | AC-15–18 | Staging verified last-workspace restoration and revocation. Remaining account preferences and the consented, replay-safe legacy transfer are open. The blueprint puts the migration engine and learning importer in Phase 2, with each later surface responsible for its own importer. |
 | AC-25–27, 29–30 | The compiled checks covered five lesson viewport widths, contrast, tap targets, reduced motion and 200% text. Device performance budgets, all controls, privacy export and full operational evidence remain open. |
 | E2E-01–08 and cloud release | The test journey covered parts of the student, settings and resilience flows. All eight whole-product release journeys still need acceptance. The existing staging jobs recorded the Prisma migrations. The private staging browser path, durable workers, dependent schema and service readiness, independent code review and production promotion remain open. |
+
+### Published curriculum, continuity and release verification
+
+| Worktree revision or staging job | Verified result |
+| --- | --- |
+| `18dd9e33`, `1e937eac`, `57f51951` | The learner can return to an unfinished activity in an authorized workspace. Published reading uses versioned commands. Two browser profiles exercised response loss, replay and a stale update. The later browser receipt contains 27 checks and 16 screenshots. |
+| `d327e7ee` | Student Home renders the published subjects for the current learner, with book and chapter counts and links to the selected subject. The compiled two-profile journey passed 28 checks, including subject navigation and recovery after a failed read. The evidence directory includes 17 screenshots, 68 design samples and 11 navigation samples. |
+| `visionary-data-staging-5nszn` | A read from the existing staging job found four releases, eight subjects, 11 books, 97 chapters and 428 topics. A learner's Home narrows those records to the release matching their profile. |
+| `visionary-data-staging-s4bng` | The compiled readiness probe confirmed the required staging curriculum and project privileges from the runtime role. The project-role write and readback still need a hosted test. |
+| `b2214d2a` | On a cold container with cloud credentials unavailable, the deployment probe returned HTTP 503 and the same process still served liveness. The exact non-root release image served SSR login, redirected signed-out Learn requests and kept the server bundle private. The compiled backend passed 251 tests and four PostgreSQL contract tests. |
+
+The worktree holds the browser evidence under `artifacts/qa/internal-continuity/d327e7eecb6b808eeb21af9212fcb1f43922bd04/` and the container receipt under `artifacts/qa/product-image/b2214d2a8a9d83111a064a5f7509edea164cf5e6/`. The two-profile fixture used real application services with disposable accounts and databases. The staging counts and grants came from the named cloud jobs.

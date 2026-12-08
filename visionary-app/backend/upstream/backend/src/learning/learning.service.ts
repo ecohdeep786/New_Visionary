@@ -283,6 +283,31 @@ export class LearningService {
     }, { readOnly: true });
   }
 
+  async recentHistory(uid: string, workspaceId: string, after?: { updatedAt: string; id: string }) {
+    return this.stored(async () => {
+      let query = this.sessions(this.accounts.getDatabase(), uid)
+        .where('workspaceId', '==', workspaceId).where('status', 'in', ['active', 'cancelled'])
+        .orderBy('updatedAt', 'desc').orderBy(FieldPath.documentId(), 'desc');
+      if (after) query = query.startAfter(after.updatedAt, after.id);
+      const pageSize = 20;
+      const { docs } = await query.limit(pageSize + 1).get();
+      const items = docs.slice(0, pageSize).map(doc => {
+        const row = this.read(doc.data(), uid);
+        const timestamp = Date.parse(row.updatedAt);
+        if (!learningId.test(doc.id) || row.sessionId !== doc.id || row.workspaceId !== workspaceId ||
+            typeof row.concept.conceptId !== 'string' || !row.concept.conceptId.trim() || row.concept.conceptId.length > 256 ||
+            !['active', 'cancelled'].includes(row.status) || !['explain', 'check', 'check_passed', 'review_suggested'].includes(row.phase) ||
+            !Number.isFinite(timestamp) || new Date(timestamp).toISOString() !== row.updatedAt) {
+          throw new ServiceUnavailableException('Your recent learning could not be confirmed.');
+        }
+        return { sessionId: doc.id, concept: row.concept.conceptId, updatedAt: row.updatedAt, phase: row.phase,
+          status: row.status, ...(row.archivedExample ? { archivedExample: true } : {}) };
+      });
+      const last = items.at(-1);
+      return { version: 1, uid, workspaceId, items, nextCursor: docs.length > pageSize ? last.updatedAt + '~' + last.sessionId : null };
+    });
+  }
+
   async practice(uid: string, workspaceId: string, after?: { updatedAt: string; id: string }) {
     return this.stored(async () => {
       const due = ['check_passed', 'review_suggested'];
