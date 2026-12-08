@@ -5636,15 +5636,15 @@
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx:5:1365",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:44:5",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:50:47",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:166:21",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:181:11",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:211:7",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:216:13",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:229:7",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:233:34",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:239:7",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:248:11",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:261:248",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:169:21",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:184:11",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:214:7",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:219:13",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:232:7",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:236:34",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:242:7",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:251:11",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:264:248",
         "frontend/src/components/dashboard/UnavailableRecord.jsx:16:5",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
@@ -6069,15 +6069,15 @@
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx:5:1365",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:44:5",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:50:47",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:166:21",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:181:11",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:211:7",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:216:13",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:229:7",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:233:34",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:239:7",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:248:11",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:261:248",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:169:21",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:184:11",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:214:7",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:219:13",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:232:7",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:236:34",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:242:7",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:251:11",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:264:248",
         "frontend/src/components/dashboard/UnavailableRecord.jsx:16:5",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
@@ -6329,15 +6329,15 @@
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx:5:1365",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:44:5",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:50:47",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:166:21",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:181:11",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:211:7",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:216:13",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:229:7",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:233:34",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:239:7",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:248:11",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:261:248",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:169:21",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:184:11",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:214:7",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:219:13",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:232:7",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:236:34",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:242:7",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:251:11",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:264:248",
         "frontend/src/components/dashboard/UnavailableRecord.jsx:16:5",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
@@ -26997,9 +26997,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:166:21",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:169:21",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 166,
+      "line": 169,
       "column": 21,
       "tag": "ProductAction",
       "events": [
@@ -27036,9 +27036,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:181:11",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:184:11",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 181,
+      "line": 184,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -27073,9 +27073,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:211:7",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:214:7",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 211,
+      "line": 214,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -27105,9 +27105,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:216:13",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:219:13",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 216,
+      "line": 219,
       "column": 13,
       "tag": "Link",
       "events": [],
@@ -27137,9 +27137,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:229:7",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:232:7",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 229,
+      "line": 232,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -27176,9 +27176,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:233:34",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:236:34",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 233,
+      "line": 236,
       "column": 34,
       "tag": "Link",
       "events": [],
@@ -27208,9 +27208,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:239:7",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:242:7",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 239,
+      "line": 242,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -27245,9 +27245,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:248:11",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:251:11",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 248,
+      "line": 251,
       "column": 11,
       "tag": "Link",
       "events": [],
@@ -27277,9 +27277,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:261:248",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:264:248",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 261,
+      "line": 264,
       "column": 248,
       "tag": "Link",
       "events": [],
@@ -61884,7 +61884,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "sourceSha256": "17d421a5ea82504049e11478c5f6a9561461b798bf160da2f52eb0c513c85991"
+      "sourceSha256": "c10a7fa0ddaf3be02902eb5ddb855f7879ffd5e0abbc517147a09e5ce1fbe55f"
     },
     {
       "file": "frontend/src/components/dashboard/PersonalLearningWorkspace.jsx",

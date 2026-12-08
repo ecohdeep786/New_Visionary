@@ -335,18 +335,41 @@ try {
   const nodeId = () => new URL(page.url()).searchParams.get('node');
   const chapterId = nodeId();
   const progressRoute = `/api/account/learning/curriculum/progress?workspaceId=${encodeURIComponent(cbseIdentity.workspaceId)}`;
-  assert.equal((await api(page, progressRoute, cbseIdentity)).body.progress, null);
+  const initialPlace = await api(page, progressRoute, cbseIdentity);
+  assert.equal(initialPlace.status, 200);
+  assert.equal(initialPlace.body.progress, null);
   await context.route(url => url.origin !== base, route => route.request().isNavigationRequest() ? route.abort() : route.continue());
   // The link names what it opens; it never promises a textbook for a syllabus.
   const official = pc.getByRole('link', { name: /Read in the official syllabus/ });
   assert.equal((await pc.locator('.pc-start h3').innerText()).trim(), 'Start with the official syllabus');
   assert.equal(await official.getAttribute('target'), '_blank'); assert.equal(await official.getAttribute('rel'), 'noopener noreferrer');
   assert.match(await official.getAttribute('href'), /^https:\/\//);
-  for (let attempt = 0; attempt < 2; attempt++) {
+  async function openOfficial() {
     await official.focus();
     const [popup] = await Promise.all([context.waitForEvent('page'), official.press('Enter')]);
     await popup.close();
   }
+  const scopedProgress = url => url.pathname + url.search === progressRoute;
+  const releaseFirstRead = Promise.withResolvers();
+  let firstRead = true;
+  async function holdPreSaveRead(route) {
+    if (!firstRead) return route.continue();
+    firstRead = false;
+    await releaseFirstRead.promise;
+    await route.fulfill({ status: 200, json: initialPlace.body }).catch(() => {});
+  }
+  await page.route(scopedProgress, holdPreSaveRead);
+  try {
+    const initialRequest = page.waitForRequest(request => scopedProgress(new URL(request.url())));
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await initialRequest;
+    await openOfficial();
+    await pc.getByText(/Your place is saved to your account\./).waitFor();
+  } finally {
+    releaseFirstRead.resolve();
+    await page.unroute(scopedProgress, holdPreSaveRead);
+  }
+  await openOfficial();
   await pc.getByText(/Your place is saved to your account\./).waitFor();
   const place = await api(page, progressRoute, cbseIdentity);
   assert.equal(place.status, 200); assert.equal(place.cache, 'no-store');

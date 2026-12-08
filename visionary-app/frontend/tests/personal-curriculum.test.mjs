@@ -169,8 +169,8 @@ test('the journey offers a real place to return to and never a fabricated lesson
   assert.match(component, /className="pc-continue"[\s\S]{0,400}to=\{address\(saved\.nodeId\)\}/);
   assert.match(component, /href=\{source\.officialUrl\}[^>]*onClick=\{recordPlace\}/);
   assert.match(component, /client\.start\(account, workspace, node, signal\)/);
-  // A command completion refreshes the owning query without replacing a newer read.
-  assert.match(component, /return queryClient\.invalidateQueries\(\{ queryKey: \['account', accountId, 'personal-curriculum-place', workspaceId\], exact: true \}\)/);
+  // The post-command refresh cannot reuse an initial read from before the write.
+  assert.match(component, /await queryClient\.cancelQueries\(scope\);\s*if \(stillCurrent\(\)\) await queryClient\.invalidateQueries\(scope\)/);
   // The save status is bound to the node whose link was activated.
   assert.match(component, /start\.variables\?\.node === selected\?\.id \? start : null/);
   assert.doesNotMatch(component, /Reconnect to check the library/);
