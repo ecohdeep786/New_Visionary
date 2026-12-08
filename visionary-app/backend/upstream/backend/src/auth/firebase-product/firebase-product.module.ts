@@ -1,3 +1,7 @@
+import { ActivityController } from '../../continuity/activity.controller';
+import { ActivityService } from '../../continuity/activity.service';
+import { ContinuityQueryController } from '../../continuity/continuity-query.controller';
+import { ContinuityQueryService } from '../../continuity/continuity-query.service';
 import { ProjectsController } from '../../projects/projects.controller';
 import { ProductProjects } from '../../projects/product-projects';
 import { PrivacyPolicyController } from '../../privacycore/privacy-policy.controller';
@@ -15,6 +19,10 @@ import { AccountController } from './account.controller';
 import { FeedbackController } from '../../feedback/feedback.controller';
 import { FeedbackService } from '../../feedback/feedback.service';
 import { LearningLibraryController } from '../../learning/library.controller';
+import { LearningResumeController } from '../../learning/learning-resume.controller';
+import { LearningPracticeController } from '../../learning/learning-practice.controller';
+import { LearningExamplesController } from '../../learning/learning-examples.controller';
+import { LearningWorkspaceAccess } from '../../learning/learning-workspace-access';
 import { LearningController } from '../../learning/learning.controller';
 import { LearningService } from '../../learning/learning.service';
 import { PersonalCurriculumController } from '../../learning/personal-curriculum.controller';
@@ -35,5 +43,20 @@ import { OverviewController } from '../../overview/overview.controller';
 import { OverviewService } from '../../overview/overview.service';
 import { ProductOverviewStore } from '../../overview/product-overview.store';
 
-@Module({ imports: [ConfigModule.forRoot({ isGlobal: true }), FirebaseAdminModule], controllers: [ProjectsController, WorkspaceMembershipController, OverviewController, ProductConsentController, ProductInvitationController, PrivacyPolicyController, FirebaseProductController, BillingController, AccountController, FeedbackController, KnowledgeProjectionController, LearningController, LearningLibraryController, PersonalCurriculumController, PersonalWorkspaceController], providers: [ProductProjects, WorkspaceRuntimeConnection, WorkspaceMembershipService, ProductOverviewStore, { provide: OverviewService, useFactory: (store: ProductOverviewStore) => new OverviewService(store), inject: [ProductOverviewStore] }, ProductConsentService, ProductInvitationService, PrivacyPolicyService, FirebaseProductService, BillingService, BillingRepository, RazorpayProvider, FeedbackService, KnowledgeProjectionService, LearningService, PersonalCurriculumService, PersonalWorkspaceService] })
+@Module({
+  imports: [ConfigModule.forRoot({ isGlobal: true }), FirebaseAdminModule],
+  controllers: [
+    ActivityController, ContinuityQueryController, ProjectsController, WorkspaceMembershipController, OverviewController,
+    ProductConsentController, ProductInvitationController, PrivacyPolicyController, FirebaseProductController, BillingController,
+    AccountController, FeedbackController, KnowledgeProjectionController, LearningController, LearningResumeController, LearningPracticeController, LearningExamplesController,
+    LearningLibraryController, PersonalCurriculumController, PersonalWorkspaceController,
+  ],
+  providers: [
+    ActivityService, ContinuityQueryService, ProductProjects, WorkspaceRuntimeConnection, WorkspaceMembershipService, ProductOverviewStore,
+    { provide: OverviewService, useFactory: (store: ProductOverviewStore) => new OverviewService(store), inject: [ProductOverviewStore] },
+    ProductConsentService, ProductInvitationService, PrivacyPolicyService, FirebaseProductService, BillingService, BillingRepository,
+    RazorpayProvider, FeedbackService, KnowledgeProjectionService, LearningService, LearningWorkspaceAccess, PersonalCurriculumService,
+    PersonalWorkspaceService,
+  ],
+})
 export class FirebaseProductModule {}

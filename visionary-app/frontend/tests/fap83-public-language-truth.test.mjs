@@ -73,10 +73,11 @@ test("FAP-83: no unserved ta/kn/pa codes or question keys remain in the persona 
   }
 });
 
-test("FAP-83: the shared small print names the served languages and the roadmap", () => {
+test("FAP-83: the shared small print distinguishes language examples from live voice", () => {
   const src = read(sectionPath);
-  assert.match(src, /understood in English, Hindi, and Bengali/, "legend names the served set");
-  assert.match(src, /More languages are on the roadmap/, "roadmap line present");
+  assert.match(src, /Selected workspace screens support English, Hindi, and Bengali/, "legend names the served set");
+  assert.match(src, /Live voice is in development/, "live voice availability is explicit");
+  assert.doesNotMatch(withoutComments(src), /Listening in/, "the example does not claim to be recording");
 });
 
 test("FAP-83: the section eyebrow defaults to an honest personal phrase", () => {

@@ -574,6 +574,38 @@
           "afterSha256": "bd791bb8cec63b854b06bcdcb762edb47e5bbfc3daaaccce7bf075daf99454fe"
         }
       ]
+    },
+    {
+      "id": "2026-12-07-continuity-kernel",
+      "date": "2026-12-07",
+      "decision": "Visionary Apple-Ready Master Blueprint, WP-01.",
+      "reason": "Add server-owned activity, immutable position checkpoints, scoped drafts and additive command receipt metadata.",
+      "diff": "integration/upstream-patches/2026-12-07-continuity-kernel.patch",
+      "diffSha256": "096beba728a693a2b3da606d9a841387a43f29b965af0ecc815e50b2d6da6b9b",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "762c247f827fe149f49239037111741cd972312d45deccfcec4380d3026f3a08",
+          "afterSha256": "c9b1595218954b95772f3d0841fc8f7564f34fb642beea959149560adb0b41ea"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-08-library-reading-positions",
+      "date": "2026-12-08",
+      "decision": "Visionary Apple-Ready Master Blueprint, WP-02.",
+      "reason": "Add private reading positions and immutable command receipts in the same SQL database as the published library.",
+      "diff": "integration/upstream-patches/2026-12-08-library-reading-positions.patch",
+      "diffSha256": "adc0fb7d435d917040ac3647f904351d5501350726def0940664edc5c91e3651",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "c9b1595218954b95772f3d0841fc8f7564f34fb642beea959149560adb0b41ea",
+          "afterSha256": "8843ec51d2217cdc7ccfeded99b9c215f97a1c210fe6a7d31a9c7f9460be45bd"
+        }
+      ]
     }
   ]
 }

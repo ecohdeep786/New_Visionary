@@ -451,6 +451,8 @@ enum JobStatus {
 /// session — the single join key to Firestore accounts. SQL stores no password
 /// hashes, payment secrets, or billing authority.
 model Person {
+  activities Activity[]
+  libraryReadingPositions LibraryReadingPosition[]
   buildProjects BuildProject[]
   uid            String              @id
   createdAt      DateTime            @default(now())
@@ -479,6 +481,8 @@ model Person {
 /// A workspace owned by one UID and shared with members via memberships.
 /// The owning UID is authoritative; memberships carry per-member roles/purposes.
 model Workspace {
+  libraryReadingPositions LibraryReadingPosition[]
+  activities Activity[]
   buildProjects BuildProject[]
   id          String                @id @default(cuid())
   uid         String                // owner UID — links to Firestore person via Person.uid
@@ -654,7 +658,10 @@ model CommandResult {
   error        String?       // error class/message on failure
   attemptedAt  DateTime      @default(now())
   committedAt  DateTime?     // null until the command commits successfully
-  revision     Int           @default(1)  // expected revision for conditional writes
+  revision     Int           @default(1)  // committed result revision
+  objectType   String?
+  objectId     String?
+  expectedRevision Int?
 
   person       Person        @relation(fields: [uid], references: [uid], onDelete: Cascade)
   workspace    Workspace?    @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
@@ -1077,6 +1084,36 @@ model LibraryEntry {
   @@map("library_entries")
 }
 
+model LibraryReadingPosition {
+  uid         String
+  workspaceId String   @map("workspace_id")
+  locale      String
+  revision    Int
+  position    Json
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  person      Person   @relation(fields: [uid], references: [uid], onDelete: Cascade, onUpdate: NoAction)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  commands    LibraryReadingCommand[]
+
+  @@id([uid, workspaceId, locale])
+  @@index([workspaceId], map: "library_reading_positions_workspace_idx")
+  @@map("library_reading_positions")
+}
+
+model LibraryReadingCommand {
+  commandId   String   @id @map("command_id")
+  uid         String
+  workspaceId String   @map("workspace_id")
+  locale      String
+  digest      String
+  revision    Int
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  position    LibraryReadingPosition @relation(fields: [uid, workspaceId, locale], references: [uid, workspaceId, locale], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([uid, workspaceId, locale], map: "library_reading_commands_position_idx")
+  @@map("library_reading_commands")
+}
+
 model LibraryTopicReading {
   publicationId String @map("publication_id")
   digest        String
@@ -1309,4 +1346,91 @@ model CurriculumIngestionEvent {
 
   @@index([jobId, seq], map: "curriculum_ingestion_event_cursor_idx")
   @@map("curriculum_ingestion_events")
+}
+
+enum ActivityStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  WAITING
+  COMPLETED
+  CANCELLED
+}
+
+enum ActivityKind {
+  LEARN
+  PRACTICE
+  BUILD
+  ASK
+  CLASSWORK
+  PREPARE
+  REVIEW
+  GUARDIAN_REPORT
+  CAREER
+  ORGANIZATION
+  SUPPORT
+}
+
+/// Private resume metadata. The referenced domain remains authoritative.
+model Activity {
+  id               String               @id @default(cuid())
+  uid              String
+  workspaceId      String
+  kind             ActivityKind
+  objectType       String
+  objectId         String
+  route            String
+  title            String
+  subtitle         String?
+  status           ActivityStatus       @default(IN_PROGRESS)
+  currentStep      String
+  revision         Int                  @default(0)
+  lastCheckpointId String?
+  lastOpenedAt     DateTime             @default(now())
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  completedAt      DateTime?
+
+  person           Person               @relation(fields: [uid], references: [uid], onDelete: Cascade)
+  workspace        Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  checkpoints      ActivityCheckpoint[]
+  draft            ActivityDraft?
+
+  @@unique([uid, workspaceId, kind, objectType, objectId])
+  @@index([uid, workspaceId, status, updatedAt, id])
+  @@index([uid, workspaceId, kind, updatedAt, id])
+  @@map("activities")
+}
+
+model ActivityCheckpoint {
+  id         String   @id @default(cuid())
+  activityId String
+  revision   Int
+  stepKey    String
+  position   Json
+  draftRef   String?
+  clientId   String?
+  createdAt  DateTime @default(now())
+
+  activity   Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@unique([activityId, revision])
+  @@index([activityId, createdAt])
+  @@map("activity_checkpoints")
+}
+
+model ActivityDraft {
+  id            String   @id @default(cuid())
+  activityId    String   @unique
+  uid           String
+  workspaceId   String
+  kind          String
+  content       Json
+  contentDigest String
+  revision      Int      @default(0)
+  updatedAt     DateTime @updatedAt
+
+  activity      Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@index([uid, workspaceId, kind])
+  @@map("activity_drafts")
 }

@@ -1,48 +1,400 @@
-import { Link } from 'react-router-dom';
-import { ArrowRight, BookOpen, RotateCcw } from 'lucide-react';
-import { useConnectedLearningOverview } from '@/hooks/useConnectedLearningOverview';
+import { useEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { ArrowRight, Bookmark, BookOpen, ChevronDown, CloudOff, RotateCcw } from 'lucide-react';
+import { lessonAccessLost, useLearningResume } from '@/hooks/useLearningResume';
+import { useAuth } from '@/lib/AuthContext';
+import { useWorkspace } from '@/hooks/useWorkspace';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
-import { conceptLabel, phaseDescription } from '@/lib/learningSessionPresentation';
+import { learningCatalogueCopy } from '@/lib/learningCatalogueCopy';
+import { connectedReadState } from '@/lib/connectedReadState';
+import { conceptLabel, lessonStepLabel, phaseDescription } from '@/lib/learningSessionPresentation';
+import { sample } from '@/lib/authoredExamples';
+import { sameAnswerDraft, samePracticeProgress, sameRepresentation } from '@/services/learningResumeClient';
+import LearningRepresentation from '@/components/dashboard/LearningRepresentation';
+import ProductAction from '@/components/ui/ProductAction';
+import ProductPanel from '@/components/ui/ProductPanel';
+import ProductState from '@/components/ui/ProductState';
 
-/* Reference basis: Apple HIG /navigation-and-search — restoring the learner's
- * context on return; /writing — specific, calm state language. Principles only;
- * nothing copied. */
-const steps = [['Understand', 'explain'], ['Check', 'check'], ['Practice', 'practice'], ['Build', 'build']];
+const lessonViews = [
+  { id: 'explain', description: 'Explore the curriculum while live lesson content is being prepared.', to: '/dashboard/learn', action: 'Browse curriculum' },
+  { id: 'check', description: 'New checks open when reviewed questions are available.' },
+  { id: 'practice', description: 'Review the practice queue for this workspace.', to: '/dashboard/practice', action: 'Open practice' },
+  { id: 'build', description: 'Put what you learn to work in a project.', to: '/dashboard/build', action: 'Open Build' },
+  { id: 'review', description: 'Use your saved history to choose what to revisit.', to: '/dashboard/practice', action: 'Open practice' },
+];
 
-/** A saved lesson reopened from Home, Practice or Ask. Everything shown comes
- *  from the server-owned session read; the connected teaching view is named as
- *  not yet enabled rather than simulated. */
-export default function ConnectedLessonResume({ locale, sessionId }) {
+function readPosition(element) {
+  const main = element?.closest('main');
+  if (!element || !main) return 0;
+  const offset = main.getBoundingClientRect().top - element.getBoundingClientRect().top;
+  return Math.min(100_000, Math.max(0, Math.round(offset)));
+}
+
+async function newestLessonRead(cache, queryKey, latest, signal) {
+  await cache.cancelQueries({ queryKey, exact: true });
+  if (signal.aborted) return null;
+  const cachedError = cache.getQueryState(queryKey)?.error;
+  if (lessonAccessLost(cachedError)) throw cachedError;
+  const cached = cache.getQueryData(queryKey);
+  const cachedPositionIsNewer = cached?.session.revision === latest.session.revision && latest.session.status === 'active' &&
+    (cached.resume?.revision ?? 0) > (latest.resume?.revision ?? 0);
+  const cacheIsAhead = cached?.session.status === 'cancelled' || cached?.session.revision > latest.session.revision || cachedPositionIsNewer;
+  return cacheIsAhead ? cached : latest;
+}
+
+function LessonPractice({ practice, selection, disabled, locale, t, onSelect, onAction }) {
+  const { round, total, question, passed, explanation } = practice;
+  if (!question) return <p className="mt-3" role="status">{t('Example practice complete.')}</p>;
+  const checked = typeof passed === 'boolean';
+  return <div className="mt-3 space-y-3">
+    <p className="v-muted text-sm">{t('Question {number} of {total}', { number: round + 1, total })}</p>
+    <fieldset className="min-w-0" disabled={disabled || checked}>
+      <legend className="break-words font-medium">{question.prompt[locale] ?? question.prompt.en}</legend>
+      {question.options.map((option, index) => <label key={option} className="flex min-h-11 items-center gap-3 py-2 text-sm">
+        <input type="radio" name="example-practice-choice" checked={selection === index} onChange={() => onSelect(index)} />
+        <span>{option}</span>
+      </label>)}
+    </fieldset>
+    {checked ? <>
+      <p role="status">{t(passed ? 'Correct. Your answer is saved.' : 'That answer was incorrect. Your answer is saved.')}</p>
+      <p className="v-muted">{explanation[locale] ?? explanation.en}</p>
+      <ProductAction variant="primary" disabled={disabled} onClick={() => onAction({ kind: 'next', round })}>
+        {t(round + 1 === total ? 'Finish practice' : 'Next question')}
+      </ProductAction>
+    </> : <div className="flex flex-wrap gap-2">
+      <ProductAction variant="primary" disabled={disabled || selection === null}
+        onClick={() => onAction({ kind: 'submit', round, selection })}>{t('Check practice answer')}</ProductAction>
+      {selection !== null && <ProductAction variant="quiet" disabled={disabled} onClick={() => onSelect(null)}>{t('Clear selection')}</ProductAction>}
+    </div>}
+  </div>;
+}
+
+export default function ConnectedLessonResume({ locale, sessionId, openPractice = false }) {
+  const { account } = useAuth();
+  const { ctx, data } = useWorkspace();
+  return <LessonPosition key={JSON.stringify([account.id, ctx.workspaceId, sessionId, openPractice])}
+    locale={locale} preferText={Boolean(data?.preferences?.lowBandwidth)} openPractice={openPractice}
+    scope={{ accountId: account.id, workspaceId: ctx.workspaceId, sessionId }} />;
+}
+
+function LessonPosition({ locale, preferText, scope, openPractice }) {
   const t = connectedSurfaceCopy(locale);
-  const sessions = useConnectedLearningOverview();
-  const session = sessionId ? sessions.items.find(item => item.id === sessionId) : null;
-  if (sessions.isPending) return <section className="v-card" role="status" aria-busy="true">
-    <p className="v-section-label">{t('Your learning journey')}</p>
-    <p className="v-muted mt-3">{t('Checking your saved sessions…')}</p>
-  </section>;
-  if (sessions.isError) return <section className="v-card" role="alert" aria-labelledby="resume-error-title">
-    <h2 id="resume-error-title" className="text-xl font-medium">{t('Saved learning could not be loaded. Check your connection and retry.')}</h2>
-    <div className="mt-4 flex flex-wrap gap-3"><button type="button" className="v-button" onClick={() => sessions.refetch()}>{t('Try again')}</button>
-      <Link className="v-button" to="/dashboard/learn">{t('Back to Learn')}</Link></div>
-  </section>;
-  if (!session) return <section className="v-card" role="status">
-    <h2 className="text-xl font-medium">{t('This learning session is unavailable')}</h2>
-    <p className="v-muted mt-2">{t('Open Learn to start another lesson or browse your curriculum.')}</p>
-    <Link className="v-button mt-4" to="/dashboard/learn">{t('Back to Learn')}</Link>
-  </section>;
-  const current = session.phase === 'check' ? 1 : ['check_passed', 'review_suggested'].includes(session.phase) ? 2 : 0;
-  return <section className="v-card" aria-labelledby="resume-session-title">
-    <p className="v-section-label">{t('Your learning journey')}</p>
-    <h2 id="resume-session-title" className="mt-2 text-xl font-medium">{conceptLabel(session.concept)}</h2>
-    <p className="v-muted mt-2">{phaseDescription(session.phase, session.status)}</p>
-    <ol className="mt-4 flex flex-wrap gap-2 text-sm" aria-label={t('Your learning journey')}>
-      {steps.map(([label], index) => <li key={label} className="v-learning-step" aria-current={index === current ? 'step' : undefined}>{t(label)}</li>)}
-    </ol>
-    <p className="v-notice mt-4" role="status">{t('The connected teaching view is being prepared. Your session, source and place are saved.')}</p>
-    <div className="mt-4 flex flex-wrap gap-3">
-      <Link className="v-button primary" to={`/dashboard/ask?learning=${encodeURIComponent(session.id)}`}>{t('Ask about this lesson')}<ArrowRight size={16} aria-hidden="true" /></Link>
-      <Link className="v-button" to="/dashboard/practice">{t('Practice')}<RotateCcw size={16} aria-hidden="true" /></Link>
-      <Link className="v-button" to="/dashboard/learn"><BookOpen size={16} aria-hidden="true" />{t('Back to Learn')}</Link>
+  const cache = useQueryClient();
+  const { workspaceId } = scope;
+  const { read, client, queryKey } = useLearningResume(scope);
+  const state = connectedReadState(read);
+  const [selected, setSelected] = useState(null);
+  const [practiceEntry, setPracticeEntry] = useState(openPractice);
+  const [choice, setChoice] = useState(null);
+  const [practiceChoice, setPracticeChoice] = useState(null);
+  const [representationEdits, setRepresentationEdits] = useState(null);
+  const [openEdit, setOpenEdit] = useState(null);
+  const [saveState, setSaveState] = useState('idle');
+  const [assessmentState, setAssessmentState] = useState('idle');
+  const pending = useRef(null);
+  const pendingAssessment = useRef(null);
+  const write = useRef(null);
+  const anchor = useRef(null);
+  const resultHeading = useRef(null);
+  const focusPractice = useRef(false);
+  const restored = useRef(false);
+  const conflict = useRef(null);
+
+  useEffect(() => () => write.current?.abort(), []);
+  useEffect(() => { if (saveState === 'conflict') conflict.current?.focus(); }, [saveState]);
+  useEffect(() => { if (assessmentState === 'confirmed') resultHeading.current?.focus(); }, [assessmentState]);
+  useEffect(() => {
+    if (saveState === 'saved' && focusPractice.current) {
+      focusPractice.current = false;
+      resultHeading.current?.focus();
+    }
+  }, [saveState]);
+  const data = read.data;
+  const closed = data?.session.status === 'cancelled';
+  const activePosition = data?.resume?.teachingRevision === data?.session.revision ? data?.resume : null;
+  const storedSession = data?.session;
+  const example = storedSession?.authoredExample && storedSession.sourceId === 'sample:math' && storedSession.provider === 'Visionary authored samples'
+    ? sample(locale).concepts.find(concept => concept.id === storedSession.concept &&
+        concept.id === 'sample:' + storedSession.authoredExample + ':concept' &&
+        concept.provenance.version === storedSession.sourceVersion && concept.provenance.version === storedSession.criteriaVersion)
+    : null;
+  const practice = example && !closed ? data.practice : undefined;
+  const displayedStep = selected ?? (practiceEntry && practice ? 'practice' : data?.effectiveStep);
+  const offset = activePosition?.step === displayedStep ? activePosition?.offset : undefined;
+
+  useEffect(() => {
+    if (!closed) return;
+    if (assessmentState === 'retry') {
+      pendingAssessment.current = null;
+      setAssessmentState('idle');
+    }
+    if (saveState === 'retry' || saveState === 'conflict') {
+      pending.current = null;
+      setSaveState('idle');
+    }
+  }, [closed, assessmentState, saveState]);
+
+  useEffect(() => {
+    if (!offset || restored.current || !anchor.current || state !== 'ready') return;
+    const frame = requestAnimationFrame(() => {
+      const element = anchor.current;
+      const main = element?.closest('main');
+      if (!element || !main) return;
+      const top = main.scrollTop + element.getBoundingClientRect().top - main.getBoundingClientRect().top;
+      main.scrollTop = top + offset;
+      restored.current = true;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [offset, state]);
+
+  const retry = <ProductAction busy={read.isFetching && !read.isPaused} onClick={() => read.refetch()}>{t('Try again')}</ProductAction>;
+  const back = <ProductAction to="/dashboard/learn">{t('Back to Learn')}</ProductAction>;
+
+  if (lessonAccessLost(read.error) || saveState === 'unavailable') return <ProductPanel aria-labelledby="resume-missing-title">
+    <ProductState icon={BookOpen} titleId="resume-missing-title" title={t('This learning session is unavailable')}
+      description={t('Open Learn to start another lesson or browse your curriculum.')} actions={back} />
+  </ProductPanel>;
+
+  if (state === 'pending') return <ProductPanel role="status" aria-busy="true">
+    <p className="v-muted">{t('Checking your saved position…')}</p>
+  </ProductPanel>;
+
+  if (!data) return <ProductPanel aria-labelledby="resume-error-title">
+    <ProductState icon={state === 'paused-empty' ? CloudOff : RotateCcw} titleId="resume-error-title"
+      title={t('Learning state could not be checked.')} live={state === 'paused-empty' ? 'status' : 'alert'}
+      description={t(state === 'paused-empty' ? 'Reconnect to check your saved learning.' : 'Saved learning could not be loaded. Check your connection and retry.')}
+      actions={<>{retry}{back}</>} />
+  </ProductPanel>;
+
+  const { session, question, lastAssessment } = data;
+  const stale = state !== 'ready';
+  const saving = saveState === 'saving';
+  const assessing = assessmentState === 'sending';
+  const assessmentPending = !closed && (assessing || assessmentState === 'retry');
+  const editsLocked = saving || assessmentPending || !closed && (saveState === 'retry' || saveState === 'conflict');
+  const editedChoice = question && choice?.checkId === question.checkId && choice.teachingRevision === session.revision;
+  const answer = editedChoice ? choice.selection : activePosition?.answerDraft?.selection ?? null;
+  const view = lessonViews.find(item => item.id === displayedStep);
+  const practiceStep = view.id === 'practice' ? practice : undefined;
+  const editingPractice = practice?.question && practice.passed === undefined && practiceChoice?.round === practice.round;
+  const practiceSelection = editingPractice ? practiceChoice.selection : practice?.selection ?? null;
+  const editedPractice = editingPractice && practiceSelection !== (practice.selection ?? null);
+  const initialPoint = example?.representations[0]?.numberLine?.initial;
+  const savedRepresentation = data.resume?.representation ?? { mode: preferText ? 'text' : 'model', size: 3, rotation: 25,
+    ...(initialPoint === undefined ? {} : { point: initialPoint }) };
+  const representation = { ...savedRepresentation, ...representationEdits };
+  const savedOpen = data.resume?.representationOpen ?? false;
+  const representationOpen = openEdit ?? savedOpen;
+  const editedRepresentation = !sameRepresentation(representation, savedRepresentation);
+  const editedDisclosure = representationOpen !== savedOpen;
+  const dirty = editedRepresentation || editedDisclosure || editedPractice ||
+    Boolean(editedChoice && answer !== (activePosition?.answerDraft?.selection ?? null));
+
+  function selectAnswer(selection) {
+    setChoice({ checkId: question.checkId, teachingRevision: session.revision, selection });
+    setSaveState('idle');
+  }
+
+  function select(id) {
+    setPracticeEntry(false);
+    setSelected(id);
+    setSaveState('idle');
+  }
+
+  async function savePosition(action) {
+    if (write.current || closed || stale || saveState === 'conflict' || assessmentPending) return;
+    const practiceCommand = action ?? (editedPractice
+      ? { kind: 'draft', round: practice.round, selection: practiceSelection } : null);
+    const controller = new AbortController();
+    write.current = controller;
+    const command = pending.current ?? {
+      version: 1, commandId: crypto.randomUUID(), workspaceId, step: view.id,
+      expectedRevision: data.resume?.revision ?? 0, expectedTeachingRevision: session.revision,
+      sourceVersion: session.sourceVersion, criteriaVersion: session.criteriaVersion,
+      position: { anchor: 'lesson-view', offset: readPosition(anchor.current),
+        ...(example && editedDisclosure ? { representationOpen } : {}) },
+      ...(editedChoice ? { answerDraft: answer === null ? null : { checkId: question.checkId, selection: answer } } : {}),
+      ...(example && (!data.resume?.representation || editedRepresentation) ? { representation } : {}),
+      ...(practiceCommand ? { practice: practiceCommand } : {}),
+    };
+    pending.current = command;
+    setSelected(view.id);
+    setSaveState('saving');
+    try {
+      const committed = await client.save(command, controller.signal);
+      const latest = await client.read(controller.signal);
+      const current = await newestLessonRead(cache, queryKey, latest, controller.signal);
+      if (!current) return;
+      if (current === latest) cache.setQueryData(queryKey, current);
+      pending.current = null;
+      if (current.session.status === 'cancelled') {
+        setSaveState('idle');
+      } else if (current.resume?.revision !== committed.resume?.revision || current.resume?.step !== committed.resume?.step ||
+          current.resume?.offset !== committed.resume?.offset || current.session.revision !== command.expectedTeachingRevision ||
+          !sameAnswerDraft(current.resume?.answerDraft, committed.resume?.answerDraft) ||
+          !sameRepresentation(current.resume?.representation, committed.resume?.representation) ||
+          !samePracticeProgress(current.practice, committed.practice) ||
+          current.resume?.representationOpen !== committed.resume?.representationOpen ||
+          current.session.sourceVersion !== command.sourceVersion || current.session.criteriaVersion !== command.criteriaVersion) {
+        setSaveState('conflict');
+      } else {
+        setSelected(null);
+        setChoice(null);
+        if (command.practice) setPracticeChoice(null);
+        setRepresentationEdits(null);
+        setOpenEdit(null);
+        focusPractice.current = command.practice && command.practice.kind !== 'draft';
+        setSaveState('saved');
+      }
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      if (lessonAccessLost(error)) {
+        pending.current = null;
+        setSaveState('unavailable');
+      } else if (error?.status === 409) {
+        pending.current = null;
+        setSaveState('conflict');
+      } else {
+        setSaveState('retry');
+      }
+    } finally {
+      if (write.current === controller) write.current = null;
+    }
+  }
+
+  async function submitAnswer() {
+    if (write.current || closed || stale || saveState === 'conflict' || saveState === 'retry') return;
+    const command = pendingAssessment.current ?? (question && answer !== null ? {
+      version: 1, commandId: crypto.randomUUID(), workspaceId, checkId: question.checkId, selection: answer,
+      expectedRevision: session.revision, sourceVersion: session.sourceVersion, criteriaVersion: session.criteriaVersion,
+    } : null);
+    if (!command) return;
+    pendingAssessment.current = command;
+    const controller = new AbortController();
+    write.current = controller;
+    setAssessmentState('sending');
+    setSaveState('idle');
+    try {
+      const confirmed = await client.assess(command, controller.signal);
+      const latest = await client.read(controller.signal);
+      const current = await newestLessonRead(cache, queryKey, latest, controller.signal);
+      if (!current) return;
+      if (current.session.revision < confirmed.revision ||
+          current.session.status === 'active' && current.session.revision === confirmed.revision &&
+            (current.lastAssessment?.id !== confirmed.id || current.lastAssessment.passed !== confirmed.passed)) {
+        throw Error('Assessment readback changed.');
+      }
+      if (current === latest) cache.setQueryData(queryKey, current);
+      pendingAssessment.current = null;
+      setSelected(null);
+      setChoice(null);
+      setPracticeChoice(null);
+      setAssessmentState('confirmed');
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      if (lessonAccessLost(error) || [400, 409].includes(error?.status)) {
+        pendingAssessment.current = null;
+        setAssessmentState('idle');
+        setSaveState(lessonAccessLost(error) ? 'unavailable' : 'conflict');
+      } else {
+        setAssessmentState('retry');
+      }
+    } finally {
+      if (write.current === controller) write.current = null;
+    }
+  }
+
+  async function resolveConflict(keepView) {
+    const next = await read.refetch();
+    if (next.isError) return;
+    if (!keepView) {
+      setPracticeEntry(false);
+      setSelected(null);
+      setChoice(null);
+      setPracticeChoice(null);
+      setRepresentationEdits(null);
+      setOpenEdit(null);
+    }
+    setSaveState('idle');
+  }
+
+  return <ProductPanel aria-labelledby="resume-session-title">
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="min-w-0">
+        {example && <p className="v-muted mb-1 text-sm">{learningCatalogueCopy(locale)('Visionary example')}</p>}
+        <h2 id="resume-session-title" className="break-words text-2xl font-medium">{example?.title ?? conceptLabel(session.concept)}</h2>
+        <p className="v-muted mt-2" role="status">{t(closed || session.phase === 'check_passed' || session.phase === 'review_suggested'
+          ? phaseDescription(session.phase, session.status)
+          : lastAssessment ? 'That choice did not pass the check.'
+            : 'Choose the part of this lesson you want to return to.')}</p>
+      </div>
+      {back}
     </div>
-  </section>;
+
+    {stale && <p className="v-notice mt-4" role="status">{t('You are viewing the last confirmed position. Reconnect or retry before saving.')}</p>}
+
+    <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label={t('Lesson view')}>
+      {lessonViews.map(item => <ProductAction key={item.id} variant="quiet" aria-pressed={item.id === view.id}
+        disabled={editsLocked}
+        className={item.id === view.id ? 'bg-[var(--v-soft)]' : undefined} onClick={() => select(item.id)}>
+        {t(lessonStepLabel[item.id])}
+      </ProductAction>)}
+    </div>
+    <section ref={anchor} aria-labelledby="resume-view-title" className="mt-5 rounded-2xl bg-[var(--v-soft)] p-4 sm:p-5">
+      <h3 id="resume-view-title" ref={resultHeading} tabIndex={-1} className="text-lg font-medium">{t(lessonStepLabel[view.id])}</h3>
+      {view.id === 'check' && question ? <fieldset className="mt-3 min-w-0" disabled={stale || editsLocked}>
+        <legend className="font-medium break-words">{question.prompt}</legend>
+        {question.options.map((option, index) => <label key={index} className="flex min-h-11 items-center gap-3 py-2 text-sm">
+          <input type="radio" name={`check-${session.id}`} checked={answer === index} onChange={() => selectAnswer(index)} />
+          <span className="min-w-0 break-words">{option}</span>
+        </label>)}
+        <p className="v-muted mt-2 text-sm">{t('Save your place to keep your choice as a draft.')}</p>
+        {answer !== null && <ProductAction variant="quiet" onClick={() => selectAnswer(null)}
+          disabled={stale || editsLocked}>{t('Clear selection')}</ProductAction>}
+      </fieldset> : practiceStep ? <LessonPractice practice={practice} selection={practiceSelection} locale={locale} t={t}
+        disabled={stale || editsLocked} onSelect={selection => setPracticeChoice({ round: practice.round, selection })} onAction={savePosition} />
+        : <p className="v-muted mt-2">{view.id === 'explain' && example ? example.explanation : t(view.description)}</p>}
+      {example && !closed && <div className="mt-4">
+        <ProductAction aria-expanded={representationOpen} aria-controls="resume-representation" disabled={stale || editsLocked}
+          onClick={() => setOpenEdit(!representationOpen)}>
+          {t('Concept representation')}<ChevronDown size={16} aria-hidden="true" className={representationOpen ? 'rotate-180' : ''} />
+        </ProductAction>
+        <div id="resume-representation" className="mt-3" hidden={!representationOpen}>
+          {representationOpen && <LearningRepresentation accountSave descriptors={example.representations} contentLocale={example.locale}
+            value={representation} disabled={stale || editsLocked}
+            onChange={patch => setRepresentationEdits(previous => ({ ...previous, ...patch }))} />}
+        </div>
+      </div>}
+      <div className="mt-3 flex flex-wrap gap-2">
+        {view.to && <ProductAction variant="quiet" to={view.to}>{t(view.action)}<ArrowRight size={16} aria-hidden="true" /></ProductAction>}
+        <ProductAction variant="quiet" to={'/dashboard/ask?learning=' + encodeURIComponent(session.id)}>{t('Ask about this lesson')}</ProductAction>
+      </div>
+    </section>
+
+    {!closed && saveState === 'conflict' ? <div className="v-notice mt-4" tabIndex={-1} ref={conflict}>
+      <p role="alert">{t('This lesson changed on another device. Your selected view is still here.')}</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <ProductAction busy={read.isFetching && !read.isPaused} onClick={() => resolveConflict(false)}>{t('Load saved place')}</ProductAction>
+        <ProductAction disabled={read.isFetching || read.isPaused} onClick={() => resolveConflict(true)}>{t('Keep this view')}</ProductAction>
+      </div>
+    </div> : <div className="mt-4 flex flex-wrap items-center gap-3">
+      {!closed && <ProductAction variant={saveState === 'retry' || !(assessmentPending || question && view.id === 'check' || practiceStep?.question) ? 'primary' : 'secondary'}
+        disabled={stale || assessmentPending} busy={saving} onClick={() => savePosition()}>
+        <Bookmark size={16} aria-hidden="true" />{t(saveState === 'retry'
+          ? pending.current?.practice && pending.current.practice.kind !== 'draft' ? 'Retry practice action' : 'Retry saving position'
+          : 'Save my place')}
+      </ProductAction>}
+      {!closed && (assessmentPending || question && view.id === 'check') &&
+        <ProductAction variant="primary" busy={assessing}
+          disabled={stale || saving || saveState === 'retry' || !assessmentPending && answer === null} onClick={submitAnswer}>
+          {t(assessmentState === 'retry' ? 'Retry submission' : 'Submit answer')}
+        </ProductAction>}
+      {!closed && assessmentState === 'retry' && <p className="v-muted" role="alert">{t('Your submission could not be confirmed. Retry to check its result.')}</p>}
+      {!stale && !closed && <p className="v-muted" role="status">{saving ? t('Saving…') : saveState === 'retry'
+        ? t('The save could not be confirmed. You can retry without creating another save.')
+        : dirty ? t('Changes to your view are ready to save.')
+          : activePosition && view.id === activePosition.step ? t('Saved to your account') : ''}</p>}
+      {stale && retry}
+    </div>}
+  </ProductPanel>;
 }

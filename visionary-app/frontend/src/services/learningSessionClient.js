@@ -4,6 +4,7 @@ import { createAuthTransport } from '../api/firebase/authTransport.js';
 // the authored answer key, so every receipt is re-checked here and any response
 // that could expose a key, another account or impossible state is refused.
 const id = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
+const workspace = /^[A-Za-z0-9:._-]{1,128}$/;
 const strategies = ['socratic', 'worked_example', 'analogy', 'visual', 'practice'];
 const phases = ['explain', 'check', 'check_passed', 'review_suggested'];
 const confirmation = () => Object.assign(new Error('Learning progress could not be confirmed. Your saved work is kept; retry when connected.'), { status: 503 });
@@ -56,28 +57,36 @@ export function createLearningSessionClient({ getAccountId, request = createAuth
       expected.workspaceId !== undefined && receipt.workspaceId !== expected.workspaceId ||
       expected.sourceVersion !== undefined && receipt.concept.sourceVersion !== expected.sourceVersion ||
       expected.criteriaVersion !== undefined && receipt.concept.criteriaVersion !== expected.criteriaVersion ||
+      expected.conceptId !== undefined && value.concept.conceptId !== expected.conceptId ||
+      expected.practice && value.startedInPractice !== true ||
+      expected.authoredExample !== undefined && (value.authoredExample !== expected.authoredExample ||
+        value.concept.provider !== 'Visionary authored samples' || value.concept.sourceId !== 'sample:math') ||
       expected.assessment && (!receipt.receipt || receipt.receipt.id !== expected.assessment.commandId ||
         receipt.receipt.checkId !== expected.assessment.checkId)) throw confirmation();
     return receipt;
   };
   return {
     start(input) { return command('sessions', { method: 'POST', body: input }, { workspaceId: input.workspaceId, sourceVersion: input.sourceVersion, criteriaVersion: input.criteriaVersion }); },
+    startExample(input, signal) {
+      return command('examples', { method: 'POST', body: input, signal },
+        { workspaceId: input.workspaceId, conceptId: 'sample:' + input.example + ':concept', authoredExample: input.example,
+          sourceVersion: '2', criteriaVersion: '2', practice: input.practice });
+    },
     async get(sessionId) { return command(sessionPath(sessionId), {}, { sessionId }); },
     async present(sessionId, input) { return command(`${sessionPath(sessionId)}/checks`, { method: 'POST', body: input }, { sessionId, workspaceId: input.workspaceId, sourceVersion: input.sourceVersion, criteriaVersion: input.criteriaVersion }); },
     async assess(sessionId, input) { return command(`${sessionPath(sessionId)}/assessments`, { method: 'POST', body: input }, { sessionId, workspaceId: input.workspaceId, sourceVersion: input.sourceVersion, criteriaVersion: input.criteriaVersion, assessment: { commandId: input.commandId, checkId: input.checkId } }); },
     async cancel(sessionId, input) { return command(`${sessionPath(sessionId)}/cancel`, { method: 'POST', body: input }, { sessionId, workspaceId: input.workspaceId, sourceVersion: input.sourceVersion, criteriaVersion: input.criteriaVersion }); },
     async list({ workspaceId, after, limit } = {}) {
+      if (typeof workspaceId !== 'string' || !workspace.test(workspaceId)) throw Object.assign(new Error('A valid workspace is required to list learning sessions.'), { status: 400 });
       const { uid, check } = guard();
-      const query = new URLSearchParams();
-      if (workspaceId) query.set('workspaceId', String(workspaceId));
+      const query = new URLSearchParams({ workspaceId });
       if (after) query.set('after', String(after));
       if (limit) query.set('limit', String(limit));
-      const search = query.toString();
-      const value = await request(`sessions${search ? `?${search}` : ''}`, { accountId: uid, beforeSend: check });
+      const value = await request(`sessions?${query}`, { accountId: uid, beforeSend: check });
       check();
       if (!value || value.version !== 1 || value.uid !== uid || !Array.isArray(value.items) || value.nextCursor !== null && typeof value.nextCursor !== 'string')
         throw confirmation();
-      return { version: 1, uid, items: value.items.map(item => { const receipt = learningReceipt(item, uid); if (workspaceId !== undefined && receipt.workspaceId !== workspaceId) throw confirmation(); return receipt; }), nextCursor: value.nextCursor };
+      return { version: 1, uid, items: value.items.map(item => { const receipt = learningReceipt(item, uid); if (receipt.workspaceId !== workspaceId) throw confirmation(); return receipt; }), nextCursor: value.nextCursor };
     },
   };
 }

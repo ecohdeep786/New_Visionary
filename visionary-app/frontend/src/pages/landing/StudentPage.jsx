@@ -130,10 +130,10 @@ const STAGE_META = {
 };
 
 const INTELLIGENCE_STEPS = [
-  { title: "Understand what you’re learning.", copy: "Visionary continues from where you are, and every lesson becomes understanding." },
-  { title: "See it. Hear it.\nAsk it another way.", copy: "Open today’s lesson. Visionary already understands where you are and where you’re going next." },
-  { title: "Practice what you’re learning.", copy: "Every answer becomes a chance to practise, with feedback that listens and adapts at your pace." },
-  { title: "Build from what you know.", copy: "Turn every lesson into real thinking, projects, and creative work that keeps growing with you." },
+  { title: "Understand what you’re learning.", copy: "Explore the published outline for your curriculum and save your place." },
+  { title: "See it. Hear it.\nAsk it another way.", copy: "Explore examples of visual and step-by-step lessons. Live guidance is in development." },
+  { title: "Practice what you’re learning.", copy: "Revisit saved lessons and see which checks you’ve completed." },
+  { title: "Build from what you know.", copy: "See how a topic can lead to a project you can explain and share." },
 ];
 
 const LANGUAGE_CHIPS = [
@@ -332,7 +332,7 @@ export default function StudentPage() {
           line1="The words change."
           accent="Understanding"
           tail=" doesn’t."
-          sub="Ask in the language you think in. The understanding that comes back is the same."
+          sub="Preview what a learning prompt looks like in English, Hindi, and Bengali."
         />
         <PremiumAchievementSection
           heading={<>See what you can <span className="accent-gradient">achieve.</span></>}

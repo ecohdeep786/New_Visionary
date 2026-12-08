@@ -57,9 +57,11 @@ export default function PreviewDashboardLayout() {
     };
     adapt();
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(adapt);
+    const fontObserver = typeof MutationObserver === 'undefined' ? null : new MutationObserver(adapt);
     if (mobileNavigation.current) observer?.observe(mobileNavigation.current);
+    fontObserver?.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
     window.addEventListener('resize', adapt);
-    return () => { observer?.disconnect(); window.removeEventListener('resize', adapt); };
+    return () => { observer?.disconnect(); fontObserver?.disconnect(); window.removeEventListener('resize', adapt); };
   }, [activeWorkspace?.id]);
   useEffect(() => { setMobileOpen(false); }, [location.key]);
   useEffect(() => {

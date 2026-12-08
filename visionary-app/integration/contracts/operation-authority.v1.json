@@ -12,6 +12,10 @@
     "No client UID/role/workspace/consent flag, preview guard, signed URL, queue event, payer status or ML output independently grants authority."
   ],
   "stores": {
+    "continuity": {
+      "state": "observed",
+      "authority": "PostgreSQL activities, immutable activity_checkpoints, scoped activity_drafts and command_results commit in one transaction. The private project remains independently authoritative."
+    },
     "projects": {
       "state": "observed",
       "authority": "PostgreSQL build_projects and build_revisions under a separately bound project identity. Creation receipts, ownership and historical revisions are immutable to this role."
@@ -291,6 +295,30 @@
       ],
       "state": "observed"
     },
+    "activityRead": {
+      "actor": "Current verified session and expected account, onboarded adult, enabled project continuity and per-account read budget",
+      "workspace": "Current non-guest membership and tombstone checks inside the dedicated project runtime transaction",
+      "object": "Current owner and workspace must match the existing private project and activity on read, including draft read",
+      "source": "Checkpoint coordinates and private project metadata carry no curriculum or source grant",
+      "consent": "The current owner alone can read their draft. No membership, sharing or model-processing grant follows",
+      "stores": [
+        "continuity",
+        "auth"
+      ],
+      "state": "observed"
+    },
+    "activityWrite": {
+      "actor": "Current verified session and expected account, onboarded adult, exact Origin and CSRF, enabled project continuity and per-account budget",
+      "workspace": "Current non-guest membership checked with workspace and deletion locks in the dedicated project runtime transaction",
+      "object": "Every command rechecks the private project and scoped activity, including replay. The receipt pins the whole command, expected revision and committed checkpoint",
+      "source": "The draft references the exact current project revision and carries no source or publishing grant",
+      "consent": "Private user draft. No guardian, employer, model processing or deployment access follows",
+      "stores": [
+        "continuity",
+        "auth"
+      ],
+      "state": "observed"
+    },
     "projectRead": {
       "actor": "Verified session, active device, expected account, onboarded adult and per-account read budget",
       "workspace": "Current SQL workspace authority and deletion checks within the read transaction",
@@ -321,6 +349,30 @@
       "object": "Bounded navigation for the workspace and role. Only approved titles and edition metadata are returned.",
       "source": "Current release, source lineage, independent review, licensed grant, expiry and edition pin",
       "consent": "Workspace grant permits reading metadata only",
+      "stores": [
+        "overview",
+        "auth"
+      ],
+      "state": "observed"
+    },
+    "libraryPositionRead": {
+      "actor": "Current verified session/device, expected account and bounded read budget",
+      "workspace": "Live membership and tombstones in the reading transaction",
+      "object": "Account, workspace and locale scope the latest reading checkpoint",
+      "source": "Rechecks the exact passage with the current edition and source permission. Loses the pointer on withdrawal.",
+      "consent": "Private reading position",
+      "stores": [
+        "overview",
+        "auth"
+      ],
+      "state": "observed"
+    },
+    "libraryPositionWrite": {
+      "actor": "Current verified session/device, expected account, exact Origin and CSRF, bounded write budget",
+      "workspace": "Live membership and tombstones in the reading transaction",
+      "object": "An owned reading checkpoint and opaque command receipt commit together with expected revision",
+      "source": "Rechecks the current edition and passage before each save or replay",
+      "consent": "Private reading position",
       "stores": [
         "overview",
         "auth"
@@ -362,6 +414,85 @@
       "stores": [
         "curriculumPlace",
         "curriculum",
+        "overview",
+        "auth"
+      ],
+      "state": "observed"
+    },
+    "learningResumeRead": {
+      "actor": "Verified UID and current expected device session with a bounded owner read budget",
+      "workspace": "Current personal workspace authority is rechecked before and after the Firestore read",
+      "object": "Reads the scoped session, position and private selection under the same verified UID",
+      "source": "Offers the current retained prompt and choices only when the check remains open. Answer-key data stays in the assessment store",
+      "consent": "Owner-only learning state",
+      "stores": [
+        "learning",
+        "overview",
+        "auth"
+      ],
+      "state": "observed"
+    },
+    "learningPracticeRead": {
+      "actor": "Verified current device session and expected account with a per-UID budget",
+      "workspace": "Personal owner membership rechecked around the bounded Firestore page",
+      "object": "Active due sessions in the current UID scope with a bounded sorted cursor",
+      "source": "Returns session references, recorded phases and the latest unfinished authored practice round without answers",
+      "consent": "Owner-only learning state",
+      "stores": [
+        "learning",
+        "overview",
+        "auth"
+      ],
+      "state": "observed"
+    },
+    "learningExampleStart": {
+      "actor": "Verified current device session and expected account, exact Origin and CSRF, per-UID budget",
+      "workspace": "Current personal owner membership is rechecked around the Firestore transaction",
+      "object": "Allowlisted example and server-selected source and criteria pins create or replay one owner session",
+      "source": "The response contains the durable session without check answers",
+      "consent": "Owner-only learning state",
+      "stores": [
+        "learning",
+        "overview",
+        "auth"
+      ],
+      "state": "observed"
+    },
+    "learningPersonalAssessment": {
+      "actor": "Verified current device session and expected account, exact Origin and CSRF, per-UID budget",
+      "workspace": "Current personal owner membership checked before and after scoring",
+      "object": "Canonical assessment uses the current check, pinned source and rubric references, teaching revision and idempotent receipt",
+      "source": "Returns the bounded verdict and receipt without the retained answer key",
+      "consent": "Owner-only learning state",
+      "stores": [
+        "learning",
+        "overview",
+        "auth"
+      ],
+      "state": "observed"
+    },
+    "continuityNextRead": {
+      "actor": "Verified UID and current expected device session with a bounded owner read budget",
+      "workspace": "Explicit personal OWNER membership checked around the read, with SQL project owner scope checked in its transaction",
+      "object": "Newest active private lesson or eligible private project when capabilities allow; published curriculum place when both are empty",
+      "source": "Bounded labels and stable object references only; no project body, evidence or source bytes",
+      "consent": "No sharing or provider authority is inferred",
+      "stores": [
+        "continuity",
+        "learning",
+        "overview",
+        "auth"
+      ],
+      "state": "observed"
+    },
+    "learningResumeWrite": {
+      "actor": "Verified UID and current expected device session, exact Origin and CSRF, bounded owner command budget",
+      "workspace": "Personal workspace ownership and membership are checked around the Firestore transaction",
+      "object": "Position, draft, authored-example view and practice use the resume revision with guarded replay",
+      "source": "Practice is scored from the server-owned example without writing to teaching assessments. Draft selections bind to a current question",
+      "consent": "Owner-only learning state",
+      "stores": [
+        "learning",
         "overview",
         "auth"
       ],
@@ -624,6 +755,20 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "GET /api/account/learning/library/position",
+      "profile": "libraryPositionRead",
+      "controller": "LearningLibraryController",
+      "sourceFile": "backend/upstream/backend/src/learning/library.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/account/learning/practice",
+      "profile": "learningPracticeRead",
+      "controller": "LearningPracticeController",
+      "sourceFile": "backend/upstream/backend/src/learning/learning-practice.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "GET /api/account/learning/sessions",
       "profile": "learningRead",
       "controller": "LearningController",
@@ -635,6 +780,13 @@
       "profile": "learningRead",
       "controller": "LearningController",
       "sourceFile": "backend/upstream/backend/src/learning/learning.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/account/learning/sessions/:sessionId/resume",
+      "profile": "learningResumeRead",
+      "controller": "LearningResumeController",
+      "sourceFile": "backend/upstream/backend/src/learning/learning-resume.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -747,6 +899,34 @@
       "profile": "overviewRead",
       "controller": "OverviewController",
       "sourceFile": "backend/upstream/backend/src/overview/overview.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/activities",
+      "profile": "activityRead",
+      "controller": "ActivityController",
+      "sourceFile": "backend/upstream/backend/src/continuity/activity.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/activities/:activityId",
+      "profile": "activityRead",
+      "controller": "ActivityController",
+      "sourceFile": "backend/upstream/backend/src/continuity/activity.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/activities/:activityId/drafts/:draftId",
+      "profile": "activityRead",
+      "controller": "ActivityController",
+      "sourceFile": "backend/upstream/backend/src/continuity/activity.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/continuity/next",
+      "profile": "continuityNextRead",
+      "controller": "ContinuityQueryController",
+      "sourceFile": "backend/upstream/backend/src/continuity/continuity-query.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -876,10 +1056,24 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "POST /api/account/learning/examples",
+      "profile": "learningExampleStart",
+      "controller": "LearningExamplesController",
+      "sourceFile": "backend/upstream/backend/src/learning/learning-examples.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "POST /api/account/learning/knowledge/project",
       "profile": "knowledgeWrite",
       "controller": "KnowledgeProjectionController",
       "sourceFile": "backend/upstream/backend/src/learning/knowledge-projection.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/account/learning/library/position",
+      "profile": "libraryPositionWrite",
+      "controller": "LearningLibraryController",
+      "sourceFile": "backend/upstream/backend/src/learning/library.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -908,6 +1102,20 @@
       "profile": "learningWrite",
       "controller": "LearningController",
       "sourceFile": "backend/upstream/backend/src/learning/learning.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/account/learning/sessions/:sessionId/resume/assessments",
+      "profile": "learningPersonalAssessment",
+      "controller": "LearningResumeController",
+      "sourceFile": "backend/upstream/backend/src/learning/learning-resume.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
+      "profile": "learningResumeWrite",
+      "controller": "LearningResumeController",
+      "sourceFile": "backend/upstream/backend/src/learning/learning-resume.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -1041,6 +1249,41 @@
       "profile": "billingWebhook",
       "controller": "BillingController",
       "sourceFile": "backend/upstream/backend/src/billing/billing.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/activities",
+      "profile": "activityWrite",
+      "controller": "ActivityController",
+      "sourceFile": "backend/upstream/backend/src/continuity/activity.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/activities/:activityId/abandon",
+      "profile": "activityWrite",
+      "controller": "ActivityController",
+      "sourceFile": "backend/upstream/backend/src/continuity/activity.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/activities/:activityId/checkpoints",
+      "profile": "activityWrite",
+      "controller": "ActivityController",
+      "sourceFile": "backend/upstream/backend/src/continuity/activity.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/activities/:activityId/complete",
+      "profile": "activityWrite",
+      "controller": "ActivityController",
+      "sourceFile": "backend/upstream/backend/src/continuity/activity.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/activities/:activityId/drafts",
+      "profile": "activityWrite",
+      "controller": "ActivityController",
+      "sourceFile": "backend/upstream/backend/src/continuity/activity.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -1517,6 +1760,51 @@
       ]
     },
     {
+      "id": "student-home-next-action",
+      "profile": "continuityNextRead",
+      "datedCheckpointClassification": "connected",
+      "currentAuthorityNotEstablishedByCheckpoint": true,
+      "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
+      "registeredRoutes": [
+        "GET /api/workspaces/:workspaceId/continuity/next"
+      ],
+      "followUpSourceIds": [
+        "SYNC-02",
+        "LEARN-10"
+      ]
+    },
+    {
+      "id": "learning-practice-queue",
+      "profile": "learningPracticeRead",
+      "datedCheckpointClassification": "connected",
+      "currentAuthorityNotEstablishedByCheckpoint": true,
+      "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
+      "registeredRoutes": [
+        "GET /api/account/learning/practice"
+      ],
+      "followUpSourceIds": [
+        "LEARN-10",
+        "SYNC-02"
+      ]
+    },
+    {
+      "id": "learning-resume-position",
+      "profile": "learningResumeWrite",
+      "datedCheckpointClassification": "connected",
+      "currentAuthorityNotEstablishedByCheckpoint": true,
+      "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
+      "registeredRoutes": [
+        "POST /api/account/learning/examples",
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
+        "POST /api/account/learning/sessions/:sessionId/resume/assessments"
+      ],
+      "followUpSourceIds": [
+        "SYNC-02",
+        "LEARN-10"
+      ]
+    },
+    {
       "id": "durable-teaching-loop-sessions",
       "profile": "learningWrite",
       "datedCheckpointClassification": "connected",
@@ -1759,7 +2047,9 @@
       "currentAuthorityNotEstablishedByCheckpoint": true,
       "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
       "registeredRoutes": [
-        "GET /api/account/learning/library"
+        "GET /api/account/learning/library",
+        "GET /api/account/learning/library/position",
+        "POST /api/account/learning/library/position"
       ],
       "followUpSourceIds": [
         "CONTENT-04"
@@ -1858,7 +2148,7 @@
   "sourceEvidence": [
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "sha256Lf": "a3cc492592ea92826db5168f643db3c2dbb2c1b88067970e88b7eb53c1f81362"
+      "sha256Lf": "10eac3fae21e5b85a390e967efb2a3eda0de6f4737c153d1bf44b7546bc51261"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/account.controller.ts",
@@ -1873,8 +2163,20 @@
       "sha256Lf": "65f077538052d5d15bf79fda17dc3a38941f06db97f147137920a3fa99774dff"
     },
     {
+      "file": "backend/upstream/backend/src/learning/learning-resume.controller.ts",
+      "sha256Lf": "c696c94816e5535f87bfd1666a2c98a61ce2f02a10b215ac4e685d574f791cfd"
+    },
+    {
+      "file": "backend/upstream/backend/src/learning/learning-practice.controller.ts",
+      "sha256Lf": "e6e7af6fcbc8377b3619ec5adf84e3cc48cb2524cecccbe6697dbfd0fea5a8ee"
+    },
+    {
+      "file": "backend/upstream/backend/src/learning/learning-examples.controller.ts",
+      "sha256Lf": "c19bcf5edadf88e72b0b5e39742439d199bada54a519d38113944b152251eaf1"
+    },
+    {
       "file": "backend/upstream/backend/src/learning/library.controller.ts",
-      "sha256Lf": "92662da97ca40d6378bfe9dfba17984a33aaa9fbd16555ab9328fcff998fe4e9"
+      "sha256Lf": "b966f8afaa0c184ecc36dff964c66904f1a7b08caf9af5d1f68bdf6bf81d5558"
     },
     {
       "file": "backend/upstream/backend/src/learning/personal-curriculum.controller.ts",
@@ -1882,7 +2184,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.controller.ts",
-      "sha256Lf": "b8effc28a75c276503f1a9ca67c0c9eabdee787cf71a236fc74cf377f9ffe4a7"
+      "sha256Lf": "96580774253e5c40e335947f33abbf508625e45257cf996e4bfffaff17016052"
     },
     {
       "file": "backend/upstream/backend/src/learning/knowledge-projection.controller.ts",
@@ -1917,8 +2219,16 @@
       "sha256Lf": "c6777075de65521bde758ad789592ded3708da277c3fcbb8b89a60dbd38a50ed"
     },
     {
+      "file": "backend/upstream/backend/src/continuity/activity.controller.ts",
+      "sha256Lf": "fc3e4d47ceabf858b4e6b618ca99d631d7404923a30b3318ae8fecda0ffa59e9"
+    },
+    {
+      "file": "backend/upstream/backend/src/continuity/continuity-query.controller.ts",
+      "sha256Lf": "e53d47e5bb1e7aa77c1d01bd8b0949e50ac7cb6f48a42924c2197b4d422d8dc9"
+    },
+    {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sha256Lf": "4670bc5299540080ad1305ecf8b16a51cc7283fef3ab16313e2491663f79346e"
+      "sha256Lf": "1fc01d2bb9bd58135ab1b12adc52fda9b513f54ec5c18a0f6b1c2209345b0bd3"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/request-authority.ts",
@@ -1939,6 +2249,22 @@
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/identity-admission.ts",
       "sha256Lf": "b62c9f2f494f6dd2bc62f9a9e546c94b0edabf49de770f93b19731ed1474d51e"
+    },
+    {
+      "file": "backend/upstream/backend/src/continuity/activity.contract.ts",
+      "sha256Lf": "0bb5431e7b3b841584a1601a3966e960b4caab28c1a89a0fafd0d2e30def492c"
+    },
+    {
+      "file": "backend/upstream/backend/src/continuity/activity.service.ts",
+      "sha256Lf": "a0dffe1cbf9168cce1eaab1821eebf8c7d6c0aa379edf835c112aaf3c7306245"
+    },
+    {
+      "file": "backend/upstream/backend/src/continuity/continuity-query.service.ts",
+      "sha256Lf": "65e6bd55ea63f62d1f8343ee8173474e2117e91ab7f54cac2af80d79e5ee3a39"
+    },
+    {
+      "file": "backend/upstream/backend/src/learning/learning-workspace-access.ts",
+      "sha256Lf": "062511ad63d718e3e0ce197668604e4a4b0885ab95ec083e041d2af91199f22c"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.service.ts",
@@ -1969,12 +2295,24 @@
       "sha256Lf": "b645910be49c66fe44933fa5ca935d00de494e06e3e09916877a4457402d0b61"
     },
     {
+      "file": "backend/upstream/backend/src/learning/library-reading-position.ts",
+      "sha256Lf": "960d59db99a56b9ed3fd48b98706d5179f3aed2057c2c8e75d2156f8ab6ae503"
+    },
+    {
+      "file": "backend/upstream/backend/src/learning/learning-resume.contract.ts",
+      "sha256Lf": "7f6e27c9ac2d69624acdcce89290e861772c570a793c6b0a608e58e2d9e04be6"
+    },
+    {
+      "file": "backend/upstream/backend/src/learning/learning-example-practice.ts",
+      "sha256Lf": "571877abeb4888e3048d4e1c0ba45d8282c67c0be81851f361090371c7041645"
+    },
+    {
       "file": "backend/upstream/backend/src/publication/topic-readings.ts",
       "sha256Lf": "5393451f6929fd2222513e65f3e9e3d66c9199c527c26d73e7f271fe765522a2"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.service.ts",
-      "sha256Lf": "826a06bd31cbacffd29da2e42459e62a58f9e3440844a37382f2cf7b8d44e789"
+      "sha256Lf": "48350bd4528289d0587eb856acf90430b955a17626c3c655eb47bc62f8eb8b21"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.contract.ts",
@@ -2014,7 +2352,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspaces/workspace.repository.ts",
-      "sha256Lf": "f9923c3ad09b36c40ae166ed76cc0edaf8a25f2213ca39df67b364ea73ef652c"
+      "sha256Lf": "f0fe2c63aa5e4be469012ebb009c75e58916abdc893b8a232a44729f2f23b15b"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-upload-authority.ts",
@@ -2054,7 +2392,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/product-projects.ts",
-      "sha256Lf": "d32f03f02378677e80d3823ea72605b916bee860789bece01f850b235b4a93ad"
+      "sha256Lf": "f786f34fac684e4ec45fb850a75a2d79b4613a5d5649255be0db0f3aaa8ea81b"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-types.ts",
@@ -2114,7 +2452,7 @@
     },
     {
       "file": "backend/upstream/backend/src/invitations/invitation-store.ts",
-      "sha256Lf": "ba3d9c610cf7615ab4393a114214e04131bc3311ef23eb20bee68e1f59691794"
+      "sha256Lf": "40e9ec01f501b8c1dc9339b93d2c976fc451ffa738cce0b83e048ee58107bb63"
     },
     {
       "file": "backend/upstream/backend/src/invitations/institution-approval.ts",
@@ -2138,7 +2476,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspaces/provision-store.ts",
-      "sha256Lf": "f5d66ac0cf832126e67dce64d8d3acb5e129e4c4b84d25279663457da4d1cb6e"
+      "sha256Lf": "152c213bbf8138226c10dd18894273e62bc58e77ea9232e6ae0798243426893b"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/firestore-provision-links.ts",
@@ -2146,7 +2484,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspaces/workspace-membership.service.ts",
-      "sha256Lf": "5959b17ed95c41950566e819ea3e22b5c1291e1ba6f47a79fb73034765ad1548"
+      "sha256Lf": "615909072b2dc3ca5462257174760e96eb0f38d70df64d4cc69d5173acd44e23"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/membership-revision.ts",
@@ -2174,11 +2512,11 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "59c593b32d3e3da0b2ba31980ab399619c140410ef613cfa260c4260818a9757"
+      "sha256Lf": "28719d0723721d9fbe2cdd6375167e45b694aa763fd5dd867a44c75c87beb59e"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "f9d79fea4d9d39dd8ddf71ae3b441a30cabf2cc45f9dcfa4f947e4b9598182df"
+      "sha256Lf": "630e250d0264bfbf4c59d136b03ecbfc650e0dbe893d7672c83d71f67a185643"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

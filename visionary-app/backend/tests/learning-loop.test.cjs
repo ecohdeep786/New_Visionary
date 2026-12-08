@@ -62,7 +62,8 @@ test('starting a durable session is idempotent, bounded and stores no answer, ma
   await assert.rejects(service.start('owner', { ...input, conceptId: 'another-concept' }), error => error.getStatus() === 409);
   const read = await service.get('owner', session.sessionId);
   assert.deepEqual(read, session);
-  assert.deepEqual(await service.list('owner', {}), { version: 1, uid: 'owner', items: [session], nextCursor: null });
+  assert.deepEqual(await service.list('owner', { workspaceId: scope.workspaceId }), { version: 1, uid: 'owner', items: [session], nextCursor: null });
+  await assert.rejects(service.list('owner', {}), error => error.getStatus() === 400);
 });
 
 test('a validated check is pinned to its session scope; the key stays server-side and stale, foreign or repeated presentations are refused', async () => {
@@ -193,17 +194,18 @@ test('owner listing is bounded, filterable and isolated per account with no key 
   const { f, service } = memory();
   const one = await service.start('owner', startCommand());
   const two = await service.start('owner', startCommand({ workspaceId: 'demo-adult:classroom' }));
+  const three = await service.start('owner', startCommand());
   await service.start('other', startCommand());
-  const all = await service.list('owner', {});
+  const all = await service.list('owner', { workspaceId: scope.workspaceId });
   assert.equal(all.items.length, 2); assert.equal(all.nextCursor, null);
-  assert.deepEqual(all.items.map(item => item.sessionId).sort(), [one.sessionId, two.sessionId].sort());
-  const first = await service.list('owner', { limit: 1 });
+  assert.deepEqual(all.items.map(item => item.sessionId).sort(), [one.sessionId, three.sessionId].sort());
+  const first = await service.list('owner', { workspaceId: scope.workspaceId, limit: 1 });
   assert.equal(first.items.length, 1); assert.ok(first.nextCursor);
-  const second = await service.list('owner', { limit: 1, after: first.nextCursor });
+  const second = await service.list('owner', { workspaceId: scope.workspaceId, limit: 1, after: first.nextCursor });
   assert.equal(second.items.length, 1); assert.equal(second.nextCursor, null);
   const filtered = await service.list('owner', { workspaceId: 'demo-adult:classroom' });
   assert.equal(filtered.items.length, 1); assert.equal(filtered.items[0].sessionId, two.sessionId);
-  const otherList = await service.list('other', {});
+  const otherList = await service.list('other', { workspaceId: scope.workspaceId });
   assert.equal(otherList.items.length, 1); assert.equal(otherList.items[0].uid, 'other');
   assert.doesNotMatch(JSON.stringify(all), /answerIndex|"master|taught|teacherContact|escalat|"email|"cookie|"device|fingerprint/);
 });
@@ -252,14 +254,15 @@ test('learning HTTP enforces session, CSRF, expected account and bounds, and nev
     assert.equal(closed.status, 'cancelled'); assert.equal(closed.failedChecks, 1);
     assert.match(JSON.stringify([session, presentedReceipt, failed, closed]), /"concept":\{"conceptId"/);
     assert.doesNotMatch(JSON.stringify([session, presentedReceipt, failed, closed]), /answerIndex|master|taught|teacher|email|cookie|device|fingerprint/);
-    for (const query of ['?limit=1000', '?after=..%2Fother', '?limit=0', '?workspaceId=' + 'a'.repeat(129)]) assert.equal((await fetch(url + query, { headers })).status, 400);
+    for (const query of ['', '?limit=1000', '?after=..%2Fother', '?limit=0', '?workspaceId=' + 'a'.repeat(129)]) assert.equal((await fetch(url + query, { headers })).status, 400);
     const listed = await (await fetch(url + '?limit=2&workspaceId=' + encodeURIComponent(view.workspaceId), { headers })).json();
     assert.equal(listed.items.length, 1); assert.equal(listed.items[0].sessionId, session.sessionId);
     assert.equal((await fetch(url + '/not-a-uuid', { headers })).status, 400);
     assert.equal((await fetch(url + '/' + randomUUID(), { headers })).status, 404);
     const otherHeaders = { ...headers, Cookie: headers.Cookie.replace('session=owner', 'session=other'), 'X-Visionary-Account': 'other' };
-    assert.equal((await fetch(url, { headers: otherHeaders })).status, 200);
-    assert.equal((await (await fetch(url, { headers: otherHeaders })).json()).items.length, 0);
+    const otherPage = url + '?workspaceId=' + encodeURIComponent(view.workspaceId);
+    assert.equal((await fetch(otherPage, { headers: otherHeaders })).status, 200);
+    assert.equal((await (await fetch(otherPage, { headers: otherHeaders })).json()).items.length, 0);
     assert.equal((await fetch(url + sessionPath, { headers: otherHeaders })).status, 404);
     f.db.runTransaction = async () => { throw Error('Private database detail'); };
     const failure = await post('', startCommand()); assert.equal(failure.status, 503); assert.doesNotMatch(await failure.text(), /Private database detail/);
@@ -289,4 +292,66 @@ test('present, assess and cancel command retries stay bound to their original ro
     await assert.rejects(service[kind]('owner', a.sessionId, body), e => e.getStatus() === 409);
     assert.equal(JSON.stringify([...f.rows]), corrupted);
   }
+});
+
+const { learningCheckpoint } = req('./dist/src/learning/learning-resume.contract.js');
+const resumeCommand = (session, overrides = {}) => ({
+  version: 1, commandId: randomUUID(), workspaceId: session.workspaceId, expectedRevision: 0,
+  expectedTeachingRevision: session.revision, sourceVersion: session.concept.sourceVersion,
+  criteriaVersion: session.concept.criteriaVersion, step: 'practice', position: { anchor: 'lesson-view', offset: 84 },
+  ...overrides,
+});
+
+test('lesson position resumes by exact UID/workspace/session, replays once and preserves the teaching revision', async () => {
+  const { f, service } = memory();
+  const otherDevice = new LearningService({ getDatabase: () => f.db });
+  const session = await service.start('owner', startCommand());
+  const sameWorkspace = await service.start('owner', startCommand({ conceptId: 'another-lesson' }));
+  const initial = await otherDevice.readResume('owner', scope.workspaceId, session.sessionId);
+  assert.equal(initial.resume, null);
+  assert.equal(initial.effectiveStep, 'explain');
+
+  const command = learningCheckpoint(resumeCommand(session));
+  const [saved, replay] = await Promise.all([
+    service.checkpointResume('owner', session.sessionId, command),
+    otherDevice.checkpointResume('owner', session.sessionId, command),
+  ]);
+  assert.equal(saved.replayed, false);
+  assert.equal(replay.replayed, true);
+  assert.deepEqual(replay.resume, saved.resume);
+  assert.equal(saved.session.revision, 0);
+  assert.equal(saved.resume.revision, 1);
+  assert.equal(saved.effectiveStep, 'practice');
+  const restored = await otherDevice.readResume('owner', scope.workspaceId, session.sessionId);
+  assert.deepEqual(restored.resume.position, { anchor: 'lesson-view', offset: 84 });
+  assert.doesNotMatch(JSON.stringify(restored), /answerIndex/);
+  await assert.rejects(otherDevice.readResume('different-owner', scope.workspaceId, session.sessionId), e => e.getStatus() === 404);
+  await assert.rejects(otherDevice.readResume('owner', 'another-workspace', session.sessionId), e => e.getStatus() === 404);
+  await assert.rejects(otherDevice.checkpointResume('owner', sameWorkspace.sessionId, command), e => e.getStatus() === 409);
+  await assert.rejects(otherDevice.checkpointResume('owner', session.sessionId, { ...command, step: 'build' }), e => e.getStatus() === 409);
+  await assert.rejects(service.checkpointResume('owner', session.sessionId, learningCheckpoint(resumeCommand(session))),
+    e => e.getStatus() === 409 && e.getResponse().currentRevision === 1);
+
+  const check = await service.present('owner', session.sessionId, presented(session));
+  const position = await service.readResume('owner', scope.workspaceId, session.sessionId);
+  assert.equal(position.effectiveStep, 'check');
+  assert.equal(position.resume.teachingRevision, 0);
+  assert.equal(position.session.revision, 1);
+  await assert.rejects(service.checkpointResume('owner', session.sessionId,
+    learningCheckpoint(resumeCommand(session, { expectedRevision: 1 }))), e => e.getStatus() === 409);
+
+  const updated = await service.checkpointResume('owner', session.sessionId,
+    learningCheckpoint(resumeCommand(check, { expectedRevision: 1, step: 'check' })));
+  assert.equal(updated.resume.teachingRevision, 1);
+  assert.equal(updated.resume.revision, 2);
+});
+
+test('the lesson checkpoint wire contract excludes private evidence and accepts only the bounded lesson anchor', () => {
+  const original = resumeCommand({ ...scope, revision: 0, concept: scope });
+  assert.equal(learningCheckpoint(original).step, 'practice');
+  for (const invalid of [
+    { ...original, answerIndex: 1 }, { ...original, step: 'completed' }, { ...original, expectedRevision: -1 },
+    { ...original, position: { anchor: 'lesson-view', offset: 100_001 } },
+    { ...original, position: { anchor: 'another-anchor', offset: 0 } },
+  ]) assert.throws(() => learningCheckpoint(invalid), e => e.getStatus() === 400);
 });

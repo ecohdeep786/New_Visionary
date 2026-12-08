@@ -23,6 +23,12 @@ test('Firebase CLI config targets the named default Firestore database and track
   const firebase = JSON.parse(read('firebase.json'));
   const rc = JSON.parse(read('.firebaserc'));
   assert.equal(rc.projects.default, production.project);
-  assert.deepEqual(firebase.firestore, [{ database: 'default', rules: 'infrastructure/firebase/firestore.rules' }]);
+  assert.deepEqual(firebase.firestore, [{ database: 'default', rules: 'infrastructure/firebase/firestore.rules',
+    indexes: 'infrastructure/firebase/firestore.indexes.json' }]);
   assert.equal(existsSync(resolve(root, firebase.firestore[0].rules)), true);
+  assert.deepEqual(JSON.parse(read(firebase.firestore[0].indexes)).indexes.find(index => index.collectionGroup === 'learningSessions'),
+    { collectionGroup: 'learningSessions', queryScope: 'COLLECTION', fields: [
+      { fieldPath: 'workspaceId', order: 'ASCENDING' }, { fieldPath: 'status', order: 'ASCENDING' },
+      { fieldPath: 'updatedAt', order: 'DESCENDING' },
+    ] });
 });

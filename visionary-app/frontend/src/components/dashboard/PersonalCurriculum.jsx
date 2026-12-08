@@ -6,6 +6,8 @@ import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { createPersonalCurriculum } from '@/services/personalCurriculum';
 import { useCurriculumProgress } from '@/hooks/useCurriculumProgress';
 import { personalCurriculumCopy } from '@/lib/personalCurriculumCopy';
+import ProductAction from '@/components/ui/ProductAction';
+import ProductPanel from '@/components/ui/ProductPanel';
 import './personal-curriculum.css';
 
 /* Reference basis: Apple HIG Navigation and Search /path-controls — explicit ancestry;
@@ -158,13 +160,13 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale }) {
     const message = denied ? t('This account cannot open this curriculum selection.')
       : missing ? t('This curriculum selection is not available.')
         : t('Your curriculum could not be checked. Your saved work is unaffected.');
-    return <section className="pc-state" role="alert" aria-labelledby="pc-error-title">
+    return <ProductPanel className="pc-state" role="alert" aria-labelledby="pc-error-title">
       <LibraryBig size={30} strokeWidth={1.5} aria-hidden="true" />
       <h2 id="pc-error-title" ref={heading} tabIndex={-1}>{title}</h2>
       <p>{message}</p>
-      <div className="pc-actions">{nodeId && <Link className="v-button" to={address()}>{t('Back to subjects')}</Link>}
-        {!denied && <button type="button" className="v-button" onClick={() => query.refetch()}>{t('Try again')}</button>}</div>
-    </section>;
+      <div className="pc-actions">{nodeId && <ProductAction to={address()}>{t('Back to subjects')}</ProductAction>}
+        {!denied && <ProductAction onClick={() => query.refetch()}>{t('Try again')}</ProductAction>}</div>
+    </ProductPanel>;
   }
   const data = query.data;
   if (!data) return null;
@@ -172,15 +174,15 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale }) {
   if (data.status === 'preparing') {
     const selection = [data.selection?.board || data.selection?.exam, data.selection?.classLevel, languageName(locale, data.selection?.medium)].filter(Boolean).join(' · ');
     const saved = ['open', 'ready'].includes(data.preparation?.status);
-    return <section className="pc-state pc-preparing" lang={locale} aria-labelledby="pc-preparing-title" aria-busy={preparation.isPending}>
+    return <ProductPanel className="pc-state pc-preparing" lang={locale} aria-labelledby="pc-preparing-title" aria-busy={preparation.isPending}>
       <LibraryBig size={34} strokeWidth={1.5} aria-hidden="true" />
       <h2 id="pc-preparing-title" ref={heading} tabIndex={-1}>{t('We’re preparing your curriculum')}</h2>
       {selection && <p className="pc-context">{selection}</p>}
       <p>{t('This selection has no verified published curriculum yet. Your learning preferences and saved work remain available.')}</p>
       {saved ? <p role="status" className="pc-saved">{t('Preparation request saved. The verified curriculum will appear here when it is published.')}</p>
-        : <button type="button" className="v-button primary" disabled={preparation.isPending} onClick={requestPreparation}>{t(preparation.isPending ? 'Saving request…' : 'Save preparation request')}</button>}
+        : <ProductAction variant="primary" busy={preparation.isPending} onClick={requestPreparation}>{t(preparation.isPending ? 'Saving request…' : 'Save preparation request')}</ProductAction>}
       {preparation.isError && !preparationController.current?.signal.aborted && <p role="alert" className="v-notice v-error">{t('The preparation request could not be saved. Try again when connected.')}</p>}
-    </section>;
+    </ProductPanel>;
   }
   if (data.status === 'not_applicable') return null;
 
@@ -188,7 +190,7 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale }) {
   const trail = data.trail || [];
   const selected = isRoot ? null : data.node;
   const source = isRoot ? null : data.source;
-  const title = isRoot ? t('Personal curriculum') : selected.title;
+  const title = isRoot ? t('Subjects') : selected.title;
   const selection = data.selection ? [data.selection.board || data.selection.exam, data.selection.classLevel].filter(Boolean).join(' · ') : '';
   const children = isRoot ? data.subjects : data.children;
   const level = isRoot ? 'Subjects' : levelTitles[selected?.kind] || 'Concepts';
@@ -203,8 +205,8 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale }) {
   else if (starting?.isError && !starting.variables.signal.aborted) placeStatus = { role: 'alert', text: t('Your place could not be saved. The {source} still opens.', { source: official }) };
   else if (savedHere) placeStatus = { role: 'status', text: `${t('Your place is saved to your account.')} ${t('Opened on {date}', { date: openedDate(locale, saved.updatedAt) })}` };
 
-  return <section className="personal-curriculum" lang={locale} aria-labelledby="pc-title" aria-busy={query.isFetching}>
-    <nav className="pc-trail" aria-label={t('Curriculum navigation')}>
+  return <section className="personal-curriculum" lang={locale} aria-labelledby="pc-title" aria-busy={query.isFetching} data-view={isRoot ? 'root' : 'node'}>
+    {!isRoot && <nav className="pc-trail" aria-label={t('Curriculum navigation')}>
       <Link to={address()}>{t('Personal curriculum')}</Link>
       {trail.map((item, index) => <span className="pc-crumb" key={item.id}>
         <span aria-hidden="true">/</span>
@@ -212,29 +214,34 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale }) {
           ? <span aria-current="page" lang={source?.medium || locale}>{item.title}</span>
           : <Link to={address(item.id)} lang={source?.medium || locale}>{item.title}</Link>}
       </span>)}
-    </nav>
-    <header className="pc-header">
+    </nav>}
+    <header className={isRoot ? 'pc-header pc-header-root' : 'pc-header'}>
       <p className="pc-eyebrow">{isRoot ? selection : t(kindTitles[selected.kind] || 'Concept')}</p>
       <h2 id="pc-title" ref={heading} tabIndex={-1} lang={source?.medium || locale}>{title}</h2>
       {isRoot && data.release && <p className="pc-context">{t('Curriculum release {release}', { release: data.release.academicYear })} · {languageName(locale, data.release.medium)}</p>}
       {selected?.sourceSection && <p className="pc-context">{t('Source section')}: {selected.sourceSection}</p>}
     </header>
     {releaseNotice && <p className="pc-release-note" role="status">{t('Curriculum updated to release {release}. This page now shows the latest published version.', { release: releaseNotice })}</p>}
-    {isRoot && saved && <section className="pc-continue" aria-labelledby="pc-continue-title">
+    {isRoot && place.isPending && !place.isPaused && <p className="pc-status" role="status">{t('Checking where you left off…')}</p>}
+    {isRoot && (place.isError || place.isPaused) && <div className="pc-place-recovery" role={place.isError ? 'alert' : 'status'}>
+      <p>{place.isPaused ? t('Reconnect to check your saved place.') : t('Your saved place could not be checked. The curriculum is still available. Try again without losing any saved work.')}</p>
+      <ProductAction busy={place.isFetching} onClick={() => place.refetch()}>{t('Try again')}</ProductAction>
+    </div>}
+    {isRoot && saved && <ProductPanel variant="soft" className="pc-continue" aria-labelledby="pc-continue-title">
       <p className="pc-eyebrow">{t('Continue where you left off')}</p>
       <h3 id="pc-continue-title"><Link to={address(saved.nodeId)}>{saved.title}</Link></h3>
       <p className="pc-context">{saved.trail.map(item => item.title).join(' › ')} · {t('Opened on {date}', { date: openedDate(locale, saved.updatedAt) })}</p>
-    </section>}
-    {!isRoot && learnable.includes(selected?.kind) && source && <section className="pc-start" aria-labelledby="pc-start-title">
+    </ProductPanel>}
+    {!isRoot && learnable.includes(selected?.kind) && source && <ProductPanel variant="soft" className="pc-start" aria-labelledby="pc-start-title">
       <h3 id="pc-start-title">{t('Start with the {source}', { source: official })}</h3>
       <p>{t('Read this {kind} in the {source}. Your place is saved to your account when you open it.', { kind: t(kindTitles[selected.kind]).toLocaleLowerCase(locale), source: official })}</p>
-      <a className="v-button primary" href={source.officialUrl} target="_blank" rel="noopener noreferrer" onClick={recordPlace}
-        aria-describedby={placeStatus ? 'pc-place-status' : undefined}>{t('Read in the {source}', { source: official })}<ArrowUpRight size={18} aria-hidden="true" /><span className="sr-only"> {t('Opens in a new tab')}</span></a>
+      <ProductAction variant="primary" href={source.officialUrl} target="_blank" rel="noopener noreferrer" onClick={recordPlace}
+        aria-describedby={placeStatus ? 'pc-place-status' : undefined}>{t('Read in the {source}', { source: official })}<ArrowUpRight size={18} aria-hidden="true" /><span className="sr-only"> {t('Opens in a new tab')}</span></ProductAction>
       {placeStatus && <p id="pc-place-status" className={placeStatus.role === 'alert' ? 'pc-place-status v-error' : 'pc-place-status'} role={placeStatus.role}>{placeStatus.text}</p>}
-    </section>}
+    </ProductPanel>}
     {!isRoot && <SourceFacts source={source} release={data.release} locale={locale} t={t} />}
-    {!leaf && <section className="pc-level" aria-labelledby="pc-level-title">
-      <h3 id="pc-level-title">{t(level)}</h3>
+    {!leaf && <section className="pc-level" aria-labelledby={!isRoot ? 'pc-level-title' : undefined}>
+      {!isRoot && <h3 id="pc-level-title">{t(level)}</h3>}
       {children.length > 0 && <ul className={isRoot ? 'pc-subjects' : 'pc-rows'}>
         {children.map(item => <li key={item.id}>
           <Link to={address(item.id)} lang={source?.medium || data.release?.medium || locale}>

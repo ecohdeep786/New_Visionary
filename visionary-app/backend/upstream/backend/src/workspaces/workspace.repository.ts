@@ -211,7 +211,8 @@ export class WorkspaceRepository {
   }
 
   async checkCommandConflict(commandId: string, payloadDigest: string, uid: string, kind: string): Promise<'new' | 'duplicate'> {
-    const existing = await this.prisma.commandResult.findUnique({ where: { commandId } });
+    const existing = await this.prisma.commandResult.findUnique({ where: { commandId },
+      select: { uid: true, kind: true, payloadDigest: true } });
     if (!existing) return 'new';
     this.checkReceipt(existing, uid, kind, payloadDigest);
     return 'duplicate';
@@ -237,7 +238,8 @@ export class WorkspaceRepository {
         // Serialize commands/events for this UID through its canonical anchor.
         // A later event cannot allocate its sequence cursor before this commits.
         await tx.person.update({ where: { uid }, data: { updatedAt: new Date() } });
-        const prior = await tx.commandResult.findUnique({ where: { commandId: input.commandId } });
+        const prior = await tx.commandResult.findUnique({ where: { commandId: input.commandId },
+          select: { uid: true, kind: true, payloadDigest: true, status: true, workspaceId: true, resultJson: true } });
         if (prior) {
           this.checkReceipt(prior, uid, 'workspace:create', hash);
           if (prior.status !== 'COMMITTED' || !prior.workspaceId || !prior.resultJson) throw new ConflictException('Command is not a committed workspace result.');
@@ -247,7 +249,7 @@ export class WorkspaceRepository {
         const created = await tx.workspace.create({ data: { uid, ...fields } });
         const result = { id: created.id, uid, name: created.name, slug: created.slug, isPersonal: created.isPersonal };
         await tx.workspaceMembership.create({ data: { uid, workspaceId: created.id, role: 'OWNER', source: 'direct' } });
-        await tx.commandResult.create({ data: { uid, commandId: input.commandId, kind: 'workspace:create', payloadDigest: hash,
+        await tx.commandResult.create({ select: { id: true }, data: { uid, commandId: input.commandId, kind: 'workspace:create', payloadDigest: hash,
           workspaceId: created.id, status: 'COMMITTED', committedAt: new Date(), revision: 1, resultJson: result } });
         await tx.outboxEvent.create({ data: { uid, workspaceId: created.id, topic: 'workspace.created', payload: result } });
         await tx.auditEvent.create({ data: { uid, workspaceId: created.id, operation: 'workspace.create', actorType: 'user',

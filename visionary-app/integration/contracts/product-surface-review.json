@@ -1386,6 +1386,16 @@
         "ACCEPT-05"
       ]
     },
+    "frontend/src/components/ui/ProductAction.jsx": {
+      "profile": "client-widget-primitive",
+      "state": "connected",
+      "execution": "client",
+      "reason": "Native button, router-link and external-link presentation primitive delegates navigation and domain callbacks to its caller; it grants no domain/server permission.",
+      "followUp": [
+        "SCOPE-06",
+        "ACCEPT-05"
+      ]
+    },
     "frontend/src/components/ui/toast.jsx": {
       "profile": "retained-source-only",
       "state": "intentionally-unreleased",
@@ -1587,19 +1597,22 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Reopens one server-owned saved learning session and names the connected teaching view as not yet enabled; it simulates no lesson content and shows no answer key.",
+      "reason": "Restores the owner’s saved lesson, draft, pinned representation and authored practice question, including pending choices and confirmed feedback.",
       "followUp": [
         "SCOPE-06"
       ],
       "endpoints": [
-        "GET /api/account/learning/sessions"
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
+        "POST /api/account/learning/sessions/:sessionId/resume/assessments"
       ]
     },
     "frontend/src/pages/dashboard/AccountLearning.jsx": {
-      "profile": "client-presentation",
+      "profile": "authenticated-account",
       "state": "connected",
-      "execution": "client",
-      "reason": "Presents onboarding-personalized curriculum, clearly separated authored examples and a separate server-owned learning history.",
+      "execution": "server",
+      "reason": "Presents personalized curriculum, offers scoped server sessions for authored examples, and routes to the learner’s saved history and practice.",
+      "endpoints": ["POST /api/account/learning/examples"],
       "followUp": [
         "SCOPE-06",
         "PLAT-01",
@@ -1743,15 +1756,15 @@
       ]
     },
     "frontend/src/pages/dashboard/Explore.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
+      "profile": "published-learning-library",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Explore opens the workspace-authorized publication catalog. A previous cube example is available through its explicit historical link.",
       "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
+        "CONTENT-04"
+      ],
+      "endpoints": [
+        "GET /api/account/learning/library"
       ]
     },
     "frontend/src/pages/dashboard/Guide.jsx": {
@@ -2273,7 +2286,9 @@
       "endpoints": [
         "GET /api/account/learning/sessions",
         "GET /api/account/learning/sessions/:sessionId",
-        "GET /api/account/learning/library"
+        "GET /api/account/learning/library",
+        "GET /api/account/learning/library/position",
+        "POST /api/account/learning/library/position"
       ]
     },
     "frontend/src/components/dashboard/PrivateProjectList.jsx": {
@@ -2356,26 +2371,27 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Reads the owner-scoped saved learning sessions, the saved curriculum place and the onboarding subject context to present the student's real learning state. It creates no learning evidence or assessment.",
+      "reason": "Reads the next saved activity, learning history and the server's practice queue for the learner's personal workspace.",
       "followUp": [
         "CONTENT-04",
         "SCOPE-06"
       ],
       "endpoints": [
         "GET /api/account/learning/sessions",
-        "GET /api/account/learning/curriculum/progress"
+        "GET /api/account/learning/practice",
+        "GET /api/workspaces/:workspaceId/continuity/next"
       ]
     },
     "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Shows only server-confirmed review-suggested sessions. It does not render an answer key or invent a practice question; the assessment flow remains a separate gate.",
+      "reason": "Shows active sessions with a passed check or suggested review and offers the latest unfinished authored practice round from the authenticated queue.",
       "followUp": [
         "SCOPE-06"
       ],
       "endpoints": [
-        "GET /api/account/learning/sessions"
+        "GET /api/account/learning/practice"
       ]
     }
   },
@@ -2659,13 +2675,12 @@
       "execution": "browser-local",
       "routes": [
         "/dashboard/learn",
-        "/dashboard/learn/:topicId",
-        "/dashboard/explore"
+        "/dashboard/learn/:topicId"
       ],
       "files": [
         "frontend/src/services/contentRepository.ts"
       ],
-      "reason": "Source-selection/curriculum interfaces and authored fixtures exist; licensed published content/catalog delivery is not registered in the runtime.",
+      "reason": "Earlier authored previews have separate source selection and local curriculum fixtures.",
       "followUp": [
         "CONTENT-01",
         "CONTENT-03",
@@ -2695,6 +2710,64 @@
         "SYNC-02"
       ],
       "endpoints": []
+    },
+    {
+      "id": "student-home-next-action",
+      "state": "connected",
+      "execution": "server",
+      "routes": ["/dashboard/home", "/dashboard/build"],
+      "files": [
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
+        "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
+        "frontend/src/hooks/useContinuityNext.js",
+        "frontend/src/hooks/useProjectPosition.js",
+        "frontend/src/services/continuityClient.js",
+        "frontend/src/services/projectPositionClient.js"
+      ],
+      "reason": "Personal Student Home compares the latest active Firestore lesson and the latest eligible private PostgreSQL project when enabled. Each destination reads and restores its current server position. The published curriculum place is checked when neither activity is active. Failed reads show a retry state.",
+      "followUp": ["SYNC-02", "LEARN-10"],
+      "endpoints": ["GET /api/workspaces/:workspaceId/continuity/next"]
+    },
+    {
+      "id": "learning-practice-queue",
+      "state": "connected",
+      "execution": "server",
+      "routes": ["/dashboard/home", "/dashboard/practice"],
+      "files": [
+        "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
+        "frontend/src/hooks/usePracticeQueue.js",
+        "frontend/src/services/connectedLearning.js"
+      ],
+      "reason": "Checks the personal workspace owner and reads eligible active sessions in bounded pages sorted by update time. A recent unfinished authored exercise opens at its saved practice round.",
+      "followUp": ["LEARN-10", "SYNC-02"],
+      "endpoints": ["GET /api/account/learning/practice"]
+    },
+    {
+      "id": "learning-resume-position",
+      "state": "connected",
+      "execution": "server",
+      "routes": [
+        "/dashboard/learn"
+      ],
+      "files": [
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
+        "frontend/src/pages/dashboard/AccountGuide.jsx",
+        "frontend/src/pages/dashboard/AccountLearning.jsx",
+        "frontend/src/hooks/useLearningResume.js",
+        "frontend/src/services/learningResumeClient.js"
+      ],
+      "reason": "Personal Learn starts server-pinned examples and confirms the saved view, representation, scroll position, draft and authored practice round. Practice feedback is read from a confirmed position and teaching assessments retain their own authority.",
+      "followUp": [
+        "SYNC-02",
+        "LEARN-10"
+      ],
+      "endpoints": [
+        "POST /api/account/learning/examples",
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
+        "POST /api/account/learning/sessions/:sessionId/resume/assessments"
+      ]
     },
     {
       "id": "durable-teaching-loop-sessions",
@@ -3050,10 +3123,12 @@
       "state": "connected",
       "execution": "server",
       "routes": [
-        "/dashboard/learn/sources"
+        "/dashboard/learn/sources",
+        "/dashboard/explore"
       ],
       "files": [
         "frontend/src/components/dashboard/LearningLibrary.jsx",
+        "frontend/src/pages/dashboard/Explore.jsx",
         "frontend/src/services/learningLibrary.js"
       ],
       "reason": "Opt-in workspace-scoped publication metadata read. Each SQL snapshot checks the grant, source lineage, release pointer and edition. The migration supplies no curriculum.",
@@ -3061,7 +3136,9 @@
         "CONTENT-04"
       ],
       "endpoints": [
-        "GET /api/account/learning/library"
+        "GET /api/account/learning/library",
+        "GET /api/account/learning/library/position",
+        "POST /api/account/learning/library/position"
       ]
     },
     {

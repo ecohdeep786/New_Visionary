@@ -1,3 +1,4 @@
+.workspace-surface:has(> .learning-library) { overflow: clip; }
 .learning-library {
   max-width: 62rem;
   margin-inline: auto;
@@ -30,6 +31,8 @@
 .library-state p { margin: .85rem 0 .15rem; font-size: 1.0625rem; line-height: 1.45; }
 .library-pagination { margin-top: .75rem; }
 .library-rows small { display: block; margin-top: .2rem; font-size: .875rem; font-weight: 400; color: var(--v-muted); }
+.library-explore-intro { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem 1.5rem; }
+.library-explore-intro p { max-width: 40ch; }
 .library-inline { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--v-action); }
 .learning-library h1 { width: fit-content; max-width: 100%; }
 .library-unavailable { display: flex; align-items: center; gap: .75rem; padding: 1rem 0; border-block: 1px solid var(--v-border); color: var(--v-muted); }
@@ -41,3 +44,23 @@
 .library-markdown p { white-space: normal; margin-block: .6em; }
 .library-markdown :is(ul,ol) { list-style: revert; padding-inline-start: 1.5em; }
 .library-markdown pre { white-space: pre-wrap; }
+.library-bookmark {
+  margin-block: 1rem;
+  padding: 1rem clamp(1rem, 3vw, 1.5rem);
+  background: var(--v-raised);
+  border-radius: 1rem;
+}
+.library-bookmark h2 { margin-block-start: 0; }
+.library-bookmark .v-button { margin-block-start: .75rem; }
+.library-reading-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .35rem .75rem;
+  background: var(--v-surface);
+  border-block-end: 1px solid var(--v-border);
+  padding-block: .45rem;
+}

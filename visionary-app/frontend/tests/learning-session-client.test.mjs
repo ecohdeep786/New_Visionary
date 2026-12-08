@@ -103,17 +103,23 @@ test('assessment receipts keep the server verdict and only the bounded receipt f
   await assert.rejects(altered.assess(value.sessionId, input), error => error.status === 503);
 });
 
-test('listing builds a bounded query and validates every item and the cursor', async () => {
+test('listing requires a workspace, builds a bounded query and validates every item and the cursor', async () => {
   const calls = [];
   const client = createLearningSessionClient({ getAccountId: () => 'owner', request: async (path, options) => { calls.push({ path, options }); return { version: 1, uid: 'owner', items: [receipt()], nextCursor: null }; } });
   const page = await client.list({ workspaceId: 'demo-adult:student', limit: 2 });
   assert.equal(calls[0].path, 'sessions?workspaceId=demo-adult%3Astudent&limit=2');
   assert.equal(page.items.length, 1); assert.equal(page.nextCursor, null);
   const cursor = sessionId();
-  await client.list({ after: cursor });
-  assert.equal(calls[1].path, `sessions?after=${cursor}`);
-  await assert.rejects(createLearningSessionClient({ getAccountId: () => 'owner', request: async () => ({ version: 1, uid: 'owner', items: [receipt({ uid: 'other' })], nextCursor: null }) }).list(), error => error.status === 503);
-  await assert.rejects(createLearningSessionClient({ getAccountId: () => 'owner', request: async () => ({ version: 1, uid: 'owner', items: [], nextCursor: 4 }) }).list(), error => error.status === 503);
+  await client.list({ workspaceId: 'demo-adult:student', after: cursor });
+  assert.equal(calls[1].path, `sessions?workspaceId=demo-adult%3Astudent&after=${cursor}`);
+  for (const workspaceId of [undefined, '', 'invalid workspace', 'a'.repeat(129)]) {
+    const before = calls.length;
+    await assert.rejects(client.list({ workspaceId }), error => error.status === 400);
+    assert.equal(calls.length, before, 'invalid or missing scope never reaches transport');
+  }
+  await assert.rejects(createLearningSessionClient({ getAccountId: () => 'owner', request: async () => ({ version: 1, uid: 'owner', items: [receipt({ uid: 'other' })], nextCursor: null }) }).list({ workspaceId: 'demo-adult:student' }), error => error.status === 503);
+  await assert.rejects(createLearningSessionClient({ getAccountId: () => 'owner', request: async () => ({ version: 1, uid: 'owner', items: [], nextCursor: 4 }) }).list({ workspaceId: 'demo-adult:student' }), error => error.status === 503);
+  await assert.rejects(client.list({ workspaceId: 'other-workspace' }), error => error.status === 503);
 });
 
 test('a changed account and an invalid session reference are refused before trusting any response', async () => {

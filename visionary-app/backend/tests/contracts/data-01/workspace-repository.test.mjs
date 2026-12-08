@@ -10,7 +10,7 @@ after(async () => { if (env) await env.close(); });
 
 test('actual repository atomically commits workspace, membership, immutable receipt, audit and outbox', async () => {
   ws = await repo.createWorkspace('owner', input('base'));
-  assert.equal((await db.commandResult.findUnique({ where: { commandId: 'cmd-base' } })).workspaceId, ws.id);
+  assert.equal((await db.commandResult.findUnique({ where: { commandId: 'cmd-base' }, select: { workspaceId: true } })).workspaceId, ws.id);
   assert.equal(await db.workspaceMembership.count({ where: { workspaceId: ws.id, role: 'OWNER' } }), 1);
   assert.equal(await db.outboxEvent.count({ where: { workspaceId: ws.id } }), 1);
   assert.equal(await db.auditEvent.count({ where: { workspaceId: ws.id } }), 1);

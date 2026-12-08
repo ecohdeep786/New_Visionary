@@ -1,10 +1,16 @@
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { legacyLearningCopy } from '@/lib/legacyLearningCopy';
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { ArrowLeft, RotateCcw, BookmarkPlus } from "lucide-react";
-import { roomCopy } from "@/lib/roomCopy";
+import { Link, useSearchParams } from "react-router-dom";
+import { ArrowLeft, RotateCcw } from "lucide-react";
+import LearningLibrary from '@/components/dashboard/LearningLibrary';
+
 export default function Explore() {
+  const [params] = useSearchParams();
+  return params.get('legacy') === '1' ? <PreviousCubeLab /> : <LearningLibrary explore />;
+}
+
+function PreviousCubeLab() {
   const {
     data: workspaceData
   } = useWorkspace();
@@ -42,6 +48,6 @@ export default function Explore() {
           setSide(3);
           setRotation(35);
         }} className="inline-flex items-center gap-2 text-sm text-[#0071e3]"><RotateCcw className="h-4 w-4" />{copy("Reset view")}</button></div></div>
-    <div className="flex flex-wrap items-center gap-3"><button disabled aria-describedby="explore-save-status" className="inline-flex items-center gap-2 rounded-full bg-[#0071e3] px-5 py-2.5 text-sm text-white disabled:opacity-50"><BookmarkPlus className="h-4 w-4" />{copy("Add to my learning")}</button><Link to="/dashboard/ask?subject=Geometry&topic=Understanding%20cube%20volume" className="rounded-full border border-[#d2d2d7] px-5 py-2.5 text-sm text-[#0071e3]">{copy("Ask about this idea")}</Link><Link to="/dashboard/build?subject=Geometry&topic=Understanding%20cube%20volume" className="rounded-full border border-[#d2d2d7] px-5 py-2.5 text-sm text-[#0071e3]">{copy("Build with this idea")}</Link></div><p id="explore-save-status" className="v-muted">{roomCopy(locale).unavailable}</p>
+    <div className="flex flex-wrap items-center gap-3"><Link to="/dashboard/ask?subject=Geometry&topic=Understanding%20cube%20volume" className="rounded-full border border-[#d2d2d7] px-5 py-2.5 text-sm text-[#0071e3]">{copy("Ask about this idea")}</Link><Link to="/dashboard/build?subject=Geometry&topic=Understanding%20cube%20volume" className="rounded-full border border-[#d2d2d7] px-5 py-2.5 text-sm text-[#0071e3]">{copy("Build with this idea")}</Link></div>
   </div>;
 }

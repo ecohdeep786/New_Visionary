@@ -31,15 +31,17 @@ export async function startCurriculumRealm({ root, workDir, config: override = {
 
   const emulatorDirectory = path.join(workDir, 'emulator-config');
   await mkdir(emulatorDirectory, { recursive: true });
+  const emulatorScratch = path.join(emulatorDirectory, 'scratch');
+  await mkdir(emulatorScratch, { recursive: true });
   await writeFile(path.join(emulatorDirectory, 'firebase.json'), JSON.stringify({
     firestore: { rules: path.join(emulatorDirectory, 'firestore.rules') },
-    emulators: { auth: { host: '127.0.0.1', port: Number(authHost.split(':')[1]) }, firestore: { host: '127.0.0.1', port: Number(firestoreHost.split(':')[1]) }, hub: { host: '127.0.0.1', port: hubPort }, singleProjectMode: true },
+    emulators: { ui: { enabled: false }, auth: { host: '127.0.0.1', port: Number(authHost.split(':')[1]) }, firestore: { host: '127.0.0.1', port: Number(firestoreHost.split(':')[1]) }, hub: { host: '127.0.0.1', port: hubPort }, singleProjectMode: true },
   }, null, 2));
   await writeFile(path.join(emulatorDirectory, 'firestore.rules'), "rules_version = '2';\nservice cloud.firestore { match /databases/{database}/documents { match /{document=**} { allow read, write: if true; } } }\n");
   await writeFile(path.join(emulatorDirectory, '.firebaserc'), JSON.stringify({ projects: { default: projectId } }));
   emulators = spawn('npx', ['--yes', 'firebase-tools@15.33.0', 'emulators:start', '--project', projectId, '--only', 'auth,firestore', '--config', path.join(emulatorDirectory, 'firebase.json')], {
     cwd: emulatorDirectory, shell: true, windowsHide: true,
-    env: { ...process.env, JAVA_HOME: javaHome, PATH: `${path.join(javaHome, 'bin')};${process.env.PATH}` }, stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...process.env, TEMP: emulatorScratch, TMP: emulatorScratch, TMPDIR: emulatorScratch, JAVA_HOME: javaHome, PATH: `${path.join(javaHome, 'bin')};${process.env.PATH}` }, stdio: ['ignore', 'pipe', 'pipe'],
   });
   emulators.stdout.on('data', chunk => { emulatorLog += chunk; }); emulators.stderr.on('data', chunk => { emulatorLog += chunk; });
   for (let attempt = 0; attempt < 240; attempt++) {
@@ -83,18 +85,30 @@ export async function startCurriculumRealm({ root, workDir, config: override = {
   const { FirebaseProductModule } = req('./dist/src/auth/firebase-product/firebase-product.module.js');
   const { FirebaseAdminService } = req('./dist/src/auth/firebase/firebase-admin.service.js');
   app = await NestFactory.create(FirebaseProductModule, { logger: false });
+  if (config.syntheticProjects) {
+    // The live connector requires Cloud SQL. This realm uses the same project
+    // API and service with its disposable PostgreSQL runtime role.
+    const { ProductProjects } = req('./dist/src/projects/product-projects.js');
+    const { PrivateProjectService } = req('./dist/src/projects/project-service.js');
+    process.env.DATA_BUILD_PROJECTS_ENABLED = 'true';
+    const projects = new PrivateProjectService(f.runtime);
+    const projectRuntime = app.get(ProductProjects);
+    projectRuntime.open = async () => projects;
+    projectRuntime.continuityConnection = async () => f.runtime;
+  }
   app.use(req('cookie-parser')()); app.setGlobalPrefix('api'); await app.listen(apiPort, '127.0.0.1');
   const admin = app.get(FirebaseAdminService).getAuth();
 
   const vite = path.join(frontend, 'node_modules/vite/bin/vite.js');
+  const output = config.isolatedFrontendBuild ? ['--outDir', path.join(workDir, 'frontend-dist')] : [];
   const buildEnv = {
     ...process.env, VITE_FIREBASE_API_KEY: 'fake-api-key', VITE_FIREBASE_AUTH_DOMAIN: `${projectId}.firebaseapp.com`,
     VITE_FIREBASE_PROJECT_ID: projectId, VITE_FIREBASE_APP_ID: '1:000000000000:web:curriculumrealm',
     VITE_FIREBASE_EMULATOR_TEST_ENABLED: 'true', VITE_FIREBASE_AUTH_EMULATOR_URL: `http://${authHost}/`,
   };
-  const build = spawnSync(process.execPath, [vite, 'build'], { cwd: frontend, env: buildEnv, encoding: 'utf8', timeout: 180_000 });
+  const build = spawnSync(process.execPath, [vite, 'build', ...output], { cwd: frontend, env: buildEnv, encoding: 'utf8', timeout: 180_000 });
   assert.equal(build.status, 0, `${build.stdout}\n${build.stderr}`);
-  preview = spawn(process.execPath, [vite, 'preview', '--host', new URL(base).hostname, '--port', String(new URL(base).port), '--strictPort'], {
+  preview = spawn(process.execPath, [vite, 'preview', '--host', new URL(base).hostname, '--port', String(new URL(base).port), '--strictPort', ...output], {
     cwd: frontend, env: { ...buildEnv, VITE_FIREBASE_AUTH_EMULATOR_URL: `http://${authHost}`, VITE_PREVIEW_API_TARGET: `http://127.0.0.1:${apiPort}` },
     stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true,
   });

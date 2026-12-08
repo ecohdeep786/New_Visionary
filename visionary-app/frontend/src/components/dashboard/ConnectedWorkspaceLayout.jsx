@@ -62,9 +62,11 @@ function ConnectedWorkspaceShell() {
     };
     adapt();
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(adapt);
+    const fontObserver = typeof MutationObserver === 'undefined' ? null : new MutationObserver(adapt);
     if (mobileNavigation.current) observer?.observe(mobileNavigation.current);
+    fontObserver?.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
     window.addEventListener('resize', adapt);
-    return () => { observer?.disconnect(); window.removeEventListener('resize', adapt); };
+    return () => { observer?.disconnect(); fontObserver?.disconnect(); window.removeEventListener('resize', adapt); };
   }, [active?.id]);
   useEffect(() => { setMobileOpen(false); }, [location.key]);
   useEffect(() => {
@@ -106,7 +108,7 @@ function ConnectedWorkspaceShell() {
   const presented = presentNavigation(role, tier, navigation, secondary, location.pathname, mobileLimit);
   function shellFor(mainNode) {
     return <ThemeColorProvider>
-      <div lang={locale} data-role={role} data-area={location.pathname.split('/')[2] || 'home'} className={`visionary-workspace workspace-shell stage-${tier} flex h-dvh flex-col overflow-hidden text-[#1d1d1f]`}>
+      <div lang={locale} data-role={role} data-area={location.pathname.split('/')[2] || 'home'} className={`visionary-workspace workspace-shell stage-${tier} flex h-dvh flex-col overflow-hidden text-[var(--v-text)]`}>
         <a className="workspace-skip-link" href="#main" onClick={event => { event.preventDefault(); document.getElementById('main')?.focus(); }}>{shell.skip}</a>
         <DashboardTopbar userName={userName} sidebarExpanded={sidebarExpanded || mobileOpen} onToggleSidebar={() => window.matchMedia("(min-width: 768px)").matches ? setSidebarExpanded(v => !v) : setMobileOpen(v => !v)} />
         <div role="status" aria-live="polite" aria-atomic="true" className={offline ? 'workspace-connectivity' : 'sr-only'}>{offline ? shell.offline : connectionChanged ? shell.online : ''}</div>
@@ -118,14 +120,14 @@ function ConnectedWorkspaceShell() {
               const target = navigationSelected.current ? document.getElementById('main') : window.matchMedia('(min-width: 768px)').matches ? document.querySelector('[aria-controls="dashboard-navigation"]') : mobileTrigger.current;
               target?.focus({ preventScroll: true });
               navigationSelected.current = false;
-            }} className="workspace-navigation-sheet w-[min(20rem,calc(100vw-2rem))] bg-[#ffffff] p-0 pt-14 [&>button]:min-h-12 [&>button]:min-w-12">
+            }} className="workspace-navigation-sheet w-[min(20rem,calc(100vw-2rem))] bg-[var(--v-surface)] p-0 pt-14 [&>button]:min-h-12 [&>button]:min-w-12">
               <SheetTitle lang={locale} className="sr-only">{t("workspaceNavigation")}</SheetTitle><SheetDescription lang={locale} className="sr-only">{t("navigationDescription")}</SheetDescription>
               <DashboardSidebar id="mobile-dashboard-navigation" expanded onNavigate={() => { navigationSelected.current = true; setMobileOpen(false); }} />
             </SheetContent>
           </Sheet>
           <main id="main" tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto px-2 pb-2 pt-2 sm:px-3 sm:pb-3 sm:pt-3">{mainNode}</main>
         </div>
-        <nav ref={mobileNavigation} lang={locale} aria-label={t("mobileNavigation")} className="workspace-bottom-nav fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-[var(--v-border)] bg-white md:hidden">{presented.mobile.map(item => { const Icon = item.icon; return <NavLink key={item.key} to={item.to} className="workspace-bottom-link flex min-h-12 min-w-12 flex-col items-center justify-center gap-1 px-2 text-xs"><span className="workspace-bottom-icon"><Icon aria-hidden="true" size={20}/></span><span>{item.label}</span></NavLink>; })}<button ref={mobileTrigger} aria-label={t("moreNavigation")} aria-haspopup="dialog" aria-controls="mobile-workspace-navigation" aria-expanded={mobileOpen} data-active={presented.mobileMoreActive} aria-current={presented.mobileMoreActive ? 'true' : undefined} className="workspace-bottom-more flex min-h-12 min-w-12 flex-col items-center justify-center gap-1 px-2 text-xs" onClick={() => setMobileOpen(true)}><span className="workspace-bottom-icon"><Ellipsis aria-hidden="true" size={20}/></span><span>{t("more")}</span></button></nav>
+        <nav ref={mobileNavigation} lang={locale} aria-label={t("mobileNavigation")} className="workspace-bottom-nav fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-[var(--v-border)] bg-[var(--v-surface)] md:hidden">{presented.mobile.map(item => { const Icon = item.icon; return <NavLink key={item.key} to={item.to} className="workspace-bottom-link flex min-h-12 min-w-12 flex-col items-center justify-center gap-1 px-2 text-xs"><span className="workspace-bottom-icon"><Icon aria-hidden="true" size={20}/></span><span>{item.label}</span></NavLink>; })}<button ref={mobileTrigger} aria-label={t("moreNavigation")} aria-haspopup="dialog" aria-controls="mobile-workspace-navigation" aria-expanded={mobileOpen} data-active={presented.mobileMoreActive} aria-current={presented.mobileMoreActive ? 'true' : undefined} className="workspace-bottom-more flex min-h-12 min-w-12 flex-col items-center justify-center gap-1 px-2 text-xs" onClick={() => setMobileOpen(true)}><span className="workspace-bottom-icon"><Ellipsis aria-hidden="true" size={20}/></span><span>{t("more")}</span></button></nav>
       </div>
     </ThemeColorProvider>;
   }
@@ -135,7 +137,7 @@ function ConnectedWorkspaceShell() {
       <section className="w-full max-w-md rounded-[var(--v-radius-panel)] border border-[var(--v-border)] bg-[var(--v-surface)] p-8 text-center">
         <div className="mx-auto grid h-14 w-14 place-items-center rounded-full" style={{background:'var(--v-soft)'}}><CloudOff size={24} aria-hidden="true" style={{color:'var(--v-action)'}}/></div>
         <h1 className="mt-5 text-xl font-medium">{recoveryCopy('Workspace unavailable')}</h1>
-        <p className="mt-2 text-sm leading-6 text-[#6e6e73]" role="alert" lang="en">{message}</p>
+        <p className="mt-2 text-sm leading-6 text-[var(--v-muted)]" role="alert" lang="en">{message}</p>
         {onRetry && <div className="mt-6 flex justify-center"><button className="v-button primary" onClick={onRetry}>{recoveryCopy('Retry workspace')}</button></div>}
       </section>
     </div>);

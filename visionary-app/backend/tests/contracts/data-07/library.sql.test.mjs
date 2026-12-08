@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import fixture from '../data-02/postgres-fixture.cjs';
 const { req, backend, stagingDatabase } = fixture;
 const { MigrationRunner } = req('./dist/src/data/migration-runner.js');
@@ -10,6 +11,7 @@ const { grantLibraryEdition, revokeLibraryGrant, retireLegacyPublication } = req
 const { syncLibraryNavigation } = req('./dist/src/publication/library-navigation.js');
 const { approveTopicPassage, withdrawTopicPassage } = req('./dist/src/publication/topic-readings.js');
 const { readLibrary, libraryQuery } = req('./dist/src/learning/library-read.js');
+const { readingPositionSave, readReadingPosition, saveReadingPosition } = req('./dist/src/learning/library-reading-position.js');
 const { PostgresOverviewStore } = req('./dist/src/overview/postgres-overview.store.js');
 
 const { catalogExpectation } = req('./dist/src/content/content-types.js');
@@ -229,10 +231,37 @@ test('a licensed, reviewed SQL release is visible only through its live membersh
     assert.equal(lastPassage.passage.id,lastReading);
     assert.equal(lastPassage.passage.text,b.text);
     assert.equal(lastPassage.next,null);
+    for (const table of ['library_reading_positions', 'library_reading_commands']) {
+      await f.db.$executeRawUnsafe('REVOKE ALL ON ' + table + ' FROM ' + role);
+    }
+    const positionGrants = readFileSync(new URL('../../../../infrastructure/gcp/reading-position-grants.sql', import.meta.url), 'utf8')
+      .replaceAll('product.', '"' + f.schema + '".').replaceAll('WORKSPACE_ROLE', role);
+    for (const statement of positionGrants.split(';').map(sql => sql.trim()).filter(Boolean)) {
+      await f.db.$executeRawUnsafe(statement);
+    }
+    const readingScope = { uid, workspaceId: ws.id, locale: 'hi' };
+    const currentPosition = (reader = readingScope) => store.withWorkspace(reader.uid, reader.workspaceId,
+      (tx, viewer) => readReadingPosition(tx, reader, viewer, owners));
+    const savePosition = raw => store.withWorkspace(uid, ws.id,
+      (tx, viewer) => saveReadingPosition(tx, readingScope, viewer, readingPositionSave(raw), owners));
+    const saveCommand = { version: 1, workspaceId: ws.id, locale: 'hi', commandId: randomUUID(), expectedRevision: 0,
+      position: { ...nextReading, passageId: lastReading, line: 1, fraction: 1_250 } };
+    assert.deepEqual(await currentPosition(), { revision: 0, position: null, status: 'empty' });
+    await assert.rejects(savePosition({ ...saveCommand, position: { ...saveCommand.position, passageId: firstReading } }), err => err.getStatus() === 404);
+    await assert.rejects(savePosition({ ...saveCommand, position: { ...saveCommand.position, fraction: 10_001 } }), err => err.getStatus() === 400);
+    const savedPosition = await savePosition(saveCommand);
+    assert.deepEqual(savedPosition, { revision: 1, position: saveCommand.position, status: 'saved', title: concept.name, replayed: false });
+    assert.deepEqual(await savePosition(saveCommand), { ...savedPosition, replayed: true });
+    await assert.rejects(savePosition({ ...saveCommand, position: { ...saveCommand.position, line: 0 } }), err => err.getStatus() === 409);
+    await assert.rejects(savePosition({ ...saveCommand, position: { ...saveCommand.position, line: 100 } }), err => err.getStatus() === 400);
+    await assert.rejects(savePosition({ ...saveCommand, commandId: randomUUID() }), err => err.getStatus() === 409);
+    const { replayed: _replayed, ...readback } = savedPosition;
+    assert.deepEqual(await currentPosition(), readback);
     await f.db.$executeRawUnsafe('GRANT UPDATE (withdrawn) ON library_topic_readings TO '+role);
     await assert.rejects(read(nextReading),err=>err.getStatus()===503);
     await f.db.$executeRawUnsafe('REVOKE UPDATE (withdrawn) ON library_topic_readings FROM '+role);
     const otherWorkspace=await f.db.workspace.create({data:{uid,name:'Another workspace',slug:'library-reading-test'}});
+    assert.deepEqual(await currentPosition({ ...readingScope, workspaceId: otherWorkspace.id }), { revision: 0, position: null, status: 'empty' });
     await assert.rejects(store.withWorkspace(uid,otherWorkspace.id,(tx,role)=>readLibrary(tx,uid,role,
       libraryQuery({workspaceId:otherWorkspace.id,locale:'hi',...nextReading}),owners)),err=>err.getStatus()===404);
     await assert.rejects(read({...nextReading,locale:'en'}),err=>err.getStatus()===404);
@@ -253,6 +282,8 @@ test('a licensed, reviewed SQL release is visible only through its live membersh
     const withdraw=actor=>write((_c,_p,tx)=>withdrawTopicPassage(tx,owners,actor,id,digest,topicQuery.node,firstReading));
     await assert.rejects(withdraw(uid),/assigned reviewer/);
     await withdraw(reviewer);
+    assert.deepEqual(await currentPosition(), { revision: 1, position: null, status: 'unavailable' });
+    await assert.rejects(savePosition(saveCommand), err => err.getStatus() === 404);
     await assert.rejects(approve(reviewer,review(a)),/existing passage review/);
     await assert.rejects(read(nextReading),err=>err.getStatus()===404);
     assert.equal((await read(topicQuery)).reading.passage.id,lastReading);

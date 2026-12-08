@@ -3,16 +3,49 @@ import { createAuthTransport } from '../api/firebase/authTransport.js';
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const requestLearning = createAuthTransport({ basePath: '/api/account/learning' });
 
-export async function listSavedLearning(uid, { after, workspaceId, request = requestLearning } = {}) {
-  if (!uid || (after != null && !uuid.test(after))) throw Error('Invalid learning request.');
-  const params = new URLSearchParams({ limit: '20' });
+export async function listPracticeQueue(uid, { workspaceId, after, signal, currentAccount, request = requestLearning }) {
+  const guard = () => {
+    if (!uid || currentAccount() !== uid) throw Object.assign(new Error('Account changed.'), { status: 401 });
+  };
+  guard();
+  const params = new URLSearchParams({ workspaceId });
   if (after) params.set('after', after);
-  if (workspaceId) params.set('workspaceId', workspaceId);
+  const page = await request('/practice?' + params, { accountId: uid, beforeSend: guard, signal });
+  guard();
+  const invalid = () => new Error('The server returned an invalid practice queue.');
+  if (page?.version !== 1 || page.uid !== uid || page.workspaceId !== workspaceId ||
+      !Array.isArray(page.items) || page.items.length > 20) throw invalid();
+  const distinct = new Set();
+  const items = page.items.map(item => {
+    if (!item || typeof item.sessionId !== 'string' || !uuid.test(item.sessionId) || distinct.has(item.sessionId) ||
+        typeof item.concept !== 'string' || !item.concept || typeof item.updatedAt !== 'string' ||
+        !Number.isFinite(Date.parse(item.updatedAt)) || !['check_passed', 'review_suggested'].includes(item.phase)) throw invalid();
+    distinct.add(item.sessionId);
+    return { id: item.sessionId, concept: item.concept, updatedAt: item.updatedAt, phase: item.phase, status: 'active' };
+  });
+  const last = items.at(-1);
+  if (page.nextCursor !== null && (items.length !== 20 || page.nextCursor === after ||
+      page.nextCursor !== last.updatedAt + '~' + last.id)) throw invalid();
+  const current = page.currentPractice;
+  const currentUnavailable = page.currentPracticeUnavailable;
+  if (currentUnavailable !== undefined && (currentUnavailable !== true || after || current !== undefined)) throw invalid();
+  if (current !== undefined && (after || !current || typeof current.sessionId !== 'string' || !uuid.test(current.sessionId) ||
+      !['fractions', 'cube'].includes(current.example) || current.total !== 2 ||
+      !Number.isInteger(current.round) || current.round < 0 || current.round >= current.total)) throw invalid();
+  return { items, nextCursor: page.nextCursor, currentPracticeUnavailable: currentUnavailable, currentPractice: current && {
+    id: current.sessionId, example: current.example, round: current.round, total: current.total,
+  } };
+}
+
+export async function listSavedLearning(uid, { after, workspaceId, request = requestLearning } = {}) {
+  if (!uid || typeof workspaceId !== 'string' || !/^[A-Za-z0-9:._-]{1,128}$/.test(workspaceId) || (after != null && !uuid.test(after))) throw Error('Invalid learning request.');
+  const params = new URLSearchParams({ limit: '20', workspaceId });
+  if (after) params.set('after', after);
   const page = await request('/sessions?' + params, { accountId: uid });
   if (page?.version !== 1 || page.uid !== uid || !Array.isArray(page.items) || page.items.length > 20 ||
       !(page.nextCursor === null || (page.nextCursor !== after && uuid.test(page.nextCursor) && page.nextCursor === page.items.at(-1)?.sessionId)) ||
       new Set(page.items.map(item => item?.sessionId)).size !== page.items.length ||
-      page.items.some(item => item?.uid !== uid || (workspaceId && item.workspaceId !== workspaceId) || !uuid.test(item.sessionId) ||
+      page.items.some(item => item?.uid !== uid || item.workspaceId !== workspaceId || !uuid.test(item.sessionId) ||
         typeof item.concept?.conceptId !== 'string' || !item.concept.conceptId ||
         !['active', 'cancelled'].includes(item.status) || !Number.isFinite(Date.parse(item.updatedAt)))) {
     throw Error('The server returned an invalid learning history.');

@@ -1,30 +1,41 @@
 @import "../../styles/workspace-typography.css";
 @import "../../styles/workspace-outcomes.css";
+@import "../../styles/product-primitives.css";
 
 /* Authenticated product only. Public components and their tokens remain independent.
-   Color expresses interaction/state; whitespace and type express hierarchy. */
+   Reference basis: Apple HIG /color, /layout and /typography — semantic neutral
+   surfaces, one readable action color, hierarchy through type and space, and
+   adaptive text. Principles only; no Apple branding, assets or code copied. */
 .visionary-workspace,
 body:has(.visionary-workspace) :is([role="dialog"],[role="menu"]) {
-  --v-canvas: #f7f8fa;
+  --v-canvas: #f5f5f7;
   --v-surface: #fff;
   --v-text: #1d1d1f;
-  --v-muted: #60646c;
-  --v-border: #e2e5eb;
-  --v-soft: #edf3ff;
+  --v-muted: #68686d;
+  --v-border: #d2d2d7;
+  --v-soft: #f5f5f7;
+  --v-selection: #e8e8ed;
   --v-action: #0071e3;
-  --v-action-hover: #0077ed;
-  /* FAP-30: informative text on --v-soft must hold >=4.5:1 (0071e3 on edf3ff = 4.22).
-     #0066cc on the composited soft wash = 5.0:1; single definition point stays here. */
+  --v-action-hover: #0066cc;
   --v-action-on-soft: #0066cc;
   --v-on-action: #fff;
-  --v-raised: #eef0f4;
-  --v-outline: #7b8492;
-  --v-action-border: #a9bce0;
+  --v-raised: #e8e8ed;
+  --v-outline: #86868b;
+  --v-action-border: #7aa7d9;
   --v-success-soft: #e7f3eb;
   --v-warning: #775700;
   --v-warning-soft: #fff4cf;
   --v-radius-control: 12px;
   --v-radius-panel: 20px;
+  --v-space-1: .25rem;
+  --v-space-2: .5rem;
+  --v-space-3: .75rem;
+  --v-space-4: 1rem;
+  --v-space-5: 1.5rem;
+  --v-space-6: 2rem;
+  --v-space-7: 3rem;
+  --v-space-8: 4rem;
+  --v-shadow-raised: 0 8px 24px rgb(0 0 0 / .06);
   --v-motion: var(--motion-duration-fast); /* D1 motion law: the fast step (180ms) */
   font-family: var(--font-product);
   color-scheme: light;
@@ -51,11 +62,11 @@ body:has(.visionary-workspace) :is([role="dialog"],[role="menu"]) {
 .workspace-nav-more:hover {background: var(--v-raised)}
 .workspace-nav-more-icon {display: grid;place-items: center;width: 56px;min-height: 32px;border-radius: 999px}
 .workspace-nav-more[data-active="true"] {color: var(--v-action);font-weight: 600}
-.workspace-nav-more[data-active="true"] .workspace-nav-more-icon {background: var(--v-soft)}
+.workspace-nav-more[data-active="true"] .workspace-nav-more-icon {background: var(--v-selection)}
 .workspace-shell #main {background: var(--v-surface);padding: 0;scrollbar-gutter: stable}
 .workspace-shell .workspace-surface {border: 0;border-radius: 0;background: var(--v-surface)}
 .v-page {max-width: 1200px;padding: 40px 40px 64px;gap: 32px;animation: v-content-appear var(--motion-duration-fast) var(--ease-out-apple)}
-.v-title,.v-home .v-title {font-size: clamp(1.75rem,2.5vw,2.25rem);font-weight: 500;line-height: 1.2;letter-spacing: -.025em;color: var(--v-text)}
+.v-title,.v-home .v-title {font-size: clamp(1.75rem,2.5vw,2.25rem);font-weight: 600;line-height: 1.2;letter-spacing: -.025em;color: var(--v-text)}
 .v-page > header:not(.v-home-header):not(.v-lesson-header) {padding-bottom: 24px;border-bottom: 1px solid var(--v-border)}
 .v-page > header > div {min-width: 0}
 .v-page > header .v-muted {max-width: 66ch;margin-top: 10px}
@@ -94,8 +105,8 @@ body:has(.visionary-workspace) :is([role="dialog"],[role="menu"]) {
    default never competes with an authored transition. */
 .visionary-workspace :where(a,button,[role="button"],input,select,textarea,summary):not([class*="transition"]) {transition: background-color var(--v-motion) var(--ease-out-apple),border-color var(--v-motion) var(--ease-out-apple),color var(--v-motion) var(--ease-out-apple),box-shadow var(--v-motion) var(--ease-out-apple),opacity var(--v-motion) var(--ease-out-apple),transform var(--v-motion) var(--ease-out-apple)}
 .v-button:not(.primary):hover:not(:disabled) {background: var(--v-soft);border-color: var(--v-border)}
-.v-button.primary {box-shadow: 0 1px 2px var(--v-action)1a}
-.v-button.primary:hover:not(:disabled) {box-shadow: 0 2px 6px var(--v-action)26}
+.v-button.primary {box-shadow: 0 1px 2px color-mix(in srgb,var(--v-action) 10%,transparent)}
+.v-button.primary:hover:not(:disabled) {box-shadow: 0 2px 6px color-mix(in srgb,var(--v-action) 15%,transparent)}
 .v-button svg,.v-page svg.lucide,.workspace-topbar svg.lucide {stroke-width: 1.75;flex-shrink: 0}
 .v-card {border-radius: var(--v-radius-panel);border-color: var(--v-border);padding: 28px;background: var(--v-surface)}
 .v-page :is(a,button).v-card {text-decoration: none;transition: border-color var(--v-motion) var(--ease-out-apple),background-color var(--v-motion) var(--ease-out-apple);color: var(--v-text)}
@@ -140,20 +151,21 @@ body:has(.visionary-workspace) :is([role="dialog"],[role="menu"]) {
 .v-home-priority-copy {min-width: 0;display: flex;flex-direction: column;align-items: flex-start;gap: 14px}
 .v-home-priority-label {font-size: 0.8125rem;gap: 8px}
 .v-home-priority-label::before {display: none}
-.v-home-priority h2 {font-size: clamp(1.4375rem,2vw,1.75rem);line-height: 1.3;letter-spacing: -.02em}
+.v-home-priority h2 {font-size: clamp(1.5rem,2vw,1.875rem);font-weight: 600;line-height: 1.25;letter-spacing: -.02em}
 .v-home-priority-art {width: 168px;height: 168px}
 .v-home-reason summary {min-height: 44px;font-size: 0.8125rem}
 .v-home-reason p {font-size: 0.8125rem;max-width: 66ch}
 .v-home-module {padding-top: 24px;border-color: var(--v-border)}
 .v-home-module h2 {margin-bottom: 16px;letter-spacing: -.015em}
-.v-student-stats {border-color: var(--v-border);border-radius: 20px}
-.v-student-stat {display: flex;flex-direction: column;gap: 4px;padding: 14px;border-radius: 14px;background: var(--v-canvas);border: 1px solid var(--v-border);min-width: 0}
-.v-student-stat svg {color: var(--v-action)}
-.v-student-stat strong {font-size: 1.5rem;font-weight: 600;line-height: 1.1;letter-spacing: -.025em}
+.v-student-stats {padding: 0 0 24px;border: 0;border-bottom: 1px solid var(--v-border);border-radius: 0;background: transparent}
+.v-student-stat {display: flex;flex-direction: column;gap: 5px;padding: 18px 16px 0;border: 0;border-top: 1px solid var(--v-border);border-radius: 0;background: transparent;min-width: 0}
+.v-student-stat:first-child {padding-left: 0}
+.v-student-stat svg {color: var(--v-muted)}
+.v-student-stat strong {font-size: 1.75rem;font-weight: 600;line-height: 1.1;letter-spacing: -.025em}
 .v-student-stat span {font-size: .8125rem;color: var(--v-muted)}
-.v-student-action {display: flex;flex-direction: column;gap: 6px;padding: 16px;border-radius: 16px;border: 1px solid var(--v-border);background: var(--v-surface);min-height: 112px;min-width: 0;color: var(--v-text)}
+.v-student-action {display: flex;flex-direction: column;gap: 6px;padding: 18px;border-radius: 16px;border: 1px solid transparent;background: var(--v-soft);min-height: 112px;min-width: 0;color: var(--v-text)}
 .v-student-action svg {color: var(--v-action)}
-.v-student-action:hover {background: var(--v-canvas)}
+.v-student-action:hover {background: var(--v-selection)}
 .v-student-action strong {font-size: .9375rem;font-weight: 600}
 .v-student-action span {font-size: .8125rem;line-height: 1.5;color: var(--v-muted)}
 .v-home-row-action {display: grid;place-items: center;color: var(--v-muted);flex: none}
@@ -202,7 +214,7 @@ body:has(.visionary-workspace) [role="dialog"][class~="left-[50%]"] {border-colo
 .workspace-bottom-nav > :is(a,button) {color: var(--v-muted)}
 .workspace-bottom-icon {display: grid;place-items: center;width: min(100%,64px);min-height: 32px;border-radius: 999px}
 .workspace-bottom-nav > :is([aria-current="page"],[data-active="true"]) {background: transparent;color: var(--v-action);font-weight: 600}
-.workspace-bottom-nav > :is([aria-current="page"],[data-active="true"]) .workspace-bottom-icon {background: var(--v-soft)}
+.workspace-bottom-nav > :is([aria-current="page"],[data-active="true"]) .workspace-bottom-icon {background: var(--v-selection)}
 @keyframes v-content-appear {from {opacity: .4} to {opacity: 1}}
 @media(min-width:1200px) {
   .v-page {padding: 48px 48px 72px;gap: 36px}
@@ -532,6 +544,14 @@ body:has(.visionary-workspace) [role="dialog"] .v-button:disabled {background: v
 .visionary-workspace .v-field {font-size: 1rem}
 .visionary-workspace :is(.v-button,.v-field,summary,.v-chapter-row,.guide-entry-option) {scroll-margin-block: 1.5rem}
 .workspace-topbar {height: auto;min-height: 4rem;padding-block: .5rem;background: var(--v-surface)}
+/* Guide belongs with global actions, not over the sidebar or page content. */
+.workspace-topbar .workspace-presence-anchor,
+.workspace-topbar .workspace-presence-anchor.is-expanded {position: static;inset: auto;width: 48px;min-height: 48px;height: 48px;flex: none}
+.workspace-topbar .v-audio-orb-button,
+.workspace-topbar .v-audio-orb-button.v-audio-girl {width: 48px;height: 48px;min-height: 48px;flex-direction: column;gap: 0;border-radius: 12px}
+.workspace-topbar .v-audio-glyph {width: 40px;height: 40px;border-color: var(--v-border);border-radius: 12px;background: transparent;box-shadow: none}
+.workspace-topbar .v-audio-name {display: none}
+.workspace-topbar .v-audio-orb-button:hover .v-audio-glyph {transform: none;background: var(--v-selection);box-shadow: none}
 .workspace-topbar :is(button,a).h-11 {height: auto;min-height: 48px}
 .workspace-topbar :is(button,a).w-11 {width: 48px;min-width: 48px}
 /* Keep the search label available on desktop: the icon-target rule above must
@@ -546,7 +566,8 @@ body:has(.visionary-workspace) [role="dialog"] .v-button:disabled {background: v
 .workspace-sidebar[data-expanded="true"] .workspace-nav-link {min-height: 48px}
 .workspace-nav-link[aria-current="page"] {font-weight: 600}
 .workspace-bottom-nav {background: var(--v-surface)}
-.workspace-bottom-nav > :is(a,button) {white-space: normal;font-size: .75rem;line-height: 1.3;padding-block: .5rem;min-height: 3.5rem}
+.workspace-bottom-nav > :is(a,button) {flex: 1 1 0;min-width: 0;white-space: normal;font-size: .75rem;line-height: 1.3;padding-block: .5rem;min-height: 3.5rem}
+.workspace-bottom-nav > :is(a,button) > span:last-child {max-width: 100%}
 .workspace-skip-link {position: fixed;inset: .5rem auto auto .5rem;z-index: 100;transform: translateY(-200%);padding: .75rem 1rem;border-radius: .75rem;background: var(--v-action);color: var(--v-on-action);font-weight: 600}
 .workspace-skip-link:focus {transform: none}
 /* The authenticated shell supplies its own localized skip control. */
@@ -579,7 +600,7 @@ body:has(.visionary-workspace) #root > a[href="#main"] {display: none}
 .visionary-workspace.stage-foundational .v-home-row-title {font-size: 1.0625rem}
 .visionary-workspace :is(.v-home-secondary,.v-connection-request > summary,.v-evidence-card > summary,.v-evidence-history > summary,.v-catalogue-trail button) {min-height: 48px}
 .visionary-workspace :is(.v-home-secondary,.v-home-empty,.guide-entry-label,.guide-entry-option,.guide-entry-context,.v-connection-request > summary,.v-person-avatar,.v-chapter-number) {font-size: .875rem}
-.visionary-workspace .v-home-module h2 {font-size: 1.25rem}
+.visionary-workspace .v-home-module h2 {font-size: 1.25rem;font-weight: 600}
 .visionary-workspace .v-class-code > p {font-size: .75rem}
 .visionary-workspace .v-chapter-row {font-size: 1rem}
 .visionary-workspace .v-people-heading h2 {font-size: 1.375rem}
@@ -644,20 +665,21 @@ body:has(.visionary-workspace) .workspace-voice-preview-glow {display: none}
   .visionary-workspace,
   body:has(.visionary-workspace) :is([role="dialog"],[role="menu"]) {
     color-scheme: dark;
-    --v-canvas: #111318;
-    --v-surface: #191c22;
-    --v-raised: #252a34;
-    --v-text: #eef0f5;
-    --v-muted: #b6bdca;
-    --v-border: #3c4350;
-    --v-outline: #858f9f;
-    --v-brand: #aac7ff;
-    --v-action: #aac7ff;
-    --v-action-hover: #c7daff;
-    --v-action-on-soft: #aac7ff; /* 10:1 on the dark soft wash */
-    --v-on-action: #092b61;
-    --v-action-border: #637da7;
-    --v-soft: #25354f;
+    --v-canvas: #000;
+    --v-surface: #1c1c1e;
+    --v-raised: #2c2c2e;
+    --v-text: #f5f5f7;
+    --v-muted: #aeaeb2;
+    --v-border: #3a3a3c;
+    --v-outline: #86868b;
+    --v-brand: #2997ff;
+    --v-action: #2997ff;
+    --v-action-hover: #6ab0ff;
+    --v-action-on-soft: #2997ff;
+    --v-on-action: #001523;
+    --v-action-border: #3f6385;
+    --v-soft: #1c1c1e;
+    --v-selection: #2c2c2e;
     --v-error: #ffb4ab;
     --v-error-soft: #462926;
     --v-error-border: #9c625b;

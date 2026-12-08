@@ -42,7 +42,8 @@ export class WorkspaceMembershipService {
         // Use the same account → workspace → grant lock order as invitation acceptance.
         const actors = await tx.$queryRaw<{ uid: string }[]>`SELECT uid FROM persons WHERE uid=${uid} FOR UPDATE`;
         if (!actors.length || await tx.deletionTombstone.findFirst({ where: { uid, resourceType: 'person' } })) throw missing();
-        const prior = await tx.commandResult.findUnique({ where: { commandId: key } });
+        const prior = await tx.commandResult.findUnique({ where: { commandId: key },
+          select: { uid: true, kind: true, status: true, payloadDigest: true } });
         if (prior) {
           if (prior.uid !== uid || prior.kind !== kind || prior.status !== 'COMMITTED' || prior.payloadDigest !== payloadDigest) throw changed();
           return { ...result, replay: true };
@@ -65,7 +66,7 @@ export class WorkspaceMembershipService {
         if (!['ADMIN', 'MEMBER', 'GUEST'].includes(grant.role) ||
           membershipRevision(grant.id, grant.version, grant.updatedAt, grant.role) !== expectedMembershipRevision) throw changed();
         await tx.workspaceMembership.delete({ where: { id: grant.id } });
-        await tx.commandResult.create({ data: { commandId: key, uid, workspaceId, kind, payloadDigest,
+        await tx.commandResult.create({ select: { id: true }, data: { commandId: key, uid, workspaceId, kind, payloadDigest,
           status: 'COMMITTED', committedAt: new Date(), resultJson: result } });
         await tx.auditEvent.create({ data: { uid, actorUid: uid, workspaceId, operation: kind,
           actorType: 'user', resourceType: 'membership', resourceId: grant.id, outcome: 'SUCCESS' } });

@@ -7,7 +7,7 @@ import { productSetupSteps, setupPayload, setupRoles, setupStepReady } from '@/l
 import OnboardingLayout from '@/components/onboarding/OnboardingLayout';
 import ProductSetupFields from '@/components/onboarding/ProductSetupFields';
 import IdentitySelection from '@/components/onboarding/steps/IdentitySelection';
-import { authLink, safeReturnTo } from '@/lib/authReturnTo';
+import { authLink, safeReturnTo, setupRole } from '@/lib/authReturnTo';
 
 export default function Onboarding() {
   const { account } = useAuth();
@@ -66,7 +66,7 @@ function ProductSetup() {
     finally { lock.current = false; setBusy(false); }
   }
   if (account?.onboarding_complete && !busy) return <Navigate to={safeReturnTo()} replace />;
-  if (phase === 'identity') return <IdentitySelection onContinue={chooseRole} initialRole={data.identity} accountEmail={account?.email || account?.phone_number} error={error} {...accountActions} />;
+  if (phase === 'identity') return <IdentitySelection onContinue={chooseRole} initialRole={data.identity ?? setupRole()} accountEmail={account?.email || account?.phone_number} error={error} {...accountActions} />;
   const alerts = <>{error && <p role="alert" className="mb-5 rounded-xl bg-[#fce8e6] p-4 text-sm leading-6 text-[#e30000]">{error}</p>}</>;
   if (phase === 'review') {
     const payload = setupPayload(data);

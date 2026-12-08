@@ -8,6 +8,8 @@ const label = value => typeof value === 'string' && value.trim().length > 0 && v
 const sourceText = value => typeof value === 'string' && value.trim().length > 0;
 const language = value => typeof value === 'string' && /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(value) && value.length <= 35;
 const readingCursor = value => typeof value === 'string' && /^[a-f0-9]{64}\.[a-f0-9]{64}$/.test(value);
+const digest = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+const integer = (value, max) => Number.isSafeInteger(value) && value >= 0 && value <= max;
 const invalid = () => new Error('The source library could not be verified.');
 
 function entry(value) {
@@ -20,6 +22,48 @@ function publication(value) {
       !language(value.language) || !reference(value.revision) || value.version !== undefined && !sourceText(value.version)) throw invalid();
   return { sourceId: value.sourceId, provider: value.provider, edition: value.edition,
     language: value.language, revision: value.revision, ...(value.version === undefined ? {} : {version:value.version}) };
+}
+
+export const sameReadingPosition = (a, b) => a && b && a.node === b.node && a.edition === b.edition &&
+  a.readingAfter === b.readingAfter && a.passageId === b.passageId && a.line === b.line && a.fraction === b.fraction;
+
+function readingPosition(value) {
+  if (!value || !reference(value.node) || !digest(value.edition) ||
+      value.readingAfter !== null && !readingCursor(value.readingAfter) || !digest(value.passageId) ||
+      !integer(value.line, 65_535) || !integer(value.fraction, 10_000)) throw invalid();
+  return { node: value.node, edition: value.edition, readingAfter: value.readingAfter, passageId: value.passageId,
+    line: value.line, fraction: value.fraction };
+}
+
+export function createReadingPositionClient(getAccountId, transport = request) {
+  const path = '/account/learning/library/position';
+  async function send({ accountId, workspaceId, locale }, command, signal) {
+    const checkAccount = () => {
+      if (!accountId || getAccountId() !== accountId) throw Object.assign(invalid(), { status: 401 });
+    };
+    checkAccount();
+    if (!reference(workspaceId) || !['en', 'hi', 'bn'].includes(locale)) throw invalid();
+    const scope = { workspaceId, locale };
+    const options = { accountId, beforeSend: checkAccount, signal };
+    const value = command
+      ? await transport(path, { ...options, method: 'POST', body: { version: 1, ...scope, ...command } })
+      : await transport(path + '?' + new URLSearchParams(scope), options);
+    checkAccount();
+    if (value?.version !== 1 || value.uid !== accountId || value.workspaceId !== workspaceId || value.locale !== locale ||
+        !integer(value.revision, 2_147_483_647) || !['empty', 'saved', 'unavailable'].includes(value.status)) throw invalid();
+    if (value.status === 'saved') {
+      const position = readingPosition(value.position);
+      if (value.revision === 0 || !label(value.title) || command && (value.revision !== command.expectedRevision + 1 ||
+          !sameReadingPosition(position, command.position) || typeof value.replayed !== 'boolean')) throw invalid();
+      return { revision: value.revision, status: value.status, title: value.title, position };
+    }
+    if (command || value.position !== null || (value.status === 'empty') !== (value.revision === 0)) throw invalid();
+    return { revision: value.revision, status: value.status, position: null };
+  }
+  return {
+    read: (scope, signal) => send(scope, null, signal),
+    save: (scope, command, signal) => send(scope, command, signal),
+  };
 }
 
 async function editionKey(bookId, pub) {

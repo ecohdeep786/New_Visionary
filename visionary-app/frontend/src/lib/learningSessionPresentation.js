@@ -26,6 +26,10 @@ export function phaseDescription(phase, status) {
   return 'Your place is saved. Continue when you are ready.';
 }
 
+export const lessonStepLabel = {
+  explain: 'Understand', check: 'Check', practice: 'Practice', build: 'Build', review: 'Review',
+};
+
 /** The server page is keyed by session id, not by recency. Order it here so
  *  "latest" and "recent" mean the most recently updated saved sessions, and
  *  never offer a closed lesson as the place to continue. */
