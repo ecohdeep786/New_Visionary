@@ -163,4 +163,12 @@ The browser journey verified AC-07 and AC-08 against disposable test infrastruct
 
 Frontend lint and type checks, 985 frontend tests, 34 route and authority checks, 251 compiled backend tests and four continuity contracts passed. The product image passed its non-root API and SSR checks. The migration job image applied, verified and replayed the canonical registry against isolated PostgreSQL. The browser, image and route verification receipts are under `artifacts/qa/classroom-continuity/1e0bb9dd5c3421d143b30dc3beea2c7c24476f8b/`. The app browser is open on the graded learner example.
 
-Hosted classroom verification still needs migration 33 and the scoped grants in [the classroom runbook](../../../infrastructure/gcp/classroom/README.md). Home resume and queues, private study position, curriculum attachments and cohort reporting remain open in WP-05. The preview uses disposable PostgreSQL and Firebase emulators.
+Hosted classroom verification still needs migration 33 and the scoped grants in [the classroom runbook](../../../infrastructure/gcp/classroom/README.md). Private study position, curriculum attachments, gradebook filters and cohort reporting remain open in WP-05. The preview uses disposable PostgreSQL and Firebase emulators.
+
+### Classroom resume and assignments on Home
+
+Application revision `a503099aab14dde9538460341bdba51d508a0204` reads saved responses, teacher preparation and teacher review drafts from the existing Classroom tables. Home compares each authorized edit with saved Learn, Ask and Build work and gives unfinished work in the current workspace first priority. The page includes newly published assignments for enrolled learners and current review counts and a bounded pending review queue for teachers. The response contains titles, exact destinations, timestamps and saved steps. The draft editor reads the private content after navigation.
+
+Separate browser sign-ins reopened the learner response and the teacher review from server-rendered Home. A returned assignment reopened at Revise with released feedback. Revoking enrollment removed the affected assignment from Home and blocked the class route. The visible preview is on the Continue card for Compare two microscope samples.
+
+Frontend lint, type checks, 987 frontend tests, 34 route and authority checks, 251 compiled backend tests and five continuity contracts passed. The exact product image passed the non-root API and SSR smoke checks. Browser and image receipts are under `artifacts/qa/classroom-home/a503099aab14dde9538460341bdba51d508a0204/`. The Home change uses migration 33 without a new schema change. Hosted classroom acceptance remains pending.

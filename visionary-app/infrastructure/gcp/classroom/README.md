@@ -4,6 +4,8 @@ The signed-in product uses PostgreSQL for class enrollment, assignment and respo
 
 The same assignment and submission links reopen from server records on a second signed-in device. The learner's step comes from the saved draft. Returning a submission opens the revision step with the released feedback and preserves the original answer.
 
+Home uses the same scoped records to offer Continue classwork, Continue preparation and Continue review. The continuity API returns the saved step and destination. The editor reads the draft after navigation. Published work appears on the learner's Home while enrollment permits it, and the teacher sees pending reviews and counts in the current workspace.
+
 ## Release checks
 
 - Apply migration 33 through the existing data job. Apply [the scoped grants](./grants.sql) to the reviewed workspace API role for the selected environment.

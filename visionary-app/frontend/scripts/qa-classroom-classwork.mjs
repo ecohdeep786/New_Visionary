@@ -177,7 +177,9 @@ try {
   const learnerHome = await openServerPage(mobile, base + '/dashboard/home', 'Continue classwork');
   assert.ok(!learnerHome.includes(firstAnswer));
   const learnerResume = link(mobile, 'Continue classwork');
-  assert.equal(new URL(await learnerResume.getAttribute('href'), base).href, resumeUrl);
+  const canonicalResume = new URL(resumeUrl);
+  if (canonicalResume.searchParams.get('tab') === 'assignments') canonicalResume.searchParams.delete('tab');
+  assert.equal(new URL(await learnerResume.getAttribute('href'), base).href, canonicalResume.href);
   await mobile.screenshot({ path: join(evidence, 'learner-continue-home.png'), animations: 'disabled' });
   await learnerResume.click();
   assert.equal(await mobile.getByLabel('Your response').inputValue(), firstAnswer);
