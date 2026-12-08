@@ -14,12 +14,14 @@ Teachers can browse current published curriculum in the workspace Library and at
 
 The Review queue uses submitted revisions to order work and indicates whether the teacher has saved a review draft. Home resumes that draft beside the submitted response. The Learners directory searches active enrollments in the teacher's current workspace and links to the owned class and the learner's pending reviews. Revocation removes the corresponding entries from both views.
 
+An assignment's optional calendar due date and scoring criteria publish with its assignment version. Home prioritizes an unstarted assignment due within seven days after saved work and due practice. The review editor stores individual scores privately. Grade release validates all criteria against the submitted version, calculates the total and publishes the score breakdown with the feedback.
+
 ## Release checks
 
-- Apply migrations 33 through 35 through the existing data job. Apply [the scoped grants](./grants.sql) to the reviewed workspace API role for the selected environment.
+- Apply migrations 33 through 36 through the existing data job. Apply [the scoped grants](./grants.sql) to the reviewed workspace API role for the selected environment.
 - The workspace database also needs the published curriculum master installed by Prisma migrations 23 and 24. Its workspace API role needs read access to the catalogue tables. Catalogue publication uses its own identity.
 - Set `DATA_CLASSROOM_ENABLED=true` for the authenticated product service after verifying the selected database target and grants. The production readiness check verifies the runtime role can append the required records and update only mutable columns.
-- Verify the teacher and learner journey in the target environment. Check rehearsal resume and scoring, saved Gradebook filters, the exact published curriculum attachment, stale writes, and access after enrollment revocation.
+- Verify the teacher and learner journey in the target environment. Check rehearsal resume and scoring, saved Gradebook filters, the published curriculum attachment and deadline, rubric score release, stale writes, and access after enrollment revocation.
 
 ## Disposable browser verification
 
