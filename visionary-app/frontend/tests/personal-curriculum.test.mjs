@@ -172,7 +172,7 @@ test('the journey offers a real place to return to and never a fabricated lesson
   // The post-command refresh cannot reuse an initial read from before the write.
   assert.match(component, /await queryClient\.cancelQueries\(scope\);\s*if \(stillCurrent\(\)\) await queryClient\.invalidateQueries\(scope\)/);
   // The save status is bound to the node whose link was activated.
-  assert.match(component, /start\.variables\?\.node === selected\?\.id \? start : null/);
+  assert.match(component, /const starting = selected && start\.variables\?\.node === selected\.id \? start : null/);
   assert.doesNotMatch(component, /Reconnect to check the library/);
   assert.match(home, /useContinuityNext\(account\.id, active\.id\)/);
   assert.match(home, /Checking where you left off/);

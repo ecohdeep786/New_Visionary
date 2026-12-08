@@ -201,7 +201,7 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale }) {
   const saved = placeUnavailable ? null : place.data?.progress || null;
   const savedHere = Boolean(selected && saved?.nodeId === selected.id);
   const official = source ? t('official {source}', { source: t(sourceNouns[source.kind] || 'source') }) : '';
-  const starting = start.variables?.node === selected?.id ? start : null;
+  const starting = selected && start.variables?.node === selected.id ? start : null;
   let placeStatus = null;
   if (starting?.isPending) placeStatus = { role: 'status', text: t('Saving your place…') };
   else if (savedHere) placeStatus = { role: 'status', text: `${t('Your place is saved to your account.')} ${t('Opened on {date}', { date: openedDate(locale, saved.updatedAt) })}` };
