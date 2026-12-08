@@ -21,6 +21,7 @@ export function configureProductionHttp(app: any, options: {
   trustedProxyHops: number;
   firebaseAuthDomain: string;
   releaseCommit: string;
+  readiness: () => Promise<boolean>;
   globalLogoutEnabled?: boolean;
   requestTelemetry?: (event: RequestTelemetry) => void;
 }) {
@@ -75,6 +76,10 @@ export function configureProductionHttp(app: any, options: {
   // Keep the container-local probe and expose an API probe for hosted checks.
   app.use('/healthz', health);
   app.use('/api/health', health);
+  app.getHttpAdapter().getInstance().get('/api/ready', async (_req: Request, res: Response) => {
+    const ready = await options.readiness().catch(() => false);
+    res.status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'unavailable' });
+  });
   // The edge load balancer routes only this exact path to the candidate NEG.
   // Keeping a dedicated handler avoids rewriting arbitrary paths into health.
   app.getHttpAdapter().getInstance().get('/__deploy-check', (req: any, res: any) => {
