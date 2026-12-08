@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
@@ -65,7 +65,7 @@ export class PersonalCurriculumService {
   }
 
   private personalWorkspace(tx: Prisma.TransactionClient, uid: string, workspaceId: string, role: string | null) {
-    if (!role) throw new ForbiddenException('This workspace is unavailable.');
+    if (role !== 'OWNER') throw new ForbiddenException('This workspace is unavailable.');
     return tx.workspace.findFirst({ where: { id: workspaceId, uid, isPersonal: true }, select: { id: true } })
       .then(workspace => { if (!workspace) throw new ForbiddenException('Open your personal learning workspace to use this curriculum.'); });
   }
@@ -212,8 +212,9 @@ export class PersonalCurriculumService {
   private storedPlace(value: any, uid: string, workspaceId: string) {
     if (!value || value.version !== 1 || value.uid !== uid || value.workspaceId !== workspaceId ||
         typeof value.nodeId !== 'string' || !/^[A-Za-z0-9_:.~-]{1,600}$/.test(value.nodeId) ||
-        typeof value.releaseId !== 'string' || !Number.isFinite(Date.parse(value.startedAt)) || !Number.isFinite(Date.parse(value.updatedAt))) return null;
-    return value as { nodeId: string; startedAt: string; updatedAt: string };
+        typeof value.releaseId !== 'string' || !Number.isFinite(Date.parse(value.startedAt)) || !Number.isFinite(Date.parse(value.updatedAt)) ||
+        (value.revision !== undefined && (!Number.isSafeInteger(value.revision) || value.revision < 1))) return null;
+    return value as { nodeId: string; releaseId: string; startedAt: string; updatedAt: string; revision?: number };
   }
   private savedPlace(value: any, uid: string, workspaceId: string) {
     const saved = this.storedPlace(value, uid, workspaceId);
@@ -227,24 +228,49 @@ export class PersonalCurriculumService {
       trail: view.trail.map(item => ({ id: item.id, title: item.title })), startedAt: saved.startedAt, updatedAt: saved.updatedAt };
   }
 
-  /** Records the chapter or topic a learner opened in the official source. The
-   * same node is a no-op, so a retried request cannot move the place or reset it. */
-  async start(uid: string, workspaceId: string, nodeId: string) {
+  /** Keep the command receipt even after the learner moves to another chapter. */
+  async start(uid: string, workspaceId: string, nodeId: string, command?: { commandId: string; expectedRevision: number }) {
     const view = await this.node(uid, workspaceId, nodeId);
     if (!['chapter', 'topic', 'concept'].includes(view.node.kind)) throw new BadRequestException('Start learning from a chapter or topic.');
     const ref = this.progressDocument(uid, workspaceId), at = new Date().toISOString();
-    const saved = await ref.firestore.runTransaction(async tx => {
-      // A record that cannot be confirmed is replaced by this verified node: the
-      // learner has just been authorized for it, so the account is never left
-      // unable to save a place. Only the same confirmed node is a no-op.
+    const receiptRef = command && ref.firestore.collection(`${accountPath(uid)}/learningCommands`).doc(command.commandId);
+    const { saved, committedAt, replayed } = await ref.firestore.runTransaction(async tx => {
+      if (receiptRef) {
+        const receipt = (await tx.get(receiptRef)).data();
+        if (receipt) {
+          if (receipt.kind !== 'curriculum-place' || receipt.uid !== uid || receipt.workspaceId !== workspaceId ||
+              receipt.nodeId !== nodeId || receipt.expectedRevision !== command.expectedRevision) {
+            throw new ConflictException('This reading place command has different content.');
+          }
+          const saved = this.savedPlace(receipt.place, uid, workspaceId);
+          if (!saved.revision || saved.nodeId !== nodeId || typeof receipt.committedAt !== 'string' ||
+              !Number.isFinite(Date.parse(receipt.committedAt))) throw new ServiceUnavailableException('Your saved place could not be confirmed.');
+          return { saved, committedAt: receipt.committedAt, replayed: true };
+        }
+      }
       const current = await tx.get(ref);
       const existing = current.exists ? this.storedPlace(current.data(), uid, workspaceId) : null;
-      if (existing?.nodeId === nodeId) return existing;
-      const next = { version: 1, uid, workspaceId, nodeId, releaseId: view.release.id, startedAt: at, updatedAt: at };
-      tx.set(ref, next);
-      return next;
+      if (current.exists && !existing && (command || current.data()?.revision !== undefined)) {
+        throw new ServiceUnavailableException('Your saved place could not be confirmed.');
+      }
+      const revision = existing?.revision ?? 0;
+      const same = existing?.nodeId === nodeId && existing.releaseId === view.release.id;
+      if (command ? command.expectedRevision !== revision : revision > 0 && !same) {
+        throw new ConflictException({ message: 'Your reading place changed on another device.', currentRevision: revision });
+      }
+      const saved = same && (!command || revision > 0) ? existing : {
+        version: 1, uid, workspaceId, nodeId, releaseId: view.release.id,
+        startedAt: same ? existing.startedAt : at, updatedAt: same ? existing.updatedAt : at,
+        ...(command ? { revision: revision + 1 } : {}),
+      };
+      if (saved !== existing) tx.set(ref, saved);
+      if (receiptRef) tx.set(receiptRef, { kind: 'curriculum-place', uid, workspaceId, nodeId, expectedRevision: command.expectedRevision,
+        place: saved, committedAt: at });
+      return { saved, committedAt: at, replayed: false };
     });
-    return { version: 1, uid, workspaceId, progress: this.placeView(saved, view) };
+    await this.store.withWorkspace(uid, workspaceId, (tx, role) => this.personalWorkspace(tx, uid, workspaceId, role));
+    return { version: 1, uid, workspaceId, progress: this.placeView(saved, view),
+      ...(saved.revision ? { revision: saved.revision } : {}), ...(command ? { committedAt, replayed, commandId: command.commandId } : {}) };
   }
 
   async progress(uid: string, workspaceId: string) {
@@ -253,10 +279,11 @@ export class PersonalCurriculumService {
     const stored = await this.progressDocument(uid, workspaceId).get();
     if (!stored.exists) return { version: 1, uid, workspaceId, progress: null };
     const saved = this.savedPlace(stored.data(), uid, workspaceId);
-    try { return { version: 1, uid, workspaceId, progress: this.placeView(saved, await this.node(uid, workspaceId, saved.nodeId)) }; }
+    const scope = { version: 1, uid, workspaceId, ...(saved.revision ? { revision: saved.revision } : {}) };
+    try { return { ...scope, progress: this.placeView(saved, await this.node(uid, workspaceId, saved.nodeId)) }; }
     catch (error) {
       // A newer release may retire the saved node; there is then no saved place to offer.
-      if (error instanceof NotFoundException) return { version: 1, uid, workspaceId, progress: null };
+      if (error instanceof NotFoundException) return { ...scope, progress: null };
       throw error;
     }
   }

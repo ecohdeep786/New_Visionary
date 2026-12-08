@@ -63,6 +63,7 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale }) {
   const viewKey = `${accountId}:${workspaceId}:${nodeId || 'root'}`;
   const heading = useRef(null), focusedView = useRef(''), releaseBaseline = useRef(null);
   const preparationController = useRef(null), attempted = useRef(''), placeController = useRef(null);
+  const pendingPlace = useRef(null);
   const query = useQuery({
     queryKey: ['account', accountId, 'personal-curriculum', workspaceId, nodeId || 'root'],
     queryFn: ({ signal }) => nodeId ? client.node(accountId, workspaceId, nodeId, signal) : client.overview(accountId, workspaceId, signal),
@@ -79,11 +80,18 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale }) {
     },
   });
   const start = useMutation({
-    mutationFn: ({ signal, account, workspace, node }) => client.start(account, workspace, node, signal),
+    mutationFn: async ({ signal, account, workspace, node, command }) => {
+      if (command.expectedRevision === undefined) {
+        const latest = await client.progress(account, workspace, signal);
+        command.expectedRevision = latest.revision ?? 0;
+      }
+      return client.start(account, workspace, node, signal, command);
+    },
     onSettled: async (_result, _error, request) => {
       const stillCurrent = () => !request.signal.aborted && request.account === accountId &&
         request.workspace === workspaceId && firebaseAuth.currentProfile()?.id === request.account;
       if (!stillCurrent()) return;
+      if ((!_error || _error.status === 409) && pendingPlace.current?.command === request.command) pendingPlace.current = null;
       const scope = { queryKey: ['account', accountId, 'personal-curriculum-place', workspaceId], exact: true };
       // Discard an in-flight read that may have begun before the write.
       await queryClient.cancelQueries(scope);
@@ -99,14 +107,20 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale }) {
   function recordPlace() {
     // The official document opens natively; saving the place is secondary and
     // reports its own outcome below the action.
+    if (start.isPending) return;
+    if (pendingPlace.current?.key !== viewKey) {
+      pendingPlace.current = { key: viewKey, command: { commandId: crypto.randomUUID(),
+        expectedRevision: place.data && !place.isError && !place.isPaused ? place.data.revision ?? 0 : undefined } };
+    }
     placeController.current?.abort();
     const controller = new AbortController();
     placeController.current = controller;
-    start.mutate({ signal: controller.signal, account: accountId, workspace: workspaceId, node: nodeId });
+    start.mutate({ signal: controller.signal, account: accountId, workspace: workspaceId, node: nodeId, command: pendingPlace.current.command });
   }
   const preparationKey = data => data ? `${accountId}:${workspaceId}:${data.selection?.kind}:${data.selection?.board || data.selection?.exam || ''}:${data.selection?.classLevel || ''}:${data.selection?.medium || ''}` : '';
   useEffect(() => {
     attempted.current = '';
+    pendingPlace.current = null;
     preparationController.current?.abort();
     placeController.current?.abort();
     preparation.reset();
@@ -204,6 +218,8 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale }) {
   const starting = selected && start.variables?.node === selected.id ? start : null;
   let placeStatus = null;
   if (starting?.isPending) placeStatus = { role: 'status', text: t('Saving your place…') };
+  else if (starting?.isError && starting.error?.status === 409) placeStatus = { role: 'alert',
+    text: saved ? t('Another device saved {title} as your reading place.', { title: saved.title }) : t('Your reading place changed on another device.') };
   else if (savedHere) placeStatus = { role: 'status', text: `${t('Your place is saved to your account.')} ${t('Opened on {date}', { date: openedDate(locale, saved.updatedAt) })}` };
   else if (starting && !starting.variables.signal.aborted && (starting.isError || starting.isSuccess)) {
     placeStatus = { role: 'alert', text: t('Your saved place could not be confirmed.') };
@@ -242,6 +258,10 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale }) {
       <ProductAction variant="primary" href={source.officialUrl} target="_blank" rel="noopener noreferrer" onClick={recordPlace}
         aria-describedby={placeStatus ? 'pc-place-status' : undefined}>{t('Read in the {source}', { source: official })}<ArrowUpRight size={18} aria-hidden="true" /><span className="sr-only"> {t('Opens in a new tab')}</span></ProductAction>
       {placeStatus && <p id="pc-place-status" className={placeStatus.role === 'alert' ? 'pc-place-status v-error' : 'pc-place-status'} role={placeStatus.role}>{placeStatus.text}</p>}
+      {placeStatus?.role === 'alert' && <div className="pc-actions">
+        {saved && !savedHere && <ProductAction to={address(saved.nodeId)}>{t('Open saved place')}</ProductAction>}
+        <ProductAction onClick={recordPlace} busy={place.isFetching}>{t('Save this reading place')}</ProductAction>
+      </div>}
     </ProductPanel>}
     {!isRoot && <SourceFacts source={source} release={data.release} locale={locale} t={t} />}
     {!leaf && <section className="pc-level" aria-labelledby={!isRoot ? 'pc-level-title' : undefined}>

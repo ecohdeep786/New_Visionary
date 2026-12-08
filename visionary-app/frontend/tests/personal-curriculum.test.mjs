@@ -21,7 +21,10 @@ function fixture(path, options = {}) {
       version: 1, uid: 'u1', workspaceId: 'personal', status: 'ready', selection, release, source,
       trail: [subject, book], node: book, children: [chapter], ...(options.invalidChildren ? {children: [subject]} : {}), ...(options.node || {}),
     };
-    if (url === '/account/learning/curriculum/progress' && opts.method === 'POST' && options.committed) return options.committed;
+    if (url === '/account/learning/curriculum/progress' && opts.method === 'POST') {
+      return { ...(options.committed ?? options.progress), commandId: opts.body.commandId, replayed: false,
+        revision: opts.body.expectedRevision + 1, committedAt: '2026-12-04T10:00:00.000Z' };
+    }
     if (url.startsWith('/account/learning/curriculum/progress')) return options.progress === undefined ? {version: 1, uid: 'u1', workspaceId: 'personal', progress: null} : options.progress;
     if (url.startsWith('/account/learning/curriculum')) return options.overview || {
       version: 1, uid: 'u1', workspaceId: 'personal', status: 'ready', selection, release,
@@ -119,12 +122,13 @@ test('a saved place is read without selectors and an empty place is a complete a
 });
 
 test('starting a chapter posts the workspace and node and separately reads back the saved place', async () => {
-  const {calls, transport} = fixture('progress', {progress: {version: 1, uid: 'u1', workspaceId: 'personal', progress: place}});
+  const {calls, transport} = fixture('progress', {progress: {version: 1, uid: 'u1', workspaceId: 'personal', revision: 1, progress: place}});
   const client = createPersonalCurriculum(() => 'u1', transport);
-  const result = await client.start('u1', 'personal', chapter.id);
+  const command = { commandId: crypto.randomUUID(), expectedRevision: 0 };
+  const result = await client.start('u1', 'personal', chapter.id, undefined, command);
   assert.equal(result.progress.nodeId, chapter.id);
   const [url, options] = calls.find(([url]) => url === '/account/learning/curriculum/progress');
-  assert.equal(options.method, 'POST'); assert.deepEqual(options.body, {version: 1, workspaceId: 'personal', nodeId: chapter.id});
+  assert.equal(options.method, 'POST'); assert.deepEqual(options.body, {version: 1, workspaceId: 'personal', nodeId: chapter.id, ...command});
   assert.deepEqual(calls.map(([url, opts]) => [url, opts.method || 'GET']), [
     ['/auth/me?passive=1', 'GET'],
     ['/account/learning/curriculum/progress', 'POST'],
@@ -140,11 +144,12 @@ test('starting a chapter posts the workspace and node and separately reads back 
 });
 
 test('starting a chapter stays unconfirmed if the server readback is empty or older than the write', async () => {
-  const committed = {version: 1, uid: 'u1', workspaceId: 'personal', progress: place};
+  const committed = {version: 1, uid: 'u1', workspaceId: 'personal', revision: 1, progress: place};
   const older = {...place, updatedAt: '2026-12-04T09:58:00.000Z'};
   for (const progress of [null, older]) {
     const {transport} = fixture('progress', {committed, progress: {...committed, progress}});
-    await assert.rejects(createPersonalCurriculum(() => 'u1', transport).start('u1', 'personal', chapter.id), /could not be verified/);
+    await assert.rejects(createPersonalCurriculum(() => 'u1', transport).start('u1', 'personal', chapter.id, undefined,
+      { commandId: crypto.randomUUID(), expectedRevision: 0 }), /could not be verified/);
   }
 });
 
@@ -168,7 +173,7 @@ test('the journey offers a real place to return to and never a fabricated lesson
   const learning = read('pages/dashboard/AccountLearning.jsx');
   assert.match(component, /className="pc-continue"[\s\S]{0,400}to=\{address\(saved\.nodeId\)\}/);
   assert.match(component, /href=\{source\.officialUrl\}[^>]*onClick=\{recordPlace\}/);
-  assert.match(component, /client\.start\(account, workspace, node, signal\)/);
+  assert.match(component, /client\.start\(account, workspace, node, signal, command\)/);
   // The post-command refresh cannot reuse an initial read from before the write.
   assert.match(component, /await queryClient\.cancelQueries\(scope\);\s*if \(stillCurrent\(\)\) await queryClient\.invalidateQueries\(scope\)/);
   // The save status is bound to the node whose link was activated.

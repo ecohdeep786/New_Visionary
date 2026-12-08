@@ -331,6 +331,71 @@ try {
     activeTabPreserved: true, visibleServerRenderedMemberships: true, replayed: true,
     staleWriteStatus: 409, revokedStatus: 404, screenshot: 'workspace-restored.png',
   });
+  await nextAccountWindow();
+  const curriculumRoot = '/api/account/learning/curriculum';
+  const curriculumPlace = curriculumRoot + '/progress';
+  const published = await api(first, curriculumRoot + '?' + new URLSearchParams({ workspaceId }), uid);
+  const science = published.body.subjects.find(subject => subject.title === 'Science');
+  assert.ok(science, 'The curriculum database must supply the learner’s published science outline.');
+  const publishedNode = async id => {
+    const result = await api(first, curriculumRoot + '/node?' + new URLSearchParams({ workspaceId, id }), uid);
+    assert.equal(result.status, 200, result.body.message);
+    return result.body;
+  };
+  const subject = await publishedNode(science.id);
+  const book = await publishedNode(subject.children[0].id);
+  const chapter = await publishedNode(book.children.find(item => item.title === 'Cell').id);
+  const topic = chapter.children[0];
+  assert.ok(topic);
+  const publishedRoute = id => '/dashboard/learn?' + new URLSearchParams({ node: id });
+  await Promise.all([first.goto(realm.base + publishedRoute(chapter.node.id)), second.goto(realm.base + publishedRoute(topic.id))]);
+  const official = page => page.getByRole('link', { name: /Read in the official/ });
+  const openReading = async page => {
+    const [sourceTab] = await Promise.all([page.waitForEvent('popup'), official(page).click()]);
+    await sourceTab.close();
+  };
+  const officialHost = new URL(chapter.source.officialUrl).origin;
+  await Promise.all([a.route(officialHost + '/**', route => route.abort()), b.route(officialHost + '/**', route => route.abort())]);
+  const postedPlace = Promise.withResolvers(), deliverPlace = Promise.withResolvers();
+  const holdSecondPlace = async route => {
+    if (route.request().method() === 'POST') {
+      postedPlace.resolve(route.request().postDataJSON());
+      await deliverPlace.promise;
+    }
+    await route.continue();
+  };
+  await second.route('**' + curriculumPlace, holdSecondPlace);
+  try {
+    await openReading(second);
+    assert.equal((await postedPlace.promise).expectedRevision, 0);
+    const chapterWrite = first.waitForResponse(response => response.url().endsWith(curriculumPlace) && response.request().method() === 'POST');
+    await openReading(first);
+    const committed = await chapterWrite;
+    assert.equal(committed.status(), 201);
+    const firstCommand = committed.request().postDataJSON();
+    const chapterReceipt = await committed.json();
+    assert.equal(chapterReceipt.revision, 1);
+    const staleResponse = second.waitForResponse(response => response.url().endsWith(curriculumPlace) && response.request().method() === 'POST');
+    deliverPlace.resolve();
+    assert.equal((await staleResponse).status(), 409);
+    await second.getByRole('alert').filter({ hasText: 'Another device saved Cell as your reading place.' }).waitFor();
+    await second.screenshot({ path: join(evidence, 'curriculum-place-conflict.png') });
+    await second.getByRole('button', { name: 'Save this reading place', exact: true }).click();
+    await second.getByText(/Your place is saved to your account\./).first().waitFor();
+    const replay = await api(first, curriculumPlace, uid, firstCommand);
+    assert.equal(replay.body.replayed, true);
+    assert.equal(replay.body.revision, 1);
+    const current = await api(first, curriculumPlace + '?' + new URLSearchParams({ workspaceId }), uid);
+    assert.equal(current.body.revision, 2);
+    assert.equal(current.body.progress.nodeId, topic.id);
+    const updatedHome = await serverHome(first);
+    assert.equal(updatedHome.link, publishedRoute(topic.id));
+    record('A delayed curriculum save showed the newer chapter, preserved an explicit choice and reopened it in server-rendered Home',
+      { conflictStatus: 409, replayedRevision: 1, restoredRevision: 2, source: 'published SQL curriculum', screenshot: 'curriculum-place-conflict.png' });
+  } finally {
+    deliverPlace.resolve();
+    await second.unroute('**' + curriculumPlace, holdSecondPlace);
+  }
   const lesson = await api(first, '/api/account/learning/sessions', uid, {
     version: 1, commandId: randomUUID(), workspaceId, conceptId: 'equivalent-fractions',
     sourceVersion: 'local-qa-v1', criteriaVersion: 'local-qa-v1', provider: 'authored-sample', sourceId: 'sample:fractions',

@@ -28,7 +28,8 @@ test("Home renders the connected student dashboard from saved state", () => {
   assert.match(accountHome, /role === 'student' && !personalStudent && <PersonalLearningWorkspace/);
   assert.match(home, /useConnectedLearningOverview/);
   assert.match(home, /useContinuityNext\(account\.id, active\.id\)/);
-  assert.match(home, /<ProductAction variant="primary" to=\{action.route\}>/);
+  assert.match(home, /to=\{targetWorkspace \? undefined : action\.route\}/);
+  assert.match(home, /await selectWorkspace\(targetWorkspace\)[\s\S]{0,65}navigate\(action\.route\)/);
   assert.match(home, /sessions\.active\.length/);
   assert.match(home, /sessions\.passed\.length/);
   assert.match(home, /practice\.due\.length/);

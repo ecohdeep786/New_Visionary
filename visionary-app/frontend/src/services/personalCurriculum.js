@@ -9,6 +9,7 @@ const kinds = ['subject', 'book', 'chapter', 'topic', 'concept'];
 const childLimits = { subject: 50, book: 200, chapter: 500, topic: 1000, concept: 0 };
 const invalid = () => new Error('The personal curriculum response could not be verified.');
 const unique = rows => new Set(rows.map(row => row.id)).size === rows.length;
+const validRevision = value => Number.isSafeInteger(value) && value >= 0;
 
 function text(value, maximum = 2000) { return typeof value === 'string' && value.trim().length > 0 && value.length <= maximum; }
 function id(value) { return typeof value === 'string' && nodeReference.test(value); }
@@ -105,7 +106,8 @@ export function createPersonalCurriculum(getAccountId, transport = request) {
     return result;
   }
   function place(result, accountId, workspaceId) {
-    if (!result || result.version !== 1 || result.uid !== accountId || result.workspaceId !== workspaceId) throw invalid();
+    if (!result || result.version !== 1 || result.uid !== accountId || result.workspaceId !== workspaceId ||
+        (result.revision !== undefined && !validRevision(result.revision))) throw invalid();
     const saved = result.progress;
     // No saved place is a complete answer, not an error.
     if (saved === null) return result;
@@ -129,15 +131,21 @@ export function createPersonalCurriculum(getAccountId, transport = request) {
     if (profile?.id !== accountId) throw Object.assign(invalid(), { status: 401 });
     return readProgress(accountId, workspaceId, opts, check);
   }
-  async function start(accountId, workspaceId, nodeId, signal) {
+  async function start(accountId, workspaceId, nodeId, signal, command) {
     if (!reference.test(workspaceId || '') || !id(nodeId)) throw invalid();
     const { check, options: opts } = options(accountId, signal); check();
     const profile = await transport('/auth/me?passive=1', opts); check();
     if (profile?.id !== accountId) throw Object.assign(invalid(), { status: 401 });
-    const result = await transport(`${path( '/progress')}`, { ...opts, method: 'POST', body: { version: 1, workspaceId, nodeId } }); check();
+    const edit = command ?? { commandId: crypto.randomUUID(), expectedRevision: (await readProgress(accountId, workspaceId, opts, check)).revision ?? 0 };
+    if (!validRevision(edit.expectedRevision)) throw invalid();
+    const result = await transport(path('/progress'), { ...opts, method: 'POST', body: { version: 1, workspaceId, nodeId,
+      commandId: edit.commandId, expectedRevision: edit.expectedRevision } }); check();
     place(result, accountId, workspaceId);
-    if (result.progress?.nodeId !== nodeId) throw invalid();
+    if (result.progress?.nodeId !== nodeId || result.commandId !== edit.commandId || !validRevision(result.revision) || result.revision < 1 ||
+        (result.revision !== edit.expectedRevision && result.revision !== edit.expectedRevision + 1) ||
+        typeof result.replayed !== 'boolean' || typeof result.committedAt !== 'string' || !Number.isFinite(Date.parse(result.committedAt))) throw invalid();
     const confirmed = await readProgress(accountId, workspaceId, opts, check);
+    if (confirmed.revision !== result.revision) throw Object.assign(invalid(), { status: 409 });
     if (confirmed.progress?.nodeId !== nodeId ||
         Date.parse(confirmed.progress.updatedAt) < Date.parse(result.progress.updatedAt)) throw invalid();
     return confirmed;

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
+import { randomUUID } from 'node:crypto';
 
 const require = createRequire(new URL('../../../upstream/backend/package.json', import.meta.url));
 const {canonicalCurriculumSelection, curriculumSelectionKey} = require('./dist/src/learning/curriculum-selection.js');
@@ -355,6 +356,29 @@ test('a saved place stores only an opaque node reference and re-derives titles f
   await new Promise(resolve => setTimeout(resolve, 5));
   await service.start('uid', 'personal', 'cell');
   assert.equal(docs.get('visionary_accounts/uid/learningCurriculumProgress/personal').startedAt, stored.startedAt);
+});
+
+test('versioned reading places upgrade old bookmarks and keep the newer device’s choice on a stale save or replay', async () => {
+  const { db } = placeStore();
+  const first = serviceFor(profile(), { db, chapterNode: chapterNode() }).service;
+  const second = serviceFor(profile(), { db, chapterNode: chapterNode('tissue', 'Tissues') }).service;
+  const original = await first.start('uid', 'personal', 'cell');
+  const initial = { commandId: randomUUID(), expectedRevision: 0 };
+  const upgraded = await first.start('uid', 'personal', 'cell', initial);
+  assert.equal(upgraded.revision, 1);
+  assert.equal(upgraded.progress.startedAt, original.progress.startedAt);
+  const moved = await second.start('uid', 'personal', 'tissue', { commandId: randomUUID(), expectedRevision: 1 });
+  assert.equal(moved.revision, 2);
+  const conflict = error => error.getStatus() === 409;
+  await assert.rejects(first.start('uid', 'personal', 'cell', { commandId: randomUUID(), expectedRevision: 1 }), conflict);
+  await assert.rejects(first.start('uid', 'personal', 'cell'), conflict);
+  await assert.rejects(second.start('uid', 'personal', 'tissue', initial), conflict);
+  const replay = await first.start('uid', 'personal', 'cell', initial);
+  assert.deepEqual(replay, { ...upgraded, replayed: true });
+  assert.equal((await second.progress('uid', 'personal')).progress.nodeId, 'tissue');
+  const retired = await serviceFor(profile(), { db }).service.progress('uid', 'personal');
+  assert.equal(retired.progress, null);
+  assert.equal(retired.revision, 2);
 });
 
 test('a place moves only to another learnable node and follows workspace and release authorization', async () => {
