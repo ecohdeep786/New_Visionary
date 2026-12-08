@@ -136,7 +136,7 @@ try {
   realm = await startCurriculumRealm({ root, workDir: evidence, databaseUrl, note: record,
     config: { base: 'http://127.0.0.1:' + (4216 + portOffset), apiPort: 3016 + portOffset,
       authHost: '127.0.0.1:' + (59146 + portOffset), firestoreHost: '127.0.0.1:' + (58146 + portOffset),
-      hubPort: 44146 + portOffset, isolatedFrontendBuild: true, syntheticProjects: true } });
+      hubPort: 44146 + portOffset, isolatedFrontendBuild: true, syntheticProjects: true, productionDocumentsCommit: receipt.commit } });
   await realm.admin.createUser({ email, password, emailVerified: true, displayName: 'Continuity learner' });
   browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--no-proxy-server'] });
   const a = await browser.newContext({ viewport: receipt.browserProfiles[0], reducedMotion: 'reduce' });
@@ -321,8 +321,13 @@ try {
   await bodyEditor.press('Shift+End');
   await writer.getByRole('status').filter({ hasText: 'Saved to your account' }).waitFor();
   await writingProfile.close();
-  const documentReply = await second.request.get(buildUrl, { headers: { Accept: 'text/html' } });
+  // Make this raw request directly to the Nest HTTP entry point. The browser
+  // navigation below exercises the same document through the worktree preview.
+  const productBuildUrl = new URL(buildUrl);
+  productBuildUrl.port = String(realm.apiPort);
+  const documentReply = await second.request.get(productBuildUrl.href, { headers: { Accept: 'text/html' } });
   assert.equal(documentReply.status(), 200);
+  assert.equal(documentReply.headers()['x-visionary-revision'], receipt.commit);
   assert.match(documentReply.headers()['cache-control'], /no-store/);
   const html = (await documentReply.text()).split('<script type="application/json" id="visionary-server-state">')[0];
   assert.ok(html.includes(workingTitle) && html.includes(workingText), 'The authenticated initial HTML must contain the confirmed draft.');
@@ -832,6 +837,9 @@ try {
   assert.equal(revoked.status, 404);
   assert.equal((await api(second, lessonReadPath, uid)).status, 404);
   assert.equal((await api(second, nextPath, uid)).status, 404);
+  const afterRevocation = await second.request.get(productBuildUrl.href, { headers: { Accept: 'text/html' } });
+  assert.match(afterRevocation.headers()['cache-control'], /no-store/);
+  assert.ok(!(await afterRevocation.text()).includes(workingText), 'Revoked workspace data must disappear from the document and hydration state.');
   assert.equal((await api(second, practicePath, uid)).status, 404);
   assert.equal((await api(second, submitPath, uid, lostCommand)).status, 404);
   assert.equal((await api(second, examplesPath, uid, exampleCommand)).status, 404);

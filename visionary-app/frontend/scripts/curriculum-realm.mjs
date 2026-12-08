@@ -84,7 +84,7 @@ export async function startCurriculumRealm({ root, workDir, config: override = {
   const { NestFactory } = req('@nestjs/core');
   const { FirebaseProductModule } = req('./dist/src/auth/firebase-product/firebase-product.module.js');
   const { FirebaseAdminService } = req('./dist/src/auth/firebase/firebase-admin.service.js');
-  app = await NestFactory.create(FirebaseProductModule, { logger: false });
+  app = await NestFactory.create(FirebaseProductModule, { logger: false, bodyParser: !config.productionDocumentsCommit });
   if (config.syntheticProjects) {
     // The live connector requires Cloud SQL. This realm uses the same project
     // API and service with its disposable PostgreSQL runtime role.
@@ -96,7 +96,6 @@ export async function startCurriculumRealm({ root, workDir, config: override = {
     projectRuntime.open = async () => projects;
     projectRuntime.continuityConnection = async () => f.runtime;
   }
-  app.use(req('cookie-parser')()); app.setGlobalPrefix('api'); await app.listen(apiPort, '127.0.0.1');
   const admin = app.get(FirebaseAdminService).getAuth();
 
   const vite = path.join(frontend, 'node_modules/vite/bin/vite.js');
@@ -108,10 +107,30 @@ export async function startCurriculumRealm({ root, workDir, config: override = {
   };
   const build = spawnSync(process.execPath, [vite, 'build', ...output], { cwd: frontend, env: buildEnv, encoding: 'utf8', timeout: 180_000 });
   assert.equal(build.status, 0, `${build.stdout}\n${build.stderr}`);
-  const serverDir = path.join(workDir, 'frontend-server');
+  const serverDir = path.join(workDir, 'server');
   const renderer = spawnSync(process.execPath, [vite, 'build', '--ssr', 'src/entry-server.jsx', '--outDir', serverDir],
     { cwd: frontend, env: buildEnv, encoding: 'utf8', timeout: 180_000 });
   assert.equal(renderer.status, 0, `${renderer.stdout}\n${renderer.stderr}`);
+  if (config.productionDocumentsCommit) {
+    assert.ok(config.isolatedFrontendBuild, 'The product document test needs adjacent private and public builds.');
+    const { configureProductionHttp } = req('./dist/src/platform/production-http.js');
+    const { productPage } = req('./dist/src/platform/product-page.js');
+    const { productionReadiness } = req('./dist/src/platform/production-readiness.js');
+    const { ConfigService } = req('@nestjs/config');
+    const { WorkspaceRuntimeConnection } = req('./dist/src/overview/workspace-runtime-connection.js');
+    const { FirebaseProductService } = req('./dist/src/auth/firebase-product/firebase-product.service.js');
+    const publicRoot = path.join(workDir, 'frontend-dist');
+    const origin = 'https://' + new URL(base).host;
+    configureProductionHttp(app, { publicRoot, origin, trustedProxyHops: 1,
+      render: productPage(app, publicRoot, origin), releaseCommit: config.productionDocumentsCommit,
+      firebaseAuthDomain: buildEnv.VITE_FIREBASE_AUTH_DOMAIN,
+      readiness: productionReadiness(app.get(ConfigService), app.get(WorkspaceRuntimeConnection), app.get(FirebaseProductService)),
+    });
+  } else {
+    app.use(req('cookie-parser')());
+    app.setGlobalPrefix('api');
+  }
+  await app.listen(apiPort, '127.0.0.1');
   preview = spawn(process.execPath, [vite, 'preview', '--host', new URL(base).hostname, '--port', String(new URL(base).port), '--strictPort', ...output], {
     cwd: frontend, env: { ...buildEnv, VISIONARY_WORKTREE_RENDERER: path.join(serverDir, 'entry-server.cjs'),
       VITE_FIREBASE_AUTH_EMULATOR_URL: `http://${authHost}`, VITE_PREVIEW_API_TARGET: `http://127.0.0.1:${apiPort}` },
