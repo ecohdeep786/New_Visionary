@@ -7479,10 +7479,10 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:258:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:118:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:124:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:139:25",
-        "frontend/src/components/continuity/MigrationReview.jsx:140:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:119:7",
+        "frontend/src/components/continuity/MigrationReview.jsx:126:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:145:25",
+        "frontend/src/components/continuity/MigrationReview.jsx:146:9",
         "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:56:5",
         "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:69:18",
         "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:70:52",
@@ -13509,9 +13509,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:118:7",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:119:7",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 118,
+      "line": 119,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -13545,9 +13545,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:124:9",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:126:9",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 124,
+      "line": 126,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -13579,9 +13579,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:139:25",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:145:25",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 139,
+      "line": 145,
       "column": 25,
       "tag": "ProductAction",
       "events": [
@@ -13613,9 +13613,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:140:9",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:146:9",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 140,
+      "line": 146,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -17854,7 +17854,7 @@
       "events": [],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "c2e473e10e108e3f1306cf05df40d6f9336a3a92fdb70e24a2696936915bdb26",
+      "declarationSha256": "600db83a8fa743c8b6d94b732092a97991e0b9c9a8802cee7a6e8010c9eb25d7",
       "routeIds": [
         "/dashboard/learn",
         "/dashboard/learn/:topicId",
@@ -62244,7 +62244,7 @@
     },
     {
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "sourceSha256": "eed467ee8c43da55c56df513cf4d93368aaa73f561d0704e6ecaca916c0f1a2a"
+      "sourceSha256": "10ec06757ebcc3eccf9cc8bf0fa481b798f744fdcd9d754c0c8f28cd39739654"
     },
     {
       "file": "frontend/src/components/dashboard/AccountPrivacy.jsx",
@@ -62308,7 +62308,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "sourceSha256": "deb98ed3439cccc2a5fc3d4998cf748e37e8afaeae97f5a8e7155aa850b48376"
+      "sourceSha256": "8dbfa0e2455ed77b7a6514bc5d622be6689d7bdad541a935649184b100412108"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
@@ -63140,7 +63140,7 @@
     },
     {
       "file": "frontend/src/lib/deviceTransferCopy.js",
-      "sourceSha256": "e52640332b6c79654bf06fbd2333acdad2b3f7053912301e548cbf4d56d0d5e3"
+      "sourceSha256": "70bfcd1d0c87fc2ed2616221d0612c1e200d20b3e83d5b96281aa89bfe7b016c"
     },
     {
       "file": "frontend/src/lib/downloadText.js",
@@ -63368,7 +63368,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountGuide.jsx",
-      "sourceSha256": "f1ed50cfd1ec36c6844344510db02f53fbca4f9c6ecbe87ebaf926524056a52a"
+      "sourceSha256": "3492f272148b2ce01b80ddd2ceec08190ae2858770fe2456f5c5472713d6b437"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",

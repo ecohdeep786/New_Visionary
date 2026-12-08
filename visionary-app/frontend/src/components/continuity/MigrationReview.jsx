@@ -37,6 +37,7 @@ export default function MigrationReview({ accountId, role, workspace, locale }) 
   }, [accountId, status.data]);
 
   if (status.error?.status === 404) return null;
+  const transferred = copied || (status.data?.status === 'complete' ? status.data.count : 0);
 
   async function inspect() {
     if (busy || active.current || !status.isSuccess || currentAccount() !== accountId) return;
@@ -119,22 +120,27 @@ export default function MigrationReview({ accountId, role, workspace, locale }) 
     </div>}
     {status.isSuccess && !review && <>
       {!copied && status.data?.status === 'in_progress' && <p className="mt-3 v-muted">{t('A transfer was started. Review this device to continue.')}</p>}
-      {(copied || status.data?.status === 'complete') && <p className="mt-3" role="status">{t('Moved {count} lesson drafts to your account.', { count: copied || status.data.count })}</p>}
+      {transferred > 0 && <p className="mt-3" role="status">{t(transferred === 1
+        ? 'Moved one lesson draft to your account.' : 'Moved {count} lesson drafts to your account.', { count: transferred })}</p>}
       <div className="mt-4 flex flex-wrap gap-3">
         <ProductAction busy={busy} onClick={inspect}>{t('Review device lessons')}</ProductAction>
-        {(copied || status.data?.status === 'complete') && <ProductAction to="/dashboard/learn">{common('Back to Learn')}</ProductAction>}
+        {transferred > 0 && <ProductAction to="/dashboard/learn">{common('Back to Learn')}</ProductAction>}
       </div>
     </>}
     {review && <div className="mt-4">
       {review.plan ? <>
-        <p>{t('The selected drafts will be saved to {workspace}.', { workspace: workspace.name })}</p>
+        <p>{t('These drafts will be saved to {workspace}.', { workspace: workspace.name })}</p>
         <p className="mt-2 v-muted">{t('The moved drafts are removed from this device after your account confirms the transfer.')}</p>
         <ol className="mt-2 list-decimal space-y-1 pl-6">
           {review.plan.lessons.map(lesson => <li key={lesson.id} className="break-words" lang={lesson.locale}>{lesson.title}</li>)}
         </ol>
-        {review.plan.remaining > 0 && <p className="mt-3 v-muted">{t('{count} more lessons can be reviewed in the next transfer.', { count: review.plan.remaining })}</p>}
+        {review.plan.remaining > 0 && <p className="mt-3 v-muted">{t(review.plan.remaining === 1
+          ? 'One more lesson can be reviewed in the next transfer.'
+          : '{count} more lessons can be reviewed in the next transfer.', { count: review.plan.remaining })}</p>}
       </> : !review.source.blocked && <p role="status">{t('There are no older lessons to move for this account on this device.')}</p>}
-      {review.source.blocked > 0 && <p className="mt-3 v-muted">{t('{count} lessons need a separate review and will stay on this device.', { count: review.source.blocked })}</p>}
+      {review.source.blocked > 0 && <p className="mt-3 v-muted">{t(review.source.blocked === 1
+        ? 'One lesson needs a separate review and will stay on this device.'
+        : '{count} lessons need a separate review and will stay on this device.', { count: review.source.blocked })}</p>}
       <div className="mt-4 flex flex-wrap gap-3">
         {review.plan && <ProductAction variant="primary" busy={busy} onClick={move}>{retry ? common('Try again') : t('Move reviewed lessons')}</ProductAction>}
         <ProductAction onClick={keep}>{t(busy ? 'Stop transfer' : 'Keep on this device')}</ProductAction>

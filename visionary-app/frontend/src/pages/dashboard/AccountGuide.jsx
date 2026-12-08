@@ -47,7 +47,7 @@ export default function AccountGuide() {
     ? { title: t('Checking your saved sessions…'), detail: '', to: '', label: '' }
     : requestedLearning
       ? requested
-        ? { title: conceptLabel(requested.concept), detail: `${t(phaseKey(requested.phase, requested.status))} · ${t('Ask about this lesson')}`,
+        ? { title: requestedRead.data?.imported?.title ?? conceptLabel(requested.concept), detail: `${t(phaseKey(requested.phase, requested.status))} · ${t('Ask about this lesson')}`,
           to: `/dashboard/learn?session=${encodeURIComponent(requested.id)}`, label: t('Open lesson') }
         : requestedAccessLost
           ? { title: t('This learning session is unavailable'), detail: t('Open Learn to start another lesson or browse your curriculum.'), to: '/dashboard/learn', label: t('Back to Learn') }

@@ -407,12 +407,12 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
           <p className="mt-2 whitespace-pre-wrap break-words" lang={imported.locale}>{imported.explanation}</p>
         </div> : <p className="v-muted mt-2">{view.id === 'explain' && example ? example.explanation : t(view.description)}</p>}
       {imported && data.resume?.representation && <details className="mt-4">
-        <summary className="v-inline-disclosure">{deviceTransferCopy(locale, 'Saved model settings')}</summary>
-        <dl className="mt-2 grid gap-1">
-          <div><dt className="inline font-medium">{deviceTransferCopy(locale, 'Mode')} </dt><dd className="inline">{deviceTransferCopy(locale, representation.mode === 'model' ? 'Model' : 'Text')}</dd></div>
-          <div><dt className="inline font-medium">{deviceTransferCopy(locale, 'Size')} </dt><dd className="inline">{representation.size}</dd></div>
-          <div><dt className="inline font-medium">{deviceTransferCopy(locale, 'Rotation')} </dt><dd className="inline">{representation.rotation}°</dd></div>
-          {representation.point !== undefined && <div><dt className="inline font-medium">{deviceTransferCopy(locale, 'Position')} </dt><dd className="inline">{representation.point}</dd></div>}
+        <summary className="v-inline-disclosure min-h-11 content-center">{deviceTransferCopy(locale, 'Saved model settings')}</summary>
+        <dl className="mt-2 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1">
+          <dt className="v-muted">{deviceTransferCopy(locale, 'Mode')}</dt><dd>{deviceTransferCopy(locale, representation.mode === 'model' ? 'Model' : 'Text')}</dd>
+          <dt className="v-muted">{deviceTransferCopy(locale, 'Size')}</dt><dd>{representation.size}</dd>
+          <dt className="v-muted">{deviceTransferCopy(locale, 'Rotation')}</dt><dd>{representation.rotation}°</dd>
+          {representation.point !== undefined && <><dt className="v-muted">{deviceTransferCopy(locale, 'Position')}</dt><dd>{representation.point}</dd></>}
         </dl>
       </details>}
       {example && !closed && <div className="mt-4">

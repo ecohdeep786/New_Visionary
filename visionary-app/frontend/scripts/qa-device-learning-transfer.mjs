@@ -77,6 +77,25 @@ async function capture(page, name) {
   result.screenshots.push(name);
 }
 
+async function checkLayout(page, panel, restore) {
+  const widths = [320, 390, 768, 1024, 1440];
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 900 });
+    const layout = await panel.evaluate(element => {
+      const bounds = element.getBoundingClientRect();
+      const scroll = element.scrollWidth > element.clientWidth + 1;
+      const targets = [...element.querySelectorAll('button:not(:disabled), a.v-button, summary, label:has(input[type=radio])')]
+        .filter(control => control.getClientRects().length > 0)
+        .filter(control => Math.min(control.getBoundingClientRect().width, control.getBoundingClientRect().height) < 44)
+        .map(control => control.textContent.trim());
+      return { overflow: scroll || bounds.left < 0 || bounds.right > window.innerWidth + 1, targets };
+    });
+    assert.deepEqual(layout, { overflow: false, targets: [] }, 'Control layout at ' + width + 'px');
+  }
+  await page.setViewportSize(restore);
+  return widths;
+}
+
 async function narrowPrivileges(f) {
   const { checkLocalMigrationAccess } = backendFixture.req('./dist/src/platform/production-readiness.js');
   const name = '"' + f.schema + '"';
@@ -157,8 +176,10 @@ try {
   await panel.getByText(draftTitle, { exact: true }).waitFor();
   assert.equal(await panel.getByText(privateNeighbor.title, { exact: true }).count(), 0);
   assert.equal(await panel.getByText(blocked.title, { exact: true }).count(), 0);
+  await panel.getByText('One lesson needs a separate review and will stay on this device.', { exact: true }).waitFor();
   assert.equal((await api(first, statusPath, uid)).body.transfer, null);
   assert.deepEqual(await checkSource(), raw);
+  result.transferWidths = await checkLayout(first, panel, desktop);
   await panel.scrollIntoViewIfNeeded();
   await capture(first, 'device-transfer-review.png');
   record('Server-rendered Settings offered private review without uploading device records');
@@ -236,6 +257,7 @@ try {
   assert.equal((await api(isolated, resumePath + scope(stranger.workspaceId), stranger.personId)).status, 404);
   await second.getByText('Saved model settings', { exact: true }).click();
   await second.getByText('135°', { exact: true }).waitFor();
+  result.lessonWidths = await checkLayout(second, second.locator('section[aria-labelledby="resume-session-title"]'), phone);
   await capture(second, 'imported-draft-phone.png');
   const attempt = await api(second, resumePath + '/assessments', uid, { version: 1, commandId: randomUUID(), workspaceId,
     expectedRevision: 0, sourceVersion: 'device-transfer-v1', criteriaVersion: 'unassessed', checkId: question.id, selection: 1 });
