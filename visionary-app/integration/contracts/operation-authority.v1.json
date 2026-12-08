@@ -90,6 +90,18 @@
     }
   },
   "profiles": {
+    "classroomTeachingRead": {
+      "actor": "Current verified expected account, onboarded adult teacher, classroom runtime enabled and per-account read budget",
+      "workspace": "Current teacher workspace, SQL class ownership and active learner enrollment with membership and deletion checks",
+      "object": "Learner directory pages contain the enrollment display name and class. Review queue pages contain pending submissions and whether a review draft exists",
+      "source": "Submission titles and timestamps come from the immutable submitted revision",
+      "consent": "Class membership permits teacher review of assigned submissions within the owned class. Private responses and study stay outside the directory and queue",
+      "stores": [
+        "classroom",
+        "auth"
+      ],
+      "state": "observed"
+    },
     "classroomCurriculumRead": {
       "actor": "Verified onboarded adult teacher or currently enrolled learner, enabled classroom runtime and per-account read budget",
       "workspace": "Current workspace and account scope, with class ownership or active enrollment for the class library",
@@ -1200,6 +1212,13 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "GET /api/workspaces/:workspaceId/classes/:classId/review-queue",
+      "profile": "classroomTeachingRead",
+      "controller": "ClassroomController",
+      "sourceFile": "backend/upstream/backend/src/classroom/classroom.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "GET /api/workspaces/:workspaceId/classes/:classId/roster",
       "profile": "classroomRead",
       "controller": "ClassroomController",
@@ -1239,6 +1258,13 @@
       "profile": "guideRead",
       "controller": "GuideController",
       "sourceFile": "backend/upstream/backend/src/guide/guide.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/learners",
+      "profile": "classroomTeachingRead",
+      "controller": "ClassroomController",
+      "sourceFile": "backend/upstream/backend/src/classroom/classroom.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -2627,6 +2653,8 @@
         "GET /api/workspaces/:workspaceId/classes/:classId/roster",
         "GET /api/workspaces/:workspaceId/classes/:classId/gradebook",
         "GET /api/workspaces/:workspaceId/classes/:classId/library",
+        "GET /api/workspaces/:workspaceId/classes/:classId/review-queue",
+        "GET /api/workspaces/:workspaceId/learners",
         "GET /api/workspaces/:workspaceId/classroom/library",
         "GET /api/workspaces/:workspaceId/assignments/:assignmentId",
         "GET /api/workspaces/:workspaceId/submissions/:submissionId",
@@ -2965,7 +2993,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "sha256Lf": "d49b376dfa2a0c4e3957f5defbb293511294cb95b9dfdeb005ed6de4d274be2b"
+      "sha256Lf": "6e5c9333e4badba1a4b049c9f37c7fb2278859347442f91b928ee7247baa663e"
     },
     {
       "file": "backend/upstream/backend/src/overview/overview.controller.ts",
@@ -2985,7 +3013,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sha256Lf": "8a620389f6c87dedc2215eb2f0e489c7c3a9052c5f8a9537710d883c2981869e"
+      "sha256Lf": "42f4b61f558922f3b21cb4bc8081913c0ed6b97208f0c41b2d5a28f14e92eb20"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/request-authority.ts",
@@ -3081,7 +3109,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-contract.ts",
-      "sha256Lf": "d344dacf234dce37f210a2925c716598d5fc81b393d3ba0b1dbb1fc1cd2ce8f3"
+      "sha256Lf": "3e0487f6481fa5dda6eed1e63036612292721c630700c304dbadb838c1ff7374"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-database.ts",
@@ -3093,7 +3121,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom.service.ts",
-      "sha256Lf": "dc7a7dc2898a4279b51c89a76d047124bf3c47918660bec04daa7ed99969dfea"
+      "sha256Lf": "8cdb8baa417d7638764bcbf3582d5c5578ad24137bac2ae97cb25b06389c858a"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classwork.service.ts",
@@ -3101,7 +3129,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-home.service.ts",
-      "sha256Lf": "dd38995c82addc0a6013a3a8cd487a1cee02b2ca57c6408c96f2a801c19931e4"
+      "sha256Lf": "3a9c75328f549403b429e9851e8678727f82da82e167a846bc66c12edc5a4735"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-gradebook.service.ts",
@@ -3114,6 +3142,10 @@
     {
       "file": "backend/upstream/backend/src/classroom/classroom-curriculum.ts",
       "sha256Lf": "04593407d49b405eda83c953cc06d32bbc347b487b76be2bf03064c741c32f9b"
+    },
+    {
+      "file": "backend/upstream/backend/src/classroom/classroom-teaching.service.ts",
+      "sha256Lf": "ccb2cb34bb46a47c76d5b5f84d491d1047b0966097c3679575298f5e25cd7847"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.service.ts",
@@ -3369,11 +3401,11 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "8ac87e493c0ea329527b6d3380aeb43fe3ddb0c3ebdab09b2a60071d271b9d93"
+      "sha256Lf": "e219ccb12fc57d2202cff40204514ddc0773dec16aa242047969d438ca1010f6"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "c9347f6d4fd397f7e21b431e12215ffb05fe12cdc1fed8577519470c038458aa"
+      "sha256Lf": "d555f252520b09548ebfe971e8dfdd46f6adec6d8535c668e35472ca4109f500"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

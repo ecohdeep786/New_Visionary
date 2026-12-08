@@ -33,8 +33,11 @@ function classroomAction(action, scope) {
       (kind === 'CLASSWORK' ? step !== 'study' && !classroomSteps.includes(step) : step !== expectedStep) ||
       (kind === 'CLASSROOM_ASSIGNMENT' && queued !== true) ||
       (queued !== undefined && (queued !== true || (!review && kind !== 'CLASSROOM_ASSIGNMENT') || action.targetWorkspaceId !== undefined))) throw unconfirmed();
-  if (route !== classroomLink(classId, { ...(review && { tab: 'gradebook' }), assignment: assignmentId,
-    ...(submissionId && { submission: submissionId }), step })) throw unconfirmed();
+  const params = { assignment: assignmentId, ...(submissionId && { submission: submissionId }), step };
+  const expected = review
+    ? [classroomLink(classId, { tab: 'review', ...params }), classroomLink(classId, { tab: 'gradebook', ...params })]
+    : [classroomLink(classId, params)];
+  if (!expected.includes(route)) throw unconfirmed();
   return { kind, activityId, title, subtitle, route, step, updatedAt, ...(queued && { queued: true }), ...workspaceTarget(action, scope.workspaceId) };
 }
 

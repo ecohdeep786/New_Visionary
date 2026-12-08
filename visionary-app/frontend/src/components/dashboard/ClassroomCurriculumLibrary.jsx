@@ -1,11 +1,11 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
-import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { useClassroomCommand } from '@/hooks/useClassroomCommand';
+import { useClassroomClient } from '@/hooks/useClassroomClient';
 import { classroomCopy } from '@/lib/classroomCopy';
-import { classroomClient, classroomLink } from '@/services/classroomClient';
+import { classroomLink } from '@/services/classroomClient';
 import { curriculumCatalogParams, curriculumCatalogSelection } from '@/services/classroomCurriculum';
 import ProductAction from '@/components/ui/ProductAction';
 import '@/styles/classroom.css';
@@ -181,10 +181,7 @@ function TeacherCatalog({ personId, workspaceId, locale }) {
   const [params, setParams] = useSearchParams();
   const { pathname, search } = useLocation();
   const { serverSession } = useAuth();
-  const active = useRef(true);
-  const client = useMemo(() => classroomClient({ personId, workspaceId, role: 'teacher' }, () => active.current,
-    () => firebaseAuth.currentProfile()?.id), [personId, workspaceId]);
-  useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
+  const client = useClassroomClient({ personId, workspaceId, role: 'teacher' });
   const initial = serverSession?.path === pathname + search && serverSession.classroomCatalog?.workspaceId === workspaceId
     ? serverSession.classroomCatalog : null;
   const t = classroomCopy(locale);

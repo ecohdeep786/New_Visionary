@@ -62,6 +62,9 @@ export class ClassroomService {
     return this.db.transaction(async tx => {
       const classroom = await scopedClassroom(tx, actor, classId, false);
       const teacher = actor.role === 'teacher';
+      const [roster] = teacher ? await tx.$queryRaw<{ count: number }[]>`
+        SELECT count(*)::integer AS count FROM classroom_enrollments e
+        WHERE e.classroom_id=${classId}::uuid AND e.revoked_at IS NULL AND (${enrollmentAuthority})` : [];
       const assignments = await tx.$queryRaw<{ id: string; title: string; current_version: number | null; draft_revision: number; published_draft: number | null;
         submission_id: string | null; state: string | null }[]>`
         SELECT a.id,${teacher ? Prisma.sql`a.title` : Prisma.sql`v.title`} AS title,v.version_no AS current_version,a.draft_revision,
@@ -73,6 +76,7 @@ export class ClassroomService {
         WHERE a.classroom_id=${classId}::uuid AND a.id>${cursor(after)}::uuid
           ${teacher ? Prisma.empty : Prisma.sql`AND v.version_no IS NOT NULL`} ORDER BY a.id LIMIT ${pageSize + 1}`;
       return { ...classEnvelope(actor), classroom: classView(actor, classroom),
+        ...(roster && { learnerCount: roster.count }),
         assignments: assignments.slice(0, pageSize).map(row => ({ assignmentId: row.id, title: row.title,
           version: row.current_version || null, ...(teacher ? { draftChanged: row.draft_revision !== row.published_draft }
             : { submissionId: row.submission_id, state: row.state }) })),

@@ -15,7 +15,7 @@ const viewerWorkspaces = (uid: string) => Prisma.sql`
 
 function action(row: WorkRow, currentWorkspace: string) {
   const review = row.kind === 'CLASSROOM_REVIEW';
-  const query = new URLSearchParams({ ...(review && { tab: 'gradebook' }), assignment: row.assignmentId,
+  const query = new URLSearchParams({ ...(review && { tab: 'review' }), assignment: row.assignmentId,
     ...(row.submissionId && { submission: row.submissionId }), step: row.step });
   return { kind: row.kind, activityId: row.submissionId ?? row.assignmentId, classId: row.classId,
     assignmentId: row.assignmentId, submissionId: row.submissionId, title: row.title, subtitle: row.classroomName,

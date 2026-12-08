@@ -89,7 +89,12 @@ export function AssignmentDraftPanel({ assignment, client, t, reload }) {
   return <section className="v-card v-classroom-card" aria-label={t('Assignment draft')}>
     <header className="v-classroom-actions v-classroom-between">
       <h2>{t('Assignment draft')}</h2>
-      {published && <p role="status">{t('Published version {number}', { number: published.version })}</p>}
+      {published && <div className="v-classroom-actions">
+        <p role="status">{t('Published version {number}', { number: published.version })}</p>
+        <ProductAction to={classroomLink(assignment.classroom.classId, { tab: 'review', filterAssignment: id })}>
+          {t('Review submissions')}
+        </ProductAction>
+      </div>}
     </header>
     <label>{t('Assignment title')}<input className="v-field" maxLength={180} value={editor.value.title} disabled={action.busy}
       onChange={event => editor.setValue({ ...editor.value, title: event.target.value })} /></label>

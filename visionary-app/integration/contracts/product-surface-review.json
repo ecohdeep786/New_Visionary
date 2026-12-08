@@ -2037,6 +2037,7 @@
         "GET /api/workspaces/:workspaceId/classes/:classId/roster",
         "GET /api/workspaces/:workspaceId/classes/:classId/gradebook",
         "GET /api/workspaces/:workspaceId/classes/:classId/library",
+        "GET /api/workspaces/:workspaceId/classes/:classId/review-queue",
         "GET /api/workspaces/:workspaceId/assignments/:assignmentId",
         "GET /api/workspaces/:workspaceId/submissions/:submissionId",
         "POST /api/workspaces/:workspaceId/classes",
@@ -2146,6 +2147,37 @@
         "GET /api/workspaces/:workspaceId/classroom/library",
         "GET /api/workspaces/:workspaceId/classes/:classId/library",
         "POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft"
+      ]
+    },
+    "frontend/src/components/dashboard/ClassroomReviewQueue.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Shows pending submissions and directs the owner teacher to the current review draft.",
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/classes/:classId/review-queue",
+        "GET /api/workspaces/:workspaceId/classes/:classId",
+        "GET /api/workspaces/:workspaceId/submissions/:submissionId"
+      ]
+    },
+    "frontend/src/pages/dashboard/AccountLearners.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Searches active enrollments in the current teacher workspace and links to each learner’s review queue.",
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/learners",
+        "GET /api/workspaces/:workspaceId/classes/:classId/review-queue"
       ]
     },
     "frontend/src/pages/dashboard/TeachingRooms.jsx": {
@@ -3235,6 +3267,7 @@
         "/dashboard/classes",
         "/dashboard/class/:classId",
         "/dashboard/prepare",
+        "/dashboard/learners",
         "/dashboard/library"
       ],
       "files": [
@@ -3244,7 +3277,9 @@
         "frontend/src/components/dashboard/ClassroomPracticeEditor.jsx",
         "frontend/src/components/dashboard/ClassroomStudyPanel.jsx",
         "frontend/src/components/dashboard/ClassroomGradebook.jsx",
-        "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx"
+        "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx",
+        "frontend/src/components/dashboard/ClassroomReviewQueue.jsx",
+        "frontend/src/pages/dashboard/AccountLearners.jsx"
       ],
       "reason": "PostgreSQL records enrollment, immutable assignment versions with pinned curriculum, private study and rehearsal attempts, submission and review revisions, and teacher gradebook filters. SSR restores the current authorized work.",
       "followUp": [
@@ -3258,6 +3293,8 @@
         "GET /api/workspaces/:workspaceId/classes/:classId/roster",
         "GET /api/workspaces/:workspaceId/classes/:classId/gradebook",
         "GET /api/workspaces/:workspaceId/classes/:classId/library",
+        "GET /api/workspaces/:workspaceId/classes/:classId/review-queue",
+        "GET /api/workspaces/:workspaceId/learners",
         "GET /api/workspaces/:workspaceId/classroom/library",
         "GET /api/workspaces/:workspaceId/assignments/:assignmentId",
         "GET /api/workspaces/:workspaceId/submissions/:submissionId",

@@ -68,13 +68,16 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
         if (path === '/auth/me?passive=1&libraryFeatures=1') return await accounts.me(scoped, '1', '1');
         const libraryCatalog = /^\/workspaces\/([^/]+)\/classroom\/library$/.exec(resource.pathname);
         if (libraryCatalog) return await classrooms.library(scoped, decodeURIComponent(libraryCatalog[1]), query);
-        const classes = /^\/workspaces\/([^/]+)\/classes(?:\/([a-f\d-]+)(?:\/(roster|gradebook|library))?)?$/.exec(resource.pathname);
+        const learners = /^\/workspaces\/([^/]+)\/learners$/.exec(resource.pathname);
+        if (learners) return await classrooms.learners(scoped, decodeURIComponent(learners[1]), query);
+        const classes = /^\/workspaces\/([^/]+)\/classes(?:\/([a-f\d-]+)(?:\/(roster|gradebook|library|review-queue))?)?$/.exec(resource.pathname);
         if (classes) {
           const workspace = decodeURIComponent(classes[1]);
           if (!classes[2]) return await classrooms.list(scoped, workspace, query);
           if (classes[3] === 'roster') return await classrooms.roster(scoped, workspace, classes[2], query);
           if (classes[3] === 'gradebook') return await classrooms.gradebook(scoped, workspace, classes[2], query);
           if (classes[3] === 'library') return await classrooms.classLibrary(scoped, workspace, classes[2], query);
+          if (classes[3] === 'review-queue') return await classrooms.reviewQueue(scoped, workspace, classes[2], query);
           return await classrooms.detail(scoped, workspace, classes[2], query);
         }
         const study = /^\/workspaces\/([^/]+)\/submissions\/([a-f\d-]+)\/study$/.exec(resource.pathname);

@@ -12,7 +12,7 @@ import { privateProjects } from './services/privateProjects';
 import { sourceRevisionParameter } from './services/projectSourceClient';
 import { preloadProjectRuns } from './services/projectRunClient';
 import { deploymentAddress, readProjectRelease } from './services/projectDeploymentClient';
-import { classroomClient, classroomRole, classroomSelection, loadClassroomPage } from './services/classroomClient';
+import { classroomClient, classroomRole, classroomSelection, learnerDirectorySelection, loadClassroomPage } from './services/classroomClient';
 import { curriculumCatalogSelection } from './services/classroomCurriculum';
 import { createLearningClosure, listPracticeQueue, listRecentLearning, listSavedLearning } from './services/connectedLearning';
 import { learningResumeClient } from './services/learningResumeClient';
@@ -178,10 +178,13 @@ async function pageSession(url, read) {
           error => [400, 401, 403, 404, 409].includes(error?.status) ? unavailable : { workspaceId: active.id, retry: true });
       }
     }
-    if (url.pathname === '/dashboard/library' && account.identity === 'teacher') {
+    if (['/dashboard/library', '/dashboard/learners'].includes(url.pathname) && account.identity === 'teacher') {
       const scope = { personId: uid, workspaceId: active.id, role: 'teacher' };
       const classes = classroomClient(scope, () => true, () => uid, read);
-      session.classroomCatalog = await classes.curriculumCatalog(curriculumCatalogSelection(url.searchParams)).then(
+      const learners = url.pathname === '/dashboard/learners';
+      const response = learners ? classes.learners(learnerDirectorySelection(url.searchParams))
+        : classes.curriculumCatalog(curriculumCatalogSelection(url.searchParams));
+      session[learners ? 'classroomLearners' : 'classroomCatalog'] = await response.then(
         data => ({ workspaceId: active.id, data }),
         error => ({ workspaceId: active.id, ...([400, 401, 403, 404, 409].includes(error?.status)
           ? { unavailable: true } : { retry: true }) }),

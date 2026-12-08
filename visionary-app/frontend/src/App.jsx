@@ -122,7 +122,7 @@ const Support = page(import.meta.glob('/src/pages/dashboard/Support.jsx'))
 const Relationships = page(import.meta.glob('/src/pages/dashboard/AccountRelationships.jsx'))
 const Explore = page(import.meta.glob('/src/pages/dashboard/Explore.jsx'))
 const Career = page(import.meta.glob('/src/pages/dashboard/AccountCareer.jsx'))
-const TeachingRooms = page(import.meta.glob('/src/pages/dashboard/TeachingRooms.jsx'))
+const AccountLearners = page(import.meta.glob('/src/pages/dashboard/AccountLearners.jsx'))
 const AccountClassroom = page(import.meta.glob('/src/pages/dashboard/AccountClassroom.jsx'))
 const OrganizationRooms = page(import.meta.glob('/src/pages/dashboard/OrganizationRooms.jsx'))
 const ServiceRoom = page(import.meta.glob('/src/pages/dashboard/WorkspaceServiceRoom.jsx'))
@@ -243,7 +243,7 @@ export const productRoutes = createRoutesFromElements(
           <Route path="career" element={<Career />} />
           <Route path="classes" element={<AccountClassroom />} />
           <Route path="prepare" element={<AccountClassroom prepare />} />
-          <Route path="learners" element={<TeachingRooms area="learners" />} />
+          <Route path="learners" element={<AccountLearners />} />
           {['curriculum', 'insights', 'analytics', 'cohorts'].map(area => <Route key={area} path={area} element={<OrganizationRooms area={area} />} />)}
           <Route path="notifications" element={<WorkspaceUpdates />} />
           <Route path="audit" element={<WorkspaceUpdates audit />} />

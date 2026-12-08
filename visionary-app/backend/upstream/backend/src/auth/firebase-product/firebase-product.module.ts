@@ -10,6 +10,7 @@ import { ClassworkService } from '../../classroom/classwork.service';
 import { ClassroomHomeService } from '../../classroom/classroom-home.service';
 import { ClassroomGradebookService } from '../../classroom/classroom-gradebook.service';
 import { ClassroomCurriculumService } from '../../classroom/classroom-curriculum';
+import { ClassroomTeachingService } from '../../classroom/classroom-teaching.service';
 import { ClassworkStudyService } from '../../classroom/classwork-study.service';
 import { ProductProjects } from '../../projects/product-projects';
 import { PrivacyPolicyController } from '../../privacycore/privacy-policy.controller';
@@ -75,7 +76,7 @@ import { ProductOverviewStore } from '../../overview/product-overview.store';
     ProductConsentService, ProductInvitationService, PrivacyPolicyService, FirebaseProductService, BillingService, BillingRepository,
     RazorpayProvider, FeedbackService, KnowledgeProjectionService, LearningService, LearningWorkspaceAccess, PersonalCurriculumService,
     LocalMigrationService, PersonalWorkspaceService, GuideService, IntelligenceGateway, ClassroomDatabase, ClassroomService, ClassworkService, ClassroomHomeService,
-    ClassroomGradebookService, ClassworkStudyService, ClassroomCurriculumService,
+    ClassroomGradebookService, ClassworkStudyService, ClassroomCurriculumService, ClassroomTeachingService,
   ],
 })
 export class FirebaseProductModule {}

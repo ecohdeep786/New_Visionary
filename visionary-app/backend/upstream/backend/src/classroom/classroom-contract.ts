@@ -145,6 +145,27 @@ export function gradebookQuery(query: Record<string, unknown>) {
     assignmentId: query.filterAssignment === undefined ? null : classroomId(query.filterAssignment) };
 }
 
+export function learnerDirectoryQuery(query: Record<string, unknown>) {
+  if (Object.keys(query).some(key => !['class', 'q', 'after'].includes(key))) throw invalid();
+  return { classId: query.class === undefined ? null : classroomId(query.class),
+    query: query.q === undefined ? '' : text(query.q, 100, false),
+    after: query.after === undefined ? null : classroomId(query.after) };
+}
+
+export function reviewQueueQuery(query: Record<string, unknown>) {
+  if (Object.keys(query).some(key => !['learner', 'filterAssignment', 'after'].includes(key))) throw invalid();
+  let after: { submissionId: string; revision: number } | null = null;
+  if (query.after !== undefined) {
+    if (typeof query.after !== 'string') throw invalid();
+    const [id, revision, extra] = query.after.split('.');
+    if (extra !== undefined || !/^[1-9]\d{0,9}$/.test(revision ?? '')) throw invalid();
+    after = { submissionId: classroomId(id), revision: integer(Number(revision), 1) };
+  }
+  return { learnerId: query.learner === undefined ? null : classroomId(query.learner),
+    assignmentId: query.filterAssignment === undefined ? null : classroomId(query.filterAssignment),
+    after };
+}
+
 export function gradebookPreference(value: unknown) {
   const { row, commandId } = command(value, ['expectedRevision', 'status', 'assignmentId']);
   return { commandId, expectedRevision: integer(row.expectedRevision, 0),

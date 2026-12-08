@@ -210,8 +210,27 @@ try {
   assert.deepEqual(expectStatus(await read(firstLearner, classPath + '/library')).items, []);
   const learnerClass = expectStatus(await read(firstLearner, classPath));
   assert.equal(learnerClass.classroom.joinCode, undefined);
+  assert.equal(learnerClass.learnerCount, undefined);
   assert.equal((await read(firstLearner, classPath + '/roster')).status, 404);
+  assert.equal((await read(firstLearner, '/learners')).status, 404);
+  assert.equal((await read(firstLearner, classPath + '/review-queue')).status, 404);
   assert.equal((await call(lp, api(firstTeacher, classPath), tm.personId)).status, 409);
+
+  const [rosterLearner] = expectStatus(await read(firstTeacher, classPath + '/roster')).items;
+  const learnersUrl = base + '/dashboard/learners?class=' + classId;
+  await openServerPage(tp, learnersUrl, rosterLearner.name);
+  assert.equal(expectStatus(await read(firstTeacher, classPath)).learnerCount, 1);
+  await tp.getByLabel('Find a learner').fill(rosterLearner.name);
+  await button(tp, 'Search learners').click();
+  await tp.waitForURL(url => url.searchParams.get('q') === rosterLearner.name);
+  const learnerRow = tp.getByRole('row').filter({ hasText: rosterLearner.name });
+  await learnerRow.getByRole('link', { name: 'Review submissions', exact: true }).click();
+  await tp.getByText('No submissions are waiting for review.', { exact: true }).waitFor();
+  assert.equal(new URL(tp.url()).searchParams.get('learner'), rosterLearner.enrollmentId);
+  await link(tp, '1 learner').waitFor();
+  await tp.getByText('Switch class', { exact: true }).click();
+  await link(tp, 'All classes').waitFor();
+  await openServerPage(tp, classUrl + '?assignment=' + assignmentId, 'Assignment draft');
 
   await button(tp, 'Publish version').click();
   await tp.getByRole('dialog', { name: 'Publish assignment version?' }).getByRole('button', { name: 'Cancel', exact: true }).click();
@@ -243,6 +262,7 @@ try {
   assert.equal(privateDraft.draft.answer, firstAnswer);
   assert.equal((await read(firstTeacher, submissionPath)).status, 404);
   assert.equal(expectStatus(await read(firstTeacher, classPath + '/gradebook')).items.length, 0);
+  assert.equal(expectStatus(await read(firstTeacher, classPath + '/review-queue')).items.length, 0);
   const staleDraft = await call(lp, api(firstLearner, submissionPath + '/draft'), lm.personId, {
     version: 1, commandId: randomUUID(), expectedRevision: privateDraft.draft.revision - 1, answer: 'Old edit', step: 'respond',
   });
@@ -329,11 +349,24 @@ try {
   assert.equal(storedFilters.assignmentId, assignmentId);
   assert.equal(storedFilters.status, 'submitted');
   assert.ok(!JSON.stringify(expectStatus(await read(firstTeacher, submissionPath))).includes(question));
-  await link(tp, title).click();
+  const queuePath = classPath + '/review-queue';
+  const queueUrl = classUrl + '?tab=review&learner=' + rosterLearner.enrollmentId;
+  const queueHtml = await openServerPage(tp, queueUrl, title);
+  assert.ok(!queueHtml.includes(firstAnswer));
+  const pending = expectStatus(await read(firstTeacher, queuePath + '?learner=' + rosterLearner.enrollmentId));
+  assert.deepEqual(pending.items.map(item => [item.submissionId, item.revision, item.hasDraft]), [[submissionId, 1, false]]);
+  const queueFilters = tp.getByRole('form', { name: 'Review queue filters' });
+  await queueFilters.getByLabel('Assignment', { exact: true }).selectOption(assignmentId);
+  await button(tp, 'Filter queue').click();
+  await tp.waitForURL(url => url.searchParams.get('filterAssignment') === assignmentId);
+  await tp.getByRole('region', { name: 'Review queue' }).getByRole('link', { name: new RegExp(title) }).click();
   await heading(tp, 'Teacher review draft').waitFor();
   assert.equal(await tp.getByText(firstAnswer, { exact: true }).count(), 1);
   await tp.getByLabel('Feedback', { exact: true }).fill(firstFeedback);
   await saved(tp);
+  const pendingDraft = expectStatus(await read(firstTeacher, queuePath)).items[0];
+  assert.equal(pendingDraft.hasDraft, true);
+  assert.equal(pendingDraft.feedback, undefined);
   const reviewUrl = tp.url();
   proof.teacherUrl = reviewUrl;
   const beforeRelease = expectStatus(await read(secondLearner, submissionPath));
@@ -367,6 +400,7 @@ try {
   const savedReview = new URL(reviewUrl);
   savedReview.searchParams.delete('status');
   savedReview.searchParams.delete('filterAssignment');
+  savedReview.searchParams.delete('learner');
   assert.equal(reviewTarget.href, savedReview.href);
   await desktop.screenshot({ path: join(evidence, 'teacher-continue-home.png'), animations: 'disabled' });
   await teacherResume.click();
@@ -378,6 +412,7 @@ try {
   }
   await desktop.screenshot({ path: join(evidence, 'teacher-review-resume.png'), animations: 'disabled' });
   await command(desktop, api(secondTeacher, submissionPath + '/return'), 'Return for revision');
+  assert.deepEqual(expectStatus(await read(secondTeacher, queuePath)).items, []);
   await openServerPage(mobile, base + '/dashboard/home', 'Continue classwork');
   const returned = link(mobile, 'Continue classwork');
   assert.equal(new URL(await returned.getAttribute('href'), base).searchParams.get('step'), 'revise');
@@ -404,6 +439,7 @@ try {
   ]);
   assert.equal(result.history[1].review.feedback, firstFeedback);
   assert.equal(expectStatus(await read(secondTeacher, classPath + '/gradebook')).items.length, 0);
+  assert.deepEqual(expectStatus(await read(secondTeacher, queuePath)).items, []);
   const grades = expectStatus(await read(secondTeacher, classPath + '/gradebook?status=graded&filterAssignment=' + assignmentId));
   assert.equal(grades.preference.status, 'submitted');
   assert.deepEqual(grades.items.map(row => [row.submissionId, row.state, row.revision, row.points]), [[submissionId, 'graded', 2, 8]]);
@@ -428,7 +464,11 @@ try {
   }));
   const roster = expectStatus(await read(secondTeacher, isolatedPath + '/roster'));
   assert.equal(roster.items.length, 1);
+  const isolatedLearners = '/learners?class=' + isolated.id;
+  assert.equal(expectStatus(await read(secondTeacher, isolatedLearners)).items[0].enrollmentId, roster.items[0].enrollmentId);
   expectStatus(await write(secondTeacher, isolatedPath + '/roster/' + roster.items[0].enrollmentId + '/revoke', {}));
+  assert.deepEqual(expectStatus(await read(secondTeacher, isolatedLearners)).items, []);
+  assert.equal((await read(secondTeacher, isolatedPath + '/review-queue?learner=' + roster.items[0].enrollmentId)).status, 404);
   assert.equal((await read(secondLearner, isolatedPath)).status, 404);
   assert.equal((await read(secondLearner, isolatedPath + '/library')).status, 404);
   assert.equal((await read(secondLearner, isolatedStudy)).status, 404);
@@ -507,6 +547,27 @@ try {
   proof.homeUrl = base + '/dashboard/home';
   proof.resumeUrl = demoUrl.href;
   proof.libraryUrl = classLibraryUrl;
+  proof.learnersUrl = learnersUrl;
+  const previewTask = expectStatus(await write(secondTeacher, classPath + '/assignments', {
+    title: 'Explain your microscope evidence', instructions: 'Use an observed detail to explain the difference between the two samples.',
+    maxPoints: 10, curriculum: nextMaterial.reference,
+  }));
+  const previewAssignment = '/assignments/' + previewTask.id;
+  expectStatus(await write(secondTeacher, previewAssignment + '/publish', { expectedRevision: previewTask.revision }));
+  const previewWork = expectStatus(await write(secondLearner, previewAssignment + '/submissions', {}));
+  const previewWorkPath = '/submissions/' + previewWork.id;
+  const checkpoint = expectStatus(await write(secondLearner, previewWorkPath + '/draft', { answer: nextAnswer, step: 'review', expectedRevision: 1 }));
+  expectStatus(await write(secondLearner, previewWorkPath + '/revisions', { expectedRevision: checkpoint.revision }));
+  expectStatus(await write(secondTeacher, previewWorkPath + '/reviews', {
+    expectedRevision: 0, submissionRevision: 1, feedback: firstFeedback, points: null,
+  }));
+  proof.reviewQueueUrl = classUrl + '?' + new URLSearchParams({ tab: 'review', assignment: previewTask.id, submission: previewWork.id });
+  await openServerPage(desktop, proof.reviewQueueUrl, nextAnswer);
+  assert.equal(await desktop.getByLabel('Feedback', { exact: true }).inputValue(), firstFeedback);
+  await desktop.screenshot({ path: join(evidence, 'teacher-review-queue.png'), animations: 'disabled' });
+  await openServerPage(desktop, learnersUrl, rosterLearner.name);
+  await desktop.screenshot({ path: join(evidence, 'teacher-learners.png'), animations: 'disabled' });
+  mark('Learners showed only active scoped enrollments. The review queue admitted submitted work, shared no private draft text and restored the teacher’s feedback from another sign-in.');
   proof.passed = true;
 } finally {
   await writeFile(join(evidence, 'result.json'), JSON.stringify(proof, null, 2) + '\n');

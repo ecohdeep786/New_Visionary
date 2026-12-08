@@ -12,7 +12,7 @@ const work = { kind: 'CLASSWORK', classId, assignmentId, submissionId: activityI
   step: 'revise', title: 'Observation', subtitle: 'Science', updatedAt: '2026-12-08T10:00:00Z',
   route: visit + new URLSearchParams({ assignment: assignmentId, submission: activityId, step: 'revise' }) };
 const review = { ...work, kind: 'CLASSROOM_REVIEW', step: 'review',
-  route: visit + new URLSearchParams({ tab: 'gradebook', assignment: assignmentId, submission: activityId, step: 'review' }) };
+  route: visit + new URLSearchParams({ tab: 'review', assignment: assignmentId, submission: activityId, step: 'review' }) };
 const next = (identity, action, extra = {}) => continuityClient({ accountId, workspaceId, identity },
   () => accountId, async () => ({ version: 1, uid: accountId, workspaceId, stale: false, next: action, secondary: [], ...extra })).next();
 
@@ -29,6 +29,7 @@ test('Home restores the saved learner step and requires an eligible classroom ro
 test('Home admits private review links and bounded queues only for the teacher', async () => {
   const teaching = { activeClasses: 1, pendingReviews: 1 };
   assert.deepEqual((await next('teacher', review, { teaching })).teaching, teaching);
+  await next('teacher', { ...review, route: review.route.replace('tab=review', 'tab=gradebook') }, { teaching });
   await assert.rejects(next('student', review), { status: 503 });
   await assert.rejects(next('teacher', review, { secondary: [{ ...review, queued: true }] }), { status: 503 });
   await assert.rejects(next('teacher', review, { teaching: { ...teaching, pendingReviews: -1 } }), { status: 503 });

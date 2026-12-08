@@ -1,14 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
-import { firebaseAuth } from '@/api/firebase/authAdapter';
-import { classroomClient, classroomLink, classroomRole, classroomSelection, gradebookParams, loadClassroomPage } from '@/services/classroomClient';
+import { classroomId, classroomLink, classroomRole, classroomSelection, gradebookParams, loadClassroomPage, reviewParams } from '@/services/classroomClient';
 import { classroomCopy } from '@/lib/classroomCopy';
 import { useClassroomCommand } from '@/hooks/useClassroomCommand';
+import { useClassroomClient } from '@/hooks/useClassroomClient';
 import ProductAction from '@/components/ui/ProductAction';
 import { AssignmentDraftPanel, ClassroomSubmissionPanel, PublishedClasswork, classroomStateName } from '@/components/dashboard/ClassroomWorkPanels';
 import ClassroomGradebook from '@/components/dashboard/ClassroomGradebook';
+import ClassroomReviewQueue from '@/components/dashboard/ClassroomReviewQueue';
 import ClassroomStudyPanel from '@/components/dashboard/ClassroomStudyPanel';
 import { ClassroomLibrary } from '@/components/dashboard/ClassroomCurriculumLibrary';
 import '@/styles/classroom.css';
@@ -23,7 +24,7 @@ export default function AccountClassroom({ prepare = false }) {
 }
 
 function ClassroomPage({ scope, prepare }) {
-  const { personId, workspaceId, role, locale } = scope;
+  const { workspaceId, role, locale } = scope;
   const t = classroomCopy(locale);
   const { classId } = useParams();
   const [params] = useSearchParams();
@@ -31,19 +32,18 @@ function ClassroomPage({ scope, prepare }) {
   const { tab, assignmentId, submissionId, study, studyVersion } = selection;
   const filterStatus = selection.gradebookFilters?.status;
   const filterAssignment = selection.gradebookFilters?.assignmentId ?? null;
+  const reviewLearner = selection.reviewFilters?.learnerId ?? null;
+  const reviewAfter = selection.reviewFilters?.after ?? null;
   const location = useLocation();
   const navigate = useNavigate();
   const { serverSession } = useAuth();
   const seed = serverSession?.path === location.pathname + location.search &&
     serverSession.classroom?.workspaceId === workspaceId ? serverSession.classroom : null;
-  const key = JSON.stringify([classId, tab, assignmentId, submissionId, study, studyVersion, filterStatus, filterAssignment]);
+  const key = JSON.stringify([classId, tab, assignmentId, submissionId, study, studyVersion, filterStatus, filterAssignment, reviewLearner, reviewAfter]);
   const [state, setState] = useState({ key, ...seed });
   const [refresh, setRefresh] = useState(0);
   const initial = useRef(seed?.data ? key : null);
-  const active = useRef(true);
-  const client = useMemo(() => classroomClient({ personId, workspaceId, role }, () => active.current,
-    () => firebaseAuth.currentProfile()?.id), [personId, workspaceId, role]);
-  useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
+  const client = useClassroomClient(scope);
   useEffect(() => {
     if (!classroomRole(role) || prepare && role !== 'teacher') return;
     if (initial.current === key && refresh === 0) {
@@ -52,13 +52,14 @@ function ClassroomPage({ scope, prepare }) {
     }
     const controller = new AbortController();
     const gradebookFilters = filterStatus === undefined ? null : { status: filterStatus, assignmentId: filterAssignment };
-    loadClassroomPage(client, classId, { tab, assignmentId, submissionId, study, studyVersion, gradebookFilters }, controller.signal).then(data => {
+    const reviewFilters = tab === 'review' ? { learnerId: reviewLearner, assignmentId: filterAssignment, after: reviewAfter } : null;
+    loadClassroomPage(client, classId, { tab, assignmentId, submissionId, study, studyVersion, gradebookFilters, reviewFilters }, controller.signal).then(data => {
       if (!controller.signal.aborted) setState({ key, data });
     }).catch(error => {
       if (!controller.signal.aborted) setState({ key, unavailable: unavailable(error), retry: !unavailable(error) });
     });
     return () => controller.abort();
-  }, [classId, client, key, prepare, role, refresh, tab, assignmentId, submissionId, study, studyVersion, filterStatus, filterAssignment]);
+  }, [classId, client, key, prepare, role, refresh, tab, assignmentId, submissionId, study, studyVersion, filterStatus, filterAssignment, reviewLearner, reviewAfter]);
   const reload = useCallback(() => setRefresh(value => value + 1), []);
   const onStep = useCallback(step => {
     if (!classId || !submissionId || params.get('step') === step) return;
@@ -68,13 +69,15 @@ function ClassroomPage({ scope, prepare }) {
   const allowed = classroomRole(role) && (!prepare || role === 'teacher');
   return <div className="v-page v-classroom" lang={locale}>
     {allowed && view?.data ? classId
-      ? <ClassroomRoom view={view.data} selection={selection} client={client} t={t} reload={reload} onStep={onStep} />
+      ? <ClassroomRoom view={view.data} selection={selection} client={client} locale={locale} t={t} reload={reload} onStep={onStep} />
       : <ClassroomList list={view.data.list} client={client} prepare={prepare} t={t} />
       : <section className="v-card">
         <h1 className="v-title">{t('Classroom')}</h1>
         <p role="status">{t(!allowed || view?.unavailable ? 'This classroom is unavailable.'
           : view?.retry ? 'The classroom could not be loaded.' : 'Opening classroom…')}</p>
         {view?.retry && <ProductAction onClick={reload}>{t('Retry')}</ProductAction>}
+        {view?.unavailable && tab === 'review' && role === 'teacher' && classroomId(classId) &&
+          <ProductAction to={classroomLink(classId, { tab: 'review' })}>{t('Back to review queue')}</ProductAction>}
         {classId && <ProductAction to="/dashboard/classes">{t('Back to classes')}</ProductAction>}
       </section>}
   </div>;
@@ -155,36 +158,57 @@ function NewAssignment({ classId, client, t }) {
   </form>;
 }
 
-function ClassroomRoom({ view, selection, client, t, reload, onStep }) {
+function ClassroomRoom({ view, selection, client, locale, t, reload, onStep }) {
   const { classroom, role } = view.detail;
   const classId = classroom.classId;
   const teacher = role === 'teacher';
   const open = useNavigate();
   const tab = teacher || selection.tab === 'library' ? selection.tab : 'assignments';
-  const panels = teacher ? ['assignments', 'roster', 'gradebook', 'library'] : ['assignments', 'library'];
-  const label = { assignments: 'Assignments', roster: 'Roster', gradebook: 'Gradebook', library: 'Library' };
-  const returnLabel = tab === 'gradebook' ? 'Back to gradebook' : tab === 'library' ? 'Back to class library' : 'Back to assignments';
+  const panels = teacher ? ['assignments', 'review', 'gradebook', 'roster', 'library'] : ['assignments', 'library'];
+  const label = { assignments: 'Assignments', review: 'Review queue', roster: 'Roster', gradebook: 'Gradebook', library: 'Library' };
+  const returnLabel = { gradebook: 'Back to gradebook', library: 'Back to class library', review: 'Back to review queue' }[tab] ?? 'Back to assignments';
   const onOpenWork = stored => open(classroomLink(classId, { tab, assignment: stored.assignment.assignmentId,
     submission: stored.submission.submissionId, step: stored.draft?.step }));
+  const reviewFilters = selection.reviewFilters;
+  const returnTo = classroomLink(classId, { tab, ...gradebookParams(tab === 'gradebook' ? selection.gradebookFilters : null),
+    ...reviewParams(reviewFilters) });
+  const submission = view.submission && <div className="v-classroom-card">
+    <ProductAction to={returnTo}>{t(returnLabel)}</ProductAction>
+    <ClassroomSubmissionPanel key={JSON.stringify([view.submission.submission.submissionId, view.submission.submission.state])}
+      view={view.submission} client={client} t={t} reload={reload} onStep={onStep} />
+  </div>;
   return <>
     <div className="v-classroom-actions"><ProductAction to="/dashboard/classes">{t('Back to classes')}</ProductAction>
       <ProductAction onClick={reload}>{t('Refresh classroom')}</ProductAction></div>
-    <header>
-      <h1 className="v-title">{classroom.name}</h1>
-      {classroom.subject && <p className="v-muted">{classroom.subject}</p>}
+    <header className="v-classroom-actions v-classroom-between">
+      <div>
+        <h1 className="v-title">{classroom.name}</h1>
+        {classroom.subject && <p className="v-muted">{classroom.subject}</p>}
+        {teacher && <Link className="v-action-link" to={classroomLink(classId, { tab: 'roster' })}>
+          {t(view.detail.learnerCount === 1 ? '{number} learner' : '{number} learners', { number: view.detail.learnerCount })}
+        </Link>}
+      </div>
+      {teacher && <details className="v-classroom-switch">
+        <summary>{t('Switch class')}</summary>
+        <nav aria-label={t('Switch class')}>
+          <ul className="v-classroom-list">
+            {view.classOptions.filter(item => item.classId !== classId).map(item => <li key={item.classId}>
+              <Link className="v-action-link" to={classroomLink(item.classId, { tab })}>{item.name}</Link>
+            </li>)}
+            <li><Link className="v-action-link" to="/dashboard/classes">{t('All classes')}</Link></li>
+          </ul>
+        </nav>
+      </details>}
     </header>
     <nav className="v-classroom-actions" aria-label={t('Classroom sections')}>
       {panels.map(item => <Link key={item} to={classroomLink(classId, { tab: item })}
         className="v-button" aria-current={tab === item ? 'page' : undefined}>{t(label[item])}</Link>)}
     </nav>
     {view.study ? <ClassroomStudyPanel key={JSON.stringify([view.study.submissionId, view.study.assignmentVersion])}
-      study={view.study} submission={view.submission} client={client} t={t} /> : view.submission ? <>
-      <ProductAction to={classroomLink(classId, { tab, ...gradebookParams(tab === 'gradebook' ? selection.gradebookFilters : null) })}>
-        {t(returnLabel)}
-      </ProductAction>
-      <ClassroomSubmissionPanel key={JSON.stringify([view.submission.submission.submissionId, view.submission.submission.state])}
-        view={view.submission} client={client} t={t} reload={reload} onStep={onStep} />
-    </> : view.assignment ? <>
+      study={view.study} submission={view.submission} client={client} t={t} /> : view.queue ? <ClassroomReviewQueue
+        key={JSON.stringify([classId, reviewFilters, selection.submissionId])} queue={view.queue} detail={view.detail}
+        selected={selection.submissionId} filters={reviewFilters} client={client} locale={locale} t={t}>{submission}</ClassroomReviewQueue>
+      : submission || (view.assignment ? <>
       <ProductAction to={classroomLink(classId, { tab })}>{t(returnLabel)}</ProductAction>
       {teacher ? <AssignmentDraftPanel key={view.assignment.assignmentId} assignment={view.assignment} client={client} t={t} reload={reload} />
         : <PublishedClasswork key={view.assignment.assignmentId} assignment={view.assignment} client={client} t={t} onOpen={onOpenWork} />}
@@ -194,7 +218,7 @@ function ClassroomRoom({ view, selection, client, t, reload, onStep }) {
         gradebook={view.gradebook} detail={view.detail} explicit={Boolean(selection.gradebookFilters)} client={client} t={t} reload={reload} />
         : tab === 'library' && view.library
           ? <ClassroomLibrary key={classId} library={view.library} classroom={classroom} client={client} t={t} />
-          : <AssignmentList key={classId} detail={view.detail} client={client} t={t} />}
+          : <AssignmentList key={classId} detail={view.detail} client={client} t={t} />)}
   </>;
 }
 
@@ -253,7 +277,10 @@ function Roster({ roster, classroom, client, t, reload }) {
     });
   }
   return <section className="v-card v-classroom-card" aria-label={t('Roster')}>
-    <h2>{t('Roster')}</h2>
+    <header className="v-classroom-actions v-classroom-between">
+      <h2>{t('Roster')}</h2>
+      <ProductAction to={'/dashboard/learners?class=' + classroom.classId}>{t('Learner directory')}</ProductAction>
+    </header>
     <p>{t('Join code')} <code className="v-classroom-code">{classroom.joinCode}</code></p>
     {items.length ? <ul className="v-classroom-list">
       {items.map(row => <li key={row.enrollmentId}>
@@ -261,7 +288,10 @@ function Roster({ roster, classroom, client, t, reload }) {
         {removing === row.enrollmentId ? <div className="v-classroom-actions">
           <ProductAction busy={action.busy} onClick={() => revoke(row.enrollmentId)}>{t('Confirm removal')}</ProductAction>
           <ProductAction disabled={action.busy} onClick={() => setRemoving(null)}>{t('Cancel')}</ProductAction>
-        </div> : <ProductAction onClick={() => setRemoving(row.enrollmentId)}>{t('Remove learner')}</ProductAction>}
+        </div> : <div className="v-classroom-actions">
+          <ProductAction to={classroomLink(classroom.classId, { tab: 'review', learner: row.enrollmentId })}>{t('Review submissions')}</ProductAction>
+          <ProductAction onClick={() => setRemoving(row.enrollmentId)}>{t('Remove learner')}</ProductAction>
+        </div>}
       </li>)}
     </ul> : <p className="v-muted">{t('No learners have joined.')}</p>}
     {after && <ProductAction busy={action.busy} onClick={more}>{t('Load more learners')}</ProductAction>}

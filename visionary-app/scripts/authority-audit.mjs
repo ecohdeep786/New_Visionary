@@ -36,7 +36,7 @@ const provenanceFiles = [...controllerFiles, ...[
   'projects/project-deployments.ts', 'projects/project-deployment-authority.ts',
   'classroom/classroom-contract.ts', 'classroom/classroom-database.ts', 'classroom/classroom-scope.ts',
   'classroom/classroom.service.ts', 'classroom/classwork.service.ts', 'classroom/classroom-home.service.ts',
-  'classroom/classroom-gradebook.service.ts', 'classroom/classwork-study.service.ts', 'classroom/classroom-curriculum.ts',
+  'classroom/classroom-gradebook.service.ts', 'classroom/classwork-study.service.ts', 'classroom/classroom-curriculum.ts', 'classroom/classroom-teaching.service.ts',
   'billing/billing.service.ts', 'billing/billing.repository.ts', 'billing/razorpay.provider.ts',
   'feedback/feedback.service.ts', 'learning/library-read.ts', 'learning/library-access.ts', 'learning/topic-reading.ts', 'learning/library-reading-position.ts',
   'learning/learning-resume.contract.ts', 'learning/learning-example-practice.ts', 'publication/topic-readings.ts', 'learning/learning.service.ts', 'learning/learning.contract.ts',
@@ -60,6 +60,7 @@ const provenanceFiles = [...controllerFiles, ...[
 
 const profile = (actor, workspace, object, source, consent, stores, state = 'observed') => ({ actor, workspace, object, source, consent, stores, state });
 export const profiles = {
+  classroomTeachingRead: profile('Current verified expected account, onboarded adult teacher, classroom runtime enabled and per-account read budget', 'Current teacher workspace, SQL class ownership and active learner enrollment with membership and deletion checks', 'Learner directory pages contain the enrollment display name and class. Review queue pages contain pending submissions and whether a review draft exists', 'Submission titles and timestamps come from the immutable submitted revision', 'Class membership permits teacher review of assigned submissions within the owned class. Private responses and study stay outside the directory and queue', ['classroom', 'auth']),
   classroomCurriculumRead: profile('Verified onboarded adult teacher or currently enrolled learner, enabled classroom runtime and per-account read budget', 'Current workspace and account scope, with class ownership or active enrollment for the class library', 'The teacher catalogue reads current published releases. A class library returns each authorized assignment and its exact published version', 'The source link is resolved against the original curriculum digest. A withdrawn or changed source appears unavailable', 'The source link grants no access to private learner work or licensed passage text', ['classroom', 'curriculum', 'auth']),
   deviceTransfer: profile('Verified device session, expected UID, consented manifest and request budgets. Writes require exact Origin and CSRF.', 'The transfer checks current personal workspace ownership and the account role before writes and readback.', 'Batches reserve fixed digests and stable object IDs. Only the account can read its transfer and lesson drafts.', 'Private device lesson drafts retain their saved fields without establishing a verified assessment or a published source.', 'Explicit review and transfer to the same authenticated owner. Cloud readback is required before device cleanup.', ['auth', 'overview', 'learning']),
   guideRead: profile('Current device session, expected account and bounded history request.', 'Scope requires current account and workspace membership including deletion checks.', 'Read bounded, owner-only conversations, immutable turns and run events from the bound SQL workspace.', 'Pinned context is checked against its owning lesson or published release on read.', 'Membership never shares another person’s conversation.', ['auth', 'overview', 'learning']),
@@ -153,6 +154,7 @@ const storeDefinitions = {
 };
 
 const assignments = {
+  classroomTeachingRead: ['GET /api/workspaces/:workspaceId/learners', 'GET /api/workspaces/:workspaceId/classes/:classId/review-queue'],
   classroomCurriculumRead: ['GET /api/workspaces/:workspaceId/classroom/library', 'GET /api/workspaces/:workspaceId/classes/:classId/library'],
   classroomRead: [
     'GET /api/workspaces/:workspaceId/classes',

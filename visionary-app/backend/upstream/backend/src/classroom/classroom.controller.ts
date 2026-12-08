@@ -4,10 +4,12 @@ import type { Request } from 'express';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
 import { assignmentDraft, assignmentPublish, classroomActor, classroomCurriculumQuery, classroomId, classroomPage, classroomReceipt, classroomStudyVersion,
-  classroomUnavailable, createClassroom, gradebookPreference, gradebookQuery, joinClassroom, releaseReview, reviewDraft, studyAttempt,
+  classroomUnavailable, createClassroom, gradebookPreference, gradebookQuery, joinClassroom, learnerDirectoryQuery, releaseReview, reviewDraft,
+  reviewQueueQuery, studyAttempt,
   studyPosition, workDraft, type ClassroomActor } from './classroom-contract';
 import { ClassroomGradebookService } from './classroom-gradebook.service';
 import { ClassroomCurriculumService } from './classroom-curriculum';
+import { ClassroomTeachingService } from './classroom-teaching.service';
 import { ClassroomService } from './classroom.service';
 import { ClassworkStudyService } from './classwork-study.service';
 import { ClassworkService } from './classwork.service';
@@ -16,7 +18,8 @@ import { ClassworkService } from './classwork.service';
 export class ClassroomController extends ProductRequestAuthority {
   constructor(accounts: FirebaseProductService, config: ConfigService, private readonly classrooms: ClassroomService,
     private readonly classwork: ClassworkService, private readonly gradebooks: ClassroomGradebookService,
-    private readonly studies: ClassworkStudyService, private readonly curriculum: ClassroomCurriculumService) { super(accounts, config); }
+    private readonly studies: ClassworkStudyService, private readonly curriculum: ClassroomCurriculumService,
+    private readonly teaching: ClassroomTeachingService) { super(accounts, config); }
 
   private async actor(req: Request, workspace: string, write = false): Promise<ClassroomActor> {
     if (write) this.csrf(req);
@@ -38,6 +41,19 @@ export class ClassroomController extends ProductRequestAuthority {
   @Header('Cache-Control', 'no-store')
   async library(@Req() req: Request, @Param('workspaceId') workspace: string, @Query() query: Record<string, unknown>) {
     return this.curriculum.browse(await this.actor(req, workspace), classroomCurriculumQuery(query));
+  }
+
+  @Get('learners')
+  @Header('Cache-Control', 'no-store')
+  async learners(@Req() req: Request, @Param('workspaceId') workspace: string, @Query() query: Record<string, unknown>) {
+    return this.teaching.learners(await this.actor(req, workspace), learnerDirectoryQuery(query));
+  }
+
+  @Get('classes/:classId/review-queue')
+  @Header('Cache-Control', 'no-store')
+  async reviewQueue(@Req() req: Request, @Param('workspaceId') workspace: string,
+    @Param('classId') id: string, @Query() query: Record<string, unknown>) {
+    return this.teaching.reviewQueue(await this.actor(req, workspace), classroomId(id), reviewQueueQuery(query));
   }
 
   @Get('classes/:classId/library')
