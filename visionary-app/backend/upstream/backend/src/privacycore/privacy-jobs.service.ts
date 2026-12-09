@@ -106,7 +106,8 @@ export class PrivacyJobsService {
             .every(key => Array.isArray(archive.savedBuild?.[key])) ||
           !['conversations', 'drafts', 'messages', 'importedMessages'].every(key => Array.isArray(archive.savedAsk?.[key])) ||
           archive.savedAsk?.clipTranscripts !== undefined && !Array.isArray(archive.savedAsk.clipTranscripts) ||
-          archive.savedVoice !== undefined && !Array.isArray(archive.savedVoice?.sessions)
+          archive.savedVoice !== undefined && !Array.isArray(archive.savedVoice?.sessions) ||
+          archive.savedPreparation !== undefined && !Array.isArray(archive.savedPreparation?.drafts)
         ))) throw Error('Export content could not be confirmed.');
   }
 

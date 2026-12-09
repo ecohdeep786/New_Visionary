@@ -18,6 +18,8 @@ const workerColumns = {
   guide_drafts: ['conversationId', 'text', 'revision', 'selectionStart', 'selectionEnd', 'scrollTop', 'updatedAt'],
   guide_device_turns: ['conversationId', 'sequence', 'role', 'text', 'createdAt'],
   guide_turns: ['conversationId', 'sequence', 'role', 'text', 'createdAt'],
+  resources: ['id', 'uid', 'workspace_id', 'kind', 'created_at'],
+  resource_drafts: ['resource_id', 'revision', 'title', 'instructions', 'curriculum_link', 'editor_position', 'updated_at'],
 };
 
 const clipColumns = ['id', 'conversation_id', 'transcript', 'status', 'adapter_version', 'created_at', 'updated_at'];
@@ -108,6 +110,12 @@ export async function readSavedWork(tx: Tx, uid: string, workspaceId: string, in
       SELECT 'messages', g.id, t.sequence, jsonb_build_object(
         'conversationId',g.id,'sequence',t.sequence,'role',t.role,'text',t.text,'createdAt',t."createdAt" AT TIME ZONE 'UTC')
       FROM owned_threads g JOIN guide_turns t ON t."conversationId"=g.id
+      UNION ALL
+      SELECT 'preparationDrafts', r.id::text, 0, jsonb_build_object(
+        'id',r.id,'revision',d.revision,'title',d.title,'instructions',d.instructions,'curriculum',d.curriculum_link,
+        'editorPosition',d.editor_position,'createdAt',r.created_at,'updatedAt',d.updated_at)
+      FROM owned_workspace w JOIN resources r ON r.workspace_id=w.id
+      JOIN resource_drafts d ON d.resource_id=r.id WHERE r.uid=${uid} AND r.kind='teacher-lesson'
       ${includeClips ? Prisma.sql`UNION ALL
         SELECT 'clipTranscripts', g.id, 0, jsonb_build_object(
           'id',t.id,'conversationId',g.id,'text',t.transcript,'adapterVersion',t.adapter_version,
@@ -134,5 +142,6 @@ export async function readSavedWork(tx: Tx, uid: string, workspaceId: string, in
       messages: rows.messages ?? [], importedMessages: rows.importedMessages ?? [],
       ...(includeClips && { clipTranscripts: rows.clipTranscripts ?? [] }),
     },
+    savedPreparation: { drafts: rows.preparationDrafts ?? [] },
   };
 }

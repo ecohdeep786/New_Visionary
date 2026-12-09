@@ -160,6 +160,7 @@ try{
   assert.match(transferKinds, /'classworkDrafts'/);
   assert.match(transferKinds, /'reviewDrafts'/);
   assert.match(transferKinds, /'seatRequests'/);
+  assert.match(transferKinds, /'preparationDrafts'/);
   const transferRoles = psql('visionary_product_image', "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid='product.local_migrations'::regclass AND conname='local_migrations_role_check' AND convalidated;");
   assert.match(transferRoles, /'teacher'/);
   const topicReference = psql('visionary_product_image', `SELECT pg_get_constraintdef(oid)

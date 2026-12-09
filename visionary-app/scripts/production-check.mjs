@@ -147,7 +147,7 @@ try {
   run([join(runtime, 'node_modules/typescript/bin/tsc'), '-p', 'tsconfig.tests.json'], backend);
   run(['--test', '--test-reporter=tap', ...tests.map(name => join(testRoot, `${name}.test.cjs`))], root);
   if (hasProvisioning) run([join(root, 'scripts/provision-check.mjs'), '--root', temporary], root);
-  if (hasProvisioning) run(['--test', join(testRoot, 'contracts/data-07/workspace-leave.sql.test.mjs'),
+  if (hasProvisioning) run(['--test', '--test-concurrency=2', join(testRoot, 'contracts/data-07/workspace-leave.sql.test.mjs'),
     join(testRoot, 'contracts/data-02/device-guide-transfer.test.mjs'),
     join(testRoot, 'contracts/data-02/guide-saved-view.test.mjs'),
     join(testRoot, 'contracts/data-02/guide-ask-runs.test.mjs'),

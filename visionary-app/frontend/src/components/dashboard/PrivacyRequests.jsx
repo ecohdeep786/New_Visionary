@@ -95,7 +95,7 @@ export default function PrivacyRequests({ uid, features, locale }) {
     <div className="v-trust-actions grid gap-5 lg:grid-cols-2">
       {features.privacy_exports && <ProductPanel aria-labelledby="privacy-export-title">
         <h2 id="privacy-export-title" className="text-lg font-medium">{t('Export your saved work')}</h2>
-        <p className="v-muted mt-3">{t('Download a copy of your personal lessons, Build versions and drafts, and Ask conversations.')}</p>
+        <p className="v-muted mt-3">{t('Download a copy of the lessons, drafts, project versions, and conversations saved to your personal workspace.')}</p>
         {job && <div className="mt-4" aria-live="polite">
           <p>{t(job.failureReason === 'size_limit' ? 'Your saved work exceeds the limits for this export.' : exportStates[job.state])}</p>
           {olderExport && <p className="v-muted">{t('This export contains your saved lessons.')}</p>}

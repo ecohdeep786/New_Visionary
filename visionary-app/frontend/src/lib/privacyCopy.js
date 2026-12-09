@@ -1,7 +1,7 @@
 import {settingsCopy} from './settingsCopy.js';
 const entries=[
  ["Export your saved work","अपना सहेजा हुआ काम निर्यात करें","আপনার সংরক্ষিত কাজ রপ্তানি করুন"],
- ["Download a copy of your personal lessons, Build versions and drafts, and Ask conversations.","अपने निजी पाठ, Build के संस्करण और ड्राफ़्ट, और Ask की बातचीत की एक प्रति डाउनलोड करें।","আপনার ব্যক্তিগত পাঠ, Build-এর সংস্করণ ও খসড়া, এবং Ask-এর কথোপকথনের একটি কপি ডাউনলোড করুন।"],
+ ["Download a copy of the lessons, drafts, project versions, and conversations saved to your personal workspace.","अपने निजी कार्यक्षेत्र में सहेजे गए पाठ, ड्राफ़्ट, प्रोजेक्ट के संस्करण और बातचीत की एक प्रति डाउनलोड करें।","আপনার ব্যক্তিগত কর্মক্ষেত্রে সংরক্ষিত পাঠ, খসড়া, প্রজেক্টের সংস্করণ এবং কথোপকথনের একটি কপি ডাউনলোড করুন।"],
  ["This export contains your saved lessons.","इस निर्यात में आपके सहेजे हुए पाठ हैं।","এই রপ্তানিতে আপনার সংরক্ষিত পাঠ আছে।"],
  ["Download saved work","सहेजा हुआ काम डाउनलोड करें","সংরক্ষিত কাজ ডাউনলোড করুন"],
  ["Request saved work export","सहेजे हुए काम के निर्यात का अनुरोध करें","সংরক্ষিত কাজ রপ্তানির অনুরোধ করুন"],

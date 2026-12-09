@@ -15,7 +15,7 @@ const { LearningWorkspaceAccess } = req('./dist/src/learning/learning-workspace-
 const q = value => '"' + value + '"';
 const digest = body => createHash('sha256').update(body).digest('hex');
 
-test('the export worker reads bounded personal Build and Ask records using only the release grants', async t => {
+test('the export worker reads bounded personal Build, Ask and preparation using only the release grants', async t => {
   const environment = await stagingDatabase();
   t.after(() => environment.close());
   const { db, runtime, runtimeRole, schema } = environment;
@@ -75,6 +75,27 @@ test('the export worker reads bounded personal Build and Ask records using only 
     {conversationId,sequence:1,role:'guide',text:'A saved reply.',sources:[{id:'runtime-only-source'}]},
     {conversationId:classId,sequence:1,role:'guide',text:'Classroom-only reply'},
   ] });
+  const editorPosition = { start: 0, end: 5, scrollTop: 24 };
+  const instructions = 'Shade the unequal parts.\nExplain the difference.';
+  const savedAt = new Date('2026-12-10T08:00:01.240Z');
+  const preparationId = randomUUID();
+  const preparations = [
+    [preparationId, uid, personal, 'Restored lesson preparation'],
+    [randomUUID(), uid, shared, 'Shared preparation'],
+    [randomUUID(), outsider, foreign, 'Foreign preparation'],
+    [randomUUID(), outsider, personal, 'Other author preparation'],
+  ];
+  for (const [id, owner, workspaceId, title] of preparations) {
+    await db.$executeRaw`INSERT INTO resources(id,uid,workspace_id,kind,created_at)
+      VALUES (${id}::uuid,${owner},${workspaceId},'teacher-lesson',${savedAt})`;
+    await db.$executeRaw`INSERT INTO resource_drafts(resource_id,title,instructions,editor_position,updated_at)
+      VALUES (${id}::uuid,${title},${instructions},${JSON.stringify(editorPosition)}::jsonb,${savedAt})`;
+  }
+  await assert.rejects(runtime.$executeRaw`UPDATE resource_drafts SET instructions='Replacement'`, /permission denied/i);
+  await db.$executeRawUnsafe('REVOKE SELECT (instructions) ON resource_drafts FROM ' + q(runtimeRole));
+  await assert.rejects(runtime.$transaction(verifySavedWorkReader), /export grants/);
+  await db.$executeRawUnsafe('GRANT SELECT (instructions) ON resource_drafts TO ' + q(runtimeRole));
+
   const capture = (actor = uid, workspace = personal) => runtime.$transaction(tx => readSavedWork(tx,actor,workspace));
   const archive = await capture();
   assert.deepEqual(archive.savedBuild.projects.map(row=>row.id),[projectId]);
@@ -87,7 +108,14 @@ test('the export worker reads bounded personal Build and Ask records using only 
   assert.equal(archive.savedAsk.drafts[0].selectionEnd,3);
   assert.equal(archive.savedAsk.importedMessages[0].text,'An earlier observation.');
   assert.equal(archive.savedAsk.messages[0].text,'A saved reply.');
-  assert.doesNotMatch(JSON.stringify(archive),/Shared board|Foreign board|runtime-only-source|Classroom-only reply/);
+  assert.equal(archive.savedPreparation.drafts.length, 1);
+  const { createdAt, updatedAt, ...exportedDraft } = archive.savedPreparation.drafts[0];
+  assert.deepEqual(exportedDraft, {
+    id: preparationId, revision: 1, title: 'Restored lesson preparation', instructions, curriculum: null, editorPosition,
+  });
+  assert.equal(Date.parse(createdAt), savedAt.getTime());
+  assert.equal(Date.parse(updatedAt), savedAt.getTime());
+  assert.doesNotMatch(JSON.stringify(archive), /Shared board|Foreign board|runtime-only-source|Classroom-only reply|Shared preparation|Foreign preparation|Other author preparation/);
   const clipGrant = readFileSync('infrastructure/gcp/privacy/guide-clip-export-grants.sql', 'utf8').replace(/^--.*$/gm, '').trim();
   await db.$executeRawUnsafe(clipGrant.replace(/\bproduct\b/g, q(schema)).replaceAll('ACCOUNT_EXPORT_WORKER_ROLE', q(runtimeRole)));
   await runtime.$transaction(tx => verifySavedWorkReader(tx, true));

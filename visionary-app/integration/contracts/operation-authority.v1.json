@@ -1305,7 +1305,7 @@
       "actor": "Current session, expected account and per-UID limits. Commands require Origin and CSRF. Deletion requests require explicit confirmation and recent sign-in.",
       "workspace": "Owner workspace is rechecked around export collection and delivery.",
       "object": "Firestore transactions commit job state, idempotent receipts, worker leases and audit events.",
-      "source": "Personal learning, saved work and voice records are delivered as a generation-pinned private storage attachment during the approved download window.",
+      "source": "Personal learning, Build, Ask, preparation and voice records are delivered as a generation-pinned private storage attachment during the approved download window.",
       "consent": "Deletion intake records a request for review. The preservation policy governs any later erasure.",
       "stores": [
         "privacyJobs",
@@ -5209,7 +5209,7 @@
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-jobs.service.ts",
-      "sha256Lf": "5281553226a5999db9368baca1e5278bcf4747d12eb2cebd11887a817e071e0e"
+      "sha256Lf": "d3d7517cc073753f5c3f5e4f95be44fcc6b03fe261e89655dc92a2ee4a090a87"
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-jobs.store.ts",
@@ -5217,7 +5217,7 @@
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-work-export.ts",
-      "sha256Lf": "dad132d12fa17818d318e28d8fcfacfae8d19f274b3a69489ffd1485fd592a59"
+      "sha256Lf": "f2663ac00533f85f60d16eda7bde8eea5d946adfdd98ec969391af6d18f959eb"
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-export.gcs.ts",
