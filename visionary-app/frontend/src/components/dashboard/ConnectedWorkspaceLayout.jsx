@@ -147,13 +147,13 @@ function ConnectedWorkspaceShell() {
     </ThemeColorProvider>;
   }
   const recoveryCopy = privacyCopy(locale);
-  function unavailable(message, onRetry, requestId) {
+  function unavailable(message, onRetry) {
     return shellFor(<div className="workspace-surface min-h-full overflow-hidden flex items-center justify-center p-6 sm:p-10" lang={locale}>
       <section className="w-full max-w-md rounded-[var(--v-radius-panel)] border border-[var(--v-border)] bg-[var(--v-surface)] p-8 text-center">
         <div className="mx-auto grid h-14 w-14 place-items-center rounded-full" style={{background:'var(--v-soft)'}}><CloudOff size={24} aria-hidden="true" style={{color:'var(--v-action)'}}/></div>
         <h1 className="mt-5 text-xl font-medium">{recoveryCopy('Workspace unavailable')}</h1>
         <p className="mt-2 text-sm leading-6 text-[var(--v-muted)]" role="alert" lang="en">{message}</p>
-        <RequestReference id={requestId} locale={locale} />
+        <RequestReference id={connected.requestId} locale={locale} />
         {onRetry && <div className="mt-6 flex justify-center"><button className="v-button primary" onClick={onRetry}>{recoveryCopy('Retry workspace')}</button></div>}
       </section>
     </div>);
@@ -164,7 +164,7 @@ function ConnectedWorkspaceShell() {
   if (status === 'unavailable') {
     /* Server-owned truth: records live on Visionary's servers; the shell could
      * not confirm the account's workspaces on this attempt. */
-    return unavailable(error, connected.retry, connected.requestId);
+    return unavailable(error, connected.retry);
   }
   if (!['student', 'teacher', 'parent', 'professional', 'organization'].includes(role)) {
     return unavailable('Your account role could not be confirmed.', connected.retry);

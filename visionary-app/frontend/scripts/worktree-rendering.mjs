@@ -1,6 +1,7 @@
 import { readFile, stat } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
+import { requestReference } from '../src/lib/requestReference.js';
 
 const require = createRequire(import.meta.url);
 
@@ -35,7 +36,9 @@ export function worktreeRendering(developmentApi, previewApi) {
           if (!req.headers.cookie) throw Object.assign(Error('Signed out'), { status: 401 });
           const response = await fetch(new URL('/api' + path, api), { redirect: 'error', signal: AbortSignal.timeout(6000),
             headers: { Cookie: req.headers.cookie, ...(options.accountId && { 'X-Visionary-Account': options.accountId }) } });
-          if (!response.ok) throw Object.assign(Error('Account read failed'), { status: response.status });
+          if (!response.ok) throw Object.assign(Error('Account read failed'), {
+            status: response.status, requestId: requestReference(response.headers.get('X-Request-Id')),
+          });
           return response.json();
         }
         const manifest = compiled ? JSON.parse(await readFile(resolve(clientDir, '.vite/manifest.json'), 'utf8')) : {};
