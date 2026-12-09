@@ -507,3 +507,15 @@ The compiled rehearsal at `f0456935b30980dffc5ce87ece63ba20e968dae5` used dispos
 The clean source passed 997 frontend tests, both web builds, 284 backend checks with production dependencies and the non-root product image smoke test. The browser receipts and screenshots are under `artifacts/qa/lesson-tutor/698a1251c240ab97d83943ae84340f1feccb4c88/`.
 
 Hosted verification through the existing staging jobs requires Google Cloud reauthentication. Live tutor answers require the approved model and a qualified worker. Duplex voice and adaptive practice remain open under §6.13.
+
+### Adaptive practice and due reviews
+
+Application revision `571319ce129da4620da91815706666b94c7fd1dd` connects the WP-02 and §6.13 practice flow to the current published question bank. The model can select an unused reviewed question or an approved hint approach. Firestore stores the choice, revealed hint steps, answer draft and server-scored result under the learner's approved source. A saved hint ladder can continue during a model outage. The review and next-question commands use the existing resume revision and idempotency receipt.
+
+Practice and Progress render the current subject tracks and private recent results in the authenticated document. After a finished set, missed questions make the review due immediately. An entirely correct set is due seven days after the last assessed answer. Starting a review archives the preceding set and opens the new round in the same lesson. The deterministic review order starts with the missed questions. Home links a due review to the Practice step, even when the saved lesson was last open in another step.
+
+The compiled browser rehearsal at `83d1a19d475693a331b3306ab6fc519c97fb7a2f` used disposable PostgreSQL and Firebase with a private contract adapter. Independent sign-ins restored the selected question, answer draft and first hint in the initial document. The learner opened the next stored hint during an outage. The rehearsal covered a malformed model reply, idempotent replay, a stale revision, foreign account and topic denial, source replacement, due review and retained evidence. The in-app preview shows the reopened review and its earlier results.
+
+Source revision `f9b47b921b1db4a7d7010e5dc6345bd0de11374b` passed 997 frontend tests, both compiled web builds and 286 backend checks with locked production dependencies, including the worker lease test run with the isolated Firestore emulator. The release revision passed 20 focused backend checks, including the Home link, the updated authority inventory and the non-root product image smoke test. Receipts and screenshots are under `artifacts/qa/adaptive-practice/f9b47b921b1db4a7d7010e5dc6345bd0de11374b/`.
+
+The feature uses the existing migration 57 and scoped curriculum grants. Live selection requires the approved model runtime. Guided hints also require reviewed ladders in the published bank. Verification through the existing staging jobs requires Google Cloud reauthentication. Full-duplex voice remains open under §6.13. [Learning release instructions](../../../infrastructure/gcp/learning/README.md).
