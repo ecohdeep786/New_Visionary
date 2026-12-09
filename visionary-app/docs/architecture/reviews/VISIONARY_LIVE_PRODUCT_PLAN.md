@@ -278,3 +278,13 @@ A second independent sign-in restored both draft fields in the initial mobile HT
 The clean source passed `npm run check` and the production backend test suite. The non-root application image passed its boundary smoke checks. The compiled data job applied, verified and replayed the registry through migration 42 on isolated PostgreSQL. Receipts and screenshots are under `artifacts/qa/organization-seats/9ea591ef29d995cd03f0f8c78e08d9e2a6307590/`.
 
 The app browser is open to a saved 24-seat draft for a disposable organization. Hosted verification of migration 42 and its grants is pending Google Cloud reauthentication for the existing staging jobs. [The release runbook](../../../infrastructure/gcp/organization-seats/README.md) records the enablement requirements. Staff fulfillment, earlier device-only billing record transfer and the remaining organization workflows are still open.
+
+### Organization Cohorts
+
+Application revision `be898327edd1bdf637fe1ec2e089f5d0dcd3f4fb` adds migration 43 and server-rendered Cohorts for approved organization owners and administrators. PostgreSQL persists the cohort and current workspace roster links. The account can reopen its draft, selected cohort, search filter and list page from another session. A saved edit stays available if the cohort has changed and asks the administrator to review the newer revision. Cohort and roster changes commit with an idempotent command receipt and a redacted audit event.
+
+Separate browser sign-ins exercised draft restoration in the initial mobile document, creation, roster changes, edit conflicts, archive and restore, and an older list page. The API refused copied cohort and member references from a different workspace, ordinary members and unapproved organizations. The restricted PostgreSQL workspace role passed its grant checks. The in-app browser shows the saved December workshop cohort and its disposable roster.
+
+Release revision `d2596b7ee7e062dbb76c166758316448177dcb43` refreshes the generated route inventory for that same application code. The clean frontend checks, production backend checks, non-root product image smoke and migration image checks passed. The compiled data job applied, verified and replayed the registry through migration 43 on isolated PostgreSQL. The browser receipt, build receipt and screenshots are under `artifacts/qa/organization-cohorts/be898327edd1bdf637fe1ec2e089f5d0dcd3f4fb/`.
+
+Hosted verification of migration 43 and its grants is pending Google Cloud reauthentication for the existing staging jobs. See [the Cohorts release runbook](../../../infrastructure/gcp/organization-cohorts/README.md). Published curriculum assignments, organization analytics and notifications remain open.
