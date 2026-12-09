@@ -5,6 +5,7 @@ import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 import { startCurriculumRealm } from './curriculum-realm.mjs';
 import { liveIdentity, loginViaUi } from './qa-session.mjs';
@@ -77,8 +78,16 @@ async function onboard(page) {
   await page.getByRole('button', { name: 'Start using Visionary' }).click();
   await page.waitForURL(/\/dashboard\/home/);
   const skip = page.getByRole('button', { name: 'Skip introduction' });
-  if (await skip.isVisible()) await skip.click();
   await page.waitForFunction(() => Boolean(document.querySelector('.workspace-shell')));
+  for (let attempt = 0; attempt < 48; attempt += 1) {
+    const identity = await liveIdentity(page);
+    if (identity?.personId && identity.workspaceId) {
+      if (await skip.isVisible()) await skip.click();
+      return identity;
+    }
+    await delay(250);
+  }
+  throw new Error('The test learner’s personal workspace did not become available.');
 }
 
 async function read(page, route, identity) {
@@ -109,9 +118,7 @@ try {
   await realm.admin.createUser({ ...identity, emailVerified: true });
   browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--no-proxy-server'] });
   const first = await login(identity, desktop);
-  await onboard(first);
-  const me = await liveIdentity(first);
-  assert.ok(me?.personId && me.workspaceId);
+  const me = await onboard(first);
   const scope = new URLSearchParams({ workspaceId: me.workspaceId });
   const nodeRoute = '/dashboard/learn?' + new URLSearchParams({ node: topicId });
   await first.goto(realm.base + nodeRoute);
