@@ -180,7 +180,7 @@ async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }
   await learner.page.waitForURL(url => url.pathname === '/dashboard/learn' && url.searchParams.get('node') === topic.id);
   await learner.page.getByRole('heading', { name: topic.title, exact: true }).first().waitFor();
   const personal = await request(learner.page, learner.uid, '/api/account/preferences');
-  assert.equal(personal.preferences.lastWorkspaceId, learner.workspaceId);
+  assert.equal(personal.lastWorkspaceId, learner.workspaceId);
   assert.ok((await serverMarkup(learner.page, '/dashboard/learn?' + new URLSearchParams({ node: topic.id }))).includes(material.source.officialUrl));
   await request(learner.page, learner.uid, '/api/account/preferences', { version: 1, commandId: randomUUID(),
     expectedRevision: personal.revision, payload: { lastWorkspaceId: workspaceId } }, 200, 'PATCH');
