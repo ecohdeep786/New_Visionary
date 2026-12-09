@@ -85,8 +85,9 @@ export class ContinuityQueryService {
     const lessonAction = (lesson: NonNullable<typeof lessons>['active'], kind: 'LEARN' | 'PRACTICE', target?: string | null) => {
       if (!lesson) return null;
       const { session, effectiveStep } = lesson;
-      return { activityId: session.sessionId, kind, title: session.title ?? lessonTitle(session.concept.conceptId), step: effectiveStep,
-        route: '/dashboard/learn?' + new URLSearchParams({ session: session.sessionId, step: effectiveStep }),
+      const step = kind === 'PRACTICE' && lesson.practiceReview?.due ? 'practice' : effectiveStep;
+      return { activityId: session.sessionId, kind, title: session.title ?? lessonTitle(session.concept.conceptId), step,
+        route: '/dashboard/learn?' + new URLSearchParams({ session: session.sessionId, step }),
         reason: kind === 'LEARN' ? 'Your place is saved.' : 'Your lesson is ready for review.',
         primaryLabel: kind === 'LEARN' ? 'Continue' : 'Review lesson', updatedAt: session.updatedAt,
         ...targetWorkspace(workspaceId, target) };

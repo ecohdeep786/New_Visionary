@@ -4065,7 +4065,7 @@
     },
     {
       "file": "backend/upstream/backend/src/continuity/continuity-query.service.ts",
-      "sha256Lf": "f8a57bbacff3926d8a691bab5dc02dca6cee01801bb666eb6fbd3a9decdbe8cf"
+      "sha256Lf": "1f079b50361d9ad3e61f464571f97de84c10f062c96f2a11fa4dfef6dc00452f"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-workspace-access.ts",

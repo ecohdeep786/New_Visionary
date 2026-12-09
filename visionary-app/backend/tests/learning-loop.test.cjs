@@ -644,7 +644,7 @@ test('practice model selection is bound to one request and its reviewed candidat
   assert.throws(() => practiceGuidanceCommand('published-topic', 'next', { ...body, answeredCorrectly: true }), { status: 400 });
 });
 
-test('saved adaptive order preserves grading, hint visibility and the due review evidence', () => {
+test('saved adaptive order preserves grading, hint visibility and the due review evidence', async () => {
   const { changePractice, practiceView } = req('./dist/src/learning/learning-example-practice.js');
   const { beginPracticeReview, practiceEvidence, practiceReviewDueAt, revealPracticeHint, selectPracticeQuestion } =
     req('./dist/src/learning/published-practice.js');
@@ -675,4 +675,14 @@ test('saved adaptive order preserves grading, hint visibility and the due review
   assert.equal(practiceReviewDueAt(results, 3), assessedAt);
   assert.deepEqual(beginPracticeReview(bank, complete, 3, results), { round: 0, order: [0, 2, 1] });
   assert.throws(() => beginPracticeReview(bank, complete, 3, results.map(row => ({ ...row, passed: true }))), { status: 409 });
+
+  const { ContinuityQueryService } = req('./dist/src/continuity/continuity-query.service.js');
+  const sessionId = randomUUID();
+  const due = { session: { sessionId, title: 'Rational Numbers', updatedAt: assessedAt },
+    effectiveStep: 'build', practiceReview: { dueAt: assessedAt, due: true } };
+  const continuity = new ContinuityQueryService({ currentScope: async () => 'personal' },
+    { latestResume: async () => ({ active: null, due }) }, undefined, { get: () => false });
+  const action = (await continuity.next('owner', scope.workspaceId, { identity: 'student', includeProjects: false })).next;
+  assert.equal(action.kind, 'PRACTICE');
+  assert.equal(action.route, '/dashboard/learn?session=' + sessionId + '&step=practice');
 });
