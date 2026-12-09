@@ -3882,7 +3882,7 @@
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.contract.ts",
-      "sha256Lf": "8e9d9b8346730857f4b5f0a090815222484576ee24f68b634fcae7fe11c5c23a"
+      "sha256Lf": "efcc46e60051e463df000955b6fdbc37bcbd86d0e4b248f44876a265c02382c3"
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.service.ts",
