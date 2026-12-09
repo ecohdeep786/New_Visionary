@@ -69,8 +69,8 @@ export class FirebaseProductController extends ProductRequestAuthority {
       if (workspaceFeatures !== '1' || passive !== '1') throw new BadRequestException('Unsupported workspace feature request.');
       const { uid } = await this.commandAccount(req, false);
       const profile = await this.service.me(uid);
-      const accept = this.invitations ? await this.invitations.canAccept(uid) : false;
-      return { ...profile, workspace_features: { accept_invitation: accept } };
+      const workspace_features = this.invitations ? await this.invitations.workspaceFeatures(uid) : { accept_invitation: false };
+      return { ...profile, workspace_features };
     }
     return this.service.me((await this.current(req, passive !== '1', 'account')).uid);
   }

@@ -385,6 +385,9 @@ async function pageSession(url, read) {
     session.queries = await learningPage(url, account, active, read, preference);
     if (url.pathname === '/dashboard/workspaces') {
       session.queries.push({ key: ['account', uid, 'workspaces', null, personal.id], data: firstPage });
+      if (url.searchParams.get('invitation') === '1') {
+        session.invitationEntry = await client.invitationAccess(uid).catch(() => ({ state: 'error' }));
+      }
     }
   } catch (error) {
     session.workspace = { status: 'unavailable', workspaces: [], activeId: null, error: workspaceErrorCopy(error),

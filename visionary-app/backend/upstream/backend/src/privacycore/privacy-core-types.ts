@@ -18,12 +18,35 @@ export interface PrivacyTransaction {
   policy(): Promise<PolicySnapshot | undefined>;
   restriction(uid: string): Promise<Restriction | undefined>;
   request(id: string): Promise<ErasureRequest | undefined>;
-  subject(uid: string): Promise<unknown>;
+  subject(uid: string): Promise<PrivacySubject | undefined>;
+  acknowledgementReceipt(key: string): Promise<PolicyAcknowledgementReceipt | undefined>;
+  saveAcknowledgement(value: PolicyAcknowledgement): void;
+  createAcknowledgementReceipt(key: string, value: PolicyAcknowledgementReceipt): void;
   artifactProposal(id: string): Promise<unknown>;
   artifact(id: string): Promise<unknown>;
   createRequest(request: ErasureRequest): void;
   restrict(restriction: Restriction): void;
   createArtifact(id: string, record: Record<string, string>): void;
+}
+export interface PolicyAcknowledgement {
+  uid: string;
+  purpose: 'personal-policy-review';
+  status: 'active' | 'revoked';
+  policyVersion: string;
+  policyDigest: string;
+  expiresAt: string;
+  revokedAt: string | null;
+  revision?: number;
+  acknowledgedAt?: string;
+}
+export interface PrivacySubject { uid: string; ageBand: string; sessionVersion: number; acknowledgement?: PolicyAcknowledgement; }
+export interface PolicyAcknowledgementReceipt {
+  uid: string;
+  commandId: string;
+  revision: number;
+  policyVersion: string;
+  policyDigest: string;
+  payloadDigest: string;
 }
 export interface PrivacyControlStore { transaction<T>(work: (tx: PrivacyTransaction) => Promise<T>): Promise<T>; }
 export class PrivacyError extends Error {

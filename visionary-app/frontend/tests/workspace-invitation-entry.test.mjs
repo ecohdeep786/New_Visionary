@@ -8,13 +8,13 @@ test('invitation entry requires an explicit server capability for this account',
     assert.equal(path, '/auth/me?passive=1&workspaceFeatures=1');
     return profile;
   });
-  assert.equal(await service.invitationAvailable('reader'), false);
+  assert.deepEqual(await service.invitationAccess('reader'), { state: 'unavailable' });
   profile.workspace_features = { accept_invitation: 'true' };
-  assert.equal(await service.invitationAvailable('reader'), false);
+  assert.deepEqual(await service.invitationAccess('reader'), { state: 'unavailable' });
   profile.workspace_features.accept_invitation = true;
-  assert.equal(await service.invitationAvailable('reader'), true);
+  assert.deepEqual(await service.invitationAccess('reader'), { state: 'available' });
   profile.id = 'other';
-  await assert.rejects(service.invitationAvailable('reader'), error => error.status === 401);
+  await assert.rejects(service.invitationAccess('reader'), error => error.status === 401);
 });
 
 test('an invitation receipt cannot be used after the signed-in account changes', async () => {

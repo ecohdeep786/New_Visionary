@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { invitationCursor, invitationEmailValid, organizationInvitations, organizationInvitationsKey } from '@/services/organizationInvitations';
+import { invitationPanelPath } from '@/services/connectedWorkspaces';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -96,7 +97,7 @@ export default function OrganizationInvitations({ uid, workspaceId, locale, t })
     {query.isError && <div className="space-y-3">
       <p role="alert">{t(needsAdmission ? 'Current adult verification and privacy acknowledgement are required to manage invitations.'
         : 'Invitations could not be loaded.')}</p>
-      {needsAdmission && <ProductAction to="/onboarding/verification">{t('Verify account')}</ProductAction>}
+      {needsAdmission && <ProductAction to={invitationPanelPath}>{t('Review invitation requirements')}</ProductAction>}
       <ProductAction onClick={() => after ? move(null) : query.refetch()}>{t('Refresh invitations')}</ProductAction>
     </div>}
     {notice && <p role="status" className="v-notice mb-3">{t(notice)}</p>}

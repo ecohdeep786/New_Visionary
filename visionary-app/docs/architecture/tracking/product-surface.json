@@ -8886,19 +8886,19 @@
         "frontend/src/components/dashboard/GuardianReports.jsx:166:7",
         "frontend/src/components/dashboard/GuardianReports.jsx:168:11",
         "frontend/src/components/dashboard/GuardianReports.jsx:178:52",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:100:7",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:105:7",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:108:11",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:114:11",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:133:11",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:138:19",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:139:26",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:147:9",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:149:13",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:151:7",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:153:5",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:159:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:101:7",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:106:7",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:109:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:115:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:134:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:139:19",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:140:26",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:148:9",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:150:13",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:152:7",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:154:5",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:160:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:161:11",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:118:17",
@@ -8954,12 +8954,14 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
+        "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx",
         "frontend/src/components/dashboard/WorkspaceOpening.jsx",
         "frontend/src/components/dashboard/WorkspaceSwitcher.jsx",
         "frontend/src/components/dashboard/guideIdentity.js",
         "frontend/src/components/dashboard/shellCopy.js",
         "frontend/src/components/dashboard/visionaryBotIcon.js",
+        "frontend/src/components/ui/ProductAction.jsx",
         "frontend/src/components/ui/RequestReference.jsx",
         "frontend/src/components/ui/dialog.jsx",
         "frontend/src/components/ui/dropdown-menu.jsx",
@@ -9045,22 +9047,23 @@
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:146:311",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:146:584",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:158:63",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:241:7",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:260:11",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:269:28",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:275:17",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:276:22",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:277:40",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:279:47",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:280:7",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:282:150",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:283:40",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:286:11",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:289:11",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:295:5",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:296:23",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:303:11",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:304:11",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:304:7",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:323:11",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:332:28",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:338:17",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:339:22",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:340:40",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:342:47",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:343:7",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:345:156",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:346:7",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:348:46",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:351:11",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:354:11",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:360:5",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:361:23",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:368:11",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:369:11",
         "frontend/src/components/dashboard/DashboardSidebar.jsx:25:12",
         "frontend/src/components/dashboard/DashboardSidebar.jsx:43:13",
         "frontend/src/components/dashboard/DashboardTopbar.jsx:36:10",
@@ -9092,6 +9095,10 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
+        "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx:19:7",
+        "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx:28:9",
+        "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx:31:9",
+        "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx:48:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:118:17",
@@ -9100,6 +9107,7 @@
         "frontend/src/components/ui/dropdown-menu.jsx:63:3",
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
+        "frontend/src/components/ui/ProductAction.jsx:37:10",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -9733,19 +9741,19 @@
         "frontend/src/components/dashboard/GuardianReports.jsx:166:7",
         "frontend/src/components/dashboard/GuardianReports.jsx:168:11",
         "frontend/src/components/dashboard/GuardianReports.jsx:178:52",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:100:7",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:105:7",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:108:11",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:114:11",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:133:11",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:138:19",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:139:26",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:147:9",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:149:13",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:151:7",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:153:5",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:159:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:101:7",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:106:7",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:109:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:115:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:134:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:139:19",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:140:26",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:148:9",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:150:13",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:152:7",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:154:5",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:160:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:161:11",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:118:17",
@@ -9990,19 +9998,19 @@
         "frontend/src/components/dashboard/GuardianReports.jsx:166:7",
         "frontend/src/components/dashboard/GuardianReports.jsx:168:11",
         "frontend/src/components/dashboard/GuardianReports.jsx:178:52",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:100:7",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:105:7",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:108:11",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:114:11",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:133:11",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:138:19",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:139:26",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:147:9",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:149:13",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:151:7",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:153:5",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:159:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:101:7",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:106:7",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:109:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:115:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:134:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:139:19",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:140:26",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:148:9",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:150:13",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:152:7",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:154:5",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:160:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:161:11",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:118:17",
@@ -10247,19 +10255,19 @@
         "frontend/src/components/dashboard/GuardianReports.jsx:166:7",
         "frontend/src/components/dashboard/GuardianReports.jsx:168:11",
         "frontend/src/components/dashboard/GuardianReports.jsx:178:52",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:100:7",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:105:7",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:108:11",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:114:11",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:133:11",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:138:19",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:139:26",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:147:9",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:149:13",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:151:7",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:153:5",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:159:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:101:7",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:106:7",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:109:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:115:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:134:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:139:19",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:140:26",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:148:9",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:150:13",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:152:7",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:154:5",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:160:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:161:11",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:118:17",
@@ -13065,19 +13073,19 @@
         "frontend/src/components/dashboard/GuardianReports.jsx:166:7",
         "frontend/src/components/dashboard/GuardianReports.jsx:168:11",
         "frontend/src/components/dashboard/GuardianReports.jsx:178:52",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:100:7",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:105:7",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:108:11",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:114:11",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:133:11",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:138:19",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:139:26",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:147:9",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:149:13",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:151:7",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:153:5",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:159:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:101:7",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:106:7",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:109:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:115:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:134:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:139:19",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:140:26",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:148:9",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:150:13",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:152:7",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:154:5",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:160:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:161:11",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
@@ -13329,19 +13337,19 @@
         "frontend/src/components/dashboard/GuardianReports.jsx:166:7",
         "frontend/src/components/dashboard/GuardianReports.jsx:168:11",
         "frontend/src/components/dashboard/GuardianReports.jsx:178:52",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:100:7",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:105:7",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:108:11",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:114:11",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:133:11",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:138:19",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:139:26",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:147:9",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:149:13",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:151:7",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:153:5",
-        "frontend/src/components/dashboard/OrganizationInvitations.jsx:159:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:101:7",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:106:7",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:109:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:115:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:134:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:139:19",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:140:26",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:148:9",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:150:13",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:152:7",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:154:5",
         "frontend/src/components/dashboard/OrganizationInvitations.jsx:160:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:161:11",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
@@ -14832,7 +14840,7 @@
       "controller": "ProductInvitationController",
       "handler": "activePage",
       "file": "backend/upstream/backend/src/invitations/product-invitation.controller.ts",
-      "line": 38,
+      "line": 43,
       "column": 3
     },
     {
@@ -14841,7 +14849,7 @@
       "controller": "ProductInvitationController",
       "handler": "accept",
       "file": "backend/upstream/backend/src/invitations/product-invitation.controller.ts",
-      "line": 55,
+      "line": 77,
       "column": 3
     },
     {
@@ -14850,7 +14858,7 @@
       "controller": "ProductInvitationController",
       "handler": "history",
       "file": "backend/upstream/backend/src/invitations/product-invitation.controller.ts",
-      "line": 91,
+      "line": 113,
       "column": 3
     },
     {
@@ -14859,7 +14867,7 @@
       "controller": "ProductInvitationController",
       "handler": "approve",
       "file": "backend/upstream/backend/src/invitations/product-invitation.controller.ts",
-      "line": 100,
+      "line": 122,
       "column": 3
     },
     {
@@ -14868,7 +14876,7 @@
       "controller": "ProductInvitationController",
       "handler": "revoke",
       "file": "backend/upstream/backend/src/invitations/product-invitation.controller.ts",
-      "line": 115,
+      "line": 137,
       "column": 3
     },
     {
@@ -14877,7 +14885,7 @@
       "controller": "ProductInvitationController",
       "handler": "issue",
       "file": "backend/upstream/backend/src/invitations/product-invitation.controller.ts",
-      "line": 45,
+      "line": 50,
       "column": 3
     },
     {
@@ -14886,7 +14894,7 @@
       "controller": "ProductInvitationController",
       "handler": "membership",
       "file": "backend/upstream/backend/src/invitations/product-invitation.controller.ts",
-      "line": 82,
+      "line": 104,
       "column": 3
     },
     {
@@ -14895,7 +14903,16 @@
       "controller": "ProductInvitationController",
       "handler": "pending",
       "file": "backend/upstream/backend/src/invitations/product-invitation.controller.ts",
-      "line": 64,
+      "line": 86,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/account/invitations/policy-acknowledgement",
+      "controller": "ProductInvitationController",
+      "handler": "acknowledgePolicy",
+      "file": "backend/upstream/backend/src/invitations/product-invitation.controller.ts",
+      "line": 60,
       "column": 3
     },
     {
@@ -14904,7 +14921,7 @@
       "controller": "ProductInvitationController",
       "handler": "revokeInvitation",
       "file": "backend/upstream/backend/src/invitations/product-invitation.controller.ts",
-      "line": 73,
+      "line": 95,
       "column": 3
     },
     {
@@ -32907,9 +32924,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:241:7",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:304:7",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 241,
+      "line": 304,
       "column": 7,
       "tag": "button",
       "events": [
@@ -32939,14 +32956,16 @@
         "GET /api/overview/workspaces",
         "POST /api/account/workspace/provision",
         "POST /api/account/invitations/accept",
+        "POST /api/account/invitations/policy-acknowledgement",
+        "POST /api/auth/admission/request",
         "POST /api/account/workspaces/leave"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:260:11",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:323:11",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 260,
+      "line": 323,
       "column": 11,
       "tag": "button",
       "events": [
@@ -32978,14 +32997,16 @@
         "GET /api/overview/workspaces",
         "POST /api/account/workspace/provision",
         "POST /api/account/invitations/accept",
+        "POST /api/account/invitations/policy-acknowledgement",
+        "POST /api/auth/admission/request",
         "POST /api/account/workspaces/leave"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:269:28",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:332:28",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 269,
+      "line": 332,
       "column": 28,
       "tag": "button",
       "events": [
@@ -33017,14 +33038,16 @@
         "GET /api/overview/workspaces",
         "POST /api/account/workspace/provision",
         "POST /api/account/invitations/accept",
+        "POST /api/account/invitations/policy-acknowledgement",
+        "POST /api/auth/admission/request",
         "POST /api/account/workspaces/leave"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:275:17",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:338:17",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 275,
+      "line": 338,
       "column": 17,
       "tag": "button",
       "events": [
@@ -33056,14 +33079,16 @@
         "GET /api/overview/workspaces",
         "POST /api/account/workspace/provision",
         "POST /api/account/invitations/accept",
+        "POST /api/account/invitations/policy-acknowledgement",
+        "POST /api/auth/admission/request",
         "POST /api/account/workspaces/leave"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:276:22",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:339:22",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 276,
+      "line": 339,
       "column": 22,
       "tag": "button",
       "events": [
@@ -33095,14 +33120,16 @@
         "GET /api/overview/workspaces",
         "POST /api/account/workspace/provision",
         "POST /api/account/invitations/accept",
+        "POST /api/account/invitations/policy-acknowledgement",
+        "POST /api/auth/admission/request",
         "POST /api/account/workspaces/leave"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:277:40",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:340:40",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 277,
+      "line": 340,
       "column": 40,
       "tag": "button",
       "events": [
@@ -33132,14 +33159,16 @@
         "GET /api/overview/workspaces",
         "POST /api/account/workspace/provision",
         "POST /api/account/invitations/accept",
+        "POST /api/account/invitations/policy-acknowledgement",
+        "POST /api/auth/admission/request",
         "POST /api/account/workspaces/leave"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:279:47",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:342:47",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 279,
+      "line": 342,
       "column": 47,
       "tag": "details",
       "events": [
@@ -33150,7 +33179,7 @@
       ],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "235c34d438fbccf86f08be084e678985bd1505d2f06d2e7469bb4222313a5692",
+      "declarationSha256": "f28e118031788920ed34dc51e61c9a3af502b6946f9dc6fc02e4b5970d4acf7c",
       "routeIds": [
         "/dashboard/workspaces"
       ],
@@ -33169,14 +33198,16 @@
         "GET /api/overview/workspaces",
         "POST /api/account/workspace/provision",
         "POST /api/account/invitations/accept",
+        "POST /api/account/invitations/policy-acknowledgement",
+        "POST /api/auth/admission/request",
         "POST /api/account/workspaces/leave"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:280:7",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:343:7",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 280,
+      "line": 343,
       "column": 7,
       "tag": "summary",
       "events": [],
@@ -33201,15 +33232,17 @@
         "GET /api/overview/workspaces",
         "POST /api/account/workspace/provision",
         "POST /api/account/invitations/accept",
+        "POST /api/account/invitations/policy-acknowledgement",
+        "POST /api/auth/admission/request",
         "POST /api/account/workspaces/leave"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:282:150",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:345:156",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 282,
-      "column": 150,
+      "line": 345,
+      "column": 156,
       "tag": "button",
       "events": [
         {
@@ -33241,15 +33274,64 @@
         "GET /api/overview/workspaces",
         "POST /api/account/workspace/provision",
         "POST /api/account/invitations/accept",
+        "POST /api/account/invitations/policy-acknowledgement",
+        "POST /api/auth/admission/request",
         "POST /api/account/workspaces/leave"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:283:40",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:346:7",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 283,
-      "column": 40,
+      "line": 346,
+      "column": 7,
+      "tag": "WorkspaceInvitationReview",
+      "events": [
+        {
+          "event": "onCheck",
+          "expression": "{checkInvitations}"
+        },
+        {
+          "event": "onRequest",
+          "expression": "{requestInvitationAgeReview}"
+        },
+        {
+          "event": "onAcknowledge",
+          "expression": "{acknowledgePolicy}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "753f0fe767c79c286a78be98a7ce9cc3fd178fad109b36bb24052e165695f8cb",
+      "routeIds": [
+        "/dashboard/workspaces"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Lists confirmed memberships and saves a workspace selection through the account preference API. After the write the page confirms both the membership and the selected workspace.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/preferences",
+        "PATCH /api/account/preferences",
+        "GET /api/auth/me",
+        "GET /api/overview/workspaces",
+        "POST /api/account/workspace/provision",
+        "POST /api/account/invitations/accept",
+        "POST /api/account/invitations/policy-acknowledgement",
+        "POST /api/auth/admission/request",
+        "POST /api/account/workspaces/leave"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:348:46",
+      "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
+      "line": 348,
+      "column": 46,
       "tag": "form",
       "events": [
         {
@@ -33278,14 +33360,16 @@
         "GET /api/overview/workspaces",
         "POST /api/account/workspace/provision",
         "POST /api/account/invitations/accept",
+        "POST /api/account/invitations/policy-acknowledgement",
+        "POST /api/auth/admission/request",
         "POST /api/account/workspaces/leave"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:286:11",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:351:11",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 286,
+      "line": 351,
       "column": 11,
       "tag": "input",
       "events": [
@@ -33319,14 +33403,16 @@
         "GET /api/overview/workspaces",
         "POST /api/account/workspace/provision",
         "POST /api/account/invitations/accept",
+        "POST /api/account/invitations/policy-acknowledgement",
+        "POST /api/auth/admission/request",
         "POST /api/account/workspaces/leave"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:289:11",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:354:11",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 289,
+      "line": 354,
       "column": 11,
       "tag": "button",
       "events": [],
@@ -33351,14 +33437,16 @@
         "GET /api/overview/workspaces",
         "POST /api/account/workspace/provision",
         "POST /api/account/invitations/accept",
+        "POST /api/account/invitations/policy-acknowledgement",
+        "POST /api/auth/admission/request",
         "POST /api/account/workspaces/leave"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:295:5",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:360:5",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 295,
+      "line": 360,
       "column": 5,
       "tag": "Dialog",
       "events": [
@@ -33390,14 +33478,16 @@
         "GET /api/overview/workspaces",
         "POST /api/account/workspace/provision",
         "POST /api/account/invitations/accept",
+        "POST /api/account/invitations/policy-acknowledgement",
+        "POST /api/auth/admission/request",
         "POST /api/account/workspaces/leave"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:296:23",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:361:23",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 296,
+      "line": 361,
       "column": 23,
       "tag": "DialogContent",
       "events": [
@@ -33435,14 +33525,16 @@
         "GET /api/overview/workspaces",
         "POST /api/account/workspace/provision",
         "POST /api/account/invitations/accept",
+        "POST /api/account/invitations/policy-acknowledgement",
+        "POST /api/auth/admission/request",
         "POST /api/account/workspaces/leave"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:303:11",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:368:11",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 303,
+      "line": 368,
       "column": 11,
       "tag": "button",
       "events": [
@@ -33474,14 +33566,16 @@
         "GET /api/overview/workspaces",
         "POST /api/account/workspace/provision",
         "POST /api/account/invitations/accept",
+        "POST /api/account/invitations/policy-acknowledgement",
+        "POST /api/auth/admission/request",
         "POST /api/account/workspaces/leave"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:304:11",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:369:11",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 304,
+      "line": 369,
       "column": 11,
       "tag": "button",
       "events": [
@@ -33511,6 +33605,8 @@
         "GET /api/overview/workspaces",
         "POST /api/account/workspace/provision",
         "POST /api/account/invitations/accept",
+        "POST /api/account/invitations/policy-acknowledgement",
+        "POST /api/auth/admission/request",
         "POST /api/account/workspaces/leave"
       ],
       "hostedVerified": false
@@ -40947,9 +41043,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:100:7",
+      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:101:7",
       "file": "frontend/src/components/dashboard/OrganizationInvitations.jsx",
-      "line": 100,
+      "line": 101,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -40989,9 +41085,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:105:7",
+      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:106:7",
       "file": "frontend/src/components/dashboard/OrganizationInvitations.jsx",
-      "line": 105,
+      "line": 106,
       "column": 7,
       "tag": "form",
       "events": [
@@ -41028,9 +41124,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:108:11",
+      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:109:11",
       "file": "frontend/src/components/dashboard/OrganizationInvitations.jsx",
-      "line": 108,
+      "line": 109,
       "column": 11,
       "tag": "input",
       "events": [
@@ -41070,9 +41166,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:114:11",
+      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:115:11",
       "file": "frontend/src/components/dashboard/OrganizationInvitations.jsx",
-      "line": 114,
+      "line": 115,
       "column": 11,
       "tag": "select",
       "events": [
@@ -41111,9 +41207,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:133:11",
+      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:134:11",
       "file": "frontend/src/components/dashboard/OrganizationInvitations.jsx",
-      "line": 133,
+      "line": 134,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -41153,9 +41249,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:138:19",
+      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:139:19",
       "file": "frontend/src/components/dashboard/OrganizationInvitations.jsx",
-      "line": 138,
+      "line": 139,
       "column": 19,
       "tag": "ProductAction",
       "events": [
@@ -41194,9 +41290,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:139:26",
+      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:140:26",
       "file": "frontend/src/components/dashboard/OrganizationInvitations.jsx",
-      "line": 139,
+      "line": 140,
       "column": 26,
       "tag": "ProductAction",
       "events": [
@@ -41235,9 +41331,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:147:9",
+      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:148:9",
       "file": "frontend/src/components/dashboard/OrganizationInvitations.jsx",
-      "line": 147,
+      "line": 148,
       "column": 9,
       "tag": "input",
       "events": [
@@ -41276,9 +41372,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:149:13",
+      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:150:13",
       "file": "frontend/src/components/dashboard/OrganizationInvitations.jsx",
-      "line": 149,
+      "line": 150,
       "column": 13,
       "tag": "ProductAction",
       "events": [
@@ -41318,9 +41414,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:151:7",
+      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:152:7",
       "file": "frontend/src/components/dashboard/OrganizationInvitations.jsx",
-      "line": 151,
+      "line": 152,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -41360,9 +41456,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:153:5",
+      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:154:5",
       "file": "frontend/src/components/dashboard/OrganizationInvitations.jsx",
-      "line": 153,
+      "line": 154,
       "column": 5,
       "tag": "Dialog",
       "events": [
@@ -41402,9 +41498,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:159:11",
+      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:160:11",
       "file": "frontend/src/components/dashboard/OrganizationInvitations.jsx",
-      "line": 159,
+      "line": 160,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -41444,9 +41540,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:160:11",
+      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:161:11",
       "file": "frontend/src/components/dashboard/OrganizationInvitations.jsx",
-      "line": 160,
+      "line": 161,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -47182,6 +47278,138 @@
         "ACCEPT-05"
       ],
       "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx:19:7",
+      "file": "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx",
+      "line": 19,
+      "column": 7,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{onCheck}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={Boolean(operation)}",
+      "declarationSha256": "f813a658a39f27202c4e44e1bcb36ceab5f454262a4b4504c418bd274c8c0e1a",
+      "routeIds": [
+        "/dashboard/workspaces"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Shows the current account's verification status and the installed privacy policy. The Workspaces page checks the owning read after each request.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/me",
+        "POST /api/auth/admission/request",
+        "POST /api/account/invitations/policy-acknowledgement"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx:28:9",
+      "file": "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx",
+      "line": 28,
+      "column": 9,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{onCheck}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={Boolean(operation)}",
+      "declarationSha256": "f813a658a39f27202c4e44e1bcb36ceab5f454262a4b4504c418bd274c8c0e1a",
+      "routeIds": [
+        "/dashboard/workspaces"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Shows the current account's verification status and the installed privacy policy. The Workspaces page checks the owning read after each request.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/me",
+        "POST /api/auth/admission/request",
+        "POST /api/account/invitations/policy-acknowledgement"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx:31:9",
+      "file": "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx",
+      "line": 31,
+      "column": 9,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{onRequest}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={Boolean(operation)}",
+      "declarationSha256": "465074ec92cccf8c4927d91cd877b453fa434e6461e4fa353f4113f3aff872bf",
+      "routeIds": [
+        "/dashboard/workspaces"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Shows the current account's verification status and the installed privacy policy. The Workspaces page checks the owning read after each request.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/me",
+        "POST /api/auth/admission/request",
+        "POST /api/account/invitations/policy-acknowledgement"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx:48:5",
+      "file": "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx",
+      "line": 48,
+      "column": 5,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{onAcknowledge}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={Boolean(operation)}",
+      "declarationSha256": "ae51623d3de7c4631af4bbfebb3737d6ecf920bed91e684840d1c8685249de76",
+      "routeIds": [
+        "/dashboard/workspaces"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Shows the current account's verification status and the installed privacy policy. The Workspaces page checks the owning read after each request.",
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/me",
+        "POST /api/auth/admission/request",
+        "POST /api/account/invitations/policy-acknowledgement"
+      ],
       "hostedVerified": false
     },
     {
@@ -55237,6 +55465,7 @@
         "/dashboard/class/:classId",
         "/dashboard/settings",
         "/dashboard/connections",
+        "/dashboard/workspaces",
         "/dashboard/privacy",
         "/dashboard/support",
         "/dashboard/child",
@@ -67223,7 +67452,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "sourceSha256": "88ed21dc24010cf314462f584e9382e9c6656a2cb1d740f34ee0f8ce75033420"
+      "sourceSha256": "475d8d474fefa20c3bdf9b8b61121df0a91611cf2e56580651b13ea8b63b4be9"
     },
     {
       "file": "frontend/src/components/dashboard/CriterionFeedback.jsx",
@@ -67343,7 +67572,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/OrganizationInvitations.jsx",
-      "sourceSha256": "c1bdf34491fae26692b363c752e63db17c09ebcf4b3502a1734ab1cfe21b17ad"
+      "sourceSha256": "cc33e00cb9b3d34846c4e147b5d86fb431cf3ed73ff6f70fd98696b613dadb8e"
     },
     {
       "file": "frontend/src/components/dashboard/OrganizationPermissionSelect.jsx",
@@ -67480,6 +67709,10 @@
     {
       "file": "frontend/src/components/dashboard/WorkspaceIntro.jsx",
       "sourceSha256": "979d1e99f0632d233e0dc0fd5a9130775e77efe2e78417b1993e065c29d15d9b"
+    },
+    {
+      "file": "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx",
+      "sourceSha256": "a15ed260af41a677e9834efdf26750c6f00d08e031ad16f957f1c6ffc75d6c44"
     },
     {
       "file": "frontend/src/components/dashboard/WorkspaceListbox.jsx",
@@ -67887,7 +68120,7 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "484c5b39debbce38e647e4c346dc628753c9a79cbb296cdcb0323864492cee08"
+      "sourceSha256": "b678c1fa6584e0022c7d4f648e8aa2babbb27665dd22b2fc1c4b990bc7da5be4"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
@@ -68335,7 +68568,7 @@
     },
     {
       "file": "frontend/src/pages/AdmissionVerification.jsx",
-      "sourceSha256": "b3227896f7d1792a8bab8b4a75e98ce23baf85de49f9b86ff4936502113b2d5f"
+      "sourceSha256": "505e6885d5f3153b413d93f16d05cfc134ef759571c21b3090c912f67dc2d0a2"
     },
     {
       "file": "frontend/src/pages/AuthAction.jsx",
@@ -68579,7 +68812,7 @@
     },
     {
       "file": "frontend/src/services/connectedWorkspaces.js",
-      "sourceSha256": "45cdb57ee8e946d76fa3fd298551aefbba5ba812ba127c5adf1b341c03750658"
+      "sourceSha256": "20fe226c708c823965aa32382b8d35c3f7983714a043096d2e47e29ab1558c44"
     },
     {
       "file": "frontend/src/services/consentClient.js",
@@ -68781,7 +69014,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "sourceSha256": "ac8d917745f6e756b3df3de127cbe5a669974628f4cc22336ee56f48856f98b8"
+      "sourceSha256": "9424830a21f7e118d0dbf6ed7951853125b317a9bad8afe3abf864849b44fa35"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
@@ -68833,7 +69066,7 @@
     },
     {
       "file": "backend/upstream/backend/src/invitations/product-invitation.controller.ts",
-      "sourceSha256": "56aa5aa4e2509bb270bf8060d197fe93280ed8aa9cb345c44b1343f7f6ec783f"
+      "sourceSha256": "bf8aecdb7144fd1cebf96dbb5d0df6ac3b8847d6181242543c522f4b0e0d6abd"
     },
     {
       "file": "backend/upstream/backend/src/learning/knowledge-projection.controller.ts",
@@ -69514,7 +69747,24 @@
           "GET /api/overview/workspaces",
           "POST /api/account/workspace/provision",
           "POST /api/account/invitations/accept",
+          "POST /api/account/invitations/policy-acknowledgement",
+          "POST /api/auth/admission/request",
           "POST /api/account/workspaces/leave"
+        ],
+        "followUp": [
+          "SCOPE-06",
+          "PLAT-01"
+        ]
+      },
+      "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx": {
+        "profile": "authenticated-account",
+        "state": "connected",
+        "execution": "server",
+        "reason": "Shows the current account's verification status and the installed privacy policy. The Workspaces page checks the owning read after each request.",
+        "endpoints": [
+          "GET /api/auth/me",
+          "POST /api/auth/admission/request",
+          "POST /api/account/invitations/policy-acknowledgement"
         ],
         "followUp": [
           "SCOPE-06",
@@ -72856,12 +73106,12 @@
   },
   "counts": {
     "routes": 72,
-    "registeredEndpoints": 250,
-    "controlDeclarations": 1369,
-    "routeReachableDeclarations": 1316,
-    "controlFiles": 199,
+    "registeredEndpoints": 251,
+    "controlDeclarations": 1374,
+    "routeReachableDeclarations": 1321,
+    "controlFiles": 200,
     "states": {
-      "connected": 1233,
+      "connected": 1238,
       "preview": 18,
       "missing": 58,
       "intentionally-unreleased": 60

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Check, ChevronDown, ChevronRight, Mail, RefreshCw, UserRound, Users } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
@@ -8,6 +8,7 @@ import { createConnectedWorkspaces } from '@/services/connectedWorkspaces';
 import { useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import WorkspaceInvitationReview from './WorkspaceInvitationReview';
 import './connected-workspaces.css';
 
 const workspaces = createConnectedWorkspaces(() => firebaseAuth.currentProfile()?.id);
@@ -24,14 +25,18 @@ const inviteErrors = {
 };
 
 export default function ConnectedWorkspaces() {
-  const { account: { id: accountId } } = useAuth();
+  const { account: { id: accountId }, serverSession } = useAuth();
   const { data, active, refresh, selectWorkspace, workspaces: memberships } = useConnectedWorkspace();
   const locale = data?.preferences?.interfaceLocale || 'en';
   const t = connectedSurfaceCopy(locale);
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const invitationOpen = params.get('invitation') === '1';
   const [after, setAfter] = useState(null);
   const [invitation, setInvitation] = useState('');
-  const [availability, setAvailability] = useState('idle');
+  const seeded = invitationOpen ? serverSession?.invitationEntry : null;
+  const [availability, setAvailability] = useState(seeded ?? { state: 'idle' });
+  const checkedInitial = useRef(Boolean(seeded));
   const availabilityRequest = useRef(0);
   const [invalid, setInvalid] = useState(false);
   const [operation, setOperation] = useState('');
@@ -47,6 +52,7 @@ export default function ConnectedWorkspaces() {
   const invitationSummary = useRef(null);
   const input = useRef(null);
   const command = useRef(null);
+  const policyCommand = useRef(null);
   const pending = useRef(false);
   const mounted = useRef(false);
   useEffect(() => {
@@ -189,34 +195,91 @@ export default function ConnectedWorkspaces() {
 
   const checkInvitations = useCallback(async () => {
     const request = ++availabilityRequest.current;
-    setAvailability('loading');
+    setAvailability({ state: 'loading' });
     try {
-      const allowed = await workspaces.invitationAvailable(accountId);
-      if (current() && request === availabilityRequest.current) setAvailability(allowed ? 'available' : 'unavailable');
+      const access = await workspaces.invitationAccess(accountId);
+      if (current() && request === availabilityRequest.current) setAvailability(access);
     } catch {
-      if (current() && request === availabilityRequest.current) setAvailability('error');
+      if (current() && request === availabilityRequest.current) setAvailability({ state: 'error' });
     }
   }, [accountId, current]);
 
+  const setInvitationOpen = useCallback(open => setParams(previous => {
+    const next = new URLSearchParams(previous);
+    if (open) next.set('invitation', '1');
+    else next.delete('invitation');
+    return next;
+  }, { replace: true }), [setParams]);
+
   useEffect(() => {
-    // The native disclosure can open before React has attached its toggle handler.
-    if (invitationDetails.current?.open && availabilityRequest.current === 0) checkInvitations();
-  }, [checkInvitations]);
+    if (!invitationOpen) {
+      // A native disclosure can open before the client attaches handlers.
+      if (invitationDetails.current?.open) setInvitationOpen(true);
+      return;
+    }
+    if (checkedInitial.current) checkedInitial.current = false;
+    else checkInvitations();
+  }, [invitationOpen, checkInvitations, setInvitationOpen]);
 
   function toggleInvitation(event) {
-    if (event.currentTarget.open) {
-      checkInvitations();
-    } else {
+    const open = event.currentTarget.open;
+    if (open === invitationOpen) return;
+    if (!open) {
       availabilityRequest.current++;
-      setAvailability('idle');
+      setAvailability({ state: 'idle' });
       setInvitation('');
       setInvalid(false);
     }
+    setInvitationOpen(open);
+  }
+
+  async function requestInvitationAgeReview() {
+    if (availability.state !== 'age_review_required' || !start('age-review')) return;
+    try {
+      const result = await firebaseAuth.admission('request', { purpose: 'adult' }, accountId);
+      if (!current()) return;
+      const access = await workspaces.invitationAccess(accountId);
+      if (!current()) return;
+      if (access.state === 'age_review_required' && (!access.reference || access.reference !== result.reference)) throw Error();
+      setAvailability(access);
+    } catch {
+      if (current()) setMessage({ error: true, text: 'Your verification request could not be confirmed. Check again.' });
+    } finally { finish(); }
+  }
+
+  async function acknowledgePolicy() {
+    if (availability.state !== 'policy_review_required' || !start('policy-review')) return;
+    const { policy: { policyVersion }, policyDigest, revision: expectedRevision } = availability;
+    const prior = policyCommand.current;
+    if (prior?.policyDigest !== policyDigest || prior?.expectedRevision !== expectedRevision) {
+      policyCommand.current = { commandId: crypto.randomUUID(), policyVersion, policyDigest, expectedRevision };
+    }
+    try {
+      const receipt = await workspaces.acknowledgeInvitationPolicy(accountId, policyCommand.current);
+      if (!current()) return;
+      const access = await workspaces.invitationAccess(accountId);
+      if (!current()) return;
+      if (!['available', 'verify_email'].includes(access.state) || access.policyDigest !== receipt.policyDigest ||
+          access.policyVersion !== receipt.policyVersion || access.revision !== receipt.revision) {
+        setAvailability(access);
+        throw Error();
+      }
+      policyCommand.current = null;
+      setAvailability(access);
+      setMessage({ text: 'Privacy acknowledgement saved to your account.' });
+    } catch (error) {
+      if (!current()) return;
+      if ([403, 409].includes(error?.status)) {
+        policyCommand.current = null;
+        await checkInvitations();
+        if (current()) setMessage({ error: true, text: 'Invitation requirements changed. Review the current requirements.' });
+      } else setMessage({ error: true, text: 'Privacy acknowledgement could not be confirmed. Try again to check.' });
+    } finally { finish(); }
   }
 
   async function acceptInvitation(event) {
     event.preventDefault();
-    if (availability !== 'available' || unconfirmed || pending.current) return;
+    if (availability.state !== 'available' || unconfirmed || pending.current) return;
     const code = invitation.trim();
     if (!validCode.test(code)) { setInvalid(true); input.current?.focus(); return; }
     if (!start('join')) return;
@@ -276,11 +339,13 @@ export default function ConnectedWorkspaces() {
       {page?.next && <button type="button" onClick={() => setAfter(page.next)} disabled={Boolean(operation)}>{t('Next page')}</button>}
       {canProvision && !unconfirmed && <button type="button" onClick={provision} disabled={Boolean(operation) || query.isFetching}>{t(operation === 'setup' ? 'Setting up…' : 'Set up personal workspace')}</button>}
     </div>}
-    {(page || mayNeedSetup || unconfirmed) && <details ref={invitationDetails} className="membership-invite" onToggle={toggleInvitation}>
+    {(page || mayNeedSetup || unconfirmed) && <details ref={invitationDetails} open={invitationOpen || undefined} className="membership-invite" onToggle={toggleInvitation}>
       <summary ref={invitationSummary}><Mail size={20} strokeWidth={1.6} aria-hidden="true" />{t('Have an invitation?')}<ChevronDown size={17} aria-hidden="true" /></summary>
-      {availability === 'loading' && <p role="status" className="membership-invite-status">{t('Checking invitation availability…')}</p>}
-      {availability === 'error' && <div className="membership-invite-status"><p role="alert">{t('Invitation availability could not be checked.')}</p><button type="button" className="membership-refresh" onClick={() => { invitationSummary.current?.focus(); checkInvitations(); }}>{t('Try again')}</button></div>}
-      {availability === 'available' && <form noValidate onSubmit={acceptInvitation}>
+      {availability.state === 'loading' && <p role="status" className="membership-invite-status">{t('Checking invitation availability…')}</p>}
+      {availability.state === 'error' && <div className="membership-invite-status"><p role="alert">{t('Invitation availability could not be checked.')}</p><button type="button" className="membership-refresh" onClick={() => { invitationSummary.current?.focus(); checkInvitations(); }}>{t('Try again')}</button></div>}
+      <WorkspaceInvitationReview access={availability} operation={operation} t={t}
+        onCheck={checkInvitations} onRequest={requestInvitationAgeReview} onAcknowledge={acknowledgePolicy} />
+      {availability.state === 'available' && <form noValidate onSubmit={acceptInvitation}>
         <label htmlFor="workspace-invitation">{t('Invitation code')}</label>
         <div className="membership-entry">
           <input ref={input} id="workspace-invitation" autoComplete="off" autoCapitalize="none" spellCheck={false}
@@ -290,7 +355,7 @@ export default function ConnectedWorkspaces() {
         </div>
         {invalid && <p id="invitation-format" role="alert">{t('Enter the 43-character code from your invitation.')}</p>}
       </form>}
-      {availability === 'unavailable' && <p className="membership-invite-status">{t('Workspace invitations are not available here yet.')}</p>}
+      {availability.state === 'unavailable' && <p className="membership-invite-status">{t('Workspace invitations are not available here yet.')}</p>}
     </details>}
     <Dialog open={Boolean(leaveTarget)} onOpenChange={open => { if (!open && !pending.current) setLeaveTarget(null); }}>
       {leaveTarget && <DialogContent lang={locale} className="membership-leave-dialog"

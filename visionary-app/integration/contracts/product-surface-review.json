@@ -459,7 +459,24 @@
         "GET /api/overview/workspaces",
         "POST /api/account/workspace/provision",
         "POST /api/account/invitations/accept",
+        "POST /api/account/invitations/policy-acknowledgement",
+        "POST /api/auth/admission/request",
         "POST /api/account/workspaces/leave"
+      ],
+      "followUp": [
+        "SCOPE-06",
+        "PLAT-01"
+      ]
+    },
+    "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Shows the current account's verification status and the installed privacy policy. The Workspaces page checks the owning read after each request.",
+      "endpoints": [
+        "GET /api/auth/me",
+        "POST /api/auth/admission/request",
+        "POST /api/account/invitations/policy-acknowledgement"
       ],
       "followUp": [
         "SCOPE-06",

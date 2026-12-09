@@ -271,7 +271,15 @@ export class FirebaseProductService implements OnModuleDestroy {
       const ref = this.db().collection('visionary_accounts').doc(uid);
       const allowed = (current: Record<string, any>) => {
         const record = admissionCaseOf(current.admissionCase);
-        if (record && record.purpose !== purpose) throw new ConflictException('This account already has a verification case.');
+        if (purpose === 'adult') {
+          if (!connectedInstitutionInvitations(this.config) || current.onboarding?.status !== 'complete' ||
+              current.profile?.age_band !== 'adult') throw admissionRequired();
+          // The same independently verified age can be used for both journeys.
+          return record;
+        }
+        if (record && record.purpose !== purpose && !(purpose === 'guardian' && record.purpose === 'adult')) {
+          throw new ConflictException('This account already has a verification case.');
+        }
         const draft = current.onboarding?.draft?.value?.data;
         if (purpose === 'learner' && !record && !(draft?.identity === 'student' && draft.age_band === 'minor')) throw admissionRequired();
         if (purpose === 'guardian' && (requiresAdmission(current) || draft?.age_band === 'minor')) throw admissionRequired();

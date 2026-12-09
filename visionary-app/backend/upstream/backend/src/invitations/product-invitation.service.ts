@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, OnModuleDestroy, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException, OnModuleDestroy, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaClient } from '@prisma/client';
 import { admissionReviewers } from '../admission/admission.contract';
@@ -103,18 +103,53 @@ export class ProductInvitationService implements OnModuleDestroy {
     return invitations.invite(uid, workspaceId, input);
   }
 
-  async canAccept(uid: string): Promise<boolean> {
-    if (!this.enabled()) return false;
+  private async adultVerification(uid: string) {
+    const age = await this.ageReview.inspect(uid).catch(error => {
+      if (error instanceof NotFoundException) return null;
+      throw error;
+    });
+    return age?.status === 'admitted' && age.classification === 'adult' ? age : null;
+  }
+
+  async workspaceFeatures(uid: string) {
+    const unavailable = { accept_invitation: false };
+    if (!this.enabled()) return unavailable;
     const { privacy } = this.settings();
     await this.accounts.rateLimit('institution-invite-availability', uid, 30);
-    try {
-      await this.admission(privacy, uid);
-      await this.accounts.currentVerifiedInvitationRecipient(uid);
-      return true;
-    } catch (error) {
-      if (error instanceof ForbiddenException || error instanceof UnauthorizedException) return false;
+    if (!connectedInstitutionInvitations(this.config)) {
+      try {
+        await this.admission(privacy, uid);
+        await this.accounts.currentVerifiedInvitationRecipient(uid);
+        return { accept_invitation: true };
+      } catch (error) {
+        if (error instanceof ForbiddenException || error instanceof UnauthorizedException) return unavailable;
+        throw error;
+      }
+    }
+    const review = await privacy.invitationPolicyReview(uid).catch(() => {
+      throw new ServiceUnavailableException('The invitation privacy policy is unavailable.');
+    });
+    if (review.state === 'unavailable') return unavailable;
+    if (!await this.adultVerification(uid)) return { ...unavailable, invitation_review: { state: 'age_review_required' } as const };
+    if (review.state === 'policy_review_required') return { ...unavailable, invitation_review: review };
+    try { await this.accounts.currentVerifiedInvitationRecipient(uid); }
+    catch (error) {
+      if (error instanceof UnauthorizedException) return { ...unavailable, invitation_review: { ...review, state: 'verify_email' } as const };
       throw error;
     }
+    return { accept_invitation: true, invitation_review: review };
+  }
+
+  async acknowledgePolicy(uid: string, sessionVersion: number, input: Parameters<PrivacyCoreService['acknowledgeInvitationPolicy']>[1]) {
+    if (!connectedInstitutionInvitations(this.config)) throw new ServiceUnavailableException('Invitation policy review is unavailable.');
+    const { privacy } = this.settings();
+    await this.accounts.rateLimit('institution-invite-policy', uid, 10);
+    const verification = await this.adultVerification(uid);
+    if (!verification) throw new ForbiddenException('Current adult age verification is required.');
+    const { payloadDigest: _payloadDigest, ...receipt } = await privacy.acknowledgeInvitationPolicy(uid, input, {
+      sessionVersion, ageVerificationExpiresAt: verification.expiresAt,
+    });
+    return receipt;
   }
 
   async accept(uid: string, token: unknown) {

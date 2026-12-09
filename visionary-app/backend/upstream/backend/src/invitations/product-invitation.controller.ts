@@ -1,9 +1,10 @@
-import { BadRequestException, Body, Controller, Get, Header, HttpException, Post, Query, Req, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Header, HttpCode, HttpException, Post, Query, Req, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Request } from 'express';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
 import { record } from '../privacycore/privacy-policy';
+import { PrivacyError } from '../privacycore/privacy-core-types';
 import { InvitationPolicyError } from './invitation-types';
 import { ProductInvitationService } from './product-invitation.service';
 
@@ -31,6 +32,10 @@ export class ProductInvitationController extends ProductRequestAuthority {
           expired: 410, revoked: 410, already_accepted: 409, conflict: 409, unavailable: 503 }[error.code];
         throw new HttpException({ code: error.code, message: 'Invitation request could not be completed.' }, status);
       }
+      if (error instanceof PrivacyError) {
+        const status = error.code === 'conflict' ? 409 : error.code === 'access_denied' ? 403 : 503;
+        throw new HttpException({ code: error.code, message: 'Invitation policy review could not be completed.' }, status);
+      }
       throw new ServiceUnavailableException('Institution invitations are unavailable.');
     }
   }
@@ -50,6 +55,23 @@ export class ProductInvitationController extends ProductRequestAuthority {
     const { workspaceId, email, role, expiresInSeconds } = this.body(input, ['workspaceId', 'email', 'role', 'expiresInSeconds']);
     if (typeof workspaceId !== 'string') throw new BadRequestException('Workspace is required.');
     return this.command(() => this.invitations.issue(uid, workspaceId, { email, role, expiresInSeconds }));
+  }
+
+  @Post('policy-acknowledgement')
+  @Header('Cache-Control', 'private, no-store')
+  @HttpCode(200)
+  async acknowledgePolicy(@Req() req: Request, @Body() input: unknown) {
+    this.csrf(req);
+    const { uid, authSessionVersion } = await this.commandAccount(req, false);
+    const { commandId, expectedRevision, policyVersion, policyDigest } =
+      this.body(input, ['commandId', 'expectedRevision', 'policyVersion', 'policyDigest']);
+    if (typeof commandId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(commandId) ||
+        typeof expectedRevision !== 'number' || !Number.isSafeInteger(expectedRevision) || expectedRevision < 0 || expectedRevision >= 2147483647 ||
+        typeof policyVersion !== 'string' || !/^[A-Za-z0-9._:-]{1,64}$/.test(policyVersion) ||
+        typeof policyDigest !== 'string' || !/^[a-f0-9]{64}$/.test(policyDigest)) {
+      throw new BadRequestException('Invalid invitation policy acknowledgement.');
+    }
+    return this.command(() => this.invitations.acknowledgePolicy(uid, authSessionVersion, { commandId, expectedRevision, policyVersion, policyDigest }));
   }
 
   @Post('accept')

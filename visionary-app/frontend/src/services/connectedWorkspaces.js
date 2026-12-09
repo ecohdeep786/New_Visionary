@@ -4,6 +4,15 @@ import { settingsReceipt, verifiedAccountSettings, verifiedWorkspaceSettings } f
 const workspaceId = /^[A-Za-z0-9_-]{1,128}$/;
 const request = createAuthTransport({ basePath: '/api' });
 const roles = ['OWNER', 'ADMIN', 'MEMBER', 'GUEST'];
+const policyDigestPattern = /^[a-f0-9]{64}$/;
+const policyVersionPattern = /^[A-Za-z0-9._:-]{1,64}$/;
+const verificationReference = /^admission_[A-Za-z0-9_-]{24}$/;
+export const invitationPanelPath = '/dashboard/workspaces?invitation=1';
+
+function verifiedPolicyReview(review) {
+  return !!review && typeof review.policyDigest === 'string' && policyDigestPattern.test(review.policyDigest) &&
+    Number.isSafeInteger(review.revision) && review.revision >= 0 && review.revision <= 2147483647;
+}
 
 // Follow the server cursor to exhaustion. Reject cycles instead of publishing
 // an incomplete workspace list as the account's confirmed memberships.
@@ -103,10 +112,41 @@ export function createConnectedWorkspaces(getAccountId, transport = request) {
       return settingsReceipt(result, accountId, command, id);
     },
 
-    async invitationAvailable(accountId) {
+    async invitationAccess(accountId) {
       const profile = await call(accountId, '/auth/me?passive=1&workspaceFeatures=1');
       if (profile?.id !== accountId) throw Object.assign(new Error('Your signed-in account changed.'), { status: 401 });
-      return profile.workspace_features?.accept_invitation === true;
+      const features = profile.workspace_features;
+      const review = features?.invitation_review;
+      if (!review) return { state: features?.accept_invitation === true ? 'available' : 'unavailable' };
+      if (review.state === 'ready' && features.accept_invitation === true && verifiedPolicyReview(review) &&
+          typeof review.policyVersion === 'string' && policyVersionPattern.test(review.policyVersion)) {
+        return { ...review, state: 'available' };
+      }
+      if (features.accept_invitation === false) {
+        if (review.state === 'verify_email' && verifiedPolicyReview(review) &&
+            typeof review.policyVersion === 'string' && policyVersionPattern.test(review.policyVersion)) return review;
+        if (review.state === 'age_review_required') {
+          const reference = profile.admission?.reference;
+          return { state: review.state, reference: typeof reference === 'string' && verificationReference.test(reference) ? reference : null };
+        }
+        const policy = review.policy;
+        if (review.state === 'policy_review_required' && verifiedPolicyReview(review) &&
+            typeof policy?.policyVersion === 'string' && policyVersionPattern.test(policy.policyVersion) &&
+            policy.admission?.minimumSelfServeAge === 18 && Array.isArray(policy.classes) && policy.classes.length === 9 &&
+            policy.classes.every(item => typeof item?.dataClass === 'string' && typeof item.purpose === 'string' &&
+              typeof item.retention?.rationale === 'string' && Array.isArray(item.permittedFields) &&
+              item.permittedFields.length > 0 && item.permittedFields.every(field => typeof field === 'string'))) return review;
+      }
+      throw new Error('Invitation requirements could not be confirmed.');
+    },
+
+    async acknowledgeInvitationPolicy(accountId, command) {
+      const result = await call(accountId, '/account/invitations/policy-acknowledgement', { method: 'POST', body: command });
+      if (result?.uid !== accountId || result.commandId !== command.commandId || result.revision !== command.expectedRevision + 1 ||
+          result.policyVersion !== command.policyVersion || result.policyDigest !== command.policyDigest || typeof result.replay !== 'boolean') {
+        throw new Error('Your policy acknowledgement could not be confirmed.');
+      }
+      return result;
     },
 
     async acceptInvitation(accountId, token) {

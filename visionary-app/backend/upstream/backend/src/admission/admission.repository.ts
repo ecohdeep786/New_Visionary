@@ -108,7 +108,7 @@ export class AdmissionRepository {
   private async eligibility(tx: Tx, uid: string, link: GuardianAdmissionLink | null, now: Date) {
     const proof = await tx.admissionAssurance.findUnique({ where: { uid } });
     const ageRevision = proof?.revision ?? 0;
-    if (this.active(proof, 'adult', now)) return { classification: 'adult', status: 'admitted', ageRevision } as const;
+    if (proof && this.active(proof, 'adult', now)) return { classification: 'adult', status: 'admitted', ageRevision, expiresAt: proof.expiresAt } as const;
     if (!this.active(proof, 'minor', now)) return { classification: null, status: 'blocked', ageRevision } as const;
     const guardian = link && await tx.admissionAssurance.findUnique({ where: { uid: link.guardianUid } });
     const removed = link && await tx.deletionTombstone.findFirst({ where: { uid: link.guardianUid, resourceType: 'person' } });

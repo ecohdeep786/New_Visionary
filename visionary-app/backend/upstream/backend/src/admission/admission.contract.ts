@@ -2,7 +2,9 @@ import { BadRequestException, ConflictException, ForbiddenException, HttpExcepti
 import type { ConfigService } from '@nestjs/config';
 import { AdmissionError } from './admission.repository';
 
-export type AdmissionPurpose = 'learner' | 'guardian';
+const purposes = ['learner', 'guardian', 'adult'] as const;
+export type AdmissionPurpose = typeof purposes[number];
+const isPurpose = (value: unknown): value is AdmissionPurpose => purposes.some(purpose => value === purpose);
 export type AdmissionCase = Readonly<{ reference: string; purpose: AdmissionPurpose }>;
 export const admissionUnavailable = () => new ServiceUnavailableException({
   code: 'admission_unavailable', message: 'Account verification is temporarily unavailable.',
@@ -40,14 +42,14 @@ export function admissionCaseOf(data: unknown): AdmissionCase | null {
   if (!data || typeof data !== 'object') return null;
   const record = data as Record<string, unknown>;
   return typeof record.reference === 'string' && /^admission_[A-Za-z0-9_-]{24}$/.test(record.reference) &&
-    (record.purpose === 'learner' || record.purpose === 'guardian')
+    isPurpose(record.purpose)
     ? { reference: record.reference, purpose: record.purpose } : null;
 }
 
 export function admissionPurpose(input: unknown): AdmissionPurpose {
   if (!input || typeof input !== 'object' || Object.keys(input).join(',') !== 'purpose') throw invalid();
   const result = (input as Record<string, unknown>).purpose;
-  if (result !== 'learner' && result !== 'guardian') throw invalid();
+  if (!isPurpose(result)) throw invalid();
   return result;
 }
 

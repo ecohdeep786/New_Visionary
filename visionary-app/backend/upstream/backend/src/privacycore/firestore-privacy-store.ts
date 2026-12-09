@@ -1,6 +1,7 @@
 import type { Firestore, Transaction, DocumentReference } from 'firebase-admin/firestore';
 import { digest } from './privacy-policy';
-import { ErasureRequest, PolicySnapshot, PrivacyControlStore, PrivacyTransaction, Restriction } from './privacy-core-types';
+import { sessionVersion } from '../auth/firebase-product/session-policy';
+import { ErasureRequest, PolicyAcknowledgement, PolicyAcknowledgementReceipt, PolicySnapshot, PrivacyControlStore, PrivacyTransaction, Restriction } from './privacy-core-types';
 /** Actual Firestore control metadata only. No method publishes policy approval,
  * grants a role, deletes user records, or marks downstream erasure complete. */
 export class FirestorePrivacyStore implements PrivacyControlStore {
@@ -23,12 +24,13 @@ export class FirestorePrivacyStore implements PrivacyControlStore {
         // Current account facts stay in the account authority. This control
         // plane never copies age/identity into a second mutable subject store.
         const account = (await tx.get(this.db.collection('visionary_accounts').doc(uid))).data();
-        const ack = await get('acknowledgements', digest(uid));
         if (!account || account.uid !== uid || account.identity?.uid !== uid || account.storageVersion !== 2 || account.storageMigration?.status === 'copying' || account.onboarding?.status !== 'complete') return undefined;
-        return { uid, ageBand: account.profile?.age_band ?? 'unknown', assurance: 'declared', status: ack?.status,
-          policyVersion: ack?.policyVersion, policyDigest: ack?.policyDigest, acknowledgementUid: ack?.uid, acknowledgementPurpose: ack?.purpose,
-          expiresAt: ack?.expiresAt, revokedAt: ack?.revokedAt };
+        const acknowledgement = await get('acknowledgements', digest(uid)) as PolicyAcknowledgement | undefined;
+        return { uid, ageBand: account.profile?.age_band ?? 'unknown', sessionVersion: sessionVersion(account), acknowledgement };
       },
+      acknowledgementReceipt: async key => await get('acknowledgementReceipts', key) as PolicyAcknowledgementReceipt | undefined,
+      saveAcknowledgement: value => { tx.set(ref('acknowledgements', digest(value.uid)), value); },
+      createAcknowledgementReceipt: (key, value) => { tx.create(ref('acknowledgementReceipts', key), value); },
       artifactProposal: id => get('artifactProposals', id), artifact: id => get('artifacts', id),
       createRequest: request => { tx.create(ref('requests', request.id), request); },
       restrict: restriction => { tx.create(ref('restrictions', digest(restriction.uid)), restriction); },

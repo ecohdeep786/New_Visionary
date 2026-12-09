@@ -222,7 +222,7 @@ async function verifyInvitations({ admin, organization, professional, parent, re
   } });
   const list = invitationBase + '?' + new URLSearchParams({ workspaceId: admin.workspaceId });
   await request(admin.page, admin.uid, list, undefined, 403);
-  for (const actor of [organization, professional, parent, reviewer]) {
+  for (const actor of [parent, reviewer]) {
     await control.collection('acknowledgements').doc(digest(actor.uid)).set({
       uid: actor.uid, policyVersion: draft.policy.policyVersion, policyDigest, purpose: 'personal-policy-review',
       status: 'active', expiresAt: expiresAt.toISOString(), revokedAt: null,
@@ -233,6 +233,15 @@ async function verifyInvitations({ admin, organization, professional, parent, re
       policy: 'admission-all-ages-v1', evidenceRef: 'proof_verified_adult_role_fixture',
       issuedAt: approvedAt, expiresAt, revision: 1 } });
   }
+  const workspacesPage = '/dashboard/workspaces?invitation=1';
+  const policyCommandPath = invitationBase + '/policy-acknowledgement';
+  const capabilityPath = '/api/auth/me?passive=1&workspaceFeatures=1';
+  const verifiedPolicyText = 'Authenticate and secure the owning account.';
+  const currentPolicy = { policyVersion: draft.policy.policyVersion, policyDigest, expectedRevision: 0 };
+  assert.ok((await serverMarkup(admin.page, workspacesPage)).includes(verifiedPolicyText));
+  await admin.page.goto(base + workspacesPage, { waitUntil: 'networkidle' });
+  await admin.page.getByRole('button', { name: 'Acknowledge privacy policy', exact: true }).click();
+  await admin.page.getByText('Privacy acknowledgement saved to your account.', { exact: true }).waitFor();
   const approval = await request(reviewer.page, reviewer.uid, invitationBase + '/institution/approve', {
     workspaceId: admin.workspaceId, administratorUid: admin.uid, evidenceRef: 'proof_curriculum_delivery_test',
     expiresAt: expiresAt.toISOString(),
@@ -284,15 +293,58 @@ async function verifyInvitations({ admin, organization, professional, parent, re
     { workspaceId: admin.workspaceId, email: professional.email, role: 'MEMBER' }, 409);
   await request(professional.page, professional.uid, invitationBase + '/accept', { token }, 403);
   await request(parent.page, parent.uid, invitationBase + '/accept', { token }, 404);
-  const { reference } = await request(professional.page, professional.uid, '/api/auth/admission/request', { purpose: 'guardian' }, 201);
+  await request(professional.page, professional.uid, policyCommandPath, { ...currentPolicy, commandId: randomUUID() }, 403);
+  await professional.page.goto(base + '/dashboard/workspaces', { waitUntil: 'networkidle' });
+  await professional.page.getByText('Have an invitation?', { exact: true }).click();
+  await professional.page.waitForURL(base + workspacesPage);
+  await professional.page.getByRole('button', { name: 'Request age verification', exact: true }).click();
+  const reviewReference = professional.page.getByLabel('Verification reference', { exact: true });
+  await reviewReference.waitFor();
+  const reference = await reviewReference.innerText();
+  assert.match(reference, /^admission_[A-Za-z0-9_-]{24}$/);
+  assert.ok((await serverMarkup(professional.page, workspacesPage)).includes(reference));
+  assert.ok(!(await serverMarkup(parent.page, workspacesPage)).includes(reference));
+  await request(professional.page, professional.uid, '/api/auth/admission/command', {
+    reference, commandId: randomUUID(), operation: 'age.assure', expectedRevision: 0,
+    payload: { classification: 'adult', evidenceRef: 'proof_professional_verified_adult', expiresAt: expiresAt.toISOString() },
+  }, 404);
   await request(reviewer.page, reviewer.uid, '/api/auth/admission/command', {
     reference, commandId: randomUUID(), operation: 'age.assure', expectedRevision: 0,
     payload: { classification: 'adult', evidenceRef: 'proof_professional_verified_adult', expiresAt: expiresAt.toISOString() },
   });
-  const capability = await request(professional.page, professional.uid, '/api/auth/me?passive=1&workspaceFeatures=1');
+  await professional.page.getByRole('button', { name: 'Check verification status', exact: true }).click();
+  await professional.page.getByText(verifiedPolicyText, { exact: true }).waitFor();
+  assert.ok((await serverMarkup(professional.page, workspacesPage)).includes(verifiedPolicyText));
+  await request(professional.page, professional.uid, invitationBase + '/accept', { token }, 403);
+  await request(professional.page, professional.uid, policyCommandPath,
+    { ...currentPolicy, commandId: randomUUID(), policyDigest: 'a'.repeat(64) }, 409);
+  await request(professional.page, parent.uid, policyCommandPath, { ...currentPolicy, commandId: randomUUID() }, 409);
+  let firstCommand;
+  await professional.page.route(url => url.pathname === policyCommandPath, async route => {
+    firstCommand = route.request().postDataJSON();
+    const committed = await route.fetch();
+    await route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ message: 'Interrupted acknowledgement.' }) });
+    assert.equal(committed.status(), 200);
+  }, { times: 1 });
+  const acknowledge = professional.page.getByRole('button', { name: 'Acknowledge privacy policy', exact: true });
+  await acknowledge.click();
+  await professional.page.getByText('Privacy acknowledgement could not be confirmed. Try again to check.', { exact: true }).waitFor();
+  const replayResponse = professional.page.waitForResponse(response => new URL(response.url()).pathname === policyCommandPath);
+  await acknowledge.click();
+  const policyReplay = await (await replayResponse).json();
+  assert.equal(policyReplay.commandId, firstCommand.commandId);
+  assert.equal(policyReplay.replay, true);
+  assert.equal(policyReplay.revision, 1);
+  await professional.page.getByText('Privacy acknowledgement saved to your account.', { exact: true }).waitFor();
+  const capability = await request(professional.page, professional.uid, capabilityPath);
   assert.equal(capability.workspace_features.accept_invitation, true);
-  await professional.page.goto(base + '/dashboard/workspaces', { waitUntil: 'networkidle' });
-  await professional.page.getByText('Have an invitation?', { exact: true }).click();
+  const stored = (await control.collection('acknowledgements').doc(digest(professional.uid)).get()).data();
+  assert.equal(stored.policyDigest, policyDigest);
+  assert.equal(stored.expiresAt, expiresAt.toISOString());
+  const returningInvitee = await signIn(professional.email);
+  assert.ok((await serverMarkup(returningInvitee, workspacesPage)).includes('Accept invitation'));
+  await returningInvitee.context().close();
+  note('The issuer and recipient acknowledged the approved policy in Workspaces. The recipient resumed the saved verification reference and policy in SSR. A dropped acknowledgement replay yielded one revision, and a fresh sign-in opened the invitation form.');
   await professional.page.getByLabel('Invitation code', { exact: true }).fill(token);
   const accepted = professional.page.waitForResponse(response => new URL(response.url()).pathname === invitationBase + '/accept');
   await professional.page.getByRole('button', { name: 'Accept invitation', exact: true }).click();

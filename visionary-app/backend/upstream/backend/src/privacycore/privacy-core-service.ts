@@ -1,5 +1,20 @@
 import { approvedPolicy, digest, record, uid } from './privacy-policy';
-import { DataClass, ErasureRequest, PrivacyControlStore, PrivacyError, PrivacyTransaction } from './privacy-core-types';
+import { DataClass, ErasureRequest, PolicyAcknowledgement, PrivacyControlStore, PrivacyError, PrivacyPolicy, PrivacyTransaction } from './privacy-core-types';
+
+function usableAcknowledgement(ack: PolicyAcknowledgement, actorUid: string) {
+  return ack.uid === actorUid && ack.purpose === 'personal-policy-review' && ack.status === 'active' && ack.revokedAt === null;
+}
+
+function currentAcknowledgement(ack: PolicyAcknowledgement | undefined, actorUid: string, policy: PrivacyPolicy, policyDigest: string, now: Date) {
+  return !!ack && usableAcknowledgement(ack, actorUid) && ack.policyVersion === policy.policyVersion &&
+    ack.policyDigest === policyDigest && Date.parse(ack.expiresAt) > +now;
+}
+
+function acknowledgementRevision(ack: PolicyAcknowledgement | undefined) {
+  const revision = ack?.revision ?? 0;
+  if (!Number.isSafeInteger(revision) || revision < 0) throw new PrivacyError('unavailable');
+  return revision;
+}
 /** Internal control-plane boundary. Callers derive UIDs from current verified
  * identities; this library neither authenticates HTTP nor replaces owning-store
  * record authority. No live provider or product controller is installed here. */
@@ -41,10 +56,60 @@ export class PrivacyCoreService {
       const { policy, policyDigest } = await this.policy(tx);
       if (await tx.restriction(actorUid)) return { allowed: false, state: 'processing_restricted' };
       const subject = await tx.subject(actorUid);
-      try { record(subject, ['uid', 'ageBand', 'assurance', 'status', 'policyVersion', 'policyDigest', 'acknowledgementUid', 'acknowledgementPurpose', 'expiresAt', 'revokedAt']); } catch { return { allowed: false, state: 'review_required' }; }
-      if (subject.uid !== actorUid || subject.status !== 'active' || subject.policyVersion !== policy.policyVersion || subject.policyDigest !== policyDigest || subject.assurance !== 'declared' || subject.acknowledgementUid !== actorUid || subject.acknowledgementPurpose !== 'personal-policy-review' || subject.revokedAt !== null || !Number.isFinite(Date.parse(subject.expiresAt)) || Date.parse(subject.expiresAt) <= this.now().getTime()) return { allowed: false, state: 'review_required' };
+      if (subject?.uid !== actorUid || !currentAcknowledgement(subject.acknowledgement, actorUid, policy, policyDigest, this.now())) {
+        return { allowed: false, state: 'review_required' };
+      }
       if (subject.ageBand !== 'adult') return { allowed: false, state: 'guardian_review_required' };
-      return { allowed: true, state: 'adult_current_boundary', assurance: subject.assurance };
+      return { allowed: true, state: 'adult_current_boundary', assurance: 'declared' };
+    });
+  }
+
+  async invitationPolicyReview(actorUid: string) {
+    this.identity(actorUid);
+    return this.store.transaction(async tx => {
+      const { policy, policyDigest } = await this.policy(tx);
+      const subject = await tx.subject(actorUid);
+      if (await tx.restriction(actorUid) || subject?.uid !== actorUid || subject.ageBand !== 'adult') return { state: 'unavailable' } as const;
+      const ack = subject.acknowledgement;
+      if (ack && !usableAcknowledgement(ack, actorUid)) return { state: 'unavailable' } as const;
+      const revision = acknowledgementRevision(ack);
+      if (currentAcknowledgement(ack, actorUid, policy, policyDigest, this.now())) {
+        return { state: 'ready', policyVersion: policy.policyVersion, policyDigest, revision } as const;
+      }
+      return { state: 'policy_review_required', policy, policyDigest, revision } as const;
+    });
+  }
+
+  async acknowledgeInvitationPolicy(actorUid: string, input: {
+    commandId: string; expectedRevision: number; policyVersion: string; policyDigest: string;
+  }, authority: { sessionVersion: number; ageVerificationExpiresAt: Date }) {
+    this.identity(actorUid);
+    const key = digest([actorUid, input.commandId]), payloadDigest = digest(input);
+    return this.store.transaction(async tx => {
+      const now = this.now();
+      const { policy, policyDigest } = await this.policy(tx);
+      const subject = await tx.subject(actorUid);
+      if (await tx.restriction(actorUid) || subject?.uid !== actorUid || subject.ageBand !== 'adult' ||
+          subject.sessionVersion !== authority.sessionVersion || !(authority.ageVerificationExpiresAt > now)) {
+        throw new PrivacyError('access_denied');
+      }
+      const ack = subject.acknowledgement;
+      if (ack && !usableAcknowledgement(ack, actorUid)) throw new PrivacyError('access_denied');
+      const existing = await tx.acknowledgementReceipt(key);
+      if (existing) {
+        if (existing.uid !== actorUid || existing.commandId !== input.commandId || existing.payloadDigest !== payloadDigest) throw new PrivacyError('conflict');
+        return { ...existing, replay: true };
+      }
+      if (policy.policyVersion !== input.policyVersion || policyDigest !== input.policyDigest ||
+          acknowledgementRevision(ack) !== input.expectedRevision ||
+          currentAcknowledgement(ack, actorUid, policy, policyDigest, now)) throw new PrivacyError('conflict');
+      const revision = input.expectedRevision + 1;
+      const receipt = { uid: actorUid, commandId: input.commandId, revision, policyVersion: policy.policyVersion, policyDigest, payloadDigest };
+      tx.saveAcknowledgement({ uid: actorUid, purpose: 'personal-policy-review', status: 'active',
+        policyVersion: policy.policyVersion, policyDigest, expiresAt: authority.ageVerificationExpiresAt.toISOString(),
+        revokedAt: null, revision, acknowledgedAt: now.toISOString() });
+      tx.createAcknowledgementReceipt(key, receipt);
+      return { ...receipt, replay: false };
     });
   }
   async requestErasure(actorUid: string, commandId: unknown): Promise<{ request: ErasureRequest; replay: boolean; deletionComplete: false }> {

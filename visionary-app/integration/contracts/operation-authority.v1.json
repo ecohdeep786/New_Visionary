@@ -1140,6 +1140,18 @@
       ],
       "state": "observed"
     },
+    "institutionInvitationPolicyReview": {
+      "actor": "Current verified account. Exact Origin and CSRF for the revisioned acknowledgement command. Invitation acceptance separately verifies provider email.",
+      "workspace": "Own account only. A current independent adult proof is checked under the existing admission authority.",
+      "object": "The command compares the approved policy version and digest with the review. Firestore confirms the acknowledgement and its scoped command receipt together.",
+      "source": "The installed and validated Firestore policy snapshot is the sole policy source.",
+      "consent": "The owner expressly acknowledges the displayed policy. Workspace membership and optional consent remain separately authorized.",
+      "stores": [
+        "auth",
+        "workspaceProvision"
+      ],
+      "state": "observed"
+    },
     "organizationAudit": {
       "actor": "Current verified organization account with expected-session account match. Changes require exact Origin and CSRF.",
       "workspace": "Canonical workspace owner or administrator membership, non-personal workspace, active institution approval and current deletion state.",
@@ -2309,6 +2321,13 @@
     {
       "route": "POST /api/account/invitations/pending",
       "profile": "institutionInvitations",
+      "controller": "ProductInvitationController",
+      "sourceFile": "backend/upstream/backend/src/invitations/product-invitation.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/account/invitations/policy-acknowledgement",
+      "profile": "institutionInvitationPolicyReview",
       "controller": "ProductInvitationController",
       "sourceFile": "backend/upstream/backend/src/invitations/product-invitation.controller.ts",
       "exposure": "registered-controller"
@@ -4336,7 +4355,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "sha256Lf": "ac8d917745f6e756b3df3de127cbe5a669974628f4cc22336ee56f48856f98b8"
+      "sha256Lf": "9424830a21f7e118d0dbf6ed7951853125b317a9bad8afe3abf864849b44fa35"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/account.controller.ts",
@@ -4436,7 +4455,7 @@
     },
     {
       "file": "backend/upstream/backend/src/invitations/product-invitation.controller.ts",
-      "sha256Lf": "56aa5aa4e2509bb270bf8060d197fe93280ed8aa9cb345c44b1343f7f6ec783f"
+      "sha256Lf": "bf8aecdb7144fd1cebf96dbb5d0df6ac3b8847d6181242543c522f4b0e0d6abd"
     },
     {
       "file": "backend/upstream/backend/src/consent/product-consent.controller.ts",
@@ -4500,7 +4519,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.service.ts",
-      "sha256Lf": "200751a3528f649266cc42f7b7db333e9c70e07a71b8dccffae355d90c17687d"
+      "sha256Lf": "14116d45700960008f081d45ce8ae887fa84f370affef27b00090cdbc860397a"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/account-storage.ts",
@@ -4524,11 +4543,11 @@
     },
     {
       "file": "backend/upstream/backend/src/admission/admission.repository.ts",
-      "sha256Lf": "5abccf0fd9c52244c48eed45d314ca1d0b66f166286e9bdc3ce992dd068e51e0"
+      "sha256Lf": "ea8b1fd592efa4bcd9082249e03dfb6c2716881f6430fa8dc2756996df5fe666"
     },
     {
       "file": "backend/upstream/backend/src/admission/admission.contract.ts",
-      "sha256Lf": "e853d128bfe22f5a994c279491e89cc2c7cb9323ecf2c6b333be51950c13e820"
+      "sha256Lf": "18462a48a8d3a14dea3398a95396b27716b26fba5e1b8521be3cc2e804d7519c"
     },
     {
       "file": "backend/upstream/backend/src/admission/student-admission.service.ts",
@@ -5028,7 +5047,7 @@
     },
     {
       "file": "backend/upstream/backend/src/invitations/product-invitation.service.ts",
-      "sha256Lf": "4283e702dbd2f2711c1fa95dd751f4711e383356fb71ee586aa9086307c129a0"
+      "sha256Lf": "2971f38d550dd8cf4b33e73a0936dbbf27b792c51ab12ddf50e5e0083631e331"
     },
     {
       "file": "backend/upstream/backend/src/invitations/invitation.service.ts",
@@ -5196,11 +5215,11 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "a6be1fb8736194ef5d16a1f3ff55cd0f578fc0cf6598ea4b16aa33ed23f6586f"
+      "sha256Lf": "c293d78655ff4a99a59f5a00a06fc7c6fafedf5017d8b0f25a8fb59397a6ecd9"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "d0e6968bd413d4e73ba0ac8bd1c67137402f59c03b55ba63d104284bce24e989"
+      "sha256Lf": "54016ebccf646fca19a0fd69cf5319842dff6dda8aa5c3d1cd2d188624eb1b4b"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

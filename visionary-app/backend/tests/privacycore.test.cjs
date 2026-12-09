@@ -70,6 +70,37 @@ for (const [label, change, expected] of [
 for (const [label, change] of [
   ['expired', { expiresAt: '2026-10-01T00:00:00Z' }], ['revoked', { revokedAt: '2026-11-01T00:00:00Z' }], ['wrong version', { policyVersion: 'old' }], ['wrong owner', { uid: 'other' }], ['wrong purpose', { purpose: 'guardian-grant' }],
 ]) test('admission denies ' + label + ' acknowledgement', async () => { const f = await fixture(); await f.root.collection('acknowledgements').doc(digest(f.uid)).update(change); assert.equal((await f.core.admission(f.uid)).allowed, false); });
+test('an invitation acknowledgement binds the installed policy, the current session and the independent review expiry', async () => {
+  const f = await fixture();
+  const current = control => control.collection('policies').doc('current');
+  const ack = f.root.collection('acknowledgements').doc(digest(f.uid));
+  await ack.delete();
+  const review = await f.core.invitationPolicyReview(f.uid);
+  assert.equal(review.state, 'policy_review_required');
+  const input = { commandId: randomUUID(), policyVersion: review.policy.policyVersion, policyDigest: review.policyDigest, expectedRevision: review.revision };
+  const authority = { sessionVersion: 0, ageVerificationExpiresAt: new Date(future) };
+  await denies(() => f.core.acknowledgeInvitationPolicy(f.uid, input, { ...authority, sessionVersion: 1 }), 'access_denied');
+  await denies(() => f.core.acknowledgeInvitationPolicy(f.uid, input, { ...authority, ageVerificationExpiresAt: now }), 'access_denied');
+  const written = await f.core.acknowledgeInvitationPolicy(f.uid, input, authority);
+  assert.equal(written.revision, 1);
+  assert.equal(written.replay, false);
+  assert.equal((await ack.get()).data().expiresAt, future);
+  assert.equal((await f.core.invitationPolicyReview(f.uid)).state, 'ready');
+  await denies(() => f.core.acknowledgeInvitationPolicy(f.uid, { ...input, expectedRevision: 1 }, authority), 'conflict');
+  const next = snapshot();
+  next.policy.policyVersion = 'priv-review-v2';
+  next.approval.policyVersion = next.policy.policyVersion;
+  next.approval.policyDigest = digest(next.policy);
+  await current(f.root).set(next);
+  assert.equal((await f.core.invitationPolicyReview(f.uid)).revision, 1);
+  assert.equal((await f.core.admission(f.uid)).allowed, false);
+  await denies(() => f.core.acknowledgeInvitationPolicy(f.uid, { ...input, commandId: randomUUID(), expectedRevision: 1 }, authority), 'conflict');
+  await ack.update({ status: 'revoked', revokedAt: now.toISOString() });
+  assert.equal((await f.core.invitationPolicyReview(f.uid)).state, 'unavailable');
+  await denies(() => f.core.acknowledgeInvitationPolicy(f.uid, {
+    commandId: randomUUID(), policyVersion: next.policy.policyVersion, policyDigest: next.approval.policyDigest, expectedRevision: 1,
+  }, authority), 'access_denied');
+});
 test('separate subject records and caller guardian flag cannot change minor account admission', async () => {
   const f = await fixture(); await f.account.update({ 'profile.age_band': 'under_18' });
   await f.root.collection('subjects').doc(digest(f.uid)).set({ ageBand: 'adult', guardianApproved: true });

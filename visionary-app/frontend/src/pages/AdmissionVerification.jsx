@@ -38,7 +38,7 @@ function Verification({ account, initialConnections }) {
   const lock = useRef(false);
   const attempt = useRef(null);
   const reviewer = account.account_features?.admission_review === true;
-  const guardian = account.admission?.purpose === 'guardian' ? account.admission : null;
+  const ownAgeReview = ['guardian', 'adult'].includes(account.admission?.purpose) ? account.admission : null;
   const adult = account.admission?.classification === 'adult' && account.admission.status === 'admitted';
   const title = reviewer ? 'Review student verification' : 'Verify a student account';
 
@@ -134,9 +134,9 @@ function Verification({ account, initialConnections }) {
     {account.account_features?.admission ? <div className="mt-4 grid gap-6">
       {!reviewer && !adult && <section aria-labelledby="guardian-own">
         <h2 id="guardian-own" className="font-medium">Verify your age range</h2>
-        {guardian?.reference ? <>
+        {ownAgeReview?.reference ? <>
           <p className="mt-2 text-sm leading-6">Give your designated reviewer this reference to record your verified age range.</p>
-          <p className="mt-2 break-all rounded-xl bg-[#f5f5f7] p-3 font-mono text-sm">{guardian.reference}</p>
+          <p className="mt-2 break-all rounded-xl bg-[#f5f5f7] p-3 font-mono text-sm">{ownAgeReview.reference}</p>
           <button className={secondary} type="button" onClick={() => run(refresh)}>Check status</button>
         </> : <>
           <p className="mt-2 text-sm leading-6">An independent reviewer must confirm that you are 18 or older before you can connect.</p>
@@ -150,7 +150,7 @@ function Verification({ account, initialConnections }) {
           value={reference} onChange={event => { setReference(event.target.value); setOpenCase(null); }} />
         <button className={secondary} type="button" disabled={!referencePattern.test(reference.trim())} onClick={() => open(reference.trim())}>Open case</button>
       </section>}
-      {!reviewer && (guardian?.reference || adult) && <section aria-labelledby="saved-connections">
+      {!reviewer && (ownAgeReview?.purpose === 'guardian' || adult) && <section aria-labelledby="saved-connections">
         <h2 id="saved-connections" className="font-medium">Saved connections</h2>
         {connections?.items?.length > 0 && <ul className="mt-2 grid gap-2">
           {connections.items.map(row => <li key={row.reference} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#f5f5f7] px-3">
@@ -162,7 +162,7 @@ function Verification({ account, initialConnections }) {
         <button type="button" className={secondary} onClick={() => run(() => loadConnections())}>Refresh connections</button>
       </section>}
       {state && <section aria-labelledby="admission-progress" className="grid gap-3 rounded-xl border border-[#d2d2d7] p-4">
-        <h2 id="admission-progress" className="font-medium">{state.purpose === 'guardian' ? 'Adult guardian verification' : 'Student verification'}</h2>
+        <h2 id="admission-progress" className="font-medium">{{ guardian: 'Adult guardian verification', adult: 'Adult account verification', learner: 'Student verification' }[state.purpose]}</h2>
         <p role="status" className="text-sm">{linkStatus[state.status] || linkStatus[state.linkState] ||
           (state.status === 'admitted' ? 'Account verification is complete.' :
             state.status === 'pending_guardian' ? 'Waiting for a guardian connection.' : 'Age review is pending.')}</p>
