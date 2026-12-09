@@ -635,3 +635,19 @@ Application revision `5c492811f27e5aa251ad3e717ed1a9cf27420f88` reads the verifi
 The compiled rehearsal saved a private Check answer, closed the first session and rendered the same step and link during a fresh phone sign-in. Following the link restored the answer without a session creation request. The same learner completed the reviewed practice set. A different account received its own empty result, and the server rejected an attempt to read the first workspace. The refreshed in-app Student preview shows Discovery of Cell saved at Review.
 
 All 998 frontend tests, 20 learning backend checks, 97 source and authority checks, both TypeScript checks, lint and the non-root product image smoke test passed. The browser receipt and phone capture are under `artifacts/qa/student-topic-position/5c492811f27e5aa251ad3e717ed1a9cf27420f88/`. The test used disposable PostgreSQL and Firebase emulators. The existing staging data job lookup still requires Google Cloud reauthentication. Approved published lesson coverage and the hosted Student journey remain open.
+
+### Show saved lessons in the syllabus
+
+Application revision `cdf16101b37f68c2fcb517e7171d696aa2090f4b` loads the current chapter’s saved steps and practice states from the verified account. It binds the read to the current curriculum edition and returns a bounded page of topics. The chapter outline remains available if the progress read needs a retry.
+
+The browser check rendered the first page with a Review badge, reached later topics through pagination, and returned to the saved answer. It also verified completion of a reviewed practice set, a different account’s own result, the edition boundary, and progress-read recovery. The exact product image passed the non-root startup, API, and shutdown checks. The browser receipt is under `artifacts/qa/student-chapter-progress/cdf16101b37f68c2fcb517e7171d696aa2090f4b/`.
+
+### Connect classroom reviews, guardian reports and cohort curriculum
+
+Teacher Insights reads current class, learner, assignment and review counts from the teacher’s workspace. A learner’s submission enters the review queue. Releasing the grade removes it from that queue and opens the grade and feedback to the learner. A separate consented guardian snapshot includes the released review count.
+
+Student, Teacher and Professional members can open topics assigned to their cohort. Each read verifies current membership, institution approval, registered assignment and the pinned published source. When the learner’s personal curriculum has the same current edition, the topic can open in their own Learn workspace. Professional Learn also reads its own personal curriculum selection and saves preparation requests through the existing catalogue service.
+
+The compiled five-role rehearsal at `75ac690c6832c30b257a0ecc2a662a8e9f7a1d2e` verified initial SSR, the released review, consent revocation, the returning member’s workspace, and the assigned topic’s handoff into Learn. Roster removal, assignment withdrawal and approval revocation denied the next relevant read. The evidence is under `artifacts/qa/role-handoffs/75ac690c6832c30b257a0ecc2a662a8e9f7a1d2e/`. All 998 frontend tests, lint, backend TypeScript and 30 focused contract and authority tests passed. The product image of application revision `b659de29f7dc576d6ebd875e4e7a0641ebd0e8bc` passed its non-root SSR and API smoke check.
+
+Migration 63 replaces the PostgreSQL topic-reference check that rejected valid topic identifiers. The existing data-job image applied, verified and replayed the migration on disposable PostgreSQL. The in-app previews use disposable test accounts. Hosted verification requires Google Cloud reauthentication for the existing staging job. Published content coverage and hosted production acceptance remain open. [Organization curriculum release instructions](../../../infrastructure/gcp/organization-curriculum/README.md).
