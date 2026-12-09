@@ -175,7 +175,7 @@
       "actor": "Verified device session, expected UID, consented manifest and request budgets. Writes require exact Origin and CSRF.",
       "workspace": "The transfer checks personal workspace ownership or a uniquely matched approved organization owner before writes and readback.",
       "object": "Batches reserve fixed digests and stable object IDs. Only the account can read its transfer and copied drafts. Build commits the original version, working draft and import proof in one project transaction.",
-      "source": "Private drafts retain supported fields. Classroom reviews require the exact attempt and reviewing teacher. Build preserves the saved base. Earlier seat requests preserve their prior status in billing history.",
+      "source": "Private drafts retain supported fields. Classroom reviews require the exact attempt and reviewing teacher. Earlier teacher lessons restore as private preparation. Build preserves the saved base. Earlier seat requests preserve their prior status in billing history.",
       "consent": "Explicit review and transfer to the same authenticated owner. Cloud readback is required before device cleanup.",
       "stores": [
         "auth",
@@ -4629,7 +4629,7 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "0b81d47cf13f17983bd471c1a2b70ad89beb53ff9b016dfd367d1ac269216b52"
+      "sha256Lf": "37833efc136f078b8275587e981c1e901d4d0810ee9587ccd7998241eb558c5e"
     },
     {
       "file": "backend/upstream/backend/src/continuity/activity.contract.ts",
@@ -4665,11 +4665,11 @@
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.contract.ts",
-      "sha256Lf": "74347a1741dac889438c6753557bbc8f4c76e0552fda51d7b925e8b72acb0e7a"
+      "sha256Lf": "a9d5f2e0d82b905cb9b4ce2379733edfb97cc1c0257d53f91a909e9cd32860d6"
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.service.ts",
-      "sha256Lf": "c1152e5d3b7ecc3c0671fa6f489aa05894fc781caa276430fff36f11782551c4"
+      "sha256Lf": "398708d67eaf08e717f0c60962d41df23bdd0bf19a0aae1c37c1a0c7da9d945e"
     },
     {
       "file": "backend/upstream/backend/src/migration/device-classwork-transfer.ts",
@@ -4682,6 +4682,10 @@
     {
       "file": "backend/upstream/backend/src/migration/device-review-transfer.ts",
       "sha256Lf": "dfe1cfd049950c28a054f26d80f313f70d78012c896a2efcdeb66f8a486131f0"
+    },
+    {
+      "file": "backend/upstream/backend/src/migration/device-preparation-transfer.ts",
+      "sha256Lf": "7637542375a66d12521f581f5c86969ad43a230fd3cd56073d8a3e53b82250d4"
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.contract.ts",
@@ -5281,7 +5285,7 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "0b81d47cf13f17983bd471c1a2b70ad89beb53ff9b016dfd367d1ac269216b52"
+      "sha256Lf": "37833efc136f078b8275587e981c1e901d4d0810ee9587ccd7998241eb558c5e"
     },
     {
       "file": "backend/upstream/backend/src/platform/product-page.ts",

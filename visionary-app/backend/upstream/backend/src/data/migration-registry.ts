@@ -116,7 +116,8 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
   const teacherReviewTransfer=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261210000066_teacher_review_transfer/migration.sql'),'utf8'));
   const organizationSeatTransfer=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261210000067_organization_seat_transfer/migration.sql'),'utf8'));
   const teacherPreparation=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261210000068_teacher_preparation/migration.sql'),'utf8'));
-  for (const statements of [teacherPreparation, organizationSeatTransfer, teacherReviewTransfer, careerMentoring, organizationMembershipEvents, organizationTopicReference, classworkStudyTransfer, classworkDraftTransfer, guideVoiceClips, publishedStudies, guideAskRuns, projectLearningOrigin, roleHomeTimestamps, supportIntakes, guideSavedView, classroomEditorPositions, guideConversationTransfer, projectDraftTransfer, guardianReports, continuity, accountPreference, localLearning, guide, projectSources, classworkStudy, classroomCurriculum, classroomAssessment, classroomGuide, career, accountUpdates, settings, organizationNotifications, organizationReportExports]) {
+  const teacherPreparationTransfer=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261210000069_teacher_preparation_transfer/migration.sql'),'utf8'));
+  for (const statements of [teacherPreparationTransfer, teacherPreparation, organizationSeatTransfer, teacherReviewTransfer, careerMentoring, organizationMembershipEvents, organizationTopicReference, classworkStudyTransfer, classworkDraftTransfer, guideVoiceClips, publishedStudies, guideAskRuns, projectLearningOrigin, roleHomeTimestamps, supportIntakes, guideSavedView, classroomEditorPositions, guideConversationTransfer, projectDraftTransfer, guardianReports, continuity, accountPreference, localLearning, guide, projectSources, classworkStudy, classroomCurriculum, classroomAssessment, classroomGuide, career, accountUpdates, settings, organizationNotifications, organizationReportExports]) {
     if (statements[0]?.trim() !== 'BEGIN' || statements.at(-1)?.trim() !== 'COMMIT') throw Error('INVALID_SQL_ARTIFACT');
   }
   return [registerMigration({version:1,name:'data-01-workspace-domain',requires:[],statements:splitSql(sql),reversible:false}),
@@ -185,5 +186,6 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
     registerMigration({version:65,name:'career-mentoring',requires:[37,38],statements:careerMentoring.slice(1,-1),reversible:false}),
     registerMigration({version:66,name:'teacher-review-transfer',requires:[51,62],statements:teacherReviewTransfer.slice(1,-1),reversible:false}),
     registerMigration({version:67,name:'organization-seat-transfer',requires:[42,66],statements:organizationSeatTransfer.slice(1,-1),reversible:false}),
-    registerMigration({version:68,name:'teacher-preparation',requires:[36,67],statements:teacherPreparation.slice(1,-1),reversible:false})];
+    registerMigration({version:68,name:'teacher-preparation',requires:[36,67],statements:teacherPreparation.slice(1,-1),reversible:false}),
+    registerMigration({version:69,name:'teacher-preparation-transfer',requires:[68],statements:teacherPreparationTransfer.slice(1,-1),reversible:false})];
 }

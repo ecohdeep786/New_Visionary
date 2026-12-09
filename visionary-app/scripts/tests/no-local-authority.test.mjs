@@ -28,6 +28,7 @@ const cleanupKeys = new Map([
   ['removeConfirmedDeviceClasswork', 'classworkKey'],
   ['removeConfirmedDeviceClassworkStudies', 'studyKey'],
   ['removeConfirmedTeacherReviews', 'reviewKey'],
+  ['removeConfirmedPreparationDrafts', 'resourceEditorKey'],
   ['removeConfirmedDeviceSeatRequests', 'seatKey'],
 ]);
 

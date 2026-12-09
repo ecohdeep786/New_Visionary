@@ -15,17 +15,23 @@ type StoredDraft = { id: string; revision: number; title: string; instructions: 
 const scopeSql = (actor: Scope) => Prisma.sql`r.uid=${actor.uid} AND r.workspace_id=${actor.workspaceId} AND r.kind='teacher-lesson'`;
 const pageSize = 20;
 
-async function scopedDraft(tx: ClassroomTx, actor: Scope, id: string) {
+export async function findPreparationDraft(tx: ClassroomTx, actor: Scope, id: string) {
   const [draft] = await tx.$queryRaw<StoredDraft[]>`
     SELECT r.id,d.revision,d.title,d.instructions,d.curriculum_link AS curriculum,d.editor_position AS "editorPosition",
       d.updated_at AS "updatedAt"
       FROM resources r JOIN resource_drafts d ON d.resource_id=r.id
       WHERE ${scopeSql(actor)} AND r.id=${id}::uuid`;
+  return draft;
+}
+
+async function scopedDraft(tx: ClassroomTx, actor: Scope, id: string) {
+  const draft = await findPreparationDraft(tx, actor, id);
   if (!draft) throw classroomUnavailable();
   return draft;
 }
 
-async function createDraft(tx: ClassroomTx, actor: Scope, id: string, draft: Draft) {
+export async function insertPreparationDraft(tx: ClassroomTx, actor: Scope, id: string,
+  draft: Pick<Draft, 'title' | 'instructions' | 'curriculum' | 'editorPosition'>) {
   await requireCurriculum(tx, draft.curriculum, true);
   await tx.$executeRaw`INSERT INTO resources(id,uid,workspace_id,kind)
     VALUES (${id}::uuid,${actor.uid},${actor.workspaceId},'teacher-lesson')`;
@@ -77,7 +83,7 @@ export class ClassroomPreparationService {
     classRole(actor, 'teacher');
     return this.db.transaction(async tx => {
       await lockClassroomScopes(tx, [actor]);
-      return classroomCommand(tx, actor, 'create_preparation', null, draft, () => createDraft(tx, actor, randomUUID(), draft));
+      return classroomCommand(tx, actor, 'create_preparation', null, draft, () => insertPreparationDraft(tx, actor, randomUUID(), draft));
     });
   }
 

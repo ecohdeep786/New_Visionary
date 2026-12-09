@@ -455,10 +455,103 @@ export function reviewDeviceTeacherDrafts(uid: string) {
 
 export type DeviceTeacherReview = ReturnType<typeof reviewDeviceTeacherDrafts>;
 
+const resourceEditorKey = 'visionary_resource_editor_v1';
+const lessonDraftFields = new Set(['id', 'kind', 'title', 'body', 'status', 'audience', 'updatedAt', 'checks', 'objectiveSnapshot']);
+
+function readResourceEditor(bytes: string) {
+ const store: unknown = JSON.parse(bytes);
+ if (!object(store) || store.version !== 1 || !object(store.spaces)) throw Error('Earlier lesson drafts could not be read.');
+ return { ...store, spaces: store.spaces };
+}
+
+function privateLessonDocument(draft: Record<string, unknown>) {
+ return draft.kind === 'lesson' && draft.status === 'draft' && draft.audience === 'Personal' &&
+   Object.keys(draft).every(key => lessonDraftFields.has(key)) &&
+   (draft.checks === undefined || Array.isArray(draft.checks) && draft.checks.length === 0) && draft.objectiveSnapshot == null;
+}
+
+function earlierPreparation(id: string, baseKey: string, value: unknown, resources: unknown[]) {
+ if (!legacyReference.test(id) || !object(value) || Object.keys(value).some(key => !['draft', 'baseRevision', 'savedAt'].includes(key)) ||
+     !legacyTimestamp(value.savedAt) || !object(value.draft) || !privateLessonDocument(value.draft)) return null;
+ const { title, body, id: resourceId } = value.draft;
+ if (!boundedText(title, 180) || title.trim() !== title || /[\x00-\x1f\x7f\p{Surrogate}]/u.test(title) ||
+     typeof body !== 'string' || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\p{Surrogate}]/u.test(body) ||
+     documentEncoder.encode(body).length > 12000) return null;
+ if (baseKey === 'new:lesson') {
+   if (resourceId !== undefined || value.baseRevision !== undefined) return null;
+ } else {
+   if (resourceId !== baseKey || baseKey.startsWith('new:')) return null;
+   const originals = resources.filter(item => object(item) && item.id === baseKey);
+   const original = originals[0];
+   if (originals.length !== 1 || !object(original) || !privateLessonDocument(original)) return null;
+   const revision = JSON.stringify([original.updatedAt, original.title, original.body, original.status,
+     original.audience, original.checks, original.members, original.classIds, original.objectiveSnapshot]);
+   if (value.baseRevision !== revision) return null;
+ }
+ return { id, title, instructions: body };
+}
+
+export function reviewDevicePreparationDrafts(uid: string) {
+ const { sourceWorkspaceId, workspaceBytes, data, blocked } = approvedDeviceWorkspace(uid, 'teacher', 'preparationDrafts');
+ const result = { sourceWorkspaceId, workspaceBytes, blocked, bytes: null as string | null,
+   archive: new Map<string, unknown>(), rows: [] as NonNullable<ReturnType<typeof earlierPreparation>>[] };
+ if (!workspaceBytes) return result;
+ const bytes = localStorage.getItem(resourceEditorKey);
+ if (!bytes) return result;
+ const { spaces } = readResourceEditor(bytes);
+ if (!Object.hasOwn(spaces, sourceWorkspaceId)) return result;
+ const slots = spaces[sourceWorkspaceId];
+ if (!object(slots)) throw Error('Earlier lesson drafts could not be read.');
+ result.bytes = bytes;
+ const resources = data && Array.isArray(data.resources) ? data.resources : [];
+ for (const [id, value] of Object.entries(slots)) {
+   const separator = id.lastIndexOf(':tab:');
+   const baseKey = separator >= 0 ? id.slice(0, separator) : id;
+   if (baseKey !== 'new:lesson' && !(object(value) && object(value.draft) && value.draft.kind === 'lesson')) continue;
+   result.archive.set(id, value);
+   const row = separator < 0 || tabId.test(id.slice(separator + 5)) ? earlierPreparation(id, baseKey, value, resources) : null;
+   if (row) result.rows.push(row);
+   else result.blocked++;
+ }
+ result.rows.sort((a, b) => a.id < b.id ? -1 : 1);
+ return result;
+}
+
+export type DevicePreparationReview = ReturnType<typeof reviewDevicePreparationDrafts>;
+
+export function currentDevicePreparationReview(review: DevicePreparationReview) {
+ if (deviceCopyQuarantined(review.sourceWorkspaceId, 'preparationDrafts')) return false;
+ try {
+   return review.workspaceBytes !== null && review.bytes !== null &&
+     localStorage.getItem(workspaceKey) === review.workspaceBytes && localStorage.getItem(resourceEditorKey) === review.bytes;
+ } catch { return false; }
+}
+
+export function exportEarlierPreparationDrafts(review: DevicePreparationReview) {
+ if (!currentDevicePreparationReview(review)) throw Error('Review this device again before downloading.');
+ return { version: 1, drafts: Object.fromEntries(review.archive) };
+}
+
+export function removeConfirmedPreparationDrafts(review: DevicePreparationReview, ids: string[]) {
+ const confirmed = new Set(ids);
+ if (!currentDevicePreparationReview(review) || !confirmed.size || confirmed.size !== ids.length ||
+     !ids.every(id => review.rows.some(row => row.id === id))) return false;
+ try {
+   const store = readResourceEditor(review.bytes!);
+   const slots = store.spaces[review.sourceWorkspaceId];
+   if (!object(slots) || !ids.every(id => Object.hasOwn(slots, id))) return false;
+   for (const id of confirmed) delete slots[id];
+   if (!Object.keys(slots).length) delete store.spaces[review.sourceWorkspaceId];
+   if (Object.keys(store.spaces).length) localStorage.setItem(resourceEditorKey, JSON.stringify(store));
+   else localStorage.removeItem(resourceEditorKey);
+   return true;
+ } catch { return false; }
+}
+
 const seatKey = 'visionary_organization_billing_v1';
 const earlierSeatStates = ['pending', 'acknowledged', 'cancelled'] as const;
 
-const seatDate = (value: unknown): value is string => typeof value === 'string' && value.length === 24 &&
+const legacyTimestamp = (value: unknown): value is string => typeof value === 'string' && value.length === 24 &&
  Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
 
 function earlierSeatRow(row: Record<string, unknown>, uid: string, email: string) {
@@ -469,9 +562,9 @@ function earlierSeatRow(row: Record<string, unknown>, uid: string, email: string
  if (typeof id !== 'string' || !tabId.test(id) || !boundedInteger(seats, 1, 100000) ||
      !boundedText(purpose, 1000) || purpose !== purpose.trim() ||
      /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\p{Surrogate}]/u.test(purpose) ||
-     !status || !seatDate(at)) return null;
+     !status || !legacyTimestamp(at)) return null;
  if (status === 'pending' ? updatedAt !== undefined || updatedBy !== undefined
-     : !seatDate(updatedAt) || updatedAt < at || updatedBy !== uid) return null;
+     : !legacyTimestamp(updatedAt) || updatedAt < at || updatedBy !== uid) return null;
  return { id, requestedBy: uid, organizationEmail: email, seats, purpose, status, at,
    statusAt: status === 'pending' ? null : updatedAt as string };
 }

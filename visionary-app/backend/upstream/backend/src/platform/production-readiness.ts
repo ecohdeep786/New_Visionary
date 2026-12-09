@@ -174,7 +174,8 @@ export async function checkLocalMigrationAccess(tx: Prisma.TransactionClient, in
         WHERE conrelid=to_regclass('local_migration_items') AND conname='local_migration_items_kind_check'
         AND position('classworkDrafts' IN pg_get_constraintdef(oid))>0
         AND position('classworkStudies' IN pg_get_constraintdef(oid))>0
-        AND position('reviewDrafts' IN pg_get_constraintdef(oid))>0 AND convalidated))
+        AND position('reviewDrafts' IN pg_get_constraintdef(oid))>0
+        AND position('preparationDrafts' IN pg_get_constraintdef(oid))>0 AND convalidated))
       AND (NOT ${includeClasswork} OR EXISTS (SELECT 1 FROM pg_constraint
         WHERE conrelid=to_regclass('local_migrations') AND conname='local_migrations_role_check'
         AND position('teacher' IN pg_get_constraintdef(oid))>0 AND convalidated))

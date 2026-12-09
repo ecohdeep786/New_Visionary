@@ -70,6 +70,7 @@ COPY backend/upstream/backend/prisma/migrations/20261210000065_career_mentoring/
 COPY backend/upstream/backend/prisma/migrations/20261210000066_teacher_review_transfer/ ./prisma/migrations/20261210000066_teacher_review_transfer/
 COPY backend/upstream/backend/prisma/migrations/20261210000067_organization_seat_transfer/ ./prisma/migrations/20261210000067_organization_seat_transfer/
 COPY backend/upstream/backend/prisma/migrations/20261210000068_teacher_preparation/ ./prisma/migrations/20261210000068_teacher_preparation/
+COPY backend/upstream/backend/prisma/migrations/20261210000069_teacher_preparation_transfer/ ./prisma/migrations/20261210000069_teacher_preparation_transfer/
 COPY backend/upstream/backend/src/data/ ./src/data/
 COPY infrastructure/gcp/data-job/tsconfig.json ./tsconfig.json
 RUN ./node_modules/.bin/prisma generate && ./node_modules/.bin/tsc -p tsconfig.json && npm prune --omit=dev --ignore-scripts --no-audit --no-fund
@@ -149,6 +150,7 @@ COPY --from=build --chown=node:node /build/prisma/migrations/20261210000065_care
 COPY --from=build --chown=node:node /build/prisma/migrations/20261210000066_teacher_review_transfer/ ./prisma/migrations/20261210000066_teacher_review_transfer/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261210000067_organization_seat_transfer/ ./prisma/migrations/20261210000067_organization_seat_transfer/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261210000068_teacher_preparation/ ./prisma/migrations/20261210000068_teacher_preparation/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261210000069_teacher_preparation_transfer/ ./prisma/migrations/20261210000069_teacher_preparation_transfer/
 USER node
 ENTRYPOINT ["node", "dist/src/data/migration-command.js"]
 CMD ["plan"]

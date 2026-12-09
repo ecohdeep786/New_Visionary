@@ -355,6 +355,126 @@ async function verifyTeacherTransfer({ teacher, teacherEmail, learner, classId, 
   note('Teacher review transfer matched the exact current submission and guarded a newer review and a foreign account. A lost write response replayed once, and a failed readback kept the device copy. A fresh teacher sign-in restored the exact private feedback and points in the production document. Returning work released the feedback and preserved the learner’s original submission.');
 }
 
+async function verifyPreparationTransfer({ teacher, teacherEmail, learner, classId }) {
+  const { page, uid, workspaceId } = teacher;
+  const space = uid + ':teacher';
+  const otherSpace = learner.uid + ':teacher';
+  const key = 'visionary_resource_editor_v1';
+  const id = 'new:lesson:tab:' + randomUUID();
+  const savedAt = new Date().toISOString();
+  const title = 'Earlier preparation for comparing fractions';
+  const instructions = 'Shade both rectangles.\nCompare the two fractions and explain.';
+  const draft = { title, body: instructions, status: 'draft', audience: 'Personal', kind: 'lesson' };
+  const original = { ...draft, id: randomUUID(), title: 'Earlier saved lesson', updatedAt: savedAt };
+  const revision = JSON.stringify([original.updatedAt, original.title, original.body, original.status, original.audience, null, null, null, null]);
+  const retained = {
+    [original.id]: { draft: { ...original, body: 'An edit from a stale saved revision.' }, baseRevision: revision.replace(original.title, 'An older title'), savedAt },
+    'new:lesson': { draft: { ...draft, title: 'Lesson with earlier checks', checks: [{ id: randomUUID(), prompt: 'How did you choose a whole?' }] }, savedAt },
+    'new:goal': { draft: { kind: 'goal', title: 'Another workspace tool', body: 'Keep in its source.' }, savedAt },
+  };
+  const foreign = { 'new:lesson': { draft: { ...draft, title: 'Another account’s older preparation' }, savedAt } };
+  const store = { version: 1, spaces: { [space]: { [id]: { draft, savedAt }, ...retained }, [otherSpace]: foreign } };
+  const workspace = { version: 2, people: [{ id: uid, roles: ['teacher'] }],
+    workspaces: [{ id: space, personId: uid, role: 'teacher' }], data: { [space]: { resources: [original] } }, relationships: [] };
+  await page.evaluate(({ key, store, workspace }) => {
+    localStorage.setItem('visionary_workspace_v2', JSON.stringify(workspace));
+    localStorage.setItem(key, JSON.stringify(store));
+  }, { key, store, workspace });
+  const deviceCopy = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)), key);
+  const prepApi = '/classroom/preparations';
+  const interruption = () => text(page, 'The transfer was interrupted. Retry to continue. Your device copy is still here.').waitFor();
+  await page.goto(settings, { waitUntil: 'domcontentloaded' });
+  await button(page, 'Review device records').click();
+  await text(page.getByRole('list', { name: 'Preparation drafts' }), title).waitFor();
+  await text(page, '2 preparation drafts stay on this device.').waitFor();
+  assert.deepEqual((await expectStatus(await read(teacher, prepApi))).items, []);
+  assert.deepEqual(await deviceCopy(), store);
+  const downloading = page.waitForEvent('download');
+  await button(page, 'Download preparation draft backup').click();
+  const archive = JSON.parse(await readFile(await (await downloading).path(), 'utf8'));
+  const { 'new:goal': unmatchedTool, ...earlierLessons } = store.spaces[space];
+  assert.deepEqual(unmatchedTool, retained['new:goal']);
+  assert.deepEqual(archive.drafts, earlierLessons);
+
+  const readback = url => url.pathname.startsWith(pathFor(teacher, prepApi) + '/');
+  await page.route(readback, route => route.abort('failed'));
+  const applied = page.waitForResponse(response => response.url().endsWith('/batches'));
+  await button(page, 'Move reviewed records').click();
+  const response = await applied;
+  const batchCommand = response.request().postDataJSON();
+  assert.deepEqual(batchCommand.records, { preparationDrafts: [{ id, title, instructions }] });
+  const batch = await expectStatus(response);
+  const objectId = batch.mapping[id];
+  assert.ok(objectId);
+  await interruption();
+  assert.deepEqual(await deviceCopy(), store);
+  const statusPath = transfer + '/status?' + new URLSearchParams({ workspaceId, sourceDigest: batch.sourceDigest });
+  assert.equal((await expectStatus(await request(page, statusPath, uid))).transfer.status, 'in_progress');
+  await page.unroute(readback);
+  const detail = prepApi + '/' + objectId;
+  const restored = await expectStatus(await read(teacher, detail));
+  assert.deepEqual(restored.draft.value, { title, instructions, curriculum: null, editorPosition: null });
+  assert.equal(restored.draft.revision, 1);
+  const changed = structuredClone(batchCommand);
+  changed.records.preparationDrafts[0].instructions = 'Different content in a retry.';
+  await expectStatus(await request(page, transfer + '/' + batch.migrationId + '/batches', uid, changed), 409);
+
+  let commitStatus, savedReceipt;
+  await page.route('**/api/account/migration/local/*/commit', async route => {
+    const saved = await route.fetch();
+    commitStatus = saved.status();
+    savedReceipt = await saved.json();
+    await route.abort('failed');
+  }, { times: 1 });
+  await button(page, 'Try again').click();
+  await interruption();
+  assert.equal(commitStatus, 200, savedReceipt?.message);
+  assert.equal(savedReceipt.status, 'complete');
+  assert.deepEqual(await deviceCopy(), store);
+  await button(page, 'Try again').click();
+  await text(page, 'Moved one preparation draft to your account.').waitFor();
+  assert.deepEqual(await deviceCopy(), { version: 1, spaces: { [space]: retained, [otherSpace]: foreign } });
+  const confirmed = (await expectStatus(await request(page, statusPath, uid))).transfer;
+  assert.equal(confirmed.preparationId, objectId);
+  assert.equal(confirmed.receiptDigest, savedReceipt.receiptDigest);
+  assert.deepEqual((await expectStatus(await read(teacher, prepApi))).items.map(item => item.id), [objectId]);
+  assert.equal(await realm.f.db.auditEvent.count({ where: { operation: 'device_transfer.batch_applied', resourceId: batch.migrationId } }), 1);
+
+  await expectStatus(await request(learner.page, pathFor(teacher, detail), learner.uid), 404);
+  const otherEmail = randomUUID() + '@example.test';
+  await realm.admin.createUser({ email: otherEmail, password, emailVerified: true });
+  const outsider = await newDevice(otherEmail, 'teacher');
+  await expectStatus(await read(outsider, detail), 404);
+  await outsider.page.context().close();
+  const fresh = await newDevice(teacherEmail, 'teacher', { width: 390, height: 844 });
+  const path = '/dashboard/prepare?lesson=' + objectId;
+  const documents = 'http://127.0.0.1:' + apiPort;
+  const settingsDoc = await fresh.page.request.get(documents + '/dashboard/settings');
+  assert.equal(settingsDoc.status(), 200);
+  assert.match(markup(await settingsDoc.text()), /Open the saved preparation draft/);
+  const document = await fresh.page.request.get(documents + path);
+  assert.equal(document.status(), 200);
+  assert.equal(document.headers()['x-visionary-revision'], commit);
+  assert.match(document.headers()['cache-control'], /no-store/);
+  assert.ok(markup(await document.text()).includes(instructions));
+  await fresh.page.goto(settings, { waitUntil: 'domcontentloaded' });
+  await fresh.page.getByRole('link', { name: 'Open the saved preparation draft', exact: true }).click();
+  await fresh.page.waitForURL(base + path);
+  const editor = fresh.page.getByRole('region', { name: 'Lesson draft', exact: true });
+  assert.equal(await editor.getByRole('textbox', { name: 'Lesson instructions', exact: true }).inputValue(), instructions);
+  assert.equal(await fresh.page.evaluate(key => localStorage.getItem(key), key), null);
+  await fresh.page.screenshot({ path: join(evidence, 'restored-lesson-preparation.png'), animations: 'disabled' });
+
+  const assignment = await write(fresh, detail + '/assignment', { classId, expectedRevision: 1 });
+  const assignmentPath = '/assignments/' + assignment.id;
+  await expectStatus(await read(learner, assignmentPath), 404);
+  await write(fresh, assignmentPath + '/publish', { expectedRevision: assignment.revision });
+  const published = await expectStatus(await read(learner, assignmentPath));
+  assert.equal(published.published.instructions, instructions);
+  await fresh.page.context().close();
+  note('An earlier teaching draft restored exact instructions in a fresh signed-in server-rendered Prepare page. Failed readback and a lost receipt kept local copies until confirmation. Replay created one lesson. Other accounts were denied. Only an explicit class publication delivered the instructions to its learner.');
+}
+
 try {
   Object.assign(process.env, { DATA_LOCAL_MIGRATION_ENABLED: 'true', DATA_CLASSROOM_ENABLED: 'true' });
   realm = await startCurriculumRealm({ root, workDir: evidence, databaseUrl, note,
@@ -511,6 +631,7 @@ try {
   const earlierStudy = await verifyEarlierStudy(learner, deviceB, teacher, other);
   await verifyTeacherTransfer({ teacher, teacherEmail, learner, classId: home.id, assignmentId: freshId, submissionId: submission,
     newerAssignmentId: emptyId, newerSubmissionId: openEmpty.id });
+  await verifyPreparationTransfer({ teacher, teacherEmail, learner, classId: home.id });
   proof.passed = true;
   proof.preview = base + earlierStudy;
   await writeFile(evidenceFile, JSON.stringify(proof, null, 2) + '\n');
