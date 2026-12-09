@@ -916,6 +916,22 @@
           "afterSha256": "6615665c2104f2c8711a76bb606bbb853281c909ba857441bc0d12a116b83d56"
         }
       ]
+    },
+    {
+      "id": "2026-12-09-guide-conversation-transfer",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, WP-03 and WP-11.",
+      "reason": "Restore reviewed personal device conversations with their historical turns and private question draft.",
+      "diff": "integration/upstream-patches/2026-12-09-guide-conversation-transfer.patch",
+      "diffSha256": "0889ebe0aca7652ce41d792b7060328e8864bbc9f716fc630908c0ea4f5a47de",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "6615665c2104f2c8711a76bb606bbb853281c909ba857441bc0d12a116b83d56",
+          "afterSha256": "7b29e8e6416dcc41d58b9f5712d7394218297a25840825d9d030e352dd5d7fd8"
+        }
+      ]
     }
   ]
 }

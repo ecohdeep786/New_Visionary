@@ -1,0 +1,44 @@
+diff --git a/backend/upstream/backend/prisma/schema.prisma b/backend/upstream/backend/prisma/schema.prisma
+index 7928a63a..14c0a8a9 100644
+--- a/backend/upstream/backend/prisma/schema.prisma
++++ b/backend/upstream/backend/prisma/schema.prisma
+@@ -981,6 +981,8 @@ model GuideConversation {
+   id             String     @id
+   uid            String
+   workspaceId    String
++  title          String?
++  deviceFingerprint String?
+   contextKind    String?
+   contextId      String?
+   sourceRevision String?
+@@ -991,8 +993,10 @@ model GuideConversation {
+   workspace      Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+   draft          GuideDraft?
+   turns          GuideTurn[]
++  deviceTurns    GuideDeviceTurn[]
+   runs           GuideRun[]
+ 
++  @@unique([id, deviceFingerprint], map: "guide_conversations_device_identity_key")
+   @@index([uid, workspaceId, updatedAt, id], map: "guide_conversations_owner_history_idx")
+   @@map("guide_conversations")
+ }
+@@ -1041,6 +1045,19 @@ model GuideTurn {
+   @@map("guide_turns")
+ }
+ 
++model GuideDeviceTurn {
++  conversationId    String
++  deviceFingerprint String
++  sequence          Int
++  role              String
++  text              String
++  createdAt         DateTime
++  conversation      GuideConversation @relation(fields: [conversationId, deviceFingerprint], references: [id, deviceFingerprint], onDelete: Cascade, onUpdate: NoAction, map: "guide_device_turns_import_fkey")
++
++  @@id([conversationId, sequence])
++  @@map("guide_device_turns")
++}
++
+ model GuideRunEvent {
+   runId       String
+   sequence    Int
