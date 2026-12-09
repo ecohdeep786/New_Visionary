@@ -502,9 +502,9 @@ export function removeConfirmedDeviceClassworkStudies(review: DeviceClassworkStu
    const selected = remaining[review.sourceWorkspaceId];
    for (const id of transferredIds) delete selected[id];
    if (!Object.keys(selected).length) delete remaining[review.sourceWorkspaceId];
-   const key = studyStorageKey(review.uid);
-   if (Object.keys(remaining).length) localStorage.setItem(key, JSON.stringify(remaining));
-   else localStorage.removeItem(key);
+   const studyKey = studyStorageKey(review.uid);
+   if (Object.keys(remaining).length) localStorage.setItem(studyKey, JSON.stringify(remaining));
+   else localStorage.removeItem(studyKey);
    return true;
  } catch { return false; }
 }

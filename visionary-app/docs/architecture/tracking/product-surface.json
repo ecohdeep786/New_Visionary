@@ -68572,7 +68572,7 @@
     },
     {
       "file": "frontend/src/services/localMigrationService.ts",
-      "sourceSha256": "ab5b3d467a530922a798a89638558e9a0cc824cbc86a91481de73236101da1bd"
+      "sourceSha256": "a15740ee5d7920dc965501d296f5e8d658bce09acfaadb51bbd6e0fc4de41b7a"
     },
     {
       "file": "frontend/src/services/memberCohortsClient.js",
