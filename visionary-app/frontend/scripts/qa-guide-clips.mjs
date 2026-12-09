@@ -150,7 +150,7 @@ try {
   await workerDb.$executeRawUnsafe("UPDATE guide_transcription_worker_health SET state='awaiting_model_runtime',adapter_version=NULL");
   await first.goto(realm.base + route);
   await first.getByText('Clip transcription is waiting for the voice service.', { exact: true }).waitFor();
-  assert.equal(await first.getByLabel('Question draft').inputValue(), 'Keep this typed question.');
+  assert.equal(await first.getByRole('textbox', { name: 'Question draft' }).inputValue(), 'Keep this typed question.');
   assert.equal(await button(first, 'Record a clip').count(), 0);
   assert.equal(await worker.probe(), modelVersion);
   await first.goto(realm.base + route);
@@ -163,11 +163,12 @@ try {
   assert.equal(uploaded.status(), 200, (await uploaded.text()).slice(0, 280));
   const uploadUrl = new URL(uploaded.url());
   const uploadPath = uploadUrl.pathname + uploadUrl.search;
-  const pcm = uploaded.request().postDataBuffer();
-  assert.ok(pcm?.some(value => value !== 0));
   const queued = await uploaded.json();
   const clipId = queued.clip.id;
   assert.equal(queued.clip.status, 'queued');
+  const [savedAudio] = await workerDb.$queryRawUnsafe('SELECT audio FROM guide_transcriptions WHERE conversation_id=$1 AND id=$2::uuid', id, clipId);
+  const pcm = Buffer.from(savedAudio.audio);
+  assert.ok(pcm.some(value => value !== 0));
   await first.getByText('Clip saved. Waiting for transcription.', { exact: true }).waitFor();
   await first.close();
   await second.goto(realm.base + route);
