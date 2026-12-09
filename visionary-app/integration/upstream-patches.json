@@ -996,6 +996,28 @@
           "afterSha256": "f031b0c3273a4da2f80487affbcb9d78aa20e76f8068d0fe56de5c9213501ad4"
         }
       ]
+    },
+    {
+      "id": "2026-12-09-published-topic-studies",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, WP-02 and §6.3.",
+      "reason": "Bind reviewed lessons and exercise banks to exact publications in PostgreSQL.",
+      "diff": "integration/upstream-patches/2026-12-09-published-topic-studies.patch",
+      "diffSha256": "eb614e274db939bd261fde0aaaa2ee566a21e815edc4fd0a4f88a2160fae84cb",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "f031b0c3273a4da2f80487affbcb9d78aa20e76f8068d0fe56de5c9213501ad4",
+          "afterSha256": "5e872890c0646e5bfb8f49d987644607cc2bc2833e41ee8fcd562c82e2ac2a9e"
+        },
+        {
+          "source": "backend",
+          "path": "backend/prisma/seed.ts",
+          "beforeSha256": "0a6d69234c79a4c21c857bb7d938cc38c8df0d6a77ea220c9f80a878e6188f53",
+          "afterSha256": "8ceb261af9b05104bd76aca64a504af62358caa012c35a93c2265bf53b240e14"
+        }
+      ]
     }
   ]
 }

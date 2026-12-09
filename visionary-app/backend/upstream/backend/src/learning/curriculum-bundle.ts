@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { curriculumClassLevel, curriculumReleaseSelection, curriculumSelectionKey } from './curriculum-selection';
+import { normalizePublishedStudy } from './published-study.content';
 
 const ID = /^[a-z0-9][a-z0-9-]{0,179}$/;
 const POINT = /^[0-9]+(?:\.[0-9]+){0,3}$/;
@@ -92,12 +93,18 @@ function normalizeConcept(input: unknown, path: string, ids: string[]) {
 }
 function normalizeTopic(input: unknown, path: string, ids: string[]) {
   const row = object(input, path);
-  exact(row, ['id', 'title', 'pointNumber', 'sortOrder', 'concepts'], path);
+  exact(row, ['id', 'title', 'pointNumber', 'sortOrder', 'concepts', 'study'], path);
   const id = identifier(row.id, `${path}.id`);
   ids.push(id);
   const concepts = list(row.concepts, `${path}.concepts`, 1000).map((item, index) => normalizeConcept(item, `${path}.concepts.${index}`, ids));
   uniquePositions(concepts, `${path}.concepts`);
-  return { ...row, id, title: text(row.title, `${path}.title`, 2000), pointNumber: pointNumber(row.pointNumber, `${path}.pointNumber`), sortOrder: position(row.sortOrder, `${path}.sortOrder`), concepts };
+  let study;
+  if (row.study !== undefined) {
+    try { study = normalizePublishedStudy(row.study); }
+    catch (error) { return fail(`${path}.study`, (error as Error).message); }
+  }
+  return { ...row, id, title: text(row.title, `${path}.title`, 2000), pointNumber: pointNumber(row.pointNumber, `${path}.pointNumber`),
+    sortOrder: position(row.sortOrder, `${path}.sortOrder`), concepts, ...(study ? { study } : {}) };
 }
 function normalizeChapter(input: unknown, path: string, ids: string[]) {
   const row = object(input, path);

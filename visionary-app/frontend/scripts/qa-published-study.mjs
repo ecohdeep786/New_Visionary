@@ -1,0 +1,191 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { mkdtemp, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+import { startCurriculumRealm } from './curriculum-realm.mjs';
+import { liveIdentity, loginViaUi } from './qa-session.mjs';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const databaseUrl = process.env.DATA_TEST_DATABASE_URL;
+assert.ok(databaseUrl, 'Use the disposable PostgreSQL database.');
+const evidence = await mkdtemp(join(tmpdir(), 'visionary-published-study-'));
+const commit = process.env.VISIONARY_STUDY_QA_COMMIT ?? execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+assert.match(commit, /^[a-f0-9]{40}$/);
+const report = { sourceCommit: commit, environment: 'disposable PostgreSQL and Firebase emulators', checks: [] };
+const note = message => { report.checks.push(message); console.log(message); };
+const title = 'Introduction to Rational Numbers';
+const explanation = 'A rational number can be written as a ratio of two integers with a nonzero denominator.';
+const checkPrompt = 'Which ratio equals 0.75?';
+const practicePrompt = 'Which ratio equals 0.2?';
+const practiceChoice = '1/5';
+const practiceFeedback = 'The decimal 0.2 is two tenths, which simplifies to one fifth.';
+const offset = Number(process.env.STUDY_QA_OFFSET ?? 0);
+assert.ok(Number.isSafeInteger(offset) && offset >= 0 && offset < 1000);
+const desktop = { width: 1440, height: 960 };
+const phone = { width: 390, height: 844 };
+let realm, browser;
+
+async function publish(revision) {
+  const release = structuredClone(realm.bundles.get('cbse-secondary-2026-27.json').releases[0]);
+  release.id = 'cbse-class9-study-qa-r' + revision;
+  release.revision = revision;
+  const topic = release.subjects.flatMap(subject => subject.books).flatMap(book => book.chapters)
+    .flatMap(chapter => chapter.topics).find(item => item.title === title);
+  assert.ok(topic);
+  topic.study = {
+    version: 1, answerKeySalt: randomBytes(32).toString('hex'), reviewReference: 'disposable-study-fixture',
+    sourceSection: 'Number Systems', explanation: [explanation],
+    checks: [{
+      id: 'check-decimal', strategy: 'worked_example', prompt: checkPrompt, options: ['3/4', '7/5', '3/8'],
+      answerIndex: 0, feedback: 'Seventy-five hundredths simplifies to three quarters.',
+    }],
+    practice: [{
+      id: 'practice-decimal', prompt: practicePrompt, options: ['1/2', practiceChoice, '1/20'],
+      answerIndex: 1, feedback: practiceFeedback,
+    }],
+  };
+  const normalized = await realm.importCurriculumBundle(realm.f.db, { schemaVersion: 1, releases: [release] });
+  return normalized.releases[0].subjects.flatMap(subject => subject.books).flatMap(book => book.chapters)
+    .flatMap(chapter => chapter.topics).find(item => item.title === title).dbId;
+}
+
+async function login(learn, viewport) {
+  const context = await browser.newContext({ viewport, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  page.setDefaultTimeout(30000);
+  await loginViaUi(page, realm.base, learn);
+  return page;
+}
+
+async function onboard(page) {
+  await page.getByRole('button', { name: /I am a Learner/ }).click();
+  const next = page.getByRole('button', { name: 'Continue', exact: true }).last();
+  await next.click();
+  await page.getByLabel('What should we call you?').fill('Study learner');
+  await page.getByLabel('Your age range').selectOption('adult');
+  await next.click();
+  await page.getByRole('button', { name: /^School\b/ }).click();
+  await page.getByLabel('Preferred learning language').selectOption('English');
+  await next.click();
+  await page.getByLabel('School board').selectOption('CBSE');
+  await page.getByLabel('Class', { exact: true }).selectOption('Class 9');
+  await next.click();
+  await page.getByRole('button', { name: 'Start using Visionary' }).click();
+  await page.waitForURL(/\/dashboard\/home/);
+  const skip = page.getByRole('button', { name: 'Skip introduction' });
+  if (await skip.isVisible()) await skip.click();
+  await page.waitForFunction(() => Boolean(document.querySelector('.workspace-shell')));
+}
+
+async function read(page, route, identity) {
+  const response = await page.request.get(realm.base + route, {
+    headers: { Accept: 'application/json', 'X-Visionary-Account': identity.personId },
+  });
+  return { status: response.status(), body: await response.json() };
+}
+
+async function document(page, route, expected) {
+  const response = await page.request.get('http://127.0.0.1:' + realm.apiPort + route);
+  assert.equal(response.status(), 200);
+  assert.match(response.headers()['cache-control'], /private, no-store/);
+  const html = await response.text();
+  assert.ok(html.includes(expected));
+  assert.doesNotMatch(html, /answerIndex|answerKeySalt|disposable-study-fixture/);
+  return html;
+}
+
+try {
+  process.env.DATA_CONTINUITY_ENABLED = 'true';
+  realm = await startCurriculumRealm({ root, workDir: evidence, databaseUrl, note,
+    config: { base: 'http://127.0.0.1:' + (4296 + offset), apiPort: 3096 + offset,
+      authHost: '127.0.0.1:' + (59396 + offset), firestoreHost: '127.0.0.1:' + (58396 + offset),
+      hubPort: 44396 + offset, isolatedFrontendBuild: true, productionDocumentsCommit: commit } });
+  const topicId = await publish(3);
+  const identity = { email: randomUUID() + '@example.test', password: 'Study-' + randomBytes(16).toString('hex') };
+  await realm.admin.createUser({ ...identity, emailVerified: true });
+  browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--no-proxy-server'] });
+  const first = await login(identity, desktop);
+  await onboard(first);
+  const me = await liveIdentity(first);
+  assert.ok(me?.personId && me.workspaceId);
+  const scope = new URLSearchParams({ workspaceId: me.workspaceId });
+  const nodeRoute = '/dashboard/learn?' + new URLSearchParams({ node: topicId });
+  await first.goto(realm.base + nodeRoute);
+  await first.getByRole('button', { name: 'Open study session' }).click();
+  await first.waitForURL(/\?session=/);
+  const sessionId = new URL(first.url()).searchParams.get('session');
+  const lesson = '/dashboard/learn?' + new URLSearchParams({ session: sessionId });
+  const api = '/api/account/learning/sessions/' + sessionId + '/resume?' + scope;
+  await first.getByText(explanation, { exact: true }).waitFor();
+  await document(first, lesson, explanation);
+  const outline = await read(first, '/api/account/learning/curriculum/node?' + new URLSearchParams({ workspaceId: me.workspaceId, id: topicId }), me);
+  assert.equal(outline.status, 200);
+  assert.doesNotMatch(JSON.stringify(outline.body), /answerIndex|answerKeySalt|Which ratio/);
+  await first.getByRole('button', { name: 'Check', exact: true }).click();
+  await first.getByRole('group', { name: checkPrompt }).waitFor();
+  await first.getByRole('radio', { name: '3/4', exact: true }).check();
+  await first.getByText('Saved to your account', { exact: true }).waitFor();
+  assert.equal((await read(first, api, me)).body.resume.answerDraft.selection, 0);
+  await first.context().close();
+
+  const second = await login(identity, phone);
+  await second.goto(realm.base + lesson);
+  const check = second.getByRole('radio', { name: '3/4', exact: true });
+  await check.waitFor();
+  assert.equal(await check.isChecked(), true);
+  assert.match(await document(second, lesson, checkPrompt), /<input[^>]+type="radio"[^>]+checked/);
+  await second.screenshot({ path: join(evidence, 'check-restored-phone.png') });
+  note('A new sign-in restored the checked radio from the server-rendered document after the first browser closed.');
+  await second.getByRole('button', { name: 'Submit answer', exact: true }).click();
+  await second.getByRole('group', { name: practicePrompt }).waitFor();
+  let saved = (await read(second, api, me)).body;
+  assert.equal(saved.lastAssessment.passed, true);
+  assert.equal(saved.resume.answerDraft, undefined);
+  assert.equal(saved.practice.explanation, undefined);
+
+  await second.goto(realm.base + '/dashboard/practice');
+  const queueItem = second.getByRole('link', { name: new RegExp(title) });
+  await queueItem.waitFor();
+  assert.match(await queueItem.innerText(), /Mathematics.*Question 1 of 1/s);
+  assert.match(await document(second, '/dashboard/practice', title), /Question 1 of 1/);
+  await queueItem.click();
+  await second.getByRole('radio', { name: practiceChoice, exact: true }).check();
+  await second.getByText('Saved to your account', { exact: true }).waitFor();
+  assert.equal((await read(second, api, me)).body.practice.selection, 1);
+  await second.context().close();
+
+  const third = await login(identity, desktop);
+  await third.goto(realm.base + lesson);
+  const answer = third.getByRole('radio', { name: practiceChoice, exact: true });
+  await answer.waitFor();
+  assert.equal(await answer.isChecked(), true);
+  await document(third, lesson, practicePrompt);
+  await third.getByRole('button', { name: 'Check practice answer' }).click();
+  await third.getByText(practiceFeedback, { exact: true }).waitFor();
+  await third.screenshot({ path: join(evidence, 'practice-feedback-desktop.png') });
+  await third.getByRole('button', { name: 'Finish practice' }).click();
+  await third.getByText('Practice complete.', { exact: true }).waitFor();
+  saved = (await read(third, api, me)).body;
+  assert.equal(saved.practice.question, null);
+  assert.doesNotMatch(JSON.stringify(saved), /answerIndex|answerKeySalt/);
+  const queue = await read(third, '/api/account/learning/practice?' + scope, me);
+  assert.equal(queue.status, 200);
+  assert.ok(!queue.body.items.some(item => item.sessionId === sessionId));
+  note('The topic entered the server practice queue, reopened the saved choice after sign-in, and left the queue after confirmed completion.');
+
+  await publish(4);
+  const retired = await read(third, api, me);
+  assert.equal(retired.status, 409);
+  assert.equal(retired.body.code, 'curriculum_source_changed');
+  note('A newer edition closed access to the earlier learning flow with an explicit source conflict.');
+  report.passed = true;
+} finally {
+  await browser?.close();
+  await realm?.close();
+  await writeFile(join(evidence, 'release-evidence.json'), JSON.stringify(report, null, 2));
+  console.log('Evidence directory', evidence);
+}

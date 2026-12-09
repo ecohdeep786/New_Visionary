@@ -251,15 +251,18 @@ export async function checkClassroomGuideSchema(tx: Prisma.TransactionClient) {
 }
 
 export async function checkPublishedCurriculum(tx: Prisma.TransactionClient) {
-  const [catalog] = await tx.$queryRaw<{ published: boolean }[]>`
+  const [catalog] = await tx.$queryRaw<{ published: boolean; studiesReadable: boolean }[]>`
     SELECT EXISTS (SELECT 1 FROM curriculum_releases r
       JOIN subject_master s ON s."curriculumReleaseId"=r.id AND s."isActive"
       JOIN curriculum_sources source ON source.id=s."sourceId" AND source."officialUrl" LIKE 'https://%'
       JOIN book_master b ON b."subjectId"=s.id AND b."isActive"
       JOIN chapter_master c ON c."bookId"=b.id AND c."isActive"
       JOIN topic_master t ON t."chapterId"=c.id AND t.status='active'
-      WHERE r.status='published' AND r."isCurrent") AS published`;
+      WHERE r.status='published' AND r."isCurrent") AS published,
+      has_table_privilege(to_regclass('published_topic_studies'), 'SELECT')
+        AND NOT has_table_privilege(to_regclass('published_topic_studies'), 'INSERT,UPDATE,DELETE,TRUNCATE') AS "studiesReadable"`;
   if (!catalog?.published) throw Error('Published curriculum is unavailable.');
+  if (!catalog.studiesReadable) throw Error('Published study access could not be confirmed.');
 }
 
 async function checkLearningIndexes(db: Firestore) {

@@ -1,25 +1,38 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { PrismaClient } from '@prisma/client';
+import { createHash } from 'node:crypto';
+import { Prisma, PrismaClient } from '@prisma/client';
 import { importCurriculumBundle } from './curriculum-import';
+import { CurriculumBundleError } from '../src/learning/curriculum-bundle';
 import { quoteIdentifier } from '../src/data/migration-identities';
 
 const prisma = new PrismaClient();
 const directory = join(__dirname, 'curriculum');
 const apply = process.env.CURRICULUM_IMPORT_APPLY === 'true';
 const target = process.env.CURRICULUM_IMPORT_TARGET || 'synthetic';
+const reviewedBundle = process.env.CURRICULUM_REVIEWED_BUNDLE_PATH;
 
 async function main() {
   if (apply && !['synthetic', 'development', 'staging'].includes(target)) {
     throw new Error('Curriculum import requires an explicit synthetic, development, or staging target.');
   }
-  const files = readdirSync(directory).filter(name => name.endsWith('.json')).sort();
+  const files = reviewedBundle ? ['reviewed-release.json'] : readdirSync(directory).filter(name => name.endsWith('.json')).sort();
   if (!files.length) throw new Error('No verified curriculum bundles were found.');
   for (const name of files) {
-    const path = join(directory, name);
+    const path = reviewedBundle || join(directory, name);
     if (statSync(path).size > 5_000_000) throw new Error(`${name} exceeds the curriculum bundle size limit.`);
-    const bundle = JSON.parse(readFileSync(path, 'utf8'));
-    const result = await importCurriculumBundle(prisma, bundle, { dryRun: !apply });
+    const bytes = readFileSync(path);
+    if (reviewedBundle && createHash('sha256').update(bytes).digest('hex') !== process.env.CURRICULUM_REVIEWED_BUNDLE_SHA256) {
+      throw new Error('The reviewed curriculum bundle digest could not be confirmed.');
+    }
+    let bundle: unknown;
+    try { bundle = JSON.parse(bytes.toString('utf8')); }
+    catch { throw new Error(`${name} must contain valid JSON.`); }
+    const result = await importCurriculumBundle(prisma, bundle, { dryRun: !apply }).catch(error => {
+      if (error instanceof CurriculumBundleError) throw error;
+      const code = error instanceof Prisma.PrismaClientKnownRequestError ? ` (${error.code})` : '';
+      throw new Error(`Curriculum publication transaction failed${code}.`);
+    });
     console.log(JSON.stringify({ file: name, target, dryRun: result.dryRun, manifestDigest: result.manifestDigest, counts: result.counts }));
   }
   const runtimeRole = process.env.CURRICULUM_RUNTIME_ROLE;

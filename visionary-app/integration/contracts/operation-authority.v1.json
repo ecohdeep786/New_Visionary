@@ -802,10 +802,11 @@
       "actor": "Verified UID and current expected device session with a bounded owner read budget",
       "workspace": "Current personal workspace authority is rechecked before and after the Firestore read",
       "object": "Reads the scoped session, position and private selection under the same verified UID",
-      "source": "Offers the current retained prompt and choices only when the check remains open. Answer-key data stays in the assessment store",
+      "source": "Confirms the current published edition and projects answer choices and submitted feedback. Answer keys stay in the server stores",
       "consent": "Owner-only learning state",
       "stores": [
         "learning",
+        "curriculum",
         "overview",
         "auth"
       ],
@@ -815,7 +816,7 @@
       "actor": "Verified current device session and expected account with a per-UID budget",
       "workspace": "Personal owner membership rechecked around the bounded Firestore page",
       "object": "Active due sessions in the current UID scope with a bounded sorted cursor",
-      "source": "Returns session references, recorded phases and the latest unfinished authored practice round without answers",
+      "source": "Returns recorded phases and pinned topic practice rounds. Completion removes the topic from the due list",
       "consent": "Owner-only learning state",
       "stores": [
         "learning",
@@ -841,8 +842,8 @@
       "actor": "Verified current device session and expected account, exact Origin and CSRF, per-UID budget",
       "workspace": "Current personal workspace ownership is checked around the Firestore transaction and verified curriculum reads",
       "object": "An edition-scoped Firestore pointer and command receipt reuse one active session per account, workspace and published topic revision",
-      "source": "The server resolves current published curriculum and source metadata. Release changes preserve the earlier position and reject edits under the new source",
-      "consent": "Source-backed study grants no unpublished content, assessment authority or model permission",
+      "source": "The server resolves current published curriculum, source metadata and any released exercise bank. Release changes preserve the earlier position and reject edits under the new source",
+      "consent": "The session scope authorizes published study for the owner",
       "stores": [
         "learning",
         "curriculum",
@@ -854,11 +855,12 @@
     "learningPersonalAssessment": {
       "actor": "Verified current device session and expected account, exact Origin and CSRF, per-UID budget",
       "workspace": "Current personal owner membership checked before and after scoring",
-      "object": "Canonical assessment uses the current check, pinned source and rubric references, teaching revision and idempotent receipt",
-      "source": "Returns the bounded verdict and receipt without the retained answer key",
+      "object": "Canonical assessment uses the current check, pinned source and rubric references, teaching revision and idempotent receipt. Published checks also require the saved position revision",
+      "source": "Returns the bounded verdict and receipt with server-graded evidence",
       "consent": "Owner-only learning state",
       "stores": [
         "learning",
+        "curriculum",
         "overview",
         "auth"
       ],
@@ -890,10 +892,11 @@
       "actor": "Verified UID and current expected device session, exact Origin and CSRF, bounded owner command budget",
       "workspace": "Personal workspace ownership and membership are checked around the Firestore transaction",
       "object": "Position, draft, authored-example view and practice use the resume revision with guarded replay",
-      "source": "Practice is scored from the server-owned example without writing to teaching assessments. Draft selections bind to a current question",
+      "source": "Published questions are selected and graded against the current approved catalogue edition. Draft selections bind to the current question",
       "consent": "Owner-only learning state",
       "stores": [
         "learning",
+        "curriculum",
         "overview",
         "auth"
       ],
@@ -912,12 +915,15 @@
     },
     "learningWrite": {
       "actor": "Current session/device/account plus Origin/CSRF",
-      "workspace": "Owner records only; workspace tag consistency is not membership proof",
-      "object": "UID-nested session/command/assessment transaction, expected revision and replay fingerprint; server scores stored authored key",
-      "source": "Source/provider/criteria references and authored check input are bounded client input; no independent approved-source authority is established",
+      "workspace": "Owner records only. Published assessments also confirm the current personal workspace through the catalogue",
+      "object": "UID-nested session/command/assessment transaction, expected revision and replay fingerprint",
+      "source": "Published assessments use the released key. Legacy authored check inputs are bounded to their own source and cannot write published checks",
       "consent": "No shared-classroom/guardian/model-provider consent established",
       "stores": [
-        "learning"
+        "learning",
+        "curriculum",
+        "overview",
+        "auth"
       ],
       "state": "observed"
     },
@@ -4146,7 +4152,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-example-practice.ts",
-      "sha256Lf": "571877abeb4888e3048d4e1c0ba45d8282c67c0be81851f361090371c7041645"
+      "sha256Lf": "5c5c66d3ff8b499e6081b104cfc287105f2627e7da07c864e6b5fa988585a96b"
     },
     {
       "file": "backend/upstream/backend/src/publication/topic-readings.ts",
@@ -4154,15 +4160,15 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.service.ts",
-      "sha256Lf": "8305e7610ac2caed5614441e57a0ccc0adcc1d528e92c9012158db73811b1a45"
+      "sha256Lf": "ecff0f39e2d655d2ca6fba923ccbafbae8271cb8ad10af57b59433cc270f30ea"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.contract.ts",
-      "sha256Lf": "8ed3a74736de0ade09a49b53163d3be15dda8038c50f36be61d2b72963943ad4"
+      "sha256Lf": "391e5dc2e9c55bb32e2449e75a296227b564c8ac3dc4dd4cc40c5906776797fe"
     },
     {
       "file": "backend/upstream/backend/src/learning/personal-curriculum.service.ts",
-      "sha256Lf": "400668a87367614dc12ac309b4bb3af307396be92187e33639752d0061fa8bcc"
+      "sha256Lf": "9553e9564e7ff8a8cdaf996471eed9c2db0a4df601b2fc1d6b3f37bdb72f75c6"
     },
     {
       "file": "backend/upstream/backend/src/learning/curriculum-selection.ts",
@@ -4170,11 +4176,11 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/curriculum-bundle.ts",
-      "sha256Lf": "bda0e76bb406e8eade6b3a0b658941fc1a70026c8150761df44e51a538de89b8"
+      "sha256Lf": "41299bf89dc1aacd1520c5788b408b5662a9573cba28fd7e95bb197627077ef2"
     },
     {
       "file": "backend/upstream/backend/src/learning/published-lesson.source.ts",
-      "sha256Lf": "ca5c68707576c2c33e7dabc4e01f3017d54175618ee23f1bed8328d4dd00e11e"
+      "sha256Lf": "0f69befe97ed04b01b8ada875c87de89cd9eb9291c8bc5b34aed33899a1f7f5d"
     },
     {
       "file": "backend/upstream/backend/src/learning/knowledge-projection.service.ts",
@@ -4450,7 +4456,7 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "6a7194350166c4c7ccd6c0974f67b92c53434ab3215eabea0d757ab5a87e3342"
+      "sha256Lf": "7daa7b46a2531ca62992f3fea0e2694a44e059ae6911ceff37d05a09d3560cf2"
     },
     {
       "file": "integration/contracts/product-surface-review.json",

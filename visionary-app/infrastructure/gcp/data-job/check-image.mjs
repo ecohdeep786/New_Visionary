@@ -16,7 +16,7 @@ target.DATA_MIGRATION_DATABASE_URL=url(target.DATA_MIGRATION_ROLE);target.DATA_R
 const envArgs=Object.entries(target).flatMap(([k,v])=>['--env',k+'='+v]);
 // No socket/network is supplied: plan must load the real compiled artifact without connecting.
 const plan=JSON.parse(execFileSync('docker',['run','--rm','--network=none',...envArgs,image,'plan'],{encoding:'utf8',timeout:20000}));
-assert.equal(plan.command,'plan');assert.deepEqual(plan.versions,[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56]);assert.match(plan.registryDigest,/^[a-f0-9]{64}$/);
+assert.equal(plan.command,'plan');assert.deepEqual(plan.versions,[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57]);assert.match(plan.registryDigest,/^[a-f0-9]{64}$/);
 const denied=spawnSync('docker',['run','--rm','--network=none',...envArgs,image,'apply'],{encoding:'utf8',timeout:20000});
 assert.notEqual(denied.status,0);assert.match(denied.stderr,/Migration command failed/);
 assert.ok(!denied.stderr.includes(target.DATA_MIGRATION_DATABASE_URL));

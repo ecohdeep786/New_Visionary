@@ -19,21 +19,31 @@ export async function listPracticeQueue(uid, { workspaceId, after, signal, curre
   const items = page.items.map(item => {
     if (!item || typeof item.sessionId !== 'string' || !uuid.test(item.sessionId) || distinct.has(item.sessionId) ||
         typeof item.concept !== 'string' || !item.concept || typeof item.updatedAt !== 'string' ||
-        !Number.isFinite(Date.parse(item.updatedAt)) || !['check_passed', 'review_suggested'].includes(item.phase)) throw invalid();
+        !Number.isFinite(Date.parse(item.updatedAt)) || !['check_passed', 'review_suggested'].includes(item.phase) ||
+        item.title !== undefined && (typeof item.title !== 'string' || !item.title.trim() || item.title.length > 240)) throw invalid();
+    const { practice } = item;
+    if (practice !== undefined && (!/^published-topic:[a-f0-9]{64}$/.test(item.concept) || !item.title || !practice ||
+        typeof practice.subject !== 'string' || !practice.subject.trim() || practice.subject.length > 240 ||
+        !Number.isInteger(practice.total) || practice.total < 1 || practice.total > 8 ||
+        !Number.isInteger(practice.round) || practice.round < 0 || practice.round >= practice.total)) throw invalid();
     distinct.add(item.sessionId);
-    return { id: item.sessionId, concept: item.concept, updatedAt: item.updatedAt, phase: item.phase, status: 'active' };
+    return { id: item.sessionId, concept: item.concept, updatedAt: item.updatedAt, phase: item.phase, status: 'active',
+      ...(item.title && { title: item.title }),
+      ...(practice && { practice: { subject: practice.subject, round: practice.round, total: practice.total } }) };
   });
   const last = items.at(-1);
-  const archivedScanned = page.archivedScanned === undefined ? 0 : page.archivedScanned;
-  const scanned = items.length + archivedScanned;
-  if (!Number.isSafeInteger(archivedScanned) || archivedScanned < 0 || scanned > 20) throw invalid();
+  const skipped = [page.archivedScanned, page.completedScanned].map(value => value === undefined ? 0 : value);
+  if (skipped.some(value => !Number.isSafeInteger(value) || value < 0)) throw invalid();
+  const omitted = skipped[0] + skipped[1];
+  const scanned = items.length + omitted;
+  if (scanned > 20) throw invalid();
   if (page.nextCursor !== null) {
     const [time, id, extra] = typeof page.nextCursor === 'string' ? page.nextCursor.split('~') : [];
     const timestamp = Date.parse(time);
     if (scanned !== 20 || !uuid.test(id ?? '') || extra !== undefined || !Number.isFinite(timestamp) ||
         new Date(timestamp).toISOString() !== time || (after && page.nextCursor >= after)) throw invalid();
     const lastItem = last ? last.updatedAt + '~' + last.id : null;
-    if (!archivedScanned ? page.nextCursor !== lastItem : lastItem && page.nextCursor > lastItem) throw invalid();
+    if (!omitted ? page.nextCursor !== lastItem : lastItem && page.nextCursor > lastItem) throw invalid();
   }
   const current = page.currentPractice;
   const currentUnavailable = page.currentPracticeUnavailable;

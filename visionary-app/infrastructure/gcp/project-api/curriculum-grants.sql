@@ -11,4 +11,5 @@ GRANT SELECT ON product.book_master TO PROJECT_ROLE;
 GRANT SELECT ON product.chapter_master TO PROJECT_ROLE;
 GRANT SELECT ON product.topic_master TO PROJECT_ROLE;
 GRANT SELECT ON product.subtopic_master TO PROJECT_ROLE;
+GRANT SELECT ON product.published_topic_studies TO PROJECT_ROLE;
 GRANT SELECT, INSERT, UPDATE ON product.curriculum_preparation_requests TO PROJECT_ROLE;

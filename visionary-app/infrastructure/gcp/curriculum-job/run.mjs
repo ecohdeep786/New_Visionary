@@ -1,8 +1,8 @@
 import { spawn } from 'node:child_process';
 
 const command = process.argv[2];
-if (!['status', 'inspect', 'baseline', 'apply'].includes(command)) {
-  console.error('Curriculum job requires an explicit status, inspect, baseline, or apply command.');
+if (!['status', 'inspect', 'baseline', 'apply', 'publish'].includes(command)) {
+  console.error('Curriculum job requires an explicit status, inspect, baseline, apply, or publish command.');
   process.exit(2);
 }
 
@@ -25,6 +25,12 @@ try {
     await run(process.execPath, ['curriculum-inspect.mjs']);
   } else if (command === 'baseline') {
     await run(process.execPath, ['curriculum-baseline.mjs']);
+    await run(process.execPath, ['curriculum-inspect.mjs']);
+  } else if (command === 'publish') {
+    if (!process.env.CURRICULUM_REVIEWED_BUNDLE_PATH || process.env.CURRICULUM_IMPORT_APPLY !== 'true') {
+      throw new Error('Publishing requires an approved curriculum bundle and an explicit apply target.');
+    }
+    await run(process.execPath, ['dist/prisma/seed.js']);
     await run(process.execPath, ['curriculum-inspect.mjs']);
   } else {
     await run('./node_modules/.bin/prisma', ['migrate', 'deploy', '--schema', 'prisma/schema.prisma']);

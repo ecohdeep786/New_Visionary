@@ -252,6 +252,7 @@ function upsert(map, key = row => row.id) {
 }
 function importHarness() {
   const releases = new Map(), sources = new Map(), subjects = new Map(), books = new Map(), chapters = new Map(), topics = new Map(), concepts = new Map();
+  const studies = new Map();
   const tx = {
     curriculumRelease: {
       findUnique: async ({where}) => releases.get(where.id) || null,
@@ -269,12 +270,41 @@ function importHarness() {
     gradeMaster: {upsert: upsert(new Map(), row => row.name)},
     subjectMaster: {upsert: upsert(subjects)}, bookMaster: {upsert: upsert(books)}, chapterMaster: {upsert: upsert(chapters)},
     topicMaster: {upsert: upsert(topics)}, subtopicMaster: {upsert: upsert(concepts), findUnique: async ({where}) => concepts.get(where.id) || null},
+    publishedTopicStudy: {upsert: upsert(studies, row => row.topicId + ':' + row.releaseDigest)},
     conceptPrerequisite: {upsert: upsert(new Map(), row => `${row.conceptId}:${row.prerequisiteId}`)},
     curriculumExamRule: {upsert: upsert(new Map(), row => `${row.releaseId}:${row.conceptId}`)},
     curriculumPreparationRequest: {updateMany: async () => ({count: 0})},
   };
-  return {prisma: {$transaction: async work => work(tx)}, releases, sources, subjects};
+  return {prisma: {$transaction: async work => work(tx)}, releases, sources, subjects, studies};
 }
+
+test('the curriculum publisher validates and pins study material to the exact topic and source edition', async () => {
+  const bundle = oneRelease();
+  const subject = bundle.releases[0].subjects.find(item => item.books.some(book => book.chapters.some(chapter => chapter.topics.length)));
+  const topic = subject.books.flatMap(book => book.chapters).find(chapter => chapter.topics.length).topics[0];
+  const item = { id: 'study-check-1', prompt: 'Choose an option.', options: ['First', 'Second'], answerIndex: 1, feedback: 'Read the source section.' };
+  topic.study = {
+    version: 1, answerKeySalt: '1'.repeat(64), reviewReference: 'synthetic-study-review', sourceSection: 'Test excerpt',
+    explanation: ['Reviewed text for this test.'],
+    checks: [{ ...item, strategy: 'worked_example' }],
+    practice: [{ ...item, id: 'study-practice-1' }],
+  };
+  const harness = importHarness();
+  const first = await importCurriculumBundle(harness.prisma, bundle, {now});
+  await importCurriculumBundle(harness.prisma, bundle, {now});
+  const [row] = harness.studies.values();
+  assert.equal(harness.studies.size, 1);
+  assert.ok(row.topicId.endsWith(':topic:' + topic.id));
+  assert.equal(row.releaseDigest, first.releases[0].manifestDigest);
+  assert.equal(row.sourceDigest, subject.source.sha256);
+  assert.deepEqual(row.content, topic.study);
+  topic.study.practice[0].answerIndex = 9;
+  assert.throws(() => normalizeCurriculumBundle(bundle, now), /Invalid published study field/);
+  topic.study.practice[0].answerIndex = 0;
+  await assert.rejects(importCurriculumBundle(harness.prisma, bundle, {now}), /immutable release/);
+  assert.equal(harness.studies.size, 1);
+  assert.equal(row.content.practice[0].answerIndex, 1);
+});
 
 test('source verification changes create immutable provenance rows instead of rewriting older releases', async () => {
   const first = oneRelease(), harness = importHarness();

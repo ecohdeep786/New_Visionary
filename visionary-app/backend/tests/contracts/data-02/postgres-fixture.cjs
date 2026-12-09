@@ -17,6 +17,10 @@ async function stagingDatabase(options={}){
   const db=client(config.migrationUrl),runtime=client(config.runtimeUrl);
   return {admin,db,runtime,schema,migrationRole,runtimeRole,config,store,async grantRuntime(){
     await admin.$executeRawUnsafe('GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA "'+schema+'" TO "'+runtimeRole+'"');
+    const [studies] = await admin.$queryRawUnsafe("SELECT to_regclass($1) IS NOT NULL AS present", schema + '.published_topic_studies');
+    if (studies.present) {
+      await admin.$executeRawUnsafe('REVOKE INSERT,UPDATE,DELETE ON "'+schema+'".published_topic_studies FROM "'+runtimeRole+'"');
+    }
     const sequences=await admin.$queryRawUnsafe("SELECT sequencename FROM pg_sequences WHERE schemaname=$1 AND left(sequencename,11)<>'_visionary_'",schema);
     for(const sequence of sequences)await admin.$executeRawUnsafe('GRANT USAGE,SELECT ON SEQUENCE "'+schema+'"."'+sequence.sequencename+'" TO "'+runtimeRole+'"');
     // Migration/backfill receipts are not runtime-owned state.

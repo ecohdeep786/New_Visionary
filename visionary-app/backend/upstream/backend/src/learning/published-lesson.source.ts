@@ -4,6 +4,8 @@ import { createHash } from 'node:crypto';
 import { learningId } from './learning.contract';
 import { resumeWorkspaceId } from './learning-resume.contract';
 import { PersonalCurriculumService } from './personal-curriculum.service';
+import { curriculumDigest } from './curriculum-bundle';
+import { normalizePublishedStudy, type PublishedStudyContent } from './published-study.content';
 
 const outlineId = /^[A-Za-z0-9_:.~-]{1,600}$/;
 const releaseId = /^[A-Za-z0-9_:.~-]{1,180}$/;
@@ -42,6 +44,12 @@ export type PublishedLessonMaterial = {
   source: { provider: string; officialUrl: string; version: string; verifiedOn: string };
 };
 
+export function displayPublishedLesson(material: PublishedLessonMaterial & { study?: PublishedStudyContent }) {
+  const { study, ...lesson } = material;
+  return { ...lesson, ...(study && { study: { sourceSection: study.sourceSection, explanation: study.explanation,
+    practiceTotal: study.practice.length } }) };
+}
+
 export function isPublishedLessonPin(value: unknown): value is PublishedLessonPin {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const { topicId, releaseId: source, title, digest } = value as Record<string, unknown>;
@@ -53,9 +61,10 @@ export function isPublishedLessonPin(value: unknown): value is PublishedLessonPi
 export class PublishedLessonSource {
   constructor(private readonly curriculum: PersonalCurriculumService, private readonly config: ConfigService) {}
 
-  async current(uid: string, workspaceId: string, topicId: string): Promise<PublishedLessonMaterial> {
+  async current(uid: string, workspaceId: string, topicId: string): Promise<PublishedLessonMaterial & { study?: PublishedStudyContent }> {
     if (this.config.get('DATA_PERSONAL_CURRICULUM_ENABLED') !== 'true') throw unavailable();
-    const { node, trail, children, release, source } = await this.curriculum.node(uid, workspaceId, topicId);
+    const { view, study: stored } = await this.curriculum.lesson(uid, workspaceId, topicId);
+    const { node, trail, children, release, source } = view;
     if (node.kind !== 'topic' || node.id !== topicId) throw unavailable();
     const sourceUnavailable = () => new ServiceUnavailableException('This published lesson source could not be confirmed.');
     let official: URL;
@@ -69,11 +78,17 @@ export class PublishedLessonSource {
         names.length !== 3 || !names.every(name => text(name, 240)) ||
         !concepts.every(name => text(name, 240))) throw sourceUnavailable();
     const metadata = { provider: source.provider, officialUrl: official.href, version: source.version, verifiedOn: source.verifiedOn };
+    let study;
+    if (stored) {
+      try { study = normalizePublishedStudy(stored.content); } catch { throw sourceUnavailable(); }
+      if (source.sha256 !== stored.sourceDigest || curriculumDigest(study) !== stored.contentDigest) throw sourceUnavailable();
+    }
     const digest = createHash('sha256').update(JSON.stringify([
       release.id, release.revision, release.manifestDigest, topicId, node.title, trail, children, source.sha256, source.medium, metadata,
+      ...(stored ? [stored.contentDigest] : []),
     ])).digest('hex');
     return { pin: { topicId, releaseId: release.id, title: node.title, digest }, edition: release.manifestDigest,
-      locale: source.medium, trail: names, concepts, source: metadata };
+      locale: source.medium, trail: names, concepts, source: metadata, ...(study ? { study } : {}) };
   }
 
   async confirm(uid: string, workspaceId: string, pin: PublishedLessonPin) {

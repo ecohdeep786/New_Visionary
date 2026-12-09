@@ -139,6 +139,14 @@ export class PersonalCurriculumService {
   }
 
   async node(uid: string, workspaceId: string, nodeId: string) {
+    return (await this.resolveNode(uid, workspaceId, nodeId)).view;
+  }
+
+  async lesson(uid: string, workspaceId: string, nodeId: string) {
+    return this.resolveNode(uid, workspaceId, nodeId, true);
+  }
+
+  private async resolveNode(uid: string, workspaceId: string, nodeId: string, includeStudy = false) {
     const { selection } = await this.context(uid);
     if (!selection) throw new NotFoundException('This curriculum selection is unavailable.');
     return this.store.withWorkspace(uid, workspaceId, async (tx, role) => {
@@ -149,40 +157,46 @@ export class PersonalCurriculumService {
       const subject = await tx.subjectMaster.findFirst({ where: { id: nodeId, ...scope, isActive: true }, include: {
         source: true, books: { where: { isActive: true }, orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }], take: limits.books + 1, include: { _count: { select: { chapters: { where: { isActive: true } } } } } },
       } });
-      if (subject) return {
+      if (subject) return { view: {
         version: 1, uid, workspaceId, status: 'ready', selection: publicSelection(selection), release: releaseSummary(release),
         trail: [child(subject, 'subject')], node: child(subject, 'subject', subject.books.length), source: sourceSummary(subject.source),
         children: bounded(subject.books, limits.books).map(book => child(book, 'book', book._count.chapters)),
-      };
+      } };
       const book = await tx.bookMaster.findFirst({ where: { id: nodeId, isActive: true, subject: { ...scope, isActive: true } }, include: {
         subject: { include: { source: true } },
         chapters: { where: { isActive: true }, orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }], take: limits.chapters + 1, include: { _count: { select: { topics: { where: { status: 'active' } } } } } },
       } });
-      if (book) return {
+      if (book) return { view: {
         version: 1, uid, workspaceId, status: 'ready', selection: publicSelection(selection), release: releaseSummary(release),
         trail: [child(book.subject, 'subject'), child(book, 'book')], node: child(book, 'book', book.chapters.length), source: sourceSummary(book.subject.source),
         children: bounded(book.chapters, limits.chapters).map(chapter => child(chapter, 'chapter', chapter._count.topics)),
-      };
+      } };
       const chapter = await tx.chapterMaster.findFirst({ where: { id: nodeId, isActive: true, book: { isActive: true, subject: { ...scope, isActive: true } } }, include: {
         book: { include: { subject: { include: { source: true } } } },
         topics: { where: { status: 'active' }, orderBy: [{ sortOrder: 'asc' }, { title: 'asc' }], take: limits.topics + 1, include: { _count: { select: { subtopics: { where: { status: 'active' } } } } } },
       } });
-      if (chapter) return {
+      if (chapter) return { view: {
         version: 1, uid, workspaceId, status: 'ready', selection: publicSelection(selection), release: releaseSummary(release),
         trail: [child(chapter.book.subject, 'subject'), child(chapter.book, 'book'), child(chapter, 'chapter')],
         node: child(chapter, 'chapter', chapter.topics.length), source: sourceSummary(chapter.book.subject.source),
         children: bounded(chapter.topics, limits.topics).map(topic => child(topic, 'topic', topic._count.subtopics)),
-      };
+      } };
       const topic = await tx.topicMaster.findFirst({ where: { id: nodeId, status: 'active', chapter: { isActive: true, book: { isActive: true, subject: { ...scope, isActive: true } } } }, include: {
         chapter: { include: { book: { include: { subject: { include: { source: true } } } } } },
         subtopics: { where: { status: 'active' }, orderBy: [{ sortOrder: 'asc' }, { title: 'asc' }], take: limits.concepts + 1 },
       } });
-      if (topic) return {
-        version: 1, uid, workspaceId, status: 'ready', selection: publicSelection(selection), release: releaseSummary(release),
-        trail: [child(topic.chapter.book.subject, 'subject'), child(topic.chapter.book, 'book'), child(topic.chapter, 'chapter'), child(topic, 'topic')],
-        node: child(topic, 'topic', topic.subtopics.length), source: sourceSummary(topic.chapter.book.subject.source),
-        children: bounded(topic.subtopics, limits.concepts).map(concept => child(concept, 'concept')),
-      };
+      if (topic) {
+        const study = includeStudy ? await tx.publishedTopicStudy.findUnique({
+          where: { topicId_releaseDigest: { topicId: topic.id, releaseDigest: release.manifestDigest } },
+          select: { content: true, contentDigest: true, sourceDigest: true },
+        }) : null;
+        return { study, view: {
+          version: 1, uid, workspaceId, status: 'ready', selection: publicSelection(selection), release: releaseSummary(release),
+          trail: [child(topic.chapter.book.subject, 'subject'), child(topic.chapter.book, 'book'), child(topic.chapter, 'chapter'), child(topic, 'topic')],
+          node: child(topic, 'topic', topic.subtopics.length), source: sourceSummary(topic.chapter.book.subject.source),
+          children: bounded(topic.subtopics, limits.concepts).map(concept => child(concept, 'concept')),
+        } };
+      }
       const concept = await tx.subtopicMaster.findFirst({ where: { id: nodeId, status: 'active', topic: { status: 'active', chapter: { isActive: true, book: { isActive: true, subject: { ...scope, isActive: true } } } } }, include: {
         topic: { include: { chapter: { include: { book: { include: { subject: { include: { source: true } } } } } } } },
         prerequisites: {
@@ -190,12 +204,12 @@ export class PersonalCurriculumService {
           include: { prerequisite: true }, orderBy: { prerequisiteId: 'asc' }, take: limits.prerequisites + 1,
         },
       } });
-      if (concept) return {
+      if (concept) return { view: {
         version: 1, uid, workspaceId, status: 'ready', selection: publicSelection(selection), release: releaseSummary(release),
         trail: [child(concept.topic.chapter.book.subject, 'subject'), child(concept.topic.chapter.book, 'book'), child(concept.topic.chapter, 'chapter'), child(concept.topic, 'topic'), child(concept, 'concept')],
         node: child(concept, 'concept'), source: sourceSummary(concept.topic.chapter.book.subject.source),
         prerequisites: bounded(concept.prerequisites, limits.prerequisites).map(row => child(row.prerequisite, 'concept')), children: [],
-      };
+      } };
       throw new NotFoundException('This curriculum selection is unavailable.');
     });
   }

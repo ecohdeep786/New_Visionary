@@ -72,22 +72,23 @@ function SaveLessonEdits({ dirty, state, ready, save }) {
   return null;
 }
 
-function LessonPractice({ practice, selection, disabled, locale, t, onSelect, onAction }) {
+function LessonPractice({ practice, selection, disabled, locale, sourceLocale, t, onSelect, onAction }) {
   const { round, total, question, passed, explanation } = practice;
-  if (!question) return <p className="mt-3" role="status">{t('Example practice complete.')}</p>;
+  if (!question) return <p className="mt-3" role="status">{t(sourceLocale ? 'Practice complete.' : 'Example practice complete.')}</p>;
   const checked = typeof passed === 'boolean';
+  const prompt = sourceLocale ? question.prompt : question.prompt[locale] ?? question.prompt.en;
   return <div className="mt-3 space-y-3">
     <p className="v-muted text-sm">{t('Question {number} of {total}', { number: round + 1, total })}</p>
     <fieldset className="min-w-0" disabled={disabled || checked}>
-      <legend className="break-words font-medium">{question.prompt[locale] ?? question.prompt.en}</legend>
+      <legend className="break-words font-medium" lang={sourceLocale}>{prompt}</legend>
       {question.options.map((option, index) => <label key={option} className="flex min-h-11 items-center gap-3 py-2 text-sm">
-        <input type="radio" name="example-practice-choice" checked={selection === index} onChange={() => onSelect(index)} />
-        <span>{option}</span>
+        <input type="radio" name="lesson-practice-choice" checked={selection === index} onChange={() => onSelect(index)} />
+        <span className="min-w-0 break-words" lang={sourceLocale}>{option}</span>
       </label>)}
     </fieldset>
     {checked ? <>
       <p role="status">{t(passed ? 'Correct. Your answer is saved.' : 'That answer was incorrect. Your answer is saved.')}</p>
-      <p className="v-muted">{explanation[locale] ?? explanation.en}</p>
+      <p className="v-muted break-words" lang={sourceLocale}>{sourceLocale ? explanation : explanation[locale] ?? explanation.en}</p>
       <ProductAction variant="primary" disabled={disabled} onClick={() => onAction({ kind: 'next', round })}>
         {t(round + 1 === total ? 'Finish practice' : 'Next question')}
       </ProductAction>
@@ -100,13 +101,17 @@ function LessonPractice({ practice, selection, disabled, locale, t, onSelect, on
 }
 
 function PublishedStudySource({ lesson, locale, t }) {
-  const { source, concepts } = lesson;
+  const { source, concepts, study } = lesson;
   const verifiedOn = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'medium', timeZone: 'UTC' })
     .format(new Date(source.verifiedOn + 'T00:00:00Z'));
   return <div className="mt-3 space-y-4">
+    {study && <div className="space-y-3 leading-relaxed" lang={lesson.locale}>
+      {study.explanation.map((paragraph, index) => <p key={index} className="break-words">{paragraph}</p>)}
+    </div>}
     <div>
       <p className="font-medium">{t('Published source')}</p>
       <p className="v-muted mt-1 break-words" lang={lesson.locale}>{source.provider} · {source.version}</p>
+      {study && <p className="v-muted break-words" lang={lesson.locale}>{study.sourceSection}</p>}
       <p className="v-muted">{t('Source verified on {date}', { date: verifiedOn })}</p>
       <ProductAction className="mt-3" variant="primary" href={source.officialUrl} target="_blank" rel="noopener noreferrer">
         {t('Read official source')}<span className="sr-only"> {t('Opens in a new tab')}</span><ArrowRight size={16} aria-hidden="true" />
@@ -168,12 +173,13 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   const closed = data?.session.status === 'cancelled';
   const activePosition = data?.resume?.teachingRevision === data?.session.revision ? data?.resume : null;
   const storedSession = data?.session;
+  const published = data?.publishedLesson;
   const example = storedSession?.authoredExample && storedSession.sourceId === 'sample:math' && storedSession.provider === 'Visionary authored samples'
     ? sample(locale).concepts.find(concept => concept.id === storedSession.concept &&
         concept.id === 'sample:' + storedSession.authoredExample + ':concept' &&
         concept.provenance.version === storedSession.sourceVersion && concept.provenance.version === storedSession.criteriaVersion)
     : null;
-  const practice = example && !closed ? data.practice : undefined;
+  const practice = (example || published?.study) && !closed ? data.practice : undefined;
   const displayedStep = selected ?? (practiceEntry && practice ? 'practice' : data?.effectiveStep);
   const offset = activePosition?.step === displayedStep ? activePosition?.offset : undefined;
 
@@ -203,7 +209,6 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   }, [offset, state]);
 
   const retry = <ProductAction busy={read.isFetching && !read.isPaused} onClick={() => read.refetch()}>{t('Try again')}</ProductAction>;
-  const published = data?.publishedLesson;
   const topicRoute = published && '/dashboard/learn?' + new URLSearchParams({ node: published.topicId });
   const back = <ProductAction to={topicRoute || '/dashboard/learn'}>{t(topicRoute ? 'Back to topic' : 'Back to Learn')}</ProductAction>;
 
@@ -239,6 +244,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   const view = lessonViews.find(item => item.id === displayedStep);
   const questionVisible = question && (view.id === 'check' || imported && view.id === 'practice');
   const practiceStep = view.id === 'practice' ? practice : undefined;
+  const checkStatus = session.phase === 'explain' ? 'Preparing your check…' : phaseDescription(session.phase, session.status);
   const editingPractice = practice?.question && practice.passed === undefined && practiceChoice?.round === practice.round;
   const practiceSelection = editingPractice ? practiceChoice.selection : practice?.selection ?? null;
   const editedPractice = editingPractice && practiceSelection !== (practice.selection ?? null);
@@ -299,7 +305,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
       if (current.session.status === 'cancelled') {
         setSaveState('idle');
       } else if (current.resume?.revision !== committed.resume?.revision || current.resume?.step !== committed.resume?.step ||
-          current.resume?.offset !== committed.resume?.offset || current.session.revision !== command.expectedTeachingRevision ||
+          current.resume?.offset !== committed.resume?.offset || current.session.revision !== committed.session.revision ||
           !sameAnswerDraft(current.resume?.answerDraft, committed.resume?.answerDraft) ||
           !sameRepresentation(current.resume?.representation, committed.resume?.representation) ||
           !samePracticeProgress(current.practice, committed.practice) ||
@@ -341,6 +347,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
     const command = pendingAssessment.current ?? (question && answer !== null ? {
       version: 1, commandId: crypto.randomUUID(), workspaceId, checkId: question.checkId, selection: answer,
       expectedRevision: session.revision, sourceVersion: session.sourceVersion, criteriaVersion: session.criteriaVersion,
+      ...(published?.study && { expectedResumeRevision: data.resume?.revision }),
     } : null);
     if (!command) return;
     pendingAssessment.current = command;
@@ -370,7 +377,8 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
       if (lessonAccessLost(error) || [400, 409].includes(error?.status)) {
         pendingAssessment.current = null;
         setAssessmentState('idle');
-        setSaveState(lessonAccessLost(error) ? 'unavailable' : 'conflict');
+        if (error?.code === 'curriculum_source_changed') setSaveState('edition');
+        else setSaveState(lessonAccessLost(error) ? 'unavailable' : 'conflict');
       } else {
         setAssessmentState('retry');
       }
@@ -429,21 +437,27 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
         {deviceTransferCopy(locale, 'Practice round {round}', { round: imported.practiceRound + 1 })}
       </p>}
       {questionVisible ? <fieldset className="mt-3 min-w-0" disabled={closed || stale || editsLocked}>
-        <legend className="font-medium break-words">{question.prompt}</legend>
+        <legend className="font-medium break-words" lang={published?.locale}>{question.prompt}</legend>
         {question.options.map((option, index) => <label key={index} className="flex min-h-11 items-center gap-3 py-2 text-sm">
           <input type="radio" name={`check-${session.id}`} checked={answer === index} onChange={() => selectAnswer(index)} />
-          <span className="min-w-0 break-words">{option}</span>
+          <span className="min-w-0 break-words" lang={published?.locale}>{option}</span>
         </label>)}
         {!imported && <p className="v-muted mt-2 text-sm">{t('Your choice is saved as a draft until you submit it.')}</p>}
         {answer !== null && <ProductAction variant="quiet" onClick={() => selectAnswer(null)}
           disabled={stale || editsLocked}>{t('Clear selection')}</ProductAction>}
       </fieldset> : practiceStep ? <LessonPractice practice={practice} selection={practiceSelection} locale={locale} t={t}
+        sourceLocale={published?.locale}
         disabled={stale || editsLocked} onSelect={selection => { beginEdit(); setPracticeChoice({ round: practice.round, selection }); }} onAction={savePosition} />
         : view.id === 'explain' && imported?.explanation ? <div className="mt-3">
           <p className="text-sm font-medium">{deviceTransferCopy(locale, 'Saved explanation')}</p>
           <p className="mt-2 whitespace-pre-wrap break-words" lang={imported.locale}>{imported.explanation}</p>
         </div> : view.id === 'explain' && published ? <PublishedStudySource lesson={published} locale={locale} t={t} />
-          : <p className="v-muted mt-2">{view.id === 'explain' && example ? example.explanation : t(view.description)}</p>}
+          : <p className="v-muted mt-2">{view.id === 'explain' && example ? example.explanation
+            : t(published?.study && !closed && view.id === 'check' ? checkStatus
+              : published?.study && !closed && view.id === 'practice' ? 'Finish the lesson check to open these practice questions.'
+                : view.description)}</p>}
+      {lastAssessment?.feedback && ['explain', 'practice', 'review'].includes(view.id) &&
+        <p className="v-muted mt-3 break-words" lang={published.locale}>{lastAssessment.feedback}</p>}
       {imported && data.resume?.representation && <details className="mt-4">
         <summary className="v-inline-disclosure min-h-11 content-center">{deviceTransferCopy(locale, 'Saved model settings')}</summary>
         <dl className="mt-2 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1">

@@ -80,6 +80,19 @@ async function importRelease(tx: Store, release: any, now: Date, allowRollback: 
             update: { title: topic.title, chapterId: chapter.dbId, pointNumber: topic.pointNumber, sortOrder: topic.sortOrder, status: 'active' },
             create: { id: topic.dbId, title: topic.title, chapterId: chapter.dbId, pointNumber: topic.pointNumber, sortOrder: topic.sortOrder },
           });
+          if (topic.study) {
+            const key = { topicId: topic.dbId, releaseDigest: release.manifestDigest };
+            const sourceDigest = subject.source.sha256;
+            const contentDigest = curriculumDigest(topic.study);
+            const saved = await tx.publishedTopicStudy.upsert({
+              where: { topicId_releaseDigest: key }, update: {},
+              create: { ...key, sourceDigest, contentDigest, content: topic.study },
+            });
+            if (saved.sourceDigest !== sourceDigest || saved.contentDigest !== contentDigest ||
+                curriculumDigest(saved.content) !== contentDigest) {
+              throw new CurriculumBundleError(`${release.id}: stored study content differs from its immutable release.`);
+            }
+          }
           for (const concept of topic.concepts) {
             await tx.subtopicMaster.upsert({
               where: { id: concept.dbId },

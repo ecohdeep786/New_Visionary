@@ -5,6 +5,7 @@ const sessionReference = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3
 const workspaceReference = /^[A-Za-z0-9:._-]{1,128}$/;
 const topicReference = /^[A-Za-z0-9_:.~-]{1,600}$/;
 const sha256 = /^[a-f0-9]{64}$/;
+const maxPracticeQuestions = 8;
 export const learningViews = ['explain', 'check', 'practice', 'build', 'review'];
 const phases = ['explain', 'check', 'check_passed', 'review_suggested'];
 const revision = value => Number.isSafeInteger(value) && value >= 0;
@@ -28,7 +29,7 @@ const confirmedAssessment = (assessment, phase) =>
 function confirmedPublishedLesson(material, session) {
   const pin = session.publishedTopic;
   if (material === undefined && pin === undefined) return undefined;
-  const { source, trail, concepts, locale } = material ?? {};
+  const { source, trail, concepts, locale, study } = material ?? {};
   const reference = material?.pin;
   const texts = (list, limit) => Array.isArray(list) && list.length <= limit && list.every(value => boundedText(value, 240));
   let official;
@@ -44,24 +45,31 @@ function confirmedPublishedLesson(material, session) {
       typeof source.verifiedOn !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(source.verifiedOn) ||
       !sha256.test(material.edition ?? '') || !/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(locale ?? '') ||
       !texts(trail, 3) || trail.length !== 3 || !texts(concepts, 12)) throw unconfirmed();
+  if (study !== undefined && (!study || Object.keys(study).length !== 3 || !boundedText(study.sourceSection, 300) ||
+      !Array.isArray(study.explanation) || !integer(study.explanation.length, 1, 8) ||
+      !study.explanation.every(paragraph => boundedText(paragraph, 1000)) ||
+      !integer(study.practiceTotal, 1, maxPracticeQuestions))) throw unconfirmed();
   return { topicId: pin.topicId, title: pin.title, locale, trail, concepts,
+    ...(study && { study: { sourceSection: study.sourceSection, explanation: study.explanation, practiceTotal: study.practiceTotal } }),
     source: { provider: source.provider, officialUrl: official.href, version: source.version, verifiedOn: source.verifiedOn } };
 }
 
-function confirmedPractice(practice, retained, authoredExample, status) {
+function confirmedPractice(practice, retained, authoredExample, publishedTotal, { status, phase }) {
+  const published = publishedTotal !== undefined;
+  const eligible = status === 'active' && (Boolean(authoredExample) || published && ['check_passed', 'review_suggested'].includes(phase));
   if (practice === undefined) {
-    if (retained !== undefined && status === 'active') throw unconfirmed();
+    if (status === 'active' && (retained !== undefined || published && eligible)) throw unconfirmed();
     return undefined;
   }
-  if (!authoredExample || status !== 'active' || !practice || practice.total !== 2 ||
+  if (!eligible || !practice || practice.total !== (published ? publishedTotal : 2) ||
       !integer(practice.round, 0, practice.total) ||
       Object.keys(practice).some(key => !['round', 'total', 'selection', 'passed', 'question', 'explanation'].includes(key)) ||
       !samePracticeProgress(practice, retained ?? { round: 0 })) throw unconfirmed();
   const { round, total, selection, passed, question, explanation } = practice;
-  if (passed === undefined ? explanation !== undefined : !translatedText(explanation)) throw unconfirmed();
+  if (passed === undefined ? explanation !== undefined : published ? !boundedText(explanation, 1000) : !translatedText(explanation)) throw unconfirmed();
   if (round === total ? question !== null || selection !== undefined || passed !== undefined
-    : !question || !translatedText(question.prompt) || Object.keys(question).length !== 2 ||
-      !Array.isArray(question.options) || question.options.length !== 3 ||
+    : !question || !(published ? boundedText(question.prompt, 512) : translatedText(question.prompt)) || Object.keys(question).length !== 2 ||
+      !Array.isArray(question.options) || !integer(question.options.length, published ? 2 : 3, published ? 8 : 3) ||
       question.options.some(option => !boundedText(option, 256)) ||
       (selection !== undefined && !integer(selection, 0, question.options.length - 1)) ||
       (passed !== undefined && (typeof passed !== 'boolean' || selection === undefined))) throw unconfirmed();
@@ -109,8 +117,12 @@ function confirmedView(value, { accountId, workspaceId, sessionId }) {
       authoredExample === 'cube' && representation?.point !== undefined ||
       authoredExample === 'fractions' && representation &&
         ((representation.point ?? 0) > 8 || representation.size !== 3 || representation.rotation !== 25)) throw unconfirmed();
-  const practice = confirmedPractice(value.practice, resume?.practice, authoredExample, session.status);
   const publishedLesson = confirmedPublishedLesson(value.publishedLesson, session);
+  const practice = confirmedPractice(value.practice, resume?.practice, authoredExample, publishedLesson?.study?.practiceTotal, session);
+  if (publishedLesson && session.phase === 'check' && session.status === 'active' &&
+      (!publishedLesson.study || !question || question.checkId !== session.check?.checkId ||
+        question.options.length !== session.check?.optionCount)) throw unconfirmed();
+  if (lastAssessment?.feedback !== undefined && (!publishedLesson?.study || !boundedText(lastAssessment.feedback, 1000))) throw unconfirmed();
   return {
     session: { id: sessionId, concept: session.concept.conceptId, phase: session.phase, revision: session.revision,
       status: session.status, sourceVersion: session.concept.sourceVersion, criteriaVersion: session.concept.criteriaVersion,
@@ -129,7 +141,8 @@ function confirmedView(value, { accountId, workspaceId, sessionId }) {
     ...(practice ? { practice } : {}),
     ...(publishedLesson ? { publishedLesson } : {}),
     ...(question ? { question: { checkId: question.checkId, prompt: question.prompt, options: question.options } } : {}),
-    ...(lastAssessment ? { lastAssessment: { id: lastAssessment.id, checkId: lastAssessment.checkId, passed: lastAssessment.passed } } : {}),
+    ...(lastAssessment ? { lastAssessment: { id: lastAssessment.id, checkId: lastAssessment.checkId, passed: lastAssessment.passed,
+      ...(lastAssessment.feedback && { feedback: lastAssessment.feedback }) } } : {}),
   };
 }
 
@@ -176,7 +189,11 @@ export function learningResumeClient(scope, currentAccount, transport = request)
     async save(command, signal) {
       const reply = confirmedView(await send('/checkpoints', { method: 'POST', body: command, signal }), scope);
       const saved = reply.resume;
-      if (!saved || saved.revision !== command.expectedRevision + 1 || saved.teachingRevision !== command.expectedTeachingRevision ||
+      const openedCheck = Boolean(reply.publishedLesson?.study && command.step === 'check' && reply.question &&
+        reply.session.revision === command.expectedTeachingRevision + 1);
+      const teachingRevision = command.expectedTeachingRevision + Number(openedCheck);
+      if (!saved || saved.revision !== command.expectedRevision + 1 || saved.teachingRevision !== teachingRevision ||
+          reply.session.revision !== teachingRevision ||
           saved.step !== command.step || saved.offset !== command.position.offset ||
           command.position.representationOpen !== undefined && saved.representationOpen !== command.position.representationOpen ||
           command.representation !== undefined && !sameRepresentation(saved.representation, command.representation) ||

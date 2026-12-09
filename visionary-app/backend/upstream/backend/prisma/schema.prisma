@@ -227,6 +227,17 @@ model CurriculumRelease {
   @@map("curriculum_releases")
 }
 
+model PublishedTopicStudy {
+  topicId       String @map("topic_id")
+  releaseDigest String @map("release_digest")
+  sourceDigest  String @map("source_digest")
+  contentDigest String @map("content_digest")
+  content       Json
+
+  @@id([topicId, releaseDigest])
+  @@map("published_topic_studies")
+}
+
 model CurriculumSource {
   id           String   @id
   provider     String
