@@ -455,3 +455,13 @@ Independent browser sign-ins verified the initial Home document, the switch from
 The clean source passed 994 frontend tests and both compiled web builds. The non-root product image and ten continuity and Guide database contracts passed. The production-locked backend passed 281 checks, including the Firestore lease case. Six PostgreSQL fixture tests reached the migration deadline when run together. Those tests passed sequentially with the same deadline. The browser checked 320 through 1440 CSS pixels and 200 percent text. Receipts and the mobile screenshot are under `artifacts/qa/workspace-home/b389891ca292073d9005c8df7c044929acbd32b4/`.
 
 The preview uses disposable PostgreSQL and Firebase data. The source-wide storage audit reported the same legacy storage and import findings on the prior and current source revisions. The approved staging jobs require Google Cloud reauthentication.
+
+### Production browser storage and device transfer
+
+Application revision `18470f9ad8a3776cf89d511ea5cc6b498b00c327` moves 94 browser-backed prototype modules outside the production source tree. The build keeps the device transfer reader in the authenticated Settings and Personalization chunk. The root check rejects product imports from the archived fixtures and restricts legacy writes to cleanup after a confirmed server receipt.
+
+Settings checks the current account before reading device records. The exact copies in the confirmed receipt are eligible for removal after readback. When a browser denies removal or a local copy changes during transfer, the tab quarantines that record type for the signed-in account and role. The marker contains no draft data and survives reload in the same tab.
+
+The compiled browser test forced cleanup to fail after transferring a lesson. The original bytes survived, and review made zero reads of the quarantined key after reload. An independent sign-in received the saved lesson in the server-rendered page. It transferred a different draft and removed only its reviewed copy. A different account could not read the transferred sessions. The browser checked 320 through 1440 CSS pixels and 200 percent text. The signed-in preview is open on the confirmed receipt with disposable PostgreSQL and Firebase data.
+
+The source check passed 995 frontend tests and both web builds. The non-root product image and compiled storage audit passed for the application revision. The API and schema match the Home continuation revision above. Receipts and the mobile screenshot are under `artifacts/qa/storage-boundary/18470f9ad8a3776cf89d511ea5cc6b498b00c327/`. The existing staging jobs require Google Cloud reauthentication for hosted acceptance.

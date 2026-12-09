@@ -91,7 +91,7 @@ test('observed parser order, byte budgets, field units and deadline stay source-
   assert.match(parsers, /classroomAssignmentJson = json\(\{ limit: '56kb' \}\)/);
   assert.equal(policy.observed.webhookRawBytes, 256 * 1024);
   assert.match(read('frontend/src/api/firebase/authTransport.js'), /timeoutMs = 20000/);
-  assert.match(read('frontend/src/services/backendTransport.ts'), /selected\.timeoutMs \?\? 20000/);
+  assert.match(read('frontend/legacy/services/backendTransport.ts'), /selected\.timeoutMs \?\? 20000/);
   assert.match(read(`${backend}feedback/feedback.contract.ts`), /value\.comment\.length > 1000/);
   assert.match(read(`${backend}auth/firebase-product/profile.ts`), /JSON\.stringify\(input\)\.length > 16000/);
   for (const [id, p] of Object.entries(policy.profiles)) {
