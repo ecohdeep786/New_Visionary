@@ -10768,6 +10768,8 @@
         "frontend/src/api/firebase/sessionSignal.js",
         "frontend/src/api/firebase/signInMethods.js",
         "frontend/src/components/VisionaryLogo.jsx",
+        "frontend/src/components/dashboard/AccountCohorts.jsx",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
         "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx",
         "frontend/src/components/dashboard/DashboardLayout.jsx",
@@ -10791,6 +10793,8 @@
         "frontend/src/components/landing/SpotIllustration/scenes-portraits.jsx",
         "frontend/src/components/landing/SpotIllustration/scenes-primary.jsx",
         "frontend/src/components/landing/SpotIllustration/scenes-wide.jsx",
+        "frontend/src/components/ui/ProductAction.jsx",
+        "frontend/src/components/ui/ProductPanel.jsx",
         "frontend/src/components/ui/dialog.jsx",
         "frontend/src/components/ui/dropdown-menu.jsx",
         "frontend/src/components/ui/sheet.jsx",
@@ -10799,6 +10803,7 @@
         "frontend/src/domain/lessonObjective.ts",
         "frontend/src/domain/workspace.ts",
         "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
+        "frontend/src/hooks/useClassroomDraft.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
         "frontend/src/hooks/useWorkspaceAppearance.js",
@@ -10842,6 +10847,8 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/organizationClient.js",
+        "frontend/src/services/organizationCohortsClient.js",
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/settingsPreferences.js"
       ],
@@ -10856,6 +10863,41 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:265:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:61:9",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:62:28",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:168:20",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:172:32",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:175:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:180:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:185:11",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:188:11",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:193:36",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:200:11",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:223:15",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:228:30",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:229:28",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:238:5",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:245:9",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:246:9",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:262:10",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:267:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:271:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:283:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:287:18",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:288:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:296:22",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:305:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:316:23",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:320:10",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:328:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:334:17",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:335:33",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:10:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:11:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:20:5",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:25:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:126:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:130:51",
@@ -10905,14 +10947,12 @@
         "frontend/src/components/ui/dropdown-menu.jsx:63:3",
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:19:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:21:35",
+        "frontend/src/components/ui/ProductAction.jsx:37:10",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:22:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:28:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:29:51",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:30:5",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:44:69",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:46:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:24:35",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:25:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:41:69",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:43:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -10922,6 +10962,7 @@
         "test-invoice-and-family",
         "feedback-receipt",
         "workspace-role-switching",
+        "classroom-assignment-submission",
         "organization-governance"
       ]
     },
@@ -10944,6 +10985,8 @@
         "frontend/src/api/firebase/sessionSignal.js",
         "frontend/src/api/firebase/signInMethods.js",
         "frontend/src/components/VisionaryLogo.jsx",
+        "frontend/src/components/dashboard/AccountCohorts.jsx",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
         "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx",
         "frontend/src/components/dashboard/DashboardLayout.jsx",
@@ -10967,6 +11010,8 @@
         "frontend/src/components/landing/SpotIllustration/scenes-portraits.jsx",
         "frontend/src/components/landing/SpotIllustration/scenes-primary.jsx",
         "frontend/src/components/landing/SpotIllustration/scenes-wide.jsx",
+        "frontend/src/components/ui/ProductAction.jsx",
+        "frontend/src/components/ui/ProductPanel.jsx",
         "frontend/src/components/ui/dialog.jsx",
         "frontend/src/components/ui/dropdown-menu.jsx",
         "frontend/src/components/ui/sheet.jsx",
@@ -10975,6 +11020,7 @@
         "frontend/src/domain/lessonObjective.ts",
         "frontend/src/domain/workspace.ts",
         "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
+        "frontend/src/hooks/useClassroomDraft.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
         "frontend/src/hooks/useWorkspaceAppearance.js",
@@ -11018,6 +11064,8 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/organizationClient.js",
+        "frontend/src/services/organizationCohortsClient.js",
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/settingsPreferences.js"
       ],
@@ -11032,6 +11080,41 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:265:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:61:9",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:62:28",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:168:20",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:172:32",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:175:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:180:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:185:11",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:188:11",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:193:36",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:200:11",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:223:15",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:228:30",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:229:28",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:238:5",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:245:9",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:246:9",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:262:10",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:267:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:271:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:283:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:287:18",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:288:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:296:22",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:305:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:316:23",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:320:10",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:328:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:334:17",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:335:33",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:10:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:11:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:20:5",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:25:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:126:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:130:51",
@@ -11081,14 +11164,12 @@
         "frontend/src/components/ui/dropdown-menu.jsx:63:3",
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:19:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:21:35",
+        "frontend/src/components/ui/ProductAction.jsx:37:10",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:22:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:28:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:29:51",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:30:5",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:44:69",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:46:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:24:35",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:25:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:41:69",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:43:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -11098,6 +11179,7 @@
         "test-invoice-and-family",
         "feedback-receipt",
         "workspace-role-switching",
+        "classroom-assignment-submission",
         "organization-governance"
       ]
     },
@@ -11120,6 +11202,8 @@
         "frontend/src/api/firebase/sessionSignal.js",
         "frontend/src/api/firebase/signInMethods.js",
         "frontend/src/components/VisionaryLogo.jsx",
+        "frontend/src/components/dashboard/AccountCohorts.jsx",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
         "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx",
         "frontend/src/components/dashboard/DashboardLayout.jsx",
@@ -11143,6 +11227,8 @@
         "frontend/src/components/landing/SpotIllustration/scenes-portraits.jsx",
         "frontend/src/components/landing/SpotIllustration/scenes-primary.jsx",
         "frontend/src/components/landing/SpotIllustration/scenes-wide.jsx",
+        "frontend/src/components/ui/ProductAction.jsx",
+        "frontend/src/components/ui/ProductPanel.jsx",
         "frontend/src/components/ui/dialog.jsx",
         "frontend/src/components/ui/dropdown-menu.jsx",
         "frontend/src/components/ui/sheet.jsx",
@@ -11151,6 +11237,7 @@
         "frontend/src/domain/lessonObjective.ts",
         "frontend/src/domain/workspace.ts",
         "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
+        "frontend/src/hooks/useClassroomDraft.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
         "frontend/src/hooks/useWorkspaceAppearance.js",
@@ -11194,6 +11281,8 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/organizationClient.js",
+        "frontend/src/services/organizationCohortsClient.js",
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/settingsPreferences.js"
       ],
@@ -11208,6 +11297,41 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:265:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:61:9",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:62:28",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:168:20",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:172:32",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:175:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:180:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:185:11",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:188:11",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:193:36",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:200:11",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:223:15",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:228:30",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:229:28",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:238:5",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:245:9",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:246:9",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:262:10",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:267:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:271:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:283:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:287:18",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:288:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:296:22",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:305:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:316:23",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:320:10",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:328:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:334:17",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:335:33",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:10:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:11:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:20:5",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:25:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:126:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:130:51",
@@ -11257,14 +11381,12 @@
         "frontend/src/components/ui/dropdown-menu.jsx:63:3",
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:19:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:21:35",
+        "frontend/src/components/ui/ProductAction.jsx:37:10",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:22:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:28:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:29:51",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:30:5",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:44:69",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:46:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:24:35",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:25:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:41:69",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:43:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -11274,6 +11396,7 @@
         "test-invoice-and-family",
         "feedback-receipt",
         "workspace-role-switching",
+        "classroom-assignment-submission",
         "organization-governance"
       ]
     },
@@ -11296,6 +11419,8 @@
         "frontend/src/api/firebase/sessionSignal.js",
         "frontend/src/api/firebase/signInMethods.js",
         "frontend/src/components/VisionaryLogo.jsx",
+        "frontend/src/components/dashboard/AccountCohorts.jsx",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
         "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx",
         "frontend/src/components/dashboard/DashboardLayout.jsx",
@@ -11319,6 +11444,8 @@
         "frontend/src/components/landing/SpotIllustration/scenes-portraits.jsx",
         "frontend/src/components/landing/SpotIllustration/scenes-primary.jsx",
         "frontend/src/components/landing/SpotIllustration/scenes-wide.jsx",
+        "frontend/src/components/ui/ProductAction.jsx",
+        "frontend/src/components/ui/ProductPanel.jsx",
         "frontend/src/components/ui/dialog.jsx",
         "frontend/src/components/ui/dropdown-menu.jsx",
         "frontend/src/components/ui/sheet.jsx",
@@ -11327,6 +11454,7 @@
         "frontend/src/domain/lessonObjective.ts",
         "frontend/src/domain/workspace.ts",
         "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
+        "frontend/src/hooks/useClassroomDraft.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
         "frontend/src/hooks/useWorkspaceAppearance.js",
@@ -11370,6 +11498,8 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/organizationClient.js",
+        "frontend/src/services/organizationCohortsClient.js",
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/settingsPreferences.js"
       ],
@@ -11384,6 +11514,41 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:265:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:61:9",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:62:28",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:168:20",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:172:32",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:175:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:180:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:185:11",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:188:11",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:193:36",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:200:11",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:223:15",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:228:30",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:229:28",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:238:5",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:245:9",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:246:9",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:262:10",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:267:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:271:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:283:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:287:18",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:288:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:296:22",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:305:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:316:23",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:320:10",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:328:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:334:17",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:335:33",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:10:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:11:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:20:5",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:25:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:126:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:130:51",
@@ -11433,14 +11598,12 @@
         "frontend/src/components/ui/dropdown-menu.jsx:63:3",
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:19:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:21:35",
+        "frontend/src/components/ui/ProductAction.jsx:37:10",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:22:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:28:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:29:51",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:30:5",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:44:69",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:46:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:24:35",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:25:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:41:69",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:43:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -11450,6 +11613,7 @@
         "test-invoice-and-family",
         "feedback-receipt",
         "workspace-role-switching",
+        "classroom-assignment-submission",
         "organization-governance"
       ]
     },
@@ -12085,6 +12249,7 @@
         "frontend/src/api/firebase/sessionSignal.js",
         "frontend/src/api/firebase/signInMethods.js",
         "frontend/src/components/VisionaryLogo.jsx",
+        "frontend/src/components/dashboard/AccountCohorts.jsx",
         "frontend/src/components/dashboard/CareerEvidence.jsx",
         "frontend/src/components/dashboard/CareerPortfolio.jsx",
         "frontend/src/components/dashboard/CareerSourcePicker.jsx",
@@ -12186,6 +12351,8 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/organizationClient.js",
+        "frontend/src/services/organizationCohortsClient.js",
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/settingsPreferences.js"
       ],
@@ -12201,6 +12368,35 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:265:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:61:9",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:62:28",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:168:20",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:172:32",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:175:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:180:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:185:11",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:188:11",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:193:36",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:200:11",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:223:15",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:228:30",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:229:28",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:238:5",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:245:9",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:246:9",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:262:10",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:267:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:271:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:283:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:287:18",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:288:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:296:22",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:305:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:316:23",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:320:10",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:328:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:334:17",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:335:33",
         "frontend/src/components/dashboard/CareerEvidence.jsx:34:9",
         "frontend/src/components/dashboard/CareerEvidence.jsx:40:11",
         "frontend/src/components/dashboard/CareerEvidence.jsx:43:11",
@@ -12315,14 +12511,11 @@
         "frontend/src/pages/dashboard/AccountCareer.jsx:169:20",
         "frontend/src/pages/dashboard/AccountCareer.jsx:191:7",
         "frontend/src/pages/dashboard/AccountCareer.jsx:211:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:19:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:21:35",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:22:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:28:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:29:51",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:30:5",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:44:69",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:46:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:24:35",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:25:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:41:69",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:43:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9",
         "frontend/src/pages/dashboard/TeachingRooms.jsx:29:7",
@@ -12363,6 +12556,7 @@
         "frontend/src/api/firebase/sessionSignal.js",
         "frontend/src/api/firebase/signInMethods.js",
         "frontend/src/components/VisionaryLogo.jsx",
+        "frontend/src/components/dashboard/AccountCohorts.jsx",
         "frontend/src/components/dashboard/CareerEvidence.jsx",
         "frontend/src/components/dashboard/CareerPortfolio.jsx",
         "frontend/src/components/dashboard/CareerSourcePicker.jsx",
@@ -12464,6 +12658,8 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/organizationClient.js",
+        "frontend/src/services/organizationCohortsClient.js",
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/settingsPreferences.js"
       ],
@@ -12479,6 +12675,35 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:265:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:61:9",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:62:28",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:168:20",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:172:32",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:175:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:180:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:185:11",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:188:11",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:193:36",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:200:11",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:223:15",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:228:30",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:229:28",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:238:5",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:245:9",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:246:9",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:262:10",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:267:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:271:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:283:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:287:18",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:288:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:296:22",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:305:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:316:23",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:320:10",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:328:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:334:17",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:335:33",
         "frontend/src/components/dashboard/CareerEvidence.jsx:34:9",
         "frontend/src/components/dashboard/CareerEvidence.jsx:40:11",
         "frontend/src/components/dashboard/CareerEvidence.jsx:43:11",
@@ -12593,14 +12818,11 @@
         "frontend/src/pages/dashboard/AccountCareer.jsx:169:20",
         "frontend/src/pages/dashboard/AccountCareer.jsx:191:7",
         "frontend/src/pages/dashboard/AccountCareer.jsx:211:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:19:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:21:35",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:22:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:28:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:29:51",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:30:5",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:44:69",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:46:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:24:35",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:25:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:41:69",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:43:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9",
         "frontend/src/pages/dashboard/TeachingRooms.jsx:29:7",
@@ -12642,6 +12864,7 @@
         "frontend/src/api/firebase/sessionSignal.js",
         "frontend/src/api/firebase/signInMethods.js",
         "frontend/src/components/VisionaryLogo.jsx",
+        "frontend/src/components/dashboard/AccountCohorts.jsx",
         "frontend/src/components/dashboard/CareerEvidence.jsx",
         "frontend/src/components/dashboard/CareerPortfolio.jsx",
         "frontend/src/components/dashboard/CareerSourcePicker.jsx",
@@ -12743,6 +12966,8 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/organizationClient.js",
+        "frontend/src/services/organizationCohortsClient.js",
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/settingsPreferences.js"
       ],
@@ -12761,6 +12986,35 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:265:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:61:9",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:62:28",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:168:20",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:172:32",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:175:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:180:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:185:11",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:188:11",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:193:36",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:200:11",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:223:15",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:228:30",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:229:28",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:238:5",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:245:9",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:246:9",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:262:10",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:267:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:271:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:283:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:287:18",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:288:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:296:22",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:305:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:316:23",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:320:10",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:328:7",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:334:17",
+        "frontend/src/components/dashboard/AccountCohorts.jsx:335:33",
         "frontend/src/components/dashboard/CareerEvidence.jsx:34:9",
         "frontend/src/components/dashboard/CareerEvidence.jsx:40:11",
         "frontend/src/components/dashboard/CareerEvidence.jsx:43:11",
@@ -12875,14 +13129,11 @@
         "frontend/src/pages/dashboard/AccountCareer.jsx:169:20",
         "frontend/src/pages/dashboard/AccountCareer.jsx:191:7",
         "frontend/src/pages/dashboard/AccountCareer.jsx:211:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:19:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:21:35",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:22:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:28:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:29:51",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:30:5",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:44:69",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:46:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:24:35",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:25:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:41:69",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:43:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9",
         "frontend/src/pages/dashboard/TeachingRooms.jsx:29:7",
@@ -14261,6 +14512,24 @@
       "controller": "SeatRequestController",
       "handler": "command",
       "file": "backend/upstream/backend/src/organization/seat-request.controller.ts",
+      "line": 23,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspaces/:workspaceId/organization/cohorts",
+      "controller": "CohortController",
+      "handler": "list",
+      "file": "backend/upstream/backend/src/organization/cohort.controller.ts",
+      "line": 15,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/:workspaceId/organization/cohorts",
+      "controller": "CohortController",
+      "handler": "command",
+      "file": "backend/upstream/backend/src/organization/cohort.controller.ts",
       "line": 23,
       "column": 3
     },
@@ -16333,6 +16602,1198 @@
         "POST /api/account/migration/local/sessions",
         "POST /api/account/migration/local/:migrationId/batches",
         "POST /api/account/migration/local/:migrationId/commit"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountCohorts.jsx:61:9",
+      "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
+      "line": 61,
+      "column": 9,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => query.refetch()}"
+        }
+      ],
+      "calls": [
+        "query.refetch"
+      ],
+      "disabled": null,
+      "declarationSha256": "403e893eb04c1bef79c4a8fd7e6192082afd71ad76d9d5c6b14d97c4bae0e905",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders saved cohort filters, editors and membership rosters against the approved workspace. Confirmed changes use server revisions.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/cohorts",
+        "POST /api/workspaces/:workspaceId/organization/cohorts",
+        "GET /api/workspaces/:workspaceId/organization/people"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountCohorts.jsx:62:28",
+      "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
+      "line": 62,
+      "column": 28,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "destination": "/dashboard/cohorts",
+      "disabled": null,
+      "declarationSha256": "1e80b6e34af4806ade6745ff92558626ad218e4c5451690a9f18b04f5ed80495",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders saved cohort filters, editors and membership rosters against the approved workspace. Confirmed changes use server revisions.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/cohorts",
+        "POST /api/workspaces/:workspaceId/organization/cohorts",
+        "GET /api/workspaces/:workspaceId/organization/people"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountCohorts.jsx:168:20",
+      "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
+      "line": 168,
+      "column": 20,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => setEditorOpen(true)}"
+        }
+      ],
+      "calls": [
+        "setEditorOpen"
+      ],
+      "disabled": "disabled={blocked}",
+      "declarationSha256": "f7c71ef639b5538b4b10a204a178e0a6f5da155a88848444e84b5d155a23a1e8",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders saved cohort filters, editors and membership rosters against the approved workspace. Confirmed changes use server revisions.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/cohorts",
+        "POST /api/workspaces/:workspaceId/organization/cohorts",
+        "GET /api/workspaces/:workspaceId/organization/people"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountCohorts.jsx:172:32",
+      "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
+      "line": 172,
+      "column": 32,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => perform(retry)}"
+        }
+      ],
+      "calls": [
+        "perform"
+      ],
+      "disabled": null,
+      "declarationSha256": "d7a6b547480f5cbd7ee74c4f98c916ce4c64a19b10d66fc56b5a825929386cd6",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders saved cohort filters, editors and membership rosters against the approved workspace. Confirmed changes use server revisions.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/cohorts",
+        "POST /api/workspaces/:workspaceId/organization/cohorts",
+        "GET /api/workspaces/:workspaceId/organization/people"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountCohorts.jsx:175:7",
+      "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
+      "line": 175,
+      "column": 7,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => cache.invalidateQueries({ queryKey: cohortsKey(uid, workspace, selection) })}"
+        }
+      ],
+      "calls": [
+        "cache.invalidateQueries",
+        "cohortsKey"
+      ],
+      "disabled": null,
+      "declarationSha256": "043af465e186841d57aa04c13e7e6eada5de345ae4e5eb054d4b49db764bd7a9",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders saved cohort filters, editors and membership rosters against the approved workspace. Confirmed changes use server revisions.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/cohorts",
+        "POST /api/workspaces/:workspaceId/organization/cohorts",
+        "GET /api/workspaces/:workspaceId/organization/people"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountCohorts.jsx:180:7",
+      "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
+      "line": 180,
+      "column": 7,
+      "tag": "form",
+      "events": [
+        {
+          "event": "onSubmit",
+          "expression": "{event => {\n        event.preventDefault();\n        if (canSubmit) openDialog('Save this cohort?', 'Save cohort', body('save', draft.saved.revision, { confirmed: true }), draft.saved.value.name);\n      }}"
+        }
+      ],
+      "calls": [
+        "body",
+        "event.preventDefault",
+        "openDialog"
+      ],
+      "disabled": null,
+      "declarationSha256": "204b4d6dd7a2bf724aa03d47b914f2b6883bf8dd9c0794a38b484199ff225f0d",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders saved cohort filters, editors and membership rosters against the approved workspace. Confirmed changes use server revisions.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/cohorts",
+        "POST /api/workspaces/:workspaceId/organization/cohorts",
+        "GET /api/workspaces/:workspaceId/organization/people"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountCohorts.jsx:185:11",
+      "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
+      "line": 185,
+      "column": 11,
+      "tag": "input",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{event => draft.setValue({ ...draft.value, name: event.target.value })}"
+        }
+      ],
+      "calls": [
+        "draft.setValue"
+      ],
+      "disabled": "disabled={busy || uncertain}",
+      "declarationSha256": "6a1e0fa65b60c2be85f8a9e5919c56a05f61261440679c0eb3329d3075f6aefc",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders saved cohort filters, editors and membership rosters against the approved workspace. Confirmed changes use server revisions.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/cohorts",
+        "POST /api/workspaces/:workspaceId/organization/cohorts",
+        "GET /api/workspaces/:workspaceId/organization/people"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountCohorts.jsx:188:11",
+      "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
+      "line": 188,
+      "column": 11,
+      "tag": "textarea",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{event => draft.setValue({ ...draft.value, purpose: event.target.value })}"
+        }
+      ],
+      "calls": [
+        "draft.setValue"
+      ],
+      "disabled": "disabled={busy || uncertain}",
+      "declarationSha256": "1b762b1321e8af6b6946c29609ae7365fe6036ab680f1ec8858eb1bac1085dc5",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders saved cohort filters, editors and membership rosters against the approved workspace. Confirmed changes use server revisions.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/cohorts",
+        "POST /api/workspaces/:workspaceId/organization/cohorts",
+        "GET /api/workspaces/:workspaceId/organization/people"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountCohorts.jsx:193:36",
+      "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
+      "line": 193,
+      "column": 36,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => openDialog('Keep edits on the current cohort version?', 'Keep my edits', null, selected.name)}"
+        }
+      ],
+      "calls": [
+        "openDialog"
+      ],
+      "disabled": "disabled={blocked}",
+      "declarationSha256": "9a9747d476a7aca20ceda7fcfd05ea84f2ce310dabd78ca131cbe79d60592613",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders saved cohort filters, editors and membership rosters against the approved workspace. Confirmed changes use server revisions.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/cohorts",
+        "POST /api/workspaces/:workspaceId/organization/cohorts",
+        "GET /api/workspaces/:workspaceId/organization/people"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountCohorts.jsx:200:11",
+      "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
+      "line": 200,
+      "column": 11,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => {\n            if (!hasDraft(draft.value)) setEditorOpen(false);\n            else openDialog('Discard this saved draft?', 'Discard draft',\n              body('draft', draft.saved.revision, { value: emptyCohortDraft }), draft.saved.value.name);\n          }}"
+        }
+      ],
+      "calls": [
+        "body",
+        "hasDraft",
+        "openDialog",
+        "setEditorOpen"
+      ],
+      "disabled": "disabled={blocked}",
+      "declarationSha256": "d648ad1b8570f964f55c2cac30b2265ea2b9c6d406338c2dea80f67df4faa86d",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders saved cohort filters, editors and membership rosters against the approved workspace. Confirmed changes use server revisions.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/cohorts",
+        "POST /api/workspaces/:workspaceId/organization/cohorts",
+        "GET /api/workspaces/:workspaceId/organization/people"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountCohorts.jsx:223:15",
+      "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
+      "line": 223,
+      "column": 15,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => changeView({ cohortId: row.id })}"
+        }
+      ],
+      "calls": [
+        "changeView"
+      ],
+      "disabled": "disabled={blocked || selected?.id === row.id}",
+      "declarationSha256": "8830af6ccb125aa500546ff01d564039cab308d9e6d8731d29580ae4ff2977ea",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders saved cohort filters, editors and membership rosters against the approved workspace. Confirmed changes use server revisions.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/cohorts",
+        "POST /api/workspaces/:workspaceId/organization/cohorts",
+        "GET /api/workspaces/:workspaceId/organization/people"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountCohorts.jsx:228:30",
+      "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
+      "line": 228,
+      "column": 30,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => changeView({ after: null })}"
+        }
+      ],
+      "calls": [
+        "changeView"
+      ],
+      "disabled": "disabled={blocked}",
+      "declarationSha256": "2d01c1d258e8cacc1ab1d0da49a3298b0b2afc24bb58f64aff005b7eb429ecfa",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders saved cohort filters, editors and membership rosters against the approved workspace. Confirmed changes use server revisions.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/cohorts",
+        "POST /api/workspaces/:workspaceId/organization/cohorts",
+        "GET /api/workspaces/:workspaceId/organization/people"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountCohorts.jsx:229:28",
+      "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
+      "line": 229,
+      "column": 28,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => changeView({ after: current.next })}"
+        }
+      ],
+      "calls": [
+        "changeView"
+      ],
+      "disabled": "disabled={blocked}",
+      "declarationSha256": "873a465e49b1a646b8ce2b3be783790a5f8a5833759f38084a60e4e18d67047e",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders saved cohort filters, editors and membership rosters against the approved workspace. Confirmed changes use server revisions.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/cohorts",
+        "POST /api/workspaces/:workspaceId/organization/cohorts",
+        "GET /api/workspaces/:workspaceId/organization/people"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountCohorts.jsx:238:5",
+      "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
+      "line": 238,
+      "column": 5,
+      "tag": "dialog",
+      "events": [
+        {
+          "event": "onCancel",
+          "expression": "{event => {\n      if (busy) event.preventDefault();\n    }}"
+        }
+      ],
+      "calls": [
+        "event.preventDefault"
+      ],
+      "disabled": null,
+      "declarationSha256": "c587015be561b75f46cccdf792eed79fc6e279836994f79946b491c895ef9015",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders saved cohort filters, editors and membership rosters against the approved workspace. Confirmed changes use server revisions.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/cohorts",
+        "POST /api/workspaces/:workspaceId/organization/cohorts",
+        "GET /api/workspaces/:workspaceId/organization/people"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountCohorts.jsx:245:9",
+      "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
+      "line": 245,
+      "column": 9,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => dialog.current?.close()}"
+        }
+      ],
+      "calls": [
+        "dialog.current?.close"
+      ],
+      "disabled": "disabled={busy}",
+      "declarationSha256": "518f6fbaceac544e17461c4179c0486037c3c705c8c5b5e744249e49fe8421fb",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders saved cohort filters, editors and membership rosters against the approved workspace. Confirmed changes use server revisions.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/cohorts",
+        "POST /api/workspaces/:workspaceId/organization/cohorts",
+        "GET /api/workspaces/:workspaceId/organization/people"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountCohorts.jsx:246:9",
+      "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
+      "line": 246,
+      "column": 9,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => {\n          if (intent?.command) void perform(intent.command, true);\n          else if (intent && selected && !selected.archivedAt && selected.id === draft.value.cohortId) {\n            draft.setValue({ ...draft.value, baseRevision: selected.revision });\n            dialog.current?.close();\n            setIntent(null);\n          }\n        }}"
+        }
+      ],
+      "calls": [
+        "dialog.current?.close",
+        "draft.setValue",
+        "perform",
+        "setIntent"
+      ],
+      "disabled": null,
+      "declarationSha256": "980cc17a1f5b5157ed591bf6f2d92c1b59950db20b78a4fa555b44161fc0084f",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders saved cohort filters, editors and membership rosters against the approved workspace. Confirmed changes use server revisions.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/cohorts",
+        "POST /api/workspaces/:workspaceId/organization/cohorts",
+        "GET /api/workspaces/:workspaceId/organization/people"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountCohorts.jsx:262:10",
+      "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
+      "line": 262,
+      "column": 10,
+      "tag": "form",
+      "events": [
+        {
+          "event": "onSubmit",
+          "expression": "{event => {\n    event.preventDefault();\n    if (!blocked) void apply({ status, search: search.trim() });\n  }}"
+        }
+      ],
+      "calls": [
+        "apply",
+        "event.preventDefault",
+        "search.trim"
+      ],
+      "disabled": null,
+      "declarationSha256": "4008360b60fdd2a1b758f4754d42490edf6901e520319eaba7c8ec86119165b9",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders saved cohort filters, editors and membership rosters against the approved workspace. Confirmed changes use server revisions.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/cohorts",
+        "POST /api/workspaces/:workspaceId/organization/cohorts",
+        "GET /api/workspaces/:workspaceId/organization/people"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountCohorts.jsx:267:7",
+      "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
+      "line": 267,
+      "column": 7,
+      "tag": "select",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{event => setStatus(event.target.value)}"
+        }
+      ],
+      "calls": [
+        "setStatus"
+      ],
+      "disabled": null,
+      "declarationSha256": "720c73a68d8ca20395d72c6531cd0ef76e246e7525d9d31bb63801813624516a",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders saved cohort filters, editors and membership rosters against the approved workspace. Confirmed changes use server revisions.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/cohorts",
+        "POST /api/workspaces/:workspaceId/organization/cohorts",
+        "GET /api/workspaces/:workspaceId/organization/people"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountCohorts.jsx:271:7",
+      "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
+      "line": 271,
+      "column": 7,
+      "tag": "input",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{event => setSearch(event.target.value)}"
+        }
+      ],
+      "calls": [
+        "setSearch"
+      ],
+      "disabled": null,
+      "declarationSha256": "6d1ff958fbb2a6db633cd4e27fdc6a790af72fc0a32dee2fefeee36687474aa6",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders saved cohort filters, editors and membership rosters against the approved workspace. Confirmed changes use server revisions.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/cohorts",
+        "POST /api/workspaces/:workspaceId/organization/cohorts",
+        "GET /api/workspaces/:workspaceId/organization/people"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountCohorts.jsx:283:7",
+      "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
+      "line": 283,
+      "column": 7,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{close}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={blocked}",
+      "declarationSha256": "1e4ee85ce320861de4fc634ef1639016895b54d220bc950d711cce1b33f2d1d3",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders saved cohort filters, editors and membership rosters against the approved workspace. Confirmed changes use server revisions.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/cohorts",
+        "POST /api/workspaces/:workspaceId/organization/cohorts",
+        "GET /api/workspaces/:workspaceId/organization/people"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountCohorts.jsx:287:18",
+      "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
+      "line": 287,
+      "column": 18,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{beginEdit}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={blocked || editing}",
+      "declarationSha256": "5c027f3a27abf2eecbfa3733741b66aa80a03f305245bafd802ac050f59c44fc",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders saved cohort filters, editors and membership rosters against the approved workspace. Confirmed changes use server revisions.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/cohorts",
+        "POST /api/workspaces/:workspaceId/organization/cohorts",
+        "GET /api/workspaces/:workspaceId/organization/people"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountCohorts.jsx:288:7",
+      "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
+      "line": 288,
+      "column": 7,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{archive}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={blocked}",
+      "declarationSha256": "64f8c5d93c15e38caba866aac85d2174810e993e343fd80a6904011cdd5e255c",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders saved cohort filters, editors and membership rosters against the approved workspace. Confirmed changes use server revisions.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/cohorts",
+        "POST /api/workspaces/:workspaceId/organization/cohorts",
+        "GET /api/workspaces/:workspaceId/organization/people"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountCohorts.jsx:296:22",
+      "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
+      "line": 296,
+      "column": 22,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => changeMember(person.id, false)}"
+        }
+      ],
+      "calls": [
+        "changeMember"
+      ],
+      "disabled": "disabled={blocked}",
+      "declarationSha256": "e7e82b6dfef6e2dbee7238a565555de17dc735224328a681393db5ccbbff9050",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders saved cohort filters, editors and membership rosters against the approved workspace. Confirmed changes use server revisions.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/cohorts",
+        "POST /api/workspaces/:workspaceId/organization/cohorts",
+        "GET /api/workspaces/:workspaceId/organization/people"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountCohorts.jsx:305:7",
+      "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
+      "line": 305,
+      "column": 7,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => setPicker(true)}"
+        }
+      ],
+      "calls": [
+        "setPicker"
+      ],
+      "disabled": "disabled={blocked}",
+      "declarationSha256": "005a39181b6fa16b88df389f4795a22a170592ce9c9d54c519b5293449bfcc64",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders saved cohort filters, editors and membership rosters against the approved workspace. Confirmed changes use server revisions.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/cohorts",
+        "POST /api/workspaces/:workspaceId/organization/cohorts",
+        "GET /api/workspaces/:workspaceId/organization/people"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountCohorts.jsx:316:23",
+      "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
+      "line": 316,
+      "column": 23,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => query.refetch()}"
+        }
+      ],
+      "calls": [
+        "query.refetch"
+      ],
+      "disabled": null,
+      "declarationSha256": "6fc57e76c3efaa73d29317ac34fa27dcbdf7c208f4948db94fc564d491181481",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders saved cohort filters, editors and membership rosters against the approved workspace. Confirmed changes use server revisions.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/cohorts",
+        "POST /api/workspaces/:workspaceId/organization/cohorts",
+        "GET /api/workspaces/:workspaceId/organization/people"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountCohorts.jsx:320:10",
+      "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
+      "line": 320,
+      "column": 10,
+      "tag": "form",
+      "events": [
+        {
+          "event": "onSubmit",
+          "expression": "{event => {\n    event.preventDefault();\n    if (valid && !blocked) {\n      void add(candidate);\n      setCandidate('');\n    }\n  }}"
+        }
+      ],
+      "calls": [
+        "add",
+        "event.preventDefault",
+        "setCandidate"
+      ],
+      "disabled": null,
+      "declarationSha256": "8a23e09334b4c3a1aadad3f4d9b4869f680a2ab1294c081e2f69960f18ab6ad7",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders saved cohort filters, editors and membership rosters against the approved workspace. Confirmed changes use server revisions.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/cohorts",
+        "POST /api/workspaces/:workspaceId/organization/cohorts",
+        "GET /api/workspaces/:workspaceId/organization/people"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountCohorts.jsx:328:7",
+      "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
+      "line": 328,
+      "column": 7,
+      "tag": "select",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{event => setCandidate(event.target.value)}"
+        }
+      ],
+      "calls": [
+        "setCandidate"
+      ],
+      "disabled": null,
+      "declarationSha256": "2570146e92b13f4c5593c91e557e5646dfe31c535e244fe2cd5013c6c5c63d07",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders saved cohort filters, editors and membership rosters against the approved workspace. Confirmed changes use server revisions.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/cohorts",
+        "POST /api/workspaces/:workspaceId/organization/cohorts",
+        "GET /api/workspaces/:workspaceId/organization/people"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountCohorts.jsx:334:17",
+      "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
+      "line": 334,
+      "column": 17,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => { setCandidate(''); setAfter(null); }}"
+        }
+      ],
+      "calls": [
+        "setAfter",
+        "setCandidate"
+      ],
+      "disabled": null,
+      "declarationSha256": "dcc3a7ae8bdec4857d8cea01612b4d049721071340348261943afba515d72c45",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders saved cohort filters, editors and membership rosters against the approved workspace. Confirmed changes use server revisions.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/cohorts",
+        "POST /api/workspaces/:workspaceId/organization/cohorts",
+        "GET /api/workspaces/:workspaceId/organization/people"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountCohorts.jsx:335:33",
+      "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
+      "line": 335,
+      "column": 33,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => { setCandidate(''); setAfter(query.data.nextCursor); }}"
+        }
+      ],
+      "calls": [
+        "setAfter",
+        "setCandidate"
+      ],
+      "disabled": null,
+      "declarationSha256": "e03102f87742b30fa394d9f0c81e93d2444be4d3e86831716e62077a8127eb29",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders saved cohort filters, editors and membership rosters against the approved workspace. Confirmed changes use server revisions.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/cohorts",
+        "POST /api/workspaces/:workspaceId/organization/cohorts",
+        "GET /api/workspaces/:workspaceId/organization/people"
       ],
       "hostedVerified": false
     },
@@ -20475,6 +21936,10 @@
         "/dashboard/career",
         "/dashboard/classes",
         "/dashboard/prepare",
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
         "/dashboard/personalization",
         "/dashboard/library",
         "/dashboard/growth",
@@ -20521,6 +21986,10 @@
         "/dashboard/career",
         "/dashboard/classes",
         "/dashboard/prepare",
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
         "/dashboard/personalization",
         "/dashboard/library",
         "/dashboard/growth",
@@ -20565,6 +22034,10 @@
         "/dashboard/career",
         "/dashboard/classes",
         "/dashboard/prepare",
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
         "/dashboard/personalization",
         "/dashboard/library",
         "/dashboard/growth",
@@ -20612,6 +22085,10 @@
         "/dashboard/career",
         "/dashboard/classes",
         "/dashboard/prepare",
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
         "/dashboard/personalization",
         "/dashboard/library",
         "/dashboard/growth",
@@ -20658,6 +22135,10 @@
         "/dashboard/career",
         "/dashboard/classes",
         "/dashboard/prepare",
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
         "/dashboard/personalization",
         "/dashboard/library",
         "/dashboard/growth",
@@ -20704,6 +22185,10 @@
         "/dashboard/career",
         "/dashboard/classes",
         "/dashboard/prepare",
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
         "/dashboard/personalization",
         "/dashboard/library",
         "/dashboard/growth",
@@ -51021,6 +52506,10 @@
         "/dashboard/classes",
         "/dashboard/prepare",
         "/dashboard/learners",
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
         "/dashboard/notifications",
         "/dashboard/audit",
         "/dashboard/personalization",
@@ -63025,9 +64514,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/OrganizationRooms.jsx:19:7",
+      "id": "frontend/src/pages/dashboard/OrganizationRooms.jsx:22:7",
       "file": "frontend/src/pages/dashboard/OrganizationRooms.jsx",
-      "line": 19,
+      "line": 22,
       "column": 7,
       "tag": "button",
       "events": [],
@@ -63055,9 +64544,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/OrganizationRooms.jsx:21:35",
+      "id": "frontend/src/pages/dashboard/OrganizationRooms.jsx:24:35",
       "file": "frontend/src/pages/dashboard/OrganizationRooms.jsx",
-      "line": 21,
+      "line": 24,
       "column": 35,
       "tag": "input",
       "events": [],
@@ -63085,9 +64574,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/OrganizationRooms.jsx:22:7",
+      "id": "frontend/src/pages/dashboard/OrganizationRooms.jsx:25:7",
       "file": "frontend/src/pages/dashboard/OrganizationRooms.jsx",
-      "line": 22,
+      "line": 25,
       "column": 7,
       "tag": "select",
       "events": [],
@@ -63115,100 +64604,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/OrganizationRooms.jsx:28:7",
+      "id": "frontend/src/pages/dashboard/OrganizationRooms.jsx:41:69",
       "file": "frontend/src/pages/dashboard/OrganizationRooms.jsx",
-      "line": 28,
-      "column": 7,
-      "tag": "button",
-      "events": [],
-      "calls": [],
-      "disabled": "disabled",
-      "declarationSha256": "dff048f1ff866ace927069a73e0b77035552bba5d669db7845366a1d1d67d59b",
-      "routeIds": [
-        "/dashboard/curriculum",
-        "/dashboard/insights",
-        "/dashboard/analytics",
-        "/dashboard/cohorts",
-        "/dashboard/library",
-        "/dashboard/growth",
-        "/dashboard/progress"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "intentionally-unreleased",
-      "execution": "client",
-      "classificationReason": "Presents original organization reporting and content areas without inferring metrics or permissions.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/dashboard/OrganizationRooms.jsx:29:51",
-      "file": "frontend/src/pages/dashboard/OrganizationRooms.jsx",
-      "line": 29,
-      "column": 51,
-      "tag": "Link",
-      "events": [],
-      "calls": [],
-      "destination": "/dashboard/people",
-      "disabled": null,
-      "declarationSha256": "fec6901e694fbb5f0b1cf9f0f5e681aad4a04b418c2ea4101cbb8d29dada98ea",
-      "routeIds": [
-        "/dashboard/curriculum",
-        "/dashboard/insights",
-        "/dashboard/analytics",
-        "/dashboard/cohorts",
-        "/dashboard/library",
-        "/dashboard/growth",
-        "/dashboard/progress"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "intentionally-unreleased",
-      "execution": "client",
-      "classificationReason": "Presents original organization reporting and content areas without inferring metrics or permissions.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/dashboard/OrganizationRooms.jsx:30:5",
-      "file": "frontend/src/pages/dashboard/OrganizationRooms.jsx",
-      "line": 30,
-      "column": 5,
-      "tag": "input",
-      "events": [],
-      "calls": [],
-      "disabled": "disabled",
-      "declarationSha256": "79997016f2ef175479b51a1bf89d09e02f4d452318ab5e437816210b57454ec0",
-      "routeIds": [
-        "/dashboard/curriculum",
-        "/dashboard/insights",
-        "/dashboard/analytics",
-        "/dashboard/cohorts",
-        "/dashboard/library",
-        "/dashboard/growth",
-        "/dashboard/progress"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "intentionally-unreleased",
-      "execution": "client",
-      "classificationReason": "Presents original organization reporting and content areas without inferring metrics or permissions.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/dashboard/OrganizationRooms.jsx:44:69",
-      "file": "frontend/src/pages/dashboard/OrganizationRooms.jsx",
-      "line": 44,
+      "line": 41,
       "column": 69,
       "tag": "select",
       "events": [],
@@ -63236,9 +64634,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/OrganizationRooms.jsx:46:7",
+      "id": "frontend/src/pages/dashboard/OrganizationRooms.jsx:43:7",
       "file": "frontend/src/pages/dashboard/OrganizationRooms.jsx",
-      "line": 46,
+      "line": 43,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -74951,12 +76349,16 @@
       "sourceSha256": "10ec06757ebcc3eccf9cc8bf0fa481b798f744fdcd9d754c0c8f28cd39739654"
     },
     {
+      "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
+      "sourceSha256": "cb522441547a45e4680559ab646308b8aeecaba9aed0a643c89810053d0e5848"
+    },
+    {
       "file": "frontend/src/components/dashboard/AccountNotificationInbox.jsx",
       "sourceSha256": "18394e223c71c889c173ed7db9af63da8cc33cb96e21b3ee611ee2711851c739"
     },
     {
       "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
-      "sourceSha256": "692173ff425d2317c4d0563788364aad6e6e07488f3e5b9dbefbeb20bbca8a16"
+      "sourceSha256": "abc5abe49db5eee1d1fee2b8304699c25d707ecb4e007aa92af860f7f7897294"
     },
     {
       "file": "frontend/src/components/dashboard/AccountPrivacy.jsx",
@@ -75792,7 +77194,7 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "b4db63d304f1c4ebb3cf161aa8142bd07fb354e4f078695cd236ebb9ee101a0f"
+      "sourceSha256": "ca6a51cf3c85b64048c7b940d306662af04851753f781a0b455f3e7dee200578"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
@@ -76080,7 +77482,7 @@
     },
     {
       "file": "frontend/src/lib/organizationCopy.js",
-      "sourceSha256": "27c92a095804c2d25fb8e4b62e6978cd987c0ec17320a9b161be78a824e04e3b"
+      "sourceSha256": "ac77a64778789ffea1a4488311ec50763cf4d92dd5ef90fa206396b714d89ed5"
     },
     {
       "file": "frontend/src/lib/PageMeta.jsx",
@@ -76336,7 +77738,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/OrganizationRooms.jsx",
-      "sourceSha256": "02ff62a884fe5669a059c2a6133a6f5e1fa8e283f1d370d424100dcbf438951c"
+      "sourceSha256": "edc3f18a2322b5d6aedaccb4cdf3f9ec376ccc1dab1bf1aeaae844b0d69aa06d"
     },
     {
       "file": "frontend/src/pages/dashboard/ParentNotifications.jsx",
@@ -76708,7 +78110,11 @@
     },
     {
       "file": "frontend/src/services/organizationClient.js",
-      "sourceSha256": "e1f5ad5684c5236dce1803b739c2d3aeec5f2371212aa8c644ad789f2d378925"
+      "sourceSha256": "40e349449816fa9720a3714976fa95238dc8d9318882bd01f97894f2e4bbd720"
+    },
+    {
+      "file": "frontend/src/services/organizationCohortsClient.js",
+      "sourceSha256": "f3e47f3b1e9e1f5c811e00c298730809e3f3e12ca39dc7d31777f2abc74cf8f1"
     },
     {
       "file": "frontend/src/services/organizationContentIntegrity.ts",
@@ -76834,7 +78240,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sourceSha256": "bde2ce4a487942877be0c20e1370136ea359f74416b9cc73ff206b6ea8aabc7f"
+      "sourceSha256": "330f4257ab8445dc893c7a0225ddf68c98cf8c8538bce57f8e7f70f85c8c623e"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.controller.ts",
@@ -76927,6 +78333,10 @@
     {
       "file": "backend/upstream/backend/src/notifications/support.controller.ts",
       "sourceSha256": "41739c1114801bca7795ae5eafff010c7db0b3220df45989a8322adecf569457"
+    },
+    {
+      "file": "backend/upstream/backend/src/organization/cohort.controller.ts",
+      "sourceSha256": "404e7840aa5a5fd9d2997c6a924d6d1f711787e6851f2d6d47b29624b75f7e5b"
     },
     {
       "file": "backend/upstream/backend/src/organization/organization.controller.ts",
@@ -77176,6 +78586,21 @@
           "GET /api/workspaces/:workspaceId/organization/people",
           "GET /api/workspaces/:workspaceId/organization/audit",
           "POST /api/workspaces/:workspaceId/organization/audit/position"
+        ]
+      },
+      "frontend/src/components/dashboard/AccountCohorts.jsx": {
+        "profile": "authenticated-account",
+        "state": "connected",
+        "execution": "server",
+        "reason": "Renders saved cohort filters, editors and membership rosters against the approved workspace. Confirmed changes use server revisions.",
+        "followUp": [
+          "SCOPE-06",
+          "SYNC-02"
+        ],
+        "endpoints": [
+          "GET /api/workspaces/:workspaceId/organization/cohorts",
+          "POST /api/workspaces/:workspaceId/organization/cohorts",
+          "GET /api/workspaces/:workspaceId/organization/people"
         ]
       },
       "frontend/src/components/dashboard/AccountSeatRequests.jsx": {
@@ -80999,15 +82424,15 @@
   },
   "counts": {
     "routes": 71,
-    "registeredEndpoints": 187,
-    "controlDeclarations": 1805,
-    "routeReachableDeclarations": 1068,
-    "controlFiles": 232,
+    "registeredEndpoints": 189,
+    "controlDeclarations": 1831,
+    "routeReachableDeclarations": 1094,
+    "controlFiles": 233,
     "states": {
-      "connected": 975,
+      "connected": 1004,
       "preview": 18,
       "missing": 58,
-      "intentionally-unreleased": 754
+      "intentionally-unreleased": 751
     }
   }
 }

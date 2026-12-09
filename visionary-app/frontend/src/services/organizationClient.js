@@ -11,6 +11,9 @@ export const auditActions = {
   'workspace.create': 'Workspace created', 'institution.approved': 'Institution approved', 'institution.revoked': 'Institution approval revoked',
   'invitation.issued': 'Invitation issued', 'invitation.accepted': 'Invitation accepted', 'invitation.accept': 'Invitation accepted',
   'organization.seats.submitted': 'Seat request submitted', 'organization.seats.withdrawn': 'Seat request withdrawn',
+  'organization.cohort.created': 'Cohort created', 'organization.cohort.updated': 'Cohort updated.',
+  'organization.cohort.archived': 'Cohort archived', 'organization.cohort.restored': 'Cohort restored',
+  'organization.cohort.member_added': 'Member added to cohort', 'organization.cohort.member_removed': 'Member removed from cohort',
   'invitation.revoked': 'Invitation revoked', 'invitation.expired': 'Invitation expired', 'workspace.membership.left': 'Member left',
 };
 
@@ -47,7 +50,7 @@ function auditRow(row) {
   return id(row?.id) && row.source !== 'all' && auditSources.includes(row.source) && Object.hasOwn(auditActions, row.operation) &&
     ['SUCCESS', 'FAILED', 'DENIED'].includes(row.outcome) &&
     ['you', 'owner', 'member', 'reviewer', 'system', 'former'].includes(row.actorKind) &&
-    optional(row.actorName, name => text(name, 120)) && ['invitation', 'workspace', 'institutionApproval', 'membership', 'billingSeatRequest'].includes(row.target) &&
+    optional(row.actorName, name => text(name, 120)) && ['invitation', 'workspace', 'institutionApproval', 'membership', 'billingSeatRequest', 'organizationCohort'].includes(row.target) &&
     optional(row.reference, id) && iso(row.at);
 }
 

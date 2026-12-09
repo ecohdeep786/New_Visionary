@@ -9,6 +9,7 @@ import { createConnectedWorkspaces, workspacePages } from './services/connectedW
 import { workspaceSettingsKey } from './services/settingsPreferences';
 import { privacyRequestsClient, privacyRequestsKey } from './services/privacyRequestsClient';
 import { seatHistoryCursor, seatRequestsClient, seatRequestsKey } from './services/seatRequestsClient';
+import { cohortSelection, cohortsClient, cohortsKey } from './services/organizationCohortsClient';
 import { auditSelection, orgAuditKey, organizationClient, orgPeopleKey, peopleSelection } from './services/organizationClient';
 import { careerClient, careerKey, careerSelection, loadCareerPage, portfolioKey, readPortfolio } from './services/careerClient';
 import { accountUpdatesClient, casesSelection, inboxKey, inboxSelection, loadSupportPage, noticeSummaryKey, supportKey } from './services/accountUpdatesClient';
@@ -108,6 +109,11 @@ async function learningPage(url, account, workspace, read, preference) {
       const after = seatHistoryCursor(searchParams);
       const seats = seatRequestsClient(uid, workspaceId, currentAccount, read);
       addQuery(seatRequestsKey(uid, workspaceId, after), seats.list(after));
+    }
+    if (pathname === '/dashboard/cohorts' && account.account_features.organization_cohorts && ['OWNER','ADMIN'].includes(workspace.role)) {
+      const selection = cohortSelection(searchParams);
+      const cohorts = cohortsClient(uid, workspaceId, currentAccount, read);
+      addQuery(cohortsKey(uid, workspaceId, selection), cohorts.list(selection));
     }
     if (pathname === '/dashboard/audit') {
       const selection = auditSelection(searchParams);

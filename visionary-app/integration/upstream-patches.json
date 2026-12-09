@@ -820,6 +820,22 @@
           "afterSha256": "0591870c4f79cea6d95ef65c77cc34ee66f61e7eaafd7d9df7b9004b1f52f178"
         }
       ]
+    },
+    {
+      "id": "2026-12-09-organization-cohorts",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, section 6.9 and WP-08.",
+      "reason": "Add approved organization cohorts, member links, server drafts and saved views.",
+      "diff": "integration/upstream-patches/2026-12-09-organization-cohorts.patch",
+      "diffSha256": "0c1839854f7b9c47c96b4c20b40c0c64dcaa2fee83f8db5907149d2269197a54",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "0591870c4f79cea6d95ef65c77cc34ee66f61e7eaafd7d9df7b9004b1f52f178",
+          "afterSha256": "32dba81f8c8d6d87fc13f23c768aa46403ce2e60222caae889b0d69c55c016ec"
+        }
+      ]
     }
   ]
 }

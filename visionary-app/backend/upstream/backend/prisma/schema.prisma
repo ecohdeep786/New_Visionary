@@ -489,6 +489,7 @@ model Person {
 /// A workspace owned by one UID and shared with members via memberships.
 /// The owning UID is authoritative; memberships carry per-member roles/purposes.
 model Workspace {
+  organizationCohorts OrganizationCohort[]
   billingSeatRequests BillingSeatRequest[]
   classrooms Classroom[]
   classroomEnrollments ClassroomEnrollment[]
@@ -594,6 +595,8 @@ model LocalMigrationItem {
 /// Explicit membership linking a person to a workspace with a role/purpose.
 /// Unique constraint prevents duplicate membership; source/version are tracked.
 model WorkspaceMembership {
+  organizationCohortMembers OrganizationCohortMember[]
+  organizationCohortEditors OrganizationCohortEditor[]
   billingSeatDraft BillingSeatDraft?
   organizationAuditPosition OrganizationAuditPosition?
   id            String        @id @default(cuid())
@@ -652,6 +655,8 @@ model Invitation {
 }
 
 model InstitutionApproval {
+  organizationCohorts OrganizationCohort[]
+  organizationCohortEditors OrganizationCohortEditor[]
   billingSeatDrafts BillingSeatDraft[]
   billingSeatRequests BillingSeatRequest[]
   auditPositions OrganizationAuditPosition[]
@@ -671,6 +676,58 @@ model InstitutionApproval {
   @@unique([id, workspaceId])
   @@index([workspaceId, expiresAt])
   @@map("institution_approvals")
+}
+
+model OrganizationCohort {
+  id          String    @id @db.Uuid
+  workspaceId String    @map("workspace_id")
+  approvalId  String    @map("approval_id")
+  name        String
+  purpose     String
+  revision    Int       @default(1)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3) @map("created_at")
+  updatedAt   DateTime  @default(now()) @db.Timestamptz(3) @map("updated_at")
+  archivedAt  DateTime? @db.Timestamptz(3) @map("archived_at")
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  approval    InstitutionApproval @relation(fields: [approvalId, workspaceId], references: [id, workspaceId], onDelete: NoAction)
+  members     OrganizationCohortMember[]
+
+  @@unique([id, workspaceId])
+  @@index([workspaceId, createdAt(sort: Desc), id(sort: Desc)], map: "organization_cohorts_workspace_page")
+  @@map("organization_cohorts")
+}
+
+model OrganizationCohortMember {
+  cohortId    String   @db.Uuid @map("cohort_id")
+  workspaceId String   @map("workspace_id")
+  memberUid   String   @map("member_uid")
+  addedAt     DateTime @default(now()) @db.Timestamptz(3) @map("added_at")
+  cohort      OrganizationCohort @relation(fields: [cohortId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  membership  WorkspaceMembership @relation(fields: [memberUid, workspaceId], references: [uid, workspaceId], onDelete: Cascade)
+
+  @@id([cohortId, memberUid])
+  @@index([memberUid, workspaceId], map: "organization_cohort_members_membership")
+  @@map("organization_cohort_members")
+}
+
+model OrganizationCohortEditor {
+  membershipId      String  @map("membership_id")
+  approvalId        String  @map("approval_id")
+  draftRevision     Int     @default(0) @map("draft_revision")
+  draftName         String  @default("") @map("draft_name")
+  draftPurpose      String  @default("") @map("draft_purpose")
+  draftCohortId     String? @db.Uuid @map("draft_cohort_id")
+  draftBaseRevision Int?    @map("draft_base_revision")
+  viewRevision      Int     @default(0) @map("view_revision")
+  viewStatus        String  @default("active") @map("view_status")
+  viewSearch        String  @default("") @map("view_search")
+  viewAfter         String? @db.Uuid @map("view_after")
+  viewCohortId      String? @db.Uuid @map("view_cohort_id")
+  membership        WorkspaceMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  approval          InstitutionApproval @relation(fields: [approvalId], references: [id], onDelete: Cascade)
+
+  @@id([membershipId, approvalId])
+  @@map("organization_cohort_editors")
 }
 
 model OrganizationAuditPosition {

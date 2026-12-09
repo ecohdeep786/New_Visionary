@@ -16,6 +16,10 @@
       "state": "observed",
       "authority": "PostgreSQL owns active institution approval, membership, append-only event history, and revisioned audit position. Firebase supplies account identity and scoped display names."
     },
+    "organizationCohorts": {
+      "state": "observed",
+      "authority": "PostgreSQL owns cohort versions, current workspace roster links, membership-scoped editor drafts and saved views. Firebase supplies scoped names."
+    },
     "organizationSeats": {
       "state": "observed",
       "authority": "PostgreSQL owns draft revisions, submitted requests, withdrawal timestamps and scoped command receipts."
@@ -928,6 +932,19 @@
       ],
       "state": "observed"
     },
+    "organizationCohorts": {
+      "actor": "Current verified organization account with expected-session account match. Commands require exact Origin and CSRF.",
+      "workspace": "Current owner or administrator membership in an approved non-personal workspace grants academic access.",
+      "object": "Draft, roster and list position writes check the current revision and commit within one scoped transaction with command receipts.",
+      "source": "Cohort rosters use explicit current workspace memberships and masked display names. Audit projects bounded event metadata.",
+      "consent": "Cohort placement does not disclose personal learning records or confer access to other workspace sections.",
+      "stores": [
+        "organizationCohorts",
+        "organizationAudit",
+        "auth"
+      ],
+      "state": "observed"
+    },
     "organizationSeats": {
       "actor": "Current verified organization account with expected-session account match. Commands require exact Origin and CSRF.",
       "workspace": "Current owner membership in an approved non-personal organization workspace.",
@@ -1555,6 +1572,13 @@
       "profile": "organizationSeats",
       "controller": "SeatRequestController",
       "sourceFile": "backend/upstream/backend/src/organization/seat-request.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/organization/cohorts",
+      "profile": "organizationCohorts",
+      "controller": "CohortController",
+      "sourceFile": "backend/upstream/backend/src/organization/cohort.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -2234,6 +2258,13 @@
       "profile": "organizationSeats",
       "controller": "SeatRequestController",
       "sourceFile": "backend/upstream/backend/src/organization/seat-request.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/organization/cohorts",
+      "profile": "organizationCohorts",
+      "controller": "CohortController",
+      "sourceFile": "backend/upstream/backend/src/organization/cohort.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -3454,6 +3485,10 @@
       "sha256Lf": "39c57cd80a8c75c01b156e795da8a5cd0be4aea0e1ffe2f8d37889df3ef1b499"
     },
     {
+      "file": "backend/upstream/backend/src/organization/cohort.controller.ts",
+      "sha256Lf": "1c41f21af662f2671ae3206a090b026affb2fd003c909353cfb65b8359ddb85b"
+    },
+    {
       "file": "backend/upstream/backend/src/invitations/product-invitation.controller.ts",
       "sha256Lf": "40aae7c7784d238592803fb9a42239833153aceb19446430b355f0266944e2c9"
     },
@@ -3511,7 +3546,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sha256Lf": "bde2ce4a487942877be0c20e1370136ea359f74416b9cc73ff206b6ea8aabc7f"
+      "sha256Lf": "330f4257ab8445dc893c7a0225ddf68c98cf8c8538bce57f8e7f70f85c8c623e"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/request-authority.ts",
@@ -3519,7 +3554,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.service.ts",
-      "sha256Lf": "fbb90e6d91aa8d119be4010b1c6a9f8b3bc02af52de0573c39f34e5638a0ce0b"
+      "sha256Lf": "b53f5e43f3593a36e355c2dc251af53f7c8cd5a50b840249f12de1c7658e69b7"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/account-storage.ts",
@@ -3891,7 +3926,7 @@
     },
     {
       "file": "backend/upstream/backend/src/organization/organization.service.ts",
-      "sha256Lf": "6a84331c73da1ea22e64a4b7cbd25ccf41b2ac7d3fad7460aa94c0fee966ef2f"
+      "sha256Lf": "9ccbb79c342db1526b9f2aeebcdfde7000f387fb62c2eb23bbf757b322553c99"
     },
     {
       "file": "backend/upstream/backend/src/organization/seat-request.contract.ts",
@@ -3900,6 +3935,14 @@
     {
       "file": "backend/upstream/backend/src/organization/seat-request.service.ts",
       "sha256Lf": "55a186e3e0898c8fcbd9fdc8ac931cf9d61d8766a8f8857b3cb022b8f723da18"
+    },
+    {
+      "file": "backend/upstream/backend/src/organization/cohort.contract.ts",
+      "sha256Lf": "be4a05079c23f5ec5991ad610825f0fdfb5692740069441cd0d7183d82c7e943"
+    },
+    {
+      "file": "backend/upstream/backend/src/organization/cohort.service.ts",
+      "sha256Lf": "fd21c12a43b9f7dc17cb0fca33899b62f3010b5f9dda7993ddb0a7febc6dda69"
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-jobs.service.ts",
@@ -3975,15 +4018,15 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "d0d3213b933fccbdf16bdaed48c8678dffdba7c5823ac68a7d8a7cbbfeadead8"
+      "sha256Lf": "191e97f37d280cf466cfa3504b1e90485357be61975d39693b3f8e412479fb3e"
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "ba60dd30b40773c51e37af9fcdfa1c68531bd9fb759ff24aaf83c593469cc60b"
+      "sha256Lf": "1cf870d62ee17e7368aa092d86b1944978a838e57685d3a0d78f80a1f133bee3"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "dc6ca48fc38fa3a97e3dce57f87e88358af4ca1ca17af3e6460d7edba577963d"
+      "sha256Lf": "d43b6edece7be4a2196ba1aebefe3a6c3cc0060570d1fb640cbb9ba151190e00"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

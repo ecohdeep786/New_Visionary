@@ -1,0 +1,338 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { firebaseAuth } from '@/api/firebase/authAdapter';
+import { useClassroomDraft } from '@/hooks/useClassroomDraft';
+import { organizationCopy } from '@/lib/organizationCopy';
+import { cohortSelection, cohortsClient, cohortsKey, cohortsPage, cohortSearch, emptyCohortDraft, validCohortDraft } from '@/services/organizationCohortsClient';
+import { organizationClient, orgPeopleKey } from '@/services/organizationClient';
+import ClassroomDraftStatus from '@/components/dashboard/ClassroomDraftStatus';
+import ProductAction from '@/components/ui/ProductAction';
+import ProductPanel from '@/components/ui/ProductPanel';
+
+const currentAccount = () => firebaseAuth.currentProfile()?.id;
+const savedSelection = { view: null, membersAfter: null };
+const denied = cause => [401, 403, 404].includes(cause?.status);
+const hasDraft = value => Boolean(value.name || value.purpose || value.cohortId);
+const menu = [['active', 'Active'], ['archived', 'Archived'], ['all', 'All cohorts']];
+const roleNames = { OWNER: 'Owner', ADMIN: 'Administrator', MEMBER: 'Member' };
+const messageFor = {
+  cohort_name_in_use: 'An active cohort already uses this name.',
+  cohort_draft_base_changed: 'This cohort has a newer version. Review it before saving your changes.',
+  cohort_members_changed: 'The cohort roster changed. Review the current members.',
+  cohort_view_changed: 'Your saved view changed. Review the latest filters.',
+  cohort_draft_changed: 'This draft changed on another device.',
+};
+
+export default function AccountCohorts({ account, active, locale }) {
+  const t = (key, params) => organizationCopy(locale, key, params);
+  const allowed = account?.account_features?.organization_cohorts && active && !active.isPersonal &&
+    ['OWNER', 'ADMIN'].includes(active.role);
+  return <div className="v-page" lang={locale}>
+    {allowed ? <ScopedCohorts key={account.id + ':' + active.id} uid={account.id} workspace={active.id} t={t} locale={locale} /> :
+      <CohortAccess t={t} />}
+  </div>;
+}
+
+function CohortAccess({ t }) {
+  return <>
+    <header><h1 className="v-title">{t('Cohorts')}</h1></header>
+    <ProductPanel>
+      <p className="v-muted">{t('Choose an approved organization workspace where you can manage cohorts.')}</p>
+      <ProductAction to="/dashboard/workspaces" className="mt-4">{t('Workspaces')}</ProductAction>
+    </ProductPanel>
+  </>;
+}
+
+function ScopedCohorts({ uid, workspace, t, locale }) {
+  const [params, setParams] = useSearchParams();
+  const selection = useMemo(() => cohortSelection(params), [params]);
+  const client = useMemo(() => cohortsClient(uid, workspace, currentAccount), [uid, workspace]);
+  const directory = useMemo(() => organizationClient(uid, workspace, currentAccount), [uid, workspace]);
+  const key = cohortsKey(uid, workspace, selection);
+  const query = useQuery({ queryKey: key, queryFn: ({ signal }) => client.list(selection, signal),
+    retry: false, retryOnMount: false });
+  if (denied(query.error)) return <CohortAccess t={t} />;
+  if (!query.data) return <>
+    <header><h1 className="v-title">{t('Cohorts')}</h1></header>
+    <ProductPanel>
+      {query.isError ? <>
+        <p role="alert">{t('Cohort records could not be confirmed.')}</p>
+        <ProductAction className="mt-4" onClick={() => query.refetch()} busy={query.isFetching}>{t('Refresh cohorts')}</ProductAction>
+        {selection.view && <Link to="/dashboard/cohorts" className="v-action-link mt-4">{t('Load saved view')}</Link>}
+      </> : <p role="status" className="v-muted">{t('Loading cohorts…')}</p>}
+    </ProductPanel>
+  </>;
+  return <CohortWorkspace {...{ uid, workspace, selection, setParams, client, directory, t, locale }}
+    current={query.data} uncertain={query.isError} />;
+}
+
+function CohortWorkspace({ uid, workspace, selection, setParams, client, directory, t, locale, current, uncertain }) {
+  const cache = useQueryClient();
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [intent, setIntent] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState(null);
+  const [retry, setRetry] = useState(null);
+  const [dialogError, setDialogError] = useState('');
+  const dialog = useRef(null);
+  const operation = useRef(null);
+  useEffect(() => () => operation.current?.abort(), []);
+  const { selected, position } = current;
+  const refresh = useCallback(async (target = selection, signal) => {
+    const next = await client.list(target, signal);
+    cache.setQueryData(cohortsKey(uid, workspace, target), next);
+    return next;
+  }, [cache, client, selection, uid, workspace]);
+  const readDraft = useCallback(async () => (await refresh()).draft, [refresh]);
+  const writeDraft = useCallback((value, commandId, expectedRevision) =>
+    client.command({ action: 'draft', commandId, expectedRevision, value }), [client]);
+  const draft = useClassroomDraft(current.draft, { read: readDraft, write: writeDraft, validate: validCohortDraft, followSaved: true });
+  const editing = editorOpen || hasDraft(draft.value);
+  const blocked = busy || uncertain || draft.unsettled || Boolean(retry);
+  const editConflict = Boolean(draft.value.cohortId && selected?.id === draft.value.cohortId &&
+    selected.revision !== draft.value.baseRevision);
+  const canSubmit = draft.saved.value.name.trim() && draft.saved.revision > 0 && !blocked && draft.phase !== 'conflict';
+
+  function body(action, expectedRevision, fields) {
+    return { action, expectedRevision, commandId: crypto.randomUUID(), ...fields };
+  }
+
+  function openDialog(title, label, command, description) {
+    if (blocked) return;
+    setStatus(null);
+    setDialogError('');
+    setIntent({ title, label, command, description });
+    dialog.current?.showModal();
+  }
+
+  async function perform(request, fromDialog = false) {
+    if (operation.current) return;
+    const controller = new AbortController();
+    operation.current = controller;
+    setStatus(null);
+    setBusy(true);
+    if (fromDialog) setDialogError('');
+    const savesSelection = ['position', 'save'].includes(request.action);
+    try {
+      await client.command(request, controller.signal);
+      const next = await refresh(savesSelection ? savedSelection : selection, controller.signal);
+      setRetry(null);
+      if (request.action === 'save' || request.action === 'draft') setEditorOpen(false);
+      if (fromDialog) {
+        dialog.current?.close();
+        setIntent(null);
+      }
+      if (savesSelection) {
+        const destination = { view: next.position, membersAfter: null };
+        cache.setQueryData(cohortsKey(uid, workspace, destination), next);
+        setParams(cohortSearch(destination), { replace: true });
+      }
+      setStatus({ key: request.action === 'position' ? 'Saved to your account' : 'Cohort updated.' });
+    } catch (cause) {
+      if (controller.signal.aborted) return;
+      if (cause?.status === 409 || denied(cause) || cause?.status === 400) {
+        setRetry(null);
+        dialog.current?.close();
+        setIntent(null);
+        setStatus({ key: messageFor[cause.code] || 'Review the current cohort and try again.', error: true });
+        await cache.invalidateQueries({ queryKey: cohortsKey(uid, workspace, selection) });
+      } else if (fromDialog) setDialogError('The change could not be confirmed. Retry the same action.');
+      else {
+        setRetry(request);
+        setStatus({ key: 'The change could not be confirmed. Retry the same action.', error: true });
+      }
+    } finally {
+      operation.current = null;
+      if (!controller.signal.aborted) setBusy(false);
+    }
+  }
+
+  function changeView(next) {
+    return perform(body('position', current.viewRevision, { value: { ...position, ...next } }));
+  }
+
+  function beginEdit() {
+    setEditorOpen(true);
+    draft.setValue({ name: selected.name, purpose: selected.purpose, cohortId: selected.id, baseRevision: selected.revision });
+  }
+
+  function changeMember(memberId, add) {
+    return perform(body('member', selected.revision, { cohortId: selected.id, memberId, add }));
+  }
+
+  const number = new Intl.NumberFormat(locale);
+  return <>
+    <header className="flex flex-wrap items-start justify-between gap-4">
+      <div><h1 className="v-title">{t('Cohorts')}</h1><p className="v-muted mt-2">{current.workspaceName}</p></div>
+      {!editing && <ProductAction variant="primary" disabled={blocked} onClick={() => setEditorOpen(true)}>{t('Create cohort')}</ProductAction>}
+    </header>
+
+    {status && <div className={status.error ? 'v-notice v-error' : 'v-muted'} role={status.error ? 'alert' : 'status'}>
+      {t(status.key)}{retry && <ProductAction className="ms-3" busy={busy} onClick={() => perform(retry)}>{t('Retry change')}</ProductAction>}
+    </div>}
+    {uncertain && <ProductPanel><p role="alert">{t('Cohort records could not be confirmed.')}</p>
+      <ProductAction className="mt-4" onClick={() => cache.invalidateQueries({ queryKey: cohortsKey(uid, workspace, selection) })}>{t('Refresh cohorts')}</ProductAction>
+    </ProductPanel>}
+
+    {editing && <ProductPanel aria-labelledby="cohort-editor-title">
+      <h2 className="text-lg font-medium" id="cohort-editor-title">{t(draft.value.cohortId ? 'Edit cohort' : 'Create cohort')}</h2>
+      <form className="mt-4 grid max-w-xl gap-4" onSubmit={event => {
+        event.preventDefault();
+        if (canSubmit) openDialog('Save this cohort?', 'Save cohort', body('save', draft.saved.revision, { confirmed: true }), draft.saved.value.name);
+      }}>
+        <div><label htmlFor="cohort-name" className="block text-sm font-medium">{t('Cohort name')}</label>
+          <input className="v-field mt-2" id="cohort-name" maxLength={120} value={draft.value.name} disabled={busy || uncertain}
+            onChange={event => draft.setValue({ ...draft.value, name: event.target.value })} /></div>
+        <div><label htmlFor="cohort-purpose" className="block text-sm font-medium">{t('Purpose')}</label>
+          <textarea className="v-field mt-2" id="cohort-purpose" maxLength={1000} rows={3} value={draft.value.purpose} disabled={busy || uncertain}
+            onChange={event => draft.setValue({ ...draft.value, purpose: event.target.value })} /></div>
+        {(hasDraft(draft.value) || draft.unsettled || draft.phase === 'conflict') &&
+          <ClassroomDraftStatus draft={draft} copy={t} leaveLabel="Leave cohort editor?" />}
+        {editConflict && <div className="v-notice"><p>{t('This cohort has a newer version. Review it before saving your changes.')}</p>
+          {!selected.archivedAt && <ProductAction className="mt-3" disabled={blocked}
+            onClick={() => openDialog('Keep edits on the current cohort version?', 'Keep my edits', null, selected.name)}>
+            {t('Review against current version')}
+          </ProductAction>}
+        </div>}
+        <div className="flex flex-wrap gap-3">
+          <ProductAction type="submit" variant="primary" disabled={!canSubmit || editConflict}>{t('Review cohort')}</ProductAction>
+          <ProductAction disabled={blocked} onClick={() => {
+            if (!hasDraft(draft.value)) setEditorOpen(false);
+            else openDialog('Discard this saved draft?', 'Discard draft',
+              body('draft', draft.saved.revision, { value: emptyCohortDraft }), draft.saved.value.name);
+          }}>{t(hasDraft(draft.value) ? 'Discard draft' : 'Close editor')}</ProductAction>
+        </div>
+      </form>
+    </ProductPanel>}
+
+    <CohortFilters key={position.status + ':' + position.search} position={position} t={t} blocked={blocked}
+      apply={value => changeView({ ...value, after: null })} />
+    {current.pageReset && <p className="v-notice" role="status">{t('The earlier page changed. Showing the first page.')}</p>}
+    <div className="grid items-start gap-4 xl:grid-cols-2">
+      <ProductPanel aria-labelledby="cohort-list-title">
+        <h2 className="text-lg font-medium" id="cohort-list-title">{t('Cohort list')}</h2>
+        {current.items.length === 0 ? <p className="v-muted mt-4">{t('No cohorts match this view.')}</p> :
+          <ul className="divide-y mt-3">
+            {current.items.map(row => <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <div className="min-w-0">
+                <p className="font-medium break-words">{row.name}</p>
+                <p className="v-muted text-sm">{t('Members · {count}', { count: number.format(row.size) })}
+                  {row.archivedAt && <> · {t('Archived')}</>}</p>
+              </div>
+              <ProductAction disabled={blocked || selected?.id === row.id} aria-label={t('Open {name}', { name: row.name })}
+                onClick={() => changeView({ cohortId: row.id })}>{t(selected?.id === row.id ? 'Open cohort' : 'View cohort')}</ProductAction>
+            </li>)}
+          </ul>}
+        {(position.after || current.next) && <nav aria-label={t('Cohort pages')} className="flex flex-wrap gap-3 mt-4">
+          {position.after && <ProductAction disabled={blocked} onClick={() => changeView({ after: null })}>{t('First page')}</ProductAction>}
+          {current.next && <ProductAction disabled={blocked} onClick={() => changeView({ after: current.next })}>{t('Older cohorts')}</ProductAction>}
+        </nav>}
+      </ProductPanel>
+      {selected && <CohortDetail key={selected.id} {...{ uid, workspace, directory, selected, t, blocked, editing, beginEdit, changeMember }}
+        position={position} close={() => changeView({ cohortId: null })} archive={() => openDialog(
+          selected.archivedAt ? 'Restore this cohort?' : 'Archive this cohort?', selected.archivedAt ? 'Restore cohort' : 'Archive cohort',
+          body('archive', selected.revision, { cohortId: selected.id, archived: !selected.archivedAt, confirmed: true }), selected.name)} />}
+    </div>
+
+    <dialog className="v-card v-classroom-dialog" aria-labelledby="cohort-confirm-title" ref={dialog} onCancel={event => {
+      if (busy) event.preventDefault();
+    }}>
+      <h2 id="cohort-confirm-title">{t(intent?.title)}</h2>
+      {intent?.description && <p className="v-muted mt-3 break-words">{intent.description}</p>}
+      {dialogError && <p className="v-notice v-error mt-3" role="alert">{t(dialogError)}</p>}
+      <div className="v-classroom-actions mt-4">
+        <ProductAction disabled={busy} onClick={() => dialog.current?.close()}>{t('Cancel')}</ProductAction>
+        <ProductAction busy={busy} variant="primary" onClick={() => {
+          if (intent?.command) void perform(intent.command, true);
+          else if (intent && selected && !selected.archivedAt && selected.id === draft.value.cohortId) {
+            draft.setValue({ ...draft.value, baseRevision: selected.revision });
+            dialog.current?.close();
+            setIntent(null);
+          }
+        }}>{t(dialogError ? 'Retry confirmation' : intent?.label)}</ProductAction>
+      </div>
+    </dialog>
+  </>;
+}
+
+function CohortFilters({ position, t, blocked, apply }) {
+  const [status, setStatus] = useState(position.status);
+  const [search, setSearch] = useState(position.search);
+  return <form className="v-filter-bar" onSubmit={event => {
+    event.preventDefault();
+    if (!blocked) void apply({ status, search: search.trim() });
+  }}>
+    <div><label className="block text-sm" htmlFor="cohort-status">{t('Cohort status')}</label>
+      <select id="cohort-status" className="v-field mt-2" value={status} onChange={event => setStatus(event.target.value)}>
+        {menu.map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
+      </select></div>
+    <div><label className="block text-sm" htmlFor="cohort-search">{t('Search cohorts')}</label>
+      <input id="cohort-search" className="v-field mt-2" maxLength={80} value={search} onChange={event => setSearch(event.target.value)} /></div>
+    <ProductAction className="self-end" type="submit" disabled={blocked}>{t('Apply filters')}</ProductAction>
+  </form>;
+}
+
+function CohortDetail({ uid, workspace, directory, selected, t, blocked, editing, beginEdit, changeMember, close, archive, position }) {
+  const [picker, setPicker] = useState(false);
+  const active = selected.archivedAt === null;
+  return <ProductPanel aria-labelledby="cohort-detail-title" id="cohort-detail">
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="min-w-0"><h2 id="cohort-detail-title" className="text-lg font-medium break-words">{selected.name}</h2>
+        {selected.purpose && <p className="v-muted mt-2 whitespace-pre-wrap break-words">{selected.purpose}</p>}</div>
+      <ProductAction disabled={blocked} onClick={close}>{t('Close details')}</ProductAction>
+    </div>
+    {!active && <p className="v-muted mt-3">{t('Archived')}</p>}
+    <div className="flex flex-wrap gap-3 mt-4">
+      {active && <ProductAction disabled={blocked || editing} onClick={beginEdit}>{t('Edit cohort')}</ProductAction>}
+      <ProductAction disabled={blocked} onClick={archive}>{t(active ? 'Archive cohort' : 'Restore cohort')}</ProductAction>
+    </div>
+    <h3 className="font-medium mt-6">{t('Cohort members')}</h3>
+    {!selected.members.length ? <p className="v-muted mt-3">{t('This cohort has no current members.')}</p> :
+      <ul className="divide-y mt-2">
+        {selected.members.map(person => <li key={person.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+          <div className="min-w-0"><p className="break-words">{person.name || t('Member name unavailable')}</p>
+            <p className="v-muted text-sm">{t(roleNames[person.role])}</p></div>
+          {active && <ProductAction disabled={blocked} aria-label={t('Remove {name}', { name: person.name || t('Member') })}
+            onClick={() => changeMember(person.id, false)}>{t('Remove member')}</ProductAction>}
+        </li>)}
+      </ul>}
+    {(selected.membersAfter || selected.nextMember) && <nav aria-label={t('Member pages')} className="flex flex-wrap gap-3 mt-3">
+      {selected.membersAfter && <ProductAction to={cohortsPage({ view: position, membersAfter: null }) + '#cohort-detail'}>{t('First page')}</ProductAction>}
+      {selected.nextMember && <ProductAction to={cohortsPage({ view: position, membersAfter: selected.nextMember }) + '#cohort-detail'}>{t('More members')}</ProductAction>}
+    </nav>}
+    {active && (picker ? <MemberPicker {...{ uid, workspace, directory, selected, t, blocked }} add={member => changeMember(member, true)} /> :
+      <ProductAction className="mt-4" disabled={blocked} onClick={() => setPicker(true)}>{t('Add a person')}</ProductAction>)}
+  </ProductPanel>;
+}
+
+function MemberPicker({ uid, workspace, directory, selected, t, blocked, add }) {
+  const [after, setAfter] = useState(null);
+  const [candidate, setCandidate] = useState('');
+  const query = useQuery({ queryKey: orgPeopleKey(uid, workspace, { role: 'all', after }),
+    queryFn: ({ signal }) => directory.people({ role: 'all', after }, signal), retry: false });
+  if (!query.data) return <div className="mt-4">
+    <p role={query.isError ? 'alert' : 'status'}>{t(query.isError ? 'The workspace roster could not be loaded.' : 'Loading people…')}</p>
+    {query.isError && <ProductAction className="mt-3" onClick={() => query.refetch()}>{t('Refresh people')}</ProductAction>}
+  </div>;
+  const candidates = query.data.entries.filter(person => person.role !== 'GUEST' && !selected.members.some(member => member.id === person.id));
+  const valid = candidates.some(person => person.id === candidate);
+  return <form className="mt-4 grid gap-3" onSubmit={event => {
+    event.preventDefault();
+    if (valid && !blocked) {
+      void add(candidate);
+      setCandidate('');
+    }
+  }}>
+    <div><label htmlFor="add-cohort-member" className="block text-sm">{t('Workspace member')}</label>
+      <select className="v-field mt-2" id="add-cohort-member" value={valid ? candidate : ''} onChange={event => setCandidate(event.target.value)}>
+        <option value="">{t('Choose a person')}</option>
+        {candidates.map(person => <option key={person.id} value={person.id}>{person.name || t('Member name unavailable')} · {t(roleNames[person.role])}</option>)}
+      </select></div>
+    <div className="flex flex-wrap gap-3">
+      <ProductAction type="submit" variant="primary" disabled={!valid || blocked}>{t('Add member')}</ProductAction>
+      {after && <ProductAction onClick={() => { setCandidate(''); setAfter(null); }}>{t('First page')}</ProductAction>}
+      {query.data.nextCursor && <ProductAction onClick={() => { setCandidate(''); setAfter(query.data.nextCursor); }}>{t('More people')}</ProductAction>}
+    </div>
+  </form>;
+}

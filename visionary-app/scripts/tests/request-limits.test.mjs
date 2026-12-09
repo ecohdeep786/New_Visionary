@@ -20,6 +20,7 @@ const controllerPaths = [
   'privacycore/privacy-jobs.controller.ts',
   'organization/organization.controller.ts',
   'organization/seat-request.controller.ts',
+  'organization/cohort.controller.ts',
   'consent/product-consent.controller.ts',
   'projects/projects.controller.ts',
   'classroom/classroom.controller.ts',

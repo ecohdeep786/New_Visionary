@@ -34,6 +34,8 @@ export class FirebaseProductService implements OnModuleDestroy {
         notifications: this.config.get('DATA_NOTIFICATIONS_ENABLED') === 'true',
         support_cases: this.config.get('DATA_SUPPORT_CASES_ENABLED') === 'true',
         organization: this.config.get('DATA_ORGANIZATION_ENABLED') === 'true',
+        organization_cohorts: this.config.get('DATA_ORGANIZATION_ENABLED') === 'true' &&
+          this.config.get('DATA_ORGANIZATION_COHORTS_ENABLED') === 'true',
         organization_seat_requests: this.config.get('DATA_ORGANIZATION_ENABLED') === 'true' &&
           this.config.get('DATA_ORGANIZATION_SEAT_REQUESTS_ENABLED') === 'true',
         privacy_exports: this.config.get('DATA_PRIVACY_EXPORTS_ENABLED') === 'true',

@@ -7,9 +7,12 @@ import { roomCopy } from '@/lib/roomCopy';
 import WorkspaceIntro from '@/components/dashboard/WorkspaceIntro';
 import WorkspaceEmptyState from '@/components/dashboard/WorkspaceEmptyState';
 import WorkspaceDetails from '@/components/dashboard/WorkspaceDetails';
+import AccountCohorts from '@/components/dashboard/AccountCohorts';
+import { useAuth } from '@/lib/AuthContext';
 
 export default function OrganizationRooms({ area }) {
-  const { ctx: { locale } } = useWorkspace();
+  const { ctx: { locale }, active } = useWorkspace();
+  const { account } = useAuth();
   const org = key => organizationCopy(locale, key);
   const t = primaryWorkspaceCopy(locale);
   const unavailable = roomCopy(locale).unavailable;
@@ -23,13 +26,7 @@ export default function OrganizationRooms({ area }) {
     <section className="v-card"><h2 className="text-lg font-medium">{org('Content versions')}</h2><div id="content-status"><WorkspaceEmptyState illustration="document" title={org('Start with one sourced content draft.')} description={unavailable} /></div></section>
     {area === 'curriculum' && <WorkspaceDetails title={org('Earlier subject drafts · unreviewed')}><p className="v-muted">{unavailable}</p></WorkspaceDetails>}
   </div>;
-  if (area === 'cohorts') return <div className="v-page" lang={locale}>
-    <header className="flex flex-wrap justify-between gap-4"><div><h1 className="v-title">{org('Cohorts')}</h1><p className="v-muted mt-2">{org('Give a connected group a shared purpose, without merging their personal work.')}</p></div>
-      <button className="v-button primary" type="button" disabled>{org('Create cohort')}</button></header>
-    <div className="v-notice"><p>{unavailable}</p><Link className="v-action-link" to="/dashboard/people">{org('Manage people')}</Link></div>
-    <input className="v-field" disabled aria-label={org('Search cohorts')} placeholder={org('Search cohorts')} />
-    <section className="v-card"><WorkspaceEmptyState illustration="community" title={org('Start with one learning group')} description={org('Connect people, choose a clear purpose, and link the classes that support it.')} /></section>
-  </div>;
+  if (area === 'cohorts') return <AccountCohorts {...{ account, active, locale }} />;
   const teaching = area === 'insights';
   const metrics = teaching ? ['Your classes', 'Connected students', 'Class assignments'] : ['Linked classes', 'Connected people', 'Class assignments'];
   return <div className="v-page" lang={locale}>

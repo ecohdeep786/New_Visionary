@@ -185,6 +185,14 @@
       "followUp": ["SCOPE-06", "SYNC-02"],
       "endpoints": ["GET /api/workspaces/:workspaceId/organization/people","GET /api/workspaces/:workspaceId/organization/audit","POST /api/workspaces/:workspaceId/organization/audit/position"]
     },
+    "frontend/src/components/dashboard/AccountCohorts.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Renders saved cohort filters, editors and membership rosters against the approved workspace. Confirmed changes use server revisions.",
+      "followUp": ["SCOPE-06", "SYNC-02"],
+      "endpoints": ["GET /api/workspaces/:workspaceId/organization/cohorts", "POST /api/workspaces/:workspaceId/organization/cohorts", "GET /api/workspaces/:workspaceId/organization/people"]
+    },
     "frontend/src/components/dashboard/AccountSeatRequests.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
