@@ -78336,7 +78336,7 @@
     },
     {
       "file": "backend/upstream/backend/src/organization/cohort.controller.ts",
-      "sourceSha256": "404e7840aa5a5fd9d2997c6a924d6d1f711787e6851f2d6d47b29624b75f7e5b"
+      "sourceSha256": "1c41f21af662f2671ae3206a090b026affb2fd003c909353cfb65b8359ddb85b"
     },
     {
       "file": "backend/upstream/backend/src/organization/organization.controller.ts",
