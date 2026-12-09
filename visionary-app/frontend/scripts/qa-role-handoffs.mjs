@@ -114,7 +114,7 @@ async function verifyPrivatePreparation(outsider) {
   await editor.getByText('Create a class when you are ready to assign this lesson.', { exact: true }).waitFor();
 
   const catalog = await read(owner, '/classroom/library');
-  const release = catalog.releases.find(item => item.board === 'CBSE' && item.grade === 'Class 9' && item.medium === 'en');
+  const release = catalog.releases.find(item => item.board === 'CBSE' && item.grade === '9th' && item.medium === 'en');
   assert.ok(release, 'Load the reviewed school catalogue for the teacher fixture.');
   const topics = await read(owner, '/classroom/library?' + new URLSearchParams({ release: release.id }));
   const topic = topics.topics[0];
