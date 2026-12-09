@@ -5,12 +5,13 @@ import { FirebaseProductService } from '../auth/firebase-product/firebase-produc
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
 import { GuideService } from '../guide/guide.service';
 import { assignmentDraft, assignmentPublish, classroomActor, classroomCurriculumQuery, classroomId, classroomPage, classroomReceipt, classroomStudyVersion,
-  classroomUnavailable, createClassroom, gradebookPreference, gradebookQuery, joinClassroom, learnerDirectoryQuery, releaseReview, reviewDraft,
+  classroomUnavailable, createClassroom, gradebookPreference, gradebookQuery, joinClassroom, learnerDirectoryQuery, preparationAssignment, preparationDraft, releaseReview, reviewDraft,
   reviewQueueQuery, studyAttempt, studyGuide,
   studyPosition, workDraft, type ClassroomActor } from './classroom-contract';
 import { ClassroomGradebookService } from './classroom-gradebook.service';
 import { ClassroomCurriculumService } from './classroom-curriculum';
 import { ClassroomTeachingService } from './classroom-teaching.service';
+import { ClassroomPreparationService } from './classroom-preparation.service';
 import { ClassroomService } from './classroom.service';
 import { ClassworkStudyService } from './classwork-study.service';
 import { ClassworkService } from './classwork.service';
@@ -20,7 +21,8 @@ export class ClassroomController extends ProductRequestAuthority {
   constructor(accounts: FirebaseProductService, config: ConfigService, private readonly classrooms: ClassroomService,
     private readonly classwork: ClassworkService, private readonly gradebooks: ClassroomGradebookService,
     private readonly studies: ClassworkStudyService, private readonly curriculum: ClassroomCurriculumService,
-    private readonly teaching: ClassroomTeachingService, private readonly guide: GuideService) { super(accounts, config); }
+    private readonly teaching: ClassroomTeachingService, private readonly guide: GuideService,
+    private readonly preparations: ClassroomPreparationService) { super(accounts, config); }
 
   private async actor(req: Request, workspace: string, write = false): Promise<ClassroomActor> {
     if (write) this.csrf(req);
@@ -30,6 +32,41 @@ export class ClassroomController extends ProductRequestAuthority {
     if (!active) throw classroomUnavailable();
     await this.service.rateLimit(write ? 'classroom-write' : 'classroom-read', uid, write ? 60 : 120);
     return active;
+  }
+
+  @Get('classroom/preparations')
+  @Header('Cache-Control', 'no-store')
+  async preparationList(@Req() req: Request, @Param('workspaceId') workspace: string, @Query() query: Record<string, unknown>) {
+    return this.preparations.list(await this.actor(req, workspace), classroomPage(query));
+  }
+
+  @Post('classroom/preparations')
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(200)
+  async createPreparation(@Req() req: Request, @Param('workspaceId') workspace: string, @Body() input: unknown) {
+    return this.preparations.create(await this.actor(req, workspace, true), preparationDraft(input, true));
+  }
+
+  @Get('classroom/preparations/:preparationId')
+  @Header('Cache-Control', 'no-store')
+  async preparation(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('preparationId') id: string) {
+    return this.preparations.read(await this.actor(req, workspace), classroomId(id));
+  }
+
+  @Post('classroom/preparations/:preparationId')
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(200)
+  async savePreparation(@Req() req: Request, @Param('workspaceId') workspace: string,
+    @Param('preparationId') id: string, @Body() input: unknown) {
+    return this.preparations.save(await this.actor(req, workspace, true), classroomId(id), preparationDraft(input));
+  }
+
+  @Post('classroom/preparations/:preparationId/assignment')
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(200)
+  async assignPreparation(@Req() req: Request, @Param('workspaceId') workspace: string,
+    @Param('preparationId') id: string, @Body() input: unknown) {
+    return this.preparations.copyToClass(await this.actor(req, workspace, true), classroomId(id), preparationAssignment(input));
   }
 
   @Get('classes')

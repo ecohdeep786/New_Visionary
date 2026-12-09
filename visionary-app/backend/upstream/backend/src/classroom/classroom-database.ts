@@ -38,7 +38,7 @@ export async function verifyClassroomAccess(tx: ClassroomTx) {
   const [identity] = await tx.$queryRaw<{ allowed: boolean }[]>`
     WITH relations(name) AS (VALUES ('classrooms'),('classroom_enrollments'),('assignments'),('assignment_versions'),('submissions'),
       ('classwork_drafts'),('submission_revisions'),('submission_review_drafts'),('submission_reviews'),('classroom_commands'),
-      ('classwork_studies'),('classwork_study_attempts'),('classroom_gradebook_preferences')),
+      ('classwork_studies'),('classwork_study_attempts'),('classroom_gradebook_preferences'),('resources'),('resource_drafts')),
     catalog(name) AS (VALUES ('curriculum_releases'),('curriculum_sources'),('board_master'),('grade_master'),
       ('subject_master'),('book_master'),('chapter_master'),('topic_master')),
     allowed_updates(name,col) AS (VALUES ('classrooms','name'),('classroom_enrollments','revoked_at'),
@@ -52,7 +52,9 @@ export async function verifyClassroomAccess(tx: ClassroomTx) {
       ('classwork_studies','question'),('classwork_studies','mode'),('classwork_studies','position'),('classwork_studies','selected_option'),
       ('classwork_studies','revision'),('classwork_studies','round'),('classwork_studies','updated_at'),('classwork_studies','editor_position'),
       ('classroom_gradebook_preferences','assignment_id'),('classroom_gradebook_preferences','status'),
-      ('classroom_gradebook_preferences','revision'),('classroom_gradebook_preferences','updated_at'))
+      ('classroom_gradebook_preferences','revision'),('classroom_gradebook_preferences','updated_at'),
+      ('resource_drafts','revision'),('resource_drafts','title'),('resource_drafts','instructions'),
+      ('resource_drafts','curriculum_link'),('resource_drafts','editor_position'),('resource_drafts','updated_at'))
     SELECT (SELECT bool_and(has_table_privilege(name,'SELECT') AND has_table_privilege(name,'INSERT')
         AND NOT has_table_privilege(name,'UPDATE,DELETE,TRUNCATE,TRIGGER')) FROM relations)
       AND (SELECT bool_and(has_column_privilege(name,col,'UPDATE')) FROM allowed_updates)

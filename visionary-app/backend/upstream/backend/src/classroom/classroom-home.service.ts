@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { ClassroomActor, ClassroomStep } from './classroom-contract';
 import { ClassroomDatabase, lockClassroomScopes, type ClassroomTx } from './classroom-database';
+import { latestPreparation } from './classroom-preparation.service';
 import { classHostAuthority, enrollmentAuthority } from './classroom-scope';
 
 type ClassroomHomeKind = 'CLASSWORK' | 'CLASSROOM_PREPARATION' | 'CLASSROOM_REVIEW' | 'CLASSROOM_ASSIGNMENT';
@@ -98,7 +99,13 @@ async function teacherHome(tx: ClassroomTx, actor: ClassroomActor) {
     ORDER BY r.submitted_at ASC,s.id ASC LIMIT 5`;
   const [counts] = await tx.$queryRaw<{ activeClasses: number }[]>`
     SELECT count(*)::int AS "activeClasses" FROM classrooms WHERE teacher_uid=${uid} AND workspace_id=${workspaceId}`;
-  return { recent: recent ? action(recent, workspaceId) : null,
+  const preparation = await latestPreparation(tx, actor);
+  const openPreparation = preparation && (!recent || recent.workspaceId !== workspaceId || preparation.updatedAt > recent.updatedAt);
+  const next = openPreparation ? { kind: 'TEACHING_PREPARATION' as const, activityId: preparation.id, title: preparation.title,
+    step: 'prepare', updatedAt: preparation.updatedAt.toISOString(), targetWorkspaceId: undefined,
+    route: '/dashboard/prepare?' + new URLSearchParams({ lesson: preparation.id }) }
+    : recent ? action(recent, workspaceId) : null;
+  return { recent: next,
     queue: pending.map(row => ({ ...action(row, workspaceId), queued: true })),
     teaching: { activeClasses: counts.activeClasses, pendingReviews: pending[0]?.pendingReviews ?? 0 } };
 }

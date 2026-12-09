@@ -28,6 +28,7 @@ const homeArt = { teacher: 'document', professional: 'briefcase', parent: 'hands
 const classroomLabel = action => ({
   CLASSWORK: action.step === 'study' ? 'Continue private study' : 'Continue classwork',
   CLASSROOM_PREPARATION: 'Continue preparation',
+  TEACHING_PREPARATION: 'Continue preparation',
   CLASSROOM_REVIEW: action.queued ? 'Review submission' : 'Continue review',
   CLASSROOM_ASSIGNMENT: 'View assignment',
 }[action.kind]);

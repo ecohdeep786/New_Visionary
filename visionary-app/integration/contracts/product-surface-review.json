@@ -1743,6 +1743,23 @@
         "POST /api/workspaces/:workspaceId/classes/:classId/assignments"
       ]
     },
+    "frontend/src/components/dashboard/TeacherPreparation.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Resumes the teacher's private lesson draft, editor position and pinned source. An explicit copy creates an assignment draft in the selected owned class.",
+      "followUp": ["ROLE-01", "SYNC-02"],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/classroom/preparations",
+        "GET /api/workspaces/:workspaceId/classroom/preparations/:preparationId",
+        "POST /api/workspaces/:workspaceId/classroom/preparations",
+        "POST /api/workspaces/:workspaceId/classroom/preparations/:preparationId",
+        "POST /api/workspaces/:workspaceId/classroom/preparations/:preparationId/assignment",
+        "GET /api/workspaces/:workspaceId/classes",
+        "GET /api/workspaces/:workspaceId/classroom/library",
+        "GET /api/workspaces/:workspaceId/assignments/:assignmentId"
+      ]
+    },
     "frontend/src/components/dashboard/ClassroomWorkPanels.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
@@ -3139,6 +3156,7 @@
       ],
       "files": [
         "frontend/src/pages/dashboard/AccountClassroom.jsx",
+        "frontend/src/components/dashboard/TeacherPreparation.jsx",
         "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
         "frontend/src/components/dashboard/ClassroomDraftTextarea.jsx",
@@ -3150,7 +3168,7 @@
         "frontend/src/components/dashboard/ClassroomAssessment.jsx",
         "frontend/src/pages/dashboard/AccountLearners.jsx"
       ],
-      "reason": "PostgreSQL records enrollment, immutable assignment versions with pinned curriculum, private study and rehearsal attempts, submission and review revisions, private editor positions, and teacher gradebook filters. SSR restores the current authorized work.",
+      "reason": "PostgreSQL records private lesson preparation, enrollment, immutable assignment versions with pinned curriculum, study attempts, submission and review revisions, and teacher gradebook filters. SSR restores the current authorized work.",
       "followUp": [
         "ROLE-01",
         "ROLE-02",

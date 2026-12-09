@@ -90,6 +90,122 @@ async function serverMarkup(page, path) {
   return (await response.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
 }
 
+async function verifyPrivatePreparation(outsider) {
+  const owner = await account('teacher', 'Lesson preparation teacher');
+  const learner = await account('student', 'Lesson preparation learner');
+  const { page, uid } = owner;
+  const root = '/dashboard/prepare';
+  const preparationApi = '/classroom/preparations';
+  const title = 'Represent fractions with drawings';
+  const firstLine = 'Shade one half.';
+  const instructions = firstLine + '\nCompare the two drawings before sharing your explanation.';
+  const button = (target, label) => target.getByRole('button', { name: label, exact: true });
+  const lessonPanel = target => target.getByRole('region', { name: 'Lesson draft', exact: true });
+  assert.deepEqual((await read(owner, '/classes')).items, []);
+  assert.match(await serverMarkup(page, root), /No lesson drafts yet/);
+  await page.goto(base + root, { waitUntil: 'networkidle' });
+  await page.getByRole('textbox', { name: 'New lesson title', exact: true }).fill(title);
+  await button(page, 'Create lesson draft').click();
+  await page.waitForURL(/\/dashboard\/prepare\?lesson=/);
+  const lesson = new URL(page.url()).searchParams.get('lesson');
+  const lessonUrl = root + '?lesson=' + lesson;
+  const detail = preparationApi + '/' + lesson;
+  const editor = lessonPanel(page);
+  await editor.getByText('Create a class when you are ready to assign this lesson.', { exact: true }).waitFor();
+
+  const catalog = await read(owner, '/classroom/library');
+  const release = catalog.releases.find(item => item.board === 'CBSE' && item.grade === 'Class 9' && item.medium === 'en');
+  assert.ok(release, 'Load the reviewed school catalogue for the teacher fixture.');
+  const topics = await read(owner, '/classroom/library?' + new URLSearchParams({ release: release.id }));
+  const topic = topics.topics[0];
+  assert.ok(topic);
+  const pinned = (await read(owner, '/classroom/library?' + new URLSearchParams({ release: release.id, topic: topic.id }))).material;
+  await button(editor, 'Choose curriculum topic').click();
+  const picker = page.getByRole('dialog', { name: 'Published curriculum' });
+  const edition = [release.academicYear, 'Curriculum revision ' + release.revision, release.medium.toUpperCase()].join(' · ');
+  const releaseRow = picker.getByRole('listitem').filter({ hasText: edition });
+  await button(releaseRow, [release.board, release.grade, release.exam, release.state].filter(Boolean).join(' · ')).click();
+  await picker.getByLabel('Find a topic').fill(pinned.topic.title);
+  await button(picker, 'Search topics').click();
+  await button(picker, pinned.topic.title).click();
+  await button(picker, 'Attach this topic').click();
+
+  const field = editor.getByRole('textbox', { name: 'Lesson instructions', exact: true });
+  await field.fill(instructions);
+  await field.press('Control+Home');
+  await field.press('Shift+End');
+  await editor.getByText('Saved to your account', { exact: true }).waitFor();
+  const original = await read(owner, detail);
+  const selection = original.draft.value.editorPosition;
+  assert.equal(original.draft.value.instructions, instructions);
+  assert.deepEqual(original.draft.value.curriculum, pinned.reference);
+  assert.equal(selection?.start, 0);
+  assert.equal(selection.end, firstLine.length);
+
+  await request(outsider.page, outsider.uid, workPath(owner, detail), undefined, 404);
+  await request(outsider.page, outsider.uid, workPath(outsider, detail), undefined, 404);
+  await request(learner.page, learner.uid, workPath(owner, detail), undefined, 404);
+  const other = await signIn(owner.email);
+  await other.setViewportSize({ width: 390, height: 844 });
+  const home = await serverMarkup(other, '/dashboard/home');
+  assert.ok(home.includes(title) && home.includes(lessonUrl));
+  await other.goto(base + '/dashboard/home', { waitUntil: 'networkidle' });
+  await other.getByRole('link', { name: 'Continue preparation', exact: true }).click();
+  await other.waitForURL(base + lessonUrl);
+  const markup = await serverMarkup(other, lessonUrl);
+  assert.ok(markup.includes(instructions) && markup.includes(title) && markup.includes(pinned.topic.title));
+  const phoneField = lessonPanel(other).getByRole('textbox', { name: 'Lesson instructions', exact: true });
+  assert.equal(await phoneField.inputValue(), instructions);
+  await phoneField.evaluate((input, expected) => new Promise((resolve, reject) => {
+    const until = performance.now() + 2500;
+    const check = () => {
+      if (input.selectionStart === expected.start && input.selectionEnd === expected.end) resolve(true);
+      else if (performance.now() > until) reject(Error('The lesson selection did not restore.'));
+      else requestAnimationFrame(check);
+    };
+    check();
+  }), selection);
+  await lessonPanel(other).screenshot({ path: join(workDir, 'resumed-private-preparation.png'), animations: 'disabled' });
+
+  const { id: classId } = await command(owner, '/classes', { name: 'Preparation workshop', subject: 'Mathematics' });
+  const classView = await read(owner, '/classes/' + classId);
+  await command(learner, '/classes/join', { code: classView.classroom.joinCode });
+  await request(page, uid, workPath(owner, detail + '/assignment'),
+    { version: 1, commandId: randomUUID(), expectedRevision: original.draft.revision - 1, classId }, 409);
+  await other.reload({ waitUntil: 'networkidle' });
+  await lessonPanel(other).getByLabel('Choose a class', { exact: true }).selectOption(classId);
+  let lost, sent, copyStatus;
+  await other.route(url => url.pathname === workPath(owner, detail + '/assignment'), async route => {
+    sent = route.request().postDataJSON();
+    const written = await route.fetch();
+    copyStatus = written.status();
+    lost = await written.json();
+    await route.abort('failed');
+  }, { times: 1 });
+  await button(lessonPanel(other), 'Create class assignment draft').click();
+  await other.getByText('The classroom change could not be confirmed. Retry to check the same command.', { exact: true }).waitFor();
+  assert.equal(copyStatus, 200, lost?.message);
+  const assignment = '/assignments/' + lost.id;
+  await read(learner, assignment, 404);
+  await button(lessonPanel(other), 'Create class assignment draft').click();
+  await other.waitForURL(base + '/dashboard/class/' + classId + '?assignment=' + lost.id + '&step=prepare');
+  assert.deepEqual(await request(page, uid, workPath(owner, detail + '/assignment'), sent), lost);
+  assert.equal((await read(owner, '/classes/' + classId)).assignments.length, 1);
+  const copied = await read(owner, assignment);
+  assert.equal(copied.draft.instructions, instructions);
+  assert.deepEqual(copied.draft.curriculum.reference, pinned.reference);
+  assert.equal(copied.published, null);
+  await command(owner, detail, { expectedRevision: original.draft.revision, ...original.draft.value,
+    instructions: 'A later private lesson revision.', editorPosition: null });
+  await command(owner, assignment + '/publish', { expectedRevision: copied.draft.revision });
+  const visible = await read(learner, assignment);
+  assert.equal(visible.published.instructions, instructions);
+  assert.deepEqual(visible.published.curriculum.reference, pinned.reference);
+  assert.ok(!JSON.stringify(visible).includes('A later private lesson revision.'));
+  await other.context().close();
+  note('Teacher prepared a private lesson before creating a class. An independent phone-sized sign-in restored the exact title, text selection and pinned curriculum in SSR. A stale copy was denied, a dropped copy response replayed without duplication, and only the explicitly published assignment version reached the enrolled learner.');
+}
+
 async function verifyCareerMentoring(professional, outsider) {
   const goalId = randomUUID();
   const title = 'Build a useful demand dashboard';
@@ -666,6 +782,7 @@ try {
   const learner = await account('student', 'Mathematics learner');
   const parent = await account('parent', 'Verified guardian');
   const reviewer = await account('teacher', 'Authorized reviewer', reviewerUid);
+  await verifyPrivatePreparation(reviewer);
   const className = 'Fractions workshop';
   const { id: classId } = await command(teacher, '/classes', { name: className, subject: 'Mathematics' });
   const classPath = '/classes/' + classId;

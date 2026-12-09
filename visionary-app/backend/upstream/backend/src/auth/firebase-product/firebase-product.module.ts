@@ -17,6 +17,7 @@ import { NotificationService } from '../../notifications/notification.service';
 import { SupportController } from '../../notifications/support.controller';
 import { SupportService } from '../../notifications/support.service';
 import { ClassroomDatabase } from '../../classroom/classroom-database';
+import { ClassroomPreparationService } from '../../classroom/classroom-preparation.service';
 import { ClassroomService } from '../../classroom/classroom.service';
 import { ClassworkService } from '../../classroom/classwork.service';
 import { ClassroomHomeService } from '../../classroom/classroom-home.service';
@@ -121,7 +122,7 @@ import { ProductOverviewStore } from '../../overview/product-overview.store';
     ProductConsentService, ProductInvitationService, PrivacyPolicyService, PrivacyJobsService, FirebaseProductService, BillingService, BillingRepository,
     RazorpayProvider, FeedbackService, KnowledgeProjectionService, LearningService, LearningWorkspaceAccess, PersonalCurriculumService, PublishedLessonSource, TutorService,
     PracticeIntelligence, VoiceIntelligence, VoiceState, VoiceTopics, VoiceSocket,
-    LocalMigrationService, DeviceProjectTransfer, PersonalWorkspaceService, GuideService, IntelligenceGateway, ClassroomDatabase, ClassroomService, ClassworkService, ClassroomHomeService,
+    LocalMigrationService, DeviceProjectTransfer, PersonalWorkspaceService, GuideService, IntelligenceGateway, ClassroomDatabase, ClassroomService, ClassroomPreparationService, ClassworkService, ClassroomHomeService,
     ClassroomGradebookService, ClassworkStudyService, ClassroomCurriculumService, ClassroomTeachingService,
     CareerDatabase, CareerService, PortfolioService, AccountUpdatesStore, NotificationService, SupportService, OrganizationService, OrganizationHomeService, SeatRequestService, CohortService, OrganizationCurriculumService, OrganizationAnalyticsService, OrganizationNotificationsService, OrganizationExportService, GuardianDatabase, GuardianService,
   ],

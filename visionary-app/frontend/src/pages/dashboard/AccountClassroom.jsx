@@ -15,6 +15,7 @@ import { AssignmentDueDate } from '@/components/dashboard/ClassroomAssessment';
 import ClassroomGradebook from '@/components/dashboard/ClassroomGradebook';
 import ClassroomReviewQueue from '@/components/dashboard/ClassroomReviewQueue';
 import ClassroomStudyPanel from '@/components/dashboard/ClassroomStudyPanel';
+import TeacherPreparation from '@/components/dashboard/TeacherPreparation';
 import { ClassroomLibrary } from '@/components/dashboard/ClassroomCurriculumLibrary';
 import '@/styles/classroom.css';
 
@@ -101,7 +102,7 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
   return <div className="v-page v-classroom" lang={locale}>
     {allowed && view?.data ? classId
       ? <ClassroomRoom view={view.data} selection={selection} client={client} locale={locale} t={t} reload={reload} onStep={onStep} />
-      : <ClassroomList list={view.data.list} client={client} prepare={prepare} t={t} locale={locale} archiveAllowed={archiveAllowed} />
+      : <ClassroomList list={view.data.list} client={client} prepare={prepare} t={t} locale={locale} scope={scope} archiveAllowed={archiveAllowed} />
       : <section className="v-card">
         <h1 className="v-title">{t('Classroom')}</h1>
         <p role="status">{t(!allowed || view?.unavailable ? 'This classroom is unavailable.'
@@ -114,7 +115,7 @@ function ClassroomPage({ scope, prepare, archiveAllowed }) {
   </div>;
 }
 
-function ClassroomList({ list, client, prepare, t, locale, archiveAllowed }) {
+function ClassroomList({ list, client, prepare, t, locale, scope, archiveAllowed }) {
   const navigate = useNavigate();
   const [name, setName] = useState('');
   const [subject, setSubject] = useState('');
@@ -142,11 +143,12 @@ function ClassroomList({ list, client, prepare, t, locale, archiveAllowed }) {
   }
   return <>
     <header className="v-classroom-actions v-classroom-between">
-      <h1 className="v-title">{t(prepare ? 'Prepare an assignment' : 'Your classes')}</h1>
+      <h1 className="v-title">{t(prepare ? 'Prepare a lesson' : 'Your classes')}</h1>
       {archiveAllowed && <ProductAction to={earlierClassroomStudyLink()}>
         {deviceTransferCopy(locale, 'Earlier private study')}
       </ProductAction>}
     </header>
+    {prepare && <TeacherPreparation scope={scope} classes={list} client={client} t={t} locale={locale} />}
     <form className="v-card v-classroom-card" onSubmit={enter}>
       <h2>{t(teacher ? 'Create a class' : 'Join a class')}</h2>
       {teacher ? <div className="v-classroom-fields">

@@ -293,6 +293,20 @@ export function assignmentPublish(value: unknown) {
   return { commandId, expectedRevision: integer(row.expectedRevision, 1) };
 }
 
+export function preparationDraft(value: unknown, create = false) {
+  const fields = ['title', 'instructions', 'curriculum', 'editorPosition'];
+  const { row, commandId } = command(value, create ? fields : [...fields, 'expectedRevision']);
+  const instructions = text(row.instructions, 12000, true);
+  return { commandId, expectedRevision: create ? 0 : integer(row.expectedRevision, 1),
+    title: text(row.title, 180, false, true), instructions, curriculum: curriculumReference(row.curriculum),
+    editorPosition: editorPosition(row.editorPosition, instructions.length) ?? null };
+}
+
+export function preparationAssignment(value: unknown) {
+  const { row, commandId } = command(value, ['classId', 'expectedRevision']);
+  return { commandId, classId: classroomId(row.classId), expectedRevision: integer(row.expectedRevision, 1) };
+}
+
 export const classroomAnswer = (value: unknown) => text(value, 12000, true);
 
 export function workDraft(value: unknown) {

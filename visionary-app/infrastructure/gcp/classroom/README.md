@@ -2,6 +2,8 @@
 
 The signed-in product uses PostgreSQL for class enrollment, assignment and response drafts, published assignments, submission history, and feedback. A teacher creates a class and shares its join code. Enrolled learners use their own workspace to open published work and save a response. The teacher sees a submitted revision and can draft feedback privately before returning the work or releasing the grade.
 
+Prepare lets a teacher create a private lesson before choosing a class. The server saves its text, official curriculum reference and editor position with a revision. The teacher may copy a confirmed revision into an assignment draft for an owned class. The assignment uses the normal review and publish actions.
+
 The same assignment and submission links reopen from server records on a second signed-in device. The learner's step comes from the saved draft. Returning a submission opens the revision step with the released feedback and preserves the original answer.
 
 The response, private study question and teacher feedback editors save the text selection, editor scroll and position relative to the page with the corresponding draft revision. A fresh sign-in renders the saved text in its initial document and restores the field position without opening the keyboard. Positions use browser text offsets. A smaller viewport clamps the scroll to the available content. Older draft commands preserve the position when their text matches and clear it when they replace the text.
@@ -20,11 +22,13 @@ An assignment's optional calendar due date and scoring criteria publish with its
 
 ## Release checks
 
-- Apply migrations 33 through 37 and 51 through the existing data job. Migration 51 adds nullable editor positions to the three private draft tables. Apply [the scoped grants](./grants.sql) to the reviewed workspace API role for the selected environment. If reverting to the earlier Classroom runtime, revoke the three `editor_position` column update grants before starting it so its permission check can pass. The database can retain the saved positions.
+- Apply migrations 33 through 37, 51 and 68 through the existing data job. Migration 68 adds the private teaching resources and draft tables. Migration 51 adds nullable editor positions to the three private draft tables. Apply [the scoped grants](./grants.sql) to the reviewed workspace API role for the selected environment. If reverting to the earlier Classroom runtime, revoke the three `editor_position` column update grants before starting it so its permission check can pass. The database can retain the saved positions.
 - The workspace database also needs the published curriculum master installed by Prisma migrations 23 and 24. Its workspace API role needs read access to the catalogue tables. Catalogue publication uses its own identity.
 - Set `DATA_CLASSROOM_ENABLED=true` for the authenticated product service after verifying the selected database target and grants. The production readiness check verifies the runtime role can append the required records and update only mutable columns.
 - Verify the teacher and learner journey in the target environment. Use two independent sessions to check the saved editor selection and scroll. Check older draft command replay, rehearsal scoring, saved Gradebook filters, the published curriculum attachment and deadline, rubric score release, stale writes, and access after enrollment revocation.
 
 ## Disposable browser verification
+
+[qa-role-handoffs.mjs](../../../frontend/scripts/qa-role-handoffs.mjs) covers standalone preparation, a fresh teacher sign-in, authorized copying into a class and delivery of the published version to an enrolled learner.
 
 [qa-classroom-classwork.mjs](../../../frontend/scripts/qa-classroom-classwork.mjs) takes an evidence directory and runs against the loopback SSR preview at `http://127.0.0.1:5197` using PostgreSQL and Firebase emulators. Set `VISIONARY_CLASSROOM_QA_ORIGIN=http://localhost:5220` for the worktree preview. Seed the reviewed English CBSE Class 9 release with the Cell chapter. Supply `VISIONARY_CLASSROOM_QA_TEACHER_EMAIL`, `VISIONARY_CLASSROOM_QA_TEACHER_PASSWORD`, `VISIONARY_CLASSROOM_QA_LEARNER_EMAIL` and `VISIONARY_CLASSROOM_QA_LEARNER_PASSWORD` for verified disposable `example.test` accounts. The script can complete both adult fixture profiles through the onboarding API. Set `VISIONARY_CLASSROOM_QA_COMMIT` to require the exact application revision on the server-rendered pages.

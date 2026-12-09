@@ -113,6 +113,12 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
         if (teachingInsights) return await classrooms.insights(scoped, decodeURIComponent(teachingInsights[1]), query);
         const learners = /^\/workspaces\/([^/]+)\/learners$/.exec(resource.pathname);
         if (learners) return await classrooms.learners(scoped, decodeURIComponent(learners[1]), query);
+        const teacherPreparations = /^\/workspaces\/([^/]+)\/classroom\/preparations(?:\/([a-f\d-]+))?$/.exec(resource.pathname);
+        if (teacherPreparations) {
+          return teacherPreparations[2]
+            ? await classrooms.preparation(scoped, decodeURIComponent(teacherPreparations[1]), teacherPreparations[2])
+            : await classrooms.preparationList(scoped, decodeURIComponent(teacherPreparations[1]), query);
+        }
         const classes = /^\/workspaces\/([^/]+)\/classes(?:\/([a-f\d-]+)(?:\/(roster|gradebook|library|review-queue))?)?$/.exec(resource.pathname);
         if (classes) {
           const workspace = decodeURIComponent(classes[1]);

@@ -1,11 +1,22 @@
 import { createAuthTransport } from '../api/firebase/authTransport.js';
-import { confirmedAssignedCurriculum, confirmedCatalog, curriculumCatalogParams } from './classroomCurriculum.js';
+import { confirmedAssignedCurriculum, confirmedCatalog, curriculumCatalogParams, curriculumReference, sameCurriculum } from './classroomCurriculum.js';
 import { calendarDueDate, confirmedReleasedGrade, confirmedRubric, confirmedRubricScores } from './classroomAssessment.js';
 
 const transport = createAuthTransport({ basePath: '/api' });
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 export const classroomId = value => typeof value === 'string' && uuid.test(value);
 export const classroomRole = role => role === 'teacher' ? 'teacher' : ['student', 'professional'].includes(role) ? 'learner' : null;
+const preparationsRoute = '/classroom/preparations';
+export const preparationLink = (lesson, after) => {
+  const params = new URLSearchParams({ ...(lesson && { lesson }), ...(after && { lessonAfter: after }) });
+  return '/dashboard/prepare' + (params.size ? '?' + params : '');
+};
+export const preparationSelection = params => ({
+  lesson: params.get('lesson'),
+  after: classroomId(params.get('lessonAfter')) ? params.get('lessonAfter') : null,
+});
+export const preparationListKey = (uid, workspace, after) => ['account', uid, 'classroom-preparations', workspace, after];
+export const preparationKey = (uid, workspace, lesson) => ['account', uid, 'classroom-preparation', workspace, lesson];
 export const classroomSteps = Object.freeze(['understand', 'respond', 'review', 'revise']);
 export const classroomStates = Object.freeze(['draft', 'submitted', 'returned', 'graded']);
 export const gradebookStatuses = Object.freeze(['all', 'submitted', 'returned', 'graded']);
@@ -172,6 +183,27 @@ export function classroomClient(scope, active, currentAccount, request = transpo
   const assignmentPath = assignmentId => '/assignments/' + id(assignmentId);
   const workPath = submissionId => '/submissions/' + id(submissionId);
   return {
+    async preparations(after, signal) {
+      const reply = await send(preparationsRoute + query(after), { signal });
+      if (role !== 'teacher') throw unconfirmed();
+      return page(reply, reply.items, row => classroomId(row?.id) && valid(row.title, 1, 180) &&
+        number(row.revision) && date(row.updatedAt));
+    },
+    async preparation(lesson, signal) {
+      const reply = await send(preparationsRoute + '/' + id(lesson), { signal });
+      const { draft, curriculum } = reply;
+      const value = draft?.value;
+      if (role !== 'teacher' || reply.id !== lesson || !number(draft?.revision) || !date(draft.updatedAt) ||
+          !valid(value?.title, 1, 180) || !valid(value.instructions, 0, 12000) ||
+          !validEditorPosition(value.editorPosition, value.instructions) || !confirmedAssignedCurriculum(curriculum) ||
+          !sameCurriculum(value.curriculum, curriculum?.reference ?? null)) throw unconfirmed();
+      const canonical = { title: value.title, instructions: value.instructions,
+        curriculum: curriculumReference(value.curriculum), editorPosition: classroomEditorPosition(value.editorPosition) };
+      return { ...reply, draft: { ...draft, value: canonical } };
+    },
+    createPreparation: command => write(preparationsRoute, command),
+    savePreparation: (lesson, command) => write(preparationsRoute + '/' + id(lesson), command, lesson),
+    assignPreparation: (lesson, command) => write(preparationsRoute + '/' + id(lesson) + '/assignment', command),
     async list(after, signal) {
       const reply = await send('/classes' + query(after), { signal });
       return page(reply, reply.items, item => classView(item, role));

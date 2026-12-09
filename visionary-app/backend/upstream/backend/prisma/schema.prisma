@@ -462,6 +462,7 @@ enum JobStatus {
 /// session — the single join key to Firestore accounts. SQL stores no password
 /// hashes, payment secrets, or billing authority.
 model Person {
+  resources Resource[]
   requestedOrganizationSeats BillingSeatRequest[]
   earlierOrganizationSeatRequests EarlierBillingSeatRequest[]
   classrooms Classroom[]
@@ -502,6 +503,7 @@ model Person {
 /// A workspace owned by one UID and shared with members via memberships.
 /// The owning UID is authoritative; memberships carry per-member roles/purposes.
 model Workspace {
+  resources Resource[]
   earlierSeatRequests EarlierBillingSeatRequest[]
   organizationAnalyticsSnapshots OrganizationAnalyticsSnapshot[]
   organizationCohorts OrganizationCohort[]
@@ -556,6 +558,33 @@ model AccountPreference {
 }
 
 /// One consented transfer manifest. Content stays in the owning domain.
+model Resource {
+  id          String @id @db.Uuid
+  uid         String
+  workspaceId String @map("workspace_id")
+  kind        String
+  createdAt   DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  owner       Person @relation(fields: [uid], references: [uid], onDelete: Cascade)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  draft       ResourceDraft?
+
+  @@index([uid, workspaceId, id], map: "resources_owner_workspace")
+  @@map("resources")
+}
+
+model ResourceDraft {
+  resourceId     String @id @db.Uuid @map("resource_id")
+  revision       Int @default(1)
+  title          String
+  instructions   String
+  curriculumLink Json? @map("curriculum_link")
+  editorPosition Json? @map("editor_position")
+  updatedAt      DateTime @default(now()) @db.Timestamptz(3) @map("updated_at")
+  resource       Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@map("resource_drafts")
+}
+
 model LocalMigration {
   id                String   @id
   uid               String

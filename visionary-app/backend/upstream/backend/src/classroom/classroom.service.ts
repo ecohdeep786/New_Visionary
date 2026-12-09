@@ -3,13 +3,25 @@ import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { classroomConflict, classroomRevisionConflict, classroomUnavailable, completePracticeQuestions, completeRubric, type ClassroomActor,
   type createClassroom, type joinClassroom, type assignmentDraft, type assignmentPublish } from './classroom-contract';
-import { ClassroomDatabase, lockClassroomScopes } from './classroom-database';
+import { ClassroomDatabase, lockClassroomScopes, type ClassroomTx } from './classroom-database';
 import { assignedCurriculum, requireCurriculum, sameCurriculumReference, versionWithCurriculum } from './classroom-curriculum';
 import { classEnvelope, classHostAuthority, classRole, classView, classroomCommand, enrollmentAuthority,
   lockClassroom, scopedAssignment, scopedClassroom, type ClassroomRow } from './classroom-scope';
 
 const cursor = (id: string | null) => id ?? '00000000-0000-0000-0000-000000000000';
 const pageSize = 20;
+
+type AssignmentContent = Omit<ReturnType<typeof assignmentDraft>, 'commandId' | 'expectedRevision'>;
+
+export async function insertAssignmentDraft(tx: ClassroomTx, classId: string, input: AssignmentContent) {
+  await requireCurriculum(tx, input.curriculum ?? null, true);
+  const id = randomUUID();
+  await tx.$executeRaw`INSERT INTO assignments(id,classroom_id,title,instructions,max_points,practice_questions,curriculum_link,due_date,rubric)
+    VALUES (${id}::uuid,${classId}::uuid,${input.title},${input.instructions},${input.maxPoints},
+      ${JSON.stringify(input.practice ?? [])}::jsonb,${input.curriculum ? JSON.stringify(input.curriculum) : null}::jsonb,
+      ${input.dueDate ?? null}::date,${JSON.stringify(input.rubric ?? [])}::jsonb)`;
+  return { id, revision: 1 };
+}
 
 @Injectable()
 export class ClassroomService {
@@ -134,15 +146,7 @@ export class ClassroomService {
     classRole(actor, 'teacher');
     return this.db.transaction(async tx => {
       await scopedClassroom(tx, actor, classId, true);
-      return classroomCommand(tx, actor, 'create_assignment', classId, input, async () => {
-        await requireCurriculum(tx, input.curriculum ?? null, true);
-        const id = randomUUID();
-        await tx.$executeRaw`INSERT INTO assignments(id,classroom_id,title,instructions,max_points,practice_questions,curriculum_link,due_date,rubric)
-          VALUES (${id}::uuid,${classId}::uuid,${input.title},${input.instructions},${input.maxPoints},
-            ${JSON.stringify(input.practice ?? [])}::jsonb,${input.curriculum ? JSON.stringify(input.curriculum) : null}::jsonb,
-            ${input.dueDate ?? null}::date,${JSON.stringify(input.rubric ?? [])}::jsonb)`;
-        return { id, revision: 1 };
-      });
+      return classroomCommand(tx, actor, 'create_assignment', classId, input, () => insertAssignmentDraft(tx, classId, input));
     });
   }
 

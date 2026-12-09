@@ -27,7 +27,7 @@ import { sourceRevisionParameter } from './services/projectSourceClient';
 import { preloadProjectRuns } from './services/projectRunClient';
 import { deploymentAddress, readProjectRelease } from './services/projectDeploymentClient';
 import { copilotAddress } from './services/projectCopilotClient';
-import { classroomClient, classroomRole, classroomSelection, learnerDirectorySelection, loadClassroomPage, teachingInsightsAfter } from './services/classroomClient';
+import { classroomClient, classroomId, classroomRole, classroomSelection, learnerDirectorySelection, loadClassroomPage, preparationKey, preparationListKey, preparationSelection, teachingInsightsAfter } from './services/classroomClient';
 import { curriculumCatalogSelection } from './services/classroomCurriculum';
 import { createLearningClosure, listPracticeQueue, listPracticeTracks, listRecentLearning, listSavedLearning } from './services/connectedLearning';
 import { chapterStudyPage, chapterStudyPositionsKey, learningResumeClient, publishedStudyPositionKey, readChapterStudyPositions,
@@ -131,6 +131,12 @@ async function learningPage(url, account, workspace, read, preference) {
     const client = continuityClient({ accountId: uid, workspaceId, identity: account.identity }, currentAccount,
       (path, options) => read('/workspaces' + path, options));
     add('continuity-next', [account.identity], client.next());
+  }
+  if (pathname === '/dashboard/prepare' && account.identity === 'teacher') {
+    const { lesson, after } = preparationSelection(searchParams);
+    const classes = classroomClient({ personId: uid, workspaceId, role: 'teacher' }, () => true, currentAccount, read);
+    addQuery(preparationListKey(uid, workspaceId, after), classes.preparations(after));
+    if (classroomId(lesson)) addQuery(preparationKey(uid, workspaceId, lesson), classes.preparation(lesson));
   }
   if (pathname === '/dashboard/cohorts' && memberCohortsEnabled(account, workspace)) {
     const selection = memberCohortSelection(searchParams);

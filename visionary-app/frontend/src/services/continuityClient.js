@@ -2,7 +2,7 @@ import { createAuthTransport } from '../api/firebase/authTransport.js';
 import { learningViews } from './learningResumeClient.js';
 import { projectActivityId, projectPositionSteps } from './projectPositionClient.js';
 import { validRunId } from './projectRunClient.js';
-import { classroomId, classroomLink, classroomRole, classroomSteps } from './classroomClient.js';
+import { classroomId, classroomLink, classroomRole, classroomSteps, preparationLink } from './classroomClient.js';
 import { calendarDueDate } from './classroomAssessment.js';
 import { careerSteps, careerURL } from './careerClient.js';
 import { guardianRoute, guardianSections } from './guardianClient.js';
@@ -14,7 +14,7 @@ const nodeReference = /^[A-Za-z0-9_:.~-]{1,600}$/;
 const projectId = /^prj_[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 const validText = (value, maximum) => typeof value === 'string' && value.length <= maximum && value.trim().length > 0;
 const unconfirmed = () => Object.assign(new Error('Your next activity could not be confirmed.'), { status: 503 });
-export const classroomHomeKinds = Object.freeze(['CLASSWORK', 'CLASSROOM_PREPARATION', 'CLASSROOM_REVIEW', 'CLASSROOM_ASSIGNMENT']);
+export const classroomHomeKinds = Object.freeze(['CLASSWORK', 'CLASSROOM_PREPARATION', 'CLASSROOM_REVIEW', 'CLASSROOM_ASSIGNMENT', 'TEACHING_PREPARATION']);
 const startRoutes = {
   student: ['/dashboard/learn'], teacher: ['/dashboard/prepare'], professional: ['/dashboard/career'],
   parent: ['/dashboard/child', '/dashboard/workspaces'], organization: ['/dashboard/people', '/dashboard/workspaces'],
@@ -84,6 +84,11 @@ function confirmedAction(action, scope) {
   }
   if (!validText(title, 300) || !confirmedDate(updatedAt) ||
       (typeof activityId !== 'string' && !(kind === 'BUILD' && activityId === null))) throw unconfirmed();
+  if (kind === 'TEACHING_PREPARATION') {
+    if (scope.identity !== 'teacher' || !classroomId(activityId) || step !== 'prepare' ||
+        action.targetWorkspaceId !== undefined || action.queued !== undefined || route !== preparationLink(activityId)) throw unconfirmed();
+    return { kind, activityId, title, route, step, updatedAt };
+  }
   if (classroomHomeKinds.includes(kind)) return classroomAction(action, scope);
   if ((kind === 'LEARN' || kind === 'PRACTICE') && sessionReference.test(activityId) && learningViews.includes(step) &&
       route === '/dashboard/learn?' + new URLSearchParams({ session: activityId, step })) {
