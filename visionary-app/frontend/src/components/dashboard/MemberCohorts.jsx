@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router-dom';
+import { useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useWorkspace } from '@/hooks/useWorkspace';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { classroomCopy } from '@/lib/classroomCopy';
 import { cohortCopy } from '@/lib/cohortCopy';
@@ -10,6 +12,34 @@ import ProductPanel from '@/components/ui/ProductPanel';
 import RequestReference from '@/components/ui/RequestReference';
 
 const currentAccount = () => firebaseAuth.currentProfile()?.id;
+
+function OpenAssignedLesson({ target, t }) {
+  const navigate = useNavigate();
+  const { selectWorkspace } = useWorkspace();
+  const [opening, setOpening] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function open() {
+    const from = window.location.href;
+    setOpening(true);
+    setFailed(false);
+    try {
+      const selected = await selectWorkspace(target.workspaceId);
+      if (window.location.href !== from) return;
+      if (selected) navigate('/dashboard/learn?' + new URLSearchParams({ node: target.topicId }));
+      else setFailed(true);
+    } catch {
+      if (window.location.href === from) setFailed(true);
+    } finally {
+      setOpening(false);
+    }
+  }
+
+  return <div className="mt-3">
+    <ProductAction onClick={open} busy={opening}>{t('Open topic in Learn')}</ProductAction>
+    {failed && <p role="alert">{t('Your personal workspace could not be opened. Try again.')}</p>}
+  </div>;
+}
 
 export default function MemberCohorts({ account, active, locale }) {
   const [params] = useSearchParams();
@@ -46,6 +76,7 @@ export default function MemberCohorts({ account, active, locale }) {
           <strong>{page.selected.title}</strong>
           <p role="status">{t('The assigned source is unavailable.')}</p>
         </>}
+        {page.selected.learn && <OpenAssignedLesson target={page.selected.learn} t={t} />}
       </ProductPanel>}
       {page.cohort ? <ProductPanel aria-labelledby="assigned-curriculum-list">
         <h2 id="assigned-curriculum-list">{page.cohort.name}</h2>

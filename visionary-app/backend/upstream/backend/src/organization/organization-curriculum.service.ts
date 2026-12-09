@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
 import { createHash, randomUUID } from 'node:crypto';
 import { assignedCurriculum, browsePublishedCurriculum, publishedCurriculumTopic, sameCurriculumReference } from '../classroom/classroom-curriculum';
+import { canonicalCurriculumSelection, curriculumSelectionKey } from '../learning/curriculum-selection';
 import { cohortUnavailable, type memberCohortQuery } from './cohort.contract';
 import { organizationCohortLockKey } from './cohort.service';
 import { OrganizationService, type OrganizationScope } from './organization.service';
@@ -149,7 +150,7 @@ export class OrganizationCurriculumService {
   memberCohorts(uid: string, workspaceId: string, query: ReturnType<typeof memberCohortQuery>) {
     if (this.config.get('DATA_ORGANIZATION_COHORTS_ENABLED') !== 'true' ||
         this.config.get('DATA_ORGANIZATION_CURRICULUM_ENABLED') !== 'true') throw cohortUnavailable();
-    return this.organization.withCurriculumAudience(uid, workspaceId, async (tx, scope) => {
+    return this.organization.withCurriculumAudience(uid, workspaceId, async (tx, scope, profile) => {
       await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock_shared(hashtextextended(${organizationCohortLockKey(scope.id)},0))`;
       const { cohortId, assignmentId, after } = query;
       const envelope = { version: 1, uid, workspaceId };
@@ -175,8 +176,21 @@ export class OrganizationCurriculumService {
         SELECT a.id::text,a.topic_title AS title ${assigned}
         ${after ? Prisma.sql`AND a.id>${after}::uuid AND EXISTS (SELECT 1 ${assigned} AND a.id=${after}::uuid)` : Prisma.empty}
         ORDER BY a.id LIMIT ${pageSize + 1}`;
+      const source = selected ? await assignedCurriculum(tx, referenceOf(selected)) : null;
+      const selection = source?.status === 'ready' && this.config.get('DATA_PERSONAL_CURRICULUM_ENABLED') === 'true'
+        ? canonicalCurriculumSelection(profile) : null;
+      const [personal] = selection && source?.status === 'ready' ? await tx.$queryRaw<{ workspaceId: string }[]>`
+        SELECT w.id AS "workspaceId" FROM workspaces w
+        JOIN workspace_memberships m ON m."workspaceId"=w.id AND m.uid=${uid} AND m.role='OWNER'
+        JOIN curriculum_releases r ON r.id=${source.reference.releaseId}
+          AND r."selectionKey"=${curriculumSelectionKey(selection)} AND r.status='published' AND r."isCurrent"
+        WHERE w.uid=${uid} AND w."isPersonal"
+          AND NOT EXISTS (SELECT 1 FROM deletion_tombstones t
+            WHERE t."resourceType"='workspace' AND t."resourceId"=w.id)
+        ORDER BY w.id LIMIT 1` : [];
       return { ...envelope, cohort, cohorts: [], items: items.slice(0, pageSize),
-        selected: selected ? { id: selected.id, title: selected.title, source: await assignedCurriculum(tx, referenceOf(selected)) } : null,
+        selected: selected ? { id: selected.id, title: selected.title, source,
+          learn: personal ? { workspaceId: personal.workspaceId, topicId: selected.topicId } : null } : null,
         nextAfter: items.length > pageSize ? items[pageSize - 1].id : null };
     });
   }

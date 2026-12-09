@@ -11832,7 +11832,8 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
-        "frontend/src/components/dashboard/MemberCohorts.jsx:38:13",
+        "frontend/src/components/dashboard/MemberCohorts.jsx:39:5",
+        "frontend/src/components/dashboard/MemberCohorts.jsx:68:13",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:78:7",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:84:25",
         "frontend/src/components/dashboard/TeacherInsights.jsx:42:9",
@@ -12124,7 +12125,8 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
-        "frontend/src/components/dashboard/MemberCohorts.jsx:38:13",
+        "frontend/src/components/dashboard/MemberCohorts.jsx:39:5",
+        "frontend/src/components/dashboard/MemberCohorts.jsx:68:13",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:78:7",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:84:25",
         "frontend/src/components/dashboard/TeacherInsights.jsx:42:9",
@@ -12416,7 +12418,8 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
-        "frontend/src/components/dashboard/MemberCohorts.jsx:38:13",
+        "frontend/src/components/dashboard/MemberCohorts.jsx:39:5",
+        "frontend/src/components/dashboard/MemberCohorts.jsx:68:13",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:78:7",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:84:25",
         "frontend/src/components/dashboard/TeacherInsights.jsx:42:9",
@@ -12708,7 +12711,8 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
-        "frontend/src/components/dashboard/MemberCohorts.jsx:38:13",
+        "frontend/src/components/dashboard/MemberCohorts.jsx:39:5",
+        "frontend/src/components/dashboard/MemberCohorts.jsx:68:13",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:78:7",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:84:25",
         "frontend/src/components/dashboard/TeacherInsights.jsx:42:9",
@@ -13814,7 +13818,8 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
-        "frontend/src/components/dashboard/MemberCohorts.jsx:38:13",
+        "frontend/src/components/dashboard/MemberCohorts.jsx:39:5",
+        "frontend/src/components/dashboard/MemberCohorts.jsx:68:13",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:78:7",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:84:25",
         "frontend/src/components/dashboard/PortfolioVersion.jsx:16:7",
@@ -14185,7 +14190,8 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
-        "frontend/src/components/dashboard/MemberCohorts.jsx:38:13",
+        "frontend/src/components/dashboard/MemberCohorts.jsx:39:5",
+        "frontend/src/components/dashboard/MemberCohorts.jsx:68:13",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:78:7",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:84:25",
         "frontend/src/components/dashboard/PortfolioVersion.jsx:16:7",
@@ -14560,7 +14566,8 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
-        "frontend/src/components/dashboard/MemberCohorts.jsx:38:13",
+        "frontend/src/components/dashboard/MemberCohorts.jsx:39:5",
+        "frontend/src/components/dashboard/MemberCohorts.jsx:68:13",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:78:7",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:84:25",
         "frontend/src/components/dashboard/PortfolioVersion.jsx:16:7",
@@ -40449,9 +40456,47 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/MemberCohorts.jsx:38:13",
+      "id": "frontend/src/components/dashboard/MemberCohorts.jsx:39:5",
       "file": "frontend/src/components/dashboard/MemberCohorts.jsx",
-      "line": 38,
+      "line": 39,
+      "column": 5,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{open}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "de76e29917e0438d70c336f5ade05e1dd5dfd7c28bba026fd9f7c1d8cb8dd36f",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "The current member opens assigned published topics through an active cohort membership and can open the same edition in their own Learn workspace.",
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/cohorts"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/MemberCohorts.jsx:68:13",
+      "file": "frontend/src/components/dashboard/MemberCohorts.jsx",
+      "line": 68,
       "column": 13,
       "tag": "ProductAction",
       "events": [
@@ -40477,7 +40522,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "The current member opens assigned published topics in an approved workspace through an active cohort membership.",
+      "classificationReason": "The current member opens assigned published topics through an active cohort membership and can open the same edition in their own Learn workspace.",
       "followUp": [
         "ROLE-01",
         "ROLE-02",
@@ -66364,7 +66409,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/MemberCohorts.jsx",
-      "sourceSha256": "4a1872dd9bd574ea2c07d26542ca4a3d5f9ad31fa9a8e2ac13714ce03dead49e"
+      "sourceSha256": "740f27eae81df7cd0cde25478863a04bfcd2d1c3222e1be7fd4eabc667660685"
     },
     {
       "file": "frontend/src/components/dashboard/NumberLineRepresentation.jsx",
@@ -67084,7 +67129,7 @@
     },
     {
       "file": "frontend/src/lib/cohortCopy.js",
-      "sourceSha256": "81fae37612523a9890d648c6c5e1d581c09e4b58a684d438e46370d110bc3989"
+      "sourceSha256": "bff7aa29f8c5d501efbe99622dc2d05866b2a418675e02584c8e3f35d8f640da"
     },
     {
       "file": "frontend/src/lib/connectedReadState.js",
@@ -67688,7 +67733,7 @@
     },
     {
       "file": "frontend/src/services/memberCohortsClient.js",
-      "sourceSha256": "692d910eff0a5b8ef1daf5eae9420fb2d1bda188b1bcdef0f2193d30bd6387d3"
+      "sourceSha256": "22fc44d2c6f004ad0aaec61d99e350f89a71bf50e5586ee1166ccf50030d70ca"
     },
     {
       "file": "frontend/src/services/organizationAnalyticsClient.js",
@@ -68302,7 +68347,7 @@
         "profile": "authenticated-account",
         "state": "connected",
         "execution": "server",
-        "reason": "The current member opens assigned published topics in an approved workspace through an active cohort membership.",
+        "reason": "The current member opens assigned published topics through an active cohort membership and can open the same edition in their own Learn workspace.",
         "followUp": [
           "ROLE-01",
           "ROLE-02",
@@ -71859,11 +71904,11 @@
   "counts": {
     "routes": 72,
     "registeredEndpoints": 247,
-    "controlDeclarations": 1350,
-    "routeReachableDeclarations": 1297,
+    "controlDeclarations": 1351,
+    "routeReachableDeclarations": 1298,
     "controlFiles": 198,
     "states": {
-      "connected": 1214,
+      "connected": 1215,
       "preview": 18,
       "missing": 58,
       "intentionally-unreleased": 60

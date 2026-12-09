@@ -8,6 +8,7 @@ const text = (value, limit) => typeof value === 'string' && value.trim() && Arra
 const cohort = value => classroomId(value?.id) && text(value.name, 120);
 const item = value => classroomId(value?.id) && text(value.title, 2000);
 const validPage = (value, expected) => Array.isArray(value) && value.length <= 15 && value.every(expected);
+const workspace = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
 const unavailable = () => Object.assign(new Error('This cohort is unavailable.'), { status: 404 });
 const unconfirmed = () => Object.assign(new Error('Cohort records could not be confirmed.'), { status: 503 });
 const paramsFor = selection => new URLSearchParams(Object.entries(selection).filter(([, value]) => value));
@@ -32,7 +33,7 @@ export const memberCohortsKey = (uid, workspaceId, selection) =>
 
 export function memberCohortsClient(uid, workspaceId, currentAccount, request = transport) {
   const guard = () => {
-    if (!uid || currentAccount() !== uid || typeof workspaceId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(workspaceId)) throw unavailable();
+    if (!uid || currentAccount() !== uid || !workspace(workspaceId)) throw unavailable();
   };
   return {
     async list(selection, signal) {
@@ -49,7 +50,10 @@ export function memberCohortsClient(uid, workspaceId, currentAccount, request = 
         : result.cohort !== null || result.items.length > 0) throw unconfirmed();
       const selected = result.selected;
       if (selection.assignmentId ? !item(selected) || selected.id !== selection.assignmentId ||
-        !selected.source || !confirmedAssignedCurriculum(selected.source) : selected !== null) throw unconfirmed();
+        !selected.source || !confirmedAssignedCurriculum(selected.source) ||
+        (selected.learn !== null && (!workspace(selected.learn?.workspaceId) || selected.learn.workspaceId === workspaceId ||
+          selected.source.status !== 'ready' || selected.learn.topicId !== selected.source.reference.topicId))
+        : selected !== null) throw unconfirmed();
       return result;
     },
   };

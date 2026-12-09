@@ -12,6 +12,7 @@ import { cohortUnavailable } from './cohort.contract';
 import { changedAudit, initialAuditPosition, OrganizationAuditCursor, organizationId, type AuditPosition, type OrganizationRole } from './organization.contract';
 
 type Tx = Prisma.TransactionClient;
+type AccountProfile = Awaited<ReturnType<FirebaseProductService['me']>>;
 export type OrganizationScope = { id: string; name: string; owner: string; membership: string; approval: string; role: 'OWNER' | 'ADMIN' };
 type AuditRow = {
   id: string; source: Exclude<AuditPosition['source'], 'all'>; operation: string; outcome: 'SUCCESS' | 'DENIED' | 'FAILED';
@@ -101,13 +102,13 @@ export class OrganizationService {
     });
   }
 
-  withCurriculumAudience<T>(uid: string, workspaceId: string, work: (tx: Tx, scope: CurriculumAudience) => Promise<T>) {
+  withCurriculumAudience<T>(uid: string, workspaceId: string, work: (tx: Tx, scope: CurriculumAudience, profile: AccountProfile) => Promise<T>) {
     if (!organizationId.test(workspaceId)) throw cohortUnavailable();
-    return this.authorized(uid, async tx => {
+    return this.authorized(uid, async (tx, profile) => {
       const audience = () => tx.$queryRaw<CurriculumAudience[]>`${this.approvedScopes(uid, 'curriculum')} AND w.id=${workspaceId}`;
       const [scope] = await audience();
       if (!scope) throw cohortUnavailable();
-      const value = await work(tx, scope);
+      const value = await work(tx, scope, profile);
       const [latest] = await audience();
       if (!latest || !sameApproval(scope, latest)) throw cohortUnavailable();
       return value;
@@ -125,7 +126,7 @@ export class OrganizationService {
     });
   }
 
-  private async authorized<T>(uid: string, read: (tx: Tx) => Promise<T>, audience: 'administrator' | 'curriculum' = 'administrator') {
+  private async authorized<T>(uid: string, read: (tx: Tx, profile: AccountProfile) => Promise<T>, audience: 'administrator' | 'curriculum' = 'administrator') {
     const denied = audience === 'curriculum' ? cohortUnavailable : noAccess;
     if (this.config.get('DATA_ORGANIZATION_ENABLED') !== 'true') throw denied();
     try {
@@ -135,7 +136,7 @@ export class OrganizationService {
       return await client.$transaction(async tx => {
         await assertWorkspaceRuntimeIdentity(tx, identity);
         await tx.$queryRaw`SELECT set_config('statement_timeout', '4500', true)`;
-        return read(tx);
+        return read(tx, profile);
       }, { isolationLevel: 'ReadCommitted', maxWait: 3000, timeout: 6000 });
     } catch (error) {
       if (error instanceof HttpException) throw error;

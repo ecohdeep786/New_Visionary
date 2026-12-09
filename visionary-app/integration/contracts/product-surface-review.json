@@ -270,7 +270,7 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "The current member opens assigned published topics in an approved workspace through an active cohort membership.",
+      "reason": "The current member opens assigned published topics through an active cohort membership and can open the same edition in their own Learn workspace.",
       "followUp": ["ROLE-01", "ROLE-02", "SYNC-02"],
       "endpoints": ["GET /api/workspaces/:workspaceId/cohorts"]
     },

@@ -1,5 +1,7 @@
 import {organizationCopy} from './organizationCopy.js';
 const entries=[
+ ['Open topic in Learn','Learn में विषय खोलें','Learn-এ বিষয়টি খুলুন'],
+ ['Your personal workspace could not be opened. Try again.','आपका निजी कार्यक्षेत्र नहीं खुल सका। फिर प्रयास करें।','আপনার ব্যক্তিগত কর্মক্ষেত্র খোলা যায়নি। আবার চেষ্টা করুন।'],
  ['Your cohorts','आपके समूह','আপনার দলগুলি'],
  ['All your cohorts','आपके सभी समूह','আপনার সব দল'],
  ['Open your cohorts','अपने समूह खोलें','আপনার দলগুলি খুলুন'],

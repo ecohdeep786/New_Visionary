@@ -1214,7 +1214,7 @@
       "workspace": "Current membership in an approved organization workspace with membership and approval rechecked after the read",
       "object": "Returns active cohorts containing the caller and active topic assignments issued under the current approval",
       "source": "Topic detail verifies the assigned published edition and source digest before returning official source metadata",
-      "consent": "Explicit cohort enrollment grants only the assigned curriculum projection",
+      "consent": "A matching current edition may link to the caller’s own personal workspace. Study uses the existing personal curriculum authority",
       "stores": [
         "organizationCohorts",
         "organizationCurriculum",
@@ -4996,7 +4996,7 @@
     },
     {
       "file": "backend/upstream/backend/src/organization/organization.service.ts",
-      "sha256Lf": "7e2f49ec0ca72c1764e57fb6e894e441db7faa77eecdb01b231c146f040beeaf"
+      "sha256Lf": "9281c41ddee03b267fab8fc94c869a7b115da3c0d7e6110b7b48b9d0b09a935d"
     },
     {
       "file": "backend/upstream/backend/src/organization/seat-request.contract.ts",
@@ -5020,7 +5020,7 @@
     },
     {
       "file": "backend/upstream/backend/src/organization/organization-curriculum.service.ts",
-      "sha256Lf": "88788270284aae8471775f35654ef68e5589d8ca0239285c7209a783cfc5094a"
+      "sha256Lf": "3ae1b4b8c0d3fc0fa4be92e4690a8ea72164a5388cf5db035b993fd2dac0fe09"
     },
     {
       "file": "backend/upstream/backend/src/organization/organization-analytics.contract.ts",
@@ -5144,7 +5144,7 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "d7bb9961441ee29c72b917cbe908f20008e05d831b39e391abe1b5934e895a39"
+      "sha256Lf": "c5be7b887176c7d5ed7bfa79871e3950bfe5f364fdac8fdc2032996a8486d09c"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
