@@ -124,7 +124,9 @@ try {
   await secondTeacher.goto(base + insightsPage, { waitUntil: 'domcontentloaded' });
   await secondTeacher.getByRole('link', { name: 'Review submissions 1', exact: true }).click();
   await secondTeacher.getByRole('heading', { name: 'Review queue', exact: true }).waitFor();
-  await secondTeacher.getByText(title, { exact: true }).first().waitFor();
+  const queuedWork = secondTeacher.getByRole('link', { name: /Explain equivalent fractions.*Mathematics learner/ });
+  await queuedWork.waitFor();
+  assert.equal(new URL(await queuedWork.getAttribute('href'), base).searchParams.get('submission'), submissionId);
   assert.equal((await read(teacher, classPath + '/review-queue')).items[0].submissionId, submissionId);
   note('Teacher Insights SSR and review links tracked the learner’s current submission. Another teacher and the learner could not read the private report.');
 
