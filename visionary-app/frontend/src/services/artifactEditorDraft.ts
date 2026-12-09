@@ -1,5 +1,6 @@
 import type { Artifact, RequestContext } from '../domain/workspace.ts';
 import { snapshot,artifactRevision } from './workspaceService.ts';
+import { assertLegacyProjectDraftAvailable } from './legacyStorageGuard.ts';
 
 interface EditorDraft { artifactId: string; title: string; body: string; milestones: boolean[]; status: Artifact['status']; responses: Record<string, string>; savedAt: string; baseRevision?:string }
 interface EditorStore { version: 1; spaces: Record<string, Record<string, EditorDraft>> }
@@ -16,6 +17,7 @@ function read(): EditorStore {
  catch { throw Error('Recovered project drafts could not be read. Saved projects were not changed.'); }
 }
 function owned(ctx: RequestContext, artifactId: string) {
+ assertLegacyProjectDraftAvailable(ctx.personId);
  const artifact = snapshot(ctx).artifacts.find(item => item.id === artifactId);
  if (!artifact) throw Error('This project is unavailable in this workspace.');
  return artifact;
@@ -39,6 +41,7 @@ export function getArtifactEditorDraft(ctx: RequestContext, artifactId: string):
  return structuredClone(draft);
 }
 export function clearArtifactEditorDraft(ctx: RequestContext, artifactId: string) {
+ assertLegacyProjectDraftAvailable(ctx.personId);
  owned(ctx, artifactId);
  const db = read(); const drafts = db.spaces[ctx.workspaceId];
  const key=draftKey(artifactId);if (!drafts?.[key]&&!drafts?.[artifactId]) return;

@@ -6819,6 +6819,7 @@
         "feedback-receipt",
         "workspace-role-switching",
         "student-home-next-action",
+        "device-learning-transfer",
         "private-project-source-drafts",
         "private-project-runs",
         "private-project-deployments",
@@ -8026,6 +8027,13 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/parentSummaryIntegrity.ts",
         "frontend/src/services/portfolioReviewIntegrity.ts",
+        "frontend/src/services/privateProjectUploads.js",
+        "frontend/src/services/privateProjects.js",
+        "frontend/src/services/projectDeploymentClient.js",
+        "frontend/src/services/projectPositionClient.js",
+        "frontend/src/services/projectRunClient.js",
+        "frontend/src/services/projectSourceClient.js",
+        "frontend/src/services/readSavedFile.js",
         "frontend/src/services/settingsPreferences.js",
         "frontend/src/services/workspaceService.ts"
       ],
@@ -8044,10 +8052,10 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:265:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:119:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:126:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:145:25",
-        "frontend/src/components/continuity/MigrationReview.jsx:146:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:139:7",
+        "frontend/src/components/continuity/MigrationReview.jsx:148:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:185:18",
+        "frontend/src/components/continuity/MigrationReview.jsx:187:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:10:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:11:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
@@ -8147,12 +8155,19 @@
         "test-invoice-and-family",
         "feedback-receipt",
         "workspace-role-switching",
+        "student-home-next-action",
         "device-learning-transfer",
         "learning-resume-position",
+        "private-project-source-drafts",
+        "private-project-runs",
+        "private-project-deployments",
+        "learn-to-build-private-project",
         "classroom-assignment-submission",
         "privacy-memory-export",
         "offline-and-two-device-learning",
-        "account-records-ui-binding"
+        "account-records-ui-binding",
+        "private-project-file-transfer",
+        "private-project-saved-file-download"
       ]
     },
     {
@@ -12704,6 +12719,13 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/parentSummaryIntegrity.ts",
         "frontend/src/services/portfolioReviewIntegrity.ts",
+        "frontend/src/services/privateProjectUploads.js",
+        "frontend/src/services/privateProjects.js",
+        "frontend/src/services/projectDeploymentClient.js",
+        "frontend/src/services/projectPositionClient.js",
+        "frontend/src/services/projectRunClient.js",
+        "frontend/src/services/projectSourceClient.js",
+        "frontend/src/services/readSavedFile.js",
         "frontend/src/services/settingsPreferences.js",
         "frontend/src/services/workspaceService.ts"
       ],
@@ -12722,10 +12744,10 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:265:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:119:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:126:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:145:25",
-        "frontend/src/components/continuity/MigrationReview.jsx:146:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:139:7",
+        "frontend/src/components/continuity/MigrationReview.jsx:148:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:185:18",
+        "frontend/src/components/continuity/MigrationReview.jsx:187:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:10:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:11:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
@@ -12817,13 +12839,20 @@
         "test-invoice-and-family",
         "feedback-receipt",
         "workspace-role-switching",
+        "student-home-next-action",
         "device-learning-transfer",
         "learning-resume-position",
+        "private-project-source-drafts",
+        "private-project-runs",
+        "private-project-deployments",
+        "learn-to-build-private-project",
         "stage-change-bridge-continuity",
         "classroom-assignment-submission",
         "privacy-memory-export",
         "offline-and-two-device-learning",
-        "account-records-ui-binding"
+        "account-records-ui-binding",
+        "private-project-file-transfer",
+        "private-project-saved-file-download"
       ]
     },
     {
@@ -17408,9 +17437,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:119:7",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:139:7",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 119,
+      "line": 139,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -17445,9 +17474,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:126:9",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:148:9",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 126,
+      "line": 148,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -17480,10 +17509,10 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:145:25",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:185:18",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 145,
-      "column": 25,
+      "line": 185,
+      "column": 18,
       "tag": "ProductAction",
       "events": [
         {
@@ -17515,9 +17544,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:146:9",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:187:9",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 146,
+      "line": 187,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -80538,7 +80567,7 @@
     },
     {
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "sourceSha256": "10ec06757ebcc3eccf9cc8bf0fa481b798f744fdcd9d754c0c8f28cd39739654"
+      "sourceSha256": "e321003997bdb10a473e79341465ccf8a31c4f8887638dc52dd1dfba295a16e7"
     },
     {
       "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
@@ -81602,7 +81631,7 @@
     },
     {
       "file": "frontend/src/lib/deviceTransferCopy.js",
-      "sourceSha256": "70bfcd1d0c87fc2ed2616221d0612c1e200d20b3e83d5b96281aa89bfe7b016c"
+      "sourceSha256": "265ee353fe4871c99f9c3c3395feb38e2292c44edfd197aaad78fd88f070bb44"
     },
     {
       "file": "frontend/src/lib/downloadText.js",
@@ -82146,7 +82175,7 @@
     },
     {
       "file": "frontend/src/services/artifactEditorDraft.ts",
-      "sourceSha256": "693ae4e298c5a66cdc6a9b7999ac864979f3faa5b164dde3382420322313b4b3"
+      "sourceSha256": "a736d6575b182142b8744aca52d520bea38dfa56d9b3757efd4e7afaafc045fc"
     },
     {
       "file": "frontend/src/services/assignedCurriculumOutline.js",
@@ -82298,7 +82327,7 @@
     },
     {
       "file": "frontend/src/services/legacyStorageGuard.ts",
-      "sourceSha256": "ecef1fd32649010cb458c6b79e409cc9acc650d1e015aa4464a4edbb1f998cc6"
+      "sourceSha256": "369f5768bc8fd4784d4b054c39f2e8261bc68a482923f5fb24c951f49dd54b5a"
     },
     {
       "file": "frontend/src/services/lessonObjective.ts",
@@ -82310,11 +82339,11 @@
     },
     {
       "file": "frontend/src/services/localMigrationClient.ts",
-      "sourceSha256": "48af078bf5392e7153a48f1f0d5ec6bc31350a3275dd3825e78d224a45b8a5f9"
+      "sourceSha256": "f885d246a110d75c1c7a00b53325443b94b720adabf534025ac1bde0e8a07c67"
     },
     {
       "file": "frontend/src/services/localMigrationService.ts",
-      "sourceSha256": "56c55ff529128dbd7c90f10ca6f991ff3c00b44e8556ed9dbbe362ededf96178"
+      "sourceSha256": "a125305526baf36b22e18d0a1d1943f08affa4cd7f3a222123ebfd851eed4f52"
     },
     {
       "file": "frontend/src/services/mentorCompanionService.ts",
@@ -82480,7 +82509,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sourceSha256": "55d8abc141f5c6711f0c0bcae24867ce030d01490b14bd912034ff2a1408e344"
+      "sourceSha256": "f938df6090ef9fd73f15c3b36e4a188ffc21a82f25e539e2d59f3ef7b689a203"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.controller.ts",
@@ -86029,7 +86058,8 @@
         "execution": "server",
         "routes": [
           "/dashboard/settings",
-          "/dashboard/learn"
+          "/dashboard/learn",
+          "/dashboard/build"
         ],
         "files": [
           "frontend/src/components/continuity/MigrationReview.jsx",
@@ -86037,7 +86067,7 @@
           "frontend/src/services/localMigrationClient.ts",
           "frontend/src/components/dashboard/ConnectedLessonResume.jsx"
         ],
-        "reason": "Moves compatible lesson drafts after owner review, deduplicates the import and reads each restored lesson from the server before issuing a completion receipt.",
+        "reason": "Moves compatible lesson and Build drafts after owner review. It verifies the restored records in their owning services before confirming source cleanup.",
         "followUp": [
           "SYNC-02",
           "SCOPE-04"

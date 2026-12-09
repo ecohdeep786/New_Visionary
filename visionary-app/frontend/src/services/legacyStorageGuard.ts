@@ -1,4 +1,13 @@
 const movedLessonAccounts = new Set<string>();
+const movedProjectAccounts = new Set<string>();
+
+export function quarantineDeviceProjects(accountId: string) {
+ movedProjectAccounts.add(accountId);
+}
+
+export function assertLegacyProjectDraftAvailable(accountId: string) {
+ if (movedProjectAccounts.has(accountId)) throw new Error('Open the project drafts saved to your account in Build.');
+}
 
 export function quarantineDeviceLessons(accountId: string) {
  movedLessonAccounts.add(accountId);

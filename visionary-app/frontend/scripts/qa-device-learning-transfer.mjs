@@ -172,7 +172,7 @@ try {
   assert.ok(!document.includes(draftTitle));
   await first.goto(realm.base + '/dashboard/settings');
   const panel = first.getByRole('region', { name: 'Move lessons from this device' });
-  await panel.getByRole('button', { name: 'Review device lessons' }).click();
+  await panel.getByRole('button', { name: /^(Review device lessons|Review device drafts)$/ }).click();
   await panel.getByText(draftTitle, { exact: true }).waitFor();
   assert.equal(await panel.getByText(privateNeighbor.title, { exact: true }).count(), 0);
   assert.equal(await panel.getByText(blocked.title, { exact: true }).count(), 0);
@@ -220,7 +220,7 @@ try {
   await first.reload();
   const restoredPanel = first.getByRole('region', { name: 'Move lessons from this device' });
   await restoredPanel.getByText('A transfer was started. Review this device to continue.').waitFor();
-  await restoredPanel.getByRole('button', { name: 'Review device lessons' }).click();
+  await restoredPanel.getByRole('button', { name: /^(Review device lessons|Review device drafts)$/ }).click();
   await restoredPanel.getByRole('button', { name: 'Move reviewed lessons' }).click();
   await restoredPanel.getByText('Moved 6 lesson drafts to your account.', { exact: true }).waitFor();
   const complete = await api(first, statusPath, uid);

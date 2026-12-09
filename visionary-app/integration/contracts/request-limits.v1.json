@@ -13,6 +13,7 @@
   "observed": {
     "normalJsonBytes": 24576,
     "classroomAssignmentJsonBytes": 57344,
+    "deviceTransferBatchJsonBytes": 212992,
     "webhookRawBytes": 262144,
     "clientDefaultDeadlineMs": 20000,
     "backendTransportConfigurableDeadlineMaxMs": 120000,
@@ -35,6 +36,15 @@
     "projectUploadPartContentType": "application/octet-stream"
   },
   "profiles": {
+    "device-transfer-batch": {
+      "requestBytes": 212992,
+      "responseBytes": 262144,
+      "depth": 8,
+      "arrayItems": 100,
+      "objectKeys": 100,
+      "clientDeadlineMs": 20000,
+      "serverDeadlineMs": 18000
+    },
     "classroom-assignment-command": {
       "requestBytes": 57344,
       "responseBytes": 262144,
@@ -278,7 +288,7 @@
     "GET /api/account/learning/history": "existing-json",
     "GET /api/account/migration/local/status": "existing-json",
     "POST /api/account/migration/local/sessions": "existing-json",
-    "POST /api/account/migration/local/:migrationId/batches": "existing-json",
+    "POST /api/account/migration/local/:migrationId/batches": "device-transfer-batch",
     "POST /api/account/migration/local/:migrationId/commit": "existing-json",
     "GET /api/workspaces/:workspaceId/guide/conversations": "existing-json",
     "POST /api/workspaces/:workspaceId/guide/conversations": "existing-json",

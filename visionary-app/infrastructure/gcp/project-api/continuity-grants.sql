@@ -1,4 +1,5 @@
 -- Apply after the continuity migration, with the same dedicated PROJECT_ROLE as grants.sql.
+GRANT SELECT("isPersonal") ON product.workspaces TO PROJECT_ROLE;
 GRANT SELECT, INSERT, UPDATE(revision, status, "currentStep", "lastCheckpointId", "lastOpenedAt", "updatedAt", "completedAt")
   ON product.activities TO PROJECT_ROLE;
 GRANT SELECT, INSERT ON product.activity_checkpoints TO PROJECT_ROLE;

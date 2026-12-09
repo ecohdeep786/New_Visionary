@@ -2,7 +2,7 @@ import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import * as workspace from '../src/services/workspaceService.ts';
 import { inspectLocalMigration, planLocalMigrationMapping, reviewDeviceLessons,
- removeConfirmedDeviceLessons } from '../src/services/localMigrationService.ts';
+ removeConfirmedDeviceLessons, reviewDeviceProjects, removeConfirmedDeviceProjects } from '../src/services/localMigrationService.ts';
 import { assertLegacyLearningAvailable, quarantineDeviceLessons } from '../src/services/legacyStorageGuard.ts';
 
 const memory = new Map();
@@ -198,4 +198,45 @@ test('unreadable auxiliary stores retain original bytes and cannot become owners
  const before=new Map(memory),preview=inspectLocalMigration(ctx());assert.equal(preview.readyForOwnerMapping,false);
  assert.equal(preview.auxiliaryOwnership.filter(row=>row.unreadable).length,3);assert.deepEqual(memory,before);
  assert.throws(()=>planLocalMigrationMapping(ctx(),'server-owner',[]),/unresolved/);
+});
+
+test('project review preserves the exact older base and keeps unresolved or changed local records', () => {
+ const origin = workspace.saveArtifact(ctx(), { title:'Original version', body:'Earlier body' });
+ const base = workspace.artifactRevision(origin);
+ const current = workspace.saveArtifact(ctx(), { id:origin.id, title:'Later local save', body:'Newer local body' });
+ assert.equal(current.id, origin.id);
+ const key = 'visionary_artifact_editor_v1';
+ const owner = 'demo-adult:student';
+ const other = 'demo-teacher:teacher';
+ const id = origin.id + ':tab:' + '12345678-1234-4234-8234-123456789abc';
+ const raw = { artifactId:origin.id, title:'Recovered unsaved edits', body:'Unfinished body',
+   milestones:[true,false,false], status:'in-progress', responses:{}, savedAt:'2026-12-04T12:00:00.000Z', baseRevision:base };
+ const saved = { version:1, spaces:{[owner]:{[id]:raw,'wrong-artifact':{...raw,artifactId:'wrong-artifact'}},[other]:{[id]:raw}} };
+ memory.set(key, JSON.stringify(saved));
+ const priorWrites = writes;
+ const review = reviewDeviceProjects('demo-adult','student');
+ assert.equal(writes, priorWrites);
+ assert.equal(review.blocked, 1);
+ assert.equal(review.rows.length, 1);
+ assert.equal(review.rows[0].base.payload.title, 'Original version');
+ assert.equal(review.rows[0].draft.title, 'Recovered unsaved edits');
+ assert.equal(review.rows[0].originalTitle, 'Later local save');
+ edit(key, data => { data.spaces[owner][id].body += ' changed'; });
+ assert.equal(removeConfirmedDeviceProjects(review,[id]), false);
+ memory.set(key,JSON.stringify(saved));
+ assert.equal(removeConfirmedDeviceProjects(review,[id]), true);
+ assert.deepEqual(JSON.parse(memory.get(key)).spaces,{[owner]:{'wrong-artifact': saved.spaces[owner]['wrong-artifact']},[other]:{[id]:raw}});
+});
+
+test('an unpinned older project stays a draft and its device-only notes are retained', () => {
+ const artifact = workspace.saveArtifact(ctx(),{title:'Earlier untitled import',body:'Saved locally'});
+ const key = 'visionary_artifact_editor_v1';
+ const draft = { artifactId:artifact.id,title:'',body:'Uncommitted draft',milestones:[false,false,false],
+   status:'draft',responses:{question:'My original reflection'},savedAt:'2026-12-04T12:00:00.000Z' };
+ memory.set(key,JSON.stringify({version:1,spaces:{'demo-adult:student':{[artifact.id]:draft}}}));
+ const review = reviewDeviceProjects('demo-adult','student');
+ assert.equal(review.rows[0].base,null);
+ assert.deepEqual(review.retained,[artifact.id]);
+ assert.equal(removeConfirmedDeviceProjects(review,[artifact.id]),true);
+ assert.deepEqual(JSON.parse(memory.get(key)).spaces['demo-adult:student'][artifact.id],draft);
 });

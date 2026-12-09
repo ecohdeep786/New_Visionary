@@ -162,13 +162,15 @@
     "deviceTransfer": {
       "actor": "Verified device session, expected UID, consented manifest and request budgets. Writes require exact Origin and CSRF.",
       "workspace": "The transfer checks current personal workspace ownership and the account role before writes and readback.",
-      "object": "Batches reserve fixed digests and stable object IDs. Only the account can read its transfer and lesson drafts.",
-      "source": "Private device lesson drafts retain their saved fields without establishing a verified assessment or a published source.",
+      "object": "Batches reserve fixed digests and stable object IDs. Only the account can read its transfer and copied drafts. Build commits the original version, working draft and import proof in one project transaction.",
+      "source": "Private device lesson and Build drafts retain their supported fields. Build keeps the earlier saved document separate from the unsaved working draft.",
       "consent": "Explicit review and transfer to the same authenticated owner. Cloud readback is required before device cleanup.",
       "stores": [
         "auth",
         "overview",
-        "learning"
+        "learning",
+        "continuity",
+        "projects"
       ],
       "state": "observed"
     },
@@ -209,7 +211,9 @@
       "stores": [
         "auth",
         "overview",
-        "learning"
+        "learning",
+        "continuity",
+        "projects"
       ],
       "state": "observed"
     },
@@ -3822,7 +3826,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sha256Lf": "55d8abc141f5c6711f0c0bcae24867ce030d01490b14bd912034ff2a1408e344"
+      "sha256Lf": "f938df6090ef9fd73f15c3b36e4a188ffc21a82f25e539e2d59f3ef7b689a203"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/request-authority.ts",
@@ -3862,7 +3866,7 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/product-json.ts",
-      "sha256Lf": "a238fcf64ce8e496875f6743a6b35bdce9d52411feab618233acf92f169426de"
+      "sha256Lf": "c3b6ffd9493ba815878d0e40496a2a9237f7143ae464790edccc50557f5850e2"
     },
     {
       "file": "backend/upstream/backend/src/preferences/account-preference.service.ts",
@@ -3878,11 +3882,11 @@
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.contract.ts",
-      "sha256Lf": "bec8c5a484ebd57282e85d11c7399a1a41e0768c91f013c4edc18a113b33714a"
+      "sha256Lf": "8e9d9b8346730857f4b5f0a090815222484576ee24f68b634fcae7fe11c5c23a"
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.service.ts",
-      "sha256Lf": "7ebf335d3c1b9407938f0ede559aaad0a1ac6631657347ff634d1d20472e7065"
+      "sha256Lf": "ae3853be4b40232c717ab6471c17b1cbdf00edb600c54528df6e340f0df359db"
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.contract.ts",
@@ -4338,15 +4342,15 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "d3d1655c21efd670524f80d97759b697d6d04fbc854492e3b67fa562af500710"
+      "sha256Lf": "e54036b687968d473b676c6b5724a578995e51c2c1e171cbc69fcf7be6adb768"
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "7cc182d6e59ce6cfed563725535051800438f551b25687a1b1399a7258ce37b5"
+      "sha256Lf": "93d76480d21929b8288b71bc52c0c9002afc10fb1779d4d990d1f53324741a1d"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "833a683db0b86bc3e58a9ee3d8469ff7293b966be426d7c10636899d9ed53f03"
+      "sha256Lf": "6ccb9b3e08482d520c94648b8d0d338d28e8e71ff79e3c0ad78f109cc8e2cb89"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

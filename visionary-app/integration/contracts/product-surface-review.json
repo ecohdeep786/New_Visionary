@@ -3225,10 +3225,10 @@
       "id": "device-learning-transfer",
       "state": "connected",
       "execution": "server",
-      "routes": ["/dashboard/settings", "/dashboard/learn"],
+      "routes": ["/dashboard/settings", "/dashboard/learn", "/dashboard/build"],
       "files": ["frontend/src/components/continuity/MigrationReview.jsx", "frontend/src/pages/dashboard/Settings.jsx",
         "frontend/src/services/localMigrationClient.ts", "frontend/src/components/dashboard/ConnectedLessonResume.jsx"],
-      "reason": "Moves compatible lesson drafts after owner review, deduplicates the import and reads each restored lesson from the server before issuing a completion receipt.",
+      "reason": "Moves compatible lesson and Build drafts after owner review. It verifies the restored records in their owning services before confirming source cleanup.",
       "followUp": ["SYNC-02", "SCOPE-04"],
       "endpoints": ["GET /api/account/migration/local/status", "POST /api/account/migration/local/sessions",
         "POST /api/account/migration/local/:migrationId/batches", "POST /api/account/migration/local/:migrationId/commit"]

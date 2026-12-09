@@ -30,8 +30,8 @@ export interface LocalMigrationMappingPlan {
 }
 
 function object(value: unknown): value is Record<string, unknown> { return Boolean(value && typeof value === 'object' && !Array.isArray(value)); }
-function readWorkspaceDb(): Database {
- const raw = localStorage.getItem('visionary_workspace_v2');
+function readWorkspaceDb(raw = localStorage.getItem('visionary_workspace_v2')): Database {
+
  if (!raw) throw new Error('No local workspace is available for migration review.');
  try {
   const db: unknown = JSON.parse(raw);
@@ -144,6 +144,9 @@ export function planLocalMigrationMapping(ctx: RequestContext, proposedTargetPer
 
 const learningKey = 'visionary_learning_pipeline_v1';
 const workspaceKey = 'visionary_workspace_v2';
+const projectEditorKey = 'visionary_artifact_editor_v1';
+const tabId = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
+const projectStatuses = ['draft', 'in-progress', 'completed'] as const;
 const legacyReference = /^[A-Za-z0-9:._~-]{1,180}$/;
 const legacyStages = ['explain', 'check', 'practice', 'build', 'completed'] as const;
 const legacyLocales = ['en', 'hi', 'bn'] as const;
@@ -190,21 +193,29 @@ function reviewLesson(value: unknown) {
    ...(representation ? { representation } : {}) };
 }
 
-/** Opened by explicit review after the server confirms the target workspace. */
-export function reviewDeviceLessons(uid: string, role: 'student' | 'professional') {
+function approvedDeviceWorkspace(uid: string, role: 'student' | 'professional') {
  const sourceWorkspaceId = uid + ':' + role;
- const empty = { sourceWorkspaceId, rows: [] as NonNullable<ReturnType<typeof reviewLesson>>[],
-   blocked: 0, workspaceBytes: null, learningBytes: null };
+ const empty = { sourceWorkspaceId, blocked: 0, workspaceBytes: null, data: null };
  const workspaceBytes = localStorage.getItem(workspaceKey);
  if (!workspaceBytes) return empty;
- const db = readWorkspaceDb();
+ const db = readWorkspaceDb(workspaceBytes);
  const owners = db.people.filter(person => person?.id === uid);
  const spaces = db.workspaces.filter(workspace => workspace?.id === sourceWorkspaceId);
  if (!owners.length && !spaces.some(workspace => workspace.personId === uid)) return empty;
- if (owners.length !== 1 || !owners[0].roles?.includes(role) ||
+ if (owners.length !== 1 || !Array.isArray(owners[0].roles) || !owners[0].roles.includes(role) ||
      spaces.length !== 1 || spaces[0].personId !== uid || spaces[0].role !== role || spaces[0].organizationId) {
    return { ...empty, blocked: 1 };
  }
+ return { sourceWorkspaceId, blocked: 0, workspaceBytes,
+   data: Object.hasOwn(db.data, sourceWorkspaceId) ? db.data[sourceWorkspaceId] : null };
+}
+
+/** Opened by explicit review after the server confirms the target workspace. */
+export function reviewDeviceLessons(uid: string, role: 'student' | 'professional') {
+ const { sourceWorkspaceId, workspaceBytes, blocked: ownerBlocked } = approvedDeviceWorkspace(uid, role);
+ const empty = { sourceWorkspaceId, rows: [] as NonNullable<ReturnType<typeof reviewLesson>>[],
+   blocked: ownerBlocked, workspaceBytes: null, learningBytes: null };
+ if (!workspaceBytes) return empty;
  const learningBytes = localStorage.getItem(learningKey);
  if (!learningBytes) return empty;
  const saved = JSON.parse(learningBytes);
@@ -250,6 +261,108 @@ export function removeConfirmedDeviceLessons(review: DeviceLessonReview, transfe
    if (!space.units.length && Object.keys(space).length === 1) delete saved.spaces[review.sourceWorkspaceId];
    if (Object.keys(saved.spaces).length) localStorage.setItem(learningKey, JSON.stringify(saved));
    else localStorage.removeItem(learningKey);
+   return true;
+ } catch {
+   return false;
+ }
+}
+
+const savedDate = (value: unknown): value is string => typeof value === 'string' && value.length === 24 &&
+ Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
+const documentEncoder = new TextEncoder();
+function projectDocument(record: Record<string, unknown>, requireTitle = false) {
+ const { title, body, milestones, status } = record;
+ if (typeof title !== 'string' || title.length > 180 || /[\u0000-\u001f\u007f]/.test(title) || requireTitle && !title.trim() ||
+     typeof body !== 'string' || body.includes('\u0000') || documentEncoder.encode(body).length > 16384 ||
+     !Array.isArray(milestones) || milestones.length !== 3 || !milestones.every(value => typeof value === 'boolean') ||
+     !projectStatuses.includes(status as typeof projectStatuses[number])) return null;
+ return { title, body, milestones: milestones as boolean[], status: status as typeof projectStatuses[number] };
+}
+
+function reviewProjectDraft(sourceId: string, raw: unknown, originals: Map<string, { title: string } | null>) {
+ if (!legacyReference.test(sourceId) || !object(raw) || typeof raw.artifactId !== 'string' ||
+     !legacyReference.test(raw.artifactId) || !savedDate(raw.savedAt)) return null;
+ const original = originals.get(raw.artifactId);
+ if (!original || !(sourceId === raw.artifactId ||
+     sourceId.startsWith(raw.artifactId + ':tab:') && tabId.test(sourceId.slice(raw.artifactId.length + 5)))) return null;
+ const draft = projectDocument(raw);
+ if (!draft) return null;
+ let base = null;
+ let retain = raw.responses !== undefined && (!object(raw.responses) || Object.keys(raw.responses).length > 0);
+ if (raw.baseRevision !== undefined) {
+   if (typeof raw.baseRevision !== 'string' || raw.baseRevision.length > 160000) return null;
+   let pair: unknown;
+   try { pair = JSON.parse(raw.baseRevision); } catch { return null; }
+   if (!Array.isArray(pair) || pair.length < 5 || pair.length > 7 || !savedDate(pair[0])) return null;
+   const [savedAt, title, body, milestones, status, brief, rubric] = pair;
+   const payload = projectDocument({ title, body, milestones, status }, true);
+   if (!payload) return null;
+   base = { savedAt, payload };
+   retain ||= Boolean(brief || rubric);
+ }
+ retain ||= Object.keys(raw).some(key => !['artifactId','title','body','milestones','status','responses','savedAt','baseRevision'].includes(key));
+ return { row: { id: sourceId, artifactId: raw.artifactId, savedAt: raw.savedAt, originalTitle: original.title, base, draft }, retain };
+}
+
+export function reviewDeviceProjects(uid: string, role: 'student' | 'professional') {
+ const approved = approvedDeviceWorkspace(uid, role);
+ const { sourceWorkspaceId, workspaceBytes, data } = approved;
+ const empty = { sourceWorkspaceId, rows: [] as NonNullable<ReturnType<typeof reviewProjectDraft>>['row'][],
+   retained: [] as string[], blocked: approved.blocked, workspaceBytes: null, projectBytes: null };
+ if (!workspaceBytes) return empty;
+ const projectBytes = localStorage.getItem(projectEditorKey);
+ if (!projectBytes) return empty;
+ try {
+   const saved: unknown = JSON.parse(projectBytes);
+   if (!object(saved) || saved.version !== 1 || !object(saved.spaces)) return { ...empty, blocked: 1 };
+   const room = Object.hasOwn(saved.spaces, sourceWorkspaceId) ? saved.spaces[sourceWorkspaceId] : undefined;
+   if (room === undefined) return empty;
+   if (!object(room) || !Array.isArray(data?.artifacts)) return { ...empty, blocked: 1 };
+   const originals = new Map<string, { title: string } | null>();
+   for (const row of data.artifacts) {
+     if (!object(row) || typeof row.id !== 'string') continue;
+     const owned = boundedText(row.title, 180) && !/[\u0000-\u001f\u007f]/.test(row.title) && !originals.has(row.id);
+     originals.set(row.id, owned ? { title: row.title as string } : null);
+   }
+   const rows = [];
+   const retained = [];
+   let blocked = 0;
+   for (const [key, draft] of Object.entries(room)) {
+     const result = reviewProjectDraft(key, draft, originals);
+     if (result) {
+       rows.push(result.row);
+       if (result.retain) retained.push(key);
+     } else blocked++;
+   }
+   return { sourceWorkspaceId, rows, retained, blocked, workspaceBytes, projectBytes };
+ } catch {
+   return { ...empty, blocked: 1 };
+ }
+}
+
+export type DeviceProjectReview = ReturnType<typeof reviewDeviceProjects>;
+
+export function currentDeviceProjectReview(review: DeviceProjectReview) {
+ try {
+   return review.projectBytes !== null && review.projectBytes === localStorage.getItem(projectEditorKey) &&
+     review.workspaceBytes === localStorage.getItem(workspaceKey);
+ } catch {
+   return false;
+ }
+}
+
+export function removeConfirmedDeviceProjects(review: DeviceProjectReview, transferredIds: string[]) {
+ if (!review.projectBytes || !currentDeviceProjectReview(review) ||
+     transferredIds.some(id => !review.rows.some(row => row.id === id))) return false;
+ try {
+   const saved = JSON.parse(review.projectBytes);
+   const room = saved.spaces[review.sourceWorkspaceId];
+   for (const id of transferredIds) {
+     if (!review.retained.includes(id)) delete room[id];
+   }
+   if (!Object.keys(room).length) delete saved.spaces[review.sourceWorkspaceId];
+   if (Object.keys(saved.spaces).length) localStorage.setItem(projectEditorKey, JSON.stringify(saved));
+   else localStorage.removeItem(projectEditorKey);
    return true;
  } catch {
    return false;

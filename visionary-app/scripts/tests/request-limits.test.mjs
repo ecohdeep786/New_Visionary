@@ -60,6 +60,7 @@ test('policy proposals remain distinct from observed enforcement and cover regis
   assert.equal(policy.currentRoutes['POST /api/billing/webhooks/razorpay'], 'webhook');
   assert.equal(policy.currentRoutes['POST /api/workspaces/:workspaceId/classes/:classId/assignments'], 'classroom-assignment-command');
   assert.equal(policy.currentRoutes['POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft'], 'classroom-assignment-command');
+  assert.equal(policy.currentRoutes['POST /api/account/migration/local/:migrationId/batches'], 'device-transfer-batch');
   assert.equal(policy.files.inlineBase64Allowed, false);
   const production = read(`${backend}platform/production-http.ts`);
   for (const route of ['/healthz', '/api/health', '/api/ready', '/__deploy-check']) assert.ok(production.includes(`'${route}'`));
@@ -81,6 +82,8 @@ test('observed parser order, byte budgets, field units and deadline stay source-
   assert.ok(productionRaw >= 0 && productionJson > productionRaw, 'Production parser budgets/order changed');
   assert.equal(policy.observed.normalJsonBytes, 24 * 1024);
   assert.equal(policy.observed.classroomAssignmentJsonBytes, 56 * 1024);
+  assert.equal(policy.profiles['device-transfer-batch'].requestBytes, policy.observed.deviceTransferBatchJsonBytes);
+  assert.equal(policy.observed.deviceTransferBatchJsonBytes, 208 * 1024);
   assert.equal(policy.profiles['classroom-assignment-command'].requestBytes, policy.observed.classroomAssignmentJsonBytes);
   const parsers = read(`${backend}platform/product-json.ts`);
   assert.match(parsers, /defaultJson = json\(\{ limit: '24kb' \}\)/);

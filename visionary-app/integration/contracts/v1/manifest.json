@@ -24,7 +24,7 @@
     "GET /api/account/learning/history": "existing-json",
     "GET /api/account/migration/local/status": "existing-json",
     "POST /api/account/migration/local/sessions": "existing-json",
-    "POST /api/account/migration/local/:migrationId/batches": "existing-json",
+    "POST /api/account/migration/local/:migrationId/batches": "device-transfer-batch",
     "POST /api/account/migration/local/:migrationId/commit": "existing-json",
     "GET /api/workspaces/:workspaceId/guide/conversations": "existing-json",
     "POST /api/workspaces/:workspaceId/guide/conversations": "existing-json",

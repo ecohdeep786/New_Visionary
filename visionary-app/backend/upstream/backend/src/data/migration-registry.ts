@@ -96,7 +96,8 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
   const organizationNotifications=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261209000046_organization_notifications/migration.sql'),'utf8'));
   const organizationReportExports=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261209000047_organization_report_exports/migration.sql'),'utf8'));
   const guardianReports=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261209000048_guardian_reports/migration.sql'),'utf8'));
-  for (const statements of [guardianReports, continuity, accountPreference, localLearning, guide, projectSources, classworkStudy, classroomCurriculum, classroomAssessment, classroomGuide, career, accountUpdates, settings, organizationNotifications, organizationReportExports]) {
+  const projectDraftTransfer=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261209000049_project_draft_transfer/migration.sql'),'utf8'));
+  for (const statements of [projectDraftTransfer, guardianReports, continuity, accountPreference, localLearning, guide, projectSources, classworkStudy, classroomCurriculum, classroomAssessment, classroomGuide, career, accountUpdates, settings, organizationNotifications, organizationReportExports]) {
     if (statements[0]?.trim() !== 'BEGIN' || statements.at(-1)?.trim() !== 'COMMIT') throw Error('INVALID_SQL_ARTIFACT');
   }
   return [registerMigration({version:1,name:'data-01-workspace-domain',requires:[],statements:splitSql(sql),reversible:false}),
@@ -145,5 +146,6 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
     registerMigration({version:45,name:'organization-analytics',requires:[44],statements:organizationAnalytics.slice(1,-1),reversible:false}),
     registerMigration({version:46,name:'organization-notifications',requires:[45],statements:organizationNotifications.slice(1,-1),reversible:false}),
     registerMigration({version:47,name:'organization-report-exports',requires:[46],statements:organizationReportExports.slice(1,-1),reversible:false}),
-    registerMigration({version:48,name:'guardian-reports',requires:[33],statements:guardianReports.slice(1,-1),reversible:false})];
+    registerMigration({version:48,name:'guardian-reports',requires:[33],statements:guardianReports.slice(1,-1),reversible:false}),
+    registerMigration({version:49,name:'project-draft-transfer',requires:[25,28],statements:projectDraftTransfer.slice(1,-1),reversible:false})];
 }

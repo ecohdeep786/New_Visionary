@@ -144,7 +144,7 @@ export async function checkSettingsAccess(tx: Prisma.TransactionClient) {
   if (!access?.allowed) throw Error('Account settings storage is unavailable.');
 }
 
-export async function checkLocalMigrationAccess(tx: Prisma.TransactionClient) {
+export async function checkLocalMigrationAccess(tx: Prisma.TransactionClient, includeProjects = false) {
   const [access] = await tx.$queryRaw<{ allowed: boolean }[]>`
     WITH tables(name) AS (VALUES ('local_migrations'), ('local_migration_batches'), ('local_migration_items')),
     writable(table_name, column_name) AS (VALUES ('local_migrations','commitCommandId'), ('local_migrations','receiptDigest'),
@@ -155,11 +155,14 @@ export async function checkLocalMigrationAccess(tx: Prisma.TransactionClient) {
       AND (SELECT bool_and(has_column_privilege(table_name,column_name,'UPDATE')) FROM writable)
       AND (SELECT bool_and(has_column_privilege('audit_events',column_name,'INSERT')) FROM log)
       AND has_column_privilege('audit_events','id','SELECT')
-      AND NOT has_any_column_privilege('local_migration_items','UPDATE') AS allowed`;
+      AND NOT has_any_column_privilege('local_migration_items','UPDATE')
+      AND (NOT ${includeProjects} OR EXISTS (SELECT 1 FROM pg_constraint
+        WHERE conrelid=to_regclass('local_migration_items') AND conname='local_migration_items_kind_check'
+        AND position('projectDrafts' IN pg_get_constraintdef(oid))>0)) AS allowed`;
   if (!access?.allowed) throw Error('Device transfer is unavailable.');
 }
 
-export async function checkProjectContinuityAccess(tx: Prisma.TransactionClient) {
+export async function checkProjectContinuityAccess(tx: Prisma.TransactionClient, includeDeviceTransfer = false) {
   const [access] = await tx.$queryRaw<{ allowed: boolean }[]>`
     WITH writable(table_name, column_name) AS (VALUES
       ('activities','revision'), ('activities','status'), ('activities','currentStep'), ('activities','lastCheckpointId'),
@@ -176,7 +179,8 @@ export async function checkProjectContinuityAccess(tx: Prisma.TransactionClient)
         (NOT readable OR has_column_privilege('command_results',column_name,'SELECT'))) FROM receipt)
       AND NOT has_any_column_privilege('activity_checkpoints','UPDATE')
       AND NOT has_any_column_privilege('command_results','UPDATE')
-      AND NOT has_table_privilege('command_results','DELETE,TRUNCATE,TRIGGER') AS allowed`;
+      AND NOT has_table_privilege('command_results','DELETE,TRUNCATE,TRIGGER')
+      AND (NOT ${includeDeviceTransfer} OR has_column_privilege('workspaces','isPersonal','SELECT')) AS allowed`;
   if (!access?.allowed) throw Error('Project continuity is unavailable.');
 }
 
@@ -236,6 +240,8 @@ export function productionReadiness(
   accounts: FirebaseProductService,
   projects: ProductProjects,
 ) {
+  const projectTransfer = config.get('DATA_LOCAL_MIGRATION_ENABLED') === 'true' &&
+    config.get('DATA_CONTINUITY_ENABLED') === 'true' && config.get('DATA_BUILD_PROJECTS_ENABLED') === 'true';
   return createReadinessCheck({
     async cloudSql() {
       const { client, identity } = workspace.connect();
@@ -244,7 +250,7 @@ export function productionReadiness(
         await assertWorkspaceRuntimeIdentity(tx, identity);
         await checkWorkspacePreferenceAccess(tx);
         if (config.get('DATA_WORKSPACE_SETTINGS_ENABLED') === 'true') await checkSettingsAccess(tx);
-        if (config.get('DATA_LOCAL_MIGRATION_ENABLED') === 'true') await checkLocalMigrationAccess(tx);
+        if (config.get('DATA_LOCAL_MIGRATION_ENABLED') === 'true') await checkLocalMigrationAccess(tx, projectTransfer);
         const guideEnabled = config.get('DATA_GUIDE_ENABLED') === 'true';
         const classroomEnabled = config.get('DATA_CLASSROOM_ENABLED') === 'true';
         if (guideEnabled) await checkGuideAccess(tx);
@@ -283,7 +289,7 @@ export function productionReadiness(
         const client = await projects.continuityConnection();
         await client.$transaction(async tx => {
           await tx.$queryRaw`SELECT set_config('statement_timeout', '2500', true)`;
-          await checkProjectContinuityAccess(tx);
+          await checkProjectContinuityAccess(tx, projectTransfer);
         }, { maxWait: 1_500, timeout: 3_000 });
       },
     } : {}),

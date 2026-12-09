@@ -1,11 +1,13 @@
-import type { DeviceLessonReview } from './localMigrationService.ts';
+import type { DeviceLessonReview, DeviceProjectReview } from './localMigrationService.ts';
 
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
+const projectId = /^prj_[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 const digestFormat = /^sha256:[a-f0-9]{64}$/;
 const encoder = new TextEncoder();
 const unconfirmed = () => Object.assign(new Error('Your device transfer could not be confirmed.'), { status: 503 });
 const id = (value: unknown, format: RegExp): value is string => typeof value === 'string' && format.test(value);
 const date = (value: unknown): value is string => typeof value === 'string' && Number.isFinite(Date.parse(value));
+const count = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 40;
 const record = (value: unknown): Record<string, unknown> => {
  if (!value || typeof value !== 'object' || Array.isArray(value)) throw unconfirmed();
  return value as Record<string, unknown>;
@@ -21,24 +23,35 @@ async function commandId(scope: unknown[]) {
  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
-export async function prepareDeviceTransfer(review: DeviceLessonReview, uid: string, targetWorkspaceId: string, role: string) {
+type TransferBatch = { kind: 'learningUnits'; rows: DeviceLessonReview['rows'] }
+ | { kind: 'projectDrafts'; rows: DeviceProjectReview['rows'] };
+
+export async function prepareDeviceTransfer(review: DeviceLessonReview, uid: string, targetWorkspaceId: string, role: string,
+ projectReview?: DeviceProjectReview) {
  const target = { sourceWorkspaceId: review.sourceWorkspaceId, targetWorkspaceId, role };
- const batches: DeviceLessonReview['rows'][] = [];
+ if (projectReview && target.sourceWorkspaceId !== projectReview.sourceWorkspaceId) throw unconfirmed();
+ const lessonBatches: DeviceLessonReview['rows'][] = [];
  for (const lesson of review.rows) {
-   const batch = batches.at(-1);
+   const batch = lessonBatches.at(-1);
    if (!batch || batch.length === 5 || encoder.encode(JSON.stringify([...batch, lesson])).length > 16_000) {
-     if (batches.length === 8) break;
-     batches.push([lesson]);
+     if (lessonBatches.length === 8) break;
+     lessonBatches.push([lesson]);
    } else batch.push(lesson);
  }
+ const projects = projectReview?.rows.slice(0, 8 - lessonBatches.length) ?? [];
+ const batches: TransferBatch[] = [
+   ...lessonBatches.map(rows => ({ kind: 'learningUnits' as const, rows })),
+   ...projects.map(row => ({ kind: 'projectDrafts' as const, rows: [row] })),
+ ];
  if (!batches.length) return null;
- const manifest = await Promise.all(batches.map(async (units, batchIndex) => ({
-   batchIndex, digest: await digest(units), count: units.length,
+ const manifest = await Promise.all(batches.map(async ({ kind, rows }, batchIndex) => ({
+   batchIndex, digest: await digest(rows), count: rows.length, ...(kind === 'projectDrafts' ? { kind } : {}),
  })));
- const lessons = batches.flat();
+ const lessons = lessonBatches.flat();
  const fingerprints = new Map(await Promise.all(lessons.map(async lesson => [lesson.id, await digest(lesson)] as const)));
  const sourceDigest = await digest([1, uid, target, manifest]);
- return { target, sourceDigest, manifest, batches, lessons, fingerprints, remaining: review.rows.length - lessons.length };
+ return { target, sourceDigest, manifest, batches, lessons, projects, fingerprints,
+   remainingLessons: review.rows.length - lessons.length, remainingProjects: (projectReview?.rows.length ?? 0) - projects.length };
 }
 
 type TransferPlan = NonNullable<Awaited<ReturnType<typeof prepareDeviceTransfer>>>;
@@ -48,6 +61,15 @@ type ReadLesson = (id: string, signal?: AbortSignal) => Promise<{
  imported?: { fingerprint: string; title: string };
  resume?: { revision: number } | null;
 }>;
+type ProjectDocument = { title: string; body: string; milestones: boolean[]; status: string };
+type ReadProject = (id: string, signal?: AbortSignal) => Promise<{
+ baseRevision: number;
+ base: (ProjectDocument & { deviceSavedAt?: string }) | null;
+ draft: (ProjectDocument & { sourceRevision: number }) | null;
+}>;
+const documentMatches = (received: ProjectDocument | null, expected: ProjectDocument) => Boolean(received &&
+  received.title === expected.title && received.body === expected.body && received.status === expected.status &&
+  JSON.stringify(received.milestones) === JSON.stringify(expected.milestones));
 
 export function localMigrationClient(accountId: string, workspaceId: string, currentAccount: () => string | undefined, request: Transport) {
  const guard = () => {
@@ -64,63 +86,85 @@ export function localMigrationClient(accountId: string, workspaceId: string, cur
  };
  const transfer = (input: unknown, expectedDigest?: string) => {
    const received = record(input);
-   const count = record(received.counts).learningUnits;
+   const counts = record(received.counts);
+   const lessons = counts.learningUnits;
+   const projects = counts.projectDrafts ?? 0;
    if (received.version !== 1 || received.uid !== accountId || received.workspaceId !== workspaceId ||
        !id(received.migrationId, uuid) || !id(received.sourceDigest, digestFormat) ||
        expectedDigest && received.sourceDigest !== expectedDigest || !date(received.createdAt) ||
-       typeof count !== 'number' || !Number.isInteger(count) || count < 1 || count > 40) throw unconfirmed();
+       !count(lessons) || !count(projects) || lessons + projects < 1 || lessons + projects > 40) throw unconfirmed();
    if (received.status === 'complete') {
      if (!id(received.receiptDigest, digestFormat) || !date(received.completedAt)) throw unconfirmed();
    } else if (received.status !== 'in_progress') throw unconfirmed();
    return {
      migrationId: received.migrationId, sourceDigest: received.sourceDigest, status: received.status,
-     count, receiptDigest: received.receiptDigest as string | undefined,
+     count: lessons + projects, lessons, projects, receiptDigest: received.receiptDigest as string | undefined,
    };
  };
  async function status(signal?: AbortSignal, sourceDigest?: string) {
    const params = new URLSearchParams({ workspaceId, ...(sourceDigest ? { sourceDigest } : {}) });
    const result = await send('/status?' + params, signal);
-   return result.transfer === null ? null : transfer(result.transfer, sourceDigest);
+   return { current: result.transfer === null ? null : transfer(result.transfer, sourceDigest),
+     projectDrafts: (result.supported as { projectDrafts?: boolean } | undefined)?.projectDrafts === true };
  }
- async function move(plan: TransferPlan, readLesson: ReadLesson, onProgress: (confirmed: number) => void, signal: AbortSignal) {
-   const { sourceDigest, target, lessons, batches, manifest } = plan;
+ async function move(plan: TransferPlan, readers: { lesson: ReadLesson; project: ReadProject },
+   onProgress: (confirmed: number) => void, signal: AbortSignal) {
+   const { sourceDigest, target, lessons, projects, batches, manifest } = plan;
    if (target.targetWorkspaceId !== workspaceId) throw unconfirmed();
    const initial = await send('/sessions', signal, { version: 1, commandId: await commandId([sourceDigest, 'start']),
      sourcePersonId: accountId, sourceDigest, targets: [target], batches: manifest });
-   const { migrationId, count } = transfer(initial, sourceDigest);
-   if (count !== lessons.length || initial.acceptedTargets !== 1 ||
+   const started = transfer(initial, sourceDigest);
+   const { migrationId, count } = started;
+   if (started.lessons !== lessons.length || started.projects !== projects.length || initial.acceptedTargets !== 1 ||
        !Array.isArray(initial.blockers) || initial.blockers.length) throw unconfirmed();
    const base = '/' + migrationId;
    let done = 0;
    const seen = new Set<string>();
-   for (const [batchIndex, learningUnits] of batches.entries()) {
+   const copiedProjects: string[] = [];
+   for (const [batchIndex, batch] of batches.entries()) {
+     const { rows, kind } = batch;
      const response = await send(base + '/batches', signal, {
        version: 1, commandId: await commandId([sourceDigest, 'batch', batchIndex]), batchIndex, sourceDigest,
-       sourceWorkspaceId: target.sourceWorkspaceId, targetWorkspaceId: workspaceId, records: { learningUnits },
+       sourceWorkspaceId: target.sourceWorkspaceId, targetWorkspaceId: workspaceId, records: { [kind]: rows },
      });
      const mapping = record(response.mapping);
      if (response.migrationId !== migrationId || response.sourceDigest !== sourceDigest ||
          response.batchIndex !== batchIndex || response.status !== 'applied' || typeof response.replayed !== 'boolean' ||
-         record(response.counts).learningUnits !== learningUnits.length || Object.keys(mapping).length !== learningUnits.length) throw unconfirmed();
-     const reads = learningUnits.map(async lesson => {
-       const targetId = Object.hasOwn(mapping, lesson.id) ? mapping[lesson.id] : null;
-       if (!id(targetId, uuid) || seen.has(targetId)) throw unconfirmed();
-       seen.add(targetId);
-       const restored = await readLesson(targetId, signal);
+         record(response.counts)[kind] !== rows.length || Object.keys(mapping).length !== rows.length) throw unconfirmed();
+     const targetId = (sourceId: string, format: RegExp) => {
+       const target = Object.hasOwn(mapping, sourceId) ? mapping[sourceId] : null;
+       if (!id(target, format) || seen.has(target)) throw unconfirmed();
+       seen.add(target);
+       return target;
+     };
+     if (batch.kind === 'learningUnits') {
+       await Promise.all(batch.rows.map(async lesson => {
+         const restored = await readers.lesson(targetId(lesson.id, uuid), signal);
+         guard();
+         if (restored.imported?.fingerprint !== plan.fingerprints.get(lesson.id) || restored.imported?.title !== lesson.title ||
+             !restored.resume || restored.resume.revision < 1) throw unconfirmed();
+       }));
+     } else {
+       const project = batch.rows[0];
+       const objectId = targetId(project.id, projectId);
+       const restored = await readers.project(objectId, signal);
        guard();
-       if (restored.imported?.fingerprint !== plan.fingerprints.get(lesson.id) || restored.imported?.title !== lesson.title ||
-           !restored.resume || restored.resume.revision < 1) throw unconfirmed();
-     });
-     await Promise.all(reads);
-     done += learningUnits.length;
+       if (restored.baseRevision !== (project.base ? 1 : 0) || restored.draft?.sourceRevision !== restored.baseRevision ||
+           !documentMatches(restored.draft, project.draft) ||
+           (project.base ? !documentMatches(restored.base, project.base.payload) || restored.base?.deviceSavedAt !== project.base.savedAt
+             : restored.base !== null)) throw unconfirmed();
+       copiedProjects.push(objectId);
+     }
+     done += rows.length;
      onProgress(done);
    }
    const committed = await send(base + '/commit', signal, { version: 1, commandId: await commandId([sourceDigest, 'commit']), sourceDigest });
    const result = transfer(committed, sourceDigest);
-   const confirmed = await status(signal, sourceDigest);
+   const { current: confirmed } = await status(signal, sourceDigest);
    if (result.status !== 'complete' || result.migrationId !== migrationId || result.count !== count || confirmed?.status !== 'complete' ||
-       confirmed.migrationId !== migrationId || confirmed.receiptDigest !== result.receiptDigest || confirmed.count !== count) throw unconfirmed();
-   return confirmed;
+       confirmed.migrationId !== migrationId || confirmed.receiptDigest !== result.receiptDigest ||
+       confirmed.lessons !== lessons.length || confirmed.projects !== projects.length) throw unconfirmed();
+   return { ...confirmed, copiedProjects };
  }
  return { status, move };
 }

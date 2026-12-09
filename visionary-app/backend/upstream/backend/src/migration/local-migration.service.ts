@@ -5,30 +5,35 @@ import { LearningWorkspaceAccess } from '../learning/learning-workspace-access';
 import { LearningService } from '../learning/learning.service';
 import { WorkspaceRuntimeConnection } from '../overview/workspace-runtime-connection';
 import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-identity';
-import { migrationDigest, migrationObjectId, type LocalMigrationBatchCommand, type LocalMigrationCommit,
+import { DeviceProjectTransfer } from './device-project-transfer';
+import { migrationDigest, migrationManifestEntry, migrationObjectId, type LocalMigrationBatchCommand, type LocalMigrationCommit,
   type LocalMigrationPlan } from './local-migration.contract';
 
 const changed = () => new ConflictException('This transfer changed. Your device records were kept.');
-const kind = 'learningUnits';
+const lessonKind = 'learningUnits' as const;
 
 function manifest(row: LocalMigration): LocalMigrationPlan['batches'] {
   if (!Array.isArray(row.manifest) || !row.manifest.length) throw new ServiceUnavailableException('Your transfer manifest could not be confirmed.');
   // JSONB can reorder keys. Rebuild each entry in the digest's canonical order.
-  return (row.manifest as LocalMigrationPlan['batches']).map(({ batchIndex, digest, count }) => ({ batchIndex, digest, count }));
+  return (row.manifest as LocalMigrationPlan['batches']).map(migrationManifestEntry);
 }
 
 function status(row: LocalMigration) {
-  const learningUnits = manifest(row).reduce((sum, batch) => sum + batch.count, 0);
+  const totals = manifest(row).reduce((counts, batch) => {
+    counts[batch.kind ?? lessonKind] += batch.count;
+    return counts;
+  }, { learningUnits: 0, projectDrafts: 0 });
+  const counts = totals.projectDrafts ? totals : { learningUnits: totals.learningUnits };
   return { version: 1, uid: row.uid, workspaceId: row.workspaceId, migrationId: row.id, sourceDigest: row.sourceDigest,
     status: row.completedAt ? 'complete' as const : 'in_progress' as const,
-    createdAt: row.createdAt.toISOString(), counts: { learningUnits },
+    createdAt: row.createdAt.toISOString(), counts,
     ...(row.completedAt ? { completedAt: row.completedAt.toISOString(), receiptDigest: row.receiptDigest } : {}) };
 }
 
 @Injectable()
 export class LocalMigrationService {
   constructor(private readonly connection: WorkspaceRuntimeConnection, private readonly workspaces: LearningWorkspaceAccess,
-    private readonly learning: LearningService) {}
+    private readonly learning: LearningService, private readonly projects: DeviceProjectTransfer) {}
 
   private async transaction<T>(uid: string, operation: (tx: Prisma.TransactionClient) => Promise<T>, write = false) {
     try {
@@ -73,11 +78,15 @@ export class LocalMigrationService {
       const transfer = await tx.localMigration.findFirst({ where: { uid, role, workspaceId, sourceDigest },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] });
       await this.owner(tx, uid, workspaceId);
-      return { version: 1, uid, workspaceId, transfer: transfer ? status(transfer) : null };
+      return { version: 1, uid, workspaceId, transfer: transfer ? status(transfer) : null,
+        supported: { projectDrafts: this.projects.available() } };
     });
   }
 
   begin(uid: string, plan: LocalMigrationPlan) {
+    if (plan.batches.some(entry => entry.kind === 'projectDrafts') && !this.projects.available()) {
+      throw new NotFoundException('Project draft transfer is unavailable.');
+    }
     return this.transaction(uid, async tx => {
       const { targetWorkspaceId: workspaceId, sourceWorkspaceId, commandId, sourceDigest, role, batches } = plan;
       await this.owner(tx, uid, workspaceId);
@@ -96,32 +105,43 @@ export class LocalMigrationService {
   }
 
   async batch(uid: string, role: string, migrationId: string, request: LocalMigrationBatchCommand) {
-    const { batchIndex, commandId, sourceDigest, sourceWorkspaceId, targetWorkspaceId, units } = request;
+    const { batchIndex, commandId, sourceDigest, sourceWorkspaceId, targetWorkspaceId, kind } = request;
     const keys = { migrationId, batchIndex };
-    const entries = units.map(unit => ({ unit, id: migrationObjectId(uid, sourceWorkspaceId, unit.id), fingerprint: migrationDigest(unit) }));
-    await this.transaction(uid, async tx => {
+    const records = request.kind === 'projectDrafts' ? request.projects : request.units;
+    const entries = records.map(record => ({ sourceId: record.id,
+      id: migrationObjectId(uid, sourceWorkspaceId, record.id, kind), fingerprint: migrationDigest(record) }));
+    if (kind === 'projectDrafts' && !this.projects.available()) throw new NotFoundException('Project draft transfer is unavailable.');
+    const completed = await this.transaction(uid, async tx => {
       const row = await this.find(tx, uid, role, migrationId, sourceDigest);
       const confirmed = manifest(row)[batchIndex];
       if (row.workspaceId !== targetWorkspaceId || row.sourceWorkspaceId !== sourceWorkspaceId) throw new ForbiddenException('Use the workspace approved for this transfer.');
-      if (!confirmed || confirmed.count !== units.length || confirmed.digest !== migrationDigest(units)) throw changed();
+      if (!confirmed || (confirmed.kind ?? lessonKind) !== kind || confirmed.count !== records.length || confirmed.digest !== migrationDigest(records)) throw changed();
       const prior = await tx.localMigrationBatch.findUnique({ where: { migrationId_batchIndex: keys } });
       if (prior) {
         if (prior.commandId !== commandId) throw changed();
-        return;
+        return Boolean(row.completedAt);
       }
-      const repeat = await tx.localMigrationItem.findFirst({ where: { migrationId, kind, sourceId: { in: units.map(unit => unit.id) } } });
+      const repeat = await tx.localMigrationItem.findFirst({ where: { migrationId, kind, sourceId: { in: entries.map(entry => entry.sourceId) } } });
       if (row.completedAt || repeat || await tx.localMigrationBatch.findUnique({ where: { migrationId_commandId: { migrationId, commandId } } })) throw changed();
       await tx.localMigrationBatch.create({ data: { ...keys, commandId } });
-      await tx.localMigrationItem.createMany({ data: entries.map(entry => ({ ...keys, kind, sourceId: entry.unit.id,
+      await tx.localMigrationItem.createMany({ data: entries.map(entry => ({ ...keys, kind, sourceId: entry.sourceId,
         objectId: entry.id, fingerprint: entry.fingerprint })) });
+      return false;
     }, true);
 
-    await this.workspaces.withOwner(uid, targetWorkspaceId, async () => {
-      // Firestore owns the lesson. The stable object ID and content digest
-      // let a retry recover a write between the two SQL transactions.
-      await this.learning.importDeviceLessons(uid, targetWorkspaceId, entries);
-      await this.learning.verifyDeviceLessons(uid, targetWorkspaceId, entries);
-    });
+    if (request.kind === 'projectDrafts') {
+      const owner = { uid, workspaceId: targetWorkspaceId };
+      if (completed) await this.projects.readback(owner, entries, true);
+      else await this.projects.import(owner, { ...entries[0], draft: request.projects[0] });
+    } else {
+      const lessons = entries.map((entry, index) => ({ ...entry, unit: request.units[index] }));
+      await this.workspaces.withOwner(uid, targetWorkspaceId, async () => {
+        // Firestore owns the lesson. The stable object ID and content digest
+        // let a retry recover a write between the two SQL transactions.
+        await this.learning.importDeviceLessons(uid, targetWorkspaceId, lessons);
+        await this.learning.verifyDeviceLessons(uid, targetWorkspaceId, lessons);
+      });
+    }
 
     const replayed = await this.transaction(uid, async tx => {
       const row = await this.find(tx, uid, role, migrationId, sourceDigest);
@@ -134,7 +154,7 @@ export class LocalMigrationService {
       return false;
     }, true);
     return { version: 1, uid, workspaceId: targetWorkspaceId, migrationId, sourceDigest, batchIndex, status: 'applied' as const,
-      counts: { learningUnits: entries.length }, mapping: Object.fromEntries(entries.map(entry => [entry.unit.id, entry.id])), replayed };
+      counts: { [kind]: entries.length }, mapping: Object.fromEntries(entries.map(entry => [entry.sourceId, entry.id])), replayed };
   }
 
   async commit(uid: string, role: string, migrationId: string, { commandId, sourceDigest }: LocalMigrationCommit) {
@@ -145,21 +165,29 @@ export class LocalMigrationService {
       const applied = await tx.localMigrationBatch.findMany({ where: { migrationId, appliedAt: { not: null } },
         orderBy: { batchIndex: 'asc' }, select: { batchIndex: true, _count: { select: { items: true } } } });
       if (applied.length !== batches.length || applied.some(({ batchIndex, _count }) => batches[batchIndex]?.count !== _count.items)) {
-        throw new ConflictException('Finish moving every reviewed lesson before confirming this transfer.');
+        throw new ConflictException('Finish moving every reviewed draft before confirming this transfer.');
       }
-      const items = await tx.localMigrationItem.findMany({ where: { migrationId, kind }, orderBy: [{ batchIndex: 'asc' }, { sourceId: 'asc' }],
-        select: { objectId: true, fingerprint: true, sourceId: true } });
+      const items = await tx.localMigrationItem.findMany({ where: { migrationId }, orderBy: [{ batchIndex: 'asc' }, { sourceId: 'asc' }],
+        select: { objectId: true, fingerprint: true, sourceId: true, kind: true, batchIndex: true } });
+      if (items.some(item => (batches[item.batchIndex]?.kind ?? lessonKind) !== item.kind)) throw changed();
       return { row, items };
     });
-    await this.workspaces.withOwner(uid, candidate.row.workspaceId, () =>
-      this.learning.verifyDeviceLessons(uid, candidate.row.workspaceId, candidate.items.map(item => ({ id: item.objectId, fingerprint: item.fingerprint }))));
+    const owner = { uid, workspaceId: candidate.row.workspaceId };
+    const lessons = candidate.items.filter(item => item.kind === lessonKind);
+    const projects = candidate.items.filter(item => item.kind === 'projectDrafts');
+    if (lessons.length) await this.workspaces.withOwner(uid, owner.workspaceId, () =>
+      this.learning.verifyDeviceLessons(uid, owner.workspaceId, lessons.map(item => ({ id: item.objectId, fingerprint: item.fingerprint }))));
+    if (projects.length) await this.projects.readback(owner,
+      projects.map(item => ({ id: item.objectId, fingerprint: item.fingerprint })), Boolean(candidate.row.completedAt));
     return this.transaction(uid, async tx => {
       const row = await this.find(tx, uid, role, migrationId, sourceDigest);
       if (row.completedAt) {
         if (row.commitCommandId !== commandId) throw changed();
         return status(row);
       }
-      const receiptDigest = migrationDigest([1, uid, migrationId, sourceDigest, candidate.items.map(item => [item.sourceId, item.objectId, item.fingerprint])]);
+      const mapping = candidate.items.map(item => projects.length
+        ? [item.kind, item.sourceId, item.objectId, item.fingerprint] : [item.sourceId, item.objectId, item.fingerprint]);
+      const receiptDigest = migrationDigest([1, uid, migrationId, sourceDigest, mapping]);
       const complete = await tx.localMigration.update({ where: { id: migrationId },
         data: { commitCommandId: commandId, receiptDigest, completedAt: new Date() } });
       await this.audit(tx, row, 'device_transfer.completed');
