@@ -106,6 +106,11 @@ export class OrganizationNotificationsService {
       ({ version: 1, uid, workspaceId, ...await this.counts(tx, this.visible(scope)) }));
   }
 
+  async homeUnread(tx: Tx, scope: OrganizationScope) {
+    if (this.config.get('DATA_ORGANIZATION_NOTIFICATIONS_ENABLED') !== 'true') return null;
+    return (await this.counts(tx, this.visible(scope))).unread;
+  }
+
   list(uid: string, workspaceId: string, view: NotificationView | null) {
     return this.approved(uid, workspaceId, async (tx, scope) => {
       const saved = await this.saved(tx, scope);

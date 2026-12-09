@@ -43,7 +43,6 @@ export function guardianMode(account, workspace, pathname) {
   const learner = ['student','professional'].includes(account.identity);
   if (pathname === '/dashboard/connections' && (parent || learner || account.account_features.guardian_review)) return 'links';
   if (!parent) return null;
-  if (['/dashboard','/dashboard/','/dashboard/home'].includes(pathname)) return 'home';
   if (pathname === '/dashboard/child') return 'children';
   if (pathname === '/dashboard/reports') return 'reports';
   if (pathname === '/dashboard/notifications') return 'notifications';
@@ -106,7 +105,7 @@ export async function loadGuardianPage(client, mode, selection, account, signal)
     return { list: ['parent','student','professional'].includes(account.identity) ? await client.links(selection.after, signal) : null };
   }
   const list = await client.children(mode === 'children' ? selection.after : null, signal);
-  if (mode === 'children' || mode === 'home') return { list };
+  if (mode === 'children') return { list };
   const child = selection.child ?? list.position?.linkId ?? list.items.find(item => item.state === 'active')?.id ?? list.items[0]?.id;
   if (!child) return { list, report: null, question: null };
   const report = await client.reports(child, selection.period, signal);

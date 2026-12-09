@@ -4,6 +4,7 @@ import { projectActivityId, projectPositionSteps } from './projectPositionClient
 import { classroomId, classroomLink, classroomRole, classroomSteps } from './classroomClient.js';
 import { calendarDueDate } from './classroomAssessment.js';
 import { careerSteps, careerURL } from './careerClient.js';
+import { guardianRoute, guardianSections } from './guardianClient.js';
 
 const request = createAuthTransport({ basePath: '/api/workspaces' });
 const workspaceReference = /^[A-Za-z0-9:._-]{1,128}$/;
@@ -13,8 +14,18 @@ const projectId = /^prj_[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 const validText = (value, maximum) => typeof value === 'string' && value.length <= maximum && value.trim().length > 0;
 const unconfirmed = () => Object.assign(new Error('Your next activity could not be confirmed.'), { status: 503 });
 export const classroomHomeKinds = Object.freeze(['CLASSWORK', 'CLASSROOM_PREPARATION', 'CLASSROOM_REVIEW', 'CLASSROOM_ASSIGNMENT']);
-export const supportsContinuityHome = role => Boolean(classroomRole(role));
-const startRoutes = { student: '/dashboard/learn', teacher: '/dashboard/prepare', professional: '/dashboard/career' };
+const startRoutes = {
+  student: ['/dashboard/learn'], teacher: ['/dashboard/prepare'], professional: ['/dashboard/career'],
+  parent: ['/dashboard/child', '/dashboard/workspaces'], organization: ['/dashboard/people', '/dashboard/workspaces'],
+};
+export const supportsContinuityHome = role => Object.hasOwn(startRoutes, role);
+const organizationEditors = {
+  cohort: '/dashboard/cohorts#cohort-editor-title',
+  curriculum: '/dashboard/curriculum#assign-curriculum-title',
+  seats: '/dashboard/subscription?section=seats#plan-seats',
+};
+const confirmedDate = value => typeof value === 'string' && Number.isFinite(Date.parse(value));
+const guardianReference = value => typeof value === 'string' && sessionReference.test(value);
 
 function workspaceTarget(action, workspaceId) {
   const target = action.targetWorkspaceId;
@@ -49,12 +60,28 @@ function classroomAction(action, scope) {
 function confirmedAction(action, scope) {
   if (!action) throw unconfirmed();
   if (action.kind === 'FIRST_STEP') {
-    if (action.activityId !== null || action.updatedAt !== null || action.route !== startRoutes[scope.identity]) throw unconfirmed();
+    if (action.activityId !== null || action.updatedAt !== null || action.targetWorkspaceId !== undefined ||
+        !supportsContinuityHome(scope.identity) || !startRoutes[scope.identity].includes(action.route)) throw unconfirmed();
     return { kind: action.kind, route: action.route };
   }
 
   const { kind, activityId, title, subtitle, route, step, updatedAt } = action;
-  if (!validText(title, 300) || typeof updatedAt !== 'string' || !Number.isFinite(Date.parse(updatedAt)) ||
+  if (scope.identity === 'parent') {
+    const { linkId, questionId, period, saved } = action;
+    if (kind !== 'FAMILY_REPORT' || !guardianReference(activityId) || !guardianReference(linkId) ||
+        !validText(title, 120) || !guardianSections.includes(step) || typeof saved !== 'boolean' ||
+        (questionId !== null && !guardianReference(questionId)) ||
+        (!saved && (questionId !== null || step !== 'learning')) || !(saved && updatedAt === null || confirmedDate(updatedAt)) ||
+        !period || !calendarDueDate(period.from) || !calendarDueDate(period.to) || period.from > period.to ||
+        action.targetWorkspaceId !== undefined || route !== guardianRoute('reports', { child: linkId, period: activityId, section: step, question: questionId })) throw unconfirmed();
+    return { kind, title, route, step, saved, period: { from: period.from, to: period.to }, updatedAt };
+  }
+  if (scope.identity === 'organization') {
+    if (kind !== 'ORGANIZATION_DRAFT' || activityId !== null || !Object.hasOwn(organizationEditors, step) ||
+        route !== organizationEditors[step] || !validText(title, 100) || (updatedAt !== null && !confirmedDate(updatedAt))) throw unconfirmed();
+    return { kind, title, route, step, updatedAt, ...workspaceTarget(action, scope.workspaceId) };
+  }
+  if (!validText(title, 300) || !confirmedDate(updatedAt) ||
       (typeof activityId !== 'string' && !(kind === 'BUILD' && activityId === null))) throw unconfirmed();
   if (classroomHomeKinds.includes(kind)) return classroomAction(action, scope);
   if ((kind === 'LEARN' || kind === 'PRACTICE') && sessionReference.test(activityId) && learningViews.includes(step) &&
@@ -96,7 +123,14 @@ function confirmedHome(reply, scope) {
     .every(count => Number.isSafeInteger(count) && count >= 0))) throw unconfirmed();
   const career = reply.career === undefined ? null : confirmedAction(reply.career, scope);
   if (career && career.kind !== 'CAREER') throw unconfirmed();
-  return { ...next, secondary, ...(career && { career }), teaching: teaching && { activeClasses: teaching.activeClasses, pendingReviews: teaching.pendingReviews } };
+  const organization = reply.organization ?? null;
+  if (organization !== null && (typeof organization !== 'object' || scope.identity !== 'organization' ||
+      (organization.unread !== null && !(Number.isSafeInteger(organization.unread) && organization.unread >= 0)) ||
+      (organization.seatPending !== null && typeof organization.seatPending !== 'boolean') ||
+      (organization.unread === null && organization.seatPending === null))) throw unconfirmed();
+  return { ...next, secondary, ...(career && { career }),
+    teaching: teaching && { activeClasses: teaching.activeClasses, pendingReviews: teaching.pendingReviews },
+    ...(organization && { organization: { unread: organization.unread, seatPending: organization.seatPending } }) };
 }
 
 export function continuityClient(scope, currentAccount, transport = request) {

@@ -13,7 +13,7 @@ const tables = ['guardian_links','guardian_report_snapshots','guardian_questions
 const edits: Record<string, string[]> = {
   guardian_links: ['guardian_uid','guardian_workspace','guardian_name','reviewer_uid','proof_ref','verified_until',
     'consented_at','consent_until','learner_name','period_from','period_to','revoked_at','revision'],
-  guardian_report_positions: ['link_id','snapshot_id','section','scroll_top','prompt','question_id','revision'],
+  guardian_report_positions: ['link_id','snapshot_id','section','scroll_top','prompt','question_id','revision','saved_at'],
   guardian_notifications: ['read_at'],
 };
 export async function verifyGuardianAccess(tx: GuardianTx) {
@@ -24,6 +24,7 @@ export async function verifyGuardianAccess(tx: GuardianTx) {
     SELECT (SELECT bool_and(has_table_privilege(table_name,'SELECT') AND has_table_privilege(table_name,'INSERT')
           AND NOT has_table_privilege(table_name,'UPDATE,DELETE,TRUNCATE,TRIGGER')) FROM canonical)
       AND (SELECT bool_and(has_column_privilege(table_name,col,'UPDATE')) FROM editable)
+      AND has_column_privilege('guardian_report_positions','saved_at','SELECT')
       AND NOT EXISTS (SELECT 1 FROM canonical a JOIN pg_attribute c ON c.attrelid=to_regclass(a.table_name)
         WHERE c.attnum>0 AND NOT c.attisdropped AND has_column_privilege(a.table_name,c.attname,'UPDATE')
           AND NOT EXISTS (SELECT 1 FROM editable w WHERE w.table_name=a.table_name AND w.col=c.attname))

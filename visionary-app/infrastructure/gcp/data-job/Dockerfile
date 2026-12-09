@@ -55,6 +55,7 @@ COPY backend/upstream/backend/prisma/migrations/20261209000050_guide_conversatio
 COPY backend/upstream/backend/prisma/migrations/20261209000051_classroom_editor_positions/ ./prisma/migrations/20261209000051_classroom_editor_positions/
 COPY backend/upstream/backend/prisma/migrations/20261209000052_guide_saved_view/ ./prisma/migrations/20261209000052_guide_saved_view/
 COPY backend/upstream/backend/prisma/migrations/20261209000053_support_case_intakes/ ./prisma/migrations/20261209000053_support_case_intakes/
+COPY backend/upstream/backend/prisma/migrations/20261209000054_role_home_timestamps/ ./prisma/migrations/20261209000054_role_home_timestamps/
 COPY backend/upstream/backend/src/data/ ./src/data/
 COPY infrastructure/gcp/data-job/tsconfig.json ./tsconfig.json
 RUN ./node_modules/.bin/prisma generate && ./node_modules/.bin/tsc -p tsconfig.json && npm prune --omit=dev --ignore-scripts --no-audit --no-fund
@@ -119,6 +120,7 @@ COPY --from=build --chown=node:node /build/prisma/migrations/20261209000050_guid
 COPY --from=build --chown=node:node /build/prisma/migrations/20261209000051_classroom_editor_positions/ ./prisma/migrations/20261209000051_classroom_editor_positions/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261209000052_guide_saved_view/ ./prisma/migrations/20261209000052_guide_saved_view/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261209000053_support_case_intakes/ ./prisma/migrations/20261209000053_support_case_intakes/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261209000054_role_home_timestamps/ ./prisma/migrations/20261209000054_role_home_timestamps/
 USER node
 ENTRYPOINT ["node", "dist/src/data/migration-command.js"]
 CMD ["plan"]

@@ -840,14 +840,16 @@
     },
     "continuityNextRead": {
       "actor": "Verified UID and current expected device session with a bounded account read budget",
-      "workspace": "Current SQL workspace access checked before and after selection. Learning retains the personal owner check. Class work requires current enrolled learner or owning teacher authority",
-      "object": "Selects the latest authorized saved lesson, project, Ask draft or classroom edit, preferring current workspace. Returns current scoped classroom queue and teacher totals",
+      "workspace": "Current workspace access is checked before and after selection. Family requires active consent and verified personal workspaces. Organization requires current owner or administrator membership and approval",
+      "object": "Selects authorized work with current workspace priority. Family restores its own report position. Organization compares private editor drafts and reads alerts and owner-only seat status in the current approved workspace",
       "source": "Bounded titles, saved steps, timestamps and stable object references. Home excludes draft bodies, submission answers and unreleased feedback",
       "consent": "Continuing other workspace work requires a confirmed workspace selection. Home grants no relationship, curriculum or provider permission",
       "stores": [
         "continuity",
         "learning",
         "classroom",
+        "guardian",
+        "organization",
         "overview",
         "auth"
       ],
@@ -3854,7 +3856,7 @@
     },
     {
       "file": "backend/upstream/backend/src/continuity/continuity-query.controller.ts",
-      "sha256Lf": "7eef3a3b48c7892ae92045b6f579a4f44d01127e250a089b2205d623c451cade"
+      "sha256Lf": "84df7514f077aa78f9c4737cf43d4df337d9196919f81bfd459475a99775527e"
     },
     {
       "file": "backend/upstream/backend/src/preferences/account-preference.controller.ts",
@@ -3866,7 +3868,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sha256Lf": "f938df6090ef9fd73f15c3b36e4a188ffc21a82f25e539e2d59f3ef7b689a203"
+      "sha256Lf": "e8aaba37a017ece86c98bdbb503e9b71ba1a05be53deb8377e1ec8a2dfc13362"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/request-authority.ts",
@@ -3898,7 +3900,7 @@
     },
     {
       "file": "backend/upstream/backend/src/continuity/continuity-query.service.ts",
-      "sha256Lf": "aacc9ee64daff8d3d0e75194480a240a788022785ba2d0948af540d2b9a12c6c"
+      "sha256Lf": "b5b43cb1757eb6c4edf3b21e8ed43bc2440a3812580fd4a8d9e722b36fe1b848"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-workspace-access.ts",
@@ -4254,7 +4256,7 @@
     },
     {
       "file": "backend/upstream/backend/src/organization/organization.service.ts",
-      "sha256Lf": "e00e9b9394274d0d9d02078e1fa79a24d7efa6ee0a7ff45b595d8fca3fda5c76"
+      "sha256Lf": "679b5eb8cf4ecbe7cd769bfaedb1ebd74b1560318aaa1764254811a993395191"
     },
     {
       "file": "backend/upstream/backend/src/organization/seat-request.contract.ts",
@@ -4262,7 +4264,7 @@
     },
     {
       "file": "backend/upstream/backend/src/organization/seat-request.service.ts",
-      "sha256Lf": "55a186e3e0898c8fcbd9fdc8ac931cf9d61d8766a8f8857b3cb022b8f723da18"
+      "sha256Lf": "9eceb3a4ed2305a949fea536116d5442da51bb76674cbf3498dd796bd01e786c"
     },
     {
       "file": "backend/upstream/backend/src/organization/cohort.contract.ts",
@@ -4270,7 +4272,7 @@
     },
     {
       "file": "backend/upstream/backend/src/organization/cohort.service.ts",
-      "sha256Lf": "670b0c3a0d220f6e8cf203bb0fd3b1c4b78d395c8dd21c65561895231a01e47a"
+      "sha256Lf": "605a86cf562e432c1d40ede55b802aa2ec8c7e0a7a45480c8142bcd46355ce81"
     },
     {
       "file": "backend/upstream/backend/src/organization/organization-curriculum.contract.ts",
@@ -4278,7 +4280,7 @@
     },
     {
       "file": "backend/upstream/backend/src/organization/organization-curriculum.service.ts",
-      "sha256Lf": "7f701c542d3c8a98a4d19cc59e03b145849fbacc3f19adc192458fe06f64cdef"
+      "sha256Lf": "c7a0df1b4562a99f32f413a104e085c9acea9761a22d949c84c7aa1520247182"
     },
     {
       "file": "backend/upstream/backend/src/organization/organization-analytics.contract.ts",
@@ -4294,7 +4296,7 @@
     },
     {
       "file": "backend/upstream/backend/src/organization/organization-notifications.service.ts",
-      "sha256Lf": "c6cc9398d384ae3019c62533bea4c5297ec994a8ea01eafdf77312ec04722aa5"
+      "sha256Lf": "7a61d59737d9ff8a9ba4bd5faa80eeda665aa1cbbcb487227b6e3d78cb1b06b9"
     },
     {
       "file": "backend/upstream/backend/src/organization/organization-export.contract.ts",
@@ -4310,11 +4312,11 @@
     },
     {
       "file": "backend/upstream/backend/src/guardian/guardian.database.ts",
-      "sha256Lf": "e45577445ef1cbd2e2d61a8a6593d664aba94c18acef268a6ed572123d647bff"
+      "sha256Lf": "54dce0574f68b2bc6c995cd1c688a02c6af78bad2a57503a47594352d092e785"
     },
     {
       "file": "backend/upstream/backend/src/guardian/guardian.service.ts",
-      "sha256Lf": "456ad33fca0fe0db4e783c37a177d4978027bb5a85a6bac1777bfee330252bbd"
+      "sha256Lf": "4c930f874a8fb3117edd256e4f440a576cbc3bb2fca5351ebf68db046683ceb4"
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-jobs.service.ts",

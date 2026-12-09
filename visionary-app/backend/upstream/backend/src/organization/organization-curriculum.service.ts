@@ -42,7 +42,8 @@ export async function verifyOrganizationCurriculumAccess(tx: Tx) {
       ('subject_master'), ('book_master'), ('chapter_master'), ('topic_master')),
     writable(table_name,column_name) AS (VALUES ('organization_curriculum_assignments','revision'),
       ('organization_curriculum_assignments','withdrawn_at'), ('organization_curriculum_editors','draft_revision'),
-      ('organization_curriculum_editors','draft'), ('organization_curriculum_editors','view_revision'), ('organization_curriculum_editors','view')),
+      ('organization_curriculum_editors','draft'), ('organization_curriculum_editors','draft_saved_at'),
+      ('organization_curriculum_editors','view_revision'), ('organization_curriculum_editors','view')),
     fixed(table_name,column_name) AS (VALUES ('organization_curriculum_assignments','id'), ('organization_curriculum_assignments','workspace_id'),
       ('organization_curriculum_assignments','cohort_id'), ('organization_curriculum_assignments','approval_id'),
       ('organization_curriculum_assignments','cohort_revision'), ('organization_curriculum_assignments','release_id'),
@@ -54,6 +55,7 @@ export async function verifyOrganizationCurriculumAccess(tx: Tx) {
         NOT has_table_privilege(name,'DELETE,TRUNCATE,TRIGGER'))
         FROM (VALUES ('organization_curriculum_assignments'), ('organization_curriculum_editors')) AS records(name))
       AND (SELECT bool_and(has_column_privilege(table_name,column_name,'UPDATE')) FROM writable)
+      AND has_column_privilege('organization_curriculum_editors','draft_saved_at','SELECT')
       AND NOT EXISTS (SELECT 1 FROM fixed WHERE has_column_privilege(table_name,column_name,'UPDATE'))
       AND (SELECT bool_and(has_column_privilege('audit_events',name,'INSERT'))
         FROM (VALUES ('id'),('uid'),('workspaceId'),('operation'),('actorType'),('actorUid'),('resourceType'),('resourceId'),('outcome')) AS audit(name))
@@ -139,9 +141,10 @@ export class OrganizationCurriculumService {
   }
 
   private writeDraft(tx: Tx, scope: OrganizationScope, revision: number, draft: CurriculumDraft) {
-    return tx.$executeRaw`INSERT INTO organization_curriculum_editors(membership_id,approval_id,draft_revision,draft)
-      VALUES (${scope.membership},${scope.approval},${revision},${JSON.stringify(draft)}::jsonb)
-      ON CONFLICT (membership_id,approval_id) DO UPDATE SET draft_revision=EXCLUDED.draft_revision, draft=EXCLUDED.draft`;
+    return tx.$executeRaw`INSERT INTO organization_curriculum_editors(membership_id,approval_id,draft_revision,draft,draft_saved_at)
+      VALUES (${scope.membership},${scope.approval},${revision},${JSON.stringify(draft)}::jsonb,clock_timestamp())
+      ON CONFLICT (membership_id,approval_id) DO UPDATE SET draft_revision=EXCLUDED.draft_revision, draft=EXCLUDED.draft,
+        draft_saved_at=EXCLUDED.draft_saved_at`;
   }
 
   private writeView(tx: Tx, scope: OrganizationScope, revision: number, view: CurriculumView) {

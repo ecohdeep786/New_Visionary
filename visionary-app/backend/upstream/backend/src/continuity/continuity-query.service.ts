@@ -8,6 +8,9 @@ import { GuideService } from '../guide/guide.service';
 import { ClassroomHomeService } from '../classroom/classroom-home.service';
 import type { ClassroomActor } from '../classroom/classroom-contract';
 import { CareerService } from '../career/career.service';
+import { GuardianService } from '../guardian/guardian.service';
+import { guardianActor } from '../guardian/guardian.contract';
+import { OrganizationHomeService } from '../organization/organization-home.service';
 
 function lessonTitle(concept: string) {
   const parts = concept.split(':').filter(Boolean);
@@ -16,7 +19,10 @@ function lessonTitle(concept: string) {
   return label.replace(/[-_]+/g, ' ').replace(/\b[a-z]/g, letter => letter.toUpperCase()).trim().slice(0, 80) || 'Learning unit';
 }
 
-type HomeOptions = { includeProjects: boolean; includeCareer?: boolean; identity?: string; classroom?: ClassroomActor | null };
+type HomeOptions = { includeProjects: boolean; includeCareer?: boolean; identity?: string; classroom?: ClassroomActor | null;
+  includeGuardian?: boolean; includeOrganization?: boolean };
+
+const firstStep = (route: string) => ({ activityId: null, kind: 'FIRST_STEP', route, updatedAt: null });
 
 function recentOrder(left: { targetWorkspaceId?: string; updatedAt: string }, right: typeof left) {
   return Number(Boolean(left.targetWorkspaceId)) - Number(Boolean(right.targetWorkspaceId)) ||
@@ -28,10 +34,29 @@ export class ContinuityQueryService {
   constructor(private readonly access: LearningWorkspaceAccess, private readonly learning: LearningService,
     private readonly curriculum: PersonalCurriculumService, private readonly config: ConfigService,
     private readonly activities: ActivityService, private readonly guide: GuideService, private readonly classroom: ClassroomHomeService,
-    private readonly career: CareerService) {}
+    private readonly career: CareerService, private readonly guardian: GuardianService,
+    private readonly organization: OrganizationHomeService) {}
 
   async next(uid: string, workspaceId: string, options: HomeOptions) {
     const scope = await this.access.currentScope(uid, workspaceId);
+    const base = { version: 1, uid, workspaceId, stale: false };
+    const confirmScope = async () => {
+      if (scope !== await this.access.currentScope(uid, workspaceId)) {
+        throw new ServiceUnavailableException('Your workspace changed. Check your saved activities again.');
+      }
+    };
+    if (options.identity === 'parent') {
+      const guardian = scope === 'personal' && options.includeGuardian;
+      const report = guardian ? await this.guardian.home(guardianActor({ id: uid, identity: options.identity }, workspaceId)) : null;
+      await confirmScope();
+      return { ...base, next: report ?? firstStep(guardian ? '/dashboard/child' : '/dashboard/workspaces'), secondary: [], teaching: null };
+    }
+    if (options.identity === 'organization') {
+      const home = options.includeOrganization ? await this.organization.read(uid, workspaceId) : null;
+      await confirmScope();
+      return { ...base, next: home?.next ?? firstStep(home?.approved ? '/dashboard/people' : '/dashboard/workspaces'),
+        secondary: [], teaching: null, organization: home?.organization ?? null };
+    }
     const member = scope !== 'guest';
     const [lessons, project, draft, classroom, career] = await Promise.all([
       scope === 'personal' ? this.learning.latestResume(uid, workspaceId) : null,
@@ -69,11 +94,9 @@ export class ContinuityQueryService {
     const next = latest ?? (options.identity === 'teacher' ? queue[0] : null) ?? lessonAction(lessons?.due ?? null, 'PRACTICE')
       ?? queue.find(item => item.kind === 'CLASSROOM_ASSIGNMENT' && item.dueSoon)
       ?? await this.startingPoint(uid, workspaceId, scope === 'personal', options.identity);
-    if (scope !== await this.access.currentScope(uid, workspaceId)) {
-      throw new ServiceUnavailableException('Your workspace changed. Check your saved activities again.');
-    }
+    await confirmScope();
     const secondary = queue.filter(item => item.route !== next.route).slice(0, 4);
-    return { version: 1, uid, workspaceId, next, secondary, teaching: classroom?.teaching ?? null, ...(career && { career }), stale: false };
+    return { ...base, next, secondary, teaching: classroom?.teaching ?? null, ...(career && { career }) };
   }
 
   private async startingPoint(uid: string, workspaceId: string, personal: boolean, identity?: string) {

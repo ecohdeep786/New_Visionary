@@ -31,6 +31,8 @@ export class ContinuityQueryController extends ProductRequestAuthority {
         includeProjects, identity: profile.identity,
         includeCareer: this.config.get('DATA_CAREER_ENABLED') === 'true' && careerEligible(profile),
         classroom: this.config.get('DATA_CLASSROOM_ENABLED') === 'true' ? classroomActor(uid, workspaceId, profile) : null,
+        includeGuardian: profile.account_features.guardian,
+        includeOrganization: profile.account_features.organization,
       });
     } catch (error) {
       if (error instanceof HttpException) throw error;

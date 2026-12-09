@@ -27,6 +27,7 @@ import { PrivacyPolicyController } from '../../privacycore/privacy-policy.contro
 import { PrivacyPolicyService } from '../../privacycore/privacy-policy.service';
 import { OrganizationController } from '../../organization/organization.controller';
 import { OrganizationService } from '../../organization/organization.service';
+import { OrganizationHomeService } from '../../organization/organization-home.service';
 import { SeatRequestController } from '../../organization/seat-request.controller';
 import { SeatRequestService } from '../../organization/seat-request.service';
 import { CohortController } from '../../organization/cohort.controller';
@@ -108,7 +109,7 @@ import { ProductOverviewStore } from '../../overview/product-overview.store';
     RazorpayProvider, FeedbackService, KnowledgeProjectionService, LearningService, LearningWorkspaceAccess, PersonalCurriculumService,
     LocalMigrationService, DeviceProjectTransfer, PersonalWorkspaceService, GuideService, IntelligenceGateway, ClassroomDatabase, ClassroomService, ClassworkService, ClassroomHomeService,
     ClassroomGradebookService, ClassworkStudyService, ClassroomCurriculumService, ClassroomTeachingService,
-    CareerDatabase, CareerService, PortfolioService, AccountUpdatesStore, NotificationService, SupportService, OrganizationService, SeatRequestService, CohortService, OrganizationCurriculumService, OrganizationAnalyticsService, OrganizationNotificationsService, OrganizationExportService, GuardianDatabase, GuardianService,
+    CareerDatabase, CareerService, PortfolioService, AccountUpdatesStore, NotificationService, SupportService, OrganizationService, OrganizationHomeService, SeatRequestService, CohortService, OrganizationCurriculumService, OrganizationAnalyticsService, OrganizationNotificationsService, OrganizationExportService, GuardianDatabase, GuardianService,
   ],
 })
 export class FirebaseProductModule {}

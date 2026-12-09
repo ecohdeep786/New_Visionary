@@ -181,7 +181,7 @@ function CurriculumWorkspace({ client, uid, workspace, selection, setParams, cur
       <OrganizationCatalogue {...{ catalogue, blocked, tc, t }} source={position.source}
         onBrowse={source => select({ source })} onAttach={pickTopic} />
       <ProductPanel aria-labelledby="assign-curriculum-title">
-        <h2 id="assign-curriculum-title" className="text-lg font-medium">{t('Assign to a cohort')}</h2>
+        <h2 id="assign-curriculum-title" className="text-lg font-medium" tabIndex={-1}>{t('Assign to a cohort')}</h2>
         <div className="mt-4"><label className="block text-sm" htmlFor="curriculum-cohort">{t('Cohort')}</label>
           <select id="curriculum-cohort" className="v-field mt-2" value={picked} disabled={pending || uncertain}
             onChange={event => pickCohort(cohortChoices.find(row => row.id === event.target.value))}>

@@ -15,6 +15,9 @@ const prefersReducedMotion = () =>
   typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const focusTargets = {
+  "/dashboard/cohorts": { "#cohort-editor-title": "cohort-editor-title" },
+  "/dashboard/curriculum": { "#assign-curriculum-title": "assign-curriculum-title" },
+  "/dashboard/subscription": { "#plan-seats": "seat-heading", "#plan-pending-seats": "pending-seat-title" },
   "/": { "#audiences": "audiences", "#intelligence": "intelligence", "#lesson-example": "intelligence" },
   "/about": { "#mission": "mission", "#team": "team" },
   "/careers": Object.fromEntries(["overview", "why", "teams", "hiring", "roles", "contact"].map(id => [`#${id}`, id])),

@@ -122,7 +122,7 @@ function SeatEditor({ uid, workspaceId, client, after, locale, params, copy: t, 
     !completeSeatDraft(draft.saved.value) || draft.saved.revision < 1 || pending;
   return <>
     <ProductPanel id="plan-seats" aria-labelledby="seat-heading">
-      <h2 id="seat-heading" className="text-lg font-medium">{t('Request seats')}</h2>
+      <h2 id="seat-heading" className="text-lg font-medium" tabIndex={-1}>{t('Request seats')}</h2>
       <p className="v-muted mt-3">{t('Choose the number of seats to request for {workspace}. Billing confirms active seats separately.', { workspace: value.workspaceName })}</p>
       {uncertain && <p className="v-notice v-error mt-3" role="alert">{t('Your latest seat requests could not be checked.')}</p>}
       <form className="mt-4 grid max-w-xl gap-4" onSubmit={event => { event.preventDefault(); if (!reviewDisabled) begin('submit'); }}>
@@ -146,7 +146,7 @@ function SeatEditor({ uid, workspaceId, client, after, locale, params, copy: t, 
     </ProductPanel>
 
     {value.pending && <ProductPanel id="plan-pending-seats" aria-labelledby="pending-seat-title">
-      <h2 id="pending-seat-title" className="text-lg font-medium">{t('Pending review')}</h2>
+      <h2 id="pending-seat-title" className="text-lg font-medium" tabIndex={-1}>{t('Pending review')}</h2>
       <p className="mt-3">{t('{count} requested seats', { count: value.pending.seats })}</p>
       <p className="v-muted mt-2 whitespace-pre-wrap break-words">{value.pending.purpose}</p>
       <p className="v-muted mt-2">{t('Submitted {date} UTC', { date: dateLabel(value.pending.submittedAt) })}</p>

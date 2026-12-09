@@ -5003,7 +5003,6 @@
         "frontend/src/components/dashboard/DashboardTopbar.jsx",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
-        "frontend/src/components/dashboard/HomePriority.jsx",
         "frontend/src/components/dashboard/PersonalLearningWorkspace.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/StagePresentationSummary.jsx",
@@ -5126,17 +5125,19 @@
         "frontend/src/components/auth/AuthUI.jsx:154:7",
         "frontend/src/components/auth/AuthUI.jsx:159:9",
         "frontend/src/components/auth/AuthUI.jsx:201:7",
-        "frontend/src/components/continuity/ContinueCard.jsx:39:7",
-        "frontend/src/components/continuity/ContinueCard.jsx:50:9",
-        "frontend/src/components/continuity/ContinueCard.jsx:63:7",
-        "frontend/src/components/continuity/ContinueCard.jsx:64:7",
-        "frontend/src/components/continuity/ContinueCard.jsx:130:13",
-        "frontend/src/components/continuity/ContinueCard.jsx:131:13",
-        "frontend/src/components/continuity/ContinueCard.jsx:142:13",
-        "frontend/src/components/continuity/ContinueCard.jsx:146:43",
-        "frontend/src/components/continuity/ContinueCard.jsx:149:65",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:75:57",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:154:7",
+        "frontend/src/components/continuity/ContinueCard.jsx:43:7",
+        "frontend/src/components/continuity/ContinueCard.jsx:54:9",
+        "frontend/src/components/continuity/ContinueCard.jsx:67:7",
+        "frontend/src/components/continuity/ContinueCard.jsx:68:7",
+        "frontend/src/components/continuity/ContinueCard.jsx:80:9",
+        "frontend/src/components/continuity/ContinueCard.jsx:87:9",
+        "frontend/src/components/continuity/ContinueCard.jsx:175:13",
+        "frontend/src/components/continuity/ContinueCard.jsx:176:13",
+        "frontend/src/components/continuity/ContinueCard.jsx:187:13",
+        "frontend/src/components/continuity/ContinueCard.jsx:191:62",
+        "frontend/src/components/continuity/ContinueCard.jsx:196:50",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:62:57",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:106:7",
         "frontend/src/components/dashboard/ClassroomAssessment.jsx:16:5",
         "frontend/src/components/dashboard/ClassroomAssessment.jsx:32:5",
         "frontend/src/components/dashboard/ClassroomAssessment.jsx:40:39",
@@ -5195,9 +5196,6 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
-        "frontend/src/components/dashboard/HomePriority.jsx:16:11",
-        "frontend/src/components/dashboard/HomePriority.jsx:17:11",
-        "frontend/src/components/dashboard/HomePriority.jsx:19:44",
         "frontend/src/components/dashboard/StagePresentationSummary.jsx:20:3",
         "frontend/src/components/dashboard/StagePresentationSummary.jsx:23:3",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
@@ -5267,7 +5265,6 @@
         "frontend/src/components/dashboard/DashboardTopbar.jsx",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
-        "frontend/src/components/dashboard/HomePriority.jsx",
         "frontend/src/components/dashboard/PersonalLearningWorkspace.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/StagePresentationSummary.jsx",
@@ -5390,17 +5387,19 @@
         "frontend/src/components/auth/AuthUI.jsx:154:7",
         "frontend/src/components/auth/AuthUI.jsx:159:9",
         "frontend/src/components/auth/AuthUI.jsx:201:7",
-        "frontend/src/components/continuity/ContinueCard.jsx:39:7",
-        "frontend/src/components/continuity/ContinueCard.jsx:50:9",
-        "frontend/src/components/continuity/ContinueCard.jsx:63:7",
-        "frontend/src/components/continuity/ContinueCard.jsx:64:7",
-        "frontend/src/components/continuity/ContinueCard.jsx:130:13",
-        "frontend/src/components/continuity/ContinueCard.jsx:131:13",
-        "frontend/src/components/continuity/ContinueCard.jsx:142:13",
-        "frontend/src/components/continuity/ContinueCard.jsx:146:43",
-        "frontend/src/components/continuity/ContinueCard.jsx:149:65",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:75:57",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:154:7",
+        "frontend/src/components/continuity/ContinueCard.jsx:43:7",
+        "frontend/src/components/continuity/ContinueCard.jsx:54:9",
+        "frontend/src/components/continuity/ContinueCard.jsx:67:7",
+        "frontend/src/components/continuity/ContinueCard.jsx:68:7",
+        "frontend/src/components/continuity/ContinueCard.jsx:80:9",
+        "frontend/src/components/continuity/ContinueCard.jsx:87:9",
+        "frontend/src/components/continuity/ContinueCard.jsx:175:13",
+        "frontend/src/components/continuity/ContinueCard.jsx:176:13",
+        "frontend/src/components/continuity/ContinueCard.jsx:187:13",
+        "frontend/src/components/continuity/ContinueCard.jsx:191:62",
+        "frontend/src/components/continuity/ContinueCard.jsx:196:50",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:62:57",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:106:7",
         "frontend/src/components/dashboard/ClassroomAssessment.jsx:16:5",
         "frontend/src/components/dashboard/ClassroomAssessment.jsx:32:5",
         "frontend/src/components/dashboard/ClassroomAssessment.jsx:40:39",
@@ -5459,9 +5458,6 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
-        "frontend/src/components/dashboard/HomePriority.jsx:16:11",
-        "frontend/src/components/dashboard/HomePriority.jsx:17:11",
-        "frontend/src/components/dashboard/HomePriority.jsx:19:44",
         "frontend/src/components/dashboard/StagePresentationSummary.jsx:20:3",
         "frontend/src/components/dashboard/StagePresentationSummary.jsx:23:3",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
@@ -17253,9 +17249,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:39:7",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:43:7",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 39,
+      "line": 43,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -17281,9 +17277,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:50:9",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:54:9",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 50,
+      "line": 54,
       "column": 9,
       "tag": "Link",
       "events": [],
@@ -17308,9 +17304,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:63:7",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:67:7",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 63,
+      "line": 67,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -17336,9 +17332,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:64:7",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:68:7",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 64,
+      "line": 68,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -17364,9 +17360,63 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:130:13",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:80:9",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 130,
+      "line": 80,
+      "column": 9,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "8d3b0f85b3890f3c0b60c3c1b19872452166430a8492b8a962917f33a982a049",
+      "routeIds": [
+        "/dashboard#index",
+        "/dashboard/home"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. A workspace switch must be confirmed before continuing work in a different workspace.",
+      "followUp": [
+        "SYNC-02",
+        "ROLE-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/continuity/next"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:87:9",
+      "file": "frontend/src/components/continuity/ContinueCard.jsx",
+      "line": 87,
+      "column": 9,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "c23dd1c8877bfe3b6ff9ae40ec58bf54015bf63c5e92a9efa5b96a46fc1a3425",
+      "routeIds": [
+        "/dashboard#index",
+        "/dashboard/home"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Shows the authorized saved position and classroom queue from SSR and the workspace continuity API. A workspace switch must be confirmed before continuing work in a different workspace.",
+      "followUp": [
+        "SYNC-02",
+        "ROLE-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/continuity/next"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:175:13",
+      "file": "frontend/src/components/continuity/ContinueCard.jsx",
+      "line": 175,
       "column": 13,
       "tag": "ProductAction",
       "events": [
@@ -17398,9 +17448,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:131:13",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:176:13",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 131,
+      "line": 176,
       "column": 13,
       "tag": "Link",
       "events": [],
@@ -17425,9 +17475,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:142:13",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:187:13",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 142,
+      "line": 187,
       "column": 13,
       "tag": "ProductAction",
       "events": [
@@ -17457,10 +17507,10 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:146:43",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:191:62",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 146,
-      "column": 43,
+      "line": 191,
+      "column": 62,
       "tag": "Link",
       "events": [],
       "calls": [],
@@ -17484,10 +17534,10 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/ContinueCard.jsx:149:65",
+      "id": "frontend/src/components/continuity/ContinueCard.jsx:196:50",
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "line": 149,
-      "column": 65,
+      "line": 196,
+      "column": 50,
       "tag": "summary",
       "events": [],
       "calls": [],
@@ -21709,9 +21759,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:75:57",
+      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:62:57",
       "file": "frontend/src/components/dashboard/AccountRoleHome.jsx",
-      "line": 75,
+      "line": 62,
       "column": 57,
       "tag": "summary",
       "events": [],
@@ -21736,9 +21786,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:154:7",
+      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:106:7",
       "file": "frontend/src/components/dashboard/AccountRoleHome.jsx",
-      "line": 154,
+      "line": 106,
       "column": 7,
       "tag": "summary",
       "events": [],
@@ -38805,14 +38855,11 @@
       "calls": [],
       "disabled": null,
       "declarationSha256": "dd17a6b193f0d161bff1e3155db0fa585e4086fe8a6e929d82aa444f06e20491",
-      "routeIds": [
-        "/dashboard#index",
-        "/dashboard/home"
-      ],
+      "routeIds": [],
       "reviewProfile": "client-presentation",
-      "state": "connected",
+      "state": "intentionally-unreleased",
       "execution": "client",
-      "classificationReason": "Displays the role priority and its two navigation links.",
+      "classificationReason": "No source-import path from a declared route entry was found. Retained source is not an exposed live feature.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
@@ -38830,14 +38877,11 @@
       "calls": [],
       "disabled": null,
       "declarationSha256": "0dd5dccdfdf0069f9c6e7ec75cba9c894013134853fb9e7aff1c14412ef89b05",
-      "routeIds": [
-        "/dashboard#index",
-        "/dashboard/home"
-      ],
+      "routeIds": [],
       "reviewProfile": "client-presentation",
-      "state": "connected",
+      "state": "intentionally-unreleased",
       "execution": "client",
-      "classificationReason": "Displays the role priority and its two navigation links.",
+      "classificationReason": "No source-import path from a declared route entry was found. Retained source is not an exposed live feature.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
@@ -38855,14 +38899,11 @@
       "calls": [],
       "disabled": null,
       "declarationSha256": "ffbaafa6f1041afb53cd7ad0681c841898649a4ed452cca7c0406b9fe8b5ffd2",
-      "routeIds": [
-        "/dashboard#index",
-        "/dashboard/home"
-      ],
+      "routeIds": [],
       "reviewProfile": "client-presentation",
-      "state": "connected",
+      "state": "intentionally-unreleased",
       "execution": "client",
-      "classificationReason": "Displays the role priority and its two navigation links.",
+      "classificationReason": "No source-import path from a declared route entry was found. Retained source is not an exposed live feature.",
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
@@ -81090,7 +81131,7 @@
     },
     {
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "sourceSha256": "e4c15164edef6abc501e702c00abba970d4692088f340a72f11a27de28b42cca"
+      "sourceSha256": "f631fe9ee6d208f54a197293fd2f91de65a1edcf918230660e63e28413428274"
     },
     {
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
@@ -81098,7 +81139,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
-      "sourceSha256": "af1a590fad056e81965ba004ba654518655f19f7688f4bd4fde357ccd8a231e5"
+      "sourceSha256": "835c4a324652f3d83e6ad418dc817b171e393e693aeb054a16b026da0bfd0bf2"
     },
     {
       "file": "frontend/src/components/dashboard/AccountGuardian.jsx",
@@ -81118,7 +81159,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
-      "sourceSha256": "bd8ff1d96e28a591a017771d4f7296bf8530ccc5197677de124642515f2dc32f"
+      "sourceSha256": "bf8682dc76596dfcf5c3ffd53231ac262cc7fcdaee08ee37ff0d1b15f9fa4133"
     },
     {
       "file": "frontend/src/components/dashboard/AccountOrganizationNotifications.jsx",
@@ -81130,11 +81171,11 @@
     },
     {
       "file": "frontend/src/components/dashboard/AccountRoleHome.jsx",
-      "sourceSha256": "67ed193b3526300e6a7d6840de3d96d83e5e9698815b98651788e4831b1d5339"
+      "sourceSha256": "c68949898f58f80d64126d6ae531854c751036bc8c3a3a9a2d23cbbd1bb08b5f"
     },
     {
       "file": "frontend/src/components/dashboard/AccountSeatRequests.jsx",
-      "sourceSha256": "4c5d3015b787a67ababdd5d991d7102b0fc6bee2f8a1f2248337665cb90e5708"
+      "sourceSha256": "0381a2d0e771018a65f4e7e5a14f08c6ae2b8901f6526ef25568e5b360f7bc69"
     },
     {
       "file": "frontend/src/components/dashboard/ApprovedPrivacyPolicy.jsx",
@@ -81890,7 +81931,7 @@
     },
     {
       "file": "frontend/src/components/ScrollToTop.jsx",
-      "sourceSha256": "0b7af57210d1a50f8bc99d574971274d8846a8407e0f015344dfcea02caf84fa"
+      "sourceSha256": "188264ea87b6bb303a1131145602f22d59f57a2156e4ed39cc93a2e0c9157221"
     },
     {
       "file": "frontend/src/components/SocialAuthButtons.jsx",
@@ -82202,7 +82243,7 @@
     },
     {
       "file": "frontend/src/lib/homeCopy.js",
-      "sourceSha256": "ef2fde5083d22255fdf6cbf462bf332ab840295d21f693da5fa7abc61a78f99f"
+      "sourceSha256": "b768a5f2ce27d51a0bddc0fdbcd06ae2a9f03ec7ce9858ad264182a4cbfc949f"
     },
     {
       "file": "frontend/src/lib/homeEngagement.js",
@@ -82790,7 +82831,7 @@
     },
     {
       "file": "frontend/src/services/continuityClient.js",
-      "sourceSha256": "5c2ad724221bdb52ab9df2b718178e8e82c46aa7f02273729a009ed81b0e3414"
+      "sourceSha256": "b2c9fcd23723063809c1b79c57c0be51e5c4faa214d769eb7632ffaa4e148dcb"
     },
     {
       "file": "frontend/src/services/curriculumBridgeService.ts",
@@ -82814,7 +82855,7 @@
     },
     {
       "file": "frontend/src/services/guardianClient.js",
-      "sourceSha256": "cf4765bd205cec3778207962fd2fe09b3def61b4d82ba9240cda5f2bf8d708e4"
+      "sourceSha256": "b9fb5fca0d5a4acffc27432485eeb72bdad2d55c14070af1a85970eedcc1a6c7"
     },
     {
       "file": "frontend/src/services/guideClient.js",
@@ -83048,7 +83089,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sourceSha256": "f938df6090ef9fd73f15c3b36e4a188ffc21a82f25e539e2d59f3ef7b689a203"
+      "sourceSha256": "e8aaba37a017ece86c98bdbb503e9b71ba1a05be53deb8377e1ec8a2dfc13362"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.controller.ts",
@@ -83076,7 +83117,7 @@
     },
     {
       "file": "backend/upstream/backend/src/continuity/continuity-query.controller.ts",
-      "sourceSha256": "7eef3a3b48c7892ae92045b6f579a4f44d01127e250a089b2205d623c451cade"
+      "sourceSha256": "84df7514f077aa78f9c4737cf43d4df337d9196919f81bfd459475a99775527e"
     },
     {
       "file": "backend/upstream/backend/src/feedback/feedback.controller.ts",
@@ -87418,14 +87459,14 @@
   "counts": {
     "routes": 71,
     "registeredEndpoints": 216,
-    "controlDeclarations": 1924,
-    "routeReachableDeclarations": 1187,
+    "controlDeclarations": 1926,
+    "routeReachableDeclarations": 1186,
     "controlFiles": 242,
     "states": {
-      "connected": 1104,
+      "connected": 1103,
       "preview": 18,
       "missing": 58,
-      "intentionally-unreleased": 744
+      "intentionally-unreleased": 747
     }
   }
 }

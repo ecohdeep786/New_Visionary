@@ -73,6 +73,11 @@ export class SeatRequestService {
     return row;
   }
 
+  async homePending(tx: Tx, scope: OrganizationScope) {
+    if (scope.role !== 'OWNER' || this.config.get('DATA_ORGANIZATION_SEAT_REQUESTS_ENABLED') !== 'true') return null;
+    return Boolean(await this.pending(tx, scope));
+  }
+
   list(uid: string, workspaceId: string, after: string | null) {
     return this.forBilling(uid, workspaceId, async (tx, scope) => {
       await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock_shared(hashtextextended('org-seats:' || ${scope.id}::text, 0))`;

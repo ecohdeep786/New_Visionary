@@ -97,6 +97,34 @@ export class GuardianService {
     });
   }
 
+  home(actor: GuardianActor) {
+    if (actor.role !== 'guardian') throw guardianDenied();
+    const scope = this.side(actor);
+    return this.database.read(actor, async tx => {
+      const [row] = await tx.$queryRaw<{
+        linkId: string; snapshotId: string; from: string; to: string; capturedAt: Date;
+        section: ReportSection | null; questionId: string | null; savedAt: Date | null;
+      }[]>`
+        SELECT l.id AS "linkId",s.id AS "snapshotId",s.period_from::text AS "from",s.period_to::text AS "to",
+          s.captured_at AS "capturedAt",p.section,p.question_id AS "questionId",p.saved_at AS "savedAt"
+        FROM guardian_links l JOIN guardian_report_snapshots s ON s.link_id=l.id
+        LEFT JOIN guardian_report_positions p ON p.link_id=l.id AND p.snapshot_id=s.id
+          AND p.uid=${actor.uid} AND p.workspace_id=${actor.workspaceId}
+        WHERE (${scope}) AND l.consent_until IS NOT NULL AND (${this.current()})
+        ORDER BY (p.revision IS NOT NULL) DESC,s.captured_at DESC,s.id DESC LIMIT 1`;
+      if (!row) return null;
+      const link = await this.link(tx, row.linkId, scope);
+      if (status(link) !== 'active' || !link.learnerName) throw guardianDenied();
+      const saved = row.section !== null;
+      const step = row.section ?? 'learning';
+      return { kind: 'FAMILY_REPORT', activityId: row.snapshotId, linkId: row.linkId, title: link.learnerName,
+        step, questionId: row.questionId, period: { from: row.from, to: row.to }, saved,
+        route: '/dashboard/reports?' + new URLSearchParams({ child: row.linkId, period: row.snapshotId,
+          section: step, ...(row.questionId && { question: row.questionId }) }),
+        updatedAt: (saved ? row.savedAt : row.capturedAt)?.toISOString() ?? null };
+    });
+  }
+
   review(actor: GuardianActor, id: string) {
     if (!guardianReviewers(this.config).has(actor.uid)) throw guardianDenied();
     return this.database.read(actor, async tx => {
@@ -232,11 +260,11 @@ export class GuardianService {
       const current = await this.position(tx, actor);
       if ((current?.revision ?? 0) !== input.expectedRevision) throw guardianChanged();
       const next = current ? current.revision + 1 : 1;
-      await tx.$executeRaw`INSERT INTO guardian_report_positions(uid,workspace_id,link_id,snapshot_id,section,scroll_top,prompt,question_id,revision)
+      await tx.$executeRaw`INSERT INTO guardian_report_positions(uid,workspace_id,link_id,snapshot_id,section,scroll_top,prompt,question_id,revision,saved_at)
         VALUES (${actor.uid},${actor.workspaceId},${link.id}::uuid,${input.snapshotId}::uuid,${input.section},${input.scrollTop},
-          ${input.prompt},${input.questionId}::uuid,${next}) ON CONFLICT(uid,workspace_id) DO UPDATE SET
+          ${input.prompt},${input.questionId}::uuid,${next},clock_timestamp()) ON CONFLICT(uid,workspace_id) DO UPDATE SET
           link_id=excluded.link_id,snapshot_id=excluded.snapshot_id,section=excluded.section,scroll_top=excluded.scroll_top,
-          prompt=excluded.prompt,question_id=excluded.question_id,revision=excluded.revision`;
+          prompt=excluded.prompt,question_id=excluded.question_id,revision=excluded.revision,saved_at=excluded.saved_at`;
       return { id: input.snapshotId, revision: next };
     });
   }
@@ -249,15 +277,15 @@ export class GuardianService {
       const thread = randomUUID();
       await tx.$executeRaw`INSERT INTO guardian_questions(id,link_id,snapshot_id,prompt)
         VALUES (${thread}::uuid,${id}::uuid,${report.id}::uuid,${input.prompt})`;
-      await tx.$executeRaw`INSERT INTO guardian_report_positions(uid,workspace_id,link_id,snapshot_id,section,scroll_top,prompt,question_id)
-        VALUES (${actor.uid},${actor.workspaceId},${id}::uuid,${report.id}::uuid,${input.prompt},0,NULL,${thread}::uuid)
+      await tx.$executeRaw`INSERT INTO guardian_report_positions(uid,workspace_id,link_id,snapshot_id,section,scroll_top,prompt,question_id,saved_at)
+        VALUES (${actor.uid},${actor.workspaceId},${id}::uuid,${report.id}::uuid,${input.prompt},0,NULL,${thread}::uuid,clock_timestamp())
         ON CONFLICT(uid,workspace_id) DO UPDATE SET
           section=CASE WHEN guardian_report_positions.snapshot_id=excluded.snapshot_id
             THEN guardian_report_positions.section ELSE excluded.section END,
           scroll_top=CASE WHEN guardian_report_positions.snapshot_id=excluded.snapshot_id
             THEN guardian_report_positions.scroll_top ELSE 0 END,
           link_id=excluded.link_id,snapshot_id=excluded.snapshot_id,prompt=NULL,
-          question_id=excluded.question_id,revision=guardian_report_positions.revision+1`;
+          question_id=excluded.question_id,revision=guardian_report_positions.revision+1,saved_at=excluded.saved_at`;
       return { id: thread };
     });
   }

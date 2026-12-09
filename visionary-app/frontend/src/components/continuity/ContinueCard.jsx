@@ -8,6 +8,7 @@ import ProductState from '@/components/ui/ProductState';
 import { AssignmentDueDate } from '@/components/dashboard/ClassroomAssessment';
 import { useConnectedWorkspace } from '@/hooks/ConnectedWorkspaceProvider';
 import { classroomHomeKinds } from '@/services/continuityClient';
+import { organizationNotificationsPath } from '@/services/organizationNotificationsClient';
 import { classroomCopy } from '@/lib/classroomCopy';
 import { careerCopy } from '@/lib/careerCopy';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
@@ -20,6 +21,9 @@ import { projectCopy } from '@/lib/projectCopy';
 import { roleMentorCopy } from '@/lib/roleMentorCopy';
 
 const classworkStep = { understand: 'Understand', respond: 'Respond', review: 'Review', revise: 'Revise', study: 'Private study' };
+const reportStep = { learning: 'What was explored', practice: 'Practice focus', updates: 'Teacher updates' };
+const draftLabel = { cohort: 'Continue cohort draft', curriculum: 'Continue assignment draft', seats: 'Continue seat request' };
+const homeArt = { teacher: 'document', professional: 'briefcase', parent: 'handshake', organization: 'briefcase' };
 const classroomLabel = action => ({
   CLASSWORK: action.step === 'study' ? 'Continue private study' : 'Continue classwork',
   CLASSROOM_PREPARATION: 'Continue preparation',
@@ -66,6 +70,30 @@ function ClassroomQueue({ action, role, locale }) {
   </section>;
 }
 
+function OrganizationSummary({ summary, copy, locale }) {
+  const { unread, seatPending } = summary;
+  const number = new Intl.NumberFormat(dateLocale(locale));
+  return <section className="v-home-module" aria-labelledby="home-organization-summary">
+    <h2 id="home-organization-summary" className="v-home-plan-title">{copy('Organization activity')}</h2>
+    <ul className="mt-2 space-y-1">
+      {unread !== null && <li>
+        <Link className="v-home-row" to={organizationNotificationsPath + '?filter=unread'}>
+          <span className="v-home-row-copy">{copy('Unread organization alerts')}</span>
+          <span>{number.format(unread)}</span>
+          <ArrowRight size={16} aria-hidden="true" />
+        </Link>
+      </li>}
+      {seatPending !== null && <li>
+        <Link className="v-home-row" to={'/dashboard/subscription?section=seats#' + (seatPending ? 'plan-pending-seats' : 'plan-seats')}>
+          <span className="v-home-row-copy">{copy('Seat requests')}</span>
+          <span className="v-muted">{copy(seatPending ? 'Pending review' : 'No pending request')}</span>
+          <ArrowRight size={16} aria-hidden="true" />
+        </Link>
+      </li>}
+    </ul>
+  </section>;
+}
+
 export default function ContinueCard({ role, locale, priority, recommendation }) {
   const navigate = useNavigate();
   const { workspaces, selectWorkspace } = useConnectedWorkspace();
@@ -83,27 +111,44 @@ export default function ContinueCard({ role, locale, priority, recommendation })
   const lesson = action?.kind === 'LEARN' || due;
   const project = action?.kind === 'BUILD';
   const ask = action?.kind === 'ASK';
+  const report = action?.kind === 'FAMILY_REPORT';
+  const sharedReport = report && !action.saved;
+  const organizationDraft = action?.kind === 'ORGANIZATION_DRAFT';
   const classroom = classroomHomeKinds.includes(action?.kind);
   const targetWorkspace = action?.targetWorkspaceId;
   const targetName = targetWorkspace && workspaces.find(row => row.id === targetWorkspace)?.name;
   const firstStep = action?.kind === 'FIRST_STEP';
   const roleStart = firstStep && role !== 'student';
-  const browse = role === 'teacher' || classroom
-    ? { path: '/dashboard/classes', label: roleMentorCopy(locale)('Open classes') }
-    : { path: '/dashboard/learn', label: t('Browse curriculum') };
-  const alternative = roleStart ? priority.alternative
+  const workspaceStart = roleStart && action.route === '/dashboard/workspaces';
+  const workspacesLink = { path: '/dashboard/workspaces', label: copy('Open workspaces') };
+  const browse = ({
+    teacher: { path: '/dashboard/classes', label: roleMentorCopy(locale)('Open classes') },
+    parent: { path: '/dashboard/child', label: copy('View children') },
+    organization: workspacesLink,
+  })[role] ?? (classroom ? { path: '/dashboard/classes', label: roleMentorCopy(locale)('Open classes') }
+    : { path: '/dashboard/learn', label: t('Browse curriculum') });
+  const alternative = roleStart && !workspaceStart ? priority.alternative
     : project ? { path: '/dashboard/build', label: projectCopy(locale)('Back to projects') } : browse;
-  const primaryLabel = roleStart ? priority.action.label : firstStep ? t('Start learning') : due ? t('Review lesson')
+  const primaryLabel = workspaceStart ? workspacesLink.label : roleStart ? priority.action.label : firstStep ? t('Start learning') : due ? t('Review lesson')
     : lesson ? t('Continue learning') : project ? t('Continue project') : ask ? guide('Continue draft')
+      : report ? copy(sharedReport ? 'Open report' : 'Continue report')
+      : organizationDraft ? copy(draftLabel[action.step])
       : action?.kind === 'CAREER' ? career('Continue career goal')
       : classroom ? classes(classroomLabel(action)) : curriculum('Continue');
-  const detail = roleStart ? priority.detail : firstStep ? copy('Begin with one idea, explore it, then put it to use.')
+  const date = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'medium', timeZone: 'UTC' });
+  const period = report && date.formatRange(new Date(action.period.from + 'T00:00:00Z'), new Date(action.period.to + 'T00:00:00Z'));
+  const detail = workspaceStart ? null : roleStart ? priority.detail : firstStep ? copy('Begin with one idea, explore it, then put it to use.')
+    : report ? period + ' · ' + copy(reportStep[action.step])
     : lesson ? t(lessonStepLabel[action.step]) : project ? projectCopy(locale)(action.step === 'history' ? 'Version history' : 'Your working document')
       : action?.subtitle;
-  const reason = roleStart ? priority.reason : firstStep ? t('Start with a subject from your curriculum.')
+  const title = workspaceStart ? copy('Choose a workspace') : roleStart ? priority.title : firstStep ? t('Start learning')
+    : ask ? guide('Ask draft') : report ? copy('{name}’s learning report', { name: action.title })
+      : organizationDraft ? copy(action.title) : action?.title;
+  const reason = workspaceStart ? null : roleStart ? priority.reason : firstStep ? t('Start with a subject from your curriculum.')
+    : sharedReport ? copy('Available through active progress sharing.')
     : due ? t('Your lesson is ready for review.') : targetWorkspace ? t('You have unfinished work in another workspace.')
       : curriculum('Your place is saved to your account.');
-  const date = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'medium', timeZone: 'UTC' });
+  const when = action?.updatedAt && <time dateTime={action.updatedAt}>{date.format(new Date(action.updatedAt))}</time>;
 
   async function openInWorkspace() {
     const from = window.location.href;
@@ -131,10 +176,10 @@ export default function ContinueCard({ role, locale, priority, recommendation })
             <Link className="v-home-secondary" to={browse.path}>{browse.label}</Link>
           </>} /> : <>
           <p className="v-home-priority-label"><Sparkles size={16} aria-hidden="true" />{
-            firstStep ? copy('Next for you') : action.dueSoon ? classes('Assignment due soon')
+            firstStep || sharedReport ? copy('Next for you') : action.dueSoon ? classes('Assignment due soon')
               : action.queued ? classes('Awaiting review') : t(due ? 'Practice due' : 'Continue where you left off')
           }</p>
-          <h2 id="home-next-step">{roleStart ? priority.title : firstStep ? t('Start learning') : ask ? guide('Ask draft') : action.title}</h2>
+          <h2 id="home-next-step" className="break-words">{title}</h2>
           {detail && <p className="v-muted">{detail}{action.kind === 'CLASSWORK' && <> · {classes(classworkStep[action.step])}</>}</p>}
           <AssignmentDueDate dueDate={action.dueDate} locale={locale} t={classes} />
           {targetName && <p className="v-muted">{t('Workspace: {name}', { name: targetName })}</p>}
@@ -143,17 +188,20 @@ export default function ContinueCard({ role, locale, priority, recommendation })
               onClick={targetWorkspace ? openInWorkspace : undefined} busy={switching}>
               {primaryLabel}<ArrowRight size={18} aria-hidden="true" />
             </ProductAction>
-            {(!firstStep || roleStart) && <Link className="v-home-secondary" to={alternative.path}>{alternative.label}</Link>}
+            {!workspaceStart && (!firstStep || roleStart) && <Link className="v-home-secondary" to={alternative.path}>{alternative.label}</Link>}
           </div>
           {switchError && <p role="alert" className="v-muted">{classes('Your saved workspace could not be opened.')}</p>}
-          {!action.queued && <details className="v-home-reason"><summary>{copy('Why this?')}</summary>
-            <p>{reason}{action.updatedAt && <> · <time dateTime={action.updatedAt}>{date.format(new Date(action.updatedAt))}</time></>}</p>
-          </details>}
+          {reason && !action.queued && ((report || organizationDraft) ?
+            <p className="v-muted mt-3">{reason}{when && <> · {when}</>}</p>
+            : <details className="v-home-reason"><summary>{copy('Why this?')}</summary>
+              <p>{reason}{when && <> · {when}</>}</p>
+            </details>)}
         </>}
       </div>
-      <SpotIllustration subject={role === 'teacher' ? 'document' : role === 'professional' ? 'briefcase' : 'learn'} className="v-home-priority-art" />
+      <SpotIllustration subject={homeArt[role] ?? 'learn'} className="v-home-priority-art" />
     </ProductPanel>
     {action && <ClassroomQueue action={action} role={role} locale={locale} />}
+    {action?.organization && <OrganizationSummary summary={action.organization} copy={copy} locale={locale} />}
     {action?.career && action.kind !== 'CAREER' && <ProductPanel className="v-home-module grid gap-2">
       <h2 className="text-lg font-semibold">{action.career.title}</h2>
       <ProductAction className="justify-self-start" to={action.career.route}>{career('Continue career goal')}</ProductAction>

@@ -46,3 +46,33 @@ test('Home keeps the calendar date and admits urgency only for a published assig
   await assert.rejects(next('student', { ...published, dueDate: '2027-02-29' }), { status: 503 });
   await assert.rejects(next('student', { ...work, dueDate: published.dueDate, dueSoon: true }), { status: 503 });
 });
+
+test('Family Home confirms the child, report period, exact section and saved question together', async () => {
+  const report = { kind: 'FAMILY_REPORT', activityId: assignmentId, linkId: classId, questionId: activityId,
+    title: 'Jamie', step: 'practice', saved: true, updatedAt: null, period: { from: '2026-12-01', to: '2026-12-07' },
+    route: '/dashboard/reports?' + new URLSearchParams({ child: classId, period: assignmentId, section: 'practice', question: activityId }) };
+  const restored = await next('parent', report);
+  assert.equal(restored.route, report.route);
+  assert.equal(restored.updatedAt, null);
+  await assert.rejects(next('parent', { ...report, route: report.route.replace('practice', 'updates') }), { status: 503 });
+  await assert.rejects(next('parent', { ...report, saved: false }), { status: 503 });
+  await assert.rejects(next('parent', { ...report, period: { ...report.period, from: '2026-12-32' } }), { status: 503 });
+  await assert.rejects(next('parent', { ...report, targetWorkspaceId: 'other-workspace' }), { status: 503 });
+  await assert.rejects(next('student', report), { status: 503 });
+});
+
+test('Organization Home confirms the editor anchor and summaries only for its own role', async () => {
+  const draft = { kind: 'ORGANIZATION_DRAFT', step: 'cohort', activityId: null, title: 'Cohort draft',
+    route: '/dashboard/cohorts#cohort-editor-title', updatedAt: '2026-12-09T10:00:00Z', targetWorkspaceId: 'approved-workspace' };
+  const organization = { unread: 0, seatPending: false };
+  const home = await next('organization', draft, { organization });
+  assert.equal(home.route, draft.route);
+  assert.equal(home.targetWorkspaceId, draft.targetWorkspaceId);
+  assert.deepEqual(home.organization, organization);
+  await assert.rejects(next('organization', { ...draft, route: '/dashboard/subscription?section=seats#plan-seats' }), { status: 503 });
+  await assert.rejects(next('organization', { ...draft, targetWorkspaceId: workspaceId }), { status: 503 });
+  await assert.rejects(next('organization', draft, { organization: { ...organization, unread: -1 } }), { status: 503 });
+  await assert.rejects(next('organization', draft, { organization: { unread: 1, seatPending: 'yes' } }), { status: 503 });
+  await assert.rejects(next('parent', draft), { status: 503 });
+  await assert.rejects(next('student', work, { organization }), { status: 503 });
+});

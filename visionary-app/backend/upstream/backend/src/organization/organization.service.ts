@@ -37,6 +37,8 @@ const topics = {
 const topicSQL = Prisma.join(Object.entries(topics).map(([operation, source]) => Prisma.sql`(${operation}, ${source})`));
 const digest = (parts: unknown[]) => createHash('sha256').update(JSON.stringify(parts)).digest('hex');
 const noAccess = () => new NotFoundException('Choose an approved organization workspace with administrator access.');
+const sameApproval = (first: Scope | null, latest: Scope | null) =>
+  first?.membership === latest?.membership && first?.approval === latest?.approval && first?.role === latest?.role;
 
 export async function verifyOrganizationAccess(tx: Tx) {
   const [result] = await tx.$queryRaw<{ safe: boolean }[]>`
@@ -57,8 +59,8 @@ export class OrganizationService {
   constructor(private readonly config: ConfigService, private readonly accounts: FirebaseProductService,
     private readonly connection: WorkspaceRuntimeConnection) {}
 
-  private async requireScope(tx: Tx, uid: string, workspaceId: string) {
-    const [scope] = await tx.$queryRaw<Scope[]>`
+  private approvedScopes(uid: string) {
+    return Prisma.sql`
       SELECT w.id, w.name, w.uid AS owner, m.id AS membership, a.id AS approval, m.role::text AS role
       FROM workspaces w
       JOIN workspace_memberships m ON m."workspaceId"=w.id AND m.uid=${uid}
@@ -70,29 +72,49 @@ export class OrganizationService {
           AND s."expiresAt" > timezone('UTC',clock_timestamp())
         ORDER BY s."approvedAt" DESC, s.id DESC LIMIT 1
       ) a ON true
-      WHERE w.id=${workspaceId} AND NOT w."isPersonal"
+      WHERE NOT w."isPersonal"
         AND ((w.uid=${uid} AND m.role='OWNER') OR (w.uid<>${uid} AND m.role='ADMIN'))
         AND NOT EXISTS (SELECT 1 FROM deletion_tombstones t WHERE
           (t."resourceType"='workspace' AND t."resourceId"=w.id)
           OR (t."resourceType"='person' AND t.uid IN (w.uid,${uid})))`;
-    if (!scope) throw noAccess();
-    return scope;
+  }
+
+  private async scope(tx: Tx, uid: string, workspaceId: string) {
+    const [scope] = await tx.$queryRaw<Scope[]>`${this.approvedScopes(uid)} AND w.id=${workspaceId}`;
+    return scope ?? null;
   }
 
   async withApproval<T>(uid: string, workspaceId: string, section: 'workspace' | 'academic' | 'analytics' | 'billing', work: (tx: Tx, scope: Scope) => Promise<T>) {
-    if (this.config.get('DATA_ORGANIZATION_ENABLED') !== 'true' || !organizationId.test(workspaceId)) throw noAccess();
+    if (!organizationId.test(workspaceId)) throw noAccess();
+    return this.authorized(uid, async tx => {
+      const scope = await this.scope(tx, uid, workspaceId);
+      if (!scope || (section === 'billing' && scope.role !== 'OWNER')) throw noAccess();
+      const value = await work(tx, scope);
+      if (!sameApproval(scope, await this.scope(tx, uid, workspaceId))) throw noAccess();
+      return value;
+    });
+  }
+
+  withHomeApproval<T>(uid: string, workspaceId: string,
+    read: (tx: Tx, active: Scope | null, approvals: Prisma.Sql) => Promise<{ value: T; target: Scope | null }>) {
+    return this.authorized(uid, async tx => {
+      const active = await this.scope(tx, uid, workspaceId);
+      const { value, target } = await read(tx, active, this.approvedScopes(uid));
+      if (!sameApproval(active, await this.scope(tx, uid, workspaceId))) throw noAccess();
+      if (target && !sameApproval(target, target.id === workspaceId ? active : await this.scope(tx, uid, target.id))) throw noAccess();
+      return value;
+    });
+  }
+
+  private async authorized<T>(uid: string, read: (tx: Tx) => Promise<T>) {
+    if (this.config.get('DATA_ORGANIZATION_ENABLED') !== 'true') throw noAccess();
     try {
       if ((await this.accounts.me(uid)).identity !== 'organization') throw noAccess();
       const { client, identity } = this.connection.connect();
       return await client.$transaction(async tx => {
         await assertWorkspaceRuntimeIdentity(tx, identity);
         await tx.$queryRaw`SELECT set_config('statement_timeout', '4500', true)`;
-        const scope = await this.requireScope(tx, uid, workspaceId);
-        if (section === 'billing' && scope.role !== 'OWNER') throw noAccess();
-        const value = await work(tx, scope);
-        const final = await this.requireScope(tx, uid, workspaceId);
-        if (scope.membership !== final.membership || scope.approval !== final.approval || scope.role !== final.role) throw noAccess();
-        return value;
+        return read(tx);
       }, { isolationLevel: 'ReadCommitted', maxWait: 3000, timeout: 6000 });
     } catch (error) {
       if (error instanceof HttpException) throw error;

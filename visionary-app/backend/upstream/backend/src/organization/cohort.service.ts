@@ -32,7 +32,7 @@ export async function verifyCohortAccess(tx: Tx) {
       ('organization_cohorts','updated_at'), ('organization_cohorts','archived_at'),
       ('organization_cohort_editors','draft_revision'), ('organization_cohort_editors','draft_name'),
       ('organization_cohort_editors','draft_purpose'), ('organization_cohort_editors','draft_cohort_id'),
-      ('organization_cohort_editors','draft_base_revision'), ('organization_cohort_editors','view_revision'),
+      ('organization_cohort_editors','draft_base_revision'), ('organization_cohort_editors','draft_saved_at'), ('organization_cohort_editors','view_revision'),
       ('organization_cohort_editors','view_status'), ('organization_cohort_editors','view_search'),
       ('organization_cohort_editors','view_after'), ('organization_cohort_editors','view_cohort_id')),
     records(name) AS (VALUES ('organization_cohorts'), ('organization_cohort_editors'), ('organization_cohort_members')),
@@ -42,6 +42,7 @@ export async function verifyCohortAccess(tx: Tx) {
     SELECT (SELECT bool_and(has_table_privilege(name, 'SELECT') AND has_table_privilege(name, 'INSERT') AND
       NOT has_table_privilege(name, 'TRUNCATE,TRIGGER')) FROM records)
       AND (SELECT bool_and(has_column_privilege(table_name, column_name, 'UPDATE')) FROM editable)
+      AND has_column_privilege('organization_cohort_editors','draft_saved_at','SELECT')
       AND NOT EXISTS (SELECT 1 FROM immutable WHERE has_column_privilege(table_name, column_name, 'UPDATE'))
       AND NOT has_table_privilege('organization_cohorts', 'DELETE')
       AND NOT has_table_privilege('organization_cohort_editors', 'DELETE')
@@ -133,10 +134,11 @@ export class CohortService {
 
   private writeDraft(tx: Tx, scope: OrganizationScope, revision: number, value: CohortDraft) {
     return tx.$executeRaw`INSERT INTO organization_cohort_editors
-        (membership_id, approval_id, draft_revision, draft_name, draft_purpose, draft_cohort_id, draft_base_revision)
-      VALUES (${scope.membership}, ${scope.approval}, ${revision}, ${value.name}, ${value.purpose}, ${value.cohortId}::uuid, ${value.baseRevision})
+        (membership_id, approval_id, draft_revision, draft_name, draft_purpose, draft_cohort_id, draft_base_revision, draft_saved_at)
+      VALUES (${scope.membership}, ${scope.approval}, ${revision}, ${value.name}, ${value.purpose}, ${value.cohortId}::uuid, ${value.baseRevision}, clock_timestamp())
       ON CONFLICT (membership_id, approval_id) DO UPDATE SET draft_revision=EXCLUDED.draft_revision, draft_name=EXCLUDED.draft_name,
-        draft_purpose=EXCLUDED.draft_purpose, draft_cohort_id=EXCLUDED.draft_cohort_id, draft_base_revision=EXCLUDED.draft_base_revision`;
+        draft_purpose=EXCLUDED.draft_purpose, draft_cohort_id=EXCLUDED.draft_cohort_id, draft_base_revision=EXCLUDED.draft_base_revision,
+        draft_saved_at=EXCLUDED.draft_saved_at`;
   }
 
   private writePosition(tx: Tx, scope: OrganizationScope, revision: number, view: CohortPosition) {

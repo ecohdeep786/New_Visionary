@@ -177,7 +177,7 @@ function CohortWorkspace({ uid, workspace, selection, setParams, client, directo
     </ProductPanel>}
 
     {editing && <ProductPanel aria-labelledby="cohort-editor-title">
-      <h2 className="text-lg font-medium" id="cohort-editor-title">{t(draft.value.cohortId ? 'Edit cohort' : 'Create cohort')}</h2>
+      <h2 className="text-lg font-medium" id="cohort-editor-title" tabIndex={-1}>{t(draft.value.cohortId ? 'Edit cohort' : 'Create cohort')}</h2>
       <form className="mt-4 grid max-w-xl gap-4" onSubmit={event => {
         event.preventDefault();
         if (canSubmit) openDialog('Save this cohort?', 'Save cohort', body('save', draft.saved.revision, { confirmed: true }), draft.saved.value.name);
