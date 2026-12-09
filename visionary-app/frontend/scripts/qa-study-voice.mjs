@@ -153,7 +153,7 @@ export async function verifyStudyVoice({ realm, first, login, identity, desktop,
     assert.equal(await tutor.runOne(version), true);
     await first.getByRole('button', { name: 'Next step', exact: true }).click();
     await confirmed(async () => (await read(first, api, me)).body.tutor?.explanation.cursor.step === 1);
-    await first.getByRole('slider', { name: 'Rotate', exact: true }).press('End');
+    await first.getByRole('slider', { name: 'Rotate', exact: true }).and(first.locator(':enabled')).press('End');
     const saved = await confirmed(async () => {
       const { body } = await read(first, api, me);
       return body.tutor?.explanation.cursor.camera?.yaw === 360 ? body : null;
