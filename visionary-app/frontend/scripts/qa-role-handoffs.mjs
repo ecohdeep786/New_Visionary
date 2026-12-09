@@ -178,7 +178,7 @@ async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }
   await command(admin, curriculum, { action: 'withdraw', expectedRevision: 1, assignmentId, confirmed: true });
   await read(audiences[2], memberRoute + assignmentQuery, 404);
   assert.deepEqual((await read(audiences[2], memberRoute + cohortQuery)).items, []);
-  await store.institutionApproval.update({ where: { id: approvalId }, data: { revokedAt: new Date() } });
+  await store.institutionApproval.update({ where: { id: approvalId }, data: { revokedAt: new Date(), revokedByUid: reviewer.uid } });
   await read(audiences[2], memberRoute, 404);
   assert.ok(!(await serverMarkup(returningProfessional, sourcePage)).includes(material.source.officialUrl));
   note('Roster removal, assignment withdrawal and approval revocation each closed access on the next authorized read. Member accounts could not open organization administration.');
