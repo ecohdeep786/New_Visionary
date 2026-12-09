@@ -13,7 +13,7 @@ CREATE TABLE organization_analytics_snapshots (
   source_revision TEXT NOT NULL CHECK (source_revision ~ '^[a-f0-9]{64}$'),
   metrics JSONB NOT NULL CHECK (jsonb_typeof(metrics)='object' AND octet_length(metrics::text)<=2000),
   activity JSONB NOT NULL CHECK (jsonb_typeof(activity)='array' AND jsonb_array_length(activity)<=90 AND octet_length(activity::text)<=16000),
-  CHECK (period_start<=captured_at AND captured_at<period_start+period_days*INTERVAL '1 day'),
+  CHECK (period_start<=captured_at AND captured_at<period_start+period_days*INTERVAL '24 hours'),
   CHECK ((cohort_id IS NULL AND cohort_name IS NULL) OR
          (cohort_id IS NOT NULL AND cohort_name IS NOT NULL AND char_length(btrim(cohort_name)) BETWEEN 1 AND 120)),
   FOREIGN KEY (approval_id, workspace_id) REFERENCES institution_approvals(id, "workspaceId") ON DELETE NO ACTION,

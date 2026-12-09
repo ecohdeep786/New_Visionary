@@ -140,7 +140,7 @@ export class OrganizationAnalyticsService {
     }[]>`
       WITH clock AS (SELECT date_trunc('milliseconds',statement_timestamp()) AS at),
       bounds AS (SELECT at,
-        (date_trunc('day',at AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') - make_interval(days => ${selection.period - 1}::int) AS since
+        (date_trunc('day',at AT TIME ZONE 'UTC') - make_interval(days => ${selection.period - 1}::int)) AT TIME ZONE 'UTC' AS since
         FROM clock),
       cohorts AS MATERIALIZED (
         SELECT c.id,c.name,c.archived_at FROM organization_cohorts c
