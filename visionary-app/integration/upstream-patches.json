@@ -852,6 +852,22 @@
           "afterSha256": "9e14a5487aaf6d2bbb942d9ff848e550622d309672554e528e4c490dcf014b8f"
         }
       ]
+    },
+    {
+      "id": "2026-12-09-organization-curriculum-source-reference",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, section 6.9 and WP-08.",
+      "reason": "Keep historical source references independent of curriculum catalogue provisioning, withdrawal and retention.",
+      "diff": "integration/upstream-patches/2026-12-09-organization-curriculum-source-reference.patch",
+      "diffSha256": "ff12290ce9c4646611ad6cd3215608e2eef8831d4afc35177800b1e46b2ba059",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "9e14a5487aaf6d2bbb942d9ff848e550622d309672554e528e4c490dcf014b8f",
+          "afterSha256": "2464dfd24a742fced1a0819381af15970b9c77e6c7e98fb754a985e58a3d09c1"
+        }
+      ]
     }
   ]
 }

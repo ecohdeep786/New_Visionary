@@ -6,8 +6,9 @@ CREATE TABLE organization_curriculum_assignments (
   cohort_id UUID NOT NULL,
   approval_id TEXT NOT NULL,
   cohort_revision INTEGER NOT NULL CHECK (cohort_revision >= 1),
-  release_id TEXT NOT NULL REFERENCES curriculum_releases(id) ON DELETE RESTRICT,
-  topic_id TEXT NOT NULL REFERENCES topic_master(id) ON DELETE RESTRICT,
+  -- Keep the verified reference when the independently managed catalogue withdraws a topic or release.
+  release_id TEXT NOT NULL CHECK (release_id ~ '^[a-z0-9][a-z0-9-]{0,179}$'),
+  topic_id TEXT NOT NULL CHECK (topic_id ~ '^[A-Za-z0-9_.:~-]{1,600}$'),
   source_digest TEXT NOT NULL CHECK (source_digest ~ '^[a-f0-9]{64}$'),
   topic_title TEXT NOT NULL CHECK (char_length(btrim(topic_title)) BETWEEN 1 AND 2000 AND octet_length(topic_title) <= 8000),
   release_revision INTEGER NOT NULL CHECK (release_revision >= 1),
