@@ -11,6 +11,7 @@ import { privacyRequestsClient, privacyRequestsKey } from './services/privacyReq
 import { seatHistoryCursor, seatRequestsClient, seatRequestsKey } from './services/seatRequestsClient';
 import { cohortSelection, cohortsClient, cohortsKey } from './services/organizationCohortsClient';
 import { organizationCurriculumClient, organizationCurriculumKey, organizationCurriculumSelection } from './services/organizationCurriculumClient';
+import { organizationAnalyticsClient, organizationAnalyticsKey, organizationAnalyticsSelection } from './services/organizationAnalyticsClient';
 import { auditSelection, orgAuditKey, organizationClient, orgPeopleKey, peopleSelection } from './services/organizationClient';
 import { careerClient, careerKey, careerSelection, loadCareerPage, portfolioKey, readPortfolio } from './services/careerClient';
 import { accountUpdatesClient, casesSelection, inboxKey, inboxSelection, loadSupportPage, noticeSummaryKey, supportKey } from './services/accountUpdatesClient';
@@ -120,6 +121,13 @@ async function learningPage(url, account, workspace, read, preference) {
       const selection = organizationCurriculumSelection(searchParams);
       const curriculum = organizationCurriculumClient(uid, workspaceId, currentAccount, read);
       addQuery(organizationCurriculumKey(uid, workspaceId, selection), curriculum.list(selection));
+    }
+    if (['/dashboard/analytics','/dashboard/insights'].includes(pathname) && account.account_features.organization_analytics &&
+        ['OWNER','ADMIN'].includes(workspace.role)) {
+      const mode = pathname === '/dashboard/insights' ? 'insights' : 'analytics';
+      const selection = organizationAnalyticsSelection(searchParams);
+      const analytics = organizationAnalyticsClient(uid, workspaceId, currentAccount, read);
+      addQuery(organizationAnalyticsKey(uid, workspaceId, mode, selection), analytics.list(mode, selection));
     }
     if (pathname === '/dashboard/audit') {
       const selection = auditSelection(searchParams);

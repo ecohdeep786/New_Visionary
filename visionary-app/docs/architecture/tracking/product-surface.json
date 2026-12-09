@@ -10769,6 +10769,7 @@
         "frontend/src/api/firebase/signInMethods.js",
         "frontend/src/components/VisionaryLogo.jsx",
         "frontend/src/components/dashboard/AccountCohorts.jsx",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
@@ -10854,6 +10855,7 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/organizationAnalyticsClient.js",
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationCohortsClient.js",
         "frontend/src/services/organizationCurriculumClient.js",
@@ -10900,6 +10902,20 @@
         "frontend/src/components/dashboard/AccountCohorts.jsx:332:7",
         "frontend/src/components/dashboard/AccountCohorts.jsx:338:17",
         "frontend/src/components/dashboard/AccountCohorts.jsx:339:33",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:51:9",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:139:7",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:147:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:151:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:156:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:167:34",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:179:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:183:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:184:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:199:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:205:35",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:208:26",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:268:20",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:269:17",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:62:9",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:63:28",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:175:32",
@@ -10995,10 +11011,9 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:24:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:26:35",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:27:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:42:69",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:25:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:27:35",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:28:7",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:44:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
@@ -11033,6 +11048,7 @@
         "frontend/src/api/firebase/signInMethods.js",
         "frontend/src/components/VisionaryLogo.jsx",
         "frontend/src/components/dashboard/AccountCohorts.jsx",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
@@ -11118,6 +11134,7 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/organizationAnalyticsClient.js",
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationCohortsClient.js",
         "frontend/src/services/organizationCurriculumClient.js",
@@ -11164,6 +11181,20 @@
         "frontend/src/components/dashboard/AccountCohorts.jsx:332:7",
         "frontend/src/components/dashboard/AccountCohorts.jsx:338:17",
         "frontend/src/components/dashboard/AccountCohorts.jsx:339:33",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:51:9",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:139:7",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:147:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:151:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:156:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:167:34",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:179:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:183:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:184:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:199:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:205:35",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:208:26",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:268:20",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:269:17",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:62:9",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:63:28",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:175:32",
@@ -11259,10 +11290,9 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:24:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:26:35",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:27:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:42:69",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:25:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:27:35",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:28:7",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:44:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
@@ -11297,6 +11327,7 @@
         "frontend/src/api/firebase/signInMethods.js",
         "frontend/src/components/VisionaryLogo.jsx",
         "frontend/src/components/dashboard/AccountCohorts.jsx",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
@@ -11382,6 +11413,7 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/organizationAnalyticsClient.js",
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationCohortsClient.js",
         "frontend/src/services/organizationCurriculumClient.js",
@@ -11428,6 +11460,20 @@
         "frontend/src/components/dashboard/AccountCohorts.jsx:332:7",
         "frontend/src/components/dashboard/AccountCohorts.jsx:338:17",
         "frontend/src/components/dashboard/AccountCohorts.jsx:339:33",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:51:9",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:139:7",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:147:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:151:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:156:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:167:34",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:179:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:183:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:184:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:199:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:205:35",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:208:26",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:268:20",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:269:17",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:62:9",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:63:28",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:175:32",
@@ -11523,10 +11569,9 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:24:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:26:35",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:27:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:42:69",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:25:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:27:35",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:28:7",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:44:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
@@ -11561,6 +11606,7 @@
         "frontend/src/api/firebase/signInMethods.js",
         "frontend/src/components/VisionaryLogo.jsx",
         "frontend/src/components/dashboard/AccountCohorts.jsx",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
@@ -11646,6 +11692,7 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/organizationAnalyticsClient.js",
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationCohortsClient.js",
         "frontend/src/services/organizationCurriculumClient.js",
@@ -11692,6 +11739,20 @@
         "frontend/src/components/dashboard/AccountCohorts.jsx:332:7",
         "frontend/src/components/dashboard/AccountCohorts.jsx:338:17",
         "frontend/src/components/dashboard/AccountCohorts.jsx:339:33",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:51:9",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:139:7",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:147:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:151:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:156:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:167:34",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:179:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:183:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:184:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:199:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:205:35",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:208:26",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:268:20",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:269:17",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:62:9",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:63:28",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:175:32",
@@ -11787,10 +11848,9 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:24:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:26:35",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:27:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:42:69",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:25:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:27:35",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:28:7",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:44:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
@@ -12438,6 +12498,7 @@
         "frontend/src/api/firebase/signInMethods.js",
         "frontend/src/components/VisionaryLogo.jsx",
         "frontend/src/components/dashboard/AccountCohorts.jsx",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
         "frontend/src/components/dashboard/CareerEvidence.jsx",
         "frontend/src/components/dashboard/CareerPortfolio.jsx",
@@ -12540,6 +12601,7 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/organizationAnalyticsClient.js",
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationCohortsClient.js",
         "frontend/src/services/organizationCurriculumClient.js",
@@ -12587,6 +12649,20 @@
         "frontend/src/components/dashboard/AccountCohorts.jsx:332:7",
         "frontend/src/components/dashboard/AccountCohorts.jsx:338:17",
         "frontend/src/components/dashboard/AccountCohorts.jsx:339:33",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:51:9",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:139:7",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:147:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:151:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:156:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:167:34",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:179:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:183:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:184:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:199:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:205:35",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:208:26",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:268:20",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:269:17",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:62:9",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:63:28",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:175:32",
@@ -12729,10 +12805,9 @@
         "frontend/src/pages/dashboard/AccountCareer.jsx:169:20",
         "frontend/src/pages/dashboard/AccountCareer.jsx:191:7",
         "frontend/src/pages/dashboard/AccountCareer.jsx:211:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:24:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:26:35",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:27:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:42:69",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:25:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:27:35",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:28:7",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:44:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9",
@@ -12775,6 +12850,7 @@
         "frontend/src/api/firebase/signInMethods.js",
         "frontend/src/components/VisionaryLogo.jsx",
         "frontend/src/components/dashboard/AccountCohorts.jsx",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
         "frontend/src/components/dashboard/CareerEvidence.jsx",
         "frontend/src/components/dashboard/CareerPortfolio.jsx",
@@ -12877,6 +12953,7 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/organizationAnalyticsClient.js",
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationCohortsClient.js",
         "frontend/src/services/organizationCurriculumClient.js",
@@ -12924,6 +13001,20 @@
         "frontend/src/components/dashboard/AccountCohorts.jsx:332:7",
         "frontend/src/components/dashboard/AccountCohorts.jsx:338:17",
         "frontend/src/components/dashboard/AccountCohorts.jsx:339:33",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:51:9",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:139:7",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:147:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:151:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:156:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:167:34",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:179:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:183:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:184:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:199:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:205:35",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:208:26",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:268:20",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:269:17",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:62:9",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:63:28",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:175:32",
@@ -13066,10 +13157,9 @@
         "frontend/src/pages/dashboard/AccountCareer.jsx:169:20",
         "frontend/src/pages/dashboard/AccountCareer.jsx:191:7",
         "frontend/src/pages/dashboard/AccountCareer.jsx:211:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:24:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:26:35",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:27:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:42:69",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:25:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:27:35",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:28:7",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:44:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9",
@@ -13113,6 +13203,7 @@
         "frontend/src/api/firebase/signInMethods.js",
         "frontend/src/components/VisionaryLogo.jsx",
         "frontend/src/components/dashboard/AccountCohorts.jsx",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
         "frontend/src/components/dashboard/CareerEvidence.jsx",
         "frontend/src/components/dashboard/CareerPortfolio.jsx",
@@ -13215,6 +13306,7 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/organizationAnalyticsClient.js",
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationCohortsClient.js",
         "frontend/src/services/organizationCurriculumClient.js",
@@ -13265,6 +13357,20 @@
         "frontend/src/components/dashboard/AccountCohorts.jsx:332:7",
         "frontend/src/components/dashboard/AccountCohorts.jsx:338:17",
         "frontend/src/components/dashboard/AccountCohorts.jsx:339:33",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:51:9",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:139:7",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:147:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:151:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:156:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:167:34",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:179:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:183:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:184:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:199:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:205:35",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:208:26",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:268:20",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:269:17",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:62:9",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:63:28",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:175:32",
@@ -13407,10 +13513,9 @@
         "frontend/src/pages/dashboard/AccountCareer.jsx:169:20",
         "frontend/src/pages/dashboard/AccountCareer.jsx:191:7",
         "frontend/src/pages/dashboard/AccountCareer.jsx:211:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:24:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:26:35",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:27:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:42:69",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:25:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:27:35",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:28:7",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:44:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9",
@@ -14759,6 +14864,24 @@
     },
     {
       "method": "GET",
+      "path": "/api/workspaces/:workspaceId/organization/analytics",
+      "controller": "OrganizationAnalyticsController",
+      "handler": "overview",
+      "file": "backend/upstream/backend/src/organization/organization-analytics.controller.ts",
+      "line": 21,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/:workspaceId/organization/analytics/position",
+      "controller": "OrganizationAnalyticsController",
+      "handler": "command",
+      "file": "backend/upstream/backend/src/organization/organization-analytics.controller.ts",
+      "line": 33,
+      "column": 3
+    },
+    {
+      "method": "GET",
       "path": "/api/workspaces/:workspaceId/organization/audit",
       "controller": "OrganizationController",
       "handler": "audit",
@@ -14827,6 +14950,15 @@
       "handler": "command",
       "file": "backend/upstream/backend/src/organization/organization-curriculum.controller.ts",
       "line": 23,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspaces/:workspaceId/organization/insights",
+      "controller": "OrganizationAnalyticsController",
+      "handler": "insights",
+      "file": "backend/upstream/backend/src/organization/organization-analytics.controller.ts",
+      "line": 27,
       "column": 3
     },
     {
@@ -18745,6 +18877,555 @@
         "GET /api/workspaces/:workspaceId/organization/people",
         "GET /api/workspaces/:workspaceId/organization/audit",
         "POST /api/workspaces/:workspaceId/organization/audit/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:51:9",
+      "file": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
+      "line": 51,
+      "column": 9,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => query.refetch()}"
+        }
+      ],
+      "calls": [
+        "query.refetch"
+      ],
+      "disabled": null,
+      "declarationSha256": "27b172a5ff1a404b1d18cf2cd8636a2629c1d437d9678dd229dfbf17c5dcda26",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Captures bounded organization activity and restores the pinned period, source revision and saved view for authorized staff.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/analytics",
+        "GET /api/workspaces/:workspaceId/organization/insights",
+        "POST /api/workspaces/:workspaceId/organization/analytics/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:139:7",
+      "file": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
+      "line": 139,
+      "column": 7,
+      "tag": "form",
+      "events": [
+        {
+          "event": "onSubmit",
+          "expression": "{event => {\n          event.preventDefault();\n          if (blocked) return;\n          const form = new FormData(event.currentTarget);\n          void command('capture', { filters: { period: Number(form.get('period')), cohortId: form.get('cohortId') || null, source: form.get('source') } });\n        }}"
+        }
+      ],
+      "calls": [
+        "Number",
+        "command",
+        "event.preventDefault",
+        "form.get"
+      ],
+      "disabled": null,
+      "declarationSha256": "cfd4bede0ddd0fcd343372124df434d2d80e17ebe02712ab71ea486250a6553d",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Captures bounded organization activity and restores the pinned period, source revision and saved view for authorized staff.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/analytics",
+        "GET /api/workspaces/:workspaceId/organization/insights",
+        "POST /api/workspaces/:workspaceId/organization/analytics/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:147:11",
+      "file": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
+      "line": 147,
+      "column": 11,
+      "tag": "select",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "9e83253fbf6665a0a606142989a8bae73fdac7647a1301af29f6b7bf3f93aae1",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Captures bounded organization activity and restores the pinned period, source revision and saved view for authorized staff.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/analytics",
+        "GET /api/workspaces/:workspaceId/organization/insights",
+        "POST /api/workspaces/:workspaceId/organization/analytics/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:151:11",
+      "file": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
+      "line": 151,
+      "column": 11,
+      "tag": "select",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "eb2636c72e6b5b54170d9447f4f20cca09690553c73b87e1f4585d2b37f1f4eb",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Captures bounded organization activity and restores the pinned period, source revision and saved view for authorized staff.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/analytics",
+        "GET /api/workspaces/:workspaceId/organization/insights",
+        "POST /api/workspaces/:workspaceId/organization/analytics/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:156:11",
+      "file": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
+      "line": 156,
+      "column": 11,
+      "tag": "select",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "ef6bdf5a174543e4915ba3a39291d4dbcd37f065d36a67674c42724cedde0ac2",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Captures bounded organization activity and restores the pinned period, source revision and saved view for authorized staff.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/analytics",
+        "GET /api/workspaces/:workspaceId/organization/insights",
+        "POST /api/workspaces/:workspaceId/organization/analytics/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:167:34",
+      "file": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
+      "line": 167,
+      "column": 34,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => send(retry)}"
+        }
+      ],
+      "calls": [
+        "send"
+      ],
+      "disabled": null,
+      "declarationSha256": "f1108c63e9894b3c5b9a6520e6adfcb75b744f00cf2d46a5a40887be7e86b171",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Captures bounded organization activity and restores the pinned period, source revision and saved view for authorized staff.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/analytics",
+        "GET /api/workspaces/:workspaceId/organization/insights",
+        "POST /api/workspaces/:workspaceId/organization/analytics/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:179:11",
+      "file": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
+      "line": 179,
+      "column": 11,
+      "tag": "summary",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "ffbaafa6f1041afb53cd7ad0681c841898649a4ed452cca7c0406b9fe8b5ffd2",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Captures bounded organization activity and restores the pinned period, source revision and saved view for authorized staff.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/analytics",
+        "GET /api/workspaces/:workspaceId/organization/insights",
+        "POST /api/workspaces/:workspaceId/organization/analytics/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:183:11",
+      "file": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
+      "line": 183,
+      "column": 11,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => show('summary')}"
+        }
+      ],
+      "calls": [
+        "show"
+      ],
+      "disabled": "disabled={blocked || position.detail === 'summary'}",
+      "declarationSha256": "e4b6e2e16ae0e88c5ce5c3e50316367f3333b9350c1feb5caa3404e1dbafb4b2",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Captures bounded organization activity and restores the pinned period, source revision and saved view for authorized staff.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/analytics",
+        "GET /api/workspaces/:workspaceId/organization/insights",
+        "POST /api/workspaces/:workspaceId/organization/analytics/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:184:11",
+      "file": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
+      "line": 184,
+      "column": 11,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => show('activity')}"
+        }
+      ],
+      "calls": [
+        "show"
+      ],
+      "disabled": "disabled={blocked || position.detail === 'activity'}",
+      "declarationSha256": "e3e03bbb40ea62bb8a3d784145b9160d8ee28b200d6b60f16b0eba21e3850902",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Captures bounded organization activity and restores the pinned period, source revision and saved view for authorized staff.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/analytics",
+        "GET /api/workspaces/:workspaceId/organization/insights",
+        "POST /api/workspaces/:workspaceId/organization/analytics/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:199:11",
+      "file": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
+      "line": 199,
+      "column": 11,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => open(item.id)}"
+        }
+      ],
+      "calls": [
+        "open"
+      ],
+      "disabled": "disabled={blocked || position.snapshotId === item.id}",
+      "declarationSha256": "fc76b1b0f92ad7a90c617365cf761ae25361a76427e1dc330095ef513eb6d497",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Captures bounded organization activity and restores the pinned period, source revision and saved view for authorized staff.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/analytics",
+        "GET /api/workspaces/:workspaceId/organization/insights",
+        "POST /api/workspaces/:workspaceId/organization/analytics/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:205:35",
+      "file": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
+      "line": 205,
+      "column": 35,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => command('position', { position: { ...position, historyAfter: null } })}"
+        }
+      ],
+      "calls": [
+        "command"
+      ],
+      "disabled": "disabled={blocked}",
+      "declarationSha256": "6b6cce0ba125f091b0490bf5c27e93c9ebed251d982e0424099b3076c9295358",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Captures bounded organization activity and restores the pinned period, source revision and saved view for authorized staff.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/analytics",
+        "GET /api/workspaces/:workspaceId/organization/insights",
+        "POST /api/workspaces/:workspaceId/organization/analytics/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:208:26",
+      "file": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
+      "line": 208,
+      "column": 26,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => command('position', { position: { ...position, historyAfter: history.next } })}"
+        }
+      ],
+      "calls": [
+        "command"
+      ],
+      "disabled": "disabled={blocked}",
+      "declarationSha256": "30977934479ac736f41c46fd75d232adaa10f3192e57a8914b833549324535e7",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Captures bounded organization activity and restores the pinned period, source revision and saved view for authorized staff.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/analytics",
+        "GET /api/workspaces/:workspaceId/organization/insights",
+        "POST /api/workspaces/:workspaceId/organization/analytics/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:268:20",
+      "file": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
+      "line": 268,
+      "column": 20,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => show('activity', newer)}"
+        }
+      ],
+      "calls": [
+        "show"
+      ],
+      "disabled": "disabled={blocked}",
+      "declarationSha256": "97a7f3395a826920e96a4fc7726d74e49ac01eeca5b9f51cd130d138f09cf5a1",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Captures bounded organization activity and restores the pinned period, source revision and saved view for authorized staff.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/analytics",
+        "GET /api/workspaces/:workspaceId/organization/insights",
+        "POST /api/workspaces/:workspaceId/organization/analytics/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:269:17",
+      "file": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
+      "line": 269,
+      "column": 17,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => show('activity', older)}"
+        }
+      ],
+      "calls": [
+        "show"
+      ],
+      "disabled": "disabled={blocked}",
+      "declarationSha256": "8ab7c9e37afb991bd13453dfcebaf97b4f319c462a3d50c0bf6fadef8afcdbd9",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Captures bounded organization activity and restores the pinned period, source revision and saved view for authorized staff.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/analytics",
+        "GET /api/workspaces/:workspaceId/organization/insights",
+        "POST /api/workspaces/:workspaceId/organization/analytics/position"
       ],
       "hostedVerified": false
     },
@@ -65970,9 +66651,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/OrganizationRooms.jsx:24:7",
+      "id": "frontend/src/pages/dashboard/OrganizationRooms.jsx:25:7",
       "file": "frontend/src/pages/dashboard/OrganizationRooms.jsx",
-      "line": 24,
+      "line": 25,
       "column": 7,
       "tag": "button",
       "events": [],
@@ -66000,9 +66681,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/OrganizationRooms.jsx:26:35",
+      "id": "frontend/src/pages/dashboard/OrganizationRooms.jsx:27:35",
       "file": "frontend/src/pages/dashboard/OrganizationRooms.jsx",
-      "line": 26,
+      "line": 27,
       "column": 35,
       "tag": "input",
       "events": [],
@@ -66030,45 +66711,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/OrganizationRooms.jsx:27:7",
+      "id": "frontend/src/pages/dashboard/OrganizationRooms.jsx:28:7",
       "file": "frontend/src/pages/dashboard/OrganizationRooms.jsx",
-      "line": 27,
+      "line": 28,
       "column": 7,
       "tag": "select",
       "events": [],
       "calls": [],
       "disabled": "disabled",
       "declarationSha256": "ee4f740488bafb500cb45f6daf6445ca144913b8af96226f947fa668b892fc6a",
-      "routeIds": [
-        "/dashboard/curriculum",
-        "/dashboard/insights",
-        "/dashboard/analytics",
-        "/dashboard/cohorts",
-        "/dashboard/library",
-        "/dashboard/growth",
-        "/dashboard/progress"
-      ],
-      "reviewProfile": "client-presentation",
-      "state": "intentionally-unreleased",
-      "execution": "client",
-      "classificationReason": "Presents original organization reporting and content areas without inferring metrics or permissions.",
-      "followUp": [
-        "SCOPE-06",
-        "PLAT-01"
-      ],
-      "endpointEvidence": [],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/pages/dashboard/OrganizationRooms.jsx:42:69",
-      "file": "frontend/src/pages/dashboard/OrganizationRooms.jsx",
-      "line": 42,
-      "column": 69,
-      "tag": "select",
-      "events": [],
-      "calls": [],
-      "disabled": "disabled",
-      "declarationSha256": "6fbbe6d0c50a8a196b334911316851108f9c13fe4c97ca20ea4c979ce7ce1301",
       "routeIds": [
         "/dashboard/curriculum",
         "/dashboard/insights",
@@ -66097,8 +66748,9 @@
       "tag": "Link",
       "events": [],
       "calls": [],
+      "destination": "/dashboard/classes",
       "disabled": null,
-      "declarationSha256": "d6fcada69ee04e45b66d9f59904b033d54fd2ec3e55e519b9015662a71a43ca0",
+      "declarationSha256": "2ccac83ee5d162110f74df1f546b90f63552a0658764928284b49fd6f9b58108",
       "routeIds": [
         "/dashboard/curriculum",
         "/dashboard/insights",
@@ -77814,7 +78466,11 @@
     },
     {
       "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
-      "sourceSha256": "a444134f5777b551325fffab63f4ace965f6f4c23e435622ffe34cb0fde30f0b"
+      "sourceSha256": "d0b23b947b5c45added7c5951771a0de99be52c0fb1ab5b9509a60acc0ecbea2"
+    },
+    {
+      "file": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
+      "sourceSha256": "60193b58e292078c5dc38acdc10d29a613b7d5dd1e345acc7af4dbd977953b9c"
     },
     {
       "file": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
@@ -77950,7 +78606,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx",
-      "sourceSha256": "dd6bf8c19d12204c85f0cec08f74c5f418bdb18ae80ac3ef00ba9ab2050b8428"
+      "sourceSha256": "f59dc6dcf124bc63067a51f88695ef436d4f0ad3a66a07cea40f836ce123f764"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
@@ -78654,7 +79310,7 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "406d2bdf9e2b547cd4f68d22ece8ec9e1a6120e695218d26ed6111b65cef72a6"
+      "sourceSha256": "0d22115b82dea2718ac059b0e043a13e671968222fe6ee91d5ff767e7d30a045"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
@@ -78942,7 +79598,7 @@
     },
     {
       "file": "frontend/src/lib/organizationCopy.js",
-      "sourceSha256": "5dac061494ebbf26651d31215bc8e77fd0b02d0b3377a0f4d15d8c6d45500f65"
+      "sourceSha256": "5d26e3d66dac5b660ba855072aa1fc9b4bf1af4bb45a0fb5d9f401247541b4e5"
     },
     {
       "file": "frontend/src/lib/PageMeta.jsx",
@@ -79198,7 +79854,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/OrganizationRooms.jsx",
-      "sourceSha256": "d4690db204ed5261cb9f5b3304173c40ab4efdf94812e187f464efad79d63df7"
+      "sourceSha256": "10f1ee388918b725a2d52cd0014c2638ca5198ecca86fa14c46f23bc8e853703"
     },
     {
       "file": "frontend/src/pages/dashboard/ParentNotifications.jsx",
@@ -79565,12 +80221,16 @@
       "sourceSha256": "5342527e5647b02b4914c272c7819210345d65c08d8da96b72487740442a2690"
     },
     {
+      "file": "frontend/src/services/organizationAnalyticsClient.js",
+      "sourceSha256": "2e0be16d1f24764a629571a0d2abe835ee440e7c038fdb58a76b492b95fa8ce6"
+    },
+    {
       "file": "frontend/src/services/organizationBillingService.js",
       "sourceSha256": "8bd8622462bf7eed2a9f4249e69d69057f64009bd3814ff120d9140e42915279"
     },
     {
       "file": "frontend/src/services/organizationClient.js",
-      "sourceSha256": "927e5b2434048b7f48dba0ea0518f978cedbdc9d160223bdf4c3a4b43e70477e"
+      "sourceSha256": "298817c6ee96cd3f1ad72f4f1ffab76b0c5bf8afc2b5676522c5599a0d5a917b"
     },
     {
       "file": "frontend/src/services/organizationCohortsClient.js",
@@ -79586,7 +80246,7 @@
     },
     {
       "file": "frontend/src/services/organizationPolicy.js",
-      "sourceSha256": "b4c63bba33f241d3df797f1388366e4e056e0d03395a39a8016b2f2339585a80"
+      "sourceSha256": "db3f8beca03b5331f1efa397f048443edb6e9f4a8b0f328ba70f3f24ed42c49a"
     },
     {
       "file": "frontend/src/services/parentNotificationService.ts",
@@ -79704,7 +80364,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sourceSha256": "fd75c1fff0c900538b97ef1dc23385215beb7e295472471033df59623b45bc0d"
+      "sourceSha256": "68735f6563023f58bee8c3082875f0cf27af6a0ca1303dcd92d5c465847940e2"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.controller.ts",
@@ -79801,6 +80461,10 @@
     {
       "file": "backend/upstream/backend/src/organization/cohort.controller.ts",
       "sourceSha256": "1c41f21af662f2671ae3206a090b026affb2fd003c909353cfb65b8359ddb85b"
+    },
+    {
+      "file": "backend/upstream/backend/src/organization/organization-analytics.controller.ts",
+      "sourceSha256": "509dcd71ae34ef4e62b679d9e645f15c3926d16a2a28bd09715ef9767ded2146"
     },
     {
       "file": "backend/upstream/backend/src/organization/organization-curriculum.controller.ts",
@@ -80054,6 +80718,21 @@
           "GET /api/workspaces/:workspaceId/organization/people",
           "GET /api/workspaces/:workspaceId/organization/audit",
           "POST /api/workspaces/:workspaceId/organization/audit/position"
+        ]
+      },
+      "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx": {
+        "profile": "authenticated-account",
+        "state": "connected",
+        "execution": "server",
+        "reason": "Captures bounded organization activity and restores the pinned period, source revision and saved view for authorized staff.",
+        "followUp": [
+          "SCOPE-06",
+          "SYNC-02"
+        ],
+        "endpoints": [
+          "GET /api/workspaces/:workspaceId/organization/analytics",
+          "GET /api/workspaces/:workspaceId/organization/insights",
+          "POST /api/workspaces/:workspaceId/organization/analytics/position"
         ]
       },
       "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx": {
@@ -83906,15 +84585,15 @@
   },
   "counts": {
     "routes": 71,
-    "registeredEndpoints": 191,
-    "controlDeclarations": 1859,
-    "routeReachableDeclarations": 1122,
-    "controlFiles": 234,
+    "registeredEndpoints": 194,
+    "controlDeclarations": 1872,
+    "routeReachableDeclarations": 1135,
+    "controlFiles": 235,
     "states": {
-      "connected": 1032,
+      "connected": 1046,
       "preview": 18,
       "missing": 58,
-      "intentionally-unreleased": 751
+      "intentionally-unreleased": 750
     }
   }
 }

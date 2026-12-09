@@ -167,7 +167,9 @@ function ConnectedWorkspaceShell() {
   if (!['student', 'teacher', 'parent', 'professional', 'organization'].includes(role)) {
     return unavailable('Your account role could not be confirmed.', connected.retry);
   }
-  const permitted = canAccessDashboardPath(role, location.pathname) &&
+  const organizationInsights = role === 'organization' && location.pathname === '/dashboard/insights' &&
+    user.account_features?.organization_analytics === true;
+  const permitted = (canAccessDashboardPath(role, location.pathname) || organizationInsights) &&
     (role !== 'organization' || organizationSectionKind(location.pathname) !== 'personal');
   return shellFor(<div className="workspace-surface min-h-full overflow-hidden">
     {permitted ? <Outlet key={active.id} /> : <RoleAreaUnavailable />}

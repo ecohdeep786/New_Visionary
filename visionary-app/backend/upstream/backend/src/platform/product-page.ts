@@ -25,6 +25,7 @@ import { SupportController } from '../notifications/support.controller';
 import { SeatRequestController } from '../organization/seat-request.controller';
 import { CohortController } from '../organization/cohort.controller';
 import { OrganizationCurriculumController } from '../organization/organization-curriculum.controller';
+import { OrganizationAnalyticsController } from '../organization/organization-analytics.controller';
 import { OrganizationController } from '../organization/organization.controller';
 import { PrivacyJobsController } from '../privacycore/privacy-jobs.controller';
 
@@ -64,6 +65,7 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
   const seatRequests = app.get(SeatRequestController);
   const cohorts = app.get(CohortController);
   const organizationCurriculum = app.get(OrganizationCurriculumController);
+  const organizationAnalytics = app.get(OrganizationAnalyticsController);
   return async (req: Request): Promise<RenderedPage> => {
     const url = new URL(origin);
     const requested = req.originalUrl;
@@ -159,6 +161,9 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
         if (orgCurriculumPath) return await organizationCurriculum.list(scoped, orgCurriculumPath[1], query);
         const cohortPath = /^\/workspaces\/([A-Za-z0-9_-]+)\/organization\/cohorts$/.exec(resource.pathname);
         if (cohortPath) return await cohorts.list(scoped, cohortPath[1], query);
+        const analyticsPath = /^\/workspaces\/([A-Za-z0-9_-]+)\/organization\/(analytics|insights)$/.exec(resource.pathname);
+        if (analyticsPath) return analyticsPath[2] === 'analytics'
+          ? await organizationAnalytics.overview(scoped, analyticsPath[1], query) : await organizationAnalytics.insights(scoped, analyticsPath[1], query);
         const organizationPath = /^\/workspaces\/([A-Za-z0-9_-]+)\/organization\/(people|audit)$/.exec(resource.pathname);
         if (organizationPath) return organizationPath[2] === 'people'
           ? await organization.people(scoped, organizationPath[1], query) : await organization.audit(scoped, organizationPath[1], query);

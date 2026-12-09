@@ -9,10 +9,11 @@ import WorkspaceEmptyState from '@/components/dashboard/WorkspaceEmptyState';
 import WorkspaceDetails from '@/components/dashboard/WorkspaceDetails';
 import AccountCohorts from '@/components/dashboard/AccountCohorts';
 import AccountOrganizationCurriculum from '@/components/dashboard/AccountOrganizationCurriculum';
+import AccountOrganizationAnalytics from '@/components/dashboard/AccountOrganizationAnalytics';
 import { useAuth } from '@/lib/AuthContext';
 
 export default function OrganizationRooms({ area }) {
-  const { ctx: { locale }, active } = useWorkspace();
+  const { ctx: { locale, role }, active } = useWorkspace();
   const { account } = useAuth();
   const org = key => organizationCopy(locale, key);
   const t = primaryWorkspaceCopy(locale);
@@ -28,20 +29,19 @@ export default function OrganizationRooms({ area }) {
     <section className="v-card"><h2 className="text-lg font-medium">{org('Content versions')}</h2><div id="content-status"><WorkspaceEmptyState illustration="document" title={org('Start with one sourced content draft.')} description={unavailable} /></div></section>
   </div>;
   if (area === 'cohorts') return <AccountCohorts {...{ account, active, locale }} />;
-  const teaching = area === 'insights';
-  const metrics = teaching ? ['Your classes', 'Connected students', 'Class assignments'] : ['Linked classes', 'Connected people', 'Class assignments'];
+  if (area === 'analytics' || area === 'insights' && role === 'organization') {
+    return <AccountOrganizationAnalytics {...{ account, active, area, locale }} />;
+  }
+  const metrics = ['Your classes', 'Connected students', 'Class assignments'];
   return <div className="v-page" lang={locale}>
-    <WorkspaceIntro eyebrow={t(teaching ? 'Teaching' : 'Organization')} title={t(teaching ? 'Teaching insights' : 'Institution analytics')}
-      description={t(teaching ? 'An overview of your classes, connected learners, and teaching workload.' : 'A focused view of your institution’s roster and explicitly linked classrooms.')} icon={teaching ? BookOpen : GraduationCap} />
+    <WorkspaceIntro eyebrow={t('Teaching')} title={t('Teaching insights')}
+      description={t('An overview of your classes, connected learners, and teaching workload.')} icon={BookOpen} />
     <dl className="v-role-metrics grid gap-4 sm:grid-cols-3">{metrics.map((label,index) => {
       const Icon = [GraduationCap,Users,BarChart3][index];
       return <div key={label} className="v-card"><Icon size={20} aria-hidden="true" /><dt className="v-muted mt-3">{t(label)}</dt><dd className="text-xl" aria-label={unavailable}>—</dd></div>;
     })}</dl>
-    {!teaching && <section className="v-card"><h2 className="text-lg font-medium">{org('Scoped learning evidence')}</h2>
-      <p className="v-muted mt-2">{org('Only recorded work from active learners in explicitly linked classes. Personal projects and conversations are excluded.')}</p>
-      <label className="mt-4 block text-sm">{org('Evidence period')}<select disabled className="v-field mt-2"><option>{org('Last 7 days')}</option><option>{org('Last 30 days')}</option></select></label></section>}
-    <section className="v-card"><WorkspaceEmptyState illustration="research" title={t(teaching ? 'Insights start with a class' : 'Institution analytics')} description={unavailable}>
-      <Link className="v-button" to={teaching ? '/dashboard/classes' : '/dashboard/cohorts'}>{t(teaching ? 'Go to classes' : 'Cohorts')}</Link>
+    <section className="v-card"><WorkspaceEmptyState illustration="research" title={t('Insights start with a class')} description={unavailable}>
+      <Link className="v-button" to="/dashboard/classes">{t('Go to classes')}</Link>
     </WorkspaceEmptyState></section>
   </div>;
 }

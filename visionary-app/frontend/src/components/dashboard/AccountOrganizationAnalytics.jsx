@@ -1,0 +1,272 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { firebaseAuth } from '@/api/firebase/authAdapter';
+import { organizationCopy } from '@/lib/organizationCopy';
+import { analyticsPeriods, organizationAnalyticsClient, organizationAnalyticsKey, organizationAnalyticsLink,
+  organizationAnalyticsSelection } from '@/services/organizationAnalyticsClient';
+import ProductAction from '@/components/ui/ProductAction';
+import ProductPanel from '@/components/ui/ProductPanel';
+
+const currentAccount = () => firebaseAuth.currentProfile()?.id;
+const unauthorized = error => [401, 403, 404].includes(error?.status);
+const sources = { all: 'All activity', cohorts: 'Cohort activity', curriculum: 'Curriculum activity' };
+const activityLabels = { cohortChanges: 'Cohort changes', assigned: 'Topics assigned', withdrawn: 'Assignments withdrawn' };
+const activityTypes = source => source === 'cohorts' ? ['cohortChanges'] :
+  source === 'curriculum' ? ['assigned', 'withdrawn'] : Object.keys(activityLabels);
+
+export default function AccountOrganizationAnalytics({ account, active, locale, area }) {
+  const t = (name, params) => organizationCopy(locale, name, params);
+  const mode = area === 'insights' ? 'insights' : 'analytics';
+  const title = t(mode === 'insights' ? 'Organization insights' : 'Organization analytics');
+  const canRead = account?.account_features?.organization_analytics && active && !active.isPersonal && ['OWNER', 'ADMIN'].includes(active.role);
+  return <div className="v-page" lang={locale}>
+    {canRead ? <AnalyticsPage key={account.id + ':' + active.id + ':' + mode} uid={account.id} workspace={active.id} {...{ mode, locale, t, title }} /> :
+      <AnalyticsAccess {...{ t, title }} />}
+  </div>;
+}
+
+function AnalyticsAccess({ t, title }) {
+  return <>
+    <header><h1 className="v-title">{title}</h1></header>
+    <ProductPanel><p className="v-muted">{t('Choose an approved organization workspace where you can view analytics.')}</p>
+      <ProductAction className="mt-4" to="/dashboard/workspaces">{t('Workspaces')}</ProductAction>
+    </ProductPanel>
+  </>;
+}
+
+function AnalyticsPage({ uid, workspace, mode, locale, t, title }) {
+  const [params] = useSearchParams();
+  const selection = useMemo(() => organizationAnalyticsSelection(params), [params]);
+  const client = useMemo(() => organizationAnalyticsClient(uid, workspace, currentAccount), [uid, workspace]);
+  const key = organizationAnalyticsKey(uid, workspace, mode, selection);
+  const query = useQuery({ queryKey: key, queryFn: ({ signal }) => client.list(mode, selection, signal),
+    retry: false, retryOnMount: false });
+  if (unauthorized(query.error)) return <AnalyticsAccess {...{ t, title }} />;
+  if (query.isError || !query.data) return <>
+    <header><h1 className="v-title">{title}</h1></header>
+    <ProductPanel>
+      <p role={query.isError ? 'alert' : 'status'}>{t(query.isError ? 'The analytics snapshot could not be loaded.' : 'Loading analytics…')}</p>
+      {query.isError && <div className="mt-4 flex flex-wrap gap-3">
+        <ProductAction busy={query.isFetching} onClick={() => query.refetch()}>{t('Refresh analytics')}</ProductAction>
+        {selection.position && <ProductAction to={'/dashboard/' + mode}>{t('Load saved view')}</ProductAction>}
+      </div>}
+    </ProductPanel>
+  </>;
+  return <AnalyticsWorkspace {...{ uid, workspace, mode, locale, t, title, client, selection }}
+    data={query.data} refresh={query.refetch} />;
+}
+
+function AnalyticsWorkspace({ uid, workspace, mode, locale, t, title, client, selection, data, refresh }) {
+  const navigate = useNavigate();
+  const cache = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState(null);
+  const [retry, setRetry] = useState(null);
+  const operation = useRef(null);
+  useEffect(() => () => operation.current?.abort(), []);
+  const { filters, position, history, report, insights, targets } = data;
+  const current = useMemo(() => ({ position, filters, targetAfter: selection.targetAfter }), [position, filters, selection.targetAfter]);
+  useEffect(() => {
+    if (selection.position || !position.snapshotId) return;
+    cache.setQueryData(organizationAnalyticsKey(uid, workspace, mode, current), data);
+    navigate(organizationAnalyticsLink(mode, current), { replace: true, preventScrollReset: true });
+  }, [cache, current, data, mode, navigate, position.snapshotId, selection.position, uid, workspace]);
+  const blocked = busy || Boolean(retry);
+
+  const send = useCallback(async body => {
+    if (operation.current) return;
+    const controller = new AbortController();
+    operation.current = controller;
+    setBusy(true);
+    setNotice(null);
+    try {
+      await client.command(body, controller.signal);
+      const next = await client.list(mode, { position: null, filters: null, targetAfter: selection.targetAfter }, controller.signal);
+      const destination = { position: next.position, filters: next.filters, targetAfter: selection.targetAfter };
+      cache.setQueryData(organizationAnalyticsKey(uid, workspace, mode, destination), next);
+      cache.removeQueries({ queryKey: organizationAnalyticsKey(uid, workspace, mode,
+        { position: null, filters: null, targetAfter: selection.targetAfter }), exact: true });
+      navigate(organizationAnalyticsLink(mode, destination), { replace: true, preventScrollReset: true });
+      setRetry(null);
+      setNotice({ text: body.action === 'capture' ? 'Snapshot captured and saved' : 'Saved to your account' });
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      if (error?.status === 409 || unauthorized(error) || error?.status === 400) {
+        setRetry(null);
+        setNotice({ text: 'The saved analytics view changed. Review the current snapshot.', error: true });
+        await refresh();
+      } else {
+        setRetry(body);
+        setNotice({ text: 'The change could not be confirmed. Retry the same action.', error: true });
+      }
+    } finally {
+      operation.current = null;
+      if (!controller.signal.aborted) setBusy(false);
+    }
+  }, [cache, client, mode, navigate, refresh, selection.targetAfter, uid, workspace]);
+
+  function command(action, payload) {
+    return send({ action, commandId: crypto.randomUUID(), expectedRevision: data.revision, ...payload });
+  }
+
+  function show(detail, activityAfter = null) {
+    return command('position', { position: { ...position, detail, activityAfter } });
+  }
+
+  function open(snapshotId) {
+    return command('position', { position: { ...position, snapshotId, detail: position.detail, activityAfter: null } });
+  }
+
+  const cohorts = report?.cohortId && !targets.items.some(item => item.id === report.cohortId)
+    ? [{ id: report.cohortId, name: report.cohortName, archived: false }, ...targets.items] : targets.items;
+  const formatDay = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
+  const formatTime = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
+  const formatNumber = new Intl.NumberFormat(locale);
+  const time = value => formatTime.format(new Date(value));
+  const date = value => formatDay.format(new Date(value));
+  const number = value => formatNumber.format(value);
+
+  return <>
+    <header><h1 className="v-title">{title}</h1><p className="v-muted mt-2">{data.workspaceName}</p></header>
+    <nav className="flex flex-wrap gap-3" aria-label={t('Analytics views')}>
+      <ProductAction to={organizationAnalyticsLink('analytics', current)} aria-current={mode === 'analytics' ? 'page' : undefined}>{t('Analytics')}</ProductAction>
+      <ProductAction to={organizationAnalyticsLink('insights', current)} aria-current={mode === 'insights' ? 'page' : undefined}>{t('Insights')}</ProductAction>
+    </nav>
+
+    <ProductPanel aria-labelledby="analytics-filter-title">
+      <h2 id="analytics-filter-title" className="text-lg font-medium">{t('Snapshot filters')}</h2>
+      <form key={[filters.period, filters.cohortId, filters.source].join(':')} className="mt-4 flex flex-wrap items-end gap-3"
+        onSubmit={event => {
+          event.preventDefault();
+          if (blocked) return;
+          const form = new FormData(event.currentTarget);
+          void command('capture', { filters: { period: Number(form.get('period')), cohortId: form.get('cohortId') || null, source: form.get('source') } });
+        }}>
+        <div><label className="block text-sm" htmlFor="analytics-period">{t('Period')}</label>
+          <select id="analytics-period" className="v-field mt-2" name="period" defaultValue={filters.period}>
+            {analyticsPeriods.map(days => <option key={days} value={days}>{t('Last {days} days', { days })}</option>)}
+          </select></div>
+        <div><label className="block text-sm" htmlFor="analytics-cohort">{t('Cohort')}</label>
+          <select id="analytics-cohort" className="v-field mt-2" name="cohortId" defaultValue={filters.cohortId ?? ''}>
+            <option value="">{t('All cohorts')}</option>
+            {cohorts.map(item => <option key={item.id} value={item.id}>{item.name}{item.archived ? ' · ' + t('Archived') : ''}</option>)}
+          </select></div>
+        <div><label className="block text-sm" htmlFor="analytics-source">{t('Activity source')}</label>
+          <select id="analytics-source" className="v-field mt-2" name="source" defaultValue={filters.source}>
+            {Object.entries(sources).map(([id, label]) => <option key={id} value={id}>{t(label)}</option>)}
+          </select></div>
+        <ProductAction type="submit" variant="primary" disabled={Boolean(retry)} busy={busy}>{t('Capture snapshot')}</ProductAction>
+      </form>
+      {(selection.targetAfter || targets.next) && <nav className="mt-4 flex flex-wrap gap-3" aria-label={t('Cohort pages')}>
+        {selection.targetAfter && <ProductAction to={organizationAnalyticsLink(mode, { ...current, targetAfter: null })}>{t('First cohort page')}</ProductAction>}
+        {targets.next && <ProductAction to={organizationAnalyticsLink(mode, { ...current, targetAfter: targets.next })}>{t('More cohorts')}</ProductAction>}
+      </nav>}
+    </ProductPanel>
+    {notice && <div className={notice.error ? 'v-notice v-error' : 'v-muted'} role={notice.error ? 'alert' : 'status'}>
+      {t(notice.text)} {retry && <ProductAction onClick={() => send(retry)} busy={busy}>{t('Retry change')}</ProductAction>}
+    </div>}
+
+    {report ? <>
+      <ProductPanel aria-labelledby="analytics-snapshot-title">
+        <h2 id="analytics-snapshot-title" className="text-lg font-medium">{t('Saved snapshot')}</h2>
+        <p className="mt-2 v-muted">{report.cohortName ?? t('All cohorts')} · {t(sources[report.source])}</p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div><p className="text-sm v-muted">{t('Period starts')}</p><time dateTime={report.periodStart}>{t('{date} UTC', { date: time(report.periodStart) })}</time></div>
+          <div><p className="text-sm v-muted">{t('Captured through')}</p><time dateTime={report.capturedAt}>{t('{date} UTC', { date: time(report.capturedAt) })}</time></div>
+        </div>
+        <details className="mt-4 text-sm">
+          <summary>{t('Source revision')}</summary>
+          <code className="mt-2 block break-all">{report.sourceRevision}</code>
+        </details>
+        <div className="flex flex-wrap gap-3 mt-4">
+          <ProductAction disabled={blocked || position.detail === 'summary'} onClick={() => show('summary')}>{t('Summary')}</ProductAction>
+          <ProductAction disabled={blocked || position.detail === 'activity'} onClick={() => show('activity')}>{t('Activity by day')}</ProductAction>
+        </div>
+      </ProductPanel>
+      {report.activity ? <ActivityTable {...{ report, t, number, date, blocked, show }} /> :
+        <ReportSummary {...{ report, insights, t, number, date }} />}
+    </> : <ProductPanel><p className="v-muted">{t('Capture a snapshot to see recorded activity for the selected period.')}</p></ProductPanel>}
+
+    <ProductPanel aria-labelledby="analytics-history-title">
+      <h2 id="analytics-history-title" className="text-lg font-medium">{t('Snapshot history')}</h2>
+      {history.items.length ? <ul className="mt-3 divide-y">
+        {history.items.map(item => <li className="py-3 flex flex-wrap justify-between items-center gap-3" key={item.id}>
+          <div className="min-w-0">
+            <p className="font-medium">{item.cohortName ?? t('All cohorts')} · {t(sources[item.source])}</p>
+            <p className="v-muted text-sm">{t('Last {days} days', { days: item.period })} · {t('{date} UTC', { date: time(item.capturedAt) })}</p>
+          </div>
+          <ProductAction disabled={blocked || position.snapshotId === item.id} onClick={() => open(item.id)}>
+            {t(position.snapshotId === item.id ? 'Open snapshot' : 'View snapshot')}
+          </ProductAction>
+        </li>)}
+      </ul> : <p className="v-muted mt-3">{t('No saved snapshots on this page.')}</p>}
+      {(position.historyAfter || history.next) && <nav className="mt-4 flex flex-wrap gap-3" aria-label={t('Snapshot pages')}>
+        {position.historyAfter && <ProductAction disabled={blocked} onClick={() => command('position', { position: { ...position, historyAfter: null } })}>
+          {t('First page')}
+        </ProductAction>}
+        {history.next && <ProductAction disabled={blocked} onClick={() => command('position', { position: { ...position, historyAfter: history.next } })}>
+          {t('Older snapshots')}
+        </ProductAction>}
+      </nav>}
+    </ProductPanel>
+  </>;
+}
+
+function ReportSummary({ report, insights, t, number, date }) {
+  const { metrics } = report;
+  const categories = activityTypes(report.source);
+  const maximum = Math.max(1, ...categories.map(key => metrics[key]));
+  return <>
+    <ProductPanel aria-labelledby="analytics-census">
+      <h2 id="analytics-census" className="text-lg font-medium">{t('At capture')}</h2>
+      <dl className="mt-4 grid gap-4 sm:grid-cols-3">
+        <div><dt className="v-muted">{t('Active cohorts')}</dt><dd className="mt-1 text-2xl font-medium tabular-nums">{number(metrics.activeCohorts)}</dd></div>
+        <div><dt className="v-muted">{t('Active curriculum assignments')}</dt><dd className="mt-1 text-2xl font-medium tabular-nums">{number(metrics.activeAssignments)}</dd></div>
+        <div><dt className="v-muted">{t('Cohort members')}</dt><dd className="mt-1 text-2xl font-medium tabular-nums">
+          {metrics.cohortMembers === null ? t('Under 5') : number(metrics.cohortMembers)}
+        </dd></div>
+      </dl>
+    </ProductPanel>
+    <ProductPanel aria-labelledby="analytics-activity">
+      <h2 id="analytics-activity" className="text-lg font-medium">{t('Recorded activity')}</h2>
+      <dl className="mt-4 grid gap-4">
+        {categories.map(kind => <div key={kind}>
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <dt>{t(activityLabels[kind])}</dt><dd className="font-medium tabular-nums">{number(metrics[kind])}</dd>
+          </div>
+          <div className="h-2 mt-2 rounded-full bg-black/10 dark:bg-white/10" aria-hidden="true">
+            <div className="h-full rounded-full bg-[var(--v-accent)]" style={{ width: (100 * metrics[kind] / maximum) + '%' }} />
+          </div>
+        </div>)}
+      </dl>
+      {insights && <dl className="mt-5 grid gap-3 sm:grid-cols-2">
+        <div><dt className="v-muted">{t('Days with recorded activity')}</dt><dd className="mt-1">{number(insights.activityDays)}</dd></div>
+        <div><dt className="v-muted">{t('Busiest day')}</dt><dd className="mt-1">{insights.busiest ? date(insights.busiest.day) : t('No recorded activity')}</dd></div>
+      </dl>}
+    </ProductPanel>
+  </>;
+}
+
+function ActivityTable({ report, t, date, number, blocked, show }) {
+  const categories = activityTypes(report.source);
+  const { items, older, newer, hasNewer } = report.activity;
+  return <ProductPanel aria-labelledby="analytics-activity">
+    <h2 id="analytics-activity" className="text-lg font-medium">{t('Activity by day')}</h2>
+    <div className="mt-4 overflow-x-auto" tabIndex={0} role="region" aria-label={t('Daily activity table')}>
+      <table className="w-full text-left text-sm">
+        <thead><tr className="v-muted"><th scope="col" className="pb-3 pe-3">{t('Date')}</th>
+          {categories.map(kind => <th key={kind} scope="col" className="pb-3 pe-3">{t(activityLabels[kind])}</th>)}
+        </tr></thead>
+        <tbody>{items.map(row => <tr key={row.day} className="border-t">
+          <th scope="row" className="font-medium py-3 pe-3"><time dateTime={row.day}>{date(row.day)}</time></th>
+          {categories.map(kind => <td className="py-3 pe-3 tabular-nums" key={kind}>{number(row[kind])}</td>)}
+        </tr>)}</tbody>
+      </table>
+    </div>
+    {(older || hasNewer) && <nav className="mt-4 flex flex-wrap gap-3" aria-label={t('Activity pages')}>
+      {hasNewer && <ProductAction disabled={blocked} onClick={() => show('activity', newer)}>{t('Newer days')}</ProductAction>}
+      {older && <ProductAction disabled={blocked} onClick={() => show('activity', older)}>{t('Older days')}</ProductAction>}
+    </nav>}
+  </ProductPanel>;
+}

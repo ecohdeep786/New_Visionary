@@ -15,7 +15,7 @@ export function organizationPolicy(user, invitations, now=Date.now()) {
  if(typeof profile!=='string'||profile==='owner'||!Object.hasOwn(organizationProfiles,profile))return {profile:null,label:'No administrative permission assigned',organizationEmail:user.organization_id,permissions:[]};
  return {profile,...organizationProfiles[profile],organizationEmail:user.organization_id};
 }
-const sectionCapabilities={people:'members',cohorts:'academic',curriculum:'academic',library:'academic',analytics:'analytics',audit:'audit',subscription:'billing'};
+const sectionCapabilities={people:'members',cohorts:'academic',curriculum:'academic',library:'academic',analytics:'analytics',insights:'analytics',audit:'audit',subscription:'billing'};
 const commonSections=['home','workspaces','connections','notifications','personalization','privacy','profile','settings','support','portfolio'];
 /* FAP-89: what kind of route a path is inside an organization workspace —
  * "capability" (gated by the viewer's administrative profile), "common"

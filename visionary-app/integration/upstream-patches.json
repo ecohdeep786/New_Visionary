@@ -868,6 +868,22 @@
           "afterSha256": "2464dfd24a742fced1a0819381af15970b9c77e6c7e98fb754a985e58a3d09c1"
         }
       ]
+    },
+    {
+      "id": "2026-12-09-organization-analytics",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, section 6.9 and WP-08.",
+      "reason": "Persist period-pinned organization reports and revisioned member view positions.",
+      "diff": "integration/upstream-patches/2026-12-09-organization-analytics.patch",
+      "diffSha256": "830bf3b8b1a3b9aa0681f99ddb8d7413a3dfe8f43ce6c70766c3a8c70b2517ea",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "2464dfd24a742fced1a0819381af15970b9c77e6c7e98fb754a985e58a3d09c1",
+          "afterSha256": "60a58cc115d6beef19df3326c9cd9ff45ba10c2a411478f7b877760644379783"
+        }
+      ]
     }
   ]
 }

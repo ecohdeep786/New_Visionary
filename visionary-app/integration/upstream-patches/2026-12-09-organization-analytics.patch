@@ -1,0 +1,84 @@
+diff --git a/visionary-app/backend/upstream/backend/prisma/schema.prisma b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+index cdcf14ba..cada845c 100644
+--- a/visionary-app/backend/upstream/backend/prisma/schema.prisma
++++ b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+@@ -489,6 +489,7 @@ model Person {
+ /// A workspace owned by one UID and shared with members via memberships.
+ /// The owning UID is authoritative; memberships carry per-member roles/purposes.
+ model Workspace {
++  organizationAnalyticsSnapshots OrganizationAnalyticsSnapshot[]
+   organizationCohorts OrganizationCohort[]
+   billingSeatRequests BillingSeatRequest[]
+   classrooms Classroom[]
+@@ -595,6 +596,7 @@ model LocalMigrationItem {
+ /// Explicit membership linking a person to a workspace with a role/purpose.
+ /// Unique constraint prevents duplicate membership; source/version are tracked.
+ model WorkspaceMembership {
++  organizationAnalyticsPositions OrganizationAnalyticsPosition[]
+   organizationCurriculumEditors OrganizationCurriculumEditor[]
+   organizationCohortMembers OrganizationCohortMember[]
+   organizationCohortEditors OrganizationCohortEditor[]
+@@ -656,6 +658,8 @@ model Invitation {
+ }
+ 
+ model InstitutionApproval {
++  organizationAnalyticsSnapshots OrganizationAnalyticsSnapshot[]
++  organizationAnalyticsPositions OrganizationAnalyticsPosition[]
+   organizationCurriculumAssignments OrganizationCurriculumAssignment[]
+   organizationCurriculumEditors OrganizationCurriculumEditor[]
+   organizationCohorts OrganizationCohort[]
+@@ -682,6 +686,7 @@ model InstitutionApproval {
+ }
+ 
+ model OrganizationCohort {
++  analyticsSnapshots OrganizationAnalyticsSnapshot[]
+   curriculumAssignments OrganizationCurriculumAssignment[]
+   id          String    @id @db.Uuid
+   workspaceId String    @map("workspace_id")
+@@ -714,6 +719,46 @@ model OrganizationCohortMember {
+   @@map("organization_cohort_members")
+ }
+ 
++model OrganizationAnalyticsSnapshot {
++  id              String    @id @db.Uuid
++  workspaceId     String    @map("workspace_id")
++  approvalId      String    @map("approval_id")
++  cohortId        String?   @db.Uuid @map("cohort_id")
++  cohortName      String?   @map("cohort_name")
++  periodDays      Int       @map("period_days")
++  source          String
++  periodStart     DateTime  @db.Timestamptz(3) @map("period_start")
++  capturedAt      DateTime  @db.Timestamptz(3) @map("captured_at")
++  sourceRevision  String    @map("source_revision")
++  metrics         Json
++  activity        Json
++  workspace       Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
++  approval        InstitutionApproval @relation(fields: [approvalId, workspaceId], references: [id, workspaceId], onDelete: NoAction)
++  cohort          OrganizationCohort? @relation(fields: [cohortId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
++  positions       OrganizationAnalyticsPosition[] @relation("AnalyticsSelectedSnapshot")
++  historyPositions OrganizationAnalyticsPosition[] @relation("AnalyticsHistoryAnchor")
++
++  @@index([workspaceId, approvalId, capturedAt(sort: Desc), id(sort: Desc)], map: "organization_analytics_snapshot_page")
++  @@map("organization_analytics_snapshots")
++}
++
++model OrganizationAnalyticsPosition {
++  membershipId  String  @map("membership_id")
++  approvalId    String  @map("approval_id")
++  revision      Int
++  snapshotId    String? @db.Uuid @map("snapshot_id")
++  detail        String
++  historyAfter  String? @db.Uuid @map("history_after")
++  activityAfter DateTime? @db.Date @map("activity_after")
++  membership    WorkspaceMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
++  approval      InstitutionApproval @relation(fields: [approvalId], references: [id], onDelete: Cascade)
++  snapshot      OrganizationAnalyticsSnapshot? @relation("AnalyticsSelectedSnapshot", fields: [snapshotId], references: [id], onDelete: Cascade)
++  historyAnchor OrganizationAnalyticsSnapshot? @relation("AnalyticsHistoryAnchor", fields: [historyAfter], references: [id], onDelete: Cascade)
++
++  @@id([membershipId, approvalId])
++  @@map("organization_analytics_positions")
++}
++
+ model OrganizationCurriculumAssignment {
+   id              String    @id @db.Uuid
+   workspaceId     String    @map("workspace_id")
