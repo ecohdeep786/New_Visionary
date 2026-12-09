@@ -168,13 +168,20 @@ async function verifyEarlierStudy(learner, freshSignIn, teacher, other) {
   assert.deepEqual(item.snapshot.attempts.map(({ selection, correct }) => [selection, correct]), [[1, false], [0, true]]);
 
   // The committed batch alone does not authorize cleanup. The client also needs its owning-store readback.
-  await page.route('**/api/account/migration/local/classroom-studies?**', route => route.abort('failed'), { times: 1 });
+  const studyReadback = url => url.pathname === transfer + '/classroom-studies' && url.searchParams.get('study') === studyId;
+  let deniedReads = 0;
+  await page.route(studyReadback, route => {
+    deniedReads++;
+    return route.abort('failed');
+  });
   const retry = page.waitForResponse(res => res.url().includes(transfer) && res.url().endsWith('/batches'));
   await button(page, 'Try again').click();
   const replay = await expectStatus(await retry);
   assert.equal(replay.replayed, true);
   assert.deepEqual(replay.mapping, applied.mapping);
   await text(page, interruption).waitFor();
+  await page.unroute(studyReadback);
+  assert.ok(deniedReads > 0);
   assert.equal(await storage(), original);
   const pending = transfer + '/status?' + new URLSearchParams({ workspaceId, sourceDigest: applied.sourceDigest });
   assert.equal((await expectStatus(await request(page, pending, uid))).transfer.status, 'in_progress');

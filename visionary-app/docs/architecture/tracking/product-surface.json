@@ -8486,7 +8486,7 @@
         "frontend/src/components/continuity/MigrationReview.jsx:326:9",
         "frontend/src/components/continuity/MigrationReview.jsx:327:46",
         "frontend/src/components/continuity/MigrationReview.jsx:330:76",
-        "frontend/src/components/continuity/MigrationReview.jsx:333:64",
+        "frontend/src/components/continuity/MigrationReview.jsx:333:92",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
@@ -13251,7 +13251,7 @@
         "frontend/src/components/continuity/MigrationReview.jsx:326:9",
         "frontend/src/components/continuity/MigrationReview.jsx:327:46",
         "frontend/src/components/continuity/MigrationReview.jsx:330:76",
-        "frontend/src/components/continuity/MigrationReview.jsx:333:64",
+        "frontend/src/components/continuity/MigrationReview.jsx:333:92",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
@@ -18546,10 +18546,10 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:333:64",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:333:92",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
       "line": 333,
-      "column": 64,
+      "column": 92,
       "tag": "ProductAction",
       "events": [
         {
@@ -65735,7 +65735,7 @@
     },
     {
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "sourceSha256": "9284f637a2e6bd7fb78f089798ede9b9e64514b199f038de177b24222314e73c"
+      "sourceSha256": "fd2b44906e5693af0229e7a0cfb73790f5ed8205bcb212e6fcacbb55b7c163ba"
     },
     {
       "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
@@ -67303,7 +67303,7 @@
     },
     {
       "file": "frontend/src/services/localMigrationClient.ts",
-      "sourceSha256": "f0a1333ee9be9a80b377baf2efe7603ff695c219e83800395601a7b239c58685"
+      "sourceSha256": "3073c2aedf3db1bad5a9ee9a2c8d975e96e69e2386c0b557c2d5e86ac0434788"
     },
     {
       "file": "frontend/src/services/localMigrationService.ts",
