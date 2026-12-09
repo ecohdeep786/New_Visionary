@@ -18,6 +18,8 @@ import {
   ProjectError,
   type ProjectOwner,
   type BuildProject,
+  type ProjectLearningOrigin,
+  type ProjectLessonReference,
   type ProjectRevision,
   type SaveRefusal,
   type SaveResult,
@@ -31,6 +33,7 @@ type ProjectRow = {
   status: BuildProject['status'];
   current_revision: number;
   created_at: Date;
+  learning_origin: ProjectLearningOrigin | null;
 };
 type RevisionRow = {
   project_id: string;
@@ -45,7 +48,7 @@ type RevisionRow = {
 };
 type Edit = { projectId: string; owner: ProjectOwner; saveId: string; expectedBaseRevision: number };
 type Action = { text: string; fileIds?: string[]; sourcePin?: SourcePin } | { from: number };
-const projectColumns = Prisma.sql`id, initial_title, title, status, current_revision, created_at`;
+const projectColumns = Prisma.sql`id, initial_title, title, status, current_revision, created_at, learning_origin`;
 const revisionColumns = Prisma.sql`project_id, revision_no, base_revision, payload_text, content_digest, files_digest, restored_from, save_key, saved_at`;
 const unavailable = (): SaveRefusal => ({ ok: false, reason: 'not_owner', preservedLocal: true });
 
@@ -57,6 +60,7 @@ function project(row: ProjectRow, owner: ProjectOwner): BuildProject {
     currentRevision: row.current_revision,
     createdAt: row.created_at.toISOString(),
     owner: { ...owner },
+    ...(row.learning_origin && { learningOrigin: row.learning_origin }),
   };
 }
 function revision(row: RevisionRow, owner: ProjectOwner, files: RevisionFile[] = [], sourceFilesDigest?: string): ProjectRevision {
@@ -111,7 +115,8 @@ export class PrivateProjectService {
       return run(tx, owner);
     }, timeout ? { timeout } : undefined);
   }
-  async createProject(actor: ProjectOwner, title: string, key: string) {
+  async createProject(actor: ProjectOwner, title: string, key: string,
+    lesson?: ProjectLessonReference & { resolveTitle: () => Promise<string> }) {
     commandKey(key);
     if (
       typeof title !== 'string' ||
@@ -121,18 +126,32 @@ export class PrivateProjectService {
     )
       throw new ProjectError('invalid_project');
     const cleanTitle = title.trim();
-    return this.scoped(actor, async (tx, owner) => {
-      await tx.$executeRaw`INSERT INTO build_projects(id,owner_uid,workspace_id,create_key,initial_title,title)
-        VALUES (${'prj_' + randomUUID()},${owner.uid},${owner.workspaceId},${key},${cleanTitle},${cleanTitle}) ON CONFLICT(owner_uid,workspace_id,create_key) DO NOTHING`;
+    const lookup = async (tx: Tx, owner: ProjectOwner) => {
       const [row] = await tx.$queryRaw<ProjectRow[]>`SELECT ${projectColumns} FROM build_projects
         WHERE owner_uid=${owner.uid} AND workspace_id=${owner.workspaceId} AND create_key=${key}`;
-      if (row.initial_title !== cleanTitle) throw new ProjectError('command_conflict');
-      return {
-        ...project(row, owner),
-        title: row.initial_title,
-        currentRevision: 0,
-        status: 'draft' as const,
-      };
+      return row;
+    };
+    function receipt(row: ProjectRow, owner: ProjectOwner) {
+      const result = project(row, owner);
+      if (row.initial_title !== cleanTitle || result.learningOrigin?.sessionId !== lesson?.sessionId ||
+          result.learningOrigin?.sourceRevision !== lesson?.sourceRevision) throw new ProjectError('command_conflict');
+      return { ...result, title: row.initial_title, currentRevision: 0, status: 'draft' as const };
+    }
+    let origin: ProjectLearningOrigin | null = null;
+    if (lesson) {
+      const prior = await this.scoped(actor, async (tx, owner) => {
+        const row = await lookup(tx, owner);
+        return row ? receipt(row, owner) : null;
+      });
+      if (prior) return prior;
+      // The catalogue uses a separate database connection. Resolve it outside the project locks.
+      origin = { sessionId: lesson.sessionId, sourceRevision: lesson.sourceRevision, title: await lesson.resolveTitle() };
+    }
+    return this.scoped(actor, async (tx, owner) => {
+      await tx.$executeRaw`INSERT INTO build_projects(id,owner_uid,workspace_id,create_key,initial_title,title,learning_origin)
+        VALUES (${'prj_' + randomUUID()},${owner.uid},${owner.workspaceId},${key},${cleanTitle},${cleanTitle},${origin && JSON.stringify(origin)}::jsonb)
+        ON CONFLICT(owner_uid,workspace_id,create_key) DO NOTHING`;
+      return receipt(await lookup(tx, owner), owner);
     });
   }
   async list(actor: ProjectOwner, after: string | null = null, limit = 30, search = '', status = 'all') {

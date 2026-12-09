@@ -165,7 +165,9 @@ export async function verifyProjectAuthority(
 ) {
   const [row] = await db.$queryRaw<Array<{ name: string; database: string; schema: string; safe: boolean }>>`
     SELECT current_user AS name, current_database() AS database, current_schema() AS schema,
-      NOT has_any_column_privilege(current_user,'build_revisions','UPDATE')
+      has_column_privilege(current_user,'build_projects','learning_origin','SELECT')
+      AND has_column_privilege(current_user,'build_projects','learning_origin','INSERT')
+      AND NOT has_any_column_privilege(current_user,'build_revisions','UPDATE')
       AND NOT has_table_privilege(current_user,'build_revisions','DELETE,TRUNCATE,TRIGGER')
       AND NOT has_any_column_privilege(current_user,'build_revision_files','UPDATE')
       AND NOT has_table_privilege(current_user,'build_revision_files','DELETE,TRUNCATE,TRIGGER')

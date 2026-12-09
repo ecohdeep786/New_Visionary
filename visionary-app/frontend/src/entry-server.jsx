@@ -81,9 +81,10 @@ async function learningPage(url, account, workspace, read, preference) {
   const learn = personalOwner && pathname === '/dashboard/learn';
   const practice = personalOwner && pathname === '/dashboard/practice';
   const ask = personalOwner && pathname === '/dashboard/ask';
+  const build = personalOwner && pathname === '/dashboard/build' && !searchParams.has('project') && !searchParams.has('artifact');
   const explore = pathname === '/dashboard/explore';
   const library = pathname === '/dashboard/learn/sources';
-  const sessionId = searchParams.get(ask ? 'learning' : 'session');
+  const sessionId = searchParams.get(ask || build ? 'learning' : 'session');
   const queries = [];
   function add(kind, parts, result) {
     addQuery(['account', uid, kind, workspaceId, ...parts], result);
@@ -195,7 +196,7 @@ async function learningPage(url, account, workspace, read, preference) {
       .then(page => ({ pages: [page], pageParams: [null] })));
   }
   if (learn || practice) add('saved-learning', [null], history());
-  if (sessionId && (learn || ask)) {
+  if (sessionId && (learn || ask || build)) {
     add('lesson-position', [sessionId], learningResumeClient({ accountId: uid, workspaceId, sessionId }, currentAccount, request).read());
   }
   if (home || (learn && !sessionId && account.identity === 'student')) {

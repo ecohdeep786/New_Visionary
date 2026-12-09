@@ -8,8 +8,9 @@ import SpotIllustration from '@/components/landing/SpotIllustration';
 import { projectCopy } from '@/lib/projectCopy';
 import { roomCopy } from '@/lib/roomCopy';
 import { workspacePresentationCopy } from '@/lib/workspacePresentationCopy';
+import { useLearningResume } from '@/hooks/useLearningResume';
 
-export default function PrivateProjectList({ client, locale, open, initialPage }) {
+export default function PrivateProjectList({ client, locale, open, initialPage, accountId, workspaceId, lessonSessionId = null, personal }) {
   const restoring = useIsRestoring();
   const t = projectCopy(locale),
     [search, setSearch] = useState(''),
@@ -23,6 +24,14 @@ export default function PrivateProjectList({ client, locale, open, initialPage }
     [createError, setCreateError] = useState(false);
   const lock = useRef(false),
     generation = useRef(0);
+  const fromLesson = lessonSessionId !== null;
+  const checkLesson = fromLesson && personal && Boolean(lessonSessionId);
+  const { read } = useLearningResume({ accountId, workspaceId, sessionId: checkLesson ? lessonSessionId : null });
+  const source = read.data?.publishedLesson;
+  const lesson = checkLesson && !read.isError && !read.isPaused && read.data?.session?.status === 'active' && source
+    ? { sessionId: lessonSessionId, sourceRevision: read.data.session.concept.sourceVersion } : null;
+  const currentTitle = title ?? (lesson ? source.title.slice(0, 180) : '');
+  const showForm = title !== null || Boolean(lesson || pending);
   useEffect(() => {
     const current = ++generation.current;
     if (current > 1 || !initialPage) setPage(null);
@@ -62,17 +71,24 @@ export default function PrivateProjectList({ client, locale, open, initialPage }
   }
   async function create(e) {
     e.preventDefault();
-    if (lock.current || !title.trim()) return;
-    const cmd = pending ?? { key: crypto.randomUUID(), title: title.trim() };
+    if (lock.current || !currentTitle.trim() || (fromLesson && !lesson && !pending)) return;
+    const cmd = pending ?? { key: crypto.randomUUID(), title: currentTitle.trim(), lesson, lessonTitle: lesson ? source.title : null };
     lock.current = true;
     setBusy(true);
+    setTitle(cmd.title);
     setPending(cmd);
     setCreateError(false);
     try {
-      const project = await client.create(cmd.key, cmd.title);
+      const project = await client.create(cmd.key, cmd.title, cmd.lesson);
+      if (cmd.lesson) {
+        const confirmed = (await client.current(project.projectId)).project.learningOrigin;
+        if (confirmed?.sessionId !== cmd.lesson.sessionId || confirmed.sourceRevision !== cmd.lesson.sourceRevision)
+          throw Error('Unverified project lesson.');
+      }
       open(project.projectId);
     } catch (e) {
-      setCreateError(true);
+      setCreateError(e.code === 'curriculum_source_changed' ? 'edition' : true);
+      if (e.code === 'curriculum_source_changed') void read.refetch();
       if ([400, 401, 403, 404, 409].includes(e.status)) setPending(null);
     } finally {
       lock.current = false;
@@ -87,7 +103,7 @@ export default function PrivateProjectList({ client, locale, open, initialPage }
         description={t('Bring your ideas, evidence, and experiments together.')}
         icon={Shapes}
       >
-        <button
+        {!fromLesson && <button
           className="v-button primary"
           disabled={restoring || title !== null}
           onClick={() => {
@@ -97,31 +113,45 @@ export default function PrivateProjectList({ client, locale, open, initialPage }
         >
           <Plus size={16} />
           {t('New project')}
-        </button>
+        </button>}
       </WorkspaceIntro>
-      {title !== null && (
+      {fromLesson && !lesson && !pending && (
+        <section className="v-card">
+          <p role="status">{t(checkLesson && read.isPending && !read.isPaused
+            ? 'Checking the saved lesson…' : 'This published lesson is unavailable.')}</p>
+          <Link className="v-action-link" to="/dashboard/build">{t('Back to projects')}</Link>
+          {checkLesson && (read.isError || read.isPaused) && <button className="v-button ml-3" type="button"
+            onClick={() => read.refetch()} disabled={read.isFetching || read.isPaused}>{t('Retry')}</button>}
+        </section>
+      )}
+      {showForm && (
         <form className="v-card" onSubmit={create}>
+          {(pending?.lessonTitle || lesson) && <p className="v-muted mb-4 break-words">
+            {t('From lesson')} · <Link className="v-action-link" to={'/dashboard/learn?' + new URLSearchParams({session: lessonSessionId})}>
+              {pending?.lessonTitle ?? source.title}
+            </Link>
+          </p>}
           <label>
             {t('Project title')}
             <input
-              autoFocus
+              autoFocus={!fromLesson}
               className="v-field mt-2"
               maxLength={180}
               disabled={busy || !!pending}
-              value={title}
+              value={currentTitle}
               onChange={(e) => setTitle(e.target.value)}
             />
           </label>
           {createError && (
             <p role="status" className="v-notice">
-              {t('The project could not be confirmed. Retry to check it.')}
+              {t(createError === 'edition' ? 'This lesson uses an earlier edition.' : 'The project could not be confirmed. Retry to check it.')}
             </p>
           )}
           <div className="mt-4 flex gap-2">
-            <button className="v-button primary" disabled={busy || !title.trim()}>
+            <button className="v-button primary" disabled={restoring || busy || !currentTitle.trim() || (fromLesson && !lesson && !pending)}>
               {t(pending ? 'Retry' : 'Create project')}
             </button>
-            <button
+            {fromLesson ? <Link className="v-button" to="/dashboard/build">{t('Cancel')}</Link> : <button
               className="v-button"
               type="button"
               disabled={busy}
@@ -132,7 +162,7 @@ export default function PrivateProjectList({ client, locale, open, initialPage }
               }}
             >
               {t('Cancel')}
-            </button>
+            </button>}
           </div>
         </form>
       )}

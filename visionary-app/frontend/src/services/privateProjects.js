@@ -9,6 +9,8 @@ import { createAuthTransport } from '../api/firebase/authTransport.js';
 const transport = createAuthTransport({ basePath: '/api' });
 const projectId = (id) =>
   typeof id === 'string' && /^prj_[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id);
+const lessonSession = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
+const lessonRevision = /^[a-f0-9]{64}$/;
 export function privateProjects(scope, currentAccount, active, request = transport, initialFeatures) {
   const { personId, workspaceId } = scope;
   function guard() {
@@ -64,6 +66,11 @@ export function privateProjects(scope, currentAccount, active, request = transpo
       p.currentRevision < 0
     )
       throw Error('Unverified project.');
+    const origin = p.learningOrigin;
+    if (origin !== undefined && (!origin || typeof origin.sessionId !== 'string' || !lessonSession.test(origin.sessionId) ||
+        typeof origin.sourceRevision !== 'string' || !lessonRevision.test(origin.sourceRevision) ||
+        typeof origin.title !== 'string' || !origin.title.trim() || origin.title.length > 240))
+      throw Error('Unverified project lesson.');
     return p;
   }
   function verifiedFiles(revision) {
@@ -148,8 +155,11 @@ export function privateProjects(scope, currentAccount, active, request = transpo
         throw Error('Unverified project list.');
       return { items: reply.items.map(owned), next: reply.next };
     },
-    async create(commandId, title) {
-      return owned(await send(root, { commandId, title }));
+    async create(commandId, title, lesson) {
+      const project = owned(await send(root, { commandId, title, ...(lesson && { lesson }) }));
+      if (project.learningOrigin?.sessionId !== lesson?.sessionId || project.learningOrigin?.sourceRevision !== lesson?.sourceRevision)
+        throw Error('Unverified project lesson.');
+      return project;
     },
     async current(id) {
       const reply = await send(path(id));

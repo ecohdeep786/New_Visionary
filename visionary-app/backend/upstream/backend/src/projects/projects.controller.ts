@@ -21,6 +21,10 @@ import { Request } from 'express';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
 import { FilePolicyError } from '../file/upload.service';
+import { learningId } from '../learning/learning.contract';
+import { LearningService } from '../learning/learning.service';
+import { LearningWorkspaceAccess } from '../learning/learning-workspace-access';
+import { PublishedSourceChanged } from '../learning/published-lesson.source';
 import { projectHistoryPage } from './project-lookups';
 import { projectSourceCommand, projectSourcePin, projectSourceQuery } from './project-source-contract';
 import { buildRunCursor, buildRunId, startBuildRun } from './project-runs';
@@ -97,6 +101,8 @@ export class ProjectsController extends ProductRequestAuthority {
     accounts: FirebaseProductService,
     config: ConfigService,
     private readonly projects: ProductProjects,
+    private readonly lessons: LearningService,
+    private readonly learningAccess: LearningWorkspaceAccess,
   ) {
     super(accounts, config);
   }
@@ -178,8 +184,23 @@ export class ProjectsController extends ProductRequestAuthority {
   @Header('Cache-Control', 'no-store')
   create(@Req() req: Request, @Param('workspaceId') workspace: string, @Body() input: unknown) {
     return this.access(req, workspace, true, (s, o) => {
-      const v = body(input, ['commandId', 'title']);
-      return s.createProject(o, value(v.title), value(v.commandId));
+      const linked = Boolean(input && typeof input === 'object' && Object.hasOwn(input, 'lesson'));
+      const v = body(input, linked ? ['commandId', 'title', 'lesson'] : ['commandId', 'title']);
+      const [title, key] = [value(v.title), value(v.commandId)];
+      if (!linked) return s.createProject(o, title, key);
+      const ref = body(v.lesson, ['sessionId', 'sourceRevision']);
+      const [sessionId, sourceRevision] = [value(ref.sessionId), value(ref.sourceRevision)];
+      if (!learningId.test(sessionId) || !/^[a-f0-9]{64}$/.test(sourceRevision))
+        throw new BadRequestException('Choose a published lesson.');
+      return this.learningAccess.withOwner(o.uid, o.workspaceId, () => s.createProject(o, title, key, {
+        sessionId, sourceRevision, resolveTitle: async () => {
+          const { session } = await this.lessons.readResume(o.uid, o.workspaceId, sessionId);
+          if (!session.publishedTopic || !session.title || session.status !== 'active')
+            throw new NotFoundException('This published lesson is unavailable.');
+          if (session.publishedTopic.digest !== sourceRevision) throw new PublishedSourceChanged();
+          return session.title as string;
+        },
+      }));
     });
   }
   @Get(':id')

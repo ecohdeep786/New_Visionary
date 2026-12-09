@@ -102,7 +102,8 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
   const guideSavedView=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261209000052_guide_saved_view/migration.sql'),'utf8'));
   const supportIntakes=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261209000053_support_case_intakes/migration.sql'),'utf8'));
   const roleHomeTimestamps=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261209000054_role_home_timestamps/migration.sql'),'utf8'));
-  for (const statements of [roleHomeTimestamps, supportIntakes, guideSavedView, classroomEditorPositions, guideConversationTransfer, projectDraftTransfer, guardianReports, continuity, accountPreference, localLearning, guide, projectSources, classworkStudy, classroomCurriculum, classroomAssessment, classroomGuide, career, accountUpdates, settings, organizationNotifications, organizationReportExports]) {
+  const projectLearningOrigin=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261209000055_project_learning_origin/migration.sql'),'utf8'));
+  for (const statements of [projectLearningOrigin, roleHomeTimestamps, supportIntakes, guideSavedView, classroomEditorPositions, guideConversationTransfer, projectDraftTransfer, guardianReports, continuity, accountPreference, localLearning, guide, projectSources, classworkStudy, classroomCurriculum, classroomAssessment, classroomGuide, career, accountUpdates, settings, organizationNotifications, organizationReportExports]) {
     if (statements[0]?.trim() !== 'BEGIN' || statements.at(-1)?.trim() !== 'COMMIT') throw Error('INVALID_SQL_ARTIFACT');
   }
   return [registerMigration({version:1,name:'data-01-workspace-domain',requires:[],statements:splitSql(sql),reversible:false}),
@@ -157,5 +158,6 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
     registerMigration({version:51,name:'classroom-editor-positions',requires:[36],statements:classroomEditorPositions.slice(1,-1),reversible:false}),
     registerMigration({version:52,name:'guide-saved-view',requires:[50],statements:guideSavedView.slice(1,-1),reversible:false}),
     registerMigration({version:53,name:'support-case-intakes',requires:[39],statements:supportIntakes.slice(1,-1),reversible:false}),
-    registerMigration({version:54,name:'role-home-timestamps',requires:[44,48],statements:roleHomeTimestamps.slice(1,-1),reversible:false})];
+    registerMigration({version:54,name:'role-home-timestamps',requires:[44,48],statements:roleHomeTimestamps.slice(1,-1),reversible:false}),
+    registerMigration({version:55,name:'project-learning-origin',requires:[18],statements:projectLearningOrigin.slice(1,-1),reversible:false})];
 }

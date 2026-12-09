@@ -53,6 +53,35 @@ async function makeService(t) {
   return { ...env, svc, project };
 }
 
+test('project creation pins a verified lesson and preserves its receipt across independent reads and retries', async (t) => {
+  const { db, runtime, svc, project } = await makeService(t);
+  const reference = { sessionId: '74e2fe24-696c-4751-bf48-f3ee710d6ea0', sourceRevision: 'a'.repeat(64) };
+  const lesson = { ...reference, resolveTitle: async () => 'Discovery of Cell' };
+  const secondary = new PrivateProjectService(runtime);
+  const [a, b] = await Promise.all([
+    svc.createProject(OWNER, 'Microscope journal', 'study-project', lesson),
+    secondary.createProject(OWNER, 'Microscope journal', 'study-project', lesson),
+  ]);
+  assert.deepEqual(a, b);
+  const expected = { ...reference, title: 'Discovery of Cell' };
+  assert.deepEqual(a.learningOrigin, expected);
+  assert.equal(project.learningOrigin, undefined);
+  const lostSource = { ...lesson, resolveTitle: async () => assert.fail('A confirmed command must replay its original receipt') };
+  assert.deepEqual(await secondary.createProject(OWNER, 'Microscope journal', 'study-project', lostSource), a);
+  await assert.rejects(svc.createProject(OWNER, 'Microscope journal', 'study-project'), { code: 'command_conflict' });
+  await assert.rejects(svc.createProject(OWNER, 'Microscope journal', 'study-project',
+    { ...lostSource, sourceRevision: 'b'.repeat(64) }), { code: 'command_conflict' });
+  await assert.rejects(secondary.createProject(OWNER, 'Microscope journal', 'new-study-project',
+    { ...lesson, resolveTitle: async () => { throw Error('Source unavailable'); } }), /Source unavailable/);
+  assert.deepEqual((await secondary.current(a.projectId, OWNER)).project.learningOrigin, expected);
+  await assert.rejects(secondary.current(a.projectId, OTHER), { code: 'unavailable' });
+  const list = await secondary.list(OWNER);
+  assert.equal(list.items.length, 2);
+  assert.deepEqual(list.items.find(item => item.projectId === a.projectId)?.learningOrigin, expected);
+  await assert.rejects(runtime.$executeRaw`UPDATE build_projects SET learning_origin=NULL WHERE id=${a.projectId}`);
+  await assert.rejects(db.$executeRaw`UPDATE build_projects SET learning_origin='{"title":"Unverified"}'::jsonb WHERE id=${a.projectId}`);
+});
+
 // ---------------------------------------------------------------------------
 
 test('projects are private and owner-scoped: wrong uid and wrong workspace denied before anything persists', async (t) => {
@@ -431,7 +460,7 @@ test('project credentials with update access to creation receipts cannot open th
   const [{ database }] = await runtime.$queryRaw`SELECT current_database() AS database`;
   const check = () => verifyProjectAuthority(runtime, runtimeRole, database, schema);
   await check();
-  for (const immutable of ['initial_title', 'create_key']) {
+  for (const immutable of ['initial_title', 'create_key', 'learning_origin']) {
     await db.$executeRawUnsafe('GRANT UPDATE(' + immutable + ') ON build_projects TO "' + runtimeRole + '"');
     await assert.rejects(check(), /Invalid project database authority/);
     await db.$executeRawUnsafe(
@@ -661,6 +690,8 @@ test('registered project upload routes enforce current identity, CSRF, binary bo
   const { ProjectsController } = fixture.req('./dist/src/projects/projects.controller.js');
   const { ProductProjects } = fixture.req('./dist/src/projects/product-projects.js');
   const { FirebaseProductService } = fixture.req('./dist/src/auth/firebase-product/firebase-product.service.js');
+  const { LearningService } = fixture.req('./dist/src/learning/learning.service.js');
+  const { LearningWorkspaceAccess } = fixture.req('./dist/src/learning/learning-workspace-access.js');
   const host = 'https://fixture.visionary.example', token = '3'.repeat(64);
   let enabled = true;
   const accounts = {
@@ -672,6 +703,7 @@ test('registered project upload routes enforce current identity, CSRF, binary bo
   Module({controllers:[ProjectsController], providers:[
     {provide:FirebaseProductService,useValue:accounts}, {provide:ConfigService,useValue:config},
     {provide:ProductProjects,useValue:{open:async()=>transfer, openUploads:async()=>transfer}},
+    {provide:LearningService,useValue:{}}, {provide:LearningWorkspaceAccess,useValue:{}},
   ]})(UploadModule);
   const app = await NestFactory.create(UploadModule,{logger:false,bodyParser:false});
   app.use(fixture.req('express').json({limit:'24kb'}));

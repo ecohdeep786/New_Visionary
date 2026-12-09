@@ -17,12 +17,13 @@ import WorkspaceDetails from '@/components/dashboard/WorkspaceDetails';
 import SpotIllustration from '@/components/landing/SpotIllustration';
 
 export default function AccountProjects() {
-  const {ctx}=useWorkspace();
+  const {ctx, active}=useWorkspace();
   if (!ctx) return null;
-  return <ProjectAccess key={JSON.stringify([ctx.personId,ctx.workspaceId])} scope={ctx}/>;
+  const personal = active?.isPersonal && active.role === 'OWNER';
+  return <ProjectAccess key={JSON.stringify([ctx.personId,ctx.workspaceId])} scope={ctx} personal={personal}/>;
 }
 
-function ProjectAccess({scope}) {
+function ProjectAccess({scope, personal}) {
   const active=useRef(true);
   const {personId,workspaceId,locale}=scope;
   const { serverSession } = useAuth();
@@ -44,6 +45,7 @@ function ProjectAccess({scope}) {
     <button className="v-button" onClick={()=>{setAvailable(null);setAttempt(n=>n+1);}}>{projectCopy(locale)('Retry')}</button></div>;
   if(!available) return <ProjectPreview locale={locale}/>;
   const id=params.get('project') ?? params.get('artifact');
+  const lessonSessionId = params.get('learning');
   const activityId = params.get('activity');
   const sourceRevision = params.get('revision');
   const runId = params.get('run');
@@ -74,7 +76,9 @@ function ProjectAccess({scope}) {
   return id ? <PrivateProjectEditor key={JSON.stringify([id, activityId])} client={client} id={id} activityId={activityId}
     initial={seed} locale={locale} onBack={()=>setParams({})} sourceRevision={sourceRevision} onSourceRevision={openSourceRevision}
     runId={runId} onRun={openRun} reviewId={reviewId} onReview={openReview}/> :
-    <PrivateProjectList client={client} initialPage={seed?.page} locale={locale} open={id=>setParams({artifact:id})}/>;
+    <PrivateProjectList key={JSON.stringify([lessonSessionId])} client={client} initialPage={seed?.page} locale={locale}
+      accountId={personId} workspaceId={workspaceId} lessonSessionId={lessonSessionId} personal={personal}
+      open={id=>setParams({artifact:id})}/>;
 }
 
 function ProjectPreview({locale}) {

@@ -3850,7 +3850,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "sha256Lf": "b0f76e7f5692bf223eab4b4abf1604f5d6198ed54331d3f61b2da3110c2c5ea4"
+      "sha256Lf": "27057d9045cc888cfdfeb1a6fd279e5771e393c5615906dc448f8afb4d3b2896"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/workspace-membership.controller.ts",
@@ -4214,15 +4214,15 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/project-service.ts",
-      "sha256Lf": "bec333a9175a57d65abc4882d6aa9fe171ee76c718d984b7d5dd8d5eee05cc04"
+      "sha256Lf": "a66343a1bf299aac696a9bf730f2c479bb497e681cc763b81f5220a92bd46497"
     },
     {
       "file": "backend/upstream/backend/src/projects/product-projects.ts",
-      "sha256Lf": "ba6622e4c65b7b6a354edb85515bc5d7044b89034de4b72177df465b1d3f3010"
+      "sha256Lf": "9dc025ce44f590ca5fe1806c677c27440e90f60fc7280b8a22978951bf2bc87e"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-types.ts",
-      "sha256Lf": "56eb8bddb8fabc57dda555c6036c3b3f72308fb09cf22485a837e3b86b70b7b6"
+      "sha256Lf": "7fe7e8a572193ac49e34e319fed8930ec88b4e2a7d5211c657cf6ed762443c4a"
     },
     {
       "file": "backend/upstream/backend/src/file/file-store.sql.ts",
@@ -4362,7 +4362,7 @@
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-work-export.ts",
-      "sha256Lf": "11733e02be167b2825deeaeb0fa53f3cc44c04628d6f797247535e7fab2c9cdb"
+      "sha256Lf": "5ef681c0225c603bb658860626ccae4ea838c49d5600e792fffdbfa8003afa19"
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-export.gcs.ts",

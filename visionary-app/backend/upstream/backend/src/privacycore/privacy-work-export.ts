@@ -6,7 +6,7 @@ import { maxPrivacyExportBytes } from './privacy-export.gcs';
 type Tx = Prisma.TransactionClient;
 const maximumRecords = 5000;
 const workerColumns = {
-  build_projects: ['id', 'owner_uid', 'workspace_id', 'title', 'status', 'current_revision', 'created_at'],
+  build_projects: ['id', 'owner_uid', 'workspace_id', 'title', 'status', 'current_revision', 'created_at', 'learning_origin'],
   build_revisions: ['project_id', 'revision_no', 'base_revision', 'payload_text', 'content_digest', 'restored_from', 'saved_at'],
   activities: ['id', 'uid', 'workspaceId', 'kind', 'objectType', 'objectId'],
   activity_drafts: ['activityId', 'uid', 'workspaceId', 'kind', 'content', 'revision', 'updatedAt'],
@@ -48,7 +48,7 @@ export async function readSavedWork(tx: Tx, uid: string, workspaceId: string) {
         AND NOT EXISTS (SELECT 1 FROM deletion_tombstones d WHERE
           (d."resourceType"='person' AND d.uid=w.uid) OR (d."resourceType"='workspace' AND d."resourceId"=w.id))
     ), owned_projects AS MATERIALIZED (
-      SELECT p.id, p.title, p.status, p.current_revision, p.created_at FROM build_projects p
+      SELECT p.id, p.title, p.status, p.current_revision, p.created_at, p.learning_origin FROM build_projects p
       JOIN owned_workspace w ON w.id=p.workspace_id WHERE p.owner_uid=${uid}
     ), owned_threads AS MATERIALIZED (
       SELECT g.id, g.title, g."contextKind", g."createdAt", g."updatedAt", g."archivedAt" FROM guide_conversations g
@@ -56,6 +56,7 @@ export async function readSavedWork(tx: Tx, uid: string, workspaceId: string) {
     ), records(section, ref, ordinal, item) AS MATERIALIZED (
       SELECT 'projects', p.id, 0, jsonb_build_object(
         'id',p.id,'title',p.title,'status',p.status,'currentRevision',p.current_revision,'createdAt',p.created_at)
+        || CASE WHEN p.learning_origin IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('learningOrigin',p.learning_origin) END
       FROM owned_projects p
       UNION ALL
       SELECT 'projectVersions', p.id, r.revision_no, jsonb_build_object(

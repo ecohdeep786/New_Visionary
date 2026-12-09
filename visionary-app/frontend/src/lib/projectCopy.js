@@ -1,5 +1,9 @@
 import {professionalCopy} from './professionalCopy.js';
 const entries=[
+ ["From lesson", "पाठ से", "পাঠ থেকে"],
+ ["Checking the saved lesson…", "सहेजा गया पाठ जाँचा जा रहा है…", "সংরক্ষিত পাঠ যাচাই করা হচ্ছে…"],
+ ["This published lesson is unavailable.", "यह प्रकाशित पाठ उपलब्ध नहीं है।", "এই প্রকাশিত পাঠটি উপলব্ধ নেই।"],
+ ["This lesson uses an earlier edition.", "यह पाठ पुराने संस्करण पर आधारित है।", "এই পাঠটি আগের সংস্করণের ওপর ভিত্তি করে তৈরি।"],
  ["Saving your draft…", "आपका ड्राफ़्ट सहेजा जा रहा है…", "আপনার খসড়া সংরক্ষণ করা হচ্ছে…"],
  ["Automatic draft saving is unavailable. Choose Save to keep a project version.", "ड्राफ़्ट अभी अपने आप नहीं सहेजे जा सकते। प्रोजेक्ट का संस्करण रखने के लिए सहेजें चुनें।", "খসড়া এখন স্বয়ংক্রিয়ভাবে সংরক্ষণ করা যাচ্ছে না। প্রকল্পের একটি সংস্করণ রাখতে সংরক্ষণ করুন বেছে নিন।"],
  ["Download permission is inactive.", "डाउनलोड की अनुमति सक्रिय नहीं है।", "ডাউনলোডের অনুমতি সক্রিয় নেই।"],

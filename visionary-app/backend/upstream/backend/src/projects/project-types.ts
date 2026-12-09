@@ -5,6 +5,15 @@ export interface ProjectOwner {
   workspaceId: string;
 }
 
+export interface ProjectLessonReference {
+  sessionId: string;
+  sourceRevision: string;
+}
+
+export interface ProjectLearningOrigin extends ProjectLessonReference {
+  title: string;
+}
+
 export interface BuildProject {
   projectId: string;
   owner: ProjectOwner;
@@ -12,6 +21,7 @@ export interface BuildProject {
   status: 'draft' | 'in-progress' | 'completed';
   currentRevision: number;
   createdAt: string;
+  learningOrigin?: ProjectLearningOrigin;
 }
 
 export interface RevisionManifest {

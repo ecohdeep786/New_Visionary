@@ -424,6 +424,13 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
           </button>
         )}
       </header>
+      {record?.project.learningOrigin && <p className="v-muted flex flex-wrap items-center gap-x-2 text-sm">
+        {t('From lesson')}
+        <ProductAction variant="quiet" className="min-w-0 break-words"
+          to={'/dashboard/learn?' + new URLSearchParams({ session: record.project.learningOrigin.sessionId })}>
+          {record.project.learningOrigin.title}
+        </ProductAction>
+      </p>}
       {record && !client.position && <p className="v-notice" role="status">{t('Automatic draft saving is unavailable. Choose Save to keep a project version.')}</p>}
       {record && client.position && position?.open !== false && (
         <div className="flex flex-wrap items-center gap-3">

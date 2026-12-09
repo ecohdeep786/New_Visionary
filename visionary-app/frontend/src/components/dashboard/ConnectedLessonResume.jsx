@@ -465,7 +465,11 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
         </div>
       </div>}
       <div className="mt-3 flex flex-wrap gap-2">
-        {view.to && !(published && view.id === 'explain') && <ProductAction variant="quiet" to={view.to}>{t(view.action)}<ArrowRight size={16} aria-hidden="true" /></ProductAction>}
+        {published && view.id === 'build' && !closed
+          ? <ProductAction variant="quiet" to={'/dashboard/build?' + new URLSearchParams({ learning: session.id })}>
+            {t('Apply this topic in a project')}<ArrowRight size={16} aria-hidden="true" />
+          </ProductAction>
+          : view.to && !(published && view.id === 'explain') && <ProductAction variant="quiet" to={view.to}>{t(view.action)}<ArrowRight size={16} aria-hidden="true" /></ProductAction>}
         <ProductAction variant="quiet" to={'/dashboard/ask?learning=' + encodeURIComponent(session.id)}>{t('Ask about this lesson')}</ProductAction>
       </div>
     </section>

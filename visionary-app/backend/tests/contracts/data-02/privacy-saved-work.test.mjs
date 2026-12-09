@@ -41,8 +41,9 @@ test('the export worker reads bounded personal Build and Ask records using only 
   const personalAccess = new LearningWorkspaceAccess(overview);
   assert.equal(await personalAccess.currentScope(uid,personal),'personal');
   const projectId = 'prj_' + randomUUID();
+  const learningOrigin = { sessionId: randomUUID(), sourceRevision: digest('fixture-edition'), title:'Light and shadows' };
   await db.buildProject.createMany({ data: [
-    { id:projectId, ownerUid:uid, workspaceId:personal, initialTitle:'Light journal', title:'Light journal', createKey:'owner' },
+    { id:projectId, ownerUid:uid, workspaceId:personal, initialTitle:'Light journal', title:'Light journal', createKey:'owner', learningOrigin },
     { id:'prj_'+randomUUID(), ownerUid:uid, workspaceId:shared, initialTitle:'Shared board', title:'Shared board', createKey:'shared' },
     { id:'prj_'+randomUUID(), ownerUid:outsider, workspaceId:foreign, initialTitle:'Foreign board', title:'Foreign board', createKey:'foreign' },
   ] });
@@ -77,6 +78,7 @@ test('the export worker reads bounded personal Build and Ask records using only 
   const capture = (actor = uid, workspace = personal) => runtime.$transaction(tx => readSavedWork(tx,actor,workspace));
   const archive = await capture();
   assert.deepEqual(archive.savedBuild.projects.map(row=>row.id),[projectId]);
+  assert.deepEqual(archive.savedBuild.projects[0].learningOrigin,learningOrigin);
   assert.deepEqual(archive.savedBuild.versions[0].document,document);
   assert.deepEqual(archive.savedBuild.drafts[0].document,draft);
   assert.deepEqual(archive.savedBuild.sourceDrafts[0].files,sourceFiles);
