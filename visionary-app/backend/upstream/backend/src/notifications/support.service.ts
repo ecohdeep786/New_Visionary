@@ -2,7 +2,7 @@ import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { fileScope } from '../file/file-store.sql';
-import { emptyIntake, initialSupport, intakeValue, supportClosed, updateChanged, updateMissing, type casesQuery,
+import { emptyIntake, initialSupport, intakeValue, supportClosed, supportPageSize as pageSize, updateChanged, updateMissing, type casesQuery,
   type openCase, type saveIntake, type sendMessage, type supportDraft, type SupportIntake,
   type SupportPosition } from './account-updates.contract';
 import { AccountUpdatesStore, readPosition, recordPosition, type UpdatesTx } from './account-updates.store';
@@ -13,7 +13,6 @@ type SupportCase = {
 };
 type SupportMessage = { sequence: number; body: string; sent_at: Date };
 type DraftRow = { revision: number; text: string; selection_start: number; selection_end: number; scroll_top: number };
-const pageSize = 20;
 const fields = Prisma.sql`id,workspace_id,request_id,category,subject,created_at,updated_at,closed_at`;
 const emptyDraft = { revision: 0, text: '', selection_start: 0, selection_end: 0, scroll_top: 0 };
 
@@ -203,13 +202,15 @@ export class SupportService {
 
   position(uid: string, input: { commandId: string; expectedRevision: number; position: SupportPosition }) {
     return this.store.savePosition(uid, 'support', input, initialSupport, async tx => {
-      const { after, before, caseId } = input.position;
+      const { after, before, caseId, anchor } = input.position;
       if (after) await ownedCase(tx, uid, after);
       if (caseId) await ownedCase(tx, uid, caseId);
-      if (before !== null) {
-        const [exists] = await tx.$queryRaw<{ sequence: number }[]>`SELECT sequence FROM support_messages
-          WHERE case_id=${caseId}::uuid AND sequence=${before}`;
-        if (!exists) throw updateMissing();
+      const sequences = [...new Set([before, anchor?.sequence, anchor?.through].filter(
+        (sequence): sequence is number => typeof sequence === 'number'))];
+      if (sequences.length) {
+        const rows = await tx.$queryRaw<{ sequence: number }[]>`SELECT sequence FROM support_messages
+          WHERE case_id=${caseId}::uuid AND sequence IN (${Prisma.join(sequences)})`;
+        if (rows.length !== sequences.length) throw updateMissing();
       }
     });
   }

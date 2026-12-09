@@ -10,7 +10,8 @@ const count = (value, min = 0) => Number.isInteger(value) && value >= min && val
 const date = value => typeof value === 'string' && Number.isFinite(Date.parse(value));
 const optionalDate = value => value === null || date(value);
 const text = (value, max) => typeof value === 'string' && value.length <= max;
-const listed = (value, check) => Array.isArray(value) && value.length <= 20 && value.every(check);
+const pageSize = 20;
+const listed = (value, check) => Array.isArray(value) && value.length <= pageSize && value.every(check);
 const filter = value => value === 'all' || value === 'unread';
 const cursor = value => value === null || count(value, 1);
 const offset = value => count(value) && value <= 1000000;
@@ -29,6 +30,10 @@ const notificationItem = row => id(row?.id) && Object.hasOwn(notificationKinds, 
 const supportCase = row => id(row?.id) && id(row.requestId) && (row.workspaceId === null || workspace(row.workspaceId)) &&
   supportCategories.includes(row.category) && text(row.subject, 180) && date(row.createdAt) && date(row.updatedAt) && optionalDate(row.closedAt);
 const message = row => count(row?.sequence, 1) && text(row.body, 6000) && date(row.sentAt);
+const supportAnchor = ({ caseId, before, anchor }) => anchor === undefined || id(caseId) &&
+  count(anchor?.through, 1) && count(anchor.sequence, Math.max(1, anchor.through - pageSize + 1)) &&
+  anchor.sequence <= anchor.through && (before === null || anchor.through < before) &&
+  Number.isFinite(anchor.offsetRatio) && anchor.offsetRatio >= 0 && anchor.offsetRatio <= 1;
 const savedPosition = (saved, check) => count(saved?.revision) && offset(saved.position?.scrollTop) && check(saved.position);
 const summary = value => count(value?.unread) && optionalId(value.through);
 const safeDraft = draft => count(draft?.revision) && text(draft.value?.text, 6000) &&
@@ -104,7 +109,7 @@ export function accountUpdatesClient(uid, currentAccount, request = transport) {
       const result = await send(updatesURL('support/cases', { case: caseId, after, workspaceId }), signal);
       if (!listed(result.items, supportCase) || !optionalId(result.next) || !optionalId(result.after) || !optionalId(result.selected) ||
           result.workspaceId !== workspaceId || !intakeRecord(result.intake) || caseId && result.selected !== caseId || !savedPosition(result.saved, view =>
-            optionalId(view.caseId) && optionalId(view.after) && cursor(view.before))) throw malformed();
+            optionalId(view.caseId) && optionalId(view.after) && cursor(view.before) && supportAnchor(view))) throw malformed();
       return result;
     },
     async intake(workspaceId) {
@@ -149,5 +154,14 @@ export async function loadSupportPage(client, workspaceId, selection, signal) {
     before = Number(selection.before);
     if (!/^[1-9]\d{0,9}$/.test(selection.before) || !count(before, 1)) throw unavailable();
   }
-  return { cases, thread: await client.thread(cases.selected, before, signal) };
+  const saved = cases.saved.position;
+  const savedPage = saved.before === before || saved.before === null && saved.anchor && before === saved.anchor.through + 1;
+  const anchor = selection.before !== 'latest' && saved.caseId === cases.selected && saved.after === cases.after &&
+    savedPage ? saved.anchor : undefined;
+  let thread = await client.thread(cases.selected, before, signal);
+  if (anchor && before === null && thread.items[0]?.sequence > anchor.sequence) {
+    // A new reply can move the saved message out of the latest page.
+    thread = await client.thread(cases.selected, anchor.through + 1, signal);
+  }
+  return { cases, thread, ...(anchor && thread.items.some(item => item.sequence === anchor.sequence) && { anchor }) };
 }

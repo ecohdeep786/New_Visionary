@@ -9,7 +9,7 @@ const { canonicalMigrations } = req('./dist/src/data/migration-registry.js');
 const { MigrationRunner } = req('./dist/src/data/migration-runner.js');
 const { AccountUpdatesStore, verifyAccountUpdatesAccess } = req('./dist/src/notifications/account-updates.store.js');
 const { SupportService } = req('./dist/src/notifications/support.service.js');
-const { casesQuery, emptyIntake, openCase, saveIntake } = req('./dist/src/notifications/account-updates.contract.js');
+const { casesQuery, emptyIntake, openCase, saveIntake, savePosition, supportPosition } = req('./dist/src/notifications/account-updates.contract.js');
 const command = fields => ({ version: 1, commandId: randomUUID(), ...fields });
 
 test('Support intake follows workspace access and opens one case from its confirmed revision under restricted grants', async t => {
@@ -71,6 +71,23 @@ test('Support intake follows workspace access and opens one case from its confir
   assert.deepEqual(thread.items.map(item => [item.sequence, item.body]), [[1, latest.body]]);
   await assert.rejects(support.thread(owner, opened.id, 2), { status: 404 });
   await assert.rejects(support.open(writer, openCase(command({ workspaceId, expectedRevision: 3 }))), { status: 409 });
+
+  const pixelPosition = { caseId: opened.id, after: null, before: null, scrollTop: 34 };
+  const oldCommand = { commandId: randomUUID(), expectedRevision: cases.saved.revision, position: pixelPosition };
+  const previous = await support.position(writer, oldCommand);
+  assert.deepEqual(await support.position(writer, savePosition({ version: 1, ...oldCommand }, supportPosition)), previous);
+  const anchor = { sequence: 1, through: 1, offsetRatio: 0.35 };
+  const current = savePosition(command({ expectedRevision: previous.revision, position: { ...pixelPosition, anchor } }), supportPosition);
+  const positioned = await support.position(writer, current);
+  assert.deepEqual(await support.position(writer, current), positioned);
+  assert.deepEqual((await support.cases(writer, casesQuery({ workspaceId }))).saved.position.anchor, anchor);
+  await assert.rejects(support.position(owner, current), { status: 404 });
+  await assert.rejects(support.position(writer, { ...current, commandId: randomUUID() }), { status: 409 });
+  const missing = savePosition(command({ expectedRevision: positioned.revision,
+    position: { ...pixelPosition, anchor: { ...anchor, through: 2 } } }), supportPosition);
+  await assert.rejects(support.position(writer, missing), { status: 404 });
+  assert.throws(() => supportPosition({ ...pixelPosition, anchor: { ...anchor, offsetRatio: 1.1 } }), /Invalid account updates request/);
+  assert.throws(() => supportPosition({ ...pixelPosition, before: 1, anchor }), /Invalid account updates request/);
 
   const legacy = openCase(command({ workspaceId: personalId, subject: 'Existing client', category: 'account', body: 'Case body' }));
   assert.deepEqual(await support.open(writer, legacy), await support.open(writer, legacy));

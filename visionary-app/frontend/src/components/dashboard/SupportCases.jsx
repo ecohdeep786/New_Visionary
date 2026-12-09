@@ -87,7 +87,7 @@ function CasesPage({ ctx: { personId, locale }, active, workspaces }) {
         ? <NewCase client={client} workspaceId={workspaceId} workspaceName={active.name} initial={data.cases.intake} t={t}
           refresh={changed} onOpen={async id => { await changed(); go(id); }} />
         : <CaseThread key={JSON.stringify([caseId, after, before])} {...{ client, t, locale, workspaces, changed }}
-          data={activeThread} cases={data.cases} go={go} />}
+          data={activeThread} cases={data.cases} go={go} anchor={data.anchor} restore={selection.before !== 'latest'} />}
     </div>}
     {data && query.error && <p className="v-notice" role="status">{t('Your account records could not be refreshed.')}</p>}
   </div>;
@@ -180,8 +180,8 @@ function NewCase({ client, workspaceId, workspaceName, initial, t, refresh, onOp
   </ProductPanel>;
 }
 
-function CaseThread({ client, data: { case: item, items, next, before, draft }, cases, changed, go, t, locale, workspaces }) {
-  const position = useAccountUpdatePosition(client, 'support', cases.saved, { caseId: item.id, after: cases.after, before });
+function CaseThread({ client, data: { case: item, items, next, before, draft }, cases, changed, go, t, locale, workspaces, anchor, restore }) {
+  const position = useAccountUpdatePosition(client, 'support', cases.saved, { caseId: item.id, after: cases.after, before }, { anchor, restore });
   const workspace = workspaces.find(row => row.id === item.workspaceId);
   return <ProductPanel className="min-w-0 grid gap-4" aria-labelledby="support-case-title">
     <header className="grid gap-2">
@@ -205,7 +205,7 @@ function CaseThread({ client, data: { case: item, items, next, before, draft }, 
     <div ref={position.box} onScroll={position.onScroll} role="region" aria-label={t('Messages')} tabIndex={0}
       className="max-h-[min(56vh,36rem)] overflow-y-auto">
       <ol className="grid gap-3">
-        {items.map(message => <li key={message.sequence} className="rounded-2xl bg-[var(--v-canvas)] p-4">
+        {items.map(message => <li key={message.sequence} data-support-message={message.sequence} className="rounded-2xl bg-[var(--v-canvas)] p-4">
           <time dateTime={message.sentAt} className="v-muted text-sm">{dateLabel(locale, message.sentAt)}</time>
           <p className="mt-1 whitespace-pre-wrap break-words">{message.body}</p>
         </li>)}

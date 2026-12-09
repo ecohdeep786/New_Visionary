@@ -61548,7 +61548,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/SupportCases.jsx",
-      "sourceSha256": "e525989cd48e39b34904cd1aef5218ef7d4cd0c21a66c5b22a2c887967ecdded"
+      "sourceSha256": "ec177d6e3a1fea9958b7395484860f7631f62a614514975898a325fda9ce7215"
     },
     {
       "file": "frontend/src/components/dashboard/teacher/ClassCard.jsx",
@@ -61992,7 +61992,7 @@
     },
     {
       "file": "frontend/src/hooks/useAccountUpdatePosition.js",
-      "sourceSha256": "90eba03395805fc367773537711e2af6455bdf83a5cce7cc4cdb55f821aa0f40"
+      "sourceSha256": "7f20277894e6819c82ba5ed44bdf89a01ae828756a7785764f86ea123e75ec84"
     },
     {
       "file": "frontend/src/hooks/useCareerAction.js",
@@ -62616,7 +62616,7 @@
     },
     {
       "file": "frontend/src/services/accountUpdatesClient.js",
-      "sourceSha256": "010c2b6932de79ae44549a49a575a7101f955baa636b2c06ab0114b3539fbc2f"
+      "sourceSha256": "4566e763fe47c3f2c21d868609b6f31799cb739266735c420c80951917399958"
     },
     {
       "file": "frontend/src/services/billingClient.js",

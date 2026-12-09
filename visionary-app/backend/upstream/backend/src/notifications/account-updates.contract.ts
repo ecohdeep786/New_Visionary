@@ -9,9 +9,13 @@ export const updateMissing = () => new NotFoundException({ code: 'account_record
 export const updateChanged = () => new ConflictException({ code: 'revision_conflict', message: 'Your saved work changed on another device.' });
 export const supportClosed = () => new ConflictException({ code: 'support_case_closed', message: 'This support case is closed.' });
 export const supportCategories = ['account','workspace','learning','billing','other'] as const;
+export const supportPageSize = 20;
 export type InboxFilter = 'all' | 'unread';
 export type InboxPosition = { filter: InboxFilter; after: string | null; scrollTop: number };
-export type SupportPosition = { caseId: string | null; after: string | null; before: number | null; scrollTop: number };
+export type SupportPosition = {
+  caseId: string | null; after: string | null; before: number | null; scrollTop: number;
+  anchor?: { sequence: number; through: number; offsetRatio: number };
+};
 export const initialInbox: InboxPosition = { filter: 'all', after: null, scrollTop: 0 };
 export const initialSupport: SupportPosition = { caseId: null, after: null, before: null, scrollTop: 0 };
 export type SupportIntake = {
@@ -66,9 +70,16 @@ export function inboxPosition(input: unknown): InboxPosition {
   return { filter: filter(value.filter), after: optionalId(value.after), scrollTop: integer(value.scrollTop, 0, 1000000) };
 }
 export function supportPosition(input: unknown): SupportPosition {
-  const value = record(input, ['caseId','after','before','scrollTop']);
-  return { caseId: optionalId(value.caseId), after: optionalId(value.after),
-    before: value.before === null ? null : integer(value.before, 1), scrollTop: integer(value.scrollTop, 0, 1000000) };
+  const value = record(input, ['caseId','after','before','scrollTop','anchor']);
+  const caseId = optionalId(value.caseId);
+  const before = value.before === null ? null : integer(value.before, 1);
+  const position = { caseId, after: optionalId(value.after), before, scrollTop: integer(value.scrollTop, 0, 1000000) };
+  if (value.anchor === undefined) return position;
+  if (!caseId) throw invalid();
+  const { sequence, through, offsetRatio } = record(value.anchor, ['sequence','through','offsetRatio']);
+  if (typeof offsetRatio !== 'number' || !Number.isFinite(offsetRatio) || offsetRatio < 0 || offsetRatio > 1) throw invalid();
+  const last = integer(through, 1, before === null ? maximum : before - 1);
+  return { ...position, anchor: { sequence: integer(sequence, Math.max(1, last - supportPageSize + 1), last), through: last, offsetRatio } };
 }
 export function savePosition<T>(input: unknown, validate: (value: unknown) => T) {
   const { value, commandId } = command(input, ['expectedRevision','position']);
