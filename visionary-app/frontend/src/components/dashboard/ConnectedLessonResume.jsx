@@ -13,6 +13,7 @@ import { deviceTransferCopy } from '@/lib/deviceTransferCopy';
 import { dateLocale } from '@/lib/datetime';
 import { conceptLabel, lessonStepLabel, phaseDescription } from '@/lib/learningSessionPresentation';
 import { sample } from '@/lib/authoredExamples';
+import { measureLessonPosition, restoreLessonPosition, sameReadingAnchor } from '@/lib/lessonReadingPosition';
 import { sameAnswerDraft, samePracticeProgress, sameRepresentation } from '@/services/learningResumeClient';
 import LearningRepresentation from '@/components/dashboard/LearningRepresentation';
 import { LessonDoubt, LiveLessonTutor, TutorSaveNotice } from '@/components/dashboard/LessonTutor';
@@ -29,13 +30,6 @@ const lessonViews = [
   { id: 'build', description: 'Put what you learn to work in a project.', to: '/dashboard/build', action: 'Open Build' },
   { id: 'review', description: 'Use your saved history to choose what to revisit.', to: '/dashboard/practice', action: 'Open practice' },
 ];
-
-function readPosition(element) {
-  const main = element?.closest('main');
-  if (!element || !main) return 0;
-  const offset = main.getBoundingClientRect().top - element.getBoundingClientRect().top;
-  return Math.min(100_000, Math.max(0, Math.round(offset)));
-}
 
 async function newestLessonRead(cache, queryKey, latest, signal) {
   await cache.cancelQueries({ queryKey, exact: true });
@@ -83,7 +77,7 @@ function PracticeHints({ guidance, disabled, runtime, notice, onReveal, sourceLo
   const { steps, more } = guidance;
   const canReveal = steps.length > 0 || runtime === 'ready';
   if (!steps.length && !more) return null;
-  return <section aria-labelledby="practice-hint-title" className="rounded-2xl border border-[var(--v-border)] p-4">
+  return <section data-lesson-anchor="lesson-hints" aria-labelledby="practice-hint-title" className="rounded-2xl border border-[var(--v-border)] p-4">
     <h4 id="practice-hint-title" className="font-medium">{t('Guided hints')}</h4>
     {steps.length > 0 && <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm" lang={sourceLocale} aria-live="polite">
       {steps.map(step => <li key={step} className="break-words">{step}</li>)}
@@ -118,7 +112,7 @@ function LessonPractice({ practice, selection, disabled, locale, sourceLocale, r
   return <div className="mt-3 space-y-3">
     <p className="v-muted text-sm">{t('Question {number} of {total}', { number: round + 1, total })}</p>
     {summary}
-    <fieldset className="min-w-0" disabled={disabled || checked}>
+    <fieldset data-lesson-anchor="lesson-question" className="min-w-0" disabled={disabled || checked}>
       <legend className="break-words font-medium" lang={sourceLocale}>{prompt}</legend>
       {question.options.map((option, index) => <label key={option} className="flex min-h-11 items-center gap-3 py-2 text-sm">
         <input type="radio" name="lesson-practice-choice" checked={selection === index} onChange={() => onSelect(index)} />
@@ -147,9 +141,10 @@ function PublishedStudySource({ lesson, locale, t }) {
     .format(new Date(source.verifiedOn + 'T00:00:00Z'));
   return <div className="mt-3 space-y-4">
     {study && <div className="space-y-3 leading-relaxed" lang={lesson.locale}>
-      {study.explanation.map((paragraph, index) => <p key={index} className="break-words">{paragraph}</p>)}
+      {study.explanation.map((paragraph, index) => <p key={index} className="break-words"
+        data-lesson-anchor={index < 64 ? 'source-paragraph-' + index : undefined}>{paragraph}</p>)}
     </div>}
-    <div>
+    <div data-lesson-anchor="source-reference">
       <p className="font-medium">{t('Published source')}</p>
       <p className="v-muted mt-1 break-words" lang={lesson.locale}>{source.provider} · {source.version}</p>
       {study && <p className="v-muted break-words" lang={lesson.locale}>{study.sourceSection}</p>}
@@ -158,7 +153,7 @@ function PublishedStudySource({ lesson, locale, t }) {
         {t('Read official source')}<span className="sr-only"> {t('Opens in a new tab')}</span><ArrowRight size={16} aria-hidden="true" />
       </ProductAction>
     </div>
-    {concepts.length > 0 && <div>
+    {concepts.length > 0 && <div data-lesson-anchor="source-concepts">
       <h4 className="font-medium">{t('Published concepts')}</h4>
       <ul className="mt-2 list-disc space-y-1 pl-5" lang={lesson.locale}>
         {concepts.map((title, index) => <li className="break-words" key={index}>{title}</li>)}
@@ -188,6 +183,9 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   const [practiceChoice, setPracticeChoice] = useState(null);
   const [representationEdits, setRepresentationEdits] = useState(null);
   const [openEdit, setOpenEdit] = useState(null);
+  const [readingEdit, setReadingEdit] = useState(null);
+  const [disclosureEdit, setDisclosureEdit] = useState(undefined);
+  const [restoreRevision, setRestoreRevision] = useState(0);
   const [saveState, setSaveState] = useState('idle');
   const [hintFailure, setHintFailure] = useState(null);
   const [assessmentState, setAssessmentState] = useState('idle');
@@ -195,13 +193,17 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   const editBase = useRef(null);
   const pendingAssessment = useRef(null);
   const write = useRef(null);
+  const panel = useRef(null);
   const anchor = useRef(null);
+  const lastReading = useRef(null);
+  const recordReading = useRef(null);
+  const repositioning = useRef(false);
   const resultHeading = useRef(null);
   const doubtHeading = useRef(null);
   const wasPaused = useRef(false);
   const autoTutor = useRef(false);
   const focusPractice = useRef(false);
-  const restored = useRef(false);
+  const restored = useRef(-1);
   const conflict = useRef(null);
 
   useEffect(() => () => write.current?.abort(), []);
@@ -231,7 +233,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
     : null;
   const practice = (example || published?.study) && !closed ? data.practice : undefined;
   const displayedStep = selected ?? (practiceEntry && practice ? 'practice' : data?.effectiveStep);
-  const offset = activePosition?.step === displayedStep ? activePosition?.offset : undefined;
+  const readingPosition = activePosition?.step === displayedStep ? activePosition : null;
 
   useEffect(() => {
     if (autoTutor.current || !published || closed || restoring || state !== 'ready' ||
@@ -255,23 +257,75 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   useEffect(() => {
     if (doubtOpen) {
       wasPaused.current = true;
-      restored.current = false;
+      restored.current = -1;
       doubtHeading.current?.focus({ preventScroll: true });
       return;
     }
-    if ((!offset && !wasPaused.current) || restored.current || !anchor.current || state !== 'ready') return;
+    if (restored.current === restoreRevision || !anchor.current || state !== 'ready' || restoring ||
+        (!readingPosition?.readingAnchor && !readingPosition?.offset && !wasPaused.current && restoreRevision === 0)) return;
+    let release;
+    repositioning.current = true;
     const frame = requestAnimationFrame(() => {
-      const element = anchor.current;
-      const main = element?.closest('main');
-      if (!element || !main) return;
-      const top = main.scrollTop + element.getBoundingClientRect().top - main.getBoundingClientRect().top;
-      main.scrollTop = top + (offset ?? 0);
+      restoreLessonPosition(panel.current, anchor.current, readingPosition);
+      // A short viewport can clamp the requested scroll. Keep the saved anchor
+      // so a later resize can restore the same passage when it fits.
+      lastReading.current = readingPosition?.readingAnchor ? readingPosition : measureLessonPosition(panel.current, anchor.current);
       if (wasPaused.current) resultHeading.current?.focus({ preventScroll: true });
       wasPaused.current = false;
-      restored.current = true;
+      restored.current = restoreRevision;
+      release = requestAnimationFrame(() => { repositioning.current = false; });
     });
-    return () => cancelAnimationFrame(frame);
-  }, [offset, state, doubtOpen]);
+    return () => {
+      cancelAnimationFrame(frame);
+      cancelAnimationFrame(release);
+      repositioning.current = false;
+    };
+  }, [readingPosition, state, doubtOpen, restoring, restoreRevision]);
+
+  useEffect(() => {
+    const region = panel.current;
+    const stage = anchor.current;
+    const main = region?.closest('main');
+    if (!main || !stage || doubtOpen || closed || restoring || state !== 'ready') return;
+    let timer;
+    let release;
+    let width = main.clientWidth;
+    let height = main.clientHeight;
+    lastReading.current = measureLessonPosition(region, stage);
+    const onScroll = () => {
+      if (repositioning.current) return;
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (repositioning.current) return;
+        const position = measureLessonPosition(region, stage);
+        lastReading.current = position;
+        recordReading.current?.(position);
+      }, 150);
+    };
+    const resize = new ResizeObserver(() => {
+      if (width === main.clientWidth && height === main.clientHeight) return;
+      width = main.clientWidth;
+      height = main.clientHeight;
+      if (repositioning.current || !lastReading.current?.readingAnchor) return;
+      repositioning.current = true;
+      clearTimeout(timer);
+      release = requestAnimationFrame(() => {
+        restoreLessonPosition(region, stage, lastReading.current);
+        release = requestAnimationFrame(() => { repositioning.current = false; });
+      });
+    });
+    main.addEventListener('scroll', onScroll, { passive: true });
+    resize.observe(main);
+    return () => {
+      clearTimeout(timer);
+      if (release !== undefined) {
+        cancelAnimationFrame(release);
+        repositioning.current = false;
+      }
+      resize.disconnect();
+      main.removeEventListener('scroll', onScroll);
+    };
+  }, [displayedStep, doubtOpen, closed, restoring, state]);
 
   const retry = <ProductAction busy={read.isFetching && !read.isPaused} onClick={() => read.refetch()}>{t('Try again')}</ProductAction>;
   const topicRoute = published && '/dashboard/learn?' + new URLSearchParams({ node: published.topicId });
@@ -323,12 +377,34 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   const representationOpen = openEdit ?? savedOpen;
   const editedRepresentation = !sameRepresentation(representation, savedRepresentation);
   const editedDisclosure = representationOpen !== savedOpen;
+  const savedDisclosure = data.resume?.disclosure ?? null;
+  const disclosure = disclosureEdit === undefined ? savedDisclosure : disclosureEdit;
+  const editedReading = readingEdit?.step === displayedStep &&
+    !sameReadingAnchor(readingEdit.position.readingAnchor, readingPosition?.readingAnchor);
   const dirty = selected !== null && selected !== data.effectiveStep || editedRepresentation || editedDisclosure || editedPractice ||
-    Boolean(editedChoice && answer !== (activePosition?.answerDraft?.selection ?? null));
+    disclosure !== savedDisclosure || editedReading || Boolean(editedChoice && answer !== (activePosition?.answerDraft?.selection ?? null));
+
+  recordReading.current = position => {
+    if (assessmentPending || tutor.dirty || tutor.locked || !['idle', 'saved', 'saving'].includes(saveState) ||
+        !position.readingAnchor || sameReadingAnchor(position.readingAnchor, readingPosition?.readingAnchor)) return;
+    if (!saving) beginEdit();
+    setReadingEdit({ step: displayedStep, position });
+  };
 
   function beginEdit() {
     editBase.current ??= { expectedRevision: data.resume?.revision ?? 0, expectedTeachingRevision: session.revision };
     setSaveState('idle');
+  }
+
+  function toggleReadingPanel(event, key) {
+    const open = event.currentTarget.open;
+    if (open === (disclosure === key) || stale || closed || restoring) return;
+    if (editsLocked || tutor.locked) {
+      event.currentTarget.open = disclosure === key;
+      return;
+    }
+    beginEdit();
+    setDisclosureEdit(open ? key : null);
   }
 
   function selectAnswer(selection) {
@@ -352,18 +428,20 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
     const controller = new AbortController();
     write.current = controller;
     const guidance = pending.current ? pending.current.guidance : guidedAction;
+    const readingAtSend = pending.current ? pending.current.readingAtSend : readingEdit;
     const command = pending.current?.command ?? {
       version: 1, commandId: crypto.randomUUID(), workspaceId, step: view.id,
       expectedRevision: data.resume?.revision ?? 0, expectedTeachingRevision: session.revision,
       ...editBase.current,
       sourceVersion: session.sourceVersion, criteriaVersion: session.criteriaVersion,
-      position: { anchor: 'lesson-view', offset: readPosition(anchor.current),
-        ...(example && editedDisclosure ? { representationOpen } : {}) },
+      position: { ...measureLessonPosition(panel.current, anchor.current),
+        ...(example && editedDisclosure ? { representationOpen } : {}),
+        ...(disclosure === savedDisclosure ? {} : { disclosure }) },
       ...(editedChoice ? { answerDraft: answer === null ? null : { checkId: question.checkId, selection: answer } } : {}),
       ...(example && (!data.resume?.representation || editedRepresentation) ? { representation } : {}),
       ...(practiceCommand ? { practice: practiceCommand } : {}),
     };
-    pending.current = { command, guidance };
+    pending.current = { command, guidance, readingAtSend };
     if (guidance?.operation === 'hint') setHintFailure(null);
     setSelected(view.id);
     setSaveState('saving');
@@ -378,6 +456,8 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
         setSaveState('idle');
       } else if (current.resume?.revision !== committed.resume?.revision || current.resume?.step !== committed.resume?.step ||
           current.resume?.offset !== committed.resume?.offset || current.session.revision !== committed.session.revision ||
+          !sameReadingAnchor(current.resume?.readingAnchor, committed.resume?.readingAnchor) ||
+          current.resume?.disclosure !== committed.resume?.disclosure ||
           !sameAnswerDraft(current.resume?.answerDraft, committed.resume?.answerDraft) ||
           !sameRepresentation(current.resume?.representation, committed.resume?.representation) ||
           !samePracticeProgress(current.practice, committed.practice) ||
@@ -391,6 +471,8 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
         if (command.practice) setPracticeChoice(null);
         setRepresentationEdits(null);
         setOpenEdit(null);
+        setDisclosureEdit(undefined);
+        setReadingEdit(edited => edited === readingAtSend || edited?.step !== view.id ? null : edited);
         focusPractice.current = command.practice && command.practice.kind !== 'draft';
         setSaveState('saved');
         return current;
@@ -482,16 +564,19 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
       setPracticeChoice(null);
       setRepresentationEdits(null);
       setOpenEdit(null);
+      setReadingEdit(null);
+      setDisclosureEdit(undefined);
+      setRestoreRevision(previous => previous + 1);
     }
     setSaveState('idle');
   }
 
-  return <ProductPanel aria-labelledby="resume-session-title">
+  return <ProductPanel ref={panel} aria-labelledby="resume-session-title">
     {!closed && <SaveLessonEdits dirty={!doubtOpen && dirty || tutor.dirty}
       state={tutor.saving || tutor.dirty ? tutor.status : saveState}
       ready={!restoring && !stale && !assessmentPending && !tutor.overLimit}
       save={() => tutor.dirty ? tutor.save() : savePosition()} />}
-    <div className="flex flex-wrap items-start justify-between gap-3">
+    <div data-lesson-anchor="lesson-heading" className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
         {example && <p className="v-muted mb-1 text-sm">{learningCatalogueCopy(locale)('Visionary example')}</p>}
         {imported && <p className="v-muted mb-1 text-sm">{deviceTransferCopy(locale, 'Imported lesson draft')}</p>}
@@ -528,12 +613,12 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
       sessionId={'lesson-' + session.id} locale={locale} enabled={!stale && !restoring}
       onTurn={() => { void read.refetch(); }} />}
     {doubtOpen && <LessonDoubt tutor={tutor} heading={doubtHeading} disabled={stale || restoring} t={t} />}
-    {!doubtOpen && <section ref={anchor} aria-labelledby="resume-view-title" className="mt-5 rounded-2xl bg-[var(--v-soft)] p-4 sm:p-5">
+    {!doubtOpen && <section ref={anchor} data-lesson-anchor="lesson-view" aria-labelledby="resume-view-title" className="mt-5 rounded-2xl bg-[var(--v-soft)] p-4 sm:p-5">
       <h3 id="resume-view-title" ref={resultHeading} tabIndex={-1} className="text-lg font-medium">{t(lessonStepLabel[view.id])}</h3>
       {imported?.stage === 'practice' && view.id === 'practice' && <p className="v-muted mt-2">
         {deviceTransferCopy(locale, 'Practice round {round}', { round: imported.practiceRound + 1 })}
       </p>}
-      {questionVisible ? <fieldset className="mt-3 min-w-0" disabled={closed || stale || editsLocked}>
+      {questionVisible ? <fieldset data-lesson-anchor="lesson-question" className="mt-3 min-w-0" disabled={closed || stale || editsLocked}>
         <legend className="font-medium break-words" lang={published?.locale}>{question.prompt}</legend>
         {question.options.map((option, index) => <label key={index} className="flex min-h-11 items-center gap-3 py-2 text-sm">
           <input type="radio" name={`check-${session.id}`} checked={answer === index} onChange={() => selectAnswer(index)} />
@@ -550,9 +635,12 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
           <p className="text-sm font-medium">{deviceTransferCopy(locale, 'Saved explanation')}</p>
           <p className="mt-2 whitespace-pre-wrap break-words" lang={imported.locale}>{imported.explanation}</p>
         </div> : view.id === 'explain' && published ? <div className="mt-3 space-y-4">
-          <LiveLessonTutor tutor={tutor} disabled={stale || editsLocked || dirty || closed} t={t} />
+          <div data-lesson-anchor="lesson-tutor">
+            <LiveLessonTutor tutor={tutor} disabled={stale || editsLocked || dirty || closed} t={t} />
+          </div>
           {tutor.state?.explanation?.status === 'ready'
-            ? <details className="rounded-xl border border-[var(--v-line)] px-3 py-2">
+            ? <details data-lesson-anchor="lesson-source" open={disclosure === 'source-reading'}
+                onToggle={event => toggleReadingPanel(event, 'source-reading')} className="rounded-xl border border-[var(--v-line)] px-3 py-2">
               <summary className="v-inline-disclosure min-h-11 content-center">{t('Source and reading')}</summary>
               <PublishedStudySource lesson={published} locale={locale} t={t} />
             </details>
@@ -564,7 +652,8 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
                 : view.description)}</p>}
       {lastAssessment?.feedback && ['explain', 'practice', 'review'].includes(view.id) &&
         <p className="v-muted mt-3 break-words" lang={published.locale}>{lastAssessment.feedback}</p>}
-      {imported && data.resume?.representation && <details className="mt-4">
+      {imported && data.resume?.representation && <details data-lesson-anchor="lesson-model" open={disclosure === 'saved-model'}
+          onToggle={event => toggleReadingPanel(event, 'saved-model')} className="mt-4">
         <summary className="v-inline-disclosure min-h-11 content-center">{deviceTransferCopy(locale, 'Saved model settings')}</summary>
         <dl className="mt-2 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1">
           <dt className="v-muted">{deviceTransferCopy(locale, 'Mode')}</dt><dd>{deviceTransferCopy(locale, representation.mode === 'model' ? 'Model' : 'Text')}</dd>
@@ -573,7 +662,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
           {representation.point !== undefined && <><dt className="v-muted">{deviceTransferCopy(locale, 'Position')}</dt><dd>{representation.point}</dd></>}
         </dl>
       </details>}
-      {example && !closed && <div className="mt-4">
+      {example && !closed && <div data-lesson-anchor="lesson-model" className="mt-4">
         <ProductAction aria-expanded={representationOpen} aria-controls="resume-representation" disabled={stale || editsLocked}
           onClick={() => { beginEdit(); setOpenEdit(!representationOpen); }}>
           {t('Concept representation')}<ChevronDown size={16} aria-hidden="true" className={representationOpen ? 'rotate-180' : ''} />
@@ -584,7 +673,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
             onChange={patch => { beginEdit(); setRepresentationEdits(previous => ({ ...previous, ...patch })); }} />}
         </div>
       </div>}
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div data-lesson-anchor="lesson-links" className="mt-3 flex flex-wrap gap-2">
         {published && view.id === 'build' && !closed
           ? <ProductAction variant="quiet" to={'/dashboard/build?' + new URLSearchParams({ learning: session.id })}>
             {t('Apply this topic in a project')}<ArrowRight size={16} aria-hidden="true" />
@@ -601,7 +690,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
         <ProductAction busy={read.isFetching && !read.isPaused} onClick={() => resolveConflict(false)}>{t('Load saved place')}</ProductAction>
         <ProductAction disabled={read.isFetching || read.isPaused} onClick={() => resolveConflict(true)}>{t('Keep this view')}</ProductAction>
       </div>
-    </div> : <div className="mt-4 flex flex-wrap items-center gap-3">
+    </div> : <div data-lesson-anchor="lesson-actions" className="mt-4 flex flex-wrap items-center gap-3">
       {!closed && <ProductAction variant={saveState === 'retry' || imported || !(assessmentPending || question && view.id === 'check' || practiceStep?.question) ? 'primary' : 'secondary'}
         disabled={restoring || stale || assessmentPending || tutor.dirty || tutor.locked} busy={saving} onClick={() => savePosition()}>
         <Bookmark size={16} aria-hidden="true" />{t(saveState === 'retry'

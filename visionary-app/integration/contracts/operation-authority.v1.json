@@ -3505,6 +3505,7 @@
       "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
       "registeredRoutes": [
         "GET /api/account/migration/local/status",
+        "GET /api/account/migration/local/classroom-preview",
         "POST /api/account/migration/local/sessions",
         "POST /api/account/migration/local/:migrationId/batches",
         "POST /api/account/migration/local/:migrationId/commit"
@@ -4649,7 +4650,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-resume.contract.ts",
-      "sha256Lf": "8de69a56d692a955b067d3d1627fb840f905ddfcf207fb6d6927b2ea8c705a79"
+      "sha256Lf": "ebd078fef559f9494bb00df2aad1cf70b2f43b8804b12cc9844508a829fc0e4d"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-example-practice.ts",
@@ -4669,7 +4670,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.service.ts",
-      "sha256Lf": "0786061f4ae92d705546f9e4d4effe8d2517bfe92f575d8b29fc73cf50ada914"
+      "sha256Lf": "cd8b188e60066d901324e67fad0ec1b775efc4aabc91678d465c7f29da8ce079"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.contract.ts",
@@ -4973,7 +4974,7 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "28eccd394363aee7ae6b37144fe5e06c074333578a8999b52d76989972ad2a08"
+      "sha256Lf": "e2c04396b6e70a9fd00e5105d174d765fa76a609455130bd5fd3e2b3ce1385f2"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",

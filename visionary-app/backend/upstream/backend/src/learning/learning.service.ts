@@ -368,7 +368,9 @@ export class LearningService {
       ? saved.answerDraft : undefined;
     const resume = saved ? { version: 1, revision: saved.revision, teachingRevision: saved.teachingRevision, step: saved.step,
       position: { anchor: saved.position.anchor, offset: saved.position.offset,
-        ...(saved.position.representationOpen === undefined ? {} : { representationOpen: saved.position.representationOpen }) },
+        ...(saved.position.representationOpen === undefined ? {} : { representationOpen: saved.position.representationOpen }),
+        ...(saved.position.readingAnchor && { readingAnchor: { target: saved.position.readingAnchor.target, progress: saved.position.readingAnchor.progress } }),
+        ...(saved.position.disclosure === undefined ? {} : { disclosure: saved.position.disclosure }) },
       updatedAt: saved.updatedAt, ...(saved.representation ? { representation: saved.representation } : {}),
       ...(saved.practice ? { practice: saved.practice } : {}),
       ...(answerDraft ? { answerDraft } : {}) } : null;
@@ -802,6 +804,10 @@ export class LearningService {
             answerDraft.selection >= current.question.options.length)) throw changed();
         const representation = command.representation ?? current.resume?.representation;
         const representationOpen = command.position.representationOpen ?? current.resume?.position.representationOpen;
+        const disclosure = command.position.disclosure === undefined ? current.resume?.position.disclosure : command.position.disclosure;
+        if (disclosure === 'source-reading' && !material || disclosure === 'saved-model' && (!current.imported || !representation)) {
+          throw new BadRequestException('That reading panel is unavailable in this lesson.');
+        }
         const bank = practiceBank(authoredExample, current.session.phase, material?.study);
         const startingReview = guidance?.operation === 'next' && command.practice?.kind === 'review' && bank && material?.study;
         let practice = startingReview
@@ -844,7 +850,8 @@ export class LearningService {
         }
         const saved: SavedLearningPosition = { version: 1, revision: command.expectedRevision + 1,
           teachingRevision, step: command.step, updatedAt: at,
-          position: { ...command.position, ...(representationOpen === undefined ? {} : { representationOpen }) },
+          position: { ...command.position, ...(representationOpen === undefined ? {} : { representationOpen }),
+            ...(disclosure === undefined ? {} : { disclosure }) },
           ...(representation ? { representation } : {}),
           ...(practice ? { practice } : {}),
           ...(answerDraft ? { answerDraft } : {}) };
@@ -949,8 +956,10 @@ export class LearningService {
         tx.set(sessionRef, updated);
         if (savedPosition) {
           const { answerDraft, ...position } = savedPosition;
+          const { disclosure, representationOpen } = position.position;
           tx.set(resumeRef, { ...position, revision: position.revision + 1, teachingRevision: recorded.loop.revision,
-            step: resumeStepFor(recorded.loop.phase), position: { anchor: 'lesson-view', offset: 0 }, updatedAt: at });
+            step: resumeStepFor(recorded.loop.phase), position: { anchor: 'lesson-view', offset: 0,
+              ...(disclosure === undefined ? {} : { disclosure }), ...(representationOpen === undefined ? {} : { representationOpen }) }, updatedAt: at });
         }
         tx.create(sessionRef.collection('assessments').doc(command.commandId), { uid, sessionId, checkId: command.checkId,
           strategy: check.strategy, receiptId: command.commandId, digest: receiptDigest, passed, at });

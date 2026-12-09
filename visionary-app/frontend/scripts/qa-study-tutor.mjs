@@ -166,5 +166,41 @@ export async function verifyStudyTutor({ realm, first, login, identity, phone, m
   assert.match(await document(restored, lesson, stepTitle), /value="360"/);
   assert.ok(await restored.evaluate(() => document.querySelector('main').scrollWidth <= document.querySelector('main').clientWidth + 1));
   note('Independent sign-ins restored the pending question, completed its reply through the worker, then returned to the original 3D step, camera and hotspot.');
+
+  await restored.setViewportSize({ width: 1120, height: 520 });
+  const source = restored.locator('details[data-lesson-anchor="lesson-source"]');
+  await source.locator('summary').click();
+  const opened = await waitFor(() => read(restored, api, me), body => body.resume?.position.disclosure === 'source-reading');
+  await restored.locator('[data-lesson-anchor="source-paragraph-0"]').evaluate(element => {
+    const viewport = element.closest('main');
+    viewport.scrollTop += element.getBoundingClientRect().top - viewport.getBoundingClientRect().top - viewport.clientTop + 4;
+  });
+  const reading = await waitFor(() => read(restored, api, me), body => body.resume?.revision > opened.resume.revision &&
+    body.resume.position.disclosure === 'source-reading' && body.resume.position.readingAnchor?.target !== 'lesson-start' &&
+    Boolean(body.resume.position.readingAnchor));
+  const anchor = reading.resume.position.readingAnchor;
+  const small = await login(identity, phone);
+  const initial = await document(small, lesson, 'Source and reading');
+  assert.match(initial, /<details[^>]+data-lesson-anchor="lesson-source"[^>]+open=""/);
+  await small.goto(realm.base + lesson);
+  const verifyPlace = () => small.waitForFunction(({ target, progress }) => {
+    const element = Array.from(document.querySelectorAll('[data-lesson-anchor]')).find(node => node.dataset.lessonAnchor === target);
+    const viewport = element?.closest('main');
+    if (!viewport || !element.getClientRects().length) return false;
+    const bounds = element.getBoundingClientRect();
+    const intended = viewport.scrollTop + bounds.top - viewport.getBoundingClientRect().top - viewport.clientTop + bounds.height * progress / 10000;
+    const attainable = Math.max(0, Math.min(viewport.scrollHeight - viewport.clientHeight, intended));
+    return Math.abs(viewport.scrollTop - attainable) <= 3;
+  }, anchor);
+  await verifyPlace();
+  await small.setViewportSize({ width: 680, height: 540 });
+  await verifyPlace();
+  const saved = (await read(small, api, me)).body;
+  assert.deepEqual(saved.resume.position.readingAnchor, anchor);
+  assert.deepEqual(saved.tutor.explanation.cursor, original.tutor.explanation.cursor);
+  await small.screenshot({ path: join(evidence, 'tutor-source-resumed.png') });
+  await small.context().close();
+  await restored.setViewportSize({ width: 1120, height: 900 });
+  note('The learner’s opened source panel and semantic reading position restored in a fresh sign-in and after a viewport change.');
   return restored;
 }

@@ -77,6 +77,10 @@ export default defineConfig(({ mode, isSsrBuild }) => {
   if (process.env.VISIONARY_AUTH_TEST_PROXY && (isProd || !process.env.VITE_FIREBASE_PROJECT_ID?.startsWith('demo-') || !/^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(authApiTarget))) throw new Error('The test auth proxy requires a development demo project and loopback target.');
   return {
     plugins: [react(), worktreeRendering(authApiTarget, process.env.VITE_PREVIEW_API_TARGET || authApiTarget)],
+    optimizeDeps: {
+      entries: ['index.html'],
+      include: ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime', 'react/jsx-dev-runtime', 'react-router-dom'],
+    },
     ssr: {
       noExternal: isSsrBuild ? true : ['react-router', 'react-router-dom'],
       resolve: { conditions: ['module', 'module-sync', 'node', 'development|production'] },
@@ -169,6 +173,7 @@ export default defineConfig(({ mode, isSsrBuild }) => {
       },
     },
     resolve: {
+      dedupe: ['react', 'react-dom'],
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
       },

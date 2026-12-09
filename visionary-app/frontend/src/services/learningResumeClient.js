@@ -1,5 +1,6 @@
 import { createAuthTransport } from '../api/firebase/authTransport.js';
 import { confirmedTutor, intelligenceStatus } from './lessonTutorClient.js';
+import { sameReadingAnchor, validReadingAnchor } from '../lib/lessonReadingPosition.js';
 
 const request = createAuthTransport({ basePath: '/api/account/learning' });
 const systemRequest = createAuthTransport({ basePath: '/api/system' });
@@ -119,6 +120,8 @@ function confirmedView(value, { accountId, workspaceId, sessionId }) {
   if (lastAssessment !== undefined && (session.status !== 'active' || !confirmedAssessment(lastAssessment, session.phase))) throw unconfirmed();
   const representation = resume?.representation;
   const representationOpen = resume?.position.representationOpen;
+  const readingAnchor = resume?.position.readingAnchor;
+  const disclosure = resume?.position.disclosure;
   const { authoredExample } = session;
   if (representation !== undefined && !validRepresentation(representation) ||
       representationOpen !== undefined && typeof representationOpen !== 'boolean') throw unconfirmed();
@@ -128,6 +131,9 @@ function confirmedView(value, { accountId, workspaceId, sessionId }) {
       authoredExample === 'fractions' && representation &&
         ((representation.point ?? 0) > 8 || representation.size !== 3 || representation.rotation !== 25)) throw unconfirmed();
   const publishedLesson = confirmedPublishedLesson(value.publishedLesson, session);
+  if (readingAnchor !== undefined && !validReadingAnchor(readingAnchor) ||
+      disclosure !== undefined && disclosure !== null &&
+      !(disclosure === 'source-reading' && publishedLesson || disclosure === 'saved-model' && imported && representation)) throw unconfirmed();
   const tutor = confirmedTutor(value.tutor, publishedLesson, session);
   const practice = confirmedPractice(value.practice, resume?.practice, authoredExample, publishedLesson?.study?.practiceTotal, session, value.practiceEvidence);
   const review = value.practiceReview;
@@ -144,6 +150,8 @@ function confirmedView(value, { accountId, workspaceId, sessionId }) {
     resume: resume && { revision: resume.revision, teachingRevision: resume.teachingRevision, step: resume.step,
       offset: resume.position.offset, updatedAt: resume.updatedAt,
       ...(representationOpen === undefined ? {} : { representationOpen }),
+      ...(readingAnchor && { readingAnchor: { target: readingAnchor.target, progress: readingAnchor.progress } }),
+      ...(disclosure === undefined ? {} : { disclosure }),
       ...(representation ? { representation: { mode: representation.mode, size: representation.size, rotation: representation.rotation,
         ...(representation.point === undefined ? {} : { point: representation.point }) } } : {}),
       ...(draft ? { answerDraft: { checkId: draft.checkId, selection: draft.selection } } : {}) },
@@ -232,6 +240,8 @@ export function learningResumeClient(scope, currentAccount, transport = request)
       if (!saved || saved.revision !== command.expectedRevision + 1 || saved.teachingRevision !== teachingRevision ||
           reply.session.revision !== teachingRevision ||
           saved.step !== command.step || saved.offset !== command.position.offset ||
+          !sameReadingAnchor(saved.readingAnchor, command.position.readingAnchor) ||
+          command.position.disclosure !== undefined && saved.disclosure !== command.position.disclosure ||
           command.position.representationOpen !== undefined && saved.representationOpen !== command.position.representationOpen ||
           command.representation !== undefined && !sameRepresentation(saved.representation, command.representation) ||
           command.answerDraft !== undefined && !sameAnswerDraft(saved.answerDraft, command.answerDraft) ||
