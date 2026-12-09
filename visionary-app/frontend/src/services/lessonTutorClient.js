@@ -20,7 +20,7 @@ export function intelligenceStatus(value) {
   return items;
 }
 
-function confirmedScene(value) {
+export function confirmedScene(value) {
   const { description, nodes, hotspots, camera: initial } = value ?? {};
   if (!text(description, 700) || !camera(initial) || !Array.isArray(nodes) || nodes.length < 1 || nodes.length > 16 ||
       !Array.isArray(hotspots) || hotspots.length > 12) throw error();

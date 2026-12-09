@@ -119,6 +119,15 @@ async function proveAskRuns(me, topicId, openLearner, strangerPage, stranger) {
   url.username = role;
   const origin = 'https://ask-browser-contract.a.run.app';
   const version = 'ask-browser-contract-1';
+  const equation = 'Cell count = rows × cells per row';
+  const code = "const count = (rows, perRow) => rows * perRow;\nconst label = '<cell count>';";
+  const scene = {
+    description: 'Three blocks show the boundaries of a row of model cells.',
+    camera: { yaw: 24, pitch: 18, zoom: 115 },
+    nodes: [-2, 0, 2].map((x, index) => ({ id: 'cell-' + index, shape: 'box',
+      center: [x, 0, 0], size: [1.4, 0.8, 1.1], color: index === 1 ? 'orange' : 'blue' })),
+    hotspots: [{ id: 'boundary', nodeId: 'cell-1', label: 'Cell boundary', text: 'The boundary separates adjacent cells.' }],
+  };
   const adapter = new AskIntelligenceAdapter(origin, async () => ({ Authorization: 'Bearer contract.header.signature' }),
     async (target, request) => {
       if (target === origin + '/ml/capabilities') {
@@ -132,7 +141,11 @@ async function proveAskRuns(me, topicId, openLearner, strangerPage, stranger) {
       assert.equal(input.sources.length, 1);
       return Response.json({ version: 1, runId: input.runId, requestId: input.requestId,
         adapterVersion: version, sourceRevision: input.sourceRevision, outcome: 'answered',
-        cards: [{ title: 'Contract fixture step', text: 'This controlled response exercises the verified worker contract.' }],
+        cards: [
+          { title: 'Count the cells', text: 'Count equal groups to compare two rows.', attachment: { kind: 'equation', text: equation } },
+          { title: 'Calculate the count', text: 'Multiply the number of rows by their width.', attachment: { kind: 'code', language: 'JavaScript', text: code } },
+          { title: 'Explore a row of cells', text: 'Inspect the boundary of the middle cell.', attachment: { kind: 'scene', scene } },
+        ],
         citations: input.sources.map(item => item.id),
       });
     });
@@ -179,15 +192,51 @@ async function proveAskRuns(me, topicId, openLearner, strangerPage, stranger) {
     const claim = await worker.claim(version);
     assert.equal(claim?.id, sent.run.id);
     assert.equal(await worker.finish(claim, await adapter.reply(claim.input, claim.adapterVersion)), true);
-    await phonePage.getByText('Contract fixture step', { exact: true }).waitFor();
+    await phonePage.getByText('Count the cells', { exact: true }).waitFor();
     assert.equal(await textarea(phonePage).inputValue(), '');
     await phonePage.getByRole('link', { name: claim.input.sources[0].title, exact: true }).waitFor();
     const completedDocument = await phonePage.reload();
-    assert.match(onlyMarkup(await completedDocument.text()), /Contract fixture step/);
+    const completedMarkup = onlyMarkup(await completedDocument.text());
+    assert.match(completedMarkup, /Count the cells/);
+    assert.ok(completedMarkup.includes(equation));
+    assert.match(completedMarkup, /&lt;cell count&gt;/);
+    assert.equal(await phonePage.getByRole('region', { name: 'Guide conversation' }).locator('pre code').textContent(), code);
+    await phonePage.getByRole('button', { name: 'Open 3D model', exact: true }).click();
+    await phonePage.getByRole('slider', { name: 'Rotate', exact: true }).and(phonePage.locator(':enabled')).press('End');
+    await phonePage.getByRole('button', { name: 'Cell boundary', exact: true }).click();
+    const viewPath = '/api/workspaces/' + me.workspaceId + '/guide/view';
+    let savedView;
+    for (let attempt = 0; attempt < 80; attempt++) {
+      const reply = await api(phonePage, viewPath, me.personId);
+      assert.equal(reply.status, 200);
+      const position = reply.body.view.position;
+      if (position.modelView?.camera?.yaw === 360 && position.modelView.hotspot === 'boundary') {
+        savedView = reply.body.view;
+        break;
+      }
+      await delay(200);
+    }
+    assert.ok(savedView, 'The Guide model position was not saved.');
+    assert.equal(savedView.position.modelView.runId, sent.run.id);
+    const alteredView = { ...savedView.position, modelView: { ...savedView.position.modelView, hotspot: 'other-model' } };
+    assert.equal((await api(phonePage, viewPath, me.personId, command({
+      expectedRevision: savedView.revision, position: alteredView,
+    }))).status, 409);
     await layout(phonePage);
     await phonePage.setViewportSize(phone);
     await capture(phonePage, 'guide-run-contract-phone.png');
-    note('Separate sign-ins restored the same pending run in the document and rendered its stored cards and source after the worker committed. The test adapter was isolated from the running product.');
+    await phonePage.context().close();
+    const restored = await openLearner(desktop);
+    const restoredDocument = await restored.goto(realm.base + path);
+    const markup = onlyMarkup(await restoredDocument.text());
+    assert.match(markup, /aria-expanded="true"[^>]*>Hide 3D model/);
+    assert.match(markup, /type="range"[^>]*value="360"/);
+    assert.equal(await restored.getByRole('slider', { name: 'Rotate', exact: true }).inputValue(), '360');
+    assert.equal(await restored.getByRole('button', { name: 'Cell boundary', exact: true }).getAttribute('aria-pressed'), 'true');
+    await capture(restored, 'guide-restored-model-desktop.png');
+    assert.equal((await api(strangerPage, endpoint, stranger.personId)).status, 404);
+    note('The signed-in document rendered stored equations and escaped code. A separate sign-in restored the opened 3D model, camera and selected part. An invalid part and a foreign account were rejected.');
+    return path;
   } finally {
     await workerDb.$disconnect();
     await f.admin.$executeRawUnsafe('DROP OWNED BY "' + role + '"');
@@ -494,7 +543,10 @@ try {
   await emptySearch.click();
   assert.equal((await api(strangerPage, ownViewRoute, stranger.personId)).body.view.revision, 0);
   note('An empty history search stays usable and leaves the unchanged account view at revision zero.');
-  if (checkRuns) await proveAskRuns(me, topic.id, viewport => open(viewport, email), strangerPage, stranger);
+  if (checkRuns) {
+    await readingPhone.context().close();
+    await proveAskRuns(me, topic.id, viewport => open(viewport, email), strangerPage, stranger);
+  }
   result.passed = true;
 } catch (error) {
   console.error(error);

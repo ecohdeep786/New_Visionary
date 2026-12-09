@@ -31,10 +31,12 @@ export function useGuideReadingPosition(scope, saved, historyReady, threadReady)
   const threadKey = JSON.stringify([id, before]);
   const [list, setList] = useState(null);
   const [reading, setReading] = useState(null);
+  const [model, setModel] = useState(null);
   const listScroll = list?.key === historyKey ? list.offset : matchesHistory(saved, scope) ? saved.listScroll : 0;
   const read = reading?.key === threadKey ? reading.position
     : saved && saved.conversationId === id && saved.before === before ? saved : emptyReading;
   const { anchor, offset } = read;
+  const modelView = model && model.id === id ? model.view : saved && saved.conversationId === id ? saved.modelView : undefined;
   const restoreList = useCallback(element => { element.scrollTop = listScroll; }, [listScroll]);
   const restoreThread = useCallback(element => {
     const message = anchor === null ? null : element.querySelector('[data-sequence="' + anchor + '"]');
@@ -51,8 +53,9 @@ export function useGuideReadingPosition(scope, saved, historyReady, threadReady)
       : emptyReading;
     setReading(prior => prior?.key === threadKey && same(prior.position, position) ? prior : { key: threadKey, position });
   });
-  return { history, thread, position: { q, filter, archived, after, conversationId: id ?? null, before,
-    anchor, offset, listScroll } };
+  return { history, thread, modelView, changeModel: view => setModel({ id, view }),
+    position: { q, filter, archived, after, conversationId: id ?? null, before,
+      anchor, offset, listScroll, ...(modelView && { modelView }) } };
 }
 
 export function useSaveGuideView(client, stored, position, ready) {

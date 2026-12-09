@@ -11,7 +11,7 @@ import { PersonalCurriculumService } from '../learning/personal-curriculum.servi
 import { WorkspaceRuntimeConnection } from '../overview/workspace-runtime-connection';
 import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-identity';
 import { classworkGuideContext, visibleGuideContext } from './classwork-guide-source';
-import { askInput, type AskSource } from './ask-adapter.contract';
+import { askCard, askInput, type AskSource } from './ask-adapter.contract';
 import { guideClipModelContext, guideClipsEnabled, type GuideClipReview, type GuideClipUpload } from './guide-clip.contract';
 import { guideClipAvailability, guideClipEnqueue, guideClipRead, guideClipResolve, guideClipView } from './guide-clip-store';
 import { guideAskEnabled } from './intelligence-gateway';
@@ -160,12 +160,16 @@ export class GuideService {
     let position: GuidePosition;
     try { position = readGuidePosition(row.position); }
     catch { throw new ServiceUnavailableException('Your saved Guide view could not be checked.'); }
+    if (!guideAskEnabled(this.config)) delete position.modelView;
     if (position.conversationId) {
       const [visible] = await tx.$queryRaw<{ id: string }[]>`
         SELECT g.id FROM guide_conversations g WHERE g.id=${position.conversationId}
           AND g.uid=${actor.uid} AND g."workspaceId"=${actor.workspaceId}
           AND ${visibleGuideContext(actor, this.classroomEnabled)}`;
-      if (!visible) position = { ...position, conversationId: null, before: null, anchor: null, offset: 0 };
+      if (!visible) {
+        delete position.modelView;
+        position = { ...position, conversationId: null, before: null, anchor: null, offset: 0 };
+      }
     }
     return { revision: row.revision, position };
   }
@@ -179,6 +183,17 @@ export class GuideService {
     return this.scoped(actor, async tx => {
       if (position.conversationId) {
         await this.conversation(tx, actor, position.conversationId, true);
+        const model = position.modelView;
+        if (model) {
+          if (!guideAskEnabled(this.config)) throw unavailable();
+          const [row] = await tx.$queryRaw<{ card: Prisma.JsonValue }[]>`SELECT cards -> ${model.cardIndex}::integer AS card
+            FROM guide_turns WHERE "conversationId"=${position.conversationId} AND "runId"=${model.runId} AND role='guide'`;
+          if (!row?.card) throw changed();
+          const attachment = askCard(row.card).attachment;
+          if (attachment?.kind !== 'scene' || model.hotspot && !attachment.scene.hotspots.some(spot => spot.id === model.hotspot)) {
+            throw changed();
+          }
+        }
         if (position.anchor !== null) {
           const [present] = await tx.$queryRaw<{ allowed: boolean }[]>`
             WITH earlier AS (SELECT sequence FROM guide_device_turns WHERE "conversationId"=${position.conversationId}),
@@ -191,9 +206,12 @@ export class GuideService {
       }
       const prior = await this.prior(tx, command);
       if (prior) return prior;
-      const current = await tx.guideWorkspaceView.findUnique({ where: { uid_workspaceId: actor }, select: { revision: true } });
+      const current = await tx.guideWorkspaceView.findUnique({ where: { uid_workspaceId: actor }, select: { revision: true, position: true } });
       if ((current?.revision ?? 0) !== expectedRevision) throw changed();
-      const saved = { revision: expectedRevision + 1, position, updatedAt: new Date() };
+      // Older clients send the reading position without the model controls.
+      const previous = current && !position.modelView ? readGuidePosition(current.position) : null;
+      const modelView = position.modelView ?? (previous?.conversationId === position.conversationId ? previous?.modelView : undefined);
+      const saved = { revision: expectedRevision + 1, position: { ...position, ...(modelView && { modelView }) }, updatedAt: new Date() };
       await tx.guideWorkspaceView.upsert({ where: { uid_workspaceId: actor },
         update: saved, create: { ...actor, ...saved }, select: { revision: true } });
       return this.commit(tx, command, saved.revision);

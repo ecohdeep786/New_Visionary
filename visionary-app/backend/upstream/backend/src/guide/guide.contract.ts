@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { learningId } from '../learning/learning.contract';
 import { resumeWorkspaceId } from '../learning/learning-resume.contract';
+import { tutorCursor } from '../learning/tutor.contract';
 
 const nodeId = /^[A-Za-z0-9_:.~-]{1,600}$/;
 const revisionMax = 2147483647;
@@ -110,19 +111,28 @@ export const emptyGuidePosition = () => ({
   conversationId: null as string | null, before: null as number | null, anchor: null as number | null,
   offset: 0, listScroll: 0,
 });
-export type GuidePosition = ReturnType<typeof emptyGuidePosition>;
+function guideModelView(value: unknown) {
+  const { runId, cardIndex, mode, camera, hotspot } = record(value, ['runId', 'cardIndex', 'mode', 'camera', 'hotspot']);
+  try {
+    const cursor = tutorCursor({ step: cardIndex, mode, camera, hotspot });
+    return { runId: guideId(runId), cardIndex: cursor.step, mode: cursor.mode, camera: cursor.camera, hotspot: cursor.hotspot };
+  } catch { throw invalid(); }
+}
+
+export type GuidePosition = ReturnType<typeof emptyGuidePosition> & { modelView?: ReturnType<typeof guideModelView> };
 
 export function readGuidePosition(input: unknown): GuidePosition {
-  const { q, filter, archived, after, conversationId, before, anchor, offset, listScroll } =
-    record(input, Object.keys(emptyGuidePosition()));
+  const { q, filter, archived, after, conversationId, before, anchor, offset, listScroll, modelView } =
+    record(input, [...Object.keys(emptyGuidePosition()), 'modelView']);
   if (typeof archived !== 'boolean' || after === undefined) throw invalid();
   historyCursor(after);
   const result = { q: searchText(q, 120), filter: historyFilter(filter), archived, after: after as string | null,
     conversationId: conversationId === null ? null : guideId(conversationId),
     before: before === null ? null : integer(before, 1, revisionMax),
     anchor: anchor === null ? null : integer(anchor, 1, revisionMax),
-    offset: integer(offset, 0, 1000000), listScroll: integer(listScroll, 0, 1000000) };
-  if (!result.conversationId && (result.before !== null || result.anchor !== null) ||
+    offset: integer(offset, 0, 1000000), listScroll: integer(listScroll, 0, 1000000),
+    ...(modelView !== undefined && { modelView: guideModelView(modelView) }) };
+  if (!result.conversationId && (result.before !== null || result.anchor !== null || result.modelView) ||
       result.anchor === null && result.offset !== 0 ||
       result.before !== null && result.anchor !== null && result.anchor >= result.before) throw invalid();
   return result;

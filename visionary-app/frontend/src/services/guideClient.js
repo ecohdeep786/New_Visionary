@@ -1,4 +1,5 @@
 import { createAuthTransport } from '../api/firebase/authTransport.js';
+import { confirmedScene } from './lessonTutorClient.js';
 
 const request = createAuthTransport({ basePath: '/api/workspaces' });
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
@@ -35,8 +36,17 @@ function citation(source) {
 function turnCards(turn) {
   return turn.cards === undefined || turn.role === 'guide' && turn.origin === 'server' && reference(turn.runId) &&
     Array.isArray(turn.cards) && turn.cards.length > 0 && turn.cards.length <= 6 &&
-    turn.cards.every(card => boundedText(card?.title, 240) && boundedText(card?.text, 2200)) &&
+    turn.cards.every(card => boundedText(card?.title, 240) && boundedText(card?.text, 2200) && confirmedAttachment(card.attachment)) &&
     Array.isArray(turn.sources) && turn.sources.length <= 4 && turn.sources.every(citation);
+}
+
+function confirmedAttachment(attachment) {
+  if (attachment === undefined) return true;
+  if (attachment?.kind === 'equation') return boundedText(attachment.text, 1200);
+  if (attachment?.kind === 'code') return boundedText(attachment.text, 2400) &&
+    typeof attachment.language === 'string' && /^[a-zA-Z0-9+#.-]{1,30}$/.test(attachment.language);
+  if (attachment?.kind !== 'scene') return false;
+  try { return Boolean(confirmedScene(attachment.scene)); } catch { return false; }
 }
 
 export const guideHistoryKey = (uid, workspaceId, { archived, after, filter, resume, search }) =>
@@ -77,16 +87,26 @@ export function guidePath({ id, archived, after, search, filter, learning, befor
   return '/dashboard/ask?' + params;
 }
 
+function modelView(value) {
+  const { runId, cardIndex, mode, camera, hotspot } = value ?? {};
+  const inRange = (input, min, max) => Number.isSafeInteger(input) && input >= min && input <= max;
+  if (!reference(runId) || !inRange(cardIndex, 0, 5) || !['text', 'model'].includes(mode) ||
+      camera !== null && (!inRange(camera?.yaw, 0, 360) || !inRange(camera?.pitch, -75, 75) || !inRange(camera?.zoom, 60, 180)) ||
+      hotspot !== null && (typeof hotspot !== 'string' || !/^[a-z0-9][a-z0-9_-]{0,63}$/.test(hotspot))) throw unconfirmed();
+  return { runId, cardIndex, mode, camera: camera && { yaw: camera.yaw, pitch: camera.pitch, zoom: camera.zoom }, hotspot };
+}
+
 function viewed(value) {
   if (!counter(value?.revision) || !value.position || typeof value.position !== 'object') throw unconfirmed();
-  const { q, filter, archived, after, conversationId, before, anchor, offset, listScroll } = value.position;
+  const { q, filter, archived, after, conversationId, before, anchor, offset, listScroll, modelView: model } = value.position;
   if (typeof q !== 'string' || guideSearch(q) !== q || !guideHistoryFilters.includes(filter) ||
       typeof archived !== 'boolean' || after !== null && !historyCursor(after) ||
       conversationId !== null && !reference(conversationId) || before !== null && !positive(before) ||
       anchor !== null && !positive(anchor) || !positionNumber(offset) || !positionNumber(listScroll) ||
-      !conversationId && (before !== null || anchor !== null) || anchor === null && offset !== 0 ||
+      !conversationId && (before !== null || anchor !== null || model !== undefined) || anchor === null && offset !== 0 ||
       before !== null && anchor !== null && anchor >= before) throw unconfirmed();
-  return { revision: value.revision, position: { q, filter, archived, after, conversationId, before, anchor, offset, listScroll } };
+  return { revision: value.revision, position: { q, filter, archived, after, conversationId, before, anchor, offset, listScroll,
+    ...(model !== undefined && { modelView: modelView(model) }) } };
 }
 
 function historyItem(item) {

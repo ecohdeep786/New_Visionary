@@ -3,6 +3,7 @@ import { onlineManager, useIsRestoring, useQuery, useQueryClient } from '@tansta
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { History, Info, Plus, VolumeX } from 'lucide-react';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
+import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { guideContinuityCopy } from '@/lib/guideContinuityCopy';
 import { guideAccessLost, guideClient, guideConversationKey, guideHistoryFilters, guideHistoryKey, guidePath, guideSearch,
   guideSelection, resolvedGuideSelection } from '@/services/guideClient';
@@ -11,6 +12,7 @@ import GuideDraftComposer from '@/components/dashboard/GuideDraftComposer';
 import LiveVoiceControls from '@/components/dashboard/LiveVoiceControls';
 import GuideClipComposer from '@/components/dashboard/GuideClipComposer';
 import GuideConversationTitle from '@/components/dashboard/GuideConversationTitle';
+import TutorScene from '@/components/dashboard/TutorScene';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
 
@@ -21,14 +23,40 @@ const onlineOnServer = () => true;
 const readPolicy = { retry: false, staleTime: 0, gcTime: 0, refetchOnWindowFocus: 'always', refetchOnReconnect: 'always' };
 const filterLabel = { all: 'All topics', general: 'General', lesson: 'Lesson', curriculum: 'Curriculum', classwork: 'Classwork' };
 
-function GuideReply({ turn, t }) {
+function GuideAttachment({ attachment, modelView, changeModel, ready, locale, t }) {
+  if (!attachment) return null;
+  if (attachment.kind === 'equation') return <p className="my-2 whitespace-pre-wrap font-mono">{attachment.text}</p>;
+  if (attachment.kind === 'code') return <div className="mt-2 min-w-0 rounded-lg border border-[var(--v-line)]">
+    <p className="v-muted px-3 pt-2 text-xs">{attachment.language}</p>
+    <pre className="max-w-full overflow-x-auto p-3 text-sm" tabIndex={0} aria-label={t('Code example')}>
+      <code>{attachment.text}</code>
+    </pre>
+  </div>;
+  const open = modelView?.mode === 'model';
+  const { scene } = attachment;
+  return <div className="mt-2">
+    <ProductAction variant="quiet" aria-expanded={open} disabled={!ready} onClick={() => changeModel({ mode: open ? 'text' : 'model' })}>
+      {t(open ? 'Hide 3D model' : 'Open 3D model')}
+    </ProductAction>
+    {open ? <TutorScene scene={scene} camera={modelView.camera} hotspot={modelView.hotspot} disabled={!ready}
+      onChange={changeModel} locale={locale} t={connectedSurfaceCopy(locale)} />
+      : <p className="v-muted mt-1 text-sm">{scene.description}</p>}
+  </div>;
+}
+
+function GuideReply({ turn, modelView, changeModel, ready, locale, t }) {
   if (!turn.cards) return <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{turn.text}</p>;
   return <div className="grid min-w-0 gap-3">
     <ol className="grid gap-3">
-      {turn.cards.map((card, index) => <li key={index} className="min-w-0 [overflow-wrap:anywhere]">
-        <p className="font-semibold">{card.title}</p>
-        <p className="mt-1 whitespace-pre-wrap">{card.text}</p>
-      </li>)}
+      {turn.cards.map((card, cardIndex) => {
+        const saved = modelView?.runId === turn.runId && modelView.cardIndex === cardIndex ? modelView : null;
+        const change = patch => changeModel({ runId: turn.runId, cardIndex, mode: 'model', camera: null, hotspot: null, ...saved, ...patch });
+        return <li key={cardIndex} className="min-w-0 [overflow-wrap:anywhere]">
+          <p className="font-semibold">{card.title}</p>
+          <p className="mt-1 whitespace-pre-wrap">{card.text}</p>
+          <GuideAttachment attachment={card.attachment} modelView={saved} changeModel={change} ready={ready} locale={locale} t={t} />
+        </li>;
+      })}
     </ol>
     {turn.sources.length > 0 && <div className="grid gap-2">
       <p className="text-sm font-medium">{t('Sources')}</p>
@@ -203,7 +231,7 @@ export default function GuideConversations({ uid, workspaceId, locale, contextCa
                 <p className="text-sm font-semibold">{turn.role === 'user' ? t('You') : turn.origin === 'device' ? t('Saved Guide message') : 'Visionary Guide'}</p>
                 {turn.origin === 'device' && <time dateTime={turn.createdAt} className="text-xs v-muted">{date.format(new Date(turn.createdAt))}</time>}
               </div>
-              <GuideReply turn={turn} t={t} />
+              <GuideReply turn={turn} modelView={reading.modelView} changeModel={reading.changeModel} ready={viewReady} locale={locale} t={t} />
             </li>)}
           </ol>}
           {(detail.before || scope.before) && <nav className="my-3 flex flex-wrap gap-2" aria-label={t('Conversation pages')}>

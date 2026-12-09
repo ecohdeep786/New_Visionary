@@ -1,5 +1,6 @@
 import { learningId } from '../learning/learning.contract';
 import { resumeWorkspaceId } from '../learning/learning-resume.contract';
+import { tutorScene } from '../learning/tutor.contract';
 
 const adapterVersion = /^[a-zA-Z0-9._-]{1,100}$/;
 const sourceId = /^[a-zA-Z0-9:._~-]{1,600}$/;
@@ -95,6 +96,31 @@ export function modelCapability(value: unknown, requested: 'ask' | 'tutor' | 'pr
 
 export const askCapability = (value: unknown) => modelCapability(value, 'ask');
 
+function cardAttachment(value: unknown) {
+  const kind = (value as { kind?: unknown } | null)?.kind;
+  if (kind === 'equation') {
+    const data = exact(value, ['kind', 'text']);
+    return { kind: 'equation' as const, text: text(data.text, 1200) };
+  }
+  if (kind === 'code') {
+    const data = exact(value, ['kind', 'language', 'text']);
+    return { kind: 'code' as const, language: token(data.language, /^[a-zA-Z0-9+#.-]{1,30}$/), text: text(data.text, 2400) };
+  }
+  if (kind === 'scene') {
+    const data = exact(value, ['kind', 'scene']);
+    try { return { kind: 'scene' as const, scene: tutorScene(data.scene) }; }
+    catch { throw invalid(); }
+  }
+  throw invalid();
+}
+
+export function askCard(value: unknown) {
+  const hasAttachment = Boolean(value && typeof value === 'object' && Object.hasOwn(value, 'attachment'));
+  const card = exact(value, ['title', 'text', ...(hasAttachment ? ['attachment'] : [])]);
+  return { title: text(card.title, 240), text: text(card.text, 2200),
+    ...(hasAttachment && { attachment: cardAttachment(card.attachment) }) };
+}
+
 export function askResult(value: unknown, input: AskInput, expectedAdapter: string) {
   const data = exact(value, ['version', 'runId', 'requestId', 'adapterVersion', 'sourceRevision', 'outcome', 'cards', 'citations']);
   if (data.version !== 1 || data.runId !== input.runId || data.requestId !== input.requestId ||
@@ -102,10 +128,9 @@ export function askResult(value: unknown, input: AskInput, expectedAdapter: stri
       !Array.isArray(data.cards) || data.cards.length > 6 || !Array.isArray(data.citations) || data.citations.length > 4) throw invalid();
   const outcome = option(data.outcome, ['answered', 'abstained'] as const);
   if (outcome === 'abstained' ? data.cards.length !== 0 || data.citations.length !== 0 : data.cards.length === 0) throw invalid();
-  const cards = data.cards.map(value => {
-    const card = exact(value, ['title', 'text']);
-    return { title: text(card.title, 240), text: text(card.text, 2200) };
-  });
+  const cards = data.cards.map(askCard);
+  if (cards.filter(card => card.attachment?.kind === 'scene').length > 1 ||
+      cards.some(card => card.attachment) && Buffer.byteLength(JSON.stringify(cards)) > 13_500) throw invalid();
   const sources = data.citations.map(id => {
     const source = input.sources.find(item => item.id === id);
     if (!source) throw invalid();
@@ -113,7 +138,10 @@ export function askResult(value: unknown, input: AskInput, expectedAdapter: stri
   });
   if (new Set(sources.map(source => source.id)).size !== sources.length ||
       outcome === 'answered' && input.sources.length > 0 && sources.length === 0) throw invalid();
-  const answer = cards.map(card => card.title + '\n' + card.text).join('\n\n');
+  const answer = cards.map(({ title, text, attachment }) => {
+    const detail = attachment?.kind === 'scene' ? attachment.scene.description : attachment?.text;
+    return [title, text, detail].filter(Boolean).join('\n');
+  }).join('\n\n');
   if (Buffer.byteLength(answer) > 12000 || Buffer.byteLength(JSON.stringify(sources)) > 3500) throw invalid();
   return { outcome, cards, sources, answer };
 }

@@ -60,7 +60,7 @@ function vector(value: unknown, min: number, max: number): [number, number, numb
   const [x, y, z] = list(value, 3, 3);
   return [number(x, min, max), number(y, min, max), number(z, min, max)];
 }
-function scene(value: unknown) {
+export function tutorScene(value: unknown) {
   const data = record(value, ['description', 'nodes', 'hotspots', 'camera']);
   const nodes = list(data.nodes, 1, 16).map(value => {
     const node = record(value, ['id', 'shape', 'center', 'size', 'color']);
@@ -84,7 +84,7 @@ export function tutorSequence(value: unknown) {
   const data = record(value, ['locale', 'steps']);
   const steps = list(data.steps, 1, 6).map(value => {
     const step = record(value, ['title', 'text', 'scene']);
-    return { title: text(step.title, 180), text: text(step.text, 1400), scene: step.scene === null ? null : scene(step.scene) };
+    return { title: text(step.title, 180), text: text(step.text, 1400), scene: step.scene === null ? null : tutorScene(step.scene) };
   });
   const sequence = { locale: reference(data.locale, language), steps };
   if (Buffer.byteLength(JSON.stringify(sequence)) > 36_000) throw invalid();

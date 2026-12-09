@@ -4362,11 +4362,11 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.contract.ts",
-      "sha256Lf": "5b6ccb35fe4655466a772c956ee6324d475450d3007136e0fc32f314475a12c1"
+      "sha256Lf": "be68ae2903cf1e0d67d8dab0feaeba98a51cdda69fe8b596f38d6a91ec79c230"
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.service.ts",
-      "sha256Lf": "7148ebaea3d81db6efc34464554ee12b3e968902c6c351205b1645bfb5b17f02"
+      "sha256Lf": "ff874d883b4eced1e42b41add35e3125b2b1f5086971c5f53ae23657f2d90fbc"
     },
     {
       "file": "backend/upstream/backend/src/guide/classwork-guide-source.ts",
@@ -4406,7 +4406,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/tutor.contract.ts",
-      "sha256Lf": "29c717fc90d4f07454d39e47ba85654c4665726bbd9c20e1b4ee6b76f099916e"
+      "sha256Lf": "8eb89e347a4c4f59e2b2d40bab612c8eb45be3437543be8a0aa81f27099a487c"
     },
     {
       "file": "backend/upstream/backend/src/learning/tutor.service.ts",

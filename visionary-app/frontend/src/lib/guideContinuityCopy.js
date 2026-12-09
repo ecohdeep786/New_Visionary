@@ -78,6 +78,9 @@ const messages = {
   'Could not confirm cancellation.': ['रद्द होने की पुष्टि नहीं हुई।', 'বাতিলের বিষয়টি নিশ্চিত করা যায়নি।'],
   'Could not confirm that the question was sent.': ['सवाल भेजे जाने की पुष्टि नहीं हुई।', 'প্রশ্ন পাঠানো হয়েছে কি না নিশ্চিত করা যায়নি।'],
   'Sources': ['स्रोत', 'উৎস'],
+  'Code example': ['कोड का उदाहरण', 'কোডের উদাহরণ'],
+  'Open 3D model': ['3D मॉडल खोलें', '3D মডেল খুলুন'],
+  'Hide 3D model': ['3D मॉडल छिपाएँ', '3D মডেল লুকান'],
 };
 
 export function guideContinuityCopy(locale) {
