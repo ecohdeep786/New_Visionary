@@ -99,6 +99,37 @@ test('the production CLI command carries the derived rollout policy into pinned 
   assert.throws(() => releaseDeployArgs({ commit, image, suffix: 'fixture' }), /explicit rollout policy/);
 });
 
+test('the release binds live voice to the qualified private model and its connection deadline', async () => {
+  const voiceOrigin = 'https://voice-model-as.a.run.app';
+  const args = { commit, image, suffix: 'fixture', globalSignOut: true };
+  const disabled = releaseDeployArgs(args);
+  assert.ok(disabled.includes('--timeout=30s'));
+  assert.match(disabled.find(arg => arg.startsWith('--update-env-vars=')), /DATA_LIVE_VOICE_ENABLED=false,VOICE_MODEL_ORIGIN=$/);
+  for (const invalid of ['https://other.example', `${voiceOrigin}/ml/voice`, `${voiceOrigin}\n`, 'https://owner@voice-model.run.app']) {
+    assert.throws(() => releaseDeployArgs({ ...args, voiceOrigin: invalid }), /exact HTTPS Cloud Run model origin/);
+  }
+  const next = compatible(commit, true);
+  const rows = next.spec.containers[0].env;
+  rows.push({ name: 'DATA_LIVE_VOICE_ENABLED', value: 'true' }, { name: 'VOICE_MODEL_ORIGIN', value: voiceOrigin });
+  next.spec.timeoutSeconds = 300;
+  const f = fixture({
+    voiceOrigin,
+    readRevision: async name => name === previous ? compatible() : next,
+    deploy: policy => {
+      const actual = releaseDeployArgs({ ...args, ...policy });
+      assert.ok(actual.includes('--timeout=300s'));
+      assert.ok(actual.find(arg => arg.startsWith('--update-env-vars=')).endsWith('DATA_LIVE_VOICE_ENABLED=true,VOICE_MODEL_ORIGIN=' + voiceOrigin));
+    },
+  });
+  assert.equal((await deployRelease(f.options)).liveVoice, true);
+  assert.equal(verifyRevision(next), commit);
+  assert.throws(() => verifyRevision(next, commit, image, 'https://different.run.app'), /compatible/);
+  next.spec.timeoutSeconds = 30;
+  assert.throws(() => verifyRevision(next), /compatible/);
+  rows.pop();
+  assert.throws(() => verifyRevision(next), /compatible/);
+});
+
 test('configuration alone cannot attest epoch enforcement or enable revocation', async () => {
   for (const body of [{}, { authPolicy: { version: 0, globalSignOut: false } }, { authPolicy: { version: 1, globalSignOut: true } }]) {
     const f = fixture({ baselineProbe: async () => body });

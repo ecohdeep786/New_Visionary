@@ -5,6 +5,7 @@ import { FirebaseProductService } from '../auth/firebase-product/firebase-produc
 import { LearningService } from '../learning/learning.service';
 import { LearningWorkspaceAccess } from '../learning/learning-workspace-access';
 import { WorkspaceRuntimeConnection } from '../overview/workspace-runtime-connection';
+import { personalVoiceExport } from '../voice/voice-state';
 import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-identity';
 import { workspaceCloudSqlTarget } from '../workspaces/workspace-sql-target';
 import { GcsPrivacyExports, maxPrivacyExportBytes, type PrivacyExportStorage } from './privacy-export.gcs';
@@ -103,7 +104,8 @@ export class PrivacyJobsService {
         (version === 2 && (
           !['projects', 'versions', 'drafts', 'sourceDrafts', 'versionSources', 'sourceSnapshots', 'attachmentNames']
             .every(key => Array.isArray(archive.savedBuild?.[key])) ||
-          !['conversations', 'drafts', 'messages', 'importedMessages'].every(key => Array.isArray(archive.savedAsk?.[key]))
+          !['conversations', 'drafts', 'messages', 'importedMessages'].every(key => Array.isArray(archive.savedAsk?.[key])) ||
+          archive.savedVoice !== undefined && !Array.isArray(archive.savedVoice?.sessions)
         ))) throw Error('Export content could not be confirmed.');
   }
 
@@ -152,11 +154,14 @@ export class PrivacyJobsService {
           const version = archiveVersionOf(claim);
           const work = version === 2 ? await this.savedWork(claim.uid, claim.workspaceId) : undefined;
           if (work === null) throw new ArchiveLimit();
+          const savedVoice = version === 2 ? await personalVoiceExport(this.accounts.getDatabase(),
+            { uid: claim.uid, workspaceId: claim.workspaceId }) : undefined;
+          if (savedVoice === null) throw new ArchiveLimit();
           const lessons = await this.learning.personalExport(claim.uid, claim.workspaceId, maxPrivacyExportBytes);
           if (!lessons) throw new ArchiveLimit();
           const bytes = Buffer.from(JSON.stringify({
             version, exportId: claim.id, uid: claim.uid, workspaceId: claim.workspaceId,
-            exportedAt: new Date().toISOString(), savedLessons: lessons, ...work,
+            exportedAt: new Date().toISOString(), savedLessons: lessons, ...work, savedVoice,
           }));
           if (bytes.length > maxPrivacyExportBytes) throw new ArchiveLimit();
           const saved = await storage.put(claim.id, bytes);

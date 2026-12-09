@@ -119,6 +119,7 @@ jobs:
         run: node infrastructure/gcp/release.mjs deploy
         env:
           PRODUCTION_DEPLOY_ENABLED: ${{ vars.PRODUCTION_DEPLOY_ENABLED }}
+          PRODUCTION_VOICE_MODEL_ORIGIN: ${{ vars.PRODUCTION_VOICE_MODEL_ORIGIN }}
           PRODUCTION_IMAGE: ${{ steps.publish.outputs.image }}
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()

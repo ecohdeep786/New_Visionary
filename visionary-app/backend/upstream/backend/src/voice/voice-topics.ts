@@ -8,7 +8,7 @@ import { LearningWorkspaceAccess } from '../learning/learning-workspace-access';
 import { LearningService } from '../learning/learning.service';
 import { PublishedSourceChanged } from '../learning/published-lesson.source';
 import { TutorService } from '../learning/tutor.service';
-import type { VoiceActor, VoiceTarget } from './voice.contract';
+import { voiceReplySegments, type VoiceActor, type VoiceTarget } from './voice.contract';
 import type { VoiceLease, VoiceTurn } from './voice-state';
 
 const unavailable = () => new NotFoundException('Live voice is unavailable in this conversation or lesson.');
@@ -69,8 +69,11 @@ export class VoiceTopics {
       const answer = await this.guide.voiceAnswer(actor, target.id, id);
       if (answer?.status === 'completed' && answer.text) {
         const characters = [...answer.text];
+        const length = Math.max(450, Math.ceil(characters.length / voiceReplySegments));
         const segments: string[] = [];
-        for (let offset = 0; offset < characters.length; offset += 450) segments.push(characters.slice(offset, offset + 450).join(''));
+        for (let offset = 0; offset < characters.length; offset += length) {
+          segments.push(characters.slice(offset, offset + length).join(''));
+        }
         return { status: 'ready', segments };
       }
       return { status: !answer || ['failed', 'cancelled'].includes(answer.status) ? 'failed' : 'waiting' };

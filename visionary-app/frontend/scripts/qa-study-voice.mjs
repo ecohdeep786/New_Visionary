@@ -170,7 +170,7 @@ export async function verifyStudyVoice({ realm, first, login, identity, desktop,
     const route = new URL(learner.url()).pathname + new URL(learner.url()).search;
     const id = new URL(learner.url()).searchParams.get('conversation');
     const thread = '/api/workspaces/' + me.workspaceId + '/guide/conversations/' + id;
-    const composer = learner.getByLabel('Question draft');
+    const composer = learner.getByRole('textbox', { name: 'Question draft' });
     await composer.fill(draft);
     await confirmed(async () => (await read(learner, thread, me)).body.draft?.text === draft);
     await voice(learner).getByRole('button', { name: 'Enable voice', exact: true }).click();
@@ -191,7 +191,7 @@ export async function verifyStudyVoice({ realm, first, login, identity, desktop,
     await document(returned, route, guideQuestion);
     await returned.getByText(answerText, { exact: true }).waitFor();
     await voice(returned).getByText('Muted', { exact: true }).waitFor();
-    assert.equal(await returned.getByLabel('Question draft').inputValue(), draft);
+    assert.equal(await returned.getByRole('textbox', { name: 'Question draft' }).inputValue(), draft);
     await returned.screenshot({ path: join(evidence, 'voice-guide-restored.png') });
     contract.verify();
     note('Guide committed the spoken question and reply as two private turns. Incoming speech interrupted playback, and a separate sign-in restored both turns, the unrelated typed draft and the muted mode.');

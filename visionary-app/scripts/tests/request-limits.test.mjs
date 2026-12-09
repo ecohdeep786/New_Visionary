@@ -38,6 +38,7 @@ const controllerPaths = [
   'migration/local-migration.controller.ts',
   'guide/guide.controller.ts',
   'guide/intelligence-status.controller.ts',
+  'voice/voice.controller.ts',
   'learning/tutor.controller.ts',
   'overview/overview.controller.ts',
   'guardian/guardian.controller.ts',

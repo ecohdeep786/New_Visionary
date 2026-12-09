@@ -10,6 +10,7 @@ export type VoiceMode = typeof voiceModes[number];
 export const voiceSampleRate = 16_000;
 export const voicePacketBytes = 640;
 export const voiceReplyBytes = 6400;
+export const voiceReplySegments = 21;
 export const voiceTranscriptBytes = 2000;
 export const voiceConnectionMs = 240_000;
 
@@ -66,7 +67,7 @@ export function voiceControls(input: unknown) {
   if (value.kind === 'ack') {
     const { id, segment } = exact(input, ['kind', 'id', 'segment']);
     if (typeof id !== 'string' || !learningId.test(id) || typeof segment !== 'number' ||
-        !Number.isInteger(segment) || segment < 0 || segment > 20) throw invalid();
+        !Number.isInteger(segment) || segment < 0 || segment >= voiceReplySegments) throw invalid();
     return { kind: 'ack' as const, id, segment };
   }
   const { kind } = exact(input, ['kind']);
@@ -119,7 +120,7 @@ export function voiceModelEvent(value: unknown) {
   if (kind === 'audio' || kind === 'audio_end') {
     const { id, segment, pcm } = exact(value, kind === 'audio' ? ['kind', 'id', 'segment', 'pcm'] : ['kind', 'id', 'segment']);
     if (typeof id !== 'string' || !learningId.test(id) || typeof segment !== 'number' || !Number.isInteger(segment) ||
-        segment < 0 || segment > 20) throw invalid();
+        segment < 0 || segment >= voiceReplySegments) throw invalid();
     if (kind === 'audio_end') return { kind, id, segment } as const;
     if (typeof pcm !== 'string' || pcm.length > Math.ceil(voiceReplyBytes / 3) * 4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(pcm)) throw invalid();
     const bytes = Buffer.from(pcm, 'base64');

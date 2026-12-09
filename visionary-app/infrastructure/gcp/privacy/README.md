@@ -2,7 +2,7 @@
 
 The Privacy page renders the signed-in account's latest export and deletion request in the initial document. Firestore holds the request, command receipt, lease and audit events. Workspace ownership comes from Cloud SQL.
 
-A new export produces `visionary-saved-work.json` for the current personal workspace. It contains learning sessions and saved positions, verified device transfers, Build documents and versions, source drafts and snapshots, and owned Ask questions and conversation history. The archive contains names for Build attachments. Original files use the project download flow. Classroom and organization records stay under their own workspace permissions. The export allows up to 500 lessons, 5,000 SQL records and 8 MiB total. A request above a limit fails without producing a partial archive.
+A new export produces `visionary-saved-work.json` for the current personal workspace. It contains learning sessions and saved positions, verified device transfers, Build documents and versions, source drafts and snapshots, and owned Ask questions and conversation history. It includes the saved voice preference, playback position and any finalized spoken text awaiting the owning workflow. The archive contains names for Build attachments. Original files use the project download flow. Classroom and organization records stay under their own workspace permissions. The export allows up to 500 lesson and review records, 500 voice sessions, 5,000 SQL records and 8 MiB total. A request above a limit fails without producing a partial archive.
 
 Existing lesson exports keep their recorded format and filename. The owner can download a ready lesson export during its original window while requesting the full saved-work export.
 

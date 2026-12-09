@@ -1,10 +1,11 @@
 import { ConflictException, ForbiddenException, Injectable, ServiceUnavailableException } from '@nestjs/common';
-import type { DocumentSnapshot, Transaction } from 'firebase-admin/firestore';
+import type { DocumentSnapshot, Firestore, Transaction } from 'firebase-admin/firestore';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { accountPath } from '../auth/firebase-product/account-storage';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { learningId } from '../learning/learning.contract';
-import { voiceModes, voicePolicy, voiceTranscriptBytes, type VoiceActor, type VoiceMode, type VoiceModeCommand, type VoiceTarget } from './voice.contract';
+import { voiceModes, voicePolicy, voiceReplySegments, voiceTarget, voiceTranscriptBytes,
+  type VoiceActor, type VoiceMode, type VoiceModeCommand, type VoiceTarget } from './voice.contract';
 
 export type VoiceTurnStatus = 'pending' | 'thinking' | 'speaking' | 'interrupted' | 'finished' | 'failed';
 export type VoiceTurn = {
@@ -54,7 +55,7 @@ function session(snapshot: DocumentSnapshot, sourceRevision: string | null): Ses
   if (value.sourceRevision !== sourceRevision) throw changed();
   const turn = value.turn;
   if (turn && (!learningId.test(turn.id) || !['pending', 'thinking', 'speaking', 'interrupted', 'finished', 'failed'].includes(turn.status) ||
-      !Number.isInteger(turn.segment) || turn.segment < 0 || turn.segment > 21 || !Number.isSafeInteger(turn.createdAt) ||
+      !Number.isInteger(turn.segment) || turn.segment < 0 || turn.segment > voiceReplySegments || !Number.isSafeInteger(turn.createdAt) ||
       turn.input !== null && (typeof turn.input !== 'string' || Buffer.byteLength(turn.input) > voiceTranscriptBytes) ||
       turn.status === 'pending' && !turn.input)) throw unavailable();
   return value;
@@ -62,6 +63,24 @@ function session(snapshot: DocumentSnapshot, sourceRevision: string | null): Ses
 
 function view(saved: Preference) {
   return { revision: saved.revision, consented: saved.consent === voicePolicy, mode: saved.mode, updatedAt: saved.updatedAt };
+}
+
+export async function personalVoiceExport(db: Firestore, actor: VoiceActor) {
+  const maximum = 500;
+  const parent = accountPath(actor.uid);
+  return db.runTransaction(async tx => {
+    const settings = preference(await tx.get(db.doc(`${parent}/voicePreferences/${actor.workspaceId}`)));
+    const rooms = await tx.get(db.collection(`${parent}/voiceSessions`).where('actor.workspaceId', '==', actor.workspaceId).limit(maximum + 1));
+    if (rooms.size > maximum) return null;
+    const sessions = rooms.docs.flatMap(row => {
+      const data = row.data();
+      if (data.actor?.uid !== actor.uid || data.actor?.workspaceId !== actor.workspaceId) throw unavailable();
+      const { kind, id } = voiceTarget(data.sessionId);
+      const { sourceRevision, turn } = session(row, data.sourceRevision);
+      return turn ? [{ target: { kind, id }, sourceRevision, turn }] : [];
+    });
+    return { preference: { ...view(settings), consentAt: settings.consentAt }, sessions };
+  }, { readOnly: true });
 }
 
 @Injectable()

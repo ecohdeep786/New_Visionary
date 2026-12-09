@@ -48,6 +48,10 @@
       "state": "observed",
       "authority": "Owner-scoped Firestore request status with fenced export leases and audit metadata. GCS owns the immutable export bytes. SQL resolves current personal workspace ownership."
     },
+    "voice": {
+      "state": "observed",
+      "authority": "Firestore visionary_accounts/{uid}/voicePreferences and voiceSessions own consent, device-fenced connections, pending finalized words and the playback cursor. Guide and Tutor keep their own committed turns."
+    },
     "classroom": {
       "state": "observed",
       "authority": "PostgreSQL owns class enrollment, assignment and submission drafts, immutable publication and response versions, private review drafts, released feedback and revision-fenced command receipts"
@@ -218,10 +222,11 @@
     "liveVoice": {
       "actor": "Current verified device and expected account, exact Origin and CSRF for commands, one-use device-bound socket ticket",
       "workspace": "Checks Guide writer or published personal lesson authority and rechecks membership and source while streaming",
-      "object": "An owner-owned Firestore preference and connection lease fence the latest finalized transcript and spoken position",
+      "object": "An account-scoped Firestore preference and connection lease fence the latest finalized transcript and spoken position",
       "source": "Validated finalized speech enters the existing Guide or Tutor workflow. PCM stays within the admitted transport",
       "consent": "Explicit foreground voice consent and browser microphone permission",
       "stores": [
+        "voice",
         "auth",
         "overview",
         "learning",
@@ -1138,10 +1143,11 @@
       "actor": "Current session, expected account and per-UID limits. Commands require Origin and CSRF. Deletion requests require explicit confirmation and recent sign-in.",
       "workspace": "Owner workspace is rechecked around export collection and delivery.",
       "object": "Firestore transactions commit job state, idempotent receipts, worker leases and audit events.",
-      "source": "Personal learning data is delivered as a generation-pinned private storage attachment during the approved download window.",
+      "source": "Personal learning, saved work and voice records are delivered as a generation-pinned private storage attachment during the approved download window.",
       "consent": "Deletion intake records a request for review. The preservation policy governs any later erasure.",
       "stores": [
         "privacyJobs",
+        "voice",
         "learning",
         "overview",
         "auth"
@@ -4201,11 +4207,11 @@
     },
     {
       "file": "backend/upstream/backend/src/voice/voice.contract.ts",
-      "sha256Lf": "1eba1a2c530780ee27b0773318fd174aacf6fb13e1f6b70d62656e6725ef9f9d"
+      "sha256Lf": "eb9e600dcdae85329773167ecc9e0c2e718db4f9a99d6530df19608fd4474949"
     },
     {
       "file": "backend/upstream/backend/src/voice/voice-state.ts",
-      "sha256Lf": "4a2aa4516a4a7066aa6738c366f9479e8666d68f73b95ef3e370f2a0d8a70a2d"
+      "sha256Lf": "7915ae3668bc6779fedaca787366b321fba6acab87161e671b24904ec1bd7746"
     },
     {
       "file": "backend/upstream/backend/src/voice/voice-socket.ts",
@@ -4213,7 +4219,7 @@
     },
     {
       "file": "backend/upstream/backend/src/voice/voice-topics.ts",
-      "sha256Lf": "83d836afc841463f268a6b8a45e7122efc51158857e1a6039b47353da5283c65"
+      "sha256Lf": "378354fb9bebe3d3ef5ee71b47a376e771a758dc06b6a93f516172ac5e0bb44a"
     },
     {
       "file": "backend/upstream/backend/src/voice/live-voice.ts",
@@ -4609,7 +4615,7 @@
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-jobs.service.ts",
-      "sha256Lf": "477352c413dd3de1f90d7f25ce2efb0f66665237d01553fc8cb8ddcb600e94a1"
+      "sha256Lf": "1a2526ff0c3296dca77e1b7969f85ba2b56a48486febd03bad5f853ecfed502a"
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-jobs.store.ts",

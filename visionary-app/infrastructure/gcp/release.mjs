@@ -55,14 +55,26 @@ export function environmentFlag(environment, { update = false } = {}) {
   });
   return (update ? '--update-env-vars=' : '--set-env-vars=') + pairs.join(',');
 }
-export function releaseDeployArgs({ commit, image, suffix, globalSignOut }) {
+function voiceRuntime(origin) {
+  if (origin === '') return { enabled: false, timeout: 30 };
+  const url = typeof origin === 'string' ? URL.parse(origin) : null;
+  if (!url || url.origin !== origin || url.protocol !== 'https:' || url.port ||
+      !/^[a-z0-9-]+(?:\.[a-z0-9-]+)*\.run\.app$/.test(url.hostname)) {
+    throw Error('Live voice requires the exact HTTPS Cloud Run model origin.');
+  }
+  return { enabled: true, timeout: 300 };
+}
+
+export function releaseDeployArgs({ commit, image, suffix, globalSignOut, voiceOrigin = '' }) {
   if (typeof globalSignOut !== 'boolean') throw Error('An explicit rollout policy is required.');
+  const voice = voiceRuntime(voiceOrigin);
   const environment = { ...releaseEnvironment(commit, globalSignOut), DATA_WORKSPACE_PROVISIONING_ENABLED: 'true',
     DATA_OVERVIEW_ENABLED: 'true', DATA_PERSONAL_CURRICULUM_ENABLED: 'true', DATA_PUBLISHED_LIBRARY_ENABLED: 'true',
     DATA_BUILD_PROJECTS_ENABLED: 'true', DATA_CONTINUITY_ENABLED: 'true', DATA_LOCAL_MIGRATION_ENABLED: 'true',
-    DATA_GUIDE_ENABLED: 'true', DATA_PROJECT_SOURCE_EDITOR_ENABLED: 'true' };
+    DATA_GUIDE_ENABLED: 'true', DATA_PROJECT_SOURCE_EDITOR_ENABLED: 'true',
+    DATA_LIVE_VOICE_ENABLED: String(voice.enabled), VOICE_MODEL_ORIGIN: voiceOrigin };
   return ['run', 'deploy', production.service, '--image=' + image, '--revision-suffix=' + suffix, '--no-traffic', '--tag=' + production.tag,
-    '--ingress=internal-and-cloud-load-balancing', '--service-account=' + production.runtime, '--min-instances=0', '--max-instances=1', '--cpu=1', '--memory=512Mi', '--concurrency=20', '--timeout=30s', '--no-cpu-boost', '--cpu-throttling', '--execution-environment=gen2', '--port=8080', environmentFlag(environment, { update: true }), '--update-secrets=AUTH_RATE_LIMIT_KEY=' + production.secret + ':' + production.secretVersion];
+    '--ingress=internal-and-cloud-load-balancing', '--service-account=' + production.runtime, '--min-instances=0', '--max-instances=1', '--cpu=1', '--memory=512Mi', '--concurrency=20', '--timeout=' + voice.timeout + 's', '--no-cpu-boost', '--cpu-throttling', '--execution-environment=gen2', '--port=8080', environmentFlag(environment, { update: true }), '--update-secrets=AUTH_RATE_LIMIT_KEY=' + production.secret + ':' + production.secretVersion];
 }
 export function matchesRateLimitSecret(reference, annotation, allowedVersions) {
   if (reference?.name !== production.secret || typeof reference.key !== 'string' ||
@@ -81,10 +93,12 @@ export function matchesRateLimitSecret(reference, annotation, allowedVersions) {
     .some(project => resource === `projects/${project}/secrets/${production.secret}`);
 }
 
-export function verifyRevision(revision, expectedCommit, expectedImage) {
+export function verifyRevision(revision, expectedCommit, expectedImage, expectedVoiceOrigin) {
   revisionAuthPolicy(revision);
   const spec = revision.spec || {}, containers = spec.containers || [], container = containers[0];
   const env = Object.fromEntries((container?.env || []).map(row => [row.name, row.value ?? row.valueFrom]));
+  const voiceFlag = env.DATA_LIVE_VOICE_ENABLED, voiceOrigin = env.VOICE_MODEL_ORIGIN ?? '';
+  const voice = voiceRuntime(voiceFlag === 'true' ? voiceOrigin : '');
   const annotations = revision.metadata?.annotations || {};
   const secretRows = (container?.env || []).filter(row => row.name === 'AUTH_RATE_LIMIT_KEY');
   const secret = secretRows[0];
@@ -92,6 +106,8 @@ export function verifyRevision(revision, expectedCommit, expectedImage) {
     ? [production.secretVersion]
     : [production.secretVersion, production.rollbackSecretVersion];
   if (containers.length !== 1 || spec.serviceAccountName !== production.runtime ||
+      (voiceFlag !== undefined && voiceFlag !== String(voice.enabled)) ||
+      (expectedVoiceOrigin !== undefined && (voiceOrigin !== expectedVoiceOrigin || voice.enabled !== Boolean(expectedVoiceOrigin))) ||
       !container.image.startsWith(production.image + '@sha256:') || !/@sha256:[a-f0-9]{64}$/.test(container.image) ||
       (expectedImage && container.image !== expectedImage) ||
       !shaPattern.test(env.VISIONARY_RELEASE_COMMIT || '') || (expectedCommit && env.VISIONARY_RELEASE_COMMIT !== expectedCommit) ||
@@ -100,7 +116,7 @@ export function verifyRevision(revision, expectedCommit, expectedImage) {
       env.FIREBASE_AUTH_DOMAIN !== production.authDomain || env.BILLING_MODE !== 'test' ||
       secretRows.length !== 1 || secret?.value !== undefined ||
       !matchesRateLimitSecret(secret?.valueFrom?.secretKeyRef, annotations['run.googleapis.com/secrets'], allowedSecretVersions) ||
-      container.resources?.limits?.cpu !== '1' || container.resources?.limits?.memory !== '512Mi' || spec.containerConcurrency !== 20 || spec.timeoutSeconds !== 30 ||
+      container.resources?.limits?.cpu !== '1' || container.resources?.limits?.memory !== '512Mi' || spec.containerConcurrency !== 20 || spec.timeoutSeconds !== voice.timeout ||
       annotations['autoscaling.knative.dev/maxScale'] !== '1' || ![undefined, '0'].includes(annotations['autoscaling.knative.dev/minScale']) ||
       annotations['run.googleapis.com/cpu-throttling'] !== 'true' || annotations['run.googleapis.com/startup-cpu-boost'] !== 'false' || annotations['run.googleapis.com/execution-environment'] !== 'gen2') {
     throw Error('Revision is not a compatible, bounded canonical production release.');
@@ -141,8 +157,9 @@ export async function publicChecks(commit, fetcher = fetch, expectedPolicy, expe
     await response.arrayBuffer();
   }
 }
-export async function deployRelease({ commit, revision, image, readService, readRevision, ancestor, assertCurrentMain, deploy, moveTraffic, baselineProbe, candidateProbe, canonicalChecks, wait = ms => new Promise(resolve => setTimeout(resolve, ms)) }) {
+export async function deployRelease({ commit, revision, image, voiceOrigin = '', readService, readRevision, ancestor, assertCurrentMain, deploy, moveTraffic, baselineProbe, candidateProbe, canonicalChecks, wait = ms => new Promise(resolve => setTimeout(resolve, ms)) }) {
   if (!shaPattern.test(commit) || !revision.startsWith(production.service + '-g' + commit.slice(0, 12) + '-') || !new RegExp('^' + production.image.replaceAll('.', '\\.') + '@sha256:[a-f0-9]{64}$').test(image)) throw Error('Invalid immutable release identity.');
+  const voice = voiceRuntime(voiceOrigin);
   await assertCurrentMain();
   const initialService = await readService();
   if (initialService.metadata?.annotations?.['run.googleapis.com/maxScale'] !== '1') throw Error('Service cost limit must be bootstrapped first.');
@@ -158,9 +175,9 @@ export async function deployRelease({ commit, revision, image, readService, read
   if (currentRevision(await readService()) !== previous) throw Error('Production traffic changed during baseline checks.');
   const authPolicy = { version: 1, globalSignOut: previousAuthPolicy.version === 1 };
   try {
-    await deploy({ globalSignOut: authPolicy.globalSignOut });
+    await deploy({ globalSignOut: authPolicy.globalSignOut, voiceOrigin });
     const candidate = await readRevision(revision);
-    verifyRevision(candidate, commit, image);
+    verifyRevision(candidate, commit, image, voiceOrigin);
     verifyAuthPolicy({ authPolicy: revisionAuthPolicy(candidate) }, authPolicy);
     let lastError;
     for (let attempt = 0; attempt < 12; attempt++) {
@@ -199,7 +216,7 @@ export async function deployRelease({ commit, revision, image, readService, read
     }
     throw error;
   }
-  return { commit, image, revision, authPolicy, previous, previousCommit, previousAuthPolicy, verified: true };
+  return { commit, image, revision, authPolicy, liveVoice: voice.enabled, previous, previousCommit, previousAuthPolicy, verified: true };
 }
 
 export function command(file, args, capture = false, platform = process.platform, execute = execFileSync, shell = execSync) {
@@ -335,7 +352,7 @@ async function cli(mode) {
   const revision = production.service + '-' + suffix;
   const moveTraffic = name => gcloud(['run', 'services', 'update-traffic', production.service, '--to-revisions=' + name + '=100']);
   const receipt = await deployRelease({
-    commit, revision, image, assertCurrentMain: main,
+    commit, revision, image, voiceOrigin: process.env.PRODUCTION_VOICE_MODEL_ORIGIN ?? '', assertCurrentMain: main,
     readService: () => gcloud(['run', 'services', 'describe', production.service]),
     readRevision: name => gcloud(['run', 'revisions', 'describe', name]),
     ancestor: sha => { try { command('git', ['merge-base', '--is-ancestor', sha, commit], true); return true; } catch { return false; } },
