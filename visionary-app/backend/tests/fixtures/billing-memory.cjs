@@ -44,6 +44,7 @@ exports.billingMemory = () => {
     const pending = queue.then(async () => {
       const changes = []; let writing = false;
       const tx = { get: async ref => { if (writing) throw Error('Firestore requires reads before writes'); return ref.get(); },
+        getAll: async (...refs) => { if (writing) throw Error('Firestore requires reads before writes'); return Promise.all(refs.map(ref => ref.get())); },
         set: (ref, value, options) => { writing = true; changes.push(['set', ref.key, clone(value), !!options?.merge]); },
         create: (ref, value) => { writing = true; changes.push(['create', ref.key, clone(value)]); },
         update: (ref, value) => { writing = true; changes.push(['update', ref.key, clone(value)]); },

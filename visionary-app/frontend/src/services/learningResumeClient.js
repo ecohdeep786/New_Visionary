@@ -182,6 +182,51 @@ export async function readLearningIntelligence(accountId, currentAccount, signal
 export const publishedStudyPositionKey = (accountId, workspaceId, topicId, edition) =>
   ['account', accountId, 'published-study-position', workspaceId, topicId, edition];
 
+function confirmedStudyStatus(value) {
+  if (!learningViews.includes(value?.step) || ![null, 'finished', 'review_due'].includes(value.practice)) throw unconfirmed();
+  return { step: value.step, practice: value.practice };
+}
+
+export function chapterStudyPage(children, afterTopic) {
+  const pageSize = 20;
+  const found = children.findIndex(item => item.id === afterTopic);
+  const start = found >= 0 && found < children.length - 1 ? found + 1 : 0;
+  return {
+    items: children.slice(start, start + pageSize),
+    afterTopic: start ? children[start - 1].id : null,
+    previous: start ? children[start - pageSize - 1]?.id ?? null : undefined,
+    next: start + pageSize < children.length ? children[start + pageSize - 1].id : null,
+  };
+}
+
+export const chapterStudyPositionsKey = (accountId, workspaceId, chapterId, edition, afterTopic) =>
+  ['account', accountId, 'chapter-study-positions', workspaceId, chapterId, edition, afterTopic];
+
+export async function readChapterStudyPositions({ accountId, workspaceId, chapterId, edition, afterTopic }, currentAccount, signal, transport = request) {
+  const guard = () => {
+    if (!accountId || currentAccount() !== accountId) throw Object.assign(new Error('The signed-in account changed.'), { status: 401 });
+  };
+  guard();
+  if (!workspaceReference.test(workspaceId) || !topicReference.test(chapterId) || !sha256.test(edition) ||
+      afterTopic !== null && !topicReference.test(afterTopic)) throw unconfirmed();
+  const params = new URLSearchParams({ workspaceId, chapterId, edition });
+  if (afterTopic) params.set('afterTopic', afterTopic);
+  const reply = await transport('/sessions/published/chapter-positions?' + params, { signal, accountId, beforeSend: guard });
+  signal?.throwIfAborted();
+  guard();
+  if (reply?.version !== 1 || reply.uid !== accountId || reply.workspaceId !== workspaceId || reply.chapterId !== chapterId ||
+      reply.edition !== edition || reply.afterTopic !== afterTopic || !Array.isArray(reply.topics) || reply.topics.length > 20 ||
+      reply.nextAfter !== null && (!topicReference.test(reply.nextAfter) || reply.nextAfter !== reply.topics.at(-1)?.topicId)) throw unconfirmed();
+  const seen = new Set();
+  const topics = reply.topics.map(item => {
+    const id = item?.topicId;
+    if (typeof id !== 'string' || !topicReference.test(id) || id === afterTopic || seen.has(id)) throw unconfirmed();
+    seen.add(id);
+    return { topicId: id, saved: item.saved === null ? null : confirmedStudyStatus(item.saved) };
+  });
+  return { topics, nextAfter: reply.nextAfter };
+}
+
 export async function readPublishedStudyPosition({ accountId, workspaceId, topicId, edition }, currentAccount, signal, transport = request) {
   const guard = () => {
     if (!accountId || currentAccount() !== accountId) throw Object.assign(new Error('The signed-in account changed.'), { status: 401 });
@@ -196,9 +241,8 @@ export async function readPublishedStudyPosition({ accountId, workspaceId, topic
       reply.topicId !== topicId || reply.edition !== edition) throw unconfirmed();
   const saved = reply.saved;
   if (saved === null) return { saved };
-  if (typeof saved?.sessionId !== 'string' || !sessionReference.test(saved.sessionId) ||
-      !learningViews.includes(saved.step) || ![null, 'finished', 'review_due'].includes(saved.practice)) throw unconfirmed();
-  return { saved: { sessionId: saved.sessionId, step: saved.step, practice: saved.practice } };
+  if (typeof saved?.sessionId !== 'string' || !sessionReference.test(saved.sessionId)) throw unconfirmed();
+  return { saved: { sessionId: saved.sessionId, ...confirmedStudyStatus(saved) } };
 }
 
 export async function openPublishedStudy({ accountId, workspaceId, topicId, edition, commandId }, currentAccount, signal, transport = request) {

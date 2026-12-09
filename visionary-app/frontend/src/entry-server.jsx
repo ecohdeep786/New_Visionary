@@ -28,7 +28,8 @@ import { copilotAddress } from './services/projectCopilotClient';
 import { classroomClient, classroomRole, classroomSelection, learnerDirectorySelection, loadClassroomPage } from './services/classroomClient';
 import { curriculumCatalogSelection } from './services/classroomCurriculum';
 import { createLearningClosure, listPracticeQueue, listPracticeTracks, listRecentLearning, listSavedLearning } from './services/connectedLearning';
-import { learningResumeClient, publishedStudyPositionKey, readLearningIntelligence, readPublishedStudyPosition } from './services/learningResumeClient';
+import { chapterStudyPage, chapterStudyPositionsKey, learningResumeClient, publishedStudyPositionKey, readChapterStudyPositions,
+  readLearningIntelligence, readPublishedStudyPosition } from './services/learningResumeClient';
 import { earlierClassroomStudySelection, localMigrationClient } from './services/localMigrationClient';
 import { createLearningLibrary, createReadingPositionClient } from './services/learningLibrary';
 import { accountLocale, workspaceErrorCopy } from './hooks/ConnectedWorkspaceProvider';
@@ -239,6 +240,11 @@ async function learningPage(url, account, workspace, read, preference) {
         const edition = selected.release.manifestDigest;
         addQuery(publishedStudyPositionKey(uid, workspaceId, node, edition),
           readPublishedStudyPosition({ accountId: uid, workspaceId, topicId: node, edition }, currentAccount, undefined, request));
+      } else if (selected?.node?.kind === 'chapter' && selected.children.length) {
+        const edition = selected.release.manifestDigest;
+        const { afterTopic } = chapterStudyPage(selected.children, searchParams.get('afterTopic'));
+        addQuery(chapterStudyPositionsKey(uid, workspaceId, node, edition, afterTopic),
+          readChapterStudyPositions({ accountId: uid, workspaceId, chapterId: node, edition, afterTopic }, currentAccount, undefined, request));
       }
     }
   }

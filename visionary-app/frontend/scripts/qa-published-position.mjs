@@ -28,6 +28,7 @@ const [port, apiPort, authPort, firestorePort, hubPort] = listeners.map(listener
 await Promise.all(listeners.map(listener => new Promise(resolve => listener.close(resolve))));
 const base = 'http://127.0.0.1:' + port;
 const published = '/api/account/learning/sessions/published';
+const chapterPositions = published + '/chapter-positions';
 const heading = 'Introduction to Rational Numbers';
 const question = 'Which fraction equals 0.75?';
 const practice = 'Which fraction equals 0.2?';
@@ -41,9 +42,18 @@ async function publish(revision) {
   const release = structuredClone(realm.bundles.get('cbse-secondary-2026-27.json').releases[0]);
   release.id = 'topic-position-cbse-r' + revision;
   release.revision = revision;
-  const topic = release.subjects.flatMap(subject => subject.books).flatMap(book => book.chapters)
-    .flatMap(chapter => chapter.topics).find(candidate => candidate.title === heading);
+  const chapter = release.subjects.flatMap(subject => subject.books).flatMap(book => book.chapters)
+    .find(candidate => candidate.topics.some(topic => topic.title === heading));
+  const topic = chapter?.topics.find(candidate => candidate.title === heading);
   assert.ok(topic, 'The verified outline must contain the practice topic.');
+  const last = Math.max(...chapter.topics.map(item => item.sortOrder));
+  chapter.topics.push(...Array.from({ length: 22 }, (_, index) => ({
+    id: 'test-position-topic-' + (index + 1),
+    title: 'Synthetic outline topic ' + (index + 1),
+    pointNumber: '100.' + (index + 1),
+    sortOrder: last + index + 1,
+    concepts: [],
+  })));
   topic.study = {
     version: 1, reviewReference: 'fixture-rational-numbers-v' + revision,
     sourceSection: 'Number Systems', answerKeySalt: randomBytes(32).toString('hex'),
@@ -58,7 +68,7 @@ async function publish(revision) {
     chapter: { book: { subject: { curriculumReleaseId: release.id } } } } });
   const edition = await realm.f.db.curriculumRelease.findUnique({ where: { id: release.id } });
   assert.ok(row && edition?.isCurrent);
-  return { topicId: row.id, edition: edition.manifestDigest };
+  return { topicId: row.id, chapterId: row.chapterId, edition: edition.manifestDigest, topicCount: chapter.topics.length };
 }
 
 async function request(page, route, uid, body) {
@@ -105,8 +115,74 @@ async function document(actor, path) {
 }
 
 const nodeRoute = topicId => '/dashboard/learn?' + new URLSearchParams({ node: topicId });
-const positionRoute = (workspaceId, topic) => published + '/position?' + new URLSearchParams({ workspaceId, ...topic });
+const positionRoute = (workspaceId, { topicId, edition }) => published + '/position?' + new URLSearchParams({ workspaceId, topicId, edition });
 const readPosition = (actor, topic, workspace = actor.workspaceId) => request(actor.page, positionRoute(workspace, topic), actor.uid);
+const readChapter = (actor, { chapterId, edition }, afterTopic, workspaceId = actor.workspaceId) => request(actor.page, chapterPositions +
+  '?' + new URLSearchParams({ workspaceId, chapterId, edition, ...(afterTopic ? { afterTopic } : {}) }), actor.uid);
+
+async function verifyChapter(actor, topic, sessionId) {
+  const { page } = actor;
+  const chapter = nodeRoute(topic.chapterId);
+  const first = await expectStatus(await readChapter(actor, topic));
+  assert.equal(first.topics.length, 20);
+  assert.ok(first.nextAfter);
+  assert.deepEqual(first.topics.find(row => row.topicId === topic.topicId)?.saved, { step: 'check', practice: null });
+  assert.ok(!JSON.stringify(first).includes(sessionId));
+  const initialHtml = await document(actor, chapter);
+  assert.match(initialHtml, /Saved at Check/);
+  assert.ok(!initialHtml.includes(question));
+
+  const outline = page.getByRole('list', { name: 'Topics', exact: true });
+  const topicLink = outline.getByRole('link', { name: new RegExp(heading) });
+  await page.goto(base + chapter, { waitUntil: 'domcontentloaded' });
+  await topicLink.getByText('Saved at Check', { exact: true }).waitFor();
+  for (const width of [320, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 950 });
+    assert.equal(await outline.evaluate(list => list.scrollWidth <= list.clientWidth + 1), true, width + 'px');
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  try {
+    assert.equal(await outline.evaluate(list => list.scrollWidth <= list.clientWidth + 1), true);
+  } finally {
+    await page.evaluate(() => { document.documentElement.style.removeProperty('font-size'); });
+  }
+  await page.screenshot({ path: join(evidence, 'chapter-progress-phone.png'), animations: 'disabled' });
+
+  const more = page.getByRole('link', { name: 'More topics', exact: true });
+  await more.focus();
+  await page.keyboard.press('Enter');
+  await page.waitForURL(base + chapter + '&' + new URLSearchParams({ afterTopic: first.nextAfter }));
+  await outline.waitFor();
+  assert.equal(await outline.getByRole('link').count(), Math.min(20, topic.topicCount - 20));
+  await page.getByRole('link', { name: 'Previous topics', exact: true }).click();
+  await topicLink.getByText('Saved at Check', { exact: true }).waitFor();
+
+  const seen = new Set(first.topics.map(row => row.topicId));
+  let cursor = first.nextAfter;
+  while (cursor) {
+    const result = await expectStatus(await readChapter(actor, topic, cursor));
+    assert.ok(result.topics.length > 0 && result.topics.length <= 20);
+    for (const row of result.topics) {
+      assert.ok(!seen.has(row.topicId));
+      seen.add(row.topicId);
+    }
+    cursor = result.nextAfter;
+  }
+  assert.equal(seen.size, topic.topicCount);
+  await expectStatus(await readChapter(actor, topic, 'missing-topic'), 400);
+
+  const unavailable = url => url.pathname === chapterPositions;
+  await page.route(unavailable, route => route.abort('failed'));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.getByText('Study progress could not be checked.', { exact: true }).waitFor();
+  assert.equal(await topicLink.count(), 1);
+  assert.equal(await topicLink.getByText('Saved at Check', { exact: true }).count(), 0);
+  await page.unroute(unavailable);
+  await button(page, 'Try again').click();
+  await topicLink.getByText('Saved at Check', { exact: true }).waitFor();
+  note('The chapter rendered the account’s saved step, paged through every topic, and kept the outline usable during a failed progress read. It fit five widths and 200% text on the phone.');
+}
 
 try {
   realm = await startCurriculumRealm({ root, workDir: evidence, databaseUrl, note, config: {
@@ -152,6 +228,7 @@ try {
   const reopened = await signedIn(learnerEmail, { width: 390, height: 844 });
   const second = reopened.page;
   second.on('request', req => { if (req.method() === 'POST' && new URL(req.url()).pathname === published) starts.push(req.url()); });
+  await verifyChapter(reopened, topic, sessionId);
   const serverTopic = await document(reopened, path);
   assert.match(serverTopic, /Saved at Check/);
   assert.match(serverTopic, /Resume study session/);
@@ -175,11 +252,14 @@ try {
   await second.getByText('Practice complete.', { exact: true }).waitFor();
   assert.equal((await expectStatus(await readPosition(reopened, topic))).saved.practice, 'finished');
   assert.match(await document(reopened, path), /Practice set finished/);
+  assert.match(await document(reopened, nodeRoute(topic.chapterId)), /Practice set finished/);
   note('The topic displayed the server-confirmed completed practice set after assessment.');
 
   const other = await signedIn(otherEmail);
   assert.equal((await expectStatus(await readPosition(other, topic))).saved, null);
   await expectStatus(await readPosition(other, topic, reopened.workspaceId), 404);
+  assert.ok((await expectStatus(await readChapter(other, topic))).topics.every(row => row.saved === null));
+  await expectStatus(await readChapter(other, topic, null, reopened.workspaceId), 404);
   const guestTopic = await document(other, path);
   assert.match(guestTopic, /Open study session/);
   assert.ok(!guestTopic.includes(sessionId));
@@ -187,6 +267,8 @@ try {
   const current = await publish(4);
   await expectStatus(await readPosition(reopened, topic), 404);
   await expectStatus(await readPosition(reopened, { ...current, edition: topic.edition }), 409);
+  await expectStatus(await readChapter(reopened, { ...current, edition: topic.edition }), 409);
+  assert.ok((await expectStatus(await readChapter(reopened, current))).topics.every(row => row.saved === null));
   assert.equal((await expectStatus(await readPosition(reopened, current))).saved, null);
   assert.match(await document(reopened, nodeRoute(current.topicId)), /Open study session/);
   note('A different learner could not read the saved session. A new published edition had its own empty start state.');

@@ -5687,6 +5687,7 @@
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx",
         "frontend/src/components/dashboard/PersonalLearningWorkspace.jsx",
+        "frontend/src/components/dashboard/PublishedChapterTopics.jsx",
         "frontend/src/components/dashboard/PublishedStudyEntry.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/TutorScene.jsx",
@@ -5927,20 +5928,22 @@
         "frontend/src/components/dashboard/LiveVoiceControls.jsx:102:21",
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx:5:896",
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx:5:1365",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:44:5",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:50:47",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:179:21",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:194:11",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:226:7",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:231:13",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:244:7",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:248:34",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:254:7",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:259:9",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:267:11",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:280:248",
-        "frontend/src/components/dashboard/PublishedStudyEntry.jsx:84:9",
-        "frontend/src/components/dashboard/PublishedStudyEntry.jsx:89:11",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:45:5",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:51:47",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:180:21",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:195:11",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:229:7",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:234:13",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:247:7",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:251:34",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:257:7",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:262:9",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:273:11",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:286:248",
+        "frontend/src/components/dashboard/PublishedChapterTopics.jsx:53:7",
+        "frontend/src/components/dashboard/PublishedChapterTopics.jsx:59:11",
+        "frontend/src/components/dashboard/PublishedStudyEntry.jsx:83:9",
+        "frontend/src/components/dashboard/PublishedStudyEntry.jsx:88:11",
         "frontend/src/components/dashboard/TutorScene.jsx:56:5",
         "frontend/src/components/dashboard/TutorScene.jsx:67:9",
         "frontend/src/components/dashboard/TutorScene.jsx:73:35",
@@ -6211,6 +6214,7 @@
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx",
         "frontend/src/components/dashboard/PersonalLearningWorkspace.jsx",
+        "frontend/src/components/dashboard/PublishedChapterTopics.jsx",
         "frontend/src/components/dashboard/PublishedStudyEntry.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/TutorScene.jsx",
@@ -6451,20 +6455,22 @@
         "frontend/src/components/dashboard/LiveVoiceControls.jsx:102:21",
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx:5:896",
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx:5:1365",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:44:5",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:50:47",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:179:21",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:194:11",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:226:7",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:231:13",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:244:7",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:248:34",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:254:7",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:259:9",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:267:11",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:280:248",
-        "frontend/src/components/dashboard/PublishedStudyEntry.jsx:84:9",
-        "frontend/src/components/dashboard/PublishedStudyEntry.jsx:89:11",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:45:5",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:51:47",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:180:21",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:195:11",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:229:7",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:234:13",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:247:7",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:251:34",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:257:7",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:262:9",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:273:11",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:286:248",
+        "frontend/src/components/dashboard/PublishedChapterTopics.jsx:53:7",
+        "frontend/src/components/dashboard/PublishedChapterTopics.jsx:59:11",
+        "frontend/src/components/dashboard/PublishedStudyEntry.jsx:83:9",
+        "frontend/src/components/dashboard/PublishedStudyEntry.jsx:88:11",
         "frontend/src/components/dashboard/TutorScene.jsx:56:5",
         "frontend/src/components/dashboard/TutorScene.jsx:67:9",
         "frontend/src/components/dashboard/TutorScene.jsx:73:35",
@@ -6542,6 +6548,7 @@
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx",
         "frontend/src/components/dashboard/PersonalLearningWorkspace.jsx",
+        "frontend/src/components/dashboard/PublishedChapterTopics.jsx",
         "frontend/src/components/dashboard/PublishedStudyEntry.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/TutorScene.jsx",
@@ -6782,20 +6789,22 @@
         "frontend/src/components/dashboard/LiveVoiceControls.jsx:102:21",
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx:5:896",
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx:5:1365",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:44:5",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:50:47",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:179:21",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:194:11",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:226:7",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:231:13",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:244:7",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:248:34",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:254:7",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:259:9",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:267:11",
-        "frontend/src/components/dashboard/PersonalCurriculum.jsx:280:248",
-        "frontend/src/components/dashboard/PublishedStudyEntry.jsx:84:9",
-        "frontend/src/components/dashboard/PublishedStudyEntry.jsx:89:11",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:45:5",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:51:47",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:180:21",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:195:11",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:229:7",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:234:13",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:247:7",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:251:34",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:257:7",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:262:9",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:273:11",
+        "frontend/src/components/dashboard/PersonalCurriculum.jsx:286:248",
+        "frontend/src/components/dashboard/PublishedChapterTopics.jsx:53:7",
+        "frontend/src/components/dashboard/PublishedChapterTopics.jsx:59:11",
+        "frontend/src/components/dashboard/PublishedStudyEntry.jsx:83:9",
+        "frontend/src/components/dashboard/PublishedStudyEntry.jsx:88:11",
         "frontend/src/components/dashboard/TutorScene.jsx:56:5",
         "frontend/src/components/dashboard/TutorScene.jsx:67:9",
         "frontend/src/components/dashboard/TutorScene.jsx:73:35",
@@ -14876,6 +14885,15 @@
       "path": "/api/account/learning/sessions/published",
       "controller": "PublishedLessonController",
       "handler": "open",
+      "file": "backend/upstream/backend/src/learning/published-lesson.controller.ts",
+      "line": 33,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/account/learning/sessions/published/chapter-positions",
+      "controller": "PublishedLessonController",
+      "handler": "chapterPositions",
       "file": "backend/upstream/backend/src/learning/published-lesson.controller.ts",
       "line": 24,
       "column": 3
@@ -40458,9 +40476,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:44:5",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:45:5",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 44,
+      "line": 45,
       "column": 5,
       "tag": "summary",
       "events": [],
@@ -40490,9 +40508,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:50:47",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:51:47",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 50,
+      "line": 51,
       "column": 47,
       "tag": "a",
       "events": [],
@@ -40522,9 +40540,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:179:21",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:180:21",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 179,
+      "line": 180,
       "column": 21,
       "tag": "ProductAction",
       "events": [
@@ -40561,9 +40579,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:194:11",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:195:11",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 194,
+      "line": 195,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -40598,9 +40616,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:226:7",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:229:7",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 226,
+      "line": 229,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -40630,9 +40648,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:231:13",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:234:13",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 231,
+      "line": 234,
       "column": 13,
       "tag": "Link",
       "events": [],
@@ -40662,9 +40680,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:244:7",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:247:7",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 244,
+      "line": 247,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -40701,9 +40719,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:248:34",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:251:34",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 248,
+      "line": 251,
       "column": 34,
       "tag": "Link",
       "events": [],
@@ -40733,9 +40751,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:254:7",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:257:7",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 254,
+      "line": 257,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -40770,9 +40788,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:259:9",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:262:9",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 259,
+      "line": 262,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -40807,9 +40825,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:267:11",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:273:11",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 267,
+      "line": 273,
       "column": 11,
       "tag": "Link",
       "events": [],
@@ -40839,9 +40857,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:280:248",
+      "id": "frontend/src/components/dashboard/PersonalCurriculum.jsx:286:248",
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "line": 280,
+      "line": 286,
       "column": 248,
       "tag": "Link",
       "events": [],
@@ -44845,9 +44863,72 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PublishedStudyEntry.jsx:84:9",
+      "id": "frontend/src/components/dashboard/PublishedChapterTopics.jsx:53:7",
+      "file": "frontend/src/components/dashboard/PublishedChapterTopics.jsx",
+      "line": 53,
+      "column": 7,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{retry}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "ef469e7ab1bd4ccde104aade117254308a324cc3d4e02e4c5c0bd96ee75eb313",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Shows the learner’s saved steps and practice status alongside the current published chapter topics. The signed-in owner can keep browsing the outline while progress is unavailable.",
+      "followUp": [
+        "CONTENT-04",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/curriculum/node",
+        "GET /api/account/learning/sessions/published/chapter-positions"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/PublishedChapterTopics.jsx:59:11",
+      "file": "frontend/src/components/dashboard/PublishedChapterTopics.jsx",
+      "line": 59,
+      "column": 11,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "1204bdb35d62c72d7025805f7075173dfa455e1658199f71e1e31d76fdeae5f6",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Shows the learner’s saved steps and practice status alongside the current published chapter topics. The signed-in owner can keep browsing the outline while progress is unavailable.",
+      "followUp": [
+        "CONTENT-04",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/curriculum/node",
+        "GET /api/account/learning/sessions/published/chapter-positions"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/PublishedStudyEntry.jsx:83:9",
       "file": "frontend/src/components/dashboard/PublishedStudyEntry.jsx",
-      "line": 84,
+      "line": 83,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -44880,9 +44961,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PublishedStudyEntry.jsx:89:11",
+      "id": "frontend/src/components/dashboard/PublishedStudyEntry.jsx:88:11",
       "file": "frontend/src/components/dashboard/PublishedStudyEntry.jsx",
-      "line": 89,
+      "line": 88,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -66059,7 +66140,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/PersonalCurriculum.jsx",
-      "sourceSha256": "c581f4bea988499527cb27df168fe24588c217403bbc106b2d064b7940631d4c"
+      "sourceSha256": "ada9cc983381692b4d14011bb1e13dfdd86e9e228063c1508cf43a6d7448d1b1"
     },
     {
       "file": "frontend/src/components/dashboard/PersonalLearningWorkspace.jsx",
@@ -66114,8 +66195,12 @@
       "sourceSha256": "36280dda5666e4d5de0c3a869edabd490af6b3d134af012e60a007fc4c7029b3"
     },
     {
+      "file": "frontend/src/components/dashboard/PublishedChapterTopics.jsx",
+      "sourceSha256": "ebf903feda0ab98d84f12bb2bb09a36d6869c8c1804085d92b83f7f5e6d02879"
+    },
+    {
       "file": "frontend/src/components/dashboard/PublishedStudyEntry.jsx",
-      "sourceSha256": "23a05aded606e5b4c3a369af7a9c0ba708abfff0f6dc81d10bcae1a6ada8720a"
+      "sourceSha256": "b6aeb1593dcdcc3fec406d540058469e2d92deb72b4de85947bce97992c1ae41"
     },
     {
       "file": "frontend/src/components/dashboard/QueryProvider.jsx",
@@ -66583,7 +66668,7 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "a410fa8f7a6436b1fce251592442e4cbc90f116e78fb6d57cc7962ea4f11d0aa"
+      "sourceSha256": "1e09a2f1dabec4a12c6d9e9d20ddbe8e55712b123be164a05ea78dad3507a2a1"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
@@ -66763,7 +66848,7 @@
     },
     {
       "file": "frontend/src/lib/connectedSurfaceCopy.js",
-      "sourceSha256": "b04e743ab52b0cb1eabd4fd5d7f25cbbd55146d7c04fd1e6a53d08189602c925"
+      "sourceSha256": "4762e938a731f386da648595ad79c64434881b6eab66089af28357df6a878a6f"
     },
     {
       "file": "frontend/src/lib/connectionAvailability.js",
@@ -66851,7 +66936,7 @@
     },
     {
       "file": "frontend/src/lib/learningSessionPresentation.js",
-      "sourceSha256": "40609fd7f561dbc9fcf83e752aea9fe448ea9cd8dc1cb516ee5e8b4d863f6c1d"
+      "sourceSha256": "217fe64e47e9f4d951f32d5aa1c168e06c7da36d27b60a87bf2aad9eab60f97a"
     },
     {
       "file": "frontend/src/lib/learningSurfaceCopy.js",
@@ -67319,7 +67404,7 @@
     },
     {
       "file": "frontend/src/services/learningResumeClient.js",
-      "sourceSha256": "cd41ecd811488b8703bd3fadbc639062f5e16cedfaded88d613062a12e56a0d1"
+      "sourceSha256": "4ae8c0ca73730cd3cc9944f7e1ad20b96f89a00bffc60372dc98332b95728906"
     },
     {
       "file": "frontend/src/services/learningSessionClient.js",
@@ -67557,7 +67642,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/published-lesson.controller.ts",
-      "sourceSha256": "147d8e602dfcd104a8f86798bbd39c2a763f7d7fd1ddad4286803c4aa5c44ec7"
+      "sourceSha256": "0935639e6d833d57cab0bbd3e4da5764b7dbfd01e09129eb520ece19a71f3c1a"
     },
     {
       "file": "backend/upstream/backend/src/learning/tutor.controller.ts",
@@ -69264,6 +69349,20 @@
           "POST /api/account/learning/sessions/:sessionId/resume/assessments"
         ]
       },
+      "frontend/src/components/dashboard/PublishedChapterTopics.jsx": {
+        "profile": "authenticated-account",
+        "state": "connected",
+        "execution": "server",
+        "reason": "Shows the learner’s saved steps and practice status alongside the current published chapter topics. The signed-in owner can keep browsing the outline while progress is unavailable.",
+        "followUp": [
+          "CONTENT-04",
+          "SYNC-02"
+        ],
+        "endpoints": [
+          "GET /api/account/learning/curriculum/node",
+          "GET /api/account/learning/sessions/published/chapter-positions"
+        ]
+      },
       "frontend/src/components/dashboard/PublishedStudyEntry.jsx": {
         "profile": "authenticated-account",
         "state": "connected",
@@ -70657,6 +70756,7 @@
         ],
         "endpoints": [
           "GET /api/account/learning/sessions/published/position",
+          "GET /api/account/learning/sessions/published/chapter-positions",
           "POST /api/account/learning/sessions/published",
           "GET /api/account/learning/sessions/:sessionId/resume",
           "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
@@ -71476,12 +71576,12 @@
   },
   "counts": {
     "routes": 72,
-    "registeredEndpoints": 244,
-    "controlDeclarations": 1346,
-    "routeReachableDeclarations": 1293,
-    "controlFiles": 195,
+    "registeredEndpoints": 245,
+    "controlDeclarations": 1348,
+    "routeReachableDeclarations": 1295,
+    "controlFiles": 196,
     "states": {
-      "connected": 1210,
+      "connected": 1212,
       "preview": 18,
       "missing": 58,
       "intentionally-unreleased": 60

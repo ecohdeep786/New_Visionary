@@ -4,6 +4,13 @@
  * host. Same pattern as privacyCopy: entries of [en, hi, bn], `{name}`
  * interpolation, English fallback for untranslated keys (never a blank UI). */
 const entries = [
+  ['Checking study progress…', 'अध्ययन की प्रगति देख रहे हैं…', 'পড়াশোনার অগ্রগতি যাচাই হচ্ছে…'],
+  ['Reconnect to check study progress.', 'अध्ययन की प्रगति देखने के लिए फिर से कनेक्ट करें।', 'পড়াশোনার অগ্রগতি দেখতে আবার সংযোগ করুন।'],
+  ['Study progress could not be checked.', 'अध्ययन की प्रगति देखी नहीं जा सकी।', 'পড়াশোনার অগ্রগতি যাচাই করা যায়নি।'],
+  ['The published edition changed. Open the current chapter to continue.', 'प्रकाशित संस्करण बदल गया है। जारी रखने के लिए वर्तमान अध्याय खोलें।', 'প্রকাশিত সংস্করণ বদলেছে। চালিয়ে যেতে বর্তমান অধ্যায়টি খুলুন।'],
+  ['Chapter topic pages', 'अध्याय के विषयों के पृष्ठ', 'অধ্যায়ের বিষয়ের পৃষ্ঠাগুলি'],
+  ['Previous topics', 'पिछले विषय', 'আগের বিষয়গুলি'],
+  ['More topics', 'और विषय', 'আরও বিষয়'],
   ['Resume study session', 'अध्ययन सत्र जारी रखें', 'অধ্যয়ন সেশন চালিয়ে যান'],
   ['Saved at {step}', '{step} पर सहेजा गया', '{step} ধাপে সংরক্ষিত'],
   ['Practice set finished', 'अभ्यास सेट पूरा हुआ', 'অনুশীলনের সেট শেষ হয়েছে'],

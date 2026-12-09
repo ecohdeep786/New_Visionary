@@ -416,6 +416,7 @@
     "POST /api/billing/webhooks/razorpay": "webhook",
     "POST /api/account/learning/sessions": "existing-json",
     "GET /api/account/learning/sessions/published/position": "existing-json",
+    "GET /api/account/learning/sessions/published/chapter-positions": "existing-json",
     "POST /api/account/learning/sessions/published": "existing-json",
     "GET /api/account/learning/library": "existing-json",
     "GET /api/account/learning/library/position": "existing-json",

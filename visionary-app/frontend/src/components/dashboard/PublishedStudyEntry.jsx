@@ -5,7 +5,7 @@ import { ArrowRight } from 'lucide-react';
 import { useCurriculumOutline } from '@/hooks/useCurriculumProgress';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { openPublishedStudy, publishedStudyPositionKey, readPublishedStudyPosition } from '@/services/learningResumeClient';
-import { lessonStepLabel } from '@/lib/learningSessionPresentation';
+import { savedStudyLabel } from '@/lib/learningSessionPresentation';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
@@ -76,8 +76,7 @@ export default function PublishedStudyEntry({ accountId, workspaceId, topicId, l
       {status && <p className="v-muted" role={position.isError ? 'alert' : 'status'}>{t(status)}</p>}
       {position.isError && <RequestReference id={position.error?.requestId} locale={locale} />}
       {position.isSuccess && saved && <p id="published-study-position" className="v-muted">
-        {t('Saved at {step}', { step: t(lessonStepLabel[saved.step]) })}
-        {saved.practice && ' · ' + t(saved.practice === 'review_due' ? 'Practice review is due' : 'Practice set finished')}
+        {savedStudyLabel(saved, t)}
       </p>}
     </div>
     {position.isPaused ? null : position.isError

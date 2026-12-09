@@ -30,6 +30,11 @@ export const lessonStepLabel = {
   explain: 'Understand', check: 'Check', practice: 'Practice', build: 'Build', review: 'Review',
 };
 
+export function savedStudyLabel(saved, t) {
+  const step = t('Saved at {step}', { step: t(lessonStepLabel[saved.step]) });
+  return saved.practice ? step + ' · ' + t(saved.practice === 'review_due' ? 'Practice review is due' : 'Practice set finished') : step;
+}
+
 /** Present the supplied page in recency order and offer active lessons to continue. */
 export function summariseSessions(items = []) {
   const ordered = items.filter(item => !item.archivedExample).sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));

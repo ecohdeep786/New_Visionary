@@ -5,7 +5,7 @@ import { FirebaseProductService } from '../auth/firebase-product/firebase-produc
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
 import { LearningService } from './learning.service';
 import { LearningWorkspaceAccess } from './learning-workspace-access';
-import { openPublishedLesson, readPublishedLesson } from './published-lesson.source';
+import { openPublishedLesson, readPublishedChapter, readPublishedLesson } from './published-lesson.source';
 
 @Controller('account/learning/sessions/published')
 export class PublishedLessonController extends ProductRequestAuthority {
@@ -19,6 +19,15 @@ export class PublishedLessonController extends ProductRequestAuthority {
     const { uid } = await this.commandAccount(req, false);
     await this.service.rateLimit('learning-read-published', uid, 90);
     return this.workspaces.withOwner(uid, selection.workspaceId, () => this.learning.publishedPosition(uid, selection));
+  }
+
+  @Get('chapter-positions')
+  @Header('Cache-Control', 'no-store')
+  async chapterPositions(@Req() req: Request, @Query() query: Record<string, unknown>) {
+    const selection = readPublishedChapter(query);
+    const { uid } = await this.commandAccount(req, false);
+    await this.service.rateLimit('learning-read-published-chapter', uid, 60);
+    return this.workspaces.withOwner(uid, selection.workspaceId, () => this.learning.publishedChapterPositions(uid, selection));
   }
 
   @Post()

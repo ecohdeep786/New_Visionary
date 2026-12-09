@@ -6,6 +6,7 @@ import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { createPersonalCurriculum } from '@/services/personalCurriculum';
 import { useCurriculumOutline, useCurriculumProgress } from '@/hooks/useCurriculumProgress';
 import { personalCurriculumCopy } from '@/lib/personalCurriculumCopy';
+import PublishedChapterTopics from '@/components/dashboard/PublishedChapterTopics';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
 import './personal-curriculum.css';
@@ -207,6 +208,8 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale }) {
   const level = isRoot ? 'Subjects' : levelTitles[selected?.kind] || 'Concepts';
   const leaf = selected?.kind === 'concept';
   const count = (kind, value) => t(`{count} ${value === 1 ? singular[kind] : plural[kind]}`, { count: value });
+  const outlineDetails = item => [item.pointNumber ? t('Derived outline reference: {number}', { number: item.pointNumber }) : null,
+    item.sourceSection, item.childCount !== undefined ? count(item.kind, item.childCount) : null].filter(Boolean).join(' · ');
   const placeUnavailable = place.isError || place.isPaused;
   const saved = placeUnavailable ? null : place.data?.progress || null;
   const savedHere = Boolean(selected && saved?.nodeId === selected.id);
@@ -262,18 +265,21 @@ export default function PersonalCurriculum({ accountId, workspaceId, locale }) {
     {!isRoot && <SourceFacts source={source} release={data.release} locale={locale} t={t} />}
     {!leaf && <section className="pc-level" aria-labelledby={!isRoot ? 'pc-level-title' : undefined}>
       {!isRoot && <h3 id="pc-level-title">{t(level)}</h3>}
-      {children.length > 0 && <ul className={isRoot ? 'pc-subjects' : 'pc-rows'}>
+      {children.length > 0 && (selected?.kind === 'chapter'
+        ? <PublishedChapterTopics accountId={accountId} workspaceId={workspaceId} outline={data} locale={locale}
+          after={params.get('afterTopic')} description={outlineDetails} refreshOutline={query.refetch} />
+        : <ul className={isRoot ? 'pc-subjects' : 'pc-rows'}>
         {children.map(item => <li key={item.id}>
           <Link to={address(item.id)} lang={source?.medium || data.release?.medium || locale}>
             {isRoot && <BookOpen size={23} strokeWidth={1.5} aria-hidden="true" />}
             <span className="pc-item-copy">
               <strong>{item.title}</strong>
               <small>{isRoot ? [item.preferred ? t('From your interests') : null, item.source.provider, count('subject', item.bookCount), count('book', item.chapterCount)].filter(Boolean).join(' · ')
-                : [item.pointNumber ? t('Derived outline reference: {number}', { number: item.pointNumber }) : null, item.sourceSection, item.childCount !== undefined ? count(item.kind, item.childCount) : null].filter(Boolean).join(' · ')}</small>
+                : outlineDetails(item)}</small>
             </span><ChevronRight size={18} aria-hidden="true" />
           </Link>
         </li>)}
-      </ul>}
+      </ul>)}
       {!children.length && selected?.kind === 'topic' && <div className="pc-note" role="status"><h4>{t('Concepts are being curated')}</h4><p>{t('This topic belongs to the published outline. Teaching concepts are not published yet.')}</p></div>}
       {!children.length && selected?.kind !== 'topic' && <p className="pc-status" role="status">{t('No published {level} in this selection yet.', { level: t(level).toLocaleLowerCase(locale) })}</p>}
     </section>}

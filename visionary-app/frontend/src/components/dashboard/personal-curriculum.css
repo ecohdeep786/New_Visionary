@@ -60,6 +60,9 @@
 .pc-item-copy { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 5px; }
 .pc-item-copy strong { overflow-wrap: anywhere; font-size: 1rem; font-weight: 500; line-height: 1.5; }
 .pc-item-copy small { overflow-wrap: anywhere; color: var(--v-muted); font-size: .8125rem; line-height: 1.55; }
+.pc-item-copy .pc-topic-progress { align-self: flex-start; max-width: 100%; padding: 2px 8px; border: 1px solid var(--v-border); border-radius: 8px; background: var(--v-soft); color: var(--v-text); }
+.pc-chapter-pages { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.pc-rows:focus-visible { outline: 2px solid var(--v-action); outline-offset: 3px; }
 .pc-subjects svg, .pc-rows > li > a > svg:last-child { flex: none; margin-top: 3px; color: var(--v-muted); }
 .pc-state { max-width: 44rem; margin-top: 24px; padding: clamp(22px, 4vw, 36px); border: 1px solid var(--v-border); border-radius: 20px; background: var(--v-surface); color: var(--v-text); }
 .pc-state > svg { margin-bottom: 18px; color: var(--v-muted); }

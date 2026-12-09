@@ -1511,6 +1511,17 @@
         "POST /api/account/learning/sessions/:sessionId/resume/assessments"
       ]
     },
+    "frontend/src/components/dashboard/PublishedChapterTopics.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Shows the learner’s saved steps and practice status alongside the current published chapter topics. The signed-in owner can keep browsing the outline while progress is unavailable.",
+      "followUp": ["CONTENT-04", "SYNC-02"],
+      "endpoints": [
+        "GET /api/account/learning/curriculum/node",
+        "GET /api/account/learning/sessions/published/chapter-positions"
+      ]
+    },
     "frontend/src/components/dashboard/PublishedStudyEntry.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
@@ -2759,6 +2770,7 @@
       ],
       "endpoints": [
         "GET /api/account/learning/sessions/published/position",
+        "GET /api/account/learning/sessions/published/chapter-positions",
         "POST /api/account/learning/sessions/published",
         "GET /api/account/learning/sessions/:sessionId/resume",
         "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",

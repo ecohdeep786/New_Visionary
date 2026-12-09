@@ -1,25 +1,26 @@
 import { BadRequestException, ConflictException, HttpException, Injectable, Logger, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { FieldPath, Firestore, type DocumentReference, type Query, type Transaction } from 'firebase-admin/firestore';
+import { FieldPath, Firestore, type DocumentData, type DocumentReference, type Query, type Transaction } from 'firebase-admin/firestore';
 import { createHash, randomUUID } from 'node:crypto';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { accountPath } from '../auth/firebase-product/account-storage';
 import { TeachingLoop, TeachingPolicyError, presentTeachingCheck, recordTeachingCheck, startTeachingLoop, teachingLoopState } from './teaching-policy';
 import { assessTeachingCheckCommand, cancelLearningSessionCommand, learningId, presentTeachingCheckCommand, startLearningSessionCommand } from './learning.contract';
 
-import { isSavedLearningPosition, learningCheckpoint, resumeStepFor, type SavedLearningPosition } from './learning-resume.contract';
+import { isSavedLearningPosition, learningCheckpoint, resumeStepFor, type ResumeStep, type SavedLearningPosition } from './learning-resume.contract';
 import { changePractice, examplePractice, practiceOrder, practiceQuestion, practiceView, type AuthoredExample, type PracticeBank } from './learning-example-practice';
 import { PracticeIntelligence, type PracticeModelInput, type PracticeOperation } from './practice-guidance';
 import { beginPracticeReview, practiceEvidence, practiceReviewDueAt, revealPracticeHint, selectPracticeQuestion } from './published-practice';
 import { modelProfile } from '../guide/model-profile';
 import { migrationDigest, migrationUnit, type LegacyLearningUnit } from '../migration/local-migration.contract';
 import { displayPublishedLesson, isPublishedLessonPin, PublishedLessonSource, PublishedSourceChanged, publishedStudyCriteria,
-  type openPublishedLesson, type readPublishedLesson } from './published-lesson.source';
+  type openPublishedLesson, type readPublishedChapter, type readPublishedLesson } from './published-lesson.source';
 import { studyPracticeLimit, type PublishedStudyContent } from './published-study.content';
 import { assertTutorUnpaused, readTutorState, tutorReference } from './tutor-state';
 
 type PublishedLesson = Awaited<ReturnType<PublishedLessonSource['current']>>;
 type Checkpoint = ReturnType<typeof learningCheckpoint>;
+type PublishedPosition = { sessionId: string; step: ResumeStep; practice: 'review_due' | 'finished' | null };
 type PracticeGuidance = { topicId: string; operation: PracticeOperation };
 
 export function guardianLearningQueries(sessions: Query, workspaceId: string, from: string, cutOff: string) {
@@ -78,14 +79,25 @@ export class LearningService {
     workspaceId: string, sourceVersion: string) {
     const pointer = await tx.get(topic);
     if (!pointer.exists) return null;
-    const sessionId = pointer.data()?.sessionId;
-    const unavailable = () => new ServiceUnavailableException('Your saved lesson could not be confirmed.');
-    if (typeof sessionId !== 'string' || !learningId.test(sessionId)) throw unavailable();
-    const ref = this.sessions(db, uid).doc(sessionId);
-    const data = (await tx.get(ref)).data();
-    if (!data || data.uid !== uid || data.sessionId !== sessionId || data.workspaceId !== workspaceId ||
-        this.publishedPin(data)?.digest !== sourceVersion || !['active', 'cancelled'].includes(data.status)) throw unavailable();
+    const ref = this.publishedSessionReference(db, uid, pointer.data());
+    const data = this.confirmIndexedPublishedSession((await tx.get(ref)).data(), uid, workspaceId, ref.id, sourceVersion);
     return data.status === 'active' ? { ref, data } : null;
+  }
+
+  private publishedSessionReference(db: Firestore, uid: string, pointer: DocumentData | undefined) {
+    const sessionId = pointer?.sessionId;
+    if (typeof sessionId !== 'string' || !learningId.test(sessionId)) {
+      throw new ServiceUnavailableException('Your saved lesson could not be confirmed.');
+    }
+    return this.sessions(db, uid).doc(sessionId);
+  }
+
+  private confirmIndexedPublishedSession(data: DocumentData | undefined, uid: string, workspaceId: string, sessionId: string, sourceVersion: string) {
+    if (!data || data.uid !== uid || data.sessionId !== sessionId || data.workspaceId !== workspaceId ||
+        this.publishedPin(data)?.digest !== sourceVersion || !['active', 'cancelled'].includes(data.status)) {
+      throw new ServiceUnavailableException('Your saved lesson could not be confirmed.');
+    }
+    return data;
   }
 
   private publishedPin(data: any) {
@@ -187,26 +199,54 @@ export class LearningService {
     }), { id: example, practice });
   }
 
+  private async readPublishedPositions(uid: string, workspaceId: string, lessons: PublishedLesson[]): Promise<Map<string, PublishedPosition | null>> {
+    if (!lessons.length) return new Map();
+    const db = this.accounts.getDatabase();
+    return db.runTransaction(async tx => {
+      const pointers = await tx.getAll(...lessons.map(lesson => this.topicSession(db, uid, workspaceId, lesson.pin.digest)));
+      const existing = pointers.flatMap((pointer, index) => pointer.exists
+        ? [{ ref: this.publishedSessionReference(db, uid, pointer.data()), lesson: lessons[index] }]
+        : []);
+      const snapshots = existing.length ? await tx.getAll(...existing.flatMap(({ ref }) => [
+        ref, ref.collection('resume').doc('current'),
+      ])) : [];
+      const positions = existing.map(({ ref, lesson }, index) => {
+        const data = this.confirmIndexedPublishedSession(snapshots[index * 2].data(), uid, workspaceId, ref.id, lesson.pin.digest);
+        if (data.status === 'cancelled') return [lesson.pin.topicId, null] as const;
+        const view = this.resumeView(data, uid, workspaceId, ref.id, snapshots[index * 2 + 1].data(), lesson);
+        if (!view.resume) throw new ServiceUnavailableException('Your saved lesson position could not be confirmed.');
+        const practice = view.practiceReview ? view.practiceReview.due ? 'review_due' as const : 'finished' as const : null;
+        return [lesson.pin.topicId, { sessionId: ref.id, step: view.effectiveStep, practice }] as const;
+      });
+      return new Map(positions);
+    }, { readOnly: true });
+  }
+
+  publishedChapterPositions(uid: string, input: ReturnType<typeof readPublishedChapter>) {
+    return this.stored(async () => {
+      const catalogue = this.sourceCatalogue();
+      const { lessons, nextAfter } = await catalogue.chapter(uid, input);
+      const saved = await this.readPublishedPositions(uid, input.workspaceId, lessons);
+      const checked = await catalogue.chapter(uid, input);
+      if (checked.nextAfter !== nextAfter || checked.lessons.length !== lessons.length ||
+          checked.lessons.some((lesson, index) => lesson.pin.digest !== lessons[index].pin.digest)) throw new PublishedSourceChanged();
+      const topics = lessons.map(({ pin }) => {
+        const position = saved.get(pin.topicId);
+        return { topicId: pin.topicId, saved: position ? { step: position.step, practice: position.practice } : null };
+      });
+      return { version: 1, uid, ...input, topics, nextAfter };
+    });
+  }
+
   publishedPosition(uid: string, input: ReturnType<typeof readPublishedLesson>) {
     return this.stored(async () => {
       const { workspaceId, topicId, edition } = input;
       const catalogue = this.sourceCatalogue();
       const source = await catalogue.current(uid, workspaceId, topicId);
       if (source.edition !== edition) throw new PublishedSourceChanged();
-      const db = this.accounts.getDatabase();
-      const pointer = this.topicSession(db, uid, workspaceId, source.pin.digest);
-      const saved = await db.runTransaction(async tx => {
-        const existing = await this.indexedPublishedSession(tx, db, pointer, uid, workspaceId, source.pin.digest);
-        if (!existing) return null;
-        const { ref, data } = existing;
-        const position = await tx.get(ref.collection('resume').doc('current'));
-        const view = this.resumeView(data, uid, workspaceId, ref.id, position.data(), source);
-        if (!view.resume) throw new ServiceUnavailableException('Your saved lesson position could not be confirmed.');
-        return { sessionId: ref.id, step: view.effectiveStep,
-          practice: view.practiceReview ? view.practiceReview.due ? 'review_due' as const : 'finished' as const : null };
-      }, { readOnly: true });
+      const positions = await this.readPublishedPositions(uid, workspaceId, [source]);
       await catalogue.confirm(uid, workspaceId, source.pin);
-      return { version: 1, uid, workspaceId, topicId, edition, saved };
+      return { version: 1, uid, workspaceId, topicId, edition, saved: positions.get(topicId) ?? null };
     });
   }
 

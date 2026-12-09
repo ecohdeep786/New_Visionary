@@ -14,6 +14,7 @@ type Release = {
 type Selection = CurriculumSelection & { key: string };
 type ReadingReference = { nodeId: string; releaseId: string; startedAt: string; updatedAt: string };
 const earlierReadingLimit = 3;
+const chapterTopicPageSize = 20;
 
 const limits = { subjects: 100, books: 50, chapters: 200, topics: 500, concepts: 1000, prerequisites: 100 };
 const topicDetails = {
@@ -203,6 +204,60 @@ export class PersonalCurriculumService {
     });
   }
 
+  private chapter(tx: Prisma.TransactionClient, releaseId: string, chapterId: string) {
+    return tx.chapterMaster.findFirst({
+      where: { id: chapterId, isActive: true, book: { isActive: true, subject: { curriculumReleaseId: releaseId, isActive: true } } },
+      include: {
+        book: { include: { subject: { include: { source: true } } } },
+        topics: {
+          where: { status: 'active' }, orderBy: [{ sortOrder: 'asc' }, { title: 'asc' }, { id: 'asc' }], take: limits.topics + 1,
+          include: { _count: { select: { subtopics: { where: { status: 'active' } } } } },
+        },
+      },
+    });
+  }
+
+  async chapterLessons(uid: string, workspaceId: string, chapterId: string, edition: string, afterTopic: string | null) {
+    const { selection } = await this.context(uid);
+    const unavailable = () => new NotFoundException('This chapter is unavailable in your curriculum.');
+    if (!selection) throw unavailable();
+    return this.store.withWorkspace(uid, workspaceId, async (tx, role) => {
+      await this.personalWorkspace(tx, uid, workspaceId, role);
+      const release = await this.currentRelease(tx, selection);
+      if (!release) throw unavailable();
+      if (release.manifestDigest !== edition) throw new ConflictException({
+        code: 'curriculum_source_changed', message: 'The curriculum edition changed. Open the current chapter.',
+      });
+      const chapter = await this.chapter(tx, release.id, chapterId);
+      if (!chapter) throw unavailable();
+      const topics = bounded(chapter.topics, limits.topics);
+      const cursor = afterTopic ? topics.findIndex(topic => topic.id === afterTopic) : -1;
+      if (afterTopic && cursor < 0) throw new BadRequestException('Choose a page from this chapter.');
+      const page = topics.slice(cursor + 1, cursor + 1 + chapterTopicPageSize);
+      const nextAfter = topics.length > cursor + 1 + page.length ? page.at(-1)!.id : null;
+      if (!page.length) return { lessons: [], nextAfter };
+
+      const ids = page.map(topic => topic.id);
+      const [materials, studies] = await Promise.all([
+        tx.topicMaster.findMany({
+          where: { id: { in: ids }, chapterId, status: 'active' }, include: topicDetails,
+        }),
+        tx.publishedTopicStudy.findMany({
+          where: { topicId: { in: ids }, releaseDigest: edition },
+          select: { topicId: true, content: true, contentDigest: true, sourceDigest: true },
+        }),
+      ]);
+      const byId = new Map(materials.map(topic => [topic.id, topic]));
+      const studyById = new Map(studies.map(study => [study.topicId, study]));
+      const lessons = ids.map(id => {
+        const topic = byId.get(id);
+        if (!topic) throw new ServiceUnavailableException('This chapter’s study topics could not be checked.');
+        return { view: this.topicView(uid, workspaceId, selection, release, topic), study: studyById.get(id) };
+      });
+      return { lessons, nextAfter };
+    });
+  }
+
   private async resolveNode(uid: string, workspaceId: string, nodeId: string, includeStudy = false) {
     const { selection } = await this.context(uid);
     if (!selection) throw new NotFoundException('This curriculum selection is unavailable.');
@@ -228,10 +283,7 @@ export class PersonalCurriculumService {
         trail: [child(book.subject, 'subject'), child(book, 'book')], node: child(book, 'book', book.chapters.length), source: sourceSummary(book.subject.source),
         children: bounded(book.chapters, limits.chapters).map(chapter => child(chapter, 'chapter', chapter._count.topics)),
       } };
-      const chapter = await tx.chapterMaster.findFirst({ where: { id: nodeId, isActive: true, book: { isActive: true, subject: { ...scope, isActive: true } } }, include: {
-        book: { include: { subject: { include: { source: true } } } },
-        topics: { where: { status: 'active' }, orderBy: [{ sortOrder: 'asc' }, { title: 'asc' }], take: limits.topics + 1, include: { _count: { select: { subtopics: { where: { status: 'active' } } } } } },
-      } });
+      const chapter = await this.chapter(tx, release.id, nodeId);
       if (chapter) return { view: {
         version: 1, uid, workspaceId, status: 'ready', selection: publicSelection(selection), release: releaseSummary(release),
         trail: [child(chapter.book.subject, 'subject'), child(chapter.book, 'book'), child(chapter, 'chapter')],

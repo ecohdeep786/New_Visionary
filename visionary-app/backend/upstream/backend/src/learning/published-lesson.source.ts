@@ -33,6 +33,17 @@ export function readPublishedLesson(input: unknown) {
   return { workspaceId, topicId, edition };
 }
 
+export function readPublishedChapter(input: unknown) {
+  const invalid = () => new BadRequestException('Choose a chapter from your current published curriculum.');
+  if (!input || typeof input !== 'object' || Array.isArray(input) ||
+      Object.keys(input).some(key => !['workspaceId', 'chapterId', 'edition', 'afterTopic'].includes(key))) throw invalid();
+  const { workspaceId, chapterId, edition, afterTopic } = input as Record<string, unknown>;
+  if (typeof workspaceId !== 'string' || !resumeWorkspaceId.test(workspaceId) ||
+      typeof chapterId !== 'string' || !outlineId.test(chapterId) || typeof edition !== 'string' || !sha256.test(edition) ||
+      afterTopic !== undefined && (typeof afterTopic !== 'string' || !outlineId.test(afterTopic))) throw invalid();
+  return { workspaceId, chapterId, edition, afterTopic: typeof afterTopic === 'string' ? afterTopic : null };
+}
+
 export function openPublishedLesson(input: unknown) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw invalidSelection();
   const { version, commandId, ...selection } = input as Record<string, unknown>;
@@ -70,6 +81,13 @@ export class PublishedLessonSource {
   async current(uid: string, workspaceId: string, topicId: string): Promise<PublishedLessonMaterial & { study?: PublishedStudyContent }> {
     if (this.config.get('DATA_PERSONAL_CURRICULUM_ENABLED') !== 'true') throw unavailable();
     return this.material(await this.curriculum.lesson(uid, workspaceId, topicId), topicId);
+  }
+
+  async chapter(uid: string, input: ReturnType<typeof readPublishedChapter>) {
+    if (this.config.get('DATA_PERSONAL_CURRICULUM_ENABLED') !== 'true') throw unavailable();
+    const { workspaceId, chapterId, edition, afterTopic } = input;
+    const page = await this.curriculum.chapterLessons(uid, workspaceId, chapterId, edition, afterTopic);
+    return { ...page, lessons: page.lessons.map(row => this.material(row, row.view.node.id)) };
   }
 
   async practiceCatalogue(uid: string, workspaceId: string, cursor?: { edition: string; topicId: string }) {
