@@ -29,7 +29,7 @@ export default function PrivateProjectList({ client, locale, open, initialPage, 
   const { read } = useLearningResume({ accountId, workspaceId, sessionId: checkLesson ? lessonSessionId : null });
   const source = read.data?.publishedLesson;
   const lesson = checkLesson && !read.isError && !read.isPaused && read.data?.session?.status === 'active' && source
-    ? { sessionId: lessonSessionId, sourceRevision: read.data.session.concept.sourceVersion } : null;
+    ? { sessionId: lessonSessionId, sourceRevision: read.data.session.sourceVersion } : null;
   const currentTitle = title ?? (lesson ? source.title.slice(0, 180) : '');
   const showForm = title !== null || Boolean(lesson || pending);
   useEffect(() => {
