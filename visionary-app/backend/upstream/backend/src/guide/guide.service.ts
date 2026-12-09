@@ -90,11 +90,11 @@ export class GuideService {
       return { kind, id, title: view.node.title, sourceRevision: view.release.id };
     }
     return this.learningAccess.withOwner(uid, workspaceId, async () => {
-      const { session, imported, publishedLesson } = await this.lessons.readResume(uid, workspaceId, id);
+      const { session } = await this.lessons.readResume(uid, workspaceId, id);
       const parts = typeof session.concept.conceptId === 'string' ? session.concept.conceptId.split(':').filter(Boolean) : [];
       const label = parts.at(-2) ?? parts[0];
       const generated = label?.replace(/[-_]+/g, ' ').replace(/\b[a-z]/g, letter => letter.toUpperCase()).trim().slice(0, 80);
-      const title = publishedLesson?.title ?? imported?.title ?? (generated || 'Saved lesson');
+      const title = session.title ?? (generated || 'Saved lesson');
       return { kind, id, title, sourceRevision: session.concept.sourceVersion as string };
     });
   }
