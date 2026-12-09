@@ -4,6 +4,19 @@
  * host. Same pattern as privacyCopy: entries of [en, hi, bn], `{name}`
  * interpolation, English fallback for untranslated keys (never a blank UI). */
 const entries = [
+  ['Study session', 'अध्ययन सत्र', 'অধ্যয়ন সেশন'],
+  ['Open study session', 'अध्ययन सत्र खोलें', 'অধ্যয়ন সেশন খুলুন'],
+  ['The study session could not be opened. Try again.', 'अध्ययन सत्र नहीं खुल सका। फिर कोशिश करें।', 'অধ্যয়ন সেশন খোলা যায়নি। আবার চেষ্টা করুন।'],
+  ['The published edition changed. Open the current topic to continue.', 'प्रकाशित संस्करण बदल गया है। जारी रखने के लिए वर्तमान विषय खोलें।', 'প্রকাশিত সংস্করণ বদলেছে। চালিয়ে যেতে বর্তমান বিষয়টি খুলুন।'],
+  ['This lesson uses an earlier edition', 'यह पाठ पुराने संस्करण पर आधारित है', 'এই পাঠটি আগের সংস্করণের'],
+  ['Your saved position is retained. Open the current published topic to continue.', 'आपका सहेजा स्थान सुरक्षित है। जारी रखने के लिए वर्तमान प्रकाशित विषय खोलें।', 'আপনার সংরক্ষিত স্থান রাখা হয়েছে। চালিয়ে যেতে বর্তমান প্রকাশিত বিষয়টি খুলুন।'],
+  ['Back to topic', 'विषय पर लौटें', 'বিষয়ে ফিরুন'],
+  ['Published source', 'प्रकाशित स्रोत', 'প্রকাশিত উৎস'],
+  ['Source verified on {date}', 'स्रोत की पुष्टि {date} को हुई', 'উৎসটি {date} তারিখে যাচাই করা হয়েছে'],
+  ['Read official source', 'आधिकारिक स्रोत पढ़ें', 'সরকারি উৎস পড়ুন'],
+  ['Published concepts', 'प्रकाशित अवधारणाएँ', 'প্রকাশিত ধারণাগুলি'],
+  ['Opens in a new tab', 'नए टैब में खुलता है', 'নতুন ট্যাবে খোলে'],
+  ['Live explanations are unavailable until the teaching runtime is connected.', 'शिक्षण सेवा जुड़ने तक लाइव व्याख्या उपलब्ध नहीं है।', 'শিক্ষণ পরিষেবা যুক্ত হওয়া পর্যন্ত সরাসরি ব্যাখ্যা পাওয়া যাবে না।'],
   ['Review', 'दोहराएँ', 'পর্যালোচনা'],
   ['Saved to your account', 'आपके खाते में सहेजा गया', 'আপনার অ্যাকাউন্টে সংরক্ষিত হয়েছে'],
   ["Choose the part of this lesson you want to return to.","इस पाठ का वह हिस्सा चुनें जिस पर आप लौटना चाहते हैं।","এই পাঠের যে অংশে ফিরতে চান তা বেছে নিন।"],

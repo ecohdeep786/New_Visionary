@@ -825,6 +825,20 @@
       ],
       "state": "observed"
     },
+    "publishedLessonOpen": {
+      "actor": "Verified current device session and expected account, exact Origin and CSRF, per-UID budget",
+      "workspace": "Current personal workspace ownership is checked around the Firestore transaction and verified curriculum reads",
+      "object": "An edition-scoped Firestore pointer and command receipt reuse one active session per account, workspace and published topic revision",
+      "source": "The server resolves current published curriculum and source metadata. Release changes preserve the earlier position and reject edits under the new source",
+      "consent": "Source-backed study grants no unpublished content, assessment authority or model permission",
+      "stores": [
+        "learning",
+        "curriculum",
+        "overview",
+        "auth"
+      ],
+      "state": "observed"
+    },
     "learningPersonalAssessment": {
       "actor": "Verified current device session and expected account, exact Origin and CSRF, per-UID budget",
       "workspace": "Current personal owner membership checked before and after scoring",
@@ -2067,6 +2081,13 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "POST /api/account/learning/sessions/published",
+      "profile": "publishedLessonOpen",
+      "controller": "PublishedLessonController",
+      "sourceFile": "backend/upstream/backend/src/learning/published-lesson.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "POST /api/account/migration/local/:migrationId/batches",
       "profile": "deviceTransfer",
       "controller": "LocalMigrationController",
@@ -3216,6 +3237,7 @@
       "currentAuthorityNotEstablishedByCheckpoint": true,
       "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
       "registeredRoutes": [
+        "POST /api/account/learning/sessions/published",
         "GET /api/account/learning/sessions/:sessionId/resume",
         "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
         "POST /api/account/learning/sessions/:sessionId/resume/assessments"
@@ -3715,6 +3737,10 @@
       "sha256Lf": "f81682f0c4be104f6947c8afb50747547bd6c95e2e280fefe1a65e4c65e81988"
     },
     {
+      "file": "backend/upstream/backend/src/learning/published-lesson.controller.ts",
+      "sha256Lf": "d5039686741eb7b837ce0ebeb4499570da83768c3702ea345ce4b0a4eb9762f0"
+    },
+    {
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
       "sha256Lf": "3eb7d32f384783b9ccf895ff118285ecd17165a9d1292e3f643339068e3b4e91"
     },
@@ -3872,7 +3898,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sha256Lf": "e8aaba37a017ece86c98bdbb503e9b71ba1a05be53deb8377e1ec8a2dfc13362"
+      "sha256Lf": "baae94ef3b37950462640bc89417c798717c4ea2c0fe42e63ffe8b13a33a1572"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/request-authority.ts",
@@ -4108,7 +4134,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.service.ts",
-      "sha256Lf": "761135dd62c8586065d8b50c5044d2724adb56520ca52bb205f615a8576eba52"
+      "sha256Lf": "69c5c53e64ca26758e32ed5d17216ca005edfb39063dee55175fa22647ca446e"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.contract.ts",
@@ -4125,6 +4151,10 @@
     {
       "file": "backend/upstream/backend/src/learning/curriculum-bundle.ts",
       "sha256Lf": "bda0e76bb406e8eade6b3a0b658941fc1a70026c8150761df44e51a538de89b8"
+    },
+    {
+      "file": "backend/upstream/backend/src/learning/published-lesson.source.ts",
+      "sha256Lf": "11dc17858ad4f25effe8367615162123d22b91e7bde2b50c576e74a1a764641c"
     },
     {
       "file": "backend/upstream/backend/src/learning/knowledge-projection.service.ts",
@@ -4404,11 +4434,11 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "c9f15e8105f288ed73a819ab173e4c7f6a9ea5dadc053bb4a4bfb8e209cf1ae4"
+      "sha256Lf": "d15271e6a74eedfa7ba6b4df75a77988a92d63216a0ab4c456b3b20d32a234dd"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "714695a151dca1908452776b81a78a6f869cd452f531b6e958b8944cda8baed0"
+      "sha256Lf": "981ae6494d7e9e7e99d49e1cf7f5d79c2cc534894df2fe3e35f9f168a22031d5"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

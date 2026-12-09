@@ -91,7 +91,7 @@ async function learningPage(url, account, workspace, read, preference) {
   function addQuery(key, result) {
     queries.push(result.then(data => ({ key, data }), cause => {
       const status = Number.isInteger(cause?.status) ? cause.status : 503;
-      const code = ['library_unavailable', 'edition_changed', 'guide_disabled', 'guide_unavailable', 'guide_store_unavailable'].includes(cause?.code)
+      const code = ['library_unavailable', 'edition_changed', 'curriculum_source_changed', 'guide_disabled', 'guide_unavailable', 'guide_store_unavailable'].includes(cause?.code)
         ? cause.code : undefined;
       return { key, error: { status, code } };
     }));

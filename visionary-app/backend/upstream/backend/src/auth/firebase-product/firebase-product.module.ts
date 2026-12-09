@@ -74,6 +74,8 @@ import { LearningController } from '../../learning/learning.controller';
 import { LearningService } from '../../learning/learning.service';
 import { PersonalCurriculumController } from '../../learning/personal-curriculum.controller';
 import { PersonalCurriculumService } from '../../learning/personal-curriculum.service';
+import { PublishedLessonSource } from '../../learning/published-lesson.source';
+import { PublishedLessonController } from '../../learning/published-lesson.controller';
 import { KnowledgeProjectionController } from '../../learning/knowledge-projection.controller';
 import { KnowledgeProjectionService } from '../../learning/knowledge-projection.service';
 import { WorkspaceRuntimeConnection } from '../../overview/workspace-runtime-connection';
@@ -99,14 +101,14 @@ import { ProductOverviewStore } from '../../overview/product-overview.store';
     AccountPreferenceController, WorkspacePreferenceController, ActivityController, ContinuityQueryController, ProjectsController, WorkspaceMembershipController, OverviewController,
     ProductConsentController, ProductInvitationController, PrivacyPolicyController, PrivacyJobsController, FirebaseProductController, BillingController,
     AccountController, FeedbackController, KnowledgeProjectionController, LearningController, LearningResumeController, LearningPracticeController, LearningExamplesController,
-    LearningLibraryController, LearningHistoryController, LocalMigrationController, PersonalCurriculumController, PersonalWorkspaceController,
+    LearningLibraryController, LearningHistoryController, LocalMigrationController, PersonalCurriculumController, PersonalWorkspaceController, PublishedLessonController,
     GuideController, IntelligenceStatusController, ClassroomController, CareerController, PortfolioController, NotificationController, SupportController, OrganizationController, SeatRequestController, CohortController, OrganizationCurriculumController, OrganizationAnalyticsController, OrganizationNotificationsController, OrganizationExportController, GuardianController,
   ],
   providers: [
     AccountPreferenceService, ActivityService, ContinuityQueryService, ProductProjects, WorkspaceRuntimeConnection, WorkspaceMembershipService, ProductOverviewStore,
     { provide: OverviewService, useFactory: (store: ProductOverviewStore) => new OverviewService(store), inject: [ProductOverviewStore] },
     ProductConsentService, ProductInvitationService, PrivacyPolicyService, PrivacyJobsService, FirebaseProductService, BillingService, BillingRepository,
-    RazorpayProvider, FeedbackService, KnowledgeProjectionService, LearningService, LearningWorkspaceAccess, PersonalCurriculumService,
+    RazorpayProvider, FeedbackService, KnowledgeProjectionService, LearningService, LearningWorkspaceAccess, PersonalCurriculumService, PublishedLessonSource,
     LocalMigrationService, DeviceProjectTransfer, PersonalWorkspaceService, GuideService, IntelligenceGateway, ClassroomDatabase, ClassroomService, ClassworkService, ClassroomHomeService,
     ClassroomGradebookService, ClassworkStudyService, ClassroomCurriculumService, ClassroomTeachingService,
     CareerDatabase, CareerService, PortfolioService, AccountUpdatesStore, NotificationService, SupportService, OrganizationService, OrganizationHomeService, SeatRequestService, CohortService, OrganizationCurriculumService, OrganizationAnalyticsService, OrganizationNotificationsService, OrganizationExportService, GuardianDatabase, GuardianService,

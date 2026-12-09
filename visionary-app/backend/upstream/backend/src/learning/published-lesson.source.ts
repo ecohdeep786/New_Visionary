@@ -1,0 +1,85 @@
+import { BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { createHash } from 'node:crypto';
+import { learningId } from './learning.contract';
+import { resumeWorkspaceId } from './learning-resume.contract';
+import { PersonalCurriculumService } from './personal-curriculum.service';
+
+const outlineId = /^[A-Za-z0-9_:.~-]{1,600}$/;
+const releaseId = /^[A-Za-z0-9_:.~-]{1,180}$/;
+const sha256 = /^[a-f0-9]{64}$/;
+const text = (value: unknown, limit: number): value is string =>
+  typeof value === 'string' && value.length <= limit && Boolean(value.trim()) && !/[\x00-\x1f\x7f]/.test(value);
+export const publishedStudyCriteria = 'published-study-v1';
+export const publishedSourceChanged = () => new ConflictException({
+  code: 'curriculum_source_changed',
+  message: 'This lesson uses an earlier source edition. Open the current published topic to continue.',
+});
+const unavailable = () => new NotFoundException('This published topic is unavailable in your curriculum.');
+
+export function openPublishedLesson(input: unknown) {
+  const invalid = () => new BadRequestException('Choose a topic from your current published curriculum.');
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw invalid();
+  const raw = input as Record<string, unknown>;
+  const { version, commandId, workspaceId, topicId, edition } = raw;
+  if (Object.keys(raw).length !== 5 || version !== 1 || typeof commandId !== 'string' || !learningId.test(commandId) ||
+      typeof workspaceId !== 'string' || !resumeWorkspaceId.test(workspaceId) ||
+      typeof topicId !== 'string' || !outlineId.test(topicId) || typeof edition !== 'string' || !sha256.test(edition)) throw invalid();
+  return { commandId, workspaceId, topicId, edition };
+}
+
+export type PublishedLessonPin = { topicId: string; releaseId: string; title: string; digest: string };
+export type PublishedLessonMaterial = {
+  pin: PublishedLessonPin;
+  edition: string;
+  locale: string;
+  trail: string[];
+  concepts: string[];
+  source: { provider: string; officialUrl: string; version: string; verifiedOn: string };
+};
+
+export function isPublishedLessonPin(value: unknown): value is PublishedLessonPin {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const { topicId, releaseId: source, title, digest } = value as Record<string, unknown>;
+  return typeof topicId === 'string' && outlineId.test(topicId) && typeof source === 'string' && releaseId.test(source) &&
+    text(title, 240) && typeof digest === 'string' && sha256.test(digest);
+}
+
+@Injectable()
+export class PublishedLessonSource {
+  constructor(private readonly curriculum: PersonalCurriculumService, private readonly config: ConfigService) {}
+
+  async current(uid: string, workspaceId: string, topicId: string): Promise<PublishedLessonMaterial> {
+    if (this.config.get('DATA_PERSONAL_CURRICULUM_ENABLED') !== 'true') throw unavailable();
+    const { node, trail, children, release, source } = await this.curriculum.node(uid, workspaceId, topicId);
+    if (node.kind !== 'topic' || node.id !== topicId) throw unavailable();
+    const sourceUnavailable = () => new ServiceUnavailableException('This published lesson source could not be confirmed.');
+    let official: URL;
+    try { official = new URL(source.officialUrl); } catch { throw sourceUnavailable(); }
+    const names = trail.slice(0, -1).map(item => item.title);
+    const concepts = children.slice(0, 12).map(child => child.title);
+    if (official.protocol !== 'https:' || official.username || official.password || official.href.length > 2048 ||
+        !releaseId.test(release.id) || !sha256.test(release.manifestDigest) || !sha256.test(source.sha256) ||
+        !text(node.title, 240) || !text(source.provider, 120) || !text(source.version, 160) ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(source.verifiedOn) || !/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(source.medium) ||
+        names.length !== 3 || !names.every(name => text(name, 240)) ||
+        !concepts.every(name => text(name, 240))) throw sourceUnavailable();
+    const metadata = { provider: source.provider, officialUrl: official.href, version: source.version, verifiedOn: source.verifiedOn };
+    const digest = createHash('sha256').update(JSON.stringify([
+      release.id, release.revision, release.manifestDigest, topicId, node.title, trail, children, source.sha256, source.medium, metadata,
+    ])).digest('hex');
+    return { pin: { topicId, releaseId: release.id, title: node.title, digest }, edition: release.manifestDigest,
+      locale: source.medium, trail: names, concepts, source: metadata };
+  }
+
+  async confirm(uid: string, workspaceId: string, pin: PublishedLessonPin) {
+    try {
+      const material = await this.current(uid, workspaceId, pin.topicId);
+      if (material.pin.digest !== pin.digest) throw publishedSourceChanged();
+      return material;
+    } catch (error) {
+      if (error instanceof NotFoundException) throw publishedSourceChanged();
+      throw error;
+    }
+  }
+}

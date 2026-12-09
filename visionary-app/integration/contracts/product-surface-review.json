@@ -1840,6 +1840,17 @@
         "POST /api/account/learning/sessions/:sessionId/resume/assessments"
       ]
     },
+    "frontend/src/components/dashboard/PublishedStudyEntry.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Opens or reuses the owner's saved study session for the current published topic and source edition.",
+      "followUp": ["CONTENT-04", "SYNC-02"],
+      "endpoints": [
+        "GET /api/account/learning/curriculum/node",
+        "POST /api/account/learning/sessions/published"
+      ]
+    },
     "frontend/src/pages/dashboard/AccountPreferences.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
@@ -3288,17 +3299,19 @@
       ],
       "files": [
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
+        "frontend/src/components/dashboard/PublishedStudyEntry.jsx",
         "frontend/src/pages/dashboard/AccountGuide.jsx",
         "frontend/src/pages/dashboard/AccountLearning.jsx",
         "frontend/src/hooks/useLearningResume.js",
         "frontend/src/services/learningResumeClient.js"
       ],
-      "reason": "Personal Learn confirms the saved lesson view, scroll position and answer draft. Earlier sample sessions are available as history. Teaching assessments retain their own authority.",
+      "reason": "Personal Learn opens a session for a verified published topic and confirms the saved view, scroll position and permitted draft. Teaching assessments retain their separate authority.",
       "followUp": [
         "SYNC-02",
         "LEARN-10"
       ],
       "endpoints": [
+        "POST /api/account/learning/sessions/published",
         "GET /api/account/learning/sessions/:sessionId/resume",
         "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
         "POST /api/account/learning/sessions/:sessionId/resume/assessments"

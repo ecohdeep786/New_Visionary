@@ -11,6 +11,7 @@ const examples = JSON.parse(read('integration/contracts/request-limits.examples.
 const backend = 'backend/upstream/backend/src/';
 const controllerPaths = [
   'learning/learning-history.controller.ts',
+  'learning/published-lesson.controller.ts',
   'auth/firebase-product/firebase-product.controller.ts', 'auth/firebase-product/account.controller.ts',
   'billing/billing.controller.ts', 'feedback/feedback.controller.ts',
   'learning/learning-resume.controller.ts', 'learning/learning-practice.controller.ts', 'learning/learning-examples.controller.ts', 'learning/library.controller.ts', 'learning/personal-curriculum.controller.ts', 'learning/learning.controller.ts', 'learning/knowledge-projection.controller.ts',

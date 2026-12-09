@@ -3,6 +3,8 @@ import { createAuthTransport } from '../api/firebase/authTransport.js';
 const request = createAuthTransport({ basePath: '/api/account/learning' });
 const sessionReference = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const workspaceReference = /^[A-Za-z0-9:._-]{1,128}$/;
+const topicReference = /^[A-Za-z0-9_:.~-]{1,600}$/;
+const sha256 = /^[a-f0-9]{64}$/;
 export const learningViews = ['explain', 'check', 'practice', 'build', 'review'];
 const phases = ['explain', 'check', 'check_passed', 'review_suggested'];
 const revision = value => Number.isSafeInteger(value) && value >= 0;
@@ -22,6 +24,29 @@ const validRepresentation = value => value && (value.mode === 'model' || value.m
 const confirmedAssessment = (assessment, phase) =>
   sessionReference.test(assessment?.id ?? '') && boundedText(assessment?.checkId, 256) &&
   ['explain', 'check_passed', 'review_suggested'].includes(phase) && assessment.passed === (phase === 'check_passed');
+
+function confirmedPublishedLesson(material, session) {
+  const pin = session.publishedTopic;
+  if (material === undefined && pin === undefined) return undefined;
+  const { source, trail, concepts, locale } = material ?? {};
+  const reference = material?.pin;
+  const texts = (list, limit) => Array.isArray(list) && list.length <= limit && list.every(value => boundedText(value, 240));
+  let official;
+  try { official = new URL(source?.officialUrl); } catch { throw unconfirmed(); }
+  if (!pin || !reference || typeof pin.topicId !== 'string' || !topicReference.test(pin.topicId) ||
+      !boundedText(pin.title, 240) || session.title !== pin.title || !sha256.test(pin.digest ?? '') ||
+      !boundedText(pin.releaseId, 180) || reference.topicId !== pin.topicId || reference.releaseId !== pin.releaseId ||
+      reference.title !== pin.title || reference.digest !== pin.digest ||
+      session.concept.sourceId !== pin.releaseId || session.concept.sourceVersion !== pin.digest ||
+      session.concept.criteriaVersion !== 'published-study-v1' || session.concept.conceptId !== 'published-topic:' + pin.digest ||
+      official.protocol !== 'https:' || official.username || official.password || official.href.length > 2048 ||
+      session.concept.provider !== source.provider || !boundedText(source.provider, 120) || !boundedText(source.version, 160) ||
+      typeof source.verifiedOn !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(source.verifiedOn) ||
+      !sha256.test(material.edition ?? '') || !/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(locale ?? '') ||
+      !texts(trail, 3) || trail.length !== 3 || !texts(concepts, 12)) throw unconfirmed();
+  return { topicId: pin.topicId, title: pin.title, locale, trail, concepts,
+    source: { provider: source.provider, officialUrl: official.href, version: source.version, verifiedOn: source.verifiedOn } };
+}
 
 function confirmedPractice(practice, retained, authoredExample, status) {
   if (practice === undefined) {
@@ -85,6 +110,7 @@ function confirmedView(value, { accountId, workspaceId, sessionId }) {
       authoredExample === 'fractions' && representation &&
         ((representation.point ?? 0) > 8 || representation.size !== 3 || representation.rotation !== 25)) throw unconfirmed();
   const practice = confirmedPractice(value.practice, resume?.practice, authoredExample, session.status);
+  const publishedLesson = confirmedPublishedLesson(value.publishedLesson, session);
   return {
     session: { id: sessionId, concept: session.concept.conceptId, phase: session.phase, revision: session.revision,
       status: session.status, sourceVersion: session.concept.sourceVersion, criteriaVersion: session.concept.criteriaVersion,
@@ -101,9 +127,26 @@ function confirmedView(value, { accountId, workspaceId, sessionId }) {
       explanation: imported.explanation, source: imported.source && { provider: imported.source.provider,
         sourceId: imported.source.sourceId, version: imported.source.version } } } : {}),
     ...(practice ? { practice } : {}),
+    ...(publishedLesson ? { publishedLesson } : {}),
     ...(question ? { question: { checkId: question.checkId, prompt: question.prompt, options: question.options } } : {}),
     ...(lastAssessment ? { lastAssessment: { id: lastAssessment.id, checkId: lastAssessment.checkId, passed: lastAssessment.passed } } : {}),
   };
+}
+
+export async function openPublishedStudy({ accountId, workspaceId, topicId, edition, commandId }, currentAccount, signal, transport = request) {
+  const guard = () => {
+    if (!accountId || currentAccount() !== accountId) throw Object.assign(new Error('The signed-in account changed.'), { status: 401 });
+  };
+  guard();
+  if (!workspaceReference.test(workspaceId) || !topicReference.test(topicId) || !sha256.test(edition) ||
+      !sessionReference.test(commandId)) throw unconfirmed();
+  const reply = await transport('/sessions/published', { method: 'POST', body: { version: 1, commandId, workspaceId, topicId, edition },
+    signal, accountId, beforeSend: guard });
+  guard();
+  if (reply?.version !== 1 || reply.uid !== accountId || reply.workspaceId !== workspaceId || reply.status !== 'active' ||
+      typeof reply.sessionId !== 'string' || !sessionReference.test(reply.sessionId) ||
+      reply.publishedTopic?.topicId !== topicId || reply.concept?.sourceVersion !== reply.publishedTopic?.digest) throw unconfirmed();
+  return reply.sessionId;
 }
 
 export function learningResumeClient(scope, currentAccount, transport = request) {

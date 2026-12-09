@@ -5,6 +5,7 @@ const { Module, UnauthorizedException } = req('@nestjs/common'), { ConfigService
 const { FirebaseProductService } = req('./dist/src/auth/firebase-product/firebase-product.service.js');
 const { LearningController } = req('./dist/src/learning/learning.controller.js');
 const { LearningService } = req('./dist/src/learning/learning.service.js');
+const { openPublishedLesson, PublishedLessonSource } = req('./dist/src/learning/published-lesson.source.js');
 const { startLearningSessionCommand, presentTeachingCheckCommand, assessTeachingCheckCommand, cancelLearningSessionCommand } = req('./dist/src/learning/learning.contract.js');
 const { billingMemory } = require('./fixtures/billing-memory.cjs');
 
@@ -20,6 +21,60 @@ const answered = (session, overrides = {}) => ({ version: 1, commandId: randomUU
 const cancelled = (session, overrides = {}) => ({ version: 1, commandId: randomUUID(), expectedRevision: session.revision,
   workspaceId: session.workspaceId, sourceVersion: session.concept.sourceVersion, criteriaVersion: session.concept.criteriaVersion, ...overrides });
 const memory = () => { const f = billingMemory(); return { f, service: new LearningService({ getDatabase: () => f.db }) }; };
+
+test('published study reuses one active topic, binds the edition, and keeps earlier saved work on a source change', async () => {
+  const { db, rows } = billingMemory();
+  const topicId = 'reviewed-division';
+  const original = {
+    node: { id: topicId, kind: 'topic', title: 'Division' },
+    trail: ['Mathematics', 'School textbook', 'Arithmetic', 'Division'].map((title, index) => ({ id: 'node-' + index, title })),
+    children: [{ id: 'equal-groups', title: 'Equal groups' }],
+    release: { id: 'school-maths-v1', manifestDigest: 'a'.repeat(64), revision: 1 },
+    source: { provider: 'School curriculum', officialUrl: 'https://school.example.test/maths', medium: 'en',
+      sha256: 'b'.repeat(64), version: '2026', verifiedOn: '2026-12-01' },
+  };
+  let current = original;
+  const config = { get: key => ({ NODE_ENV: 'production', DATA_PERSONAL_CURRICULUM_ENABLED: 'true' })[key] };
+  const catalogue = new PublishedLessonSource({ async node(uid, workspace, topic) {
+    assert.equal(uid, 'owner');
+    assert.equal(workspace, scope.workspaceId);
+    assert.equal(topic, topicId);
+    return current;
+  } }, config);
+  const service = new LearningService({ getDatabase: () => db }, config, catalogue);
+  const request = { version: 1, commandId: randomUUID(), workspaceId: scope.workspaceId, topicId,
+    edition: original.release.manifestDigest };
+  const command = openPublishedLesson(request);
+  assert.throws(() => openPublishedLesson({ ...request, sourceUrl: 'https://private.example.test' }), { status: 400 });
+  const [a, b] = await Promise.all([service.openPublished('owner', command),
+    service.openPublished('owner', { ...command, commandId: randomUUID() })]);
+  assert.equal(a.sessionId, b.sessionId);
+  assert.deepEqual(await service.openPublished('owner', command), a);
+  assert.equal(a.title, original.node.title);
+  assert.equal(a.authoredExample, undefined);
+  const initial = await service.readResume('owner', scope.workspaceId, a.sessionId);
+  assert.equal(initial.publishedLesson.source.officialUrl, original.source.officialUrl);
+  assert.deepEqual(initial.publishedLesson.concepts, ['Equal groups']);
+  await assert.rejects(service.present('owner', a.sessionId, presented(a)), { status: 400 });
+
+  const save = { version: 1, commandId: randomUUID(), workspaceId: scope.workspaceId, expectedRevision: 1,
+    expectedTeachingRevision: 0, step: 'review', position: { anchor: 'lesson-view', offset: 48 },
+    sourceVersion: a.concept.sourceVersion, criteriaVersion: a.concept.criteriaVersion };
+  const saved = await service.checkpointResume('owner', a.sessionId, save);
+  assert.equal(saved.resume.step, 'review');
+  assert.equal(saved.resume.position.offset, 48);
+  const resumes = () => [...rows].filter(([path]) => path.endsWith('/resume/current'));
+  assert.equal(resumes().length, 1);
+  current = { ...original, release: { ...original.release, manifestDigest: 'c'.repeat(64), revision: 2 } };
+  const expired = { status: 409 };
+  await assert.rejects(service.readResume('owner', scope.workspaceId, a.sessionId), expired);
+  await assert.rejects(service.checkpointResume('owner', a.sessionId, { ...save, commandId: randomUUID(), expectedRevision: 2 }), expired);
+  await assert.rejects(service.openPublished('owner', command), expired);
+  assert.equal(resumes()[0][1].revision, 2);
+  const later = await service.openPublished('owner', { ...command, commandId: randomUUID(), edition: current.release.manifestDigest });
+  assert.notEqual(later.sessionId, a.sessionId);
+  assert.equal(resumes().length, 2);
+});
 
 test('authored fixtures stay in the emulator test runtime and earlier records remain in live history', async () => {
   const { f } = memory();

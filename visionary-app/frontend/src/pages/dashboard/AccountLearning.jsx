@@ -11,6 +11,7 @@ import ConnectedLearningHistory from '@/components/dashboard/ConnectedLearningHi
 import ConnectedLessonResume from '@/components/dashboard/ConnectedLessonResume';
 import ConnectedPracticeQueue from '@/components/dashboard/ConnectedPracticeQueue';
 import PersonalCurriculum from '@/components/dashboard/PersonalCurriculum';
+import PublishedStudyEntry from '@/components/dashboard/PublishedStudyEntry';
 import PersonalLearningWorkspace from '@/components/dashboard/PersonalLearningWorkspace';
 import UnavailableRecord from '@/components/dashboard/UnavailableRecord';
 import ProductAction from '@/components/ui/ProductAction';
@@ -32,6 +33,7 @@ export default function AccountLearning({ practice = false }) {
   }
 
   const resumeSession = practice ? null : params.get('session');
+  const selectedTopic = params.get('node');
   const student = role === 'student';
   const personal = active?.isPersonal && active.role === 'OWNER';
   const title = copy(practice ? 'Your next practice' : 'Learn');
@@ -47,7 +49,11 @@ export default function AccountLearning({ practice = false }) {
   if (practice) content = <ConnectedPracticeQueue locale={locale} />;
   else if (resumeSession) {
     content = <ConnectedLessonResume locale={locale} sessionId={resumeSession} openPractice={params.get('step') === 'practice'} />;
-  } else if (student) content = <PersonalCurriculum accountId={account.id} workspaceId={workspaceId} locale={locale} />;
+  } else if (student) content = <>
+    {selectedTopic && <PublishedStudyEntry key={`${account.id}:${workspaceId}:${selectedTopic}`}
+      accountId={account.id} workspaceId={workspaceId} topicId={selectedTopic} locale={locale} />}
+    <PersonalCurriculum accountId={account.id} workspaceId={workspaceId} locale={locale} />
+  </>;
   else content = <ProductPanel aria-labelledby="learning-library-title">
     <ProductState titleId="learning-library-title" title={t('Learning library')} icon={BookOpen}
       description={t('Browse the curriculum sources available in this workspace.')}

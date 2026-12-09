@@ -9,6 +9,7 @@ import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { learningCatalogueCopy } from '@/lib/learningCatalogueCopy';
 import { connectedReadState } from '@/lib/connectedReadState';
 import { deviceTransferCopy } from '@/lib/deviceTransferCopy';
+import { dateLocale } from '@/lib/datetime';
 import { conceptLabel, lessonStepLabel, phaseDescription } from '@/lib/learningSessionPresentation';
 import { sample } from '@/lib/authoredExamples';
 import { sameAnswerDraft, samePracticeProgress, sameRepresentation } from '@/services/learningResumeClient';
@@ -98,6 +99,29 @@ function LessonPractice({ practice, selection, disabled, locale, t, onSelect, on
   </div>;
 }
 
+function PublishedStudySource({ lesson, locale, t }) {
+  const { source, concepts } = lesson;
+  const verifiedOn = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'medium', timeZone: 'UTC' })
+    .format(new Date(source.verifiedOn + 'T00:00:00Z'));
+  return <div className="mt-3 space-y-4">
+    <div>
+      <p className="font-medium">{t('Published source')}</p>
+      <p className="v-muted mt-1 break-words" lang={lesson.locale}>{source.provider} · {source.version}</p>
+      <p className="v-muted">{t('Source verified on {date}', { date: verifiedOn })}</p>
+      <ProductAction className="mt-3" variant="primary" href={source.officialUrl} target="_blank" rel="noopener noreferrer">
+        {t('Read official source')}<span className="sr-only"> {t('Opens in a new tab')}</span><ArrowRight size={16} aria-hidden="true" />
+      </ProductAction>
+    </div>
+    {concepts.length > 0 && <div>
+      <h4 className="font-medium">{t('Published concepts')}</h4>
+      <ul className="mt-2 list-disc space-y-1 pl-5" lang={lesson.locale}>
+        {concepts.map((title, index) => <li className="break-words" key={index}>{title}</li>)}
+      </ul>
+    </div>}
+    <p className="v-muted">{t('Live explanations are unavailable until the teaching runtime is connected.')}</p>
+  </div>;
+}
+
 export default function ConnectedLessonResume({ locale, sessionId, openPractice = false }) {
   const { account } = useAuth();
   const { ctx, data } = useWorkspace();
@@ -179,7 +203,14 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   }, [offset, state]);
 
   const retry = <ProductAction busy={read.isFetching && !read.isPaused} onClick={() => read.refetch()}>{t('Try again')}</ProductAction>;
-  const back = <ProductAction to="/dashboard/learn">{t('Back to Learn')}</ProductAction>;
+  const published = data?.publishedLesson;
+  const topicRoute = published && '/dashboard/learn?' + new URLSearchParams({ node: published.topicId });
+  const back = <ProductAction to={topicRoute || '/dashboard/learn'}>{t(topicRoute ? 'Back to topic' : 'Back to Learn')}</ProductAction>;
+
+  if (read.error?.code === 'curriculum_source_changed' || saveState === 'edition') return <ProductPanel aria-labelledby="resume-edition-title">
+    <ProductState icon={BookOpen} titleId="resume-edition-title" title={t('This lesson uses an earlier edition')}
+      description={t('Your saved position is retained. Open the current published topic to continue.')} live="alert" actions={back} />
+  </ProductPanel>;
 
   if (lessonAccessLost(read.error) || saveState === 'unavailable') return <ProductPanel aria-labelledby="resume-missing-title">
     <ProductState icon={BookOpen} titleId="resume-missing-title" title={t('This learning session is unavailable')}
@@ -287,7 +318,10 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
       }
     } catch (error) {
       if (controller.signal.aborted) return;
-      if (lessonAccessLost(error)) {
+      if (error?.code === 'curriculum_source_changed') {
+        pending.current = null;
+        setSaveState('edition');
+      } else if (lessonAccessLost(error)) {
         pending.current = null;
         setSaveState('unavailable');
       } else if (error?.status === 409) {
@@ -366,7 +400,10 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
       <div className="min-w-0">
         {example && <p className="v-muted mb-1 text-sm">{learningCatalogueCopy(locale)('Visionary example')}</p>}
         {imported && <p className="v-muted mb-1 text-sm">{deviceTransferCopy(locale, 'Imported lesson draft')}</p>}
-        <h2 id="resume-session-title" className="break-words text-2xl font-medium" lang={imported?.locale}>{imported?.title ?? example?.title ?? conceptLabel(session.concept)}</h2>
+        {published && <p className="v-muted mb-1 break-words text-sm" lang={published.locale}>{published.trail.join(' › ')}</p>}
+        <h2 id="resume-session-title" className="break-words text-2xl font-medium" lang={published?.locale ?? imported?.locale}>
+          {published?.title ?? imported?.title ?? example?.title ?? conceptLabel(session.concept)}
+        </h2>
         <p className="v-muted mt-2" role="status">{imported && !closed
           ? deviceTransferCopy(locale, 'Your earlier draft is saved to your account. This lesson has no verified assessment.')
           : t(closed || session.phase === 'check_passed' || session.phase === 'review_suggested'
@@ -405,7 +442,8 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
         : view.id === 'explain' && imported?.explanation ? <div className="mt-3">
           <p className="text-sm font-medium">{deviceTransferCopy(locale, 'Saved explanation')}</p>
           <p className="mt-2 whitespace-pre-wrap break-words" lang={imported.locale}>{imported.explanation}</p>
-        </div> : <p className="v-muted mt-2">{view.id === 'explain' && example ? example.explanation : t(view.description)}</p>}
+        </div> : view.id === 'explain' && published ? <PublishedStudySource lesson={published} locale={locale} t={t} />
+          : <p className="v-muted mt-2">{view.id === 'explain' && example ? example.explanation : t(view.description)}</p>}
       {imported && data.resume?.representation && <details className="mt-4">
         <summary className="v-inline-disclosure min-h-11 content-center">{deviceTransferCopy(locale, 'Saved model settings')}</summary>
         <dl className="mt-2 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1">
@@ -427,7 +465,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
         </div>
       </div>}
       <div className="mt-3 flex flex-wrap gap-2">
-        {view.to && <ProductAction variant="quiet" to={view.to}>{t(view.action)}<ArrowRight size={16} aria-hidden="true" /></ProductAction>}
+        {view.to && !(published && view.id === 'explain') && <ProductAction variant="quiet" to={view.to}>{t(view.action)}<ArrowRight size={16} aria-hidden="true" /></ProductAction>}
         <ProductAction variant="quiet" to={'/dashboard/ask?learning=' + encodeURIComponent(session.id)}>{t('Ask about this lesson')}</ProductAction>
       </div>
     </section>

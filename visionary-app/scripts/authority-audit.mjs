@@ -9,6 +9,7 @@ const target = 'integration/contracts/operation-authority.v1.json';
 const read = file => fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n');
 const controllerFiles = [
   'learning/learning-history.controller.ts',
+  'learning/published-lesson.controller.ts',
   'migration/local-migration.controller.ts',
   'guide/guide.controller.ts', 'guide/intelligence-status.controller.ts',
   'auth/firebase-product/firebase-product.controller.ts', 'auth/firebase-product/account.controller.ts',
@@ -50,6 +51,7 @@ const provenanceFiles = [...controllerFiles, ...[
   'feedback/feedback.service.ts', 'learning/library-read.ts', 'learning/library-access.ts', 'learning/topic-reading.ts', 'learning/library-reading-position.ts',
   'learning/learning-resume.contract.ts', 'learning/learning-example-practice.ts', 'publication/topic-readings.ts', 'learning/learning.service.ts', 'learning/learning.contract.ts',
   'learning/personal-curriculum.service.ts', 'learning/curriculum-selection.ts', 'learning/curriculum-bundle.ts',
+  'learning/published-lesson.source.ts',
   'learning/knowledge-projection.service.ts', 'workspaces/personal-workspace.service.ts',
   'workspaces/workspace-sql-target.ts', 'data/migration-identities.ts',
   'consent/product-consent.service.ts', 'workspaces/workspace.repository.ts',
@@ -130,6 +132,7 @@ export const profiles = {
   learningResumeRead: profile('Verified UID and current expected device session with a bounded owner read budget', 'Current personal workspace authority is rechecked before and after the Firestore read', 'Reads the scoped session, position and private selection under the same verified UID', 'Offers the current retained prompt and choices only when the check remains open. Answer-key data stays in the assessment store', 'Owner-only learning state', ['learning', 'overview', 'auth']),
   learningPracticeRead: profile('Verified current device session and expected account with a per-UID budget', 'Personal owner membership rechecked around the bounded Firestore page', 'Active due sessions in the current UID scope with a bounded sorted cursor', 'Returns session references, recorded phases and the latest unfinished authored practice round without answers', 'Owner-only learning state', ['learning', 'overview', 'auth']),
   learningExampleStart: profile('Verified current device session and expected account, exact Origin and CSRF, per-UID budget', 'Current personal owner membership is rechecked around the Firestore transaction', 'Only the Firebase emulator test runtime can create or replay an allowlisted fixture session', 'The response contains the fixture session without check answers', 'Owner-only emulator test state', ['learning', 'overview', 'auth']),
+  publishedLessonOpen: profile('Verified current device session and expected account, exact Origin and CSRF, per-UID budget', 'Current personal workspace ownership is checked around the Firestore transaction and verified curriculum reads', 'An edition-scoped Firestore pointer and command receipt reuse one active session per account, workspace and published topic revision', 'The server resolves current published curriculum and source metadata. Release changes preserve the earlier position and reject edits under the new source', 'Source-backed study grants no unpublished content, assessment authority or model permission', ['learning', 'curriculum', 'overview', 'auth']),
   learningPersonalAssessment: profile('Verified current device session and expected account, exact Origin and CSRF, per-UID budget', 'Current personal owner membership checked before and after scoring', 'Canonical assessment uses the current check, pinned source and rubric references, teaching revision and idempotent receipt', 'Returns the bounded verdict and receipt without the retained answer key', 'Owner-only learning state', ['learning', 'overview', 'auth']),
   continuityNextRead: profile('Verified UID and current expected device session with a bounded account read budget', 'Current workspace access is checked before and after selection. Family requires active consent and verified personal workspaces. Organization requires current owner or administrator membership and approval', 'Selects authorized work with current workspace priority. Family restores its own report position. Organization compares private editor drafts and reads alerts and owner-only seat status in the current approved workspace', 'Bounded titles, saved steps, timestamps and stable object references. Home excludes draft bodies, submission answers and unreleased feedback', 'Continuing other workspace work requires a confirmed workspace selection. Home grants no relationship, curriculum or provider permission', ['continuity', 'learning', 'classroom', 'verifiedGuardian', 'organizationCohorts', 'organizationCurriculum', 'organizationSeats', 'organizationNotifications', 'organizationAudit', 'overview', 'auth']),
   learningResumeWrite: profile('Verified UID and current expected device session, exact Origin and CSRF, bounded owner command budget', 'Personal workspace ownership and membership are checked around the Firestore transaction', 'Position, draft, authored-example view and practice use the resume revision with guarded replay', 'Practice is scored from the server-owned example without writing to teaching assessments. Draft selections bind to a current question', 'Owner-only learning state', ['learning', 'overview', 'auth']),
@@ -291,6 +294,7 @@ const assignments = {
   guideRuntime: ['GET /api/system/intelligence/status', 'POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/turns',
     'POST /api/workspaces/:workspaceId/guide/transcriptions'],
   learningExampleStart: ['POST /api/account/learning/examples'],
+  publishedLessonOpen: ['POST /api/account/learning/sessions/published'],
   continuityNextRead: ['GET /api/workspaces/:workspaceId/continuity/next'],
   learningResumeWrite: ['POST /api/account/learning/sessions/:sessionId/resume/checkpoints'],
   learningPersonalAssessment: ['POST /api/account/learning/sessions/:sessionId/resume/assessments'],

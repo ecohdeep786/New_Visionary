@@ -67,7 +67,7 @@ export async function listRecentLearning(uid, { workspaceId, after, signal, curr
   const items = page.items.map(row => {
     if (!row || typeof row.sessionId !== 'string' || !uuid.test(row.sessionId) || seen.has(row.sessionId) || !validTime(row.updatedAt) ||
         typeof row.concept !== 'string' || !row.concept.trim() || row.concept.length > 256 ||
-        (row.title !== undefined && (typeof row.title !== 'string' || !row.title.trim() || row.title.length > 160)) ||
+        (row.title !== undefined && (typeof row.title !== 'string' || !row.title.trim() || row.title.length > 240)) ||
         !['active', 'cancelled'].includes(row.status) || !['explain', 'check', 'check_passed', 'review_suggested'].includes(row.phase) ||
         (row.archivedExample !== undefined && row.archivedExample !== true)) throw invalid();
     const cursor = row.updatedAt + '~' + row.sessionId;

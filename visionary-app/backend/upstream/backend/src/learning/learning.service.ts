@@ -10,6 +10,8 @@ import { assessTeachingCheckCommand, cancelLearningSessionCommand, learningId, p
 import { isSavedLearningPosition, learningCheckpoint, resumeStepFor, type SavedLearningPosition } from './learning-resume.contract';
 import { changePractice, practiceView, type AuthoredExample } from './learning-example-practice';
 import { migrationDigest, migrationUnit, type LegacyLearningUnit } from '../migration/local-migration.contract';
+import { isPublishedLessonPin, PublishedLessonSource, publishedSourceChanged, publishedStudyCriteria,
+  type openPublishedLesson, type PublishedLessonPin } from './published-lesson.source';
 
 export function guardianLearningQueries(sessions: Query, workspaceId: string, from: string, cutOff: string) {
   const started = sessions.where('workspaceId', '==', workspaceId).where('status', '==', 'active')
@@ -35,7 +37,8 @@ const examplePin = (concept?: { conceptId?: unknown; provider?: unknown; sourceI
 export class LearningService {
   private readonly logger = new Logger(LearningService.name);
   private readonly fixtureMode: boolean;
-  constructor(private readonly accounts: FirebaseProductService, @Optional() config?: ConfigService) {
+  constructor(private readonly accounts: FirebaseProductService, @Optional() config?: ConfigService,
+    @Optional() private readonly publishedLessons?: PublishedLessonSource) {
     this.fixtureMode = config?.get('NODE_ENV') === 'test' && config.get('FIREBASE_PROJECT_KIND') === 'emulator';
   }
 
@@ -44,6 +47,19 @@ export class LearningService {
   }
   private sessions(db: Firestore, uid: string) { return db.collection(`${accountPath(uid)}/learningSessions`); }
   private commands(db: Firestore, uid: string) { return db.collection(`${accountPath(uid)}/learningCommands`); }
+  private publishedPin(data: any) {
+    const pin = data.publishedTopic;
+    if (pin === undefined) return null;
+    if (!isPublishedLessonPin(pin) || data.concept.sourceVersion !== pin.digest || data.concept.sourceId !== pin.releaseId ||
+        data.concept.conceptId !== 'published-topic:' + pin.digest || data.concept.criteriaVersion !== publishedStudyCriteria) {
+      throw new ServiceUnavailableException('Your saved lesson source could not be confirmed.');
+    }
+    return pin;
+  }
+  private sourceCatalogue() {
+    if (!this.publishedLessons) throw new ServiceUnavailableException('Published lesson sources are unavailable.');
+    return this.publishedLessons;
+  }
   private async stored<T>(operation: () => Promise<T>): Promise<T> {
     try { return await operation(); }
     catch (error) {
@@ -66,11 +82,13 @@ export class LearningService {
   private projection(data: any, extra: Record<string, unknown> = {}) {
     const loop = data.loop as TeachingLoop;
     const authoredExample = authoredExampleOf(data.authoredExample);
+    const pin = this.publishedPin(data);
     return { version: 1, uid: data.uid, sessionId: data.sessionId, workspaceId: data.workspaceId, status: data.status,
       concept: { conceptId: data.concept.conceptId, provider: data.concept.provider, sourceId: data.concept.sourceId,
         sourceVersion: data.concept.sourceVersion, criteriaVersion: data.concept.criteriaVersion },
       ...(authoredExample && this.fixtureMode ? { authoredExample } : {}),
       ...(data.importedLesson && { title: this.importedSnapshot(data).unit.title }),
+      ...(pin && { title: pin.title, publishedTopic: pin }),
       ...(this.archivedExample(data) ? { archivedExample: true } : {}),
       phase: loop.phase, revision: loop.revision, failedChecks: loop.failedChecks, maxFailedChecks: loop.maxFailedChecks,
       previousStrategy: loop.previousStrategy, checkPassed: loop.phase === 'check_passed', reviewSuggested: loop.phase === 'review_suggested',
@@ -100,6 +118,9 @@ export class LearningService {
 
   async start(uid: string, input: unknown) {
     const command = startLearningSessionCommand(input);
+    if (command.criteriaVersion === publishedStudyCriteria || command.conceptId.startsWith('published-topic:')) {
+      throw new BadRequestException('Open a published topic from the curriculum.');
+    }
     if (!this.fixtureMode && examplePin(command)) throw new NotFoundException('This learning activity is unavailable.');
     return this.startSession(uid, command);
   }
@@ -113,32 +134,71 @@ export class LearningService {
     }), { id: example, practice });
   }
 
-  private async startSession(uid: string, command: ReturnType<typeof startLearningSessionCommand>,
-    example?: { id: AuthoredExample; practice: boolean }) {
+  openPublished(uid: string, input: ReturnType<typeof openPublishedLesson>) {
     return this.stored(async () => {
-      const kind = example ? 'start-example' : 'start';
-      const fingerprint = digest(JSON.stringify(example ? [kind, command, ...(example.practice ? ['practice'] : [])] : command));
+      const { workspaceId, topicId, edition, commandId } = input;
+      const source = await this.sourceCatalogue().current(uid, workspaceId, topicId);
+      if (source.edition !== edition) throw publishedSourceChanged();
+      const { pin } = source;
+      const command = startLearningSessionCommand({ version: 1, commandId, workspaceId,
+        conceptId: 'published-topic:' + pin.digest, sourceId: pin.releaseId, sourceVersion: pin.digest,
+        criteriaVersion: publishedStudyCriteria, provider: source.source.provider });
+      const receipt = await this.startSession(uid, command, undefined, pin);
+      await this.sourceCatalogue().confirm(uid, workspaceId, pin);
+      return receipt;
+    });
+  }
+
+  private async startSession(uid: string, command: ReturnType<typeof startLearningSessionCommand>,
+    example?: { id: AuthoredExample; practice: boolean }, published?: PublishedLessonPin) {
+    return this.stored(async () => {
+      const kind = example ? 'start-example' : published ? 'open-published-topic' : 'start';
+      const fingerprint = digest(JSON.stringify(example ? [kind, command, ...(example.practice ? ['practice'] : [])]
+        : published ? [kind, command, published] : command));
       const db = this.accounts.getDatabase();
       const receiptRef = this.commands(db, uid).doc(command.commandId);
+      const sessions = this.sessions(db, uid);
+      const topicRef = published && db.collection(`${accountPath(uid)}/learningTopicSessions`)
+        .doc(digest(JSON.stringify([command.workspaceId, published.digest])));
       return db.runTransaction(async tx => {
         const previous = await tx.get(receiptRef);
         if (previous.exists) return this.replay(previous.data(), uid, kind, fingerprint);
+        if (topicRef) {
+          const existing = (await tx.get(topicRef)).data();
+          if (existing) {
+            if (typeof existing.sessionId !== 'string' || !learningId.test(existing.sessionId)) {
+              throw new ServiceUnavailableException('Your saved lesson could not be confirmed.');
+            }
+            const data = (await tx.get(sessions.doc(existing.sessionId))).data();
+            if (!data || data.uid !== uid || data.sessionId !== existing.sessionId || data.workspaceId !== command.workspaceId ||
+                this.publishedPin(data)?.digest !== published.digest || !['active', 'cancelled'].includes(data.status)) {
+              throw new ServiceUnavailableException('Your saved lesson could not be confirmed.');
+            }
+            if (data.status === 'active') {
+              const receipt = this.read(data, uid);
+              tx.create(receiptRef, { uid, commandId: command.commandId, kind, fingerprint, sessionId: data.sessionId, receipt, createdAt: now() });
+              return receipt;
+            }
+          }
+        }
         // Explicit identifier: the client and controller validate one opaque UUID shape.
-        const sessionId = randomUUID(), sessionRef = this.sessions(db, uid).doc(sessionId), at = now();
+        const sessionId = randomUUID(), sessionRef = sessions.doc(sessionId), at = now();
         const loop = startTeachingLoop({ uid, workspaceId: command.workspaceId, conceptId: command.conceptId,
           sourceVersion: command.sourceVersion, criteriaVersion: command.criteriaVersion }, sessionId, command.maxFailedChecks);
         const data = { schemaVersion: 1, uid, sessionId, workspaceId: command.workspaceId,
           concept: { conceptId: command.conceptId, provider: command.provider, sourceId: command.sourceId,
             sourceVersion: command.sourceVersion, criteriaVersion: command.criteriaVersion },
           status: 'active', createdAt: at, updatedAt: at, loop, check: null,
+          ...(published && { publishedTopic: published }),
           ...(example ? { authoredExample: example.id, ...(example.practice ? { practiceActive: true } : {}) } : {}) };
         const receipt = this.projection(data, example?.practice ? { startedInPractice: true } : {});
         tx.create(sessionRef, data);
-        if (example?.practice) {
-          const initial: SavedLearningPosition = { version: 1, revision: 1, teachingRevision: 0, step: 'practice',
+        if (example?.practice || topicRef) {
+          const initial: SavedLearningPosition = { version: 1, revision: 1, teachingRevision: 0, step: topicRef ? 'explain' : 'practice',
             position: { anchor: 'lesson-view', offset: 0 }, updatedAt: at };
           tx.create(sessionRef.collection('resume').doc('current'), initial);
         }
+        if (topicRef) tx.set(topicRef, { sessionId });
         tx.set(receiptRef, { uid, commandId: command.commandId, kind, fingerprint, sessionId, receipt, createdAt: at });
         return receipt;
       });
@@ -149,7 +209,11 @@ export class LearningService {
     return this.stored(async () => {
       const stored = await this.sessions(this.accounts.getDatabase(), uid).doc(sessionId).get();
       if (!stored.exists) throw new NotFoundException('This learning session is unavailable.');
-      return this.read(stored.data(), uid);
+      const session = this.read(stored.data(), uid);
+      if (session.publishedTopic && session.status === 'active') {
+        await this.sourceCatalogue().confirm(uid, session.workspaceId, session.publishedTopic);
+      }
+      return session;
     });
   }
 
@@ -340,6 +404,10 @@ export class LearningService {
         return { ...view, lastAssessment: { id: id as string, checkId: result.checkId as string, passed: result.passed as boolean } };
       }, { readOnly: true });
       this.logger.log('continuity.resume.read');
+      if (response.session.publishedTopic) {
+        const publishedLesson = await this.sourceCatalogue().confirm(uid, workspaceId, response.session.publishedTopic);
+        return { ...response, publishedLesson };
+      }
       return response;
     });
   }
@@ -488,6 +556,14 @@ export class LearningService {
       const db = this.accounts.getDatabase();
       const sessions = this.sessions(db, uid);
       const sessionRef = sessions.doc(sessionId);
+      const topic = command.criteriaVersion === publishedStudyCriteria ? (await sessionRef.get()).data() : null;
+      if (command.criteriaVersion === publishedStudyCriteria &&
+          (topic?.uid !== uid || topic.workspaceId !== command.workspaceId || topic.sessionId !== sessionId)) {
+        throw new NotFoundException('This learning session is unavailable.');
+      }
+      const pin = topic ? this.publishedPin(topic) : null;
+      if (topic && (!pin || pin.digest !== command.sourceVersion)) throw changed();
+      if (pin) await this.sourceCatalogue().confirm(uid, command.workspaceId, pin);
       const resumeRef = sessionRef.collection('resume').doc('current');
       const receiptRef = sessionRef.collection('resumeCommands').doc(command.commandId);
       const commandRef = this.commands(db, uid).doc(command.commandId);
@@ -549,6 +625,10 @@ export class LearningService {
         return reply;
       });
       this.logger.log(result.replayed ? 'continuity.resume.replay' : 'continuity.resume.commit');
+      if (pin) {
+        const publishedLesson = await this.sourceCatalogue().confirm(uid, command.workspaceId, pin);
+        return { ...result, publishedLesson };
+      }
       return result;
     });
   }
@@ -566,8 +646,8 @@ export class LearningService {
         if (!stored.exists) throw new NotFoundException('This learning session is unavailable.');
         const data = stored.data(), loop = this.active(data, uid);
         this.scope(data, command);
-        if (authoredExampleOf(data.authoredExample)) {
-          throw new BadRequestException('Reviewed checks are unavailable for this example.');
+        if (authoredExampleOf(data.authoredExample) || data.publishedTopic) {
+          throw new BadRequestException('A reviewed check has not been released for this lesson.');
         }
         if (command.expectedRevision !== loop.revision) throw changed();
         const next = presentTeachingCheck(loop, { uid, workspaceId: data.workspaceId, conceptId: data.concept.conceptId,
