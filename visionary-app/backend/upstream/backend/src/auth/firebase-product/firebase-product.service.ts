@@ -23,8 +23,10 @@ const invalidAuth = new Set(['auth/argument-error', 'auth/invalid-argument', 'au
 const requiresAdmission = (data: Record<string, any>) =>
   data.admissionCase?.purpose === 'learner' || data.profile?.age_band === 'minor';
 type AdmissionState = Awaited<ReturnType<StudentAdmissionService['inspect']>>;
-const admittedProfile = (data: Record<string, any>, state?: { status: string; classification: string | null }) =>
-  state?.status === 'admitted' && (state.classification === 'adult' || data.profile?.identity === 'student');
+function admittedProfile(data: Record<string, any>, state?: { status: string; classification: string | null }) {
+  const identity = data.onboarding?.status === 'complete' ? data.profile?.identity : data.onboarding?.draft?.value?.data?.identity;
+  return state?.status === 'admitted' && (state.classification === 'adult' || identity === 'student');
+}
 const assertAccountUid = (uid: unknown) => {
   if (typeof uid !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(uid) || /^__.*__$/.test(uid)) throw new UnauthorizedException('This identity needs a supported account identifier.');
 };

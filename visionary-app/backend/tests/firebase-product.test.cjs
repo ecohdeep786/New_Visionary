@@ -331,6 +331,28 @@ test('onboarding checkpoints are revisioned, private, and recover before complet
   assert.deepEqual(replay, profile);
 });
 
+test('guardian consent reveals the saved Student setup before any workspace authority exists', async () => {
+  const { service, identity } = fixture();
+  const { uid } = identity;
+  let status = 'pending_guardian';
+  service.admission = {
+    enabled: () => true,
+    isReviewer: () => false,
+    register: async () => {},
+    inspect: async () => ({ status, classification: 'minor', linkState: status === 'admitted' ? 'linked' : 'requested' }),
+  };
+  const session = await service.signIn('fixture-token', metadata);
+  const value = { step: 'about', data: { identity: 'student', age_band: 'minor' } };
+  await service.saveOnboardingDraft(uid, { commandId: 'guardian-hold', expectedRevision: 0, value }, 0);
+  await service.requestAdmission(uid, 'learner', 0);
+  assert.equal((await service.me(uid)).onboarding_draft, undefined);
+  status = 'admitted';
+  const restored = (await service.signIn('fresh-session', metadata)).profile;
+  assert.equal(restored.onboarding_complete, false);
+  assert.deepEqual(restored.onboarding_draft, { revision: 1, value });
+  await assert.rejects(service.authenticate(session.cookie, session.device, false), error => error.getStatus() === 403);
+});
+
 test('under-18 setup checkpoints store only age and role and cannot be completed', async () => {
   const { service, identity } = fixture();
   await service.signIn('fixture-token', metadata);

@@ -4381,7 +4381,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.service.ts",
-      "sha256Lf": "86d23b3507937c83ae9c74a92973aa07956a9f0d9ea73d6f29a66609164f3346"
+      "sha256Lf": "87f0b87846400b1e4d5a4cd89065ad4a450612ddeeefbbd890cd03d33af8a7d6"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/account-storage.ts",
