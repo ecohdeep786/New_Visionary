@@ -528,7 +528,7 @@ The compiled browser rehearsal used disposable PostgreSQL, Firebase emulators an
 
 Source verification revision `96a0539e022e01cf5349c4ca64c20ad21fa19925` regenerates the surface inventory with matching application code. The source check passed 997 frontend tests and both web builds. All 288 production dependency checks passed, including the Firestore contract for single-use tickets, device succession and export scope. The non-root product image passed its release checks. Receipts and screenshots are under `artifacts/qa/live-voice/ebf959abd413446b9a400816af12fd2ff2c0b849/`.
 
-The main release workflow uses a 300-second request limit only when configured with a qualified voice model origin. Real model qualification and cloud readback require the existing staging jobs, which currently require Google Cloud reauthentication. The separate consented clip upload in §6.4 and same-ID replay after a terminal voice worker failure remain pending. [Live voice release instructions](../../../infrastructure/gcp/learning/README.md#live-voice-in-learn-and-ask).
+The main release workflow uses a 300-second request limit only when configured with a qualified voice model origin. Real model qualification and cloud readback require the existing staging jobs, which currently require Google Cloud reauthentication. The consented clip upload and retry after terminal failure have separate verification records below. [Live voice release instructions](../../../infrastructure/gcp/learning/README.md#live-voice-in-learn-and-ask).
 
 ### Build Copilot plan and file review
 
@@ -561,3 +561,11 @@ Browser rehearsal `a1b83d6599727e4cc178686700bbead13c82ac89` used the browser au
 The 997 frontend tests, both TypeScript checks, four focused backend checks and both compiled web builds passed. Product image `65830a9d5b18ae11c04399181f173a532334d57d` passed non-root HTTP, authority and shutdown checks. Migration 60 passed the isolated data-image apply, verify and replay checks. Its populated rehearsal preserved a saved Guide draft and revision. The test renderer emitted a layout-effect warning in the existing sign-in page. Evidence and screenshots are under `artifacts/qa/guide-voice-clips/7469fa693232d685478f100b877ada67f7e5ec1d/`.
 
 Hosted verification through the existing staging jobs requires Google Cloud reauthentication. Activation requires migration 60, the scoped grants and a qualified voice-clip adapter on the existing Guide worker. [Ask voice clip release instructions](../../../infrastructure/gcp/guide/README.md#voice-clips).
+
+### Retry for failed spoken questions
+
+Application revision `fcca6854c4972e0897611dae04c3078462067be4` preserves the spoken question's run ID when Retry follows a terminal failure in Learn or Ask. Firestore saves the retry command before dispatch. The existing Tutor and Guide command receipts let the same retry resume after a disconnect or a lost acknowledgement. The workers keep their existing ownership, source, adapter and lease checks. Ask preserves the separate typed draft, and Learn preserves the paused explanation and camera. The change uses the existing schema.
+
+Browser rehearsal `928bea9c8dd645ee87de7b369f6d3b6e06c16af7` forced terminal responses from the private test adapter. A separate sign-in rendered each saved question in its initial document. Both retries reused the original model request. In Ask, a lost acknowledgement during the retry still produced one stored question and one answer. In Learn, Return to lesson reopened the original 3D scene and camera. The in-app Ask preview shows the saved exchange and the typed draft.
+
+The non-root product image for the application revision passed the HTTP, authentication, access-boundary and graceful-shutdown checks. All 290 backend checks with production dependencies passed, including device handoff, personal export scope and the PostgreSQL Ask regression under its runtime and worker roles. The browser and backend receipts are under `artifacts/qa/live-voice/fcca6854c4972e0897611dae04c3078462067be4/`. The staging job lookup requires Google Cloud reauthentication before hosted voice acceptance can run.
