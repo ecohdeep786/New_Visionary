@@ -1269,6 +1269,17 @@
       ],
       "state": "observed"
     },
+    "onboardingDraft": {
+      "actor": "Verified device, expected account, exact Origin and CSRF with a per-account write budget",
+      "workspace": "Pending account setup is separate from workspace membership",
+      "object": "Firestore stores the bounded current step and preferences with an expected revision and a replay fingerprint",
+      "source": "Completion checks the reviewed draft before provisioning and in the profile transaction",
+      "consent": "The account owns the draft. Guardian admission remains a separate policy.",
+      "stores": [
+        "auth"
+      ],
+      "state": "observed"
+    },
     "domain": {
       "actor": "REQUIRED: server-verified UID/session, expected account, action-specific admission; writes require Origin/CSRF",
       "workspace": "REQUIRED: current verified membership/capability, never preview role or caller workspaceId",
@@ -2455,6 +2466,13 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "POST /api/auth/onboarding/draft",
+      "profile": "onboardingDraft",
+      "controller": "FirebaseProductController",
+      "sourceFile": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "POST /api/auth/onboarding/introduction",
       "profile": "ownerWrite",
       "controller": "FirebaseProductController",
@@ -3313,6 +3331,7 @@
         "POST /api/auth/logout",
         "GET /api/auth/me",
         "POST /api/auth/onboarding",
+        "POST /api/auth/onboarding/draft",
         "POST /api/auth/onboarding/introduction",
         "PATCH /api/auth/profile",
         "POST /api/auth/session"
@@ -4158,7 +4177,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "sha256Lf": "bceec7a05fc86cf0a72c2518bc0acb38ae5a7ff0879f92dab761023ab98decc7"
+      "sha256Lf": "a0c927f9c8fe65324fecaaf6a0e74a485c5a4c0d6989ab6e93fd1426cce3e832"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/account.controller.ts",
@@ -4206,7 +4225,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspaces/personal-workspace.controller.ts",
-      "sha256Lf": "6a3f92ce1f774399fc36d6b5701f4327a231e2767d595dc5055aca3a38e952f6"
+      "sha256Lf": "ce6ef8f06f4bc773dd3c86b4974beb12ca2e17f7faaf20de3a528fd359c5d3e9"
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-policy.controller.ts",
@@ -4314,7 +4333,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.service.ts",
-      "sha256Lf": "9edb50d08301819634b3b7fcb3a12878c2b6f745bb51f53fb78a2613f06e41e7"
+      "sha256Lf": "21a5b4c978ffaa640b74675a43082f4b5796159a37c9fff9fcb11ab788077df6"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/account-storage.ts",
@@ -4327,6 +4346,14 @@
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/identity-admission.ts",
       "sha256Lf": "b62c9f2f494f6dd2bc62f9a9e546c94b0edabf49de770f93b19731ed1474d51e"
+    },
+    {
+      "file": "backend/upstream/backend/src/auth/firebase-product/profile.ts",
+      "sha256Lf": "bd7c69e99e4989247dcdd2608e34dba5ced114cbc75767017a7317916088419b"
+    },
+    {
+      "file": "backend/upstream/backend/src/auth/firebase-product/onboarding-draft.ts",
+      "sha256Lf": "aaf164437607b828b7f11b0986cf2225b10a0006295026919a8510cafa20b7e9"
     },
     {
       "file": "backend/upstream/backend/src/continuity/activity.contract.ts",
@@ -4922,7 +4949,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspaces/provision-types.ts",
-      "sha256Lf": "d874636af7e8e9e9b04b3afe1a50265d7481aa28f1d0f37e026a7a661a1acfa9"
+      "sha256Lf": "04ae0e452fde7e5e9afbf18d4f06ef1b24a28c7886c2e1e3028648ae922b4229"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/provision-store.ts",
@@ -4930,7 +4957,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspaces/firestore-provision-links.ts",
-      "sha256Lf": "57054dfdd7ec483cd1d233553c5f9af6fe82dc338d120fa1dd9017db55a9c149"
+      "sha256Lf": "1f56fb331d19fcf724b1a85ba72a68b26741edbed66136d149b7b34eca02ddac"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/workspace-membership.service.ts",
@@ -4974,11 +5001,11 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "e2c04396b6e70a9fd00e5105d174d765fa76a609455130bd5fd3e2b3ce1385f2"
+      "sha256Lf": "5808485a59ebd43086288759109b307f23c4cdcfa5d3760ed5927ec85f0a007e"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "097d7b43d28b2481d82762c3615ae623342966f6fac65f2de83a6ac22258b336"
+      "sha256Lf": "2f6b9015ba16419035ccce4a58da85206a8a36bf7928a95f0635fa29bbb5d0d4"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

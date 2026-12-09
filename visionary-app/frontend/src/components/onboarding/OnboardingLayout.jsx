@@ -7,7 +7,7 @@ import './product-onboarding.css';
 
 export default function OnboardingLayout({ step = 1, totalSteps = 4, stepLabels = ['Your role', 'About you', 'Preferences', 'Review'], title, subtitle,
   onBack, onContinue, canContinue, isSubmitting, children, showNav = true, illustration = 'compass',
-  continueLabel = 'Continue', optional = false, onSkip, accountEmail, onChangeAccount, isSwitchingAccount }) {
+  continueLabel = 'Continue', optional = false, onSkip, accountEmail, onChangeAccount, canChangeAccount = true, isSwitchingAccount }) {
   const heading = useRef(null);
   const completed = Math.max(0, step - 1);
   const portrait = ['student', 'teacher', 'parent', 'team'].includes(illustration);
@@ -33,7 +33,7 @@ export default function OnboardingLayout({ step = 1, totalSteps = 4, stepLabels 
           <h1 ref={heading} tabIndex={-1} id="onboarding-title" className="text-[26px] font-medium leading-tight outline-none sm:text-[32px]">{title}</h1>
           {subtitle && <p className="mt-3 text-sm leading-6 text-[#6e6e73]">{subtitle}</p>}
           {accountEmail && <p className="mt-4 truncate text-xs text-[#6e6e73]" title={accountEmail}>Using {accountEmail}</p>}
-          {accountEmail && onChangeAccount && <button type="button" disabled={isSubmitting} onClick={onChangeAccount} className="mt-2 min-h-11 rounded-full px-3 text-sm font-medium text-[#0066cc] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50">{isSwitchingAccount ? 'Signing out…' : 'Use a different account'}</button>}
+          {accountEmail && onChangeAccount && <button type="button" disabled={isSubmitting || !canChangeAccount} onClick={onChangeAccount} className="mt-2 min-h-11 rounded-full px-3 text-sm font-medium text-[#0066cc] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50">{isSwitchingAccount ? 'Signing out…' : 'Use a different account'}</button>}
           {optional && <p className="mt-3 text-xs font-medium text-[#6e6e73]">Optional · choose your details now or skip for later.</p>}
           <fieldset disabled={isSubmitting} className="mt-6 min-w-0">{children}</fieldset>
         </section>

@@ -134,6 +134,17 @@ export function createServerAuth({ request, identity, notify = () => {} }) {
         throw error;
       }
     }, 'phone'),
+    async saveOnboardingDraft(body, expectedAccountId) {
+      const expected = generation;
+      const currentAccount = () => {
+        check(expected);
+        if (profile?.id !== expectedAccountId) throw authFlowError('auth/account-changed');
+      };
+      currentAccount();
+      const receipt = await request('/onboarding/draft', { method: 'POST', body, accountId: expectedAccountId, beforeSend: currentAccount });
+      currentAccount();
+      return receipt;
+    },
     async completeOnboarding(data) {
       const expected = generation, accountId = profile?.id;
       if (!accountId) throw authFlowError('auth/profile-unavailable');

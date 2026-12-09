@@ -2,7 +2,7 @@ import { BadRequestException, ForbiddenException } from '@nestjs/common';
 
 // Preferences are user statements, never proof of organization membership or guardian consent.
 const fields = new Set(`full_name identity age_band education_stage institution_type institution_name degree_program department semester preferred_language learning_language career_goal learning_goals notifications target_exam attempt_year prep_stage daily_hours coaching_enrolled teacher_category board state medium teacher_classes teacher_institution teacher_course_level teacher_exam teacher_subjects experience teacher_role teaching_goals parent_relation child_stage grade_level child_context parent_track_goals org_type org_name org_board org_medium org_classes org_programs org_focus subjects subject_confidence study_days study_time study_duration curriculum_notes`.split(' '));
-const roles = ['student', 'professional', 'teacher', 'parent', 'organization'];
+export const onboardingRoles = ['student', 'professional', 'teacher', 'parent', 'organization'];
 
 function boundedValue(value: unknown, depth = 0): unknown {
   if (depth > 3) throw new BadRequestException('Profile preferences are too deeply nested.');
@@ -34,7 +34,7 @@ export function onboardingProfile(input: unknown) {
     if (!fields.has(key)) throw new BadRequestException(`Unsupported setup field: ${key.slice(0, 40)}.`);
     profile[key] = boundedValue(value);
   }
-  if (!roles.includes(profile.identity)) throw new BadRequestException('Choose a supported role.');
+  if (!onboardingRoles.includes(profile.identity)) throw new BadRequestException('Choose a supported role.');
   if (!['minor', 'adult'].includes(profile.age_band)) throw new BadRequestException('Choose your age range.');
   if (profile.age_band !== 'adult') throw new ForbiddenException('A verified guardian flow is required before an under-18 workspace can be activated.');
   if (typeof profile.full_name !== 'string' || !profile.full_name || profile.full_name.length > 80) throw new BadRequestException('Enter a name of 1 to 80 characters.');

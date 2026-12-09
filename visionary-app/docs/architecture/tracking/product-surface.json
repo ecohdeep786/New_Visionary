@@ -4752,6 +4752,7 @@
         "frontend/src/components/onboarding/steps/student/StudentContextForm.jsx",
         "frontend/src/components/onboarding/steps/student/StudyRoutine.jsx",
         "frontend/src/components/onboarding/steps/student/SubjectConfidence.jsx",
+        "frontend/src/hooks/useClassroomDraft.js",
         "frontend/src/lib/AuthContext.jsx",
         "frontend/src/lib/auth-context.js",
         "frontend/src/lib/authErrors.js",
@@ -4798,7 +4799,7 @@
         "frontend/src/components/onboarding/ProductSetupFields.jsx:19:10",
         "frontend/src/components/onboarding/ProductSetupFields.jsx:24:25",
         "frontend/src/components/onboarding/ProductSetupFields.jsx:25:48",
-        "frontend/src/components/onboarding/ProductSetupFields.jsx:28:7",
+        "frontend/src/components/onboarding/ProductSetupFields.jsx:28:37",
         "frontend/src/components/onboarding/ProductSetupFields.jsx:29:7",
         "frontend/src/components/onboarding/ProductSetupFields.jsx:33:7",
         "frontend/src/components/onboarding/ProductSetupFields.jsx:38:9",
@@ -4830,11 +4831,17 @@
         "frontend/src/components/onboarding/steps/student/StudyRoutine.jsx:58:9",
         "frontend/src/components/onboarding/steps/student/SubjectConfidence.jsx:19:11",
         "frontend/src/components/onboarding/SubjectContextInput.jsx:6:5",
-        "frontend/src/pages/Onboarding.jsx:69:36",
-        "frontend/src/pages/Onboarding.jsx:78:12",
-        "frontend/src/pages/Onboarding.jsx:81:50",
-        "frontend/src/pages/Onboarding.jsx:81:201",
-        "frontend/src/pages/Onboarding.jsx:87:10"
+        "frontend/src/pages/Onboarding.jsx:127:35",
+        "frontend/src/pages/Onboarding.jsx:135:12",
+        "frontend/src/pages/Onboarding.jsx:138:50",
+        "frontend/src/pages/Onboarding.jsx:138:197",
+        "frontend/src/pages/Onboarding.jsx:143:10",
+        "frontend/src/pages/Onboarding.jsx:157:9",
+        "frontend/src/pages/Onboarding.jsx:158:9",
+        "frontend/src/pages/Onboarding.jsx:162:7",
+        "frontend/src/pages/Onboarding.jsx:164:5",
+        "frontend/src/pages/Onboarding.jsx:169:9",
+        "frontend/src/pages/Onboarding.jsx:170:9"
       ],
       "operations": [
         "auth-session-profile",
@@ -15042,7 +15049,7 @@
       "controller": "FirebaseProductController",
       "handler": "getCsrf",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 17,
+      "line": 19,
       "column": 3
     },
     {
@@ -15051,7 +15058,7 @@
       "controller": "FirebaseProductController",
       "handler": "logout",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 89,
+      "line": 103,
       "column": 3
     },
     {
@@ -15060,7 +15067,7 @@
       "controller": "FirebaseProductController",
       "handler": "logoutAll",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 84,
+      "line": 98,
       "column": 3
     },
     {
@@ -15069,7 +15076,7 @@
       "controller": "FirebaseProductController",
       "handler": "me",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 33,
+      "line": 35,
       "column": 3
     },
     {
@@ -15078,7 +15085,7 @@
       "controller": "FirebaseProductController",
       "handler": "methods",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 15,
+      "line": 17,
       "column": 3
     },
     {
@@ -15087,7 +15094,16 @@
       "controller": "FirebaseProductController",
       "handler": "onboarding",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 75,
+      "line": 85,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/onboarding/draft",
+      "controller": "FirebaseProductController",
+      "handler": "onboardingDraft",
+      "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
+      "line": 77,
       "column": 3
     },
     {
@@ -15096,7 +15112,7 @@
       "controller": "FirebaseProductController",
       "handler": "introduction",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 81,
+      "line": 95,
       "column": 3
     },
     {
@@ -15105,7 +15121,7 @@
       "controller": "FirebaseProductController",
       "handler": "profile",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 78,
+      "line": 92,
       "column": 3
     },
     {
@@ -15114,7 +15130,7 @@
       "controller": "FirebaseProductController",
       "handler": "login",
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "line": 22,
+      "line": 24,
       "column": 3
     },
     {
@@ -51848,8 +51864,8 @@
         }
       ],
       "calls": [],
-      "disabled": "disabled={isSubmitting}",
-      "declarationSha256": "8897800c07ac0035f75bddc477f6c9db9a99262c531ecbe0120b885655e74f6a",
+      "disabled": "disabled={isSubmitting || !canChangeAccount}",
+      "declarationSha256": "66f7a0071f3d7a57559a53b09ff8b1479a8b15be6104c3c00683ca390bb13221",
       "routeIds": [
         "/onboarding"
       ],
@@ -52109,10 +52125,10 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/onboarding/ProductSetupFields.jsx:28:7",
+      "id": "frontend/src/components/onboarding/ProductSetupFields.jsx:28:37",
       "file": "frontend/src/components/onboarding/ProductSetupFields.jsx",
       "line": 28,
-      "column": 7,
+      "column": 37,
       "tag": "Text",
       "events": [
         {
@@ -52717,7 +52733,7 @@
         "onContinue"
       ],
       "disabled": null,
-      "declarationSha256": "80e5ae964db7c3320ae0a89684070fd35413bd80b1a7bbabb472f4f03dc4d804",
+      "declarationSha256": "f24651e412feaec1de5a25e37169728231e94171fe90e0ff4f3f9e06ec21fa2e",
       "routeIds": [
         "/onboarding"
       ],
@@ -63036,27 +63052,30 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Onboarding.jsx:69:36",
+      "id": "frontend/src/pages/Onboarding.jsx:127:35",
       "file": "frontend/src/pages/Onboarding.jsx",
-      "line": 69,
-      "column": 36,
+      "line": 127,
+      "column": 35,
       "tag": "IdentitySelection",
       "events": [
         {
           "event": "onContinue",
-          "expression": "{chooseRole}"
+          "expression": "{identity => move('about', changeOnboardingRole(data, identity))}"
         }
       ],
-      "calls": [],
+      "calls": [
+        "changeOnboardingRole",
+        "move"
+      ],
       "disabled": null,
-      "declarationSha256": "52051db1da7becafbdf0be8ef633ed4af9e2a3aec0635c5d74c635287fc2aee2",
+      "declarationSha256": "e2ae7b630f220824dc82537c78887718243ed9631468e072a4f590221397f06a",
       "routeIds": [
         "/onboarding"
       ],
       "reviewProfile": "configured-account-flow",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Firebase/configured-provider account flow and server UID-bound session/profile path exist; provider setup, school admission and hosted acceptance remain separate. Mixed phone/SSO controls are listed as missing operations below.",
+      "classificationReason": "The authenticated setup page restores the current checkpoint from the account. Revisioned saves preserve edits across devices and provisioning confirms the personal workspace before handoff.",
       "followUp": [
         "SCOPE-07",
         "PLAT-01"
@@ -63066,6 +63085,7 @@
         "POST /api/auth/logout",
         "GET /api/auth/me",
         "POST /api/auth/onboarding",
+        "POST /api/auth/onboarding/draft",
         "POST /api/auth/onboarding/introduction",
         "PATCH /api/auth/profile",
         "POST /api/auth/session"
@@ -63073,15 +63093,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Onboarding.jsx:78:12",
+      "id": "frontend/src/pages/Onboarding.jsx:135:12",
       "file": "frontend/src/pages/Onboarding.jsx",
-      "line": 78,
+      "line": 135,
       "column": 12,
       "tag": "OnboardingLayout",
       "events": [
         {
           "event": "onBack",
-          "expression": "{() => { setPhase('flow'); setCurrentStepId(steps.at(-1).id); }}"
+          "expression": "{() => move(steps.at(-1).id)}"
         },
         {
           "event": "onContinue",
@@ -63089,19 +63109,18 @@
         }
       ],
       "calls": [
-        "setCurrentStepId",
-        "setPhase",
+        "move",
         "steps.at"
       ],
       "disabled": null,
-      "declarationSha256": "ee46e9660912cdfa028a159aefce1ec5f50a5a9e07559d1936bc40507834efcd",
+      "declarationSha256": "fc473abf70ef9899994b624fe13782518368ac279465c2b98e2ec041c3e0a643",
       "routeIds": [
         "/onboarding"
       ],
       "reviewProfile": "configured-account-flow",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Firebase/configured-provider account flow and server UID-bound session/profile path exist; provider setup, school admission and hosted acceptance remain separate. Mixed phone/SSO controls are listed as missing operations below.",
+      "classificationReason": "The authenticated setup page restores the current checkpoint from the account. Revisioned saves preserve edits across devices and provisioning confirms the personal workspace before handoff.",
       "followUp": [
         "SCOPE-07",
         "PLAT-01"
@@ -63111,6 +63130,7 @@
         "POST /api/auth/logout",
         "GET /api/auth/me",
         "POST /api/auth/onboarding",
+        "POST /api/auth/onboarding/draft",
         "POST /api/auth/onboarding/introduction",
         "PATCH /api/auth/profile",
         "POST /api/auth/session"
@@ -63118,29 +63138,29 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Onboarding.jsx:81:50",
+      "id": "frontend/src/pages/Onboarding.jsx:138:50",
       "file": "frontend/src/pages/Onboarding.jsx",
-      "line": 81,
+      "line": 138,
       "column": 50,
       "tag": "button",
       "events": [
         {
           "event": "onClick",
-          "expression": "{() => setPhase('identity')}"
+          "expression": "{() => move('identity')}"
         }
       ],
       "calls": [
-        "setPhase"
+        "move"
       ],
       "disabled": null,
-      "declarationSha256": "967d2f4c387b304148e03384bc0d9aae5b1a46fbdc78fbd93524f080becd0edc",
+      "declarationSha256": "d588e584208f375ae491a2eb0ce99337f758a4500faea7bdb9c11e4039c9f01c",
       "routeIds": [
         "/onboarding"
       ],
       "reviewProfile": "configured-account-flow",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Firebase/configured-provider account flow and server UID-bound session/profile path exist; provider setup, school admission and hosted acceptance remain separate. Mixed phone/SSO controls are listed as missing operations below.",
+      "classificationReason": "The authenticated setup page restores the current checkpoint from the account. Revisioned saves preserve edits across devices and provisioning confirms the personal workspace before handoff.",
       "followUp": [
         "SCOPE-07",
         "PLAT-01"
@@ -63150,6 +63170,7 @@
         "POST /api/auth/logout",
         "GET /api/auth/me",
         "POST /api/auth/onboarding",
+        "POST /api/auth/onboarding/draft",
         "POST /api/auth/onboarding/introduction",
         "PATCH /api/auth/profile",
         "POST /api/auth/session"
@@ -63157,30 +63178,29 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Onboarding.jsx:81:201",
+      "id": "frontend/src/pages/Onboarding.jsx:138:197",
       "file": "frontend/src/pages/Onboarding.jsx",
-      "line": 81,
-      "column": 201,
+      "line": 138,
+      "column": 197,
       "tag": "button",
       "events": [
         {
           "event": "onClick",
-          "expression": "{() => { setCurrentStepId('about'); setPhase('flow'); }}"
+          "expression": "{() => move('about')}"
         }
       ],
       "calls": [
-        "setCurrentStepId",
-        "setPhase"
+        "move"
       ],
       "disabled": null,
-      "declarationSha256": "fc407a3f9cc352aeff6f146fe130d5e4fdbe601739ac08cab4b1ad27a0b48e98",
+      "declarationSha256": "c2ab655fce1b23c53f3125fabcc7fb921f828b83f8856f0136ecfcf80356d079",
       "routeIds": [
         "/onboarding"
       ],
       "reviewProfile": "configured-account-flow",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Firebase/configured-provider account flow and server UID-bound session/profile path exist; provider setup, school admission and hosted acceptance remain separate. Mixed phone/SSO controls are listed as missing operations below.",
+      "classificationReason": "The authenticated setup page restores the current checkpoint from the account. Revisioned saves preserve edits across devices and provisioning confirms the personal workspace before handoff.",
       "followUp": [
         "SCOPE-07",
         "PLAT-01"
@@ -63190,6 +63210,7 @@
         "POST /api/auth/logout",
         "GET /api/auth/me",
         "POST /api/auth/onboarding",
+        "POST /api/auth/onboarding/draft",
         "POST /api/auth/onboarding/introduction",
         "PATCH /api/auth/profile",
         "POST /api/auth/session"
@@ -63197,9 +63218,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Onboarding.jsx:87:10",
+      "id": "frontend/src/pages/Onboarding.jsx:143:10",
       "file": "frontend/src/pages/Onboarding.jsx",
-      "line": 87,
+      "line": 143,
       "column": 10,
       "tag": "OnboardingLayout",
       "events": [
@@ -63218,14 +63239,14 @@
       ],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "69719cbc9e1c86585d5afcbe608296463e76d9e3ff80af0bdd8987285d221473",
+      "declarationSha256": "405624677de48890e33487224f33f37606d46e0319a528b9bfd07130e3984467",
       "routeIds": [
         "/onboarding"
       ],
       "reviewProfile": "configured-account-flow",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Firebase/configured-provider account flow and server UID-bound session/profile path exist; provider setup, school admission and hosted acceptance remain separate. Mixed phone/SSO controls are listed as missing operations below.",
+      "classificationReason": "The authenticated setup page restores the current checkpoint from the account. Revisioned saves preserve edits across devices and provisioning confirms the personal workspace before handoff.",
       "followUp": [
         "SCOPE-07",
         "PLAT-01"
@@ -63235,6 +63256,246 @@
         "POST /api/auth/logout",
         "GET /api/auth/me",
         "POST /api/auth/onboarding",
+        "POST /api/auth/onboarding/draft",
+        "POST /api/auth/onboarding/introduction",
+        "PATCH /api/auth/profile",
+        "POST /api/auth/session"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/Onboarding.jsx:157:9",
+      "file": "frontend/src/pages/Onboarding.jsx",
+      "line": 157,
+      "column": 9,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => draft.resolve(false)}"
+        }
+      ],
+      "calls": [
+        "draft.resolve"
+      ],
+      "disabled": null,
+      "declarationSha256": "19f35fc6031d61f6953ec249f17a531ac3a8cac3cbe30b0cc08243e9abad652e",
+      "routeIds": [
+        "/onboarding"
+      ],
+      "reviewProfile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "The authenticated setup page restores the current checkpoint from the account. Revisioned saves preserve edits across devices and provisioning confirms the personal workspace before handoff.",
+      "followUp": [
+        "SCOPE-07",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/csrf",
+        "POST /api/auth/logout",
+        "GET /api/auth/me",
+        "POST /api/auth/onboarding",
+        "POST /api/auth/onboarding/draft",
+        "POST /api/auth/onboarding/introduction",
+        "PATCH /api/auth/profile",
+        "POST /api/auth/session"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/Onboarding.jsx:158:9",
+      "file": "frontend/src/pages/Onboarding.jsx",
+      "line": 158,
+      "column": 9,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => draft.resolve(true)}"
+        }
+      ],
+      "calls": [
+        "draft.resolve"
+      ],
+      "disabled": null,
+      "declarationSha256": "7a6d76be1560bdf8dc586670810b89fe34aa2a460acd73bce08dc054a0e3de73",
+      "routeIds": [
+        "/onboarding"
+      ],
+      "reviewProfile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "The authenticated setup page restores the current checkpoint from the account. Revisioned saves preserve edits across devices and provisioning confirms the personal workspace before handoff.",
+      "followUp": [
+        "SCOPE-07",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/csrf",
+        "POST /api/auth/logout",
+        "GET /api/auth/me",
+        "POST /api/auth/onboarding",
+        "POST /api/auth/onboarding/draft",
+        "POST /api/auth/onboarding/introduction",
+        "PATCH /api/auth/profile",
+        "POST /api/auth/session"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/Onboarding.jsx:162:7",
+      "file": "frontend/src/pages/Onboarding.jsx",
+      "line": 162,
+      "column": 7,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{draft.save}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "5d51a6acab4721cf00a094cd1bb1acb449301894fab5721ba5fbde1da490c78d",
+      "routeIds": [
+        "/onboarding"
+      ],
+      "reviewProfile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "The authenticated setup page restores the current checkpoint from the account. Revisioned saves preserve edits across devices and provisioning confirms the personal workspace before handoff.",
+      "followUp": [
+        "SCOPE-07",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/csrf",
+        "POST /api/auth/logout",
+        "GET /api/auth/me",
+        "POST /api/auth/onboarding",
+        "POST /api/auth/onboarding/draft",
+        "POST /api/auth/onboarding/introduction",
+        "PATCH /api/auth/profile",
+        "POST /api/auth/session"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/Onboarding.jsx:164:5",
+      "file": "frontend/src/pages/Onboarding.jsx",
+      "line": 164,
+      "column": 5,
+      "tag": "dialog",
+      "events": [
+        {
+          "event": "onCancel",
+          "expression": "{event => { event.preventDefault(); blocker.reset?.(); }}"
+        }
+      ],
+      "calls": [
+        "blocker.reset",
+        "event.preventDefault"
+      ],
+      "disabled": null,
+      "declarationSha256": "99590179b0f2a016147511fdd6f26b812a61f0bb4dbd5526a9d2e5d093a15dda",
+      "routeIds": [
+        "/onboarding"
+      ],
+      "reviewProfile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "The authenticated setup page restores the current checkpoint from the account. Revisioned saves preserve edits across devices and provisioning confirms the personal workspace before handoff.",
+      "followUp": [
+        "SCOPE-07",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/csrf",
+        "POST /api/auth/logout",
+        "GET /api/auth/me",
+        "POST /api/auth/onboarding",
+        "POST /api/auth/onboarding/draft",
+        "POST /api/auth/onboarding/introduction",
+        "PATCH /api/auth/profile",
+        "POST /api/auth/session"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/Onboarding.jsx:169:9",
+      "file": "frontend/src/pages/Onboarding.jsx",
+      "line": 169,
+      "column": 9,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => blocker.reset?.()}"
+        }
+      ],
+      "calls": [
+        "blocker.reset"
+      ],
+      "disabled": null,
+      "declarationSha256": "8fdea88e3fcf7610d3790be0fb21e719de1b036844af67f63eae071f6a06f05b",
+      "routeIds": [
+        "/onboarding"
+      ],
+      "reviewProfile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "The authenticated setup page restores the current checkpoint from the account. Revisioned saves preserve edits across devices and provisioning confirms the personal workspace before handoff.",
+      "followUp": [
+        "SCOPE-07",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/csrf",
+        "POST /api/auth/logout",
+        "GET /api/auth/me",
+        "POST /api/auth/onboarding",
+        "POST /api/auth/onboarding/draft",
+        "POST /api/auth/onboarding/introduction",
+        "PATCH /api/auth/profile",
+        "POST /api/auth/session"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/Onboarding.jsx:170:9",
+      "file": "frontend/src/pages/Onboarding.jsx",
+      "line": 170,
+      "column": 9,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => blocker.proceed?.()}"
+        }
+      ],
+      "calls": [
+        "blocker.proceed"
+      ],
+      "disabled": null,
+      "declarationSha256": "5fd93bf9eb49915d14d562cd81bfaeab6be8a646cac8f7d9bd846025fcfeb97b",
+      "routeIds": [
+        "/onboarding"
+      ],
+      "reviewProfile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "The authenticated setup page restores the current checkpoint from the account. Revisioned saves preserve edits across devices and provisioning confirms the personal workspace before handoff.",
+      "followUp": [
+        "SCOPE-07",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/csrf",
+        "POST /api/auth/logout",
+        "GET /api/auth/me",
+        "POST /api/auth/onboarding",
+        "POST /api/auth/onboarding/draft",
         "POST /api/auth/onboarding/introduction",
         "PATCH /api/auth/profile",
         "POST /api/auth/session"
@@ -64238,7 +64499,7 @@
     },
     {
       "file": "frontend/src/api/firebase/serverAuth.js",
-      "sourceSha256": "c593a466239d283a3fb25ae6e15f9e2e2c8dd05d3c9b7702e530f16e4b1037b2"
+      "sourceSha256": "037af7a73b27123c2f9a88f1b14286aeb1e0cb0b06dc828c6b4586f0b245ed75"
     },
     {
       "file": "frontend/src/api/firebase/sessionSignal.js",
@@ -64930,11 +65191,11 @@
     },
     {
       "file": "frontend/src/components/onboarding/OnboardingLayout.jsx",
-      "sourceSha256": "63e7fdd7fb63eb3b2452f4e28c6925422f41eafa5b51ec6feab6441c825ad5bc"
+      "sourceSha256": "276fe773286bf22514ff19d95472e76cfa6e661958d22321f16190037f657fe0"
     },
     {
       "file": "frontend/src/components/onboarding/ProductSetupFields.jsx",
-      "sourceSha256": "a6310bf494d302fc401d59837097bb94cefaf14055dd77cafd8d3a6e847a1749"
+      "sourceSha256": "a69bd68289976a8c7afad60cad869aec3a49c10b15ccb548665878a43c490c4c"
     },
     {
       "file": "frontend/src/components/onboarding/StarRating.jsx",
@@ -64946,7 +65207,7 @@
     },
     {
       "file": "frontend/src/components/onboarding/steps/IdentitySelection.jsx",
-      "sourceSha256": "18524354a131e33a1ca087a44e10620157d168894fc57fcad1f37d03c0e6e631"
+      "sourceSha256": "151c46f487ef3ac96504981b3e019087ed4eebc56d3e93227a9fb422f4c3694c"
     },
     {
       "file": "frontend/src/components/onboarding/steps/org/OrgInfo.jsx",
@@ -65190,7 +65451,7 @@
     },
     {
       "file": "frontend/src/lib/AuthContext.jsx",
-      "sourceSha256": "06d63f29deccdc736e176c229ab2f7c59a68d9b4d990faf65d8c9c93a3df96a8"
+      "sourceSha256": "3d35851d4148f9b798d2add59eaf1008c815dd73970f059fca97f9ef05832e3a"
     },
     {
       "file": "frontend/src/lib/authErrors.js",
@@ -65718,7 +65979,7 @@
     },
     {
       "file": "frontend/src/pages/Onboarding.jsx",
-      "sourceSha256": "ba83f55737f9e69a2ba525ecbd1533dfdbfd5df374ed48a341a6ebb7629df6b3"
+      "sourceSha256": "dae1efc811f40d3f36432262c17dff12ca8d529483f7c5c1df467e5c16b8e67f"
     },
     {
       "file": "frontend/src/pages/Register.jsx",
@@ -65956,7 +66217,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "sourceSha256": "bceec7a05fc86cf0a72c2518bc0acb38ae5a7ff0879f92dab761023ab98decc7"
+      "sourceSha256": "a0c927f9c8fe65324fecaaf6a0e74a485c5a4c0d6989ab6e93fd1426cce3e832"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
@@ -66124,7 +66385,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspaces/personal-workspace.controller.ts",
-      "sourceSha256": "6a3f92ce1f774399fc36d6b5701f4327a231e2767d595dc5055aca3a38e952f6"
+      "sourceSha256": "ce6ef8f06f4bc773dd3c86b4974beb12ca2e17f7faaf20de3a528fd359c5d3e9"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/workspace-membership.controller.ts",
@@ -67531,7 +67792,7 @@
         "profile": "configured-account-flow",
         "state": "connected",
         "execution": "server",
-        "reason": "Firebase/configured-provider account flow and server UID-bound session/profile path exist; provider setup, school admission and hosted acceptance remain separate. Mixed phone/SSO controls are listed as missing operations below.",
+        "reason": "The authenticated setup page restores the current checkpoint from the account. Revisioned saves preserve edits across devices and provisioning confirms the personal workspace before handoff.",
         "followUp": [
           "SCOPE-07",
           "PLAT-01"
@@ -67541,6 +67802,7 @@
           "POST /api/auth/logout",
           "GET /api/auth/me",
           "POST /api/auth/onboarding",
+          "POST /api/auth/onboarding/draft",
           "POST /api/auth/onboarding/introduction",
           "PATCH /api/auth/profile",
           "POST /api/auth/session"
@@ -68712,7 +68974,7 @@
         "files": [
           "frontend/src/api/firebase/serverAuth.js"
         ],
-        "reason": "Configured Firebase identity exchange, UID-owned profile/onboarding and revocable server session exist. Roles are preferences until verified; live provider/hosted checks remain.",
+        "reason": "Firebase identity exchange and revocable sessions identify the account. Firestore restores the pending setup step and revision. Reviewed setup completes after the personal workspace is confirmed. Verified memberships and guardian eligibility retain their own authority.",
         "followUp": [
           "SCOPE-07",
           "DATA-04",
@@ -68723,6 +68985,7 @@
           "POST /api/auth/logout",
           "GET /api/auth/me",
           "POST /api/auth/onboarding",
+          "POST /api/auth/onboarding/draft",
           "POST /api/auth/onboarding/introduction",
           "PATCH /api/auth/profile",
           "POST /api/auth/session"
@@ -69921,12 +70184,12 @@
   },
   "counts": {
     "routes": 71,
-    "registeredEndpoints": 237,
-    "controlDeclarations": 1311,
-    "routeReachableDeclarations": 1258,
+    "registeredEndpoints": 238,
+    "controlDeclarations": 1317,
+    "routeReachableDeclarations": 1264,
     "controlFiles": 193,
     "states": {
-      "connected": 1175,
+      "connected": 1181,
       "preview": 18,
       "missing": 58,
       "intentionally-unreleased": 60

@@ -1,4 +1,4 @@
-import React, { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import React, { startTransition, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { openSessionChannel } from '@/api/firebase/sessionSignal';
 import { AuthContext } from './auth-context.js';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
@@ -22,11 +22,14 @@ export const AuthProvider = ({ children, initialSession }) => {
       if (version !== requestVersion.current) return null;
       if (accountId.current !== currentUser.id) { await resetQueryCache(); }
       if (version !== requestVersion.current) return null;
-      if (accountId.current !== currentUser.id) ++accountEpoch.current;
+      const sameAccount = accountId.current === currentUser.id;
+      if (!sameAccount) ++accountEpoch.current;
       accountId.current = currentUser.id;
       if (!options.passive) verifiedAt.current = Date.now();
-      setUser(currentUser);
-      setAuthError(null);
+      const showProfile = () => { setUser(currentUser); setAuthError(null); };
+      // Allow lazy server-rendered routes to hydrate before refreshing the same account.
+      if (options.passive && sameAccount) startTransition(showProfile);
+      else showProfile();
       return currentUser;
     } catch (error) {
       if (version !== requestVersion.current) return null;

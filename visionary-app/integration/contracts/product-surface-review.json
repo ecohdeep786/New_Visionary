@@ -1316,7 +1316,7 @@
       "profile": "configured-account-flow",
       "state": "connected",
       "execution": "server",
-      "reason": "Firebase/configured-provider account flow and server UID-bound session/profile path exist; provider setup, school admission and hosted acceptance remain separate. Mixed phone/SSO controls are listed as missing operations below.",
+      "reason": "The authenticated setup page restores the current checkpoint from the account. Revisioned saves preserve edits across devices and provisioning confirms the personal workspace before handoff.",
       "followUp": [
         "SCOPE-07",
         "PLAT-01"
@@ -1326,6 +1326,7 @@
         "POST /api/auth/logout",
         "GET /api/auth/me",
         "POST /api/auth/onboarding",
+        "POST /api/auth/onboarding/draft",
         "POST /api/auth/onboarding/introduction",
         "PATCH /api/auth/profile",
         "POST /api/auth/session"
@@ -2407,7 +2408,7 @@
       "files": [
         "frontend/src/api/firebase/serverAuth.js"
       ],
-      "reason": "Configured Firebase identity exchange, UID-owned profile/onboarding and revocable server session exist. Roles are preferences until verified; live provider/hosted checks remain.",
+      "reason": "Firebase identity exchange and revocable sessions identify the account. Firestore restores the pending setup step and revision. Reviewed setup completes after the personal workspace is confirmed. Verified memberships and guardian eligibility retain their own authority.",
       "followUp": [
         "SCOPE-07",
         "DATA-04",
@@ -2418,6 +2419,7 @@
         "POST /api/auth/logout",
         "GET /api/auth/me",
         "POST /api/auth/onboarding",
+        "POST /api/auth/onboarding/draft",
         "POST /api/auth/onboarding/introduction",
         "PATCH /api/auth/profile",
         "POST /api/auth/session"

@@ -1,5 +1,7 @@
-import { useMemo, useRef, useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { firebaseAuth } from '@/api/firebase/authAdapter';
+import { useClassroomDraft as useServerDraft } from '@/hooks/useClassroomDraft';
 import { useAuth } from '@/lib/AuthContext';
 import { authErrorMessage, authFlowError } from '@/lib/authErrors';
 import { changeOnboardingField, changeOnboardingRole } from '@/lib/onboardingDraft';
@@ -9,83 +11,164 @@ import ProductSetupFields from '@/components/onboarding/ProductSetupFields';
 import IdentitySelection from '@/components/onboarding/steps/IdentitySelection';
 import { authLink, safeReturnTo, setupRole } from '@/lib/authReturnTo';
 
+const emptySetup = { revision: 0, value: { step: 'identity', data: {} } };
+const saveable = value => Object.hasOwn(setupRoles, value.data.identity);
+function normalize(value) {
+  const fields = Object.entries(value.data).filter(([key]) => value.data.age_band === 'adult' || ['identity', 'age_band'].includes(key));
+  return { step: value.step, data: Object.fromEntries(fields.sort(([left], [right]) => left.localeCompare(right))) };
+}
+function savedSetup(account) {
+  const saved = account?.onboarding_draft;
+  return saved ? { revision: saved.revision, value: normalize(saved.value) } : emptySetup;
+}
+
 export default function Onboarding() {
   const { account } = useAuth();
   return <ProductSetup key={account?.id} />;
 }
+
 function ProductSetup() {
-  const { account, completeOnboarding, logout } = useAuth();
-  const navigate = useNavigate();
-  const [phase, setPhase] = useState('identity');
-  const [data, setData] = useState({ full_name: account?.full_name || '', preferred_language: 'English' });
-  const [currentStepId, setCurrentStepId] = useState('about');
+  const { account, checkUserAuth, completeOnboarding, logout } = useAuth();
+  const navigate = useNavigate(), location = useLocation();
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
   const [switchingAccount, setSwitchingAccount] = useState(false);
   const lock = useRef(false);
+  const accountId = account?.id;
+  const read = useCallback(async () => {
+    const latest = await checkUserAuth({ quiet: true, passive: true });
+    if (latest?.id !== accountId) throw authFlowError('auth/account-changed');
+    return savedSetup(latest);
+  }, [accountId, checkUserAuth]);
+  const lastAttempt = useRef(null);
+  const write = useCallback(async (value, commandId, expectedRevision) => {
+    if (lastAttempt.current === commandId) {
+      const current = await read();
+      if (current.revision === expectedRevision + 1 && JSON.stringify(current.value) === JSON.stringify(value)) {
+        return { revision: current.revision };
+      }
+      if (current.revision !== expectedRevision) throw Object.assign(new Error('Setup changed.'), { status: 409 });
+    }
+    lastAttempt.current = commandId;
+    return firebaseAuth.saveOnboardingDraft({ value, commandId, expectedRevision }, accountId);
+  }, [accountId, read]);
+  const initial = useMemo(() => savedSetup(account), [account]);
+  const draft = useServerDraft(initial, { read, write, normalize, validate: saveable, followSaved: true });
+  const { data, step } = draft.value;
   const steps = useMemo(() => productSetupSteps(data), [data]);
-  const current = steps.find(step => step.id === currentStepId) || steps[0];
+  const current = steps.find(candidate => candidate.id === step) || steps[0];
   const index = steps.indexOf(current), total = steps.length + 2;
   const labels = data.identity === 'student' ? ['Your role', 'About you', 'Your focus', 'Details', 'Review'] : ['Your role', 'About you', 'Preferences', 'Review'];
-  const updateData = (field, value) => { setError(''); setData(previous => changeOnboardingField(previous, field, value)); };
-  function chooseRole(identity) {
+  function move(nextStep, details = data) {
     if (lock.current) return;
-    setData(previous => changeOnboardingRole(previous, identity)); setPhase('flow'); setCurrentStepId('about'); setError('');
+    setError('');
+    draft.setValue({ step: nextStep, data: nextStep === 'review' ? setupPayload(details) : details });
+  }
+  function updateData(field, value) {
+    setError('');
+    draft.setValue(previous => {
+      const details = previous.data;
+      if (field === 'age_band' && value !== 'adult') {
+        const age = value === 'minor' ? { age_band: value } : {};
+        return { ...previous, data: { identity: details.identity, ...age } };
+      }
+      const updated = changeOnboardingField(details, field, value);
+      if (field === 'age_band' && details.age_band !== 'adult') {
+        updated.full_name ??= (account?.full_name || '').slice(0, 80);
+        updated.preferred_language ??= 'English';
+      }
+      return { ...previous, data: updated };
+    });
   }
   function next() {
-    if (lock.current || !setupStepReady(current, data)) return;
-    if (steps[index + 1]) setCurrentStepId(steps[index + 1].id); else setPhase('review');
+    if (setupStepReady(current, data)) move(steps[index + 1]?.id ?? 'review');
   }
   function back() {
-    setError('');
-    if (index > 0) setCurrentStepId(steps[index - 1].id); else setPhase('identity');
+    move(steps[index - 1]?.id ?? 'identity');
   }
   async function switchAccount() {
-    if (lock.current) return;
+    if (lock.current || draft.unsettled) return;
     lock.current = true; setSwitchingAccount(true); setError('');
     try {
       await logout();
-      navigate(authLink('/login'), { replace: true });
+      navigate(authLink('/login', location), { replace: true });
     } catch (failure) {
       setError(failure?.status >= 500
         ? 'We couldn’t sign you out. Your edits are still here. Please try again shortly.'
         : authErrorMessage(failure, 'We couldn’t sign you out. Your edits are still here. Please try again.'));
     } finally { lock.current = false; setSwitchingAccount(false); }
   }
-  const accountActions = { onChangeAccount: switchAccount, isSubmitting: busy || switchingAccount, isSwitchingAccount: switchingAccount };
+  const accountActions = {
+    onChangeAccount: switchAccount, canChangeAccount: !draft.unsettled,
+    isSubmitting: busy || switchingAccount, isSwitchingAccount: switchingAccount,
+  };
+  const readyToFinish = steps.every(candidate => setupStepReady(candidate, data)) && draft.saved.revision > 0 &&
+    !draft.unsettled && draft.phase !== 'conflict';
   async function finish() {
-    if (lock.current) return;
+    if (lock.current || !readyToFinish) return;
     lock.current = true; setBusy(true); setError('');
     try {
-      if (!data.age_band) throw authFlowError('auth/age-required');
-      if (data.age_band !== 'adult') throw authFlowError('auth/guardian-required');
-      if (!steps.every(step => setupStepReady(step, data))) throw new Error('Incomplete product setup');
-      const payload = setupPayload(data);
-      const profile = await completeOnboarding(payload);
+      const profile = await completeOnboarding({ expectedDraftRevision: draft.saved.revision });
       if (!profile?.onboarding_complete) throw authFlowError('auth/profile-unavailable');
-    } catch (failure) { setError(authErrorMessage(failure, 'We couldn’t finish setting up Visionary. Review your details and try again.')); }
-    finally { lock.current = false; setBusy(false); }
+      window.location.replace(safeReturnTo(location));
+    } catch (failure) {
+      if (failure?.code === 'onboarding_changed') {
+        await draft.resolve(false);
+        setError('Setup changed on another device. Review the saved details before continuing.');
+      } else if (failure?.status >= 500) setError('We couldn’t prepare your workspace. Your setup is saved. Try again in a moment.');
+      else setError(authErrorMessage(failure, 'We couldn’t finish setting up Visionary. Review your details and try again.'));
+    } finally { lock.current = false; setBusy(false); }
   }
-  if (account?.onboarding_complete && !busy) return <Navigate to={safeReturnTo()} replace />;
-  if (phase === 'identity') return <IdentitySelection onContinue={chooseRole} initialRole={data.identity ?? setupRole()} accountEmail={account?.email || account?.phone_number} error={error} {...accountActions} />;
-  const alerts = <>{error && <p role="alert" className="mb-5 rounded-xl bg-[#fce8e6] p-4 text-sm leading-6 text-[#e30000]">{error}</p>}</>;
-  if (phase === 'review') {
+  if (account?.onboarding_complete && !busy) return <Navigate to={safeReturnTo(location)} replace />;
+  const accountEmail = account?.email || account?.phone_number;
+  const alerts = <>
+    {error && <p role="alert" className="mb-5 rounded-xl bg-[#fce8e6] p-4 text-sm leading-6 text-[#b3261e]">{error}</p>}
+    <SetupSaveStatus draft={draft} />
+  </>;
+  if (step === 'identity') return <IdentitySelection key={draft.restoration} onContinue={identity => move('about', changeOnboardingRole(data, identity))}
+    initialRole={data.identity ?? setupRole(location)} accountEmail={accountEmail} {...accountActions}>{alerts}</IdentitySelection>;
+  if (step === 'review') {
     const payload = setupPayload(data);
     const rows = [['Using Visionary as', setupRoles[data.identity]], ['Name', data.full_name], ['Age range', data.age_band === 'adult' ? '18 or older' : data.age_band === 'minor' ? 'Under 18' : 'Choose your age range'], ['Learning language', payload.preferred_language],
       ...(data.identity === 'student' ? [['Learning focus', {school:'School',higher_ed:'Higher education',competitive:'Exam preparation',professional:'Independent learning'}[data.education_stage]], ['Board', data.board], ['Class', data.grade_level], ['State', data.state], ['Course', data.degree_program], ['Exam', data.target_exam], ['Subjects', data.subjects?.join(', ')]] : []),
       ...(data.identity === 'teacher' ? [['Teaching context', {school:'School',higher_ed:'Higher education',university:'University',coaching:'Coaching',independent:'Independent teaching'}[data.teacher_category]], ['Subjects', data.teacher_subjects?.join(', ')]] : []),
       ...(data.identity === 'organization' ? [['Organization', data.org_name], ['Organization type', data.org_type]] : []), ['Goal or interest', data.career_goal]].filter(([, value]) => value);
-    const ready = steps.every(step => setupStepReady(step, data));
-    return <OnboardingLayout title="Ready to start with Visionary?" subtitle="A quick check before we save your preferences to this account." step={total} totalSteps={total} stepLabels={labels} illustration="shield" accountEmail={account?.email || account?.phone_number}
-      onBack={() => { setPhase('flow'); setCurrentStepId(steps.at(-1).id); }} onContinue={finish} canContinue={ready} {...accountActions} continueLabel="Start using Visionary">
+    return <OnboardingLayout title="Ready to start with Visionary?" subtitle="Review the details for your personal workspace." step={total} totalSteps={total} stepLabels={labels} illustration="shield" accountEmail={accountEmail}
+      onBack={() => move(steps.at(-1).id)} onContinue={finish} canContinue={readyToFinish} {...accountActions} continueLabel="Start using Visionary">
       {alerts}
-      <div className="mb-5 flex flex-wrap gap-4"><button type="button" onClick={() => setPhase('identity')} className="min-h-11 text-sm font-medium text-[#0066cc] hover:underline">Change role</button><button type="button" onClick={() => { setCurrentStepId('about'); setPhase('flow'); }} className="min-h-11 text-sm font-medium text-[#0066cc] hover:underline">Edit details</button></div>
+      <div className="mb-5 flex flex-wrap gap-4"><button type="button" onClick={() => move('identity')} className="min-h-11 text-sm font-medium text-[#0066cc] hover:underline">Change role</button><button type="button" onClick={() => move('about')} className="min-h-11 text-sm font-medium text-[#0066cc] hover:underline">Edit details</button></div>
       <dl className="divide-y divide-[#d2d2d7]/60 text-sm">{rows.map(([label, value]) => <div key={label} className="grid gap-1 py-3 sm:grid-cols-2 sm:gap-4"><dt className="text-[#6e6e73]">{label}</dt><dd className="break-words font-medium leading-6">{value}</dd></div>)}</dl>
-      {!ready && <p role="status" className="mt-4 rounded-xl bg-[#f5f5f7] p-4 text-sm leading-6">{data.age_band === 'minor' ? 'Under-18 setup needs a verified guardian connection. Your account remains available.' : 'A required detail is missing. Select Edit details to finish it.'}</p>}
-      <p className="mt-5 text-xs leading-6 text-[#6e6e73]">Complete setup to save these details to your account. Unfinished edits are lost if you leave this page.</p>
+
     </OnboardingLayout>;
   }
-  return <OnboardingLayout step={index + 2} totalSteps={total} stepLabels={labels} title={current.title} subtitle={current.subtitle} illustration={current.illustration} accountEmail={account?.email || account?.phone_number}
+  return <OnboardingLayout step={index + 2} totalSteps={total} stepLabels={labels} title={current.title} subtitle={current.subtitle} illustration={current.illustration} accountEmail={accountEmail}
     onBack={back} onContinue={next} canContinue={setupStepReady(current, data)} {...accountActions} optional={current.optional} onSkip={next}>
-    {alerts}<ProductSetupFields key={`${current.id}:${data.education_stage || ''}`} step={current} data={data} updateData={updateData} />
+    {alerts}<ProductSetupFields key={`${current.id}:${data.education_stage || ''}:${draft.restoration}`} step={current} data={data} updateData={updateData} />
   </OnboardingLayout>;
+}
+
+const statusButton = 'min-h-11 text-sm font-medium text-[#0066cc] hover:underline';
+function SetupSaveStatus({ draft }) {
+  const { phase, dirty, saved, blocker, leavePrompt } = draft;
+  const status = phase === 'saving' ? 'Saving setup…' : dirty ? 'Waiting to save setup' : saved.revision ? 'Setup saved to your account' : '';
+  return <>
+    {phase === 'conflict' ? <div className="mb-5 rounded-xl bg-[#f5f5f7] p-4">
+      <p role="alert" className="text-sm">Setup changed on another device.</p>
+      <div className="flex flex-wrap gap-4">
+        <button type="button" className={statusButton} onClick={() => draft.resolve(false)}>Load saved setup</button>
+        <button type="button" className={statusButton} onClick={() => draft.resolve(true)}>Keep my changes</button>
+      </div>
+    </div> : phase === 'retry' ? <div className="mb-5 rounded-xl bg-[#f5f5f7] p-4">
+      <p role="alert" className="text-sm">We couldn’t confirm your latest changes.</p>
+      <button type="button" className={statusButton} onClick={draft.save}>Retry save</button>
+    </div> : <p role="status" className={status ? 'mb-4 text-xs text-[#6e6e73]' : 'sr-only'}>{status}</p>}
+    <dialog ref={leavePrompt} aria-labelledby="leave-setup-title" className="m-auto max-w-sm rounded-2xl bg-white p-6 text-[#1d1d1f] shadow-xl backdrop:bg-black/40"
+      onCancel={event => { event.preventDefault(); blocker.reset?.(); }}>
+      <h2 id="leave-setup-title" className="text-lg font-medium">Leave setup?</h2>
+      <p className="mt-2 text-sm text-[#6e6e73]">Stay to save your latest changes. You can resume the last saved step from your account.</p>
+      <div className="mt-4 flex flex-wrap gap-4">
+        <button autoFocus type="button" className={statusButton} onClick={() => blocker.reset?.()}>Continue setup</button>
+        <button type="button" className={statusButton} onClick={() => blocker.proceed?.()}>Leave setup</button>
+      </div>
+    </dialog>
+  </>;
 }

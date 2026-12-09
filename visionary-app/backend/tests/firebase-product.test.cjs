@@ -302,6 +302,50 @@ test('introduction acknowledgement stays on the authenticated account and cannot
   assert.equal(rows.get('visionary_accounts/fixture-adult').onboarding.introduction.status, 'complete');
 });
 
+test('onboarding checkpoints are revisioned, private, and recover before completing a workspace', async () => {
+  const { identity, service } = fixture();
+  const { uid } = identity;
+  await service.signIn('fixture-token', metadata);
+  const details = { identity: 'student', age_band: 'adult', full_name: 'Continuity learner',
+    education_stage: 'competitive', target_exam: 'NEET-UG', preferred_language: 'Hindi' };
+  const first = { commandId: 'review-one', expectedRevision: 0, value: { step: 'review', data: details } };
+  assert.deepEqual(await service.saveOnboardingDraft(uid, first, 0), { revision: 1 });
+  assert.deepEqual(await service.saveOnboardingDraft(uid, first, 0), { revision: 1 });
+  const restored = await service.signIn('new-device', metadata);
+  assert.deepEqual(restored.profile.onboarding_draft, { revision: 1, value: first.value });
+  await assert.rejects(service.saveOnboardingDraft(uid, { ...first, commandId: 'stale-editor' }, 0), e => e.getStatus() === 409);
+  await assert.rejects(service.saveOnboardingDraft(uid, { ...first, expectedRevision: 1 }, 0), e => e.getStatus() === 409);
+  await assert.rejects(service.completeOnboarding(uid, details, 0), e => e.getStatus() === 409);
+  const finish = { expectedDraftRevision: 1 };
+  await assert.rejects(service.completeOnboarding(uid, finish, 0, async () => { throw Error('SQL unavailable'); }), e => e.getStatus() === 503);
+  assert.equal((await service.me(uid)).onboarding_draft.revision, 1);
+  await assert.rejects(service.completeOnboarding(uid, finish, 0, async () => {
+    await service.saveOnboardingDraft(uid, { commandId: 'review-two', expectedRevision: 1,
+      value: { step: 'review', data: { ...details, preferred_language: 'Bengali' } } }, 0);
+  }), e => e.getStatus() === 409);
+  const profile = await service.completeOnboarding(uid, { expectedDraftRevision: 2 }, 0, async () => 'confirmed-workspace');
+  assert.equal(profile.onboarding_complete, true);
+  assert.equal(profile.preferred_language, 'Bengali');
+  assert.equal(profile.onboarding_draft, undefined);
+  const replay = await service.completeOnboarding(uid, { expectedDraftRevision: 2 }, 0, () => assert.fail('Completed profile re-provisioned'));
+  assert.deepEqual(replay, profile);
+});
+
+test('under-18 setup checkpoints store only age and role and cannot be completed', async () => {
+  const { service, identity } = fixture();
+  await service.signIn('fixture-token', metadata);
+  const data = { age_band: 'minor', identity: 'student' };
+  const draft = { commandId: 'waiting', expectedRevision: 0, value: { step: 'about', data } };
+  await assert.rejects(service.saveOnboardingDraft(identity.uid, { ...draft, value: { ...draft.value, data: {
+    ...data, full_name: 'Private details',
+  } } }, 0), e => e.getStatus() === 400);
+  await service.saveOnboardingDraft(identity.uid, draft, 0);
+  assert.deepEqual((await service.me(identity.uid)).onboarding_draft.value, draft.value);
+  await assert.rejects(service.completeOnboarding(identity.uid, { expectedDraftRevision: 1 }, 0,
+    () => assert.fail('Under-18 setup called provision')), e => e.getStatus() === 409);
+  assert.equal((await service.me(identity.uid)).onboarding_complete, false);
+});
+
 test('onboarding rejects malformed preference shapes and incomplete role details', () => {
   for (const changes of [{ full_name: {} }, { subjects: 'Maths' }, { learning_goals: [5] }, { study_routine: [] }, { education_stage: 'unsupported' }]) assert.throws(() => onboardingProfile({ ...setup, ...changes }), error => error.getStatus() === 400);
   assert.throws(() => onboardingProfile({ full_name: 'Adult', age_band: 'adult', identity: 'student', education_stage: 'school', board: 'State', medium: 'English', grade_level: 'Class 12' }), error => error.getStatus() === 400);

@@ -4,6 +4,7 @@ import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { getFirestore, Firestore, Timestamp } from 'firebase-admin/firestore';
 import { FirebaseAdminService } from '../firebase/firebase-admin.service';
 import { onboardingProfile, publicProfile } from './profile';
+import { draftProjection, onboardingChanged, onboardingDraftCommand, onboardingFinishRevision, StoredOnboardingDraft } from './onboarding-draft';
 import { freeBillingAccount } from '../../billing/billing-account';
 import { ACCOUNT_STORAGE_VERSION, LEGACY_BILLING_ACCOUNTS, billingDocument, deviceDocument, deviceRecord, eventDocument, identitySnapshot } from './account-storage';
 import { accountDirectory, directoryDocument, directoryNeedsUpdate } from './account-directory';
@@ -30,7 +31,9 @@ export class FirebaseProductService implements OnModuleDestroy {
     return { email: true, google: true, phone: this.config.get('AUTH_PHONE_SIGNIN_ENABLED') === 'true' };
   }
   private profile(uid: string, data: Record<string, any>) {
-    return { ...publicProfile(uid, data), auth_features: { global_sign_out: globalLogoutEnabled(this.config.get('AUTH_GLOBAL_LOGOUT_ENABLED')) },
+    const draft = data.onboarding?.status !== 'complete' && data.onboarding?.draft;
+    return { ...publicProfile(uid, data), ...(draft ? { onboarding_draft: draftProjection(draft) } : {}),
+      auth_features: { global_sign_out: globalLogoutEnabled(this.config.get('AUTH_GLOBAL_LOGOUT_ENABLED')) },
       account_features: {
         guardian: this.config.get('DATA_GUARDIAN_ENABLED') === 'true',
         guardian_review: this.config.get('DATA_GUARDIAN_ENABLED') === 'true' && guardianReviewers(this.config).has(uid),
@@ -225,16 +228,59 @@ export class FirebaseProductService implements OnModuleDestroy {
           introduction: { status: onboarding.introduction?.status || 'pending', completedAt: iso(onboarding.introduction?.completedAt) } } };
     });
   }
-  async completeOnboarding(uid: string, input: unknown, expectedSessionVersion?: number) {
-    const profile = onboardingProfile(input);
+  private onboardingAccount(current: Record<string, any> | undefined, expectedSessionVersion?: number) {
+    if (expectedSessionVersion !== undefined && accountSessionPolicy(current).version !== expectedSessionVersion) {
+      throw new UnauthorizedException('Your session ended. Sign in again.');
+    }
+    if (!current) throw new ConflictException('Your account profile is missing. Sign in again.');
+    if (current.storageMigration?.status === 'copying') throw new ServiceUnavailableException('Your account storage upgrade is in progress.');
+    return current;
+  }
+
+  async saveOnboardingDraft(uid: string, input: unknown, expectedSessionVersion: number) {
+    const command = onboardingDraftCommand(input);
     return this.database(async () => {
       const ref = this.db().collection('visionary_accounts').doc(uid);
       return this.db().runTransaction(async tx => {
-        const snapshot = await tx.get(ref), current = snapshot.data();
-        if (expectedSessionVersion !== undefined && accountSessionPolicy(current).version !== expectedSessionVersion) throw new UnauthorizedException('Your session ended. Sign in again.');
-        if (!current) throw new ConflictException('Your account profile is missing. Sign in again.');
-        // Repeated completion / another device cannot reset the first completed profile.
+        const current = this.onboardingAccount((await tx.get(ref)).data(), expectedSessionVersion);
+        if (current.onboarding?.status === 'complete') throw onboardingChanged();
+        const saved: StoredOnboardingDraft | undefined = current.onboarding?.draft;
+        if (saved?.lastCommand === command.commandId) {
+          if (saved.fingerprint !== command.fingerprint) throw onboardingChanged();
+          return { revision: saved.revision };
+        }
+        if ((saved?.revision ?? 0) !== command.expectedRevision) throw onboardingChanged();
+        const draft = { revision: command.expectedRevision + 1, value: command.value,
+          lastCommand: command.commandId, fingerprint: command.fingerprint };
+        tx.set(ref, { ...current, onboarding: { ...current.onboarding, draft } });
+        return { revision: draft.revision };
+      });
+    });
+  }
+
+  async completeOnboarding(uid: string, input: unknown, expectedSessionVersion?: number, provision?: () => Promise<unknown>) {
+    const revision = onboardingFinishRevision(input);
+    const direct = revision === undefined ? onboardingProfile(input) : null;
+    const reviewedProfile = (current: Record<string, any>) => {
+      const draft: StoredOnboardingDraft | undefined = current.onboarding?.draft;
+      if (direct && !draft) return direct;
+      if (!draft || draft.revision !== revision || draft.value.step !== 'review') throw onboardingChanged();
+      return onboardingProfile(draft.value.data);
+    };
+    return this.database(async () => {
+      const ref = this.db().collection('visionary_accounts').doc(uid);
+      if (revision !== undefined) {
+        const current = this.onboardingAccount((await ref.get()).data(), expectedSessionVersion);
         if (current.onboarding?.status === 'complete') return this.profile(uid, current);
+        reviewedProfile(current);
+        if (!provision) throw new ServiceUnavailableException('Workspace setup is temporarily unavailable.');
+        await provision();
+      }
+      return this.db().runTransaction(async tx => {
+        const current = this.onboardingAccount((await tx.get(ref)).data(), expectedSessionVersion);
+        // A repeated completion cannot replace the first completed profile.
+        if (current.onboarding?.status === 'complete') return this.profile(uid, current);
+        const profile = reviewedProfile(current);
         const updated = { ...current, profile, full_name: profile.full_name, version: (current.version || 0) + 1,
           onboarding: { status: 'complete', completedAt: Timestamp.now(), version: 2, introduction: { status: 'pending' } } };
         tx.set(ref, updated);

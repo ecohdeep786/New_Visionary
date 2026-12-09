@@ -349,6 +349,7 @@
     "POST /api/auth/session": "auth-session",
     "GET /api/auth/me": "existing-json",
     "POST /api/auth/onboarding": "onboarding",
+    "POST /api/auth/onboarding/draft": "onboarding",
     "PATCH /api/auth/profile": "onboarding",
     "POST /api/auth/onboarding/introduction": "existing-json",
     "POST /api/auth/logout-all": "existing-json",

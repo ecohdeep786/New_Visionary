@@ -25,9 +25,9 @@ export default function ProductSetupFields({ step, data, updateData }) {
   const subjectField = (field = 'subjects') => <Subjects value={data[field]} onChange={value => updateData(field, value)} />;
   return <div className="space-y-6">
     {step.id === 'about' && <>
-      <Text label="What should we call you?" value={data.full_name} onChange={value => updateData('full_name', value)} maximum={80} placeholder="Your name" />
+      {data.age_band !== 'minor' && <Text label="What should we call you?" value={data.full_name} onChange={value => updateData('full_name', value)} maximum={80} placeholder="Your name" />}
       <Select label="Your age range" value={data.age_band} onChange={value => updateData('age_band', value)} options={[{ id: 'adult', label: '18 or older' }, { id: 'minor', label: 'Under 18' }]} />
-      {data.age_band === 'minor' ? <p role="status" className="rounded-2xl bg-[#f5f5f7] p-4 text-sm leading-6">Under-18 setup needs a verified guardian connection. Guardian setup is still in development. Your account remains available. Unsaved details are kept only while this page is open.</p> : <p className="text-xs leading-5 text-[#6e6e73]">This is a self-declared age range. It does not verify your identity.</p>}
+      {data.age_band === 'minor' && <p className="rounded-2xl bg-[#f5f5f7] p-4 text-sm leading-6">Under-18 workspace setup requires a verified guardian connection. Guardian verification is currently unavailable.</p>}
     </>}
     {step.id === 'focus' && <>
       <ChoiceGrid options={[{ id: 'school', label: 'School', desc: 'Classes and school subjects' }, { id: 'higher_ed', label: 'Higher education', desc: 'College, university or diploma' }, { id: 'competitive', label: 'Exam preparation', desc: 'A specific entrance or competitive exam' }, { id: 'professional', label: 'Independent learning', desc: 'Skills, interests and personal projects' }]} value={data.education_stage} onChange={value => updateData('education_stage', value)} dense />

@@ -8,7 +8,7 @@ export interface ProvisionTarget {
 }
 export interface ProvisionIdentity { uid: string; key: string; digest: string; targetKey: string; target: Readonly<ProvisionTarget>; }
 export class ProvisionError extends Error {
-  constructor(readonly code: 'INVALID_COMMAND' | 'WRONG_OWNER' | 'CONFLICT' | 'UNAVAILABLE', readonly status: number) { super(code); }
+  constructor(readonly code: 'INVALID_COMMAND' | 'WRONG_OWNER' | 'GUARDIAN_REQUIRED' | 'CONFLICT' | 'UNAVAILABLE', readonly status: number) { super(code); }
 }
 export const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 export function canonicalProvisionTarget(target: ProvisionTarget): Readonly<ProvisionTarget> {

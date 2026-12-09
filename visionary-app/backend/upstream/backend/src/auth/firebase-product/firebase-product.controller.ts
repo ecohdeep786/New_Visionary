@@ -7,11 +7,13 @@ import { Request, Response } from 'express';
 import { FirebaseProductService } from './firebase-product.service';
 import { ProductInvitationService } from '../../invitations/product-invitation.service';
 import { ProductRequestAuthority } from './request-authority';
+import { PersonalWorkspaceService } from '../../workspaces/personal-workspace.service';
 
 @Controller('auth')
 export class FirebaseProductController extends ProductRequestAuthority {
   constructor(service: FirebaseProductService, config: ConfigService,
-    @Optional() private readonly invitations?: ProductInvitationService) { super(service, config); }
+    @Optional() private readonly invitations?: ProductInvitationService,
+    @Optional() private readonly personal?: PersonalWorkspaceService) { super(service, config); }
   @Get('methods')
   methods() { return this.service.signInMethods(); }
   @Get('csrf')
@@ -72,8 +74,20 @@ export class FirebaseProductController extends ProductRequestAuthority {
     }
     return this.service.me((await this.current(req, passive !== '1')).uid);
   }
+  @Post('onboarding/draft')
+  @Header('Cache-Control', 'no-store')
+  async onboardingDraft(@Req() req: Request, @Body() body: unknown) {
+    this.csrf(req);
+    const { uid, authSessionVersion } = await this.commandAccount(req, false);
+    await this.service.rateLimit('onboarding-draft', uid, 120);
+    return this.service.saveOnboardingDraft(uid, body, authSessionVersion);
+  }
   @Post('onboarding') async onboarding(@Req() req: Request, @Body() body: unknown) {
-    this.csrf(req); const { uid, authSessionVersion } = await this.commandAccount(req); await this.service.rateLimit('profile', uid, 20); return this.service.completeOnboarding(uid, body, authSessionVersion);
+    this.csrf(req);
+    const { uid, authSessionVersion } = await this.commandAccount(req);
+    await this.service.rateLimit('profile', uid, 20);
+    return this.service.completeOnboarding(uid, body, authSessionVersion,
+      this.personal && (() => this.personal.provision(uid, { commandId: 'onboarding-v1', payload: { source: 'onboarding' } })));
   }
   @Patch('profile') async profile(@Req() req: Request, @Body() body: unknown) {
     this.csrf(req); const { uid, authSessionVersion } = await this.commandAccount(req); await this.service.rateLimit('profile', uid, 20); return this.service.updateProfile(uid, body, authSessionVersion);
