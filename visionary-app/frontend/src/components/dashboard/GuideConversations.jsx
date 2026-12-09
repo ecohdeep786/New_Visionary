@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { onlineManager, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { History, Info, Plus, VolumeX } from 'lucide-react';
@@ -22,18 +22,22 @@ const filterLabel = { all: 'All topics', general: 'General', lesson: 'Lesson', c
 function GuideHistoryFilters({ scope, ready, t, apply }) {
   const [q, setQuery] = useState(scope.q);
   const [filter, setFilter] = useState(scope.filter);
+  const queryId = useId();
+  const filterId = useId();
   return <form className="guide-history-form" onSubmit={event => {
     event.preventDefault();
     if (ready) apply({ q: guideSearch(q), filter });
   }}>
-    <label>{t('Search conversations')}
-      <input type="search" className="v-field" value={q} maxLength={120} autoComplete="off" onChange={event => setQuery(event.target.value)} />
-    </label>
-    <label>{t('Topic')}
-      <select className="v-field" value={filter} onChange={event => setFilter(event.target.value)}>
+    <div>
+      <label htmlFor={queryId}>{t('Search conversations')}</label>
+      <input id={queryId} type="search" className="v-field" value={q} maxLength={120} autoComplete="off" onChange={event => setQuery(event.target.value)} />
+    </div>
+    <div>
+      <label htmlFor={filterId}>{t('Topic')}</label>
+      <select id={filterId} className="v-field" value={filter} onChange={event => setFilter(event.target.value)}>
         {guideHistoryFilters.map(item => <option key={item} value={item}>{t(filterLabel[item])}</option>)}
       </select>
-    </label>
+    </div>
     <ProductAction type="submit" disabled={!ready}>{t('Search')}</ProductAction>
   </form>;
 }
