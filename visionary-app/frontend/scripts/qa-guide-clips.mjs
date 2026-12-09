@@ -183,7 +183,7 @@ try {
   const changedPcm = Buffer.from(pcm);
   changedPcm[0] ^= 1;
   assert.equal((await api(second, uploadPath, uid, changedPcm, 409)).code, 'command_conflict');
-  assert.equal((await api(other, thread, foreign.personId, undefined, 404)).statusCode, 404);
+  await api(other, thread, foreign.personId, undefined, 404);
   note('The browser microphone recorded a clip and the API committed one queued recording. A separate sign-in restored it in compiled SSR after the first browser closed.');
 
   const signal = new AbortController().signal;
