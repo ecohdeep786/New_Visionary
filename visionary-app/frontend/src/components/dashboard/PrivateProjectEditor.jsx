@@ -339,8 +339,11 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
     if (!draftLoaded || !client.position) return;
     const main = editorAnchor.current?.closest('main');
     if (!main) return;
+    const openedOtherRun = savedRun && runId && savedRun.runId !== runId;
     const mark = () => { scrollByUser.current = true; };
-    const track = () => { if (scrollByUser.current) setEditedView(visibleView()); };
+    const track = () => {
+      if (scrollByUser.current && (!openedOtherRun || runReading.current)) setEditedView(visibleView());
+    };
     if (panelByUser.current) {
       panelByUser.current = false;
       setEditedView(visibleView());
@@ -355,7 +358,7 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
       main.removeEventListener('keydown', mark);
       main.removeEventListener('scroll', track);
     };
-  }, [client, draftLoaded, visibleView]);
+  }, [client, draftLoaded, runId, savedRun, visibleView]);
 
   function saveCurrentPosition(withDraft = false, view = visibleView()) {
     const content = withDraft && record && draft ? { ...draft, sourceRevision: record.project.currentRevision, fileIds: [...fileIds].sort() } : undefined;
