@@ -170,7 +170,7 @@ export default function GuideConversations({ uid, workspaceId, locale, contextCa
         : history.isError || history.isPaused ? 'Your conversations could not be checked.' : 'Opening your conversations…')}</span>
       {!disabled && online && (history.isError || history.isPaused) && <ProductAction variant="quiet" onClick={() => history.refetch()}>{t('Try again')}</ProductAction>}
     </div>}
-    <div className="guide-account-columns">
+    <div className="guide-account-columns" data-active-thread={id ? '' : undefined}>
       <div className="guide-account-thread">
         {id && !detail && ready && <ProductPanel className="guide-thread-unavailable" role="status">
           <p>{t(conversation.isError || conversation.isPaused

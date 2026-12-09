@@ -171,6 +171,11 @@ async function proveAskRuns(me, topicId, openLearner, strangerPage, stranger) {
     const onlyMarkup = text => text.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
     assert.match(onlyMarkup(await pendingDocument.text()), /Guide is still working/);
     assert.equal(await textarea(phonePage).inputValue(), draft);
+    const threadTop = await phonePage.getByRole('heading', { name: 'Discovery of Cell', exact: true }).first()
+      .evaluate(node => node.getBoundingClientRect().top);
+    const historyTop = await phonePage.getByRole('heading', { name: 'Conversations', exact: true })
+      .evaluate(node => node.getBoundingClientRect().top);
+    assert.ok(threadTop < historyTop, 'A deep link opens the active thread before the history list on phones.');
     const claim = await worker.claim(version);
     assert.equal(claim?.id, sent.run.id);
     assert.equal(await worker.finish(claim, await adapter.reply(claim.input, claim.adapterVersion)), true);

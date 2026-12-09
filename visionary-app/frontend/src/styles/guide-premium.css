@@ -45,6 +45,7 @@
 .guide-account .guide-account-summary:empty { display: none; }
 .guide-text-mode { display: inline-flex; min-height: 28px; align-items: center; gap: 7px; font-size: .8125rem; color: var(--v-muted); }
 .guide-account-columns { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "history" "thread"; align-items: start; gap: 16px; }
+.guide-account-columns:where([data-active-thread]) { grid-template-areas: "thread" "history"; }
 .guide-account-thread { grid-area: thread; display: grid; gap: 16px; min-width: 0; }
 .guide-account-history { grid-area: history; }
 .guide-account-thread > *, .guide-account-history { min-width: 0; overflow-wrap: anywhere; }
