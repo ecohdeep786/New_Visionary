@@ -20,6 +20,10 @@ const workerColumns = {
   guide_turns: ['conversationId', 'sequence', 'role', 'text', 'createdAt'],
   resources: ['id', 'uid', 'workspace_id', 'kind', 'created_at'],
   resource_drafts: ['resource_id', 'revision', 'title', 'instructions', 'curriculum_link', 'editor_position', 'updated_at'],
+  career_goals: ['id', 'uid', 'workspace_id', 'goal_kind', 'revision', 'data', 'updated_at'],
+  career_evidence: ['id', 'goal_id', 'kind', 'source_id', 'source_revision', 'title', 'note', 'created_at'],
+  self_reviews: ['goal_id', 'revision', 'body', 'updated_at'],
+  portfolio_shares: ['id', 'goal_id', 'project_id', 'project_revision', 'created_at', 'revoked_at'],
 };
 
 const clipColumns = ['id', 'conversation_id', 'transcript', 'status', 'adapter_version', 'created_at', 'updated_at'];
@@ -58,6 +62,9 @@ export async function readSavedWork(tx: Tx, uid: string, workspaceId: string, in
     ), owned_threads AS MATERIALIZED (
       SELECT g.id, g.title, g."contextKind", g."createdAt", g."updatedAt", g."archivedAt" FROM guide_conversations g
       JOIN owned_workspace w ON w.id=g."workspaceId" WHERE g.uid=${uid} AND g."contextKind" IS DISTINCT FROM 'classwork'
+    ), owned_goals AS MATERIALIZED (
+      SELECT g.id,g.goal_kind,g.revision,g.data,g.updated_at FROM career_goals g
+      JOIN owned_workspace w ON w.id=g.workspace_id WHERE g.uid=${uid}
     ), records(section, ref, ordinal, item) AS MATERIALIZED (
       SELECT 'projects', p.id, 0, jsonb_build_object(
         'id',p.id,'title',p.title,'status',p.status,'currentRevision',p.current_revision,'createdAt',p.created_at)
@@ -116,6 +123,24 @@ export async function readSavedWork(tx: Tx, uid: string, workspaceId: string, in
         'editorPosition',d.editor_position,'createdAt',r.created_at,'updatedAt',d.updated_at)
       FROM owned_workspace w JOIN resources r ON r.workspace_id=w.id
       JOIN resource_drafts d ON d.resource_id=r.id WHERE r.uid=${uid} AND r.kind='teacher-lesson'
+      UNION ALL
+      SELECT 'growthGoals', g.id::text, 0, jsonb_build_object(
+        'id',g.id,'kind',g.goal_kind,'revision',g.revision,'data',g.data,'updatedAt',g.updated_at)
+      FROM owned_goals g
+      UNION ALL
+      SELECT 'growthEvidence', e.id::text, 0, jsonb_build_object(
+        'id',e.id,'goalId',g.id,'kind',e.kind,'sourceId',e.source_id,'sourceRevision',e.source_revision,
+        'title',e.title,'note',e.note,'createdAt',e.created_at)
+      FROM owned_goals g JOIN career_evidence e ON e.goal_id=g.id
+      UNION ALL
+      SELECT 'growthReviews', g.id::text, 0, jsonb_build_object(
+        'goalId',g.id,'revision',r.revision,'body',r.body,'updatedAt',r.updated_at)
+      FROM owned_goals g JOIN self_reviews r ON r.goal_id=g.id
+      UNION ALL
+      SELECT 'growthShares', s.id::text, 0, jsonb_build_object(
+        'id',s.id,'goalId',g.id,'projectId',s.project_id,'projectRevision',s.project_revision,
+        'createdAt',s.created_at,'revokedAt',s.revoked_at)
+      FROM owned_goals g JOIN portfolio_shares s ON s.goal_id=g.id
       ${includeClips ? Prisma.sql`UNION ALL
         SELECT 'clipTranscripts', g.id, 0, jsonb_build_object(
           'id',t.id,'conversationId',g.id,'text',t.transcript,'adapterVersion',t.adapter_version,
@@ -143,5 +168,9 @@ export async function readSavedWork(tx: Tx, uid: string, workspaceId: string, in
       ...(includeClips && { clipTranscripts: rows.clipTranscripts ?? [] }),
     },
     savedPreparation: { drafts: rows.preparationDrafts ?? [] },
+    savedGrowth: {
+      goals: rows.growthGoals ?? [], evidence: rows.growthEvidence ?? [],
+      selfReviews: rows.growthReviews ?? [], shares: rows.growthShares ?? [],
+    },
   };
 }

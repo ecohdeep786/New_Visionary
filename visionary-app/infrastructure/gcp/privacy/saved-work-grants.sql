@@ -30,3 +30,10 @@ GRANT SELECT ("conversationId", sequence, role, text, "createdAt")
 GRANT SELECT (id, uid, workspace_id, kind, created_at) ON product.resources TO ACCOUNT_EXPORT_WORKER_ROLE;
 GRANT SELECT (resource_id, revision, title, instructions, curriculum_link, editor_position, updated_at)
   ON product.resource_drafts TO ACCOUNT_EXPORT_WORKER_ROLE;
+GRANT SELECT (id, uid, workspace_id, goal_kind, revision, data, updated_at)
+  ON product.career_goals TO ACCOUNT_EXPORT_WORKER_ROLE;
+GRANT SELECT (id, goal_id, kind, source_id, source_revision, title, note, created_at)
+  ON product.career_evidence TO ACCOUNT_EXPORT_WORKER_ROLE;
+GRANT SELECT (goal_id, revision, body, updated_at) ON product.self_reviews TO ACCOUNT_EXPORT_WORKER_ROLE;
+GRANT SELECT (id, goal_id, project_id, project_revision, created_at, revoked_at)
+  ON product.portfolio_shares TO ACCOUNT_EXPORT_WORKER_ROLE;

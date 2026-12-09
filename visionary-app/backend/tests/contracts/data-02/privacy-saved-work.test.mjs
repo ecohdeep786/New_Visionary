@@ -15,7 +15,7 @@ const { LearningWorkspaceAccess } = req('./dist/src/learning/learning-workspace-
 const q = value => '"' + value + '"';
 const digest = body => createHash('sha256').update(body).digest('hex');
 
-test('the export worker reads bounded personal Build, Ask and preparation using only the release grants', async t => {
+test('the export worker reads bounded personal Build, Ask, preparation and Growth using only the release grants', async t => {
   const environment = await stagingDatabase();
   t.after(() => environment.close());
   const { db, runtime, runtimeRole, schema } = environment;
@@ -96,6 +96,35 @@ test('the export worker reads bounded personal Build, Ask and preparation using 
   await assert.rejects(runtime.$transaction(verifySavedWorkReader), /export grants/);
   await db.$executeRawUnsafe('GRANT SELECT (instructions) ON resource_drafts TO ' + q(runtimeRole));
 
+  const teachingGoal = randomUUID(), professionalGoal = randomUUID(), shareId = randomUUID();
+  const reflection = 'Next week I will ask learners to explain the whole.';
+  const goalData = {
+    title: 'Compare fractions in diagrams', category: 'Mathematics', skill: 'Visual explanation',
+    outcome: 'Show where the models differ.', step: 'review', evidence: { source: null, note: '' }, portfolio: null, recipient: '',
+  };
+  const goals = [
+    [teachingGoal, uid, personal, 'teaching', goalData.title],
+    [professionalGoal, uid, personal, 'professional', 'Personal professional goal'],
+    [randomUUID(), uid, shared, 'professional', 'Shared-workspace goal'],
+    [randomUUID(), outsider, foreign, 'teaching', 'Foreign teaching goal'],
+    [randomUUID(), outsider, personal, 'professional', 'Other author goal'],
+  ];
+  for (const [id, owner, workspace, kind, title] of goals) {
+    await db.$executeRaw`INSERT INTO career_goals(id,uid,workspace_id,goal_kind,revision,data,updated_at)
+      VALUES (${id}::uuid,${owner},${workspace},${kind},1,${JSON.stringify({...goalData,title})}::jsonb,${savedAt})`;
+    await db.$executeRaw`INSERT INTO self_reviews(goal_id,revision,body,updated_at)
+      VALUES (${id}::uuid,1,${id === teachingGoal ? reflection : title},${savedAt})`;
+  }
+  const evidenceId = randomUUID();
+  await db.$executeRaw`INSERT INTO career_evidence(id,goal_id,kind,source_id,source_revision,title,note,created_at)
+    VALUES (${evidenceId}::uuid,${teachingGoal}::uuid,'project',${projectId},'1','Light journal','I tested the diagrams.',${savedAt})`;
+  await db.$executeRaw`INSERT INTO portfolio_shares(id,goal_id,recipient_uid,project_id,project_revision,snapshot_digest,snapshot,created_at,revoked_at)
+    VALUES (${shareId}::uuid,${teachingGoal}::uuid,${outsider},${projectId},1,${contentDigest},
+      '{"body":"Internal share payload"}'::jsonb,${savedAt},${savedAt})`;
+  await assert.rejects(runtime.$queryRaw`SELECT recipient_uid FROM portfolio_shares`, /permission denied/i);
+  await assert.rejects(runtime.$queryRaw`SELECT snapshot FROM portfolio_shares`, /permission denied/i);
+  await assert.rejects(runtime.$executeRaw`UPDATE self_reviews SET body='Replacement'`, /permission denied/i);
+
   const capture = (actor = uid, workspace = personal) => runtime.$transaction(tx => readSavedWork(tx,actor,workspace));
   const archive = await capture();
   assert.deepEqual(archive.savedBuild.projects.map(row=>row.id),[projectId]);
@@ -116,6 +145,22 @@ test('the export worker reads bounded personal Build, Ask and preparation using 
   assert.equal(Date.parse(createdAt), savedAt.getTime());
   assert.equal(Date.parse(updatedAt), savedAt.getTime());
   assert.doesNotMatch(JSON.stringify(archive), /Shared board|Foreign board|runtime-only-source|Classroom-only reply|Shared preparation|Foreign preparation|Other author preparation/);
+  const growth = archive.savedGrowth;
+  assert.deepEqual(Object.fromEntries(growth.goals.map(goal => [goal.id,goal.kind])), {
+    [teachingGoal]: 'teaching', [professionalGoal]: 'professional',
+  });
+  assert.deepEqual(growth.goals.find(goal => goal.id === teachingGoal).data, goalData);
+  assert.equal(growth.selfReviews.find(review => review.goalId === teachingGoal).body, reflection);
+  assert.deepEqual(growth.selfReviews.map(review => review.goalId).sort(), [teachingGoal,professionalGoal].sort());
+  assert.deepEqual(growth.evidence.map(({id,goalId,sourceId,sourceRevision,note}) => ({id,goalId,sourceId,sourceRevision,note})), [
+    {id:evidenceId,goalId:teachingGoal,sourceId:projectId,sourceRevision:'1',note:'I tested the diagrams.'},
+  ]);
+  assert.equal(growth.shares.length, 1);
+  const { createdAt: sharedAt, revokedAt, ...sharedRevision } = growth.shares[0];
+  assert.deepEqual(sharedRevision, {id:shareId,goalId:teachingGoal,projectId,projectRevision:1});
+  assert.equal(Date.parse(sharedAt), savedAt.getTime());
+  assert.equal(Date.parse(revokedAt), savedAt.getTime());
+  assert.doesNotMatch(JSON.stringify(growth), /Shared-workspace goal|Foreign teaching goal|Other author goal|Internal share payload|fixture-export-outsider/);
   const clipGrant = readFileSync('infrastructure/gcp/privacy/guide-clip-export-grants.sql', 'utf8').replace(/^--.*$/gm, '').trim();
   await db.$executeRawUnsafe(clipGrant.replace(/\bproduct\b/g, q(schema)).replaceAll('ACCOUNT_EXPORT_WORKER_ROLE', q(runtimeRole)));
   await runtime.$transaction(tx => verifySavedWorkReader(tx, true));
