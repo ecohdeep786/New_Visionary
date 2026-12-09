@@ -13,7 +13,7 @@ const route = name => mapping.registered.find(row => row.route === name);
 const mutation = change => { const value = structuredClone(mapping); change(value); return value; };
 
 test('committed source inventory is complete and reproducible', () => {
-  assert.deepEqual(verifyMapping(mapping), { registered:221, infrastructure:8, proposed:12, future:15, productGroups:46 });
+  assert.deepEqual(verifyMapping(mapping), { registered:224, infrastructure:8, proposed:12, future:15, productGroups:47 });
   assert.equal(route('POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/turns').profile, 'guideRunCommands');
   assert.equal(route('POST /api/workspaces/:workspaceId/guide/runs/:runId/cancel').profile, 'guideRunCommands');
   assert.equal(route('GET /api/workspaces/:workspaceId/learners').profile, 'classroomTeachingRead');
@@ -25,6 +25,10 @@ test('committed source inventory is complete and reproducible', () => {
   assert.equal(route('POST /api/workspaces/:workspaceId/submissions/:submissionId/study/guide').profile, 'classroomStudyGuide');
   assert.equal(route('POST /api/account/migration/local/:migrationId/commit').profile, 'deviceTransfer');
   assert.equal(route('GET /api/account/learning/history').profile, 'learningHistoryRead');
+  assert.equal(route('GET /api/account/learning/practice/tracks').profile, 'learningPracticeRead');
+  for (const action of ['next', 'hint']) {
+    assert.equal(route('POST /api/account/learning/practice/:topicId/' + action).profile, 'adaptivePractice');
+  }
   assert.equal(route('GET /api/account/preferences').profile, 'workspacePreference');
   assert.equal(route('PATCH /api/account/preferences').profile, 'workspacePreference');
   for (const method of ['GET', 'POST']) assert.equal(route(method + ' /api/account/support/intake').profile, 'accountSupport');

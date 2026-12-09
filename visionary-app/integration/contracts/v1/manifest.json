@@ -21,6 +21,9 @@
   "currentRoutes": {
     "GET /api/account/learning/sessions/:sessionId/resume": "existing-json",
     "GET /api/account/learning/practice": "existing-json",
+    "GET /api/account/learning/practice/tracks": "existing-json",
+    "POST /api/account/learning/practice/:topicId/next": "existing-json",
+    "POST /api/account/learning/practice/:topicId/hint": "existing-json",
     "GET /api/account/learning/history": "existing-json",
     "GET /api/account/migration/local/status": "existing-json",
     "POST /api/account/migration/local/sessions": "existing-json",
