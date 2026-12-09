@@ -4,8 +4,11 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { History, Info, Plus, VolumeX } from 'lucide-react';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { guideContinuityCopy } from '@/lib/guideContinuityCopy';
-import { guideAccessLost, guideClient, guideConversationKey, guideHistoryKey, guideSelection } from '@/services/guideClient';
+import { guideAccessLost, guideClient, guideConversationKey, guideHistoryFilters, guideHistoryKey, guidePath, guideSearch,
+  guideSelection, resolvedGuideSelection } from '@/services/guideClient';
+import { useGuideReadingPosition, useSaveGuideView } from '@/hooks/useGuideView';
 import GuideDraftComposer from '@/components/dashboard/GuideDraftComposer';
+import GuideConversationTitle from '@/components/dashboard/GuideConversationTitle';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
 
@@ -14,25 +17,37 @@ const subscribeOnline = callback => onlineManager.subscribe(callback);
 const isOnline = () => onlineManager.isOnline();
 const onlineOnServer = () => true;
 const readPolicy = { retry: false, staleTime: 0, gcTime: 0, refetchOnWindowFocus: 'always', refetchOnReconnect: 'always' };
-const askPath = ({ id, archived, after, learning, before } = {}) => {
-  const params = new URLSearchParams({ ...(id && { conversation: id }), ...(archived && { archived: '1' }),
-    ...(after && { after }), ...(learning && { learning }), ...(before && { before: String(before) }) });
-  return '/dashboard/ask' + (params.size ? '?' + params : '');
-};
+const filterLabel = { all: 'All topics', general: 'General', lesson: 'Lesson', curriculum: 'Curriculum', classwork: 'Classwork' };
+
+function GuideHistoryFilters({ scope, ready, t, apply }) {
+  const [q, setQuery] = useState(scope.q);
+  const [filter, setFilter] = useState(scope.filter);
+  return <form className="guide-history-form" onSubmit={event => {
+    event.preventDefault();
+    if (ready) apply({ q: guideSearch(q), filter });
+  }}>
+    <label>{t('Search conversations')}
+      <input type="search" className="v-field" value={q} maxLength={120} autoComplete="off" onChange={event => setQuery(event.target.value)} />
+    </label>
+    <label>{t('Topic')}
+      <select className="v-field" value={filter} onChange={event => setFilter(event.target.value)}>
+        {guideHistoryFilters.map(item => <option key={item} value={item}>{t(filterLabel[item])}</option>)}
+      </select>
+    </label>
+    <ProductAction type="submit" disabled={!ready}>{t('Search')}</ProductAction>
+  </form>;
+}
 
 export default function GuideConversations({ uid, workspaceId, locale, contextCandidate, renderContext, unavailableCopy }) {
   const [params] = useSearchParams();
   const online = useSyncExternalStore(subscribeOnline, isOnline, onlineOnServer);
-  const scope = guideSelection(params);
+  const requested = guideSelection(params);
   const client = useMemo(() => guideClient(uid, workspaceId, currentAccount), [uid, workspaceId]);
-  const historyKey = guideHistoryKey(uid, workspaceId, scope.archived, scope.after);
-  const history = useQuery({ ...readPolicy, queryKey: historyKey, queryFn: ({ signal }) => client.list(scope, signal),
+  const historyKey = guideHistoryKey(uid, workspaceId, requested);
+  const history = useQuery({ ...readPolicy, queryKey: historyKey, queryFn: ({ signal }) => client.list(requested, signal),
     refetchInterval: 30000 });
-  const implicitAllowed = !scope.learning && !scope.archived && !scope.after;
-  const firstId = implicitAllowed ? history.data?.items[0]?.id : null;
-  const [implicitId, setImplicitId] = useState(firstId);
-  const id = scope.id ?? (implicitAllowed ? implicitId ?? firstId : null);
-  useEffect(() => { if (firstId) setImplicitId(prior => prior ?? firstId); }, [firstId]);
+  const scope = resolvedGuideSelection(requested, history.data);
+  const { id } = scope;
   const key = useMemo(() => guideConversationKey(uid, workspaceId, id, scope.before), [uid, workspaceId, id, scope.before]);
   const conversation = useQuery({ ...readPolicy, queryKey: key, queryFn: ({ signal }) => client.detail(id, signal, scope.before),
     enabled: Boolean(id), refetchInterval: query =>
@@ -48,14 +63,35 @@ export default function GuideConversations({ uid, workspaceId, locale, contextCa
   const disabled = history.error?.code === 'guide_disabled';
   const liveList = guideAccessLost(history.error) ? null : history.data;
   const detail = guideAccessLost(conversation.error) || guideAccessLost(history.error) ? null : conversation.data;
+  const [draftPending, setDraftPending] = useState(false);
+  const [searchView, setSearchView] = useState(null);
+  const reading = useGuideReadingPosition(scope, liveList?.view?.position, Boolean(liveList), Boolean(detail));
+  const view = useSaveGuideView(client, liveList?.view, searchView ?? reading.position, ready && !scope.resume &&
+    (Boolean(searchView) || !history.isFetching && !scope.learning &&
+      (!id || Boolean(detail) && conversation.isSuccess && !conversation.isPaused)));
   const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
   useEffect(() => () => createAbort.current?.abort(), []);
+  const resolvedPath = guidePath(scope);
+  useEffect(() => {
+    if (!requested.resume || !liveList || (!id && !liveList.view?.revision)) return;
+    const next = guideSelection(new URLSearchParams(resolvedPath.split('?')[1]));
+    cache.setQueryData(guideHistoryKey(uid, workspaceId, next), liveList);
+    nav(resolvedPath, { replace: true });
+  }, [cache, id, liveList, nav, requested.resume, resolvedPath, uid, workspaceId]);
+  useEffect(() => {
+    if (!view.saved || !searchView) return;
+    const { q, filter, archived } = searchView;
+    nav(guidePath({ search: Boolean(q), filter, archived }));
+    void cache.invalidateQueries({ queryKey: ['account', uid, 'guide-history', workspaceId] });
+    setSearchView(null);
+  }, [cache, nav, searchView, uid, view.saved, workspaceId]);
   const onRead = useCallback(async latest => {
     await cache.cancelQueries({ queryKey: key, exact: true });
     const denied = cache.getQueryState(key)?.error;
     if (guideAccessLost(denied)) throw denied;
     const present = cache.getQueryData(key);
     if ((!present?.conversation.archivedAt || latest.conversation.archivedAt) &&
+        (present?.conversation.titleRevision ?? 0) <= (latest.conversation.titleRevision ?? 0) &&
         (present?.draft?.revision ?? 0) <= (latest.draft?.revision ?? 0)) cache.setQueryData(key, latest);
     void cache.invalidateQueries({ queryKey: ['account', uid, 'guide-history', workspaceId] });
     void cache.invalidateQueries({ queryKey: ['account', uid, 'continuity-next', workspaceId] });
@@ -78,7 +114,7 @@ export default function GuideConversations({ uid, workspaceId, locale, contextCa
       controller.signal.throwIfAborted();
       cache.setQueryData(guideConversationKey(uid, workspaceId, attempt.conversationId), created);
       creation.current = null;
-      nav(askPath({ id: attempt.conversationId }));
+      nav(guidePath({ id: attempt.conversationId }));
     } catch (error) {
       if (controller.signal.aborted) return;
       if ([400, 401, 403, 404, 409].includes(error?.status)) creation.current = null;
@@ -114,11 +150,13 @@ export default function GuideConversations({ uid, workspaceId, locale, contextCa
           {conversation.isError && !guideAccessLost(conversation.error) && <ProductAction onClick={() => conversation.refetch()}>{t('Try again')}</ProductAction>}
         </ProductPanel>}
         {detail && <>
-          {detail.conversation.title && <h2 className="text-xl font-medium break-words [overflow-wrap:anywhere]">{detail.conversation.title}</h2>}
+          <GuideConversationTitle key={id} conversation={detail.conversation} client={client} before={scope.before}
+            onRead={onRead} editable={!detail.conversation.archivedAt && !detail.context?.historical}
+            ready={viewReady} t={t} />
           {['pending', 'running'].includes(detail.run?.status) && <p className="v-muted" role="status">{t('Guide is still working…')}</p>}
           {detail.run?.status === 'failed' && <p className="v-muted" role="status">{t('The last reply could not be completed.')}</p>}
-          {detail.turns.length > 0 && <ol className="guide-thread-turns" aria-label={t('Guide conversation')}>
-            {detail.turns.map(turn => <li key={turn.sequence}>
+          {detail.turns.length > 0 && <ol {...reading.thread} className="guide-thread-turns" tabIndex={0} aria-label={t('Guide conversation')}>
+            {detail.turns.map(turn => <li key={turn.sequence} data-sequence={turn.sequence}>
               <div className="mb-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <p className="text-sm font-semibold">{turn.role === 'user' ? t('You') : turn.origin === 'device' ? t('Saved Guide message') : 'Visionary Guide'}</p>
                 {turn.origin === 'device' && <time dateTime={turn.createdAt} className="text-xs v-muted">{date.format(new Date(turn.createdAt))}</time>}
@@ -127,13 +165,14 @@ export default function GuideConversations({ uid, workspaceId, locale, contextCa
             </li>)}
           </ol>}
           {(detail.before || scope.before) && <nav className="my-3 flex flex-wrap gap-2" aria-label={t('Conversation pages')}>
-            {detail.before && <ProductAction variant="quiet" to={askPath({ ...scope, id, before: detail.before })}>{t('Older messages')}</ProductAction>}
-            {scope.before && <ProductAction variant="quiet" to={askPath({ ...scope, id, before: null })}>{t('Latest messages')}</ProductAction>}
+            {detail.before && <ProductAction variant="quiet" to={guidePath({ ...scope, id, before: detail.before })}>{t('Older messages')}</ProductAction>}
+            {scope.before && <ProductAction variant="quiet" to={guidePath({ ...scope, id, before: null })}>{t('Latest messages')}</ProductAction>}
           </nav>}
-          {!scope.before && <GuideDraftComposer key={id} detail={detail} client={client} ready={viewReady} onRead={onRead} t={t} />}
+          {!scope.before && <GuideDraftComposer key={id} detail={detail} client={client} ready={viewReady} onRead={onRead}
+            onPending={setDraftPending} t={t} />}
         </>}
         {!id && ready && <ProductPanel className="guide-thread-empty">
-          <p>{t('Start a conversation to save a question with your account.')}</p>
+          <p>{t(liveList?.items.length ? 'Choose a conversation to open it.' : 'Start a conversation to save a question with your account.')}</p>
           <ProductAction variant="primary" onClick={start} busy={starting}>
             <Plus size={18} aria-hidden="true" />{t(startFailed ? 'Try again' : 'New conversation')}
           </ProductAction>
@@ -150,22 +189,39 @@ export default function GuideConversations({ uid, workspaceId, locale, contextCa
             <Plus size={18} aria-hidden="true" />
           </ProductAction>}
         </div>
-        {liveList.items.length > 0 ? <ul className="guide-account-history-list">
+        <GuideHistoryFilters key={JSON.stringify([scope.q, scope.filter])} scope={scope}
+          ready={ready && !searchView && !scope.resume && !draftPending} t={t}
+          apply={filters => setSearchView({ q: filters.q, filter: filters.filter, archived: scope.archived, after: null,
+            conversationId: null, before: null, anchor: null, offset: 0, listScroll: 0 })} />
+        {liveList.items.length > 0 ? <ul {...reading.history} className="guide-account-history-list" tabIndex={0} aria-label={t('Conversation results')}>
           {liveList.items.map(item => <li key={item.id}>
-            <ProductAction variant="quiet" to={askPath({ id: item.id, archived: scope.archived })}
+            <ProductAction variant="quiet" to={guidePath({ ...scope, id: item.id, before: null, learning: null })}
               aria-current={id === item.id ? 'page' : undefined}>
-              <span className="min-w-0 [overflow-wrap:anywhere]">{item.title ?? t('Conversation from {date}', { date: date.format(new Date(item.createdAt)) })}</span>
+              <span className="guide-history-result">
+                <span>{item.title ?? t('Conversation from {date}', { date: date.format(new Date(item.createdAt)) })}</span>
+                {(item.title || item.contextKind) && <span className="guide-history-meta">
+                  {item.contextKind && <span>{t(filterLabel[item.contextKind])}</span>}
+                  {item.title && <time dateTime={item.updatedAt}>{date.format(new Date(item.updatedAt))}</time>}
+                </span>}
+              </span>
             </ProductAction>
           </li>)}
-        </ul> : <p className="text-sm v-muted">{t(scope.archived ? 'No archived conversations' : 'No conversations yet')}</p>}
+        </ul> : <p className="text-sm v-muted">{t(scope.q || scope.filter !== 'all'
+          ? 'No conversations match these filters.' : scope.archived ? 'No archived conversations' : 'No conversations yet')}</p>}
         <div className="guide-history-links">
-          {liveList.nextCursor && <ProductAction variant="quiet" to={askPath({ id, archived: scope.archived, after: liveList.nextCursor, learning: scope.learning })}>
+          {liveList.nextCursor && <ProductAction variant="quiet" to={guidePath({ ...scope, after: liveList.nextCursor })}>
             {t('Older conversations')}
           </ProductAction>}
-          <ProductAction variant="quiet" to={askPath({ id, archived: !scope.archived, learning: scope.learning })}>
+          {scope.after && <ProductAction variant="quiet" to={guidePath({ ...scope, after: null })}>{t('First page')}</ProductAction>}
+          <ProductAction variant="quiet" to={guidePath({ ...scope, archived: !scope.archived, after: null, id: null, before: null })}>
             {t(scope.archived ? 'Open recent conversations' : 'Open archived conversations')}
           </ProductAction>
         </div>
+        {view.saved && <p className="text-xs v-muted" role="status">{t('View saved to your account')}</p>}
+        {['conflict', 'retry'].includes(view.phase) && <div className="guide-history-notice" role="status">
+          <p>{t(view.phase === 'conflict' ? 'Your saved view changed on another device.' : 'The view save could not be confirmed.')}</p>
+          <ProductAction variant="quiet" disabled={!ready} onClick={view.retry}>{t(view.phase === 'conflict' ? 'Save this view' : 'Try again')}</ProductAction>
+        </div>}
       </ProductPanel>}
     </div>
   </>;

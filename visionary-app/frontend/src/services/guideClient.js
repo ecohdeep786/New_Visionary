@@ -9,22 +9,67 @@ const counter = value => Number.isSafeInteger(value) && value >= 0 && value <= 2
 const unconfirmed = () => Object.assign(new Error('Your saved conversation could not be confirmed.'), { status: 503 });
 const reference = value => typeof value === 'string' && uuid.test(value);
 const runStates = ['pending', 'running', 'completed', 'failed', 'cancelled'];
+export const guideHistoryFilters = ['all', 'general', 'lesson', 'curriculum', 'classwork'];
+const historyCursor = value => typeof value === 'string' && value.length === 61 && value[24] === '~' &&
+  timestamp(value.slice(0, 24)) && reference(value.slice(25));
+const positive = value => counter(value) && value > 0;
+const positionNumber = value => counter(value) && value <= 1000000;
 
-export const guideHistoryKey = (uid, workspaceId, archived, after) => ['account', uid, 'guide-history', workspaceId, archived, after];
+export const guideHistoryKey = (uid, workspaceId, { archived, after, filter, resume, search }) =>
+  ['account', uid, 'guide-history', workspaceId, archived, after, filter, resume, search];
 export const guideConversationKey = (uid, workspaceId, id, before = null) =>
   ['account', uid, 'guide-conversation', workspaceId, id, ...(before === null ? [] : [before])];
 export const guideAccessLost = error => [401, 403, 404].includes(error?.status);
+
+export function guideSearch(value) {
+  return value.normalize('NFC').replace(/[\p{Cc}\p{Surrogate}]/gu, '').trim().slice(0, 120).replace(/\p{Surrogate}/gu, '').trimEnd();
+}
 
 export function guideSelection(search) {
   const id = search.get('conversation');
   const cursor = search.get('before');
   const before = id && cursor && /^[1-9][0-9]{0,9}$/.test(cursor) && counter(Number(cursor)) ? Number(cursor) : null;
-  return { id, archived: search.get('archived') === '1', after: search.get('after'), learning: search.get('learning'), before };
+  const filter = search.get('filter');
+  const after = search.get('after');
+  return { id, archived: search.get('archived') === '1', after: historyCursor(after) ? after : null,
+    q: '', search: search.get('search') === '1', filter: guideHistoryFilters.includes(filter) ? filter : 'all',
+    learning: search.get('learning'), before,
+    resume: !['conversation','archived','after','search','filter','learning','before','history'].some(key => search.has(key)) };
+}
+
+export function resolvedGuideSelection(scope, list) {
+  if (!scope.resume) return scope.search ? { ...scope, q: list?.view?.position.q ?? '' } : scope;
+  const position = list?.view?.revision ? list.view.position : null;
+  if (!position) return { ...scope, id: list?.items[0]?.id ?? null };
+  const { q, filter, archived, after, before, conversationId } = position;
+  return { ...scope, q, search: Boolean(q), filter, archived, after, before, id: conversationId };
+}
+
+export function guidePath({ id, archived, after, search, filter, learning, before } = {}) {
+  const params = new URLSearchParams({ ...(id && { conversation: id }), ...(archived && { archived: '1' }),
+    ...(after && { after }), ...(search && { search: '1' }), ...(filter && filter !== 'all' && { filter }),
+    ...(learning && { learning }), ...(before && { before: String(before) }) });
+  if (!params.size) params.set('history', '1');
+  return '/dashboard/ask?' + params;
+}
+
+function viewed(value) {
+  if (!counter(value?.revision) || !value.position || typeof value.position !== 'object') throw unconfirmed();
+  const { q, filter, archived, after, conversationId, before, anchor, offset, listScroll } = value.position;
+  if (typeof q !== 'string' || guideSearch(q) !== q || !guideHistoryFilters.includes(filter) ||
+      typeof archived !== 'boolean' || after !== null && !historyCursor(after) ||
+      conversationId !== null && !reference(conversationId) || before !== null && !positive(before) ||
+      anchor !== null && !positive(anchor) || !positionNumber(offset) || !positionNumber(listScroll) ||
+      !conversationId && (before !== null || anchor !== null) || anchor === null && offset !== 0 ||
+      before !== null && anchor !== null && anchor >= before) throw unconfirmed();
+  return { revision: value.revision, position: { q, filter, archived, after, conversationId, before, anchor, offset, listScroll } };
 }
 
 function historyItem(item) {
   if (!reference(item?.id) || typeof item.hasContext !== 'boolean' || !timestamp(item.createdAt) ||
       !timestamp(item.updatedAt) || (item.archivedAt !== null && !timestamp(item.archivedAt)) ||
+      (item.titleRevision !== undefined && !counter(item.titleRevision)) ||
+      (item.contextKind !== undefined && item.contextKind !== null && !guideHistoryFilters.slice(2).includes(item.contextKind)) ||
       (item.title !== undefined && (typeof item.title !== 'string' || !item.title.trim() || item.title.length > 180))) throw unconfirmed();
   return item;
 }
@@ -55,7 +100,8 @@ function conversationContext(value) {
 }
 
 export function guideClient(uid, workspaceId, currentAccount, transport = request) {
-  const base = '/' + encodeURIComponent(workspaceId) + '/guide/conversations';
+  const guide = '/' + encodeURIComponent(workspaceId) + '/guide';
+  const base = guide + '/conversations';
   const guard = () => {
     if (!uid || currentAccount() !== uid) throw Object.assign(new Error('The signed-in account changed.'), { status: 401 });
     if (typeof workspaceId !== 'string' || !workspace.test(workspaceId)) throw unconfirmed();
@@ -79,8 +125,10 @@ export function guideClient(uid, workspaceId, currentAccount, transport = reques
     return reply;
   }
   return {
-    async list({ after, archived } = {}, signal) {
-      const params = new URLSearchParams({ ...(after && { after }), ...(archived && { archived: '1' }) });
+    async list({ after, archived, search, filter, resume } = {}, signal) {
+      const params = new URLSearchParams(resume ? { resume: '1' } : {
+        ...(after && { after }), ...(archived && { archived: '1' }), ...(search && { search: '1' }), ...(filter && filter !== 'all' && { filter }),
+      });
       const reply = await send(base + (params.size ? '?' + params : ''), signal);
       const capabilities = reply.intelligence?.capabilities;
       if (!Array.isArray(reply.items) || reply.items.length > 20 ||
@@ -90,7 +138,8 @@ export function guideClient(uid, workspaceId, currentAccount, transport = reques
             !['ready', 'awaiting_model_runtime', 'degraded'].includes(item.state) ||
             (item.state === 'ready' ? typeof item.adapterVersion !== 'string' : item.adapterVersion !== null)) ||
           new Set(capabilities.map(item => item.capability)).size !== 5) throw unconfirmed();
-      return { items: reply.items.map(historyItem), nextCursor: reply.nextCursor, capabilities };
+      return { items: reply.items.map(historyItem), nextCursor: reply.nextCursor, capabilities,
+        view: reply.view === undefined ? null : viewed(reply.view) };
     },
     async detail(id, signal, before = null) {
       const reply = await send(conversationPath(id) + (before ? '?before=' + before : ''), signal);
@@ -114,6 +163,13 @@ export function guideClient(uid, workspaceId, currentAccount, transport = reques
     },
     archive(id, command, signal) {
       return write(conversationPath(id) + '/archive', id, command, 'guide.conversation.archived', Math.max(1, command.expectedRevision), signal);
+    },
+    rename(id, command, signal) {
+      return write(conversationPath(id) + '/title', id, command, 'guide.conversation.renamed', command.expectedRevision + 1, signal);
+    },
+    async readView(signal) { return viewed((await send(guide + '/view', signal)).view); },
+    saveView(command, signal) {
+      return write(guide + '/view', null, command, 'guide.view.saved', command.expectedRevision + 1, signal);
     },
   };
 }

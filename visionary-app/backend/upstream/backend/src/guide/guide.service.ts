@@ -10,18 +10,19 @@ import { PersonalCurriculumService } from '../learning/personal-curriculum.servi
 import { WorkspaceRuntimeConnection } from '../overview/workspace-runtime-connection';
 import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-identity';
 import { classworkGuideContext, visibleGuideContext } from './classwork-guide-source';
-import { guideDraftTextLimit, type archiveInput, type createConversation, type draftInput, type GuideContextInput, type historyQuery } from './guide.contract';
+import { emptyGuidePosition, guideDraftTextLimit, historyCursor, readGuidePosition, type archiveInput, type createConversation,
+  type draftInput, type GuideContextInput, type GuidePosition, type guideTitleInput, type guideViewInput, type historyQuery } from './guide.contract';
 
 type Actor = { uid: string; workspaceId: string };
 type Tx = Prisma.TransactionClient;
-type Command = { uid: string; workspaceId: string; conversationId: string; commandId: string; kind: string; payloadDigest: string };
+type Command = { uid: string; workspaceId: string; conversationId: string | null; commandId: string; kind: string; payloadDigest: string };
 const PAGE_SIZE = 20;
 const unavailable = () => new NotFoundException({ code: 'guide_unavailable', message: 'This conversation or workspace is unavailable.' });
 const changed = () => new ConflictException({ code: 'revision_conflict', message: 'This conversation changed on another device.' });
 const versionChanged = () => classroomConflict('study_version_changed', 'Open the current assignment version to continue in Ask.');
 const hash = (parts: unknown[]) => createHash('sha256').update(JSON.stringify(parts)).digest('hex');
 
-type HistoryRow = Pick<GuideConversation, 'id' | 'title' | 'contextKind' | 'createdAt' | 'updatedAt' | 'archivedAt'>;
+type HistoryRow = Pick<GuideConversation, 'id' | 'title' | 'titleRevision' | 'contextKind' | 'createdAt' | 'updatedAt' | 'archivedAt'>;
 const runSelect = { id: true, status: true, adapterVersion: true, createdAt: true, updatedAt: true } satisfies Prisma.GuideRunSelect;
 const TURN_PAGE_SIZE = 8;
 
@@ -30,8 +31,13 @@ function runView(run: Prisma.GuideRunGetPayload<{ select: typeof runSelect }> | 
 }
 
 function item(row: HistoryRow) {
-  return { id: row.id, ...(row.title !== null && { title: row.title }), hasContext: row.contextKind !== null, createdAt: row.createdAt.toISOString(),
+  return { id: row.id, ...(row.title !== null && { title: row.title }), titleRevision: row.titleRevision,
+    contextKind: row.contextKind, hasContext: row.contextKind !== null, createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(), archivedAt: row.archivedAt?.toISOString() ?? null };
+}
+
+function sourceTitle(title: string) {
+  return title.replace(/\p{Cc}/gu, ' ').trim().normalize('NFC').slice(0, 180).replace(/\p{Surrogate}/gu, '').trim() || null;
 }
 
 async function authorize(tx: Tx, { uid, workspaceId }: Actor) {
@@ -116,19 +122,72 @@ export class GuideService {
     return { row, classwork };
   }
 
-  list(actor: Actor, { cursor, archived }: ReturnType<typeof historyQuery>) {
+  private async savedView(tx: Tx, actor: Actor) {
+    const row = await tx.guideWorkspaceView.findUnique({ where: { uid_workspaceId: actor },
+      select: { revision: true, position: true } });
+    if (!row) return { revision: 0, position: emptyGuidePosition() };
+    let position: GuidePosition;
+    try { position = readGuidePosition(row.position); }
+    catch { throw new ServiceUnavailableException('Your saved Guide view could not be checked.'); }
+    if (position.conversationId) {
+      const [visible] = await tx.$queryRaw<{ id: string }[]>`
+        SELECT g.id FROM guide_conversations g WHERE g.id=${position.conversationId}
+          AND g.uid=${actor.uid} AND g."workspaceId"=${actor.workspaceId}
+          AND ${visibleGuideContext(actor, this.classroomEnabled)}`;
+      if (!visible) position = { ...position, conversationId: null, before: null, anchor: null, offset: 0 };
+    }
+    return { revision: row.revision, position };
+  }
+
+  readView(actor: Actor) {
+    return this.scoped(actor, async tx => ({ version: 1, ...actor, view: await this.savedView(tx, actor) }));
+  }
+
+  saveView(actor: Actor, { commandId, expectedRevision, position }: ReturnType<typeof guideViewInput>) {
+    const command = this.newCommand(actor, 'guide.view.saved', null, commandId, { expectedRevision, position });
     return this.scoped(actor, async tx => {
+      if (position.conversationId) {
+        await this.conversation(tx, actor, position.conversationId, true);
+        if (position.anchor !== null) {
+          const [present] = await tx.$queryRaw<{ allowed: boolean }[]>`
+            WITH earlier AS (SELECT sequence FROM guide_device_turns WHERE "conversationId"=${position.conversationId}),
+            boundary AS (SELECT COALESCE(max(sequence),0) AS last FROM earlier)
+            SELECT (EXISTS (SELECT 1 FROM earlier WHERE sequence=${position.anchor}) OR
+              EXISTS (SELECT 1 FROM guide_turns t CROSS JOIN boundary
+                WHERE t."conversationId"=${position.conversationId} AND t.sequence=${position.anchor}-boundary.last)) AS allowed`;
+          if (!present?.allowed) throw changed();
+        }
+      }
+      const prior = await this.prior(tx, command);
+      if (prior) return prior;
+      const current = await tx.guideWorkspaceView.findUnique({ where: { uid_workspaceId: actor }, select: { revision: true } });
+      if ((current?.revision ?? 0) !== expectedRevision) throw changed();
+      const saved = { revision: expectedRevision + 1, position, updatedAt: new Date() };
+      await tx.guideWorkspaceView.upsert({ where: { uid_workspaceId: actor },
+        update: saved, create: { ...actor, ...saved }, select: { revision: true } });
+      return this.commit(tx, command, saved.revision);
+    }, true);
+  }
+
+  list(actor: Actor, query: ReturnType<typeof historyQuery>) {
+    return this.scoped(actor, async tx => {
+      const view = await this.savedView(tx, actor);
+      const { cursor, archived, filter } = query.resume
+        ? { cursor: historyCursor(view.position.after), archived: view.position.archived, filter: view.position.filter } : query;
+      const q = query.resume || query.search ? view.position.q : '';
       const boundary = cursor?.updatedAt.toISOString();
       const rows = await tx.$queryRaw<HistoryRow[]>`
-        SELECT g.id, g."title", g."contextKind", g."createdAt", g."updatedAt", g."archivedAt"
+        SELECT g.id, g."title", g."titleRevision", g."contextKind", g."createdAt", g."updatedAt", g."archivedAt"
         FROM guide_conversations g WHERE g.uid=${actor.uid} AND g."workspaceId"=${actor.workspaceId}
           AND ${archived ? Prisma.sql`g."archivedAt" IS NOT NULL` : Prisma.sql`g."archivedAt" IS NULL`}
           AND ${visibleGuideContext(actor, this.classroomEnabled)}
+          ${q ? Prisma.sql`AND strpos(lower(COALESCE(g.title,'')),lower(${q}))>0` : Prisma.empty}
+          ${filter !== 'all' ? Prisma.sql`AND g."contextKind" IS NOT DISTINCT FROM ${filter === 'general' ? null : filter}::text` : Prisma.empty}
           ${cursor ? Prisma.sql`AND (g."updatedAt", g.id)<(${boundary}::timestamp, ${cursor.id})` : Prisma.empty}
         ORDER BY g."updatedAt" DESC, g.id DESC LIMIT ${PAGE_SIZE + 1}`;
       const items = rows.slice(0, PAGE_SIZE).map(item);
       const last = items.at(-1);
-      return { version: 1, ...actor, items, nextCursor: rows.length > PAGE_SIZE && last ? last.updatedAt + '~' + last.id : null };
+      return { version: 1, ...actor, view, items, nextCursor: rows.length > PAGE_SIZE && last ? last.updatedAt + '~' + last.id : null };
     });
   }
 
@@ -191,7 +250,7 @@ export class GuideService {
     });
   }
 
-  private newCommand(actor: Actor, kind: string, conversationId: string, commandId: string, payload: unknown): Command {
+  private newCommand(actor: Actor, kind: string, conversationId: string | null, commandId: string, payload: unknown): Command {
     return { ...actor, kind, conversationId, commandId, payloadDigest: hash([actor.workspaceId, kind, conversationId, payload]) };
   }
 
@@ -230,6 +289,7 @@ export class GuideService {
       const replay = await this.prior(tx, command);
       if (replay) return replay;
       await tx.guideConversation.create({ data: { ...actor, id: conversationId,
+        title: context ? sourceTitle(context.title) : null,
         contextKind: context?.kind, contextId: context?.id, sourceRevision: context?.sourceRevision }, select: { id: true } });
       return this.commit(tx, command, 1);
     }, true);
@@ -246,12 +306,12 @@ export class GuideService {
         const scope = { uid, workspaceId, contextKind: 'classwork', contextId: submissionId, sourceRevision: String(version) };
         const existing = await tx.guideConversation.findFirst({ where: { ...scope, archivedAt: null }, select: { id: true } });
         if (existing) return { id: existing.id, assignmentVersion: version };
-        await assignmentVersion(tx, submission.assignment_id, version);
+        const assigned = await assignmentVersion(tx, submission.assignment_id, version);
         const [draft] = await tx.$queryRaw<{ question: string; revision: number }[]>`
           SELECT question,revision FROM classwork_studies WHERE submission_id=${submissionId}::uuid AND assignment_version=${version}`;
         if ((draft?.revision ?? 0) !== expectedRevision) throw classroomRevisionConflict();
         const id = randomUUID();
-        await tx.guideConversation.create({ data: { ...scope, id }, select: { id: true } });
+        await tx.guideConversation.create({ data: { ...scope, id, title: sourceTitle(assigned.title) }, select: { id: true } });
         if (draft?.question && draft.question.length <= guideDraftTextLimit) {
           const end = draft.question.length;
           await tx.guideDraft.create({ data: { conversationId: id, text: draft.question, revision: 1,
@@ -296,6 +356,20 @@ export class GuideService {
       const updatedAt = new Date();
       await tx.guideConversation.update({ where: { id }, data: { updatedAt, archivedAt: updatedAt }, select: { id: true } });
       return this.commit(tx, command, Math.max(1, expectedRevision));
+    }, true);
+  }
+
+  rename(actor: Actor, id: string, { commandId, expectedRevision, title }: ReturnType<typeof guideTitleInput>) {
+    const command = this.newCommand(actor, 'guide.conversation.renamed', id, commandId, { expectedRevision, title });
+    return this.scoped(actor, async tx => {
+      const { row, classwork } = await this.conversation(tx, actor, id, true);
+      const prior = await this.prior(tx, command);
+      if (prior) return prior;
+      if (row.archivedAt || row.titleRevision !== expectedRevision) throw changed();
+      if (classwork?.historical) throw versionChanged();
+      const revision = expectedRevision + 1;
+      await tx.guideConversation.update({ where: { id }, data: { title, titleRevision: revision }, select: { id: true } });
+      return this.commit(tx, command, revision);
     }, true);
   }
 

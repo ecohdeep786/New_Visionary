@@ -948,6 +948,22 @@
           "afterSha256": "54088007fd92319a9ecdc7169acf7cf3ca9f478060855b793b59434c74dc8716"
         }
       ]
+    },
+    {
+      "id": "2026-12-09-guide-saved-view",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, WP-03 and AC-23.",
+      "reason": "Store private Guide history filters, conversation titles and reading positions under the account and workspace.",
+      "diff": "integration/upstream-patches/2026-12-09-guide-saved-view.patch",
+      "diffSha256": "f83ecf2bc0433cb5b78146ef2d212b688e18340b9a21e11e7a1c9d4582e73d82",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "54088007fd92319a9ecdc7169acf7cf3ca9f478060855b793b59434c74dc8716",
+          "afterSha256": "a50a95c962c02f9a79e432ce43df01272a23c93a94b629862c042ac44ebae419"
+        }
+      ]
     }
   ]
 }

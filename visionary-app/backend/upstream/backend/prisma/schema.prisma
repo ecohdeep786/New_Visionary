@@ -457,6 +457,7 @@ model Person {
   classroomCommands ClassroomCommand[]
   classroomGradebookPreferences ClassroomGradebookPreference[]
   guideConversations GuideConversation[]
+  guideWorkspaceViews GuideWorkspaceView[]
   preferences AccountPreference?
   localMigrations LocalMigration[]
   activities Activity[]
@@ -497,6 +498,7 @@ model Workspace {
   classroomCommands ClassroomCommand[]
   classroomGradebookPreferences ClassroomGradebookPreference[]
   guideConversations GuideConversation[]
+  guideWorkspaceViews GuideWorkspaceView[]
   lastActiveFor AccountPreference[]
   localMigrations LocalMigration[]
   libraryReadingPositions LibraryReadingPosition[]
@@ -982,6 +984,7 @@ model GuideConversation {
   uid            String
   workspaceId    String
   title          String?
+  titleRevision  Int        @default(0)
   deviceFingerprint String?
   contextKind    String?
   contextId      String?
@@ -999,6 +1002,20 @@ model GuideConversation {
   @@unique([id, deviceFingerprint], map: "guide_conversations_device_identity_key")
   @@index([uid, workspaceId, updatedAt, id], map: "guide_conversations_owner_history_idx")
   @@map("guide_conversations")
+}
+
+model GuideWorkspaceView {
+  uid         String
+  workspaceId String
+  revision    Int
+  position    Json
+  updatedAt   DateTime @default(now())
+  person      Person @relation(fields: [uid], references: [uid], onDelete: Cascade)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@id([uid, workspaceId])
+  @@index([workspaceId], map: "guide_workspace_views_workspace_idx")
+  @@map("guide_workspace_views")
 }
 
 model GuideDraft {

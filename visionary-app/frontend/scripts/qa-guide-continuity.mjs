@@ -82,7 +82,7 @@ async function privileges(fixture) {
   const { checkGuideAccess } = backendFixture.req('./dist/src/platform/production-readiness.js');
   const schema = '"' + fixture.schema + '"';
   const role = '"' + fixture.runtimeRole + '"';
-  const tables = ['guide_conversations', 'guide_drafts', 'guide_turns', 'guide_runs', 'guide_run_events']
+  const tables = ['guide_conversations', 'guide_drafts', 'guide_workspace_views', 'guide_turns', 'guide_runs', 'guide_run_events', 'guide_device_turns']
     .map(table => schema + '.' + table);
   await fixture.admin.$executeRawUnsafe('REVOKE ALL ON ' + tables.join(', ') + ' FROM ' + role);
   await fixture.admin.$executeRawUnsafe('REVOKE ALL ON ' + schema + '.command_results FROM ' + role);
@@ -286,6 +286,78 @@ try {
   assert.equal(afterArchive.status, 409);
   await capture(second, 'guide-archived-phone.png');
   note('Archiving preserves the readable context and draft while blocking further edits.');
+
+  await first.context().close();
+  await second.context().close();
+  const older = randomUUID();
+  const selectedName = 'Canopy observations % 01';
+  await realm.f.db.guideConversation.createMany({ data: [
+    ...Array.from({ length: 24 }, (_, index) => ({ id: index === 0 ? older : randomUUID(), uid: me.personId, workspaceId: me.workspaceId,
+      title: 'Canopy observations % ' + String(index + 1).padStart(2, '0'),
+      updatedAt: new Date(Date.UTC(2026, 11, 3, 10, index)) })),
+    { id: randomUUID(), title: 'Canopy observations without a marker', uid: me.personId, workspaceId: me.workspaceId },
+    { id: randomUUID(), title: selectedName, uid: stranger.personId, workspaceId: stranger.workspaceId },
+  ] });
+  await realm.f.db.guideTurn.createMany({ data: Array.from({ length: 18 }, (_, index) => ({
+    conversationId: older, sequence: index + 1, role: 'user',
+    text: 'Canopy note ' + (index + 1) + '\nI compared each reading with the previous observation.\n' +
+      'I checked how the position of the branches changed the amount of light on each tray.\n'.repeat(5),
+  })) });
+  const readingDesktop = await open(desktop, email);
+  const viewRoute = '/api/workspaces/' + me.workspaceId + '/guide/view';
+  const historyFilter = readingDesktop.getByRole('searchbox', { name: 'Search conversations' });
+  await readingDesktop.goto(realm.base + ask + '?history=1');
+  await historyFilter.fill('Canopy observations %');
+  await readingDesktop.getByLabel('Topic', { exact: true }).selectOption('general');
+  await readingDesktop.getByRole('button', { name: 'Search', exact: true }).click();
+  await readingDesktop.waitForURL(url => url.searchParams.get('search') === '1');
+  await readingDesktop.getByRole('link', { name: 'Older conversations', exact: true }).click();
+  await readingDesktop.getByRole('link', { name: new RegExp(selectedName) }).click();
+  await readingDesktop.getByRole('link', { name: 'Older messages', exact: true }).click();
+  const olderMarker = new URL(readingDesktop.url()).searchParams.get('before');
+  const messages = readingDesktop.getByRole('list', { name: 'Guide conversation', exact: true });
+  const recorded = readingDesktop.waitForResponse(response => response.ok() &&
+    response.url() === realm.base + viewRoute && response.request().method() === 'POST' &&
+    response.request().postDataJSON()?.position?.anchor === 5);
+  await messages.evaluate(element => {
+    const message = element.querySelector('[data-sequence="5"]');
+    element.scrollTop += message.getBoundingClientRect().top - element.getBoundingClientRect().top + 13;
+  });
+  await recorded;
+  await readingDesktop.getByText('View saved to your account', { exact: true }).waitFor();
+  const snapshot = (await api(readingDesktop, viewRoute, me.personId)).body.view.position;
+  assert.equal(snapshot.q, 'Canopy observations %');
+  assert.equal(snapshot.filter, 'general');
+  assert.equal(snapshot.before, Number(olderMarker));
+  assert.equal(snapshot.anchor, 5);
+  assert.ok(!readingDesktop.url().includes('Canopy') && !readingDesktop.url().includes('q='));
+  await readingDesktop.context().close();
+
+  const readingPhone = await open(phone, email);
+  const response = await readingPhone.goto(realm.base + ask);
+  assert.match(await response.text(), /Canopy note 5/);
+  const current = new URL(readingPhone.url());
+  await readingPhone.waitForURL(url => url.searchParams.get('conversation') === older && url.searchParams.get('before') === olderMarker);
+  assert.equal(await readingPhone.getByRole('searchbox', { name: 'Search conversations' }).inputValue(), snapshot.q);
+  assert.equal(await readingPhone.getByLabel('Topic', { exact: true }).inputValue(), snapshot.filter);
+  const resultList = readingPhone.getByRole('list', { name: 'Conversation results' });
+  assert.equal(await resultList.getByRole('link').count(), 4);
+  await readingPhone.waitForFunction(({ anchor, offset }) => {
+    const message = document.querySelector('[data-sequence="' + anchor + '"]');
+    return message && Math.abs(message.parentElement.getBoundingClientRect().top - message.getBoundingClientRect().top - offset) <= 2;
+  }, snapshot);
+  assert.equal(current.pathname, ask);
+  await capture(readingPhone, 'guide-saved-reading-phone.png');
+  await layout(readingPhone);
+  await capture(readingPhone, 'guide-saved-reading-desktop.png');
+  await readingPhone.getByRole('button', { name: 'Edit title', exact: true }).click();
+  await readingPhone.getByRole('textbox', { name: 'Conversation title', exact: true }).fill('Canopy observations % Journal');
+  await readingPhone.getByRole('button', { name: 'Save title', exact: true }).click();
+  await readingPhone.getByRole('heading', { name: 'Canopy observations % Journal', exact: true }).waitFor();
+  const unseen = await api(strangerPage, viewRoute, stranger.personId);
+  assert.equal(unseen.body.view.revision, 0);
+  assert.ok(!(await api(strangerPage, guide(stranger.workspaceId) + '?resume=1', stranger.personId)).body.items.some(item => item.id === older));
+  note('A separate phone sign-in restored the saved title filter, older history page, exact message page and reading anchor. Search terms stayed out of the URL and a second account received its own view.');
   result.passed = true;
 } catch (error) {
   console.error(error);

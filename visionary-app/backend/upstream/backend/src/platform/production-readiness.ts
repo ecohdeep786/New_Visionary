@@ -189,9 +189,11 @@ export async function checkProjectContinuityAccess(tx: Prisma.TransactionClient,
 
 export async function checkGuideAccess(tx: Prisma.TransactionClient, includeDeviceTransfer = false) {
   const [access] = await tx.$queryRaw<{ allowed: boolean }[]>`
-    WITH mutable(name) AS (VALUES ('guide_conversations'), ('guide_drafts')),
+    WITH mutable(name) AS (VALUES ('guide_conversations'), ('guide_drafts'), ('guide_workspace_views')),
     read_only(name) AS (VALUES ('guide_turns'), ('guide_runs'), ('guide_run_events')),
     writable(table_name, column_name) AS (VALUES ('guide_conversations','updatedAt'), ('guide_conversations','archivedAt'),
+      ('guide_conversations','title'), ('guide_conversations','titleRevision'),
+      ('guide_workspace_views','position'), ('guide_workspace_views','revision'), ('guide_workspace_views','updatedAt'),
       ('guide_drafts','text'), ('guide_drafts','revision'), ('guide_drafts','selectionStart'),
       ('guide_drafts','selectionEnd'), ('guide_drafts','scrollTop'), ('guide_drafts','updatedAt')),
     receipt(column_name, readable) AS (VALUES ('id',true), ('uid',true), ('workspaceId',true), ('commandId',true),
@@ -202,6 +204,9 @@ export async function checkGuideAccess(tx: Prisma.TransactionClient, includeDevi
       AND (SELECT bool_and(has_table_privilege(name,'SELECT') AND NOT has_table_privilege(name,'DELETE,TRUNCATE,TRIGGER')
         AND NOT has_any_column_privilege(name,'INSERT,UPDATE')) FROM read_only)
       AND (SELECT bool_and(has_column_privilege(table_name,column_name,'UPDATE')) FROM writable)
+      AND NOT EXISTS (SELECT 1 FROM mutable m JOIN pg_attribute a ON a.attrelid=m.name::regclass
+        WHERE a.attnum>0 AND NOT a.attisdropped AND has_column_privilege(m.name,a.attname,'UPDATE')
+          AND NOT EXISTS (SELECT 1 FROM writable w WHERE w.table_name=m.name AND w.column_name=a.attname))
       AND (SELECT bool_and(has_column_privilege('command_results', column_name, 'INSERT')
         AND (NOT readable OR has_column_privilege('command_results', column_name, 'SELECT'))) FROM receipt)
       AND EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid=to_regclass('guide_conversations')

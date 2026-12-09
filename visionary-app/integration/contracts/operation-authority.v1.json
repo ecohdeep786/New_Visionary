@@ -190,10 +190,10 @@
     },
     "guideWrite": {
       "actor": "Current device session, expected account, Origin and CSRF with per-UID admission.",
-      "workspace": "Current workspace membership, private conversation owner and any linked classroom enrollment checked before commit.",
-      "object": "Draft revision preconditions and stable command receipts protect retries, concurrent edits and archive.",
-      "source": "Classroom study admits assignment conversations. Guide creation admits verified lesson and curriculum references.",
-      "consent": "Draft writes retain the composer position. Receipts contain revision and identifiers.",
+      "workspace": "The current workspace membership is required. Commands targeting a conversation verify its owner and any linked classroom enrollment.",
+      "object": "Revision preconditions and command receipts protect draft, title, archive and saved view changes.",
+      "source": "Classroom study admits assignment conversations. Guide creation admits verified lesson and curriculum references. A reading anchor must belong to the selected conversation.",
+      "consent": "Draft and saved view writes retain their own positions. Receipts contain revision and identifiers.",
       "stores": [
         "auth",
         "overview",
@@ -1690,6 +1690,13 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "GET /api/workspaces/:workspaceId/guide/view",
+      "profile": "guideRead",
+      "controller": "GuideController",
+      "sourceFile": "backend/upstream/backend/src/guide/guide.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "GET /api/workspaces/:workspaceId/learners",
       "profile": "classroomTeachingRead",
       "controller": "ClassroomController",
@@ -2453,6 +2460,13 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
+      "profile": "guideWrite",
+      "controller": "GuideController",
+      "sourceFile": "backend/upstream/backend/src/guide/guide.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/turns",
       "profile": "guideRuntime",
       "controller": "GuideController",
@@ -2462,6 +2476,13 @@
     {
       "route": "POST /api/workspaces/:workspaceId/guide/transcriptions",
       "profile": "guideRuntime",
+      "controller": "GuideController",
+      "sourceFile": "backend/upstream/backend/src/guide/guide.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/guide/view",
+      "profile": "guideWrite",
       "controller": "GuideController",
       "sourceFile": "backend/upstream/backend/src/guide/guide.controller.ts",
       "exposure": "registered-controller"
@@ -3217,7 +3238,10 @@
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
         "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
-        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/archive"
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/archive",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
+        "GET /api/workspaces/:workspaceId/guide/view",
+        "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "followUpSourceIds": [
         "SYNC-02"
@@ -3674,7 +3698,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "sha256Lf": "860a5b415da5d1b9fc2f8d4b70547ee6a432951a2b6f6cf02350dc674f4fe962"
+      "sha256Lf": "36400850c08b28f74272bf58842091c0de7bf4ecf7a416ccd19f64131decd3b3"
     },
     {
       "file": "backend/upstream/backend/src/guide/intelligence-status.controller.ts",
@@ -3890,11 +3914,11 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.contract.ts",
-      "sha256Lf": "7c82c7691f8e651f0d13fd22993faabd7f6da1b53eed95d5eea53c212845ed8c"
+      "sha256Lf": "a256531b36d62fd88c2644c2140ed55c028fc59cd2da0ff040bff9fc698bfcfe"
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.service.ts",
-      "sha256Lf": "b2aec406aed8e443a5984cf197e81a9314aad78b4cc4040e1f9b3c1f7904354a"
+      "sha256Lf": "d630efc5a5cc5174a653bdd4c0631d6090e26ccb0ff13a98e4d3e0a2ec87e49c"
     },
     {
       "file": "backend/upstream/backend/src/guide/classwork-guide-source.ts",
@@ -4346,15 +4370,15 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "ac24bc079c5960a0bf46b3d5053220cff048f1ee3cc6861cc6f62c17304f9b5d"
+      "sha256Lf": "24de605b65e3cc51e42344b2399ea1339df8e3f34ab800edd5411f6d096fdde5"
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "0df31b30552a6420483415c5c21987fdc7289610957626c21cbc7be2c684282e"
+      "sha256Lf": "6f66e48d849d4e9d29daa8c08e5b6a6b2f7b641bdaaa8c0800b600d59982eedd"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "6ccb9b3e08482d520c94648b8d0d338d28e8e71ff79e3c0ad78f109cc8e2cb89"
+      "sha256Lf": "3d9896dc8c69a3c9a213d0056f90f4c0983c6127ac91c2c10a140bfb4ca488ff"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

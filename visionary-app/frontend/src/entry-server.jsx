@@ -31,7 +31,7 @@ import { learningResumeClient } from './services/learningResumeClient';
 import { localMigrationClient } from './services/localMigrationClient';
 import { createLearningLibrary, createReadingPositionClient } from './services/learningLibrary';
 import { accountLocale, workspaceErrorCopy } from './hooks/ConnectedWorkspaceProvider';
-import { guideClient, guideConversationKey, guideHistoryKey, guideSelection } from './services/guideClient';
+import { guideClient, guideConversationKey, guideHistoryKey, guideSelection, resolvedGuideSelection } from './services/guideClient';
 import { guardianClient, guardianKey, guardianMode, guardianSelection, loadGuardianPage } from './services/guardianClient';
 
 const handler = createStaticHandler(productRoutes);
@@ -212,9 +212,9 @@ async function learningPage(url, account, workspace, read, preference) {
     const scope = guideSelection(searchParams);
     const client = guideClient(uid, workspaceId, currentAccount, (path, options) => read('/workspaces' + path, options));
     const list = client.list(scope);
-    addQuery(guideHistoryKey(uid, workspaceId, scope.archived, scope.after), list);
-    const id = scope.id ?? (!scope.learning && !scope.archived && !scope.after ? (await list.catch(() => null))?.items[0]?.id : null);
-    if (id) addQuery(guideConversationKey(uid, workspaceId, id, scope.before), client.detail(id, undefined, scope.before));
+    addQuery(guideHistoryKey(uid, workspaceId, scope), list);
+    const { id, before } = resolvedGuideSelection(scope, await list.catch(() => null));
+    if (id) addQuery(guideConversationKey(uid, workspaceId, id, before), client.detail(id, undefined, before));
   }
   if (library || explore) {
     const locale = accountLocale(account, preference);

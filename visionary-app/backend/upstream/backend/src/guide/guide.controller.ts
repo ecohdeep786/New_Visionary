@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import type { Request } from 'express';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
-import { archiveInput, createConversation, draftInput, guideId, guideWorkspace, historyQuery, sequenceQuery } from './guide.contract';
+import { archiveInput, createConversation, draftInput, guideId, guideTitleInput, guideViewInput, guideWorkspace, historyQuery, sequenceQuery } from './guide.contract';
 import { GuideService } from './guide.service';
 import { IntelligenceGateway } from './intelligence-gateway';
 
@@ -55,6 +55,26 @@ export class GuideController extends ProductRequestAuthority {
   @Header('Cache-Control', 'no-store')
   async archive(@Req() req: Request, @Param('workspaceId') workspaceId: string, @Param('conversationId') id: string, @Body() body: unknown) {
     return this.guide.archive(await this.actor(req, workspaceId, 'archive', 15, true), guideId(id), archiveInput(body));
+  }
+
+  @Post('conversations/:conversationId/title')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async rename(@Req() req: Request, @Param('workspaceId') workspaceId: string, @Param('conversationId') id: string, @Body() body: unknown) {
+    return this.guide.rename(await this.actor(req, workspaceId, 'rename', 15, true), guideId(id), guideTitleInput(body));
+  }
+
+  @Get('view')
+  @Header('Cache-Control', 'no-store')
+  async view(@Req() req: Request, @Param('workspaceId') workspaceId: string) {
+    return this.guide.readView(await this.actor(req, workspaceId, 'view', 120));
+  }
+
+  @Post('view')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async saveView(@Req() req: Request, @Param('workspaceId') workspaceId: string, @Body() body: unknown) {
+    return this.guide.saveView(await this.actor(req, workspaceId, 'save-view', 60, true), guideViewInput(body));
   }
 
   @Post('conversations/:conversationId/turns')

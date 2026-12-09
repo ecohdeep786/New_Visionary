@@ -1793,12 +1793,25 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Loads private conversation history and creates a conversation through a replayable server command.",
+      "reason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
       "followUp": ["SYNC-02"],
       "endpoints": [
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
-        "POST /api/workspaces/:workspaceId/guide/conversations"
+        "POST /api/workspaces/:workspaceId/guide/conversations",
+        "GET /api/workspaces/:workspaceId/guide/view",
+        "POST /api/workspaces/:workspaceId/guide/view"
+      ]
+    },
+    "frontend/src/components/dashboard/GuideConversationTitle.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Verifies the title revision for the current owner and confirms the saved title from the conversation read.",
+      "followUp": ["SYNC-02"],
+      "endpoints": [
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId"
       ]
     },
     "frontend/src/components/dashboard/GuideDraftComposer.jsx": {
@@ -3328,17 +3341,21 @@
       "files": [
         "frontend/src/pages/dashboard/AccountGuide.jsx",
         "frontend/src/components/dashboard/GuideConversations.jsx",
+        "frontend/src/components/dashboard/GuideConversationTitle.jsx",
         "frontend/src/components/dashboard/GuideDraftComposer.jsx",
         "frontend/src/services/guideClient.js"
       ],
-      "reason": "Guide history, composer drafts and archive use account-and-workspace scoped SQL. Home can reopen the latest Guide draft. Hosted acceptance is pending.",
+      "reason": "Guide history, titles, reading position, composer drafts and archive use account-and-workspace scoped SQL. Home can reopen the latest Guide draft. Hosted acceptance is pending.",
       "followUp": ["SYNC-02"],
       "endpoints": [
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
         "POST /api/workspaces/:workspaceId/guide/conversations",
         "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
-        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/archive"
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/archive",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
+        "GET /api/workspaces/:workspaceId/guide/view",
+        "POST /api/workspaces/:workspaceId/guide/view"
       ]
     },
     {

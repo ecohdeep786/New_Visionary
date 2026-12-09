@@ -7040,6 +7040,7 @@
         "frontend/src/components/dashboard/DashboardSidebar.jsx",
         "frontend/src/components/dashboard/DashboardTopbar.jsx",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx",
+        "frontend/src/components/dashboard/GuideConversationTitle.jsx",
         "frontend/src/components/dashboard/GuideConversations.jsx",
         "frontend/src/components/dashboard/GuideDraftComposer.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
@@ -7062,6 +7063,7 @@
         "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
         "frontend/src/hooks/useConnectedLearningOverview.js",
         "frontend/src/hooks/useCurriculumProgress.js",
+        "frontend/src/hooks/useGuideView.js",
         "frontend/src/hooks/useLearningResume.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
@@ -7178,18 +7180,28 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
-        "frontend/src/components/dashboard/GuideConversations.jsx:106:72",
-        "frontend/src/components/dashboard/GuideConversations.jsx:114:76",
-        "frontend/src/components/dashboard/GuideConversations.jsx:133:29",
-        "frontend/src/components/dashboard/GuideConversations.jsx:137:11",
-        "frontend/src/components/dashboard/GuideConversations.jsx:149:18",
-        "frontend/src/components/dashboard/GuideDraftComposer.jsx:141:5",
-        "frontend/src/components/dashboard/GuideDraftComposer.jsx:144:23",
-        "frontend/src/components/dashboard/GuideDraftComposer.jsx:148:7",
-        "frontend/src/components/dashboard/GuideDraftComposer.jsx:163:9",
-        "frontend/src/components/dashboard/GuideDraftComposer.jsx:164:23",
-        "frontend/src/components/dashboard/GuideDraftComposer.jsx:170:11",
-        "frontend/src/components/dashboard/GuideDraftComposer.jsx:171:11",
+        "frontend/src/components/dashboard/GuideConversations.jsx:25:10",
+        "frontend/src/components/dashboard/GuideConversations.jsx:30:7",
+        "frontend/src/components/dashboard/GuideConversations.jsx:33:7",
+        "frontend/src/components/dashboard/GuideConversations.jsx:142:72",
+        "frontend/src/components/dashboard/GuideConversations.jsx:150:76",
+        "frontend/src/components/dashboard/GuideConversations.jsx:153:11",
+        "frontend/src/components/dashboard/GuideConversations.jsx:171:29",
+        "frontend/src/components/dashboard/GuideConversations.jsx:176:11",
+        "frontend/src/components/dashboard/GuideConversations.jsx:188:18",
+        "frontend/src/components/dashboard/GuideConversations.jsx:223:11",
+        "frontend/src/components/dashboard/GuideConversationTitle.jsx:68:29",
+        "frontend/src/components/dashboard/GuideConversationTitle.jsx:70:7",
+        "frontend/src/components/dashboard/GuideConversationTitle.jsx:75:33",
+        "frontend/src/components/dashboard/GuideConversationTitle.jsx:79:9",
+        "frontend/src/components/dashboard/GuideConversationTitle.jsx:81:15",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:145:5",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:148:23",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:152:7",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:167:9",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:168:23",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:174:11",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:175:11",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:118:17",
@@ -15336,11 +15348,20 @@
     },
     {
       "method": "POST",
+      "path": "/api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
+      "controller": "GuideController",
+      "handler": "rename",
+      "file": "backend/upstream/backend/src/guide/guide.controller.ts",
+      "line": 60,
+      "column": 3
+    },
+    {
+      "method": "POST",
       "path": "/api/workspaces/:workspaceId/guide/conversations/:conversationId/turns",
       "controller": "GuideController",
       "handler": "turn",
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "line": 60,
+      "line": 80,
       "column": 3
     },
     {
@@ -15349,7 +15370,7 @@
       "controller": "GuideController",
       "handler": "events",
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "line": 68,
+      "line": 88,
       "column": 3
     },
     {
@@ -15358,7 +15379,25 @@
       "controller": "GuideController",
       "handler": "transcribe",
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "line": 74,
+      "line": 94,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspaces/:workspaceId/guide/view",
+      "controller": "GuideController",
+      "handler": "view",
+      "file": "backend/upstream/backend/src/guide/guide.controller.ts",
+      "line": 67,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/:workspaceId/guide/view",
+      "controller": "GuideController",
+      "handler": "saveView",
+      "file": "backend/upstream/backend/src/guide/guide.controller.ts",
+      "line": 73,
       "column": 3
     },
     {
@@ -37827,9 +37866,119 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:106:72",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:25:10",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 106,
+      "line": 25,
+      "column": 10,
+      "tag": "form",
+      "events": [
+        {
+          "event": "onSubmit",
+          "expression": "{event => {\n    event.preventDefault();\n    if (ready) apply({ q: guideSearch(q), filter });\n  }}"
+        }
+      ],
+      "calls": [
+        "apply",
+        "event.preventDefault",
+        "guideSearch"
+      ],
+      "disabled": null,
+      "declarationSha256": "2e29b5807c976e7e9b81cf7e8f5a69bfaff0d03842f9c63d3d9a8b00c1b61d9c",
+      "routeIds": [
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guide/conversations",
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
+        "POST /api/workspaces/:workspaceId/guide/conversations",
+        "GET /api/workspaces/:workspaceId/guide/view",
+        "POST /api/workspaces/:workspaceId/guide/view"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:30:7",
+      "file": "frontend/src/components/dashboard/GuideConversations.jsx",
+      "line": 30,
+      "column": 7,
+      "tag": "input",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{event => setQuery(event.target.value)}"
+        }
+      ],
+      "calls": [
+        "setQuery"
+      ],
+      "disabled": null,
+      "declarationSha256": "aee37a061d8bcfd669ad2116818db15342284eb1c9b6e88410236451c30a4aae",
+      "routeIds": [
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guide/conversations",
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
+        "POST /api/workspaces/:workspaceId/guide/conversations",
+        "GET /api/workspaces/:workspaceId/guide/view",
+        "POST /api/workspaces/:workspaceId/guide/view"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:33:7",
+      "file": "frontend/src/components/dashboard/GuideConversations.jsx",
+      "line": 33,
+      "column": 7,
+      "tag": "select",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{event => setFilter(event.target.value)}"
+        }
+      ],
+      "calls": [
+        "setFilter"
+      ],
+      "disabled": null,
+      "declarationSha256": "7f7ac06a6eee575c8f5837f29781636871d9cdb3fc603a78c5d1c14680cbe092",
+      "routeIds": [
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guide/conversations",
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
+        "POST /api/workspaces/:workspaceId/guide/conversations",
+        "GET /api/workspaces/:workspaceId/guide/view",
+        "POST /api/workspaces/:workspaceId/guide/view"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:142:72",
+      "file": "frontend/src/components/dashboard/GuideConversations.jsx",
+      "line": 142,
       "column": 72,
       "tag": "ProductAction",
       "events": [
@@ -37849,21 +37998,23 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Loads private conversation history and creates a conversation through a replayable server command.",
+      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
       "followUp": [
         "SYNC-02"
       ],
       "endpointEvidence": [
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
-        "POST /api/workspaces/:workspaceId/guide/conversations"
+        "POST /api/workspaces/:workspaceId/guide/conversations",
+        "GET /api/workspaces/:workspaceId/guide/view",
+        "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:114:76",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:150:76",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 114,
+      "line": 150,
       "column": 76,
       "tag": "ProductAction",
       "events": [
@@ -37883,23 +38034,25 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Loads private conversation history and creates a conversation through a replayable server command.",
+      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
       "followUp": [
         "SYNC-02"
       ],
       "endpointEvidence": [
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
-        "POST /api/workspaces/:workspaceId/guide/conversations"
+        "POST /api/workspaces/:workspaceId/guide/conversations",
+        "GET /api/workspaces/:workspaceId/guide/view",
+        "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:133:29",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:153:11",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 133,
-      "column": 29,
-      "tag": "GuideDraftComposer",
+      "line": 153,
+      "column": 11,
+      "tag": "GuideConversationTitle",
       "events": [
         {
           "event": "onRead",
@@ -37908,28 +38061,68 @@
       ],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "ff903bed213454308598006ee2e24c83269965bc0b79767e33e92b9b938b1541",
+      "declarationSha256": "5024cb430869dfa81f5bb644971fe946248e1f6c77be397539efc1a8765c2a2b",
       "routeIds": [
         "/dashboard/ask"
       ],
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Loads private conversation history and creates a conversation through a replayable server command.",
+      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
       "followUp": [
         "SYNC-02"
       ],
       "endpointEvidence": [
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
-        "POST /api/workspaces/:workspaceId/guide/conversations"
+        "POST /api/workspaces/:workspaceId/guide/conversations",
+        "GET /api/workspaces/:workspaceId/guide/view",
+        "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:137:11",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:171:29",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 137,
+      "line": 171,
+      "column": 29,
+      "tag": "GuideDraftComposer",
+      "events": [
+        {
+          "event": "onRead",
+          "expression": "{onRead}"
+        },
+        {
+          "event": "onPending",
+          "expression": "{setDraftPending}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "e0311b8ff34f346674d27129e6907a0e6ab34ef759ddaea2729e1c100e0829a0",
+      "routeIds": [
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guide/conversations",
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
+        "POST /api/workspaces/:workspaceId/guide/conversations",
+        "GET /api/workspaces/:workspaceId/guide/view",
+        "POST /api/workspaces/:workspaceId/guide/view"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:176:11",
+      "file": "frontend/src/components/dashboard/GuideConversations.jsx",
+      "line": 176,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -37947,21 +38140,23 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Loads private conversation history and creates a conversation through a replayable server command.",
+      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
       "followUp": [
         "SYNC-02"
       ],
       "endpointEvidence": [
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
-        "POST /api/workspaces/:workspaceId/guide/conversations"
+        "POST /api/workspaces/:workspaceId/guide/conversations",
+        "GET /api/workspaces/:workspaceId/guide/view",
+        "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:149:18",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:188:18",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 149,
+      "line": 188,
       "column": 18,
       "tag": "ProductAction",
       "events": [
@@ -37979,21 +38174,216 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Loads private conversation history and creates a conversation through a replayable server command.",
+      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
       "followUp": [
         "SYNC-02"
       ],
       "endpointEvidence": [
         "GET /api/workspaces/:workspaceId/guide/conversations",
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
-        "POST /api/workspaces/:workspaceId/guide/conversations"
+        "POST /api/workspaces/:workspaceId/guide/conversations",
+        "GET /api/workspaces/:workspaceId/guide/view",
+        "POST /api/workspaces/:workspaceId/guide/view"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:141:5",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:223:11",
+      "file": "frontend/src/components/dashboard/GuideConversations.jsx",
+      "line": 223,
+      "column": 11,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{view.retry}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={!ready}",
+      "declarationSha256": "c5b4454650870740af321a376e692ab162c165f748e725647a3b50451332370f",
+      "routeIds": [
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guide/conversations",
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
+        "POST /api/workspaces/:workspaceId/guide/conversations",
+        "GET /api/workspaces/:workspaceId/guide/view",
+        "POST /api/workspaces/:workspaceId/guide/view"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuideConversationTitle.jsx:68:29",
+      "file": "frontend/src/components/dashboard/GuideConversationTitle.jsx",
+      "line": 68,
+      "column": 29,
+      "tag": "form",
+      "events": [
+        {
+          "event": "onSubmit",
+          "expression": "{submit}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "92e2230bc8cd323840f80aa118020b2b3aaa81a7720f5dcdb66e872393c01abd",
+      "routeIds": [
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Verifies the title revision for the current owner and confirms the saved title from the conversation read.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuideConversationTitle.jsx:70:7",
+      "file": "frontend/src/components/dashboard/GuideConversationTitle.jsx",
+      "line": 70,
+      "column": 7,
+      "tag": "input",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{event => setValue(event.target.value)}"
+        }
+      ],
+      "calls": [
+        "setValue"
+      ],
+      "disabled": "disabled={state === 'saving' || Boolean(pending.current)}",
+      "declarationSha256": "8ed670401b105d8134dac4196d67749e37c0c463379ca08ff7a08c11b46916af",
+      "routeIds": [
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Verifies the title revision for the current owner and confirms the saved title from the conversation read.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuideConversationTitle.jsx:75:33",
+      "file": "frontend/src/components/dashboard/GuideConversationTitle.jsx",
+      "line": 75,
+      "column": 33,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{loadTitle}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={!ready}",
+      "declarationSha256": "6486faba3ae14db0993d2de7cc9a5f9f23575f9410b9f6d2098840c6ded71495",
+      "routeIds": [
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Verifies the title revision for the current owner and confirms the saved title from the conversation read.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuideConversationTitle.jsx:79:9",
+      "file": "frontend/src/components/dashboard/GuideConversationTitle.jsx",
+      "line": 79,
+      "column": 9,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => setEditing(false)}"
+        }
+      ],
+      "calls": [
+        "setEditing"
+      ],
+      "disabled": "disabled={state === 'saving'}",
+      "declarationSha256": "134c3f4294f0830e7f6ad41ed3cc66dec1cf2b8aa282780884b84fb4b3d19eb8",
+      "routeIds": [
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Verifies the title revision for the current owner and confirms the saved title from the conversation read.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuideConversationTitle.jsx:81:15",
+      "file": "frontend/src/components/dashboard/GuideConversationTitle.jsx",
+      "line": 81,
+      "column": 15,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{open}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={!ready}",
+      "declarationSha256": "27fc2317cf0d5654b59d750acf2be4aca66170189eeba95eefd02ed79a1823d3",
+      "routeIds": [
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Verifies the title revision for the current owner and confirms the saved title from the conversation read.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:145:5",
       "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
-      "line": 141,
+      "line": 145,
       "column": 5,
       "tag": "form",
       "events": [
@@ -38026,9 +38416,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:144:23",
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:148:23",
       "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
-      "line": 144,
+      "line": 148,
       "column": 23,
       "tag": "ProductAction",
       "events": [
@@ -38058,9 +38448,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:148:7",
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:152:7",
       "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
-      "line": 148,
+      "line": 152,
       "column": 7,
       "tag": "textarea",
       "events": [
@@ -38104,9 +38494,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:163:9",
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:167:9",
       "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
-      "line": 163,
+      "line": 167,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -38138,9 +38528,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:164:23",
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:168:23",
       "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
-      "line": 164,
+      "line": 168,
       "column": 23,
       "tag": "ProductAction",
       "events": [
@@ -38172,9 +38562,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:170:11",
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:174:11",
       "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
-      "line": 170,
+      "line": 174,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -38206,9 +38596,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:171:11",
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:175:11",
       "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
-      "line": 171,
+      "line": 175,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -80876,11 +81266,15 @@
     },
     {
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "sourceSha256": "af0fc31cd437f3e1381e02038055b7297a6ef335b01d477e17607e17d8d0e045"
+      "sourceSha256": "5f16924cc078274ca9a5f08afa2536d81084e4335a14105543b54bbff15299af"
+    },
+    {
+      "file": "frontend/src/components/dashboard/GuideConversationTitle.jsx",
+      "sourceSha256": "0540bf3fe520343e24ea478fa7e1548e4eb15ece7f206f700bc761a9a63fba8c"
     },
     {
       "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
-      "sourceSha256": "4695e8e0c345f9b0c95c338a8f096fc9daa9f46838cfcf21a99da2ae67c89d47"
+      "sourceSha256": "01198f1e1755b0a82329262235478c4dc92f657d51d018e8c34f7ed76fb23ba2"
     },
     {
       "file": "frontend/src/components/dashboard/GuideEntry.jsx",
@@ -81524,7 +81918,7 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "49f92a4e068fcae33ce1315654aa94b7c894338dde66efb2791c443e2dffd5bd"
+      "sourceSha256": "02ce9ad61d97e2b0c7eec745e97e13145153e381b5b0cf46f75dcb6f60aea0a8"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
@@ -81561,6 +81955,10 @@
     {
       "file": "frontend/src/hooks/useCurriculumProgress.js",
       "sourceSha256": "fe9dc8dd10e01f895e913f260a79167ab23a12b2577f5365c3bd34b169d2376e"
+    },
+    {
+      "file": "frontend/src/hooks/useGuideView.js",
+      "sourceSha256": "f4cc346e0f5a0bd3728ae85a00a28c9bbe37ab5f6f5028695eb05784f979d94c"
     },
     {
       "file": "frontend/src/hooks/useIdentityEntry.js",
@@ -81732,7 +82130,7 @@
     },
     {
       "file": "frontend/src/lib/guideContinuityCopy.js",
-      "sourceSha256": "cb7378d47e2ea4567c8420dbd34aa6b432a23a33e5ecae98b9bd99cf4714b229"
+      "sourceSha256": "5e068d5ef28733fa40209fed50a9e27e46116c00e721b9b5d058c9c6c33977b9"
     },
     {
       "file": "frontend/src/lib/guideCopy.js",
@@ -82360,7 +82758,7 @@
     },
     {
       "file": "frontend/src/services/guideClient.js",
-      "sourceSha256": "3aa508215380fe9c7bbc330576abfe918d38f971e7d1fa7d86d7ea46535c6da2"
+      "sourceSha256": "7254d9aac19f9894f22a91b74929a487072773c67244fa7b172298f84cfd3988"
     },
     {
       "file": "frontend/src/services/guideEntryService.ts",
@@ -82630,7 +83028,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "sourceSha256": "860a5b415da5d1b9fc2f8d4b70547ee6a432951a2b6f6cf02350dc674f4fe962"
+      "sourceSha256": "36400850c08b28f74272bf58842091c0de7bf4ecf7a416ccd19f64131decd3b3"
     },
     {
       "file": "backend/upstream/backend/src/guide/intelligence-status.controller.ts",
@@ -84626,14 +85024,29 @@
         "profile": "authenticated-account",
         "state": "connected",
         "execution": "server",
-        "reason": "Loads private conversation history and creates a conversation through a replayable server command.",
+        "reason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
         "followUp": [
           "SYNC-02"
         ],
         "endpoints": [
           "GET /api/workspaces/:workspaceId/guide/conversations",
           "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
-          "POST /api/workspaces/:workspaceId/guide/conversations"
+          "POST /api/workspaces/:workspaceId/guide/conversations",
+          "GET /api/workspaces/:workspaceId/guide/view",
+          "POST /api/workspaces/:workspaceId/guide/view"
+        ]
+      },
+      "frontend/src/components/dashboard/GuideConversationTitle.jsx": {
+        "profile": "authenticated-account",
+        "state": "connected",
+        "execution": "server",
+        "reason": "Verifies the title revision for the current owner and confirms the saved title from the conversation read.",
+        "followUp": [
+          "SYNC-02"
+        ],
+        "endpoints": [
+          "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
+          "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId"
         ]
       },
       "frontend/src/components/dashboard/GuideDraftComposer.jsx": {
@@ -86266,10 +86679,11 @@
         "files": [
           "frontend/src/pages/dashboard/AccountGuide.jsx",
           "frontend/src/components/dashboard/GuideConversations.jsx",
+          "frontend/src/components/dashboard/GuideConversationTitle.jsx",
           "frontend/src/components/dashboard/GuideDraftComposer.jsx",
           "frontend/src/services/guideClient.js"
         ],
-        "reason": "Guide history, composer drafts and archive use account-and-workspace scoped SQL. Home can reopen the latest Guide draft. Hosted acceptance is pending.",
+        "reason": "Guide history, titles, reading position, composer drafts and archive use account-and-workspace scoped SQL. Home can reopen the latest Guide draft. Hosted acceptance is pending.",
         "followUp": [
           "SYNC-02"
         ],
@@ -86278,7 +86692,10 @@
           "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
           "POST /api/workspaces/:workspaceId/guide/conversations",
           "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
-          "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/archive"
+          "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/archive",
+          "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
+          "GET /api/workspaces/:workspaceId/guide/view",
+          "POST /api/workspaces/:workspaceId/guide/view"
         ]
       },
       {
@@ -86936,12 +87353,12 @@
   },
   "counts": {
     "routes": 71,
-    "registeredEndpoints": 211,
-    "controlDeclarations": 1914,
-    "routeReachableDeclarations": 1177,
-    "controlFiles": 241,
+    "registeredEndpoints": 214,
+    "controlDeclarations": 1924,
+    "routeReachableDeclarations": 1187,
+    "controlFiles": 242,
     "states": {
-      "connected": 1094,
+      "connected": 1104,
       "preview": 18,
       "missing": 58,
       "intentionally-unreleased": 744

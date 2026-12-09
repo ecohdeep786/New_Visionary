@@ -10,7 +10,7 @@ function sameField(left, right) {
     left.selectionEnd === right.selectionEnd && left.scrollTop === right.scrollTop;
 }
 
-export default function GuideDraftComposer({ client, detail, ready, onRead, t }) {
+export default function GuideDraftComposer({ client, detail, ready, onRead, onPending, t }) {
   const id = detail.conversation.id;
   const archived = Boolean(detail.conversation.archivedAt);
   const historical = detail.context?.kind === 'classwork' && detail.context.historical;
@@ -32,6 +32,10 @@ export default function GuideDraftComposer({ client, detail, ready, onRead, t })
     (currentLocation.pathname !== nextLocation.pathname || currentLocation.search !== nextLocation.search));
 
   useEffect(() => () => inflight.current?.abort(), []);
+  useEffect(() => {
+    onPending?.(unsaved || archiving);
+    return () => onPending?.(false);
+  }, [archiving, onPending, unsaved]);
   useEffect(() => {
     if (edits || !field.current) return;
     field.current.setSelectionRange(saved.selectionStart, saved.selectionEnd);
