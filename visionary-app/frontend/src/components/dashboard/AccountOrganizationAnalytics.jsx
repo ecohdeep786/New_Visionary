@@ -130,7 +130,7 @@ function AnalyticsWorkspace({ uid, workspace, mode, locale, t, title, client, se
   const number = value => formatNumber.format(value);
 
   return <>
-    <header><h1 className="v-title">{title}</h1><p className="v-muted mt-2">{data.workspaceName}</p></header>
+    <header><h1 className="v-title">{title}</h1><p className="v-muted mt-2 [overflow-wrap:anywhere]">{data.workspaceName}</p></header>
     <nav className="flex flex-wrap gap-3" aria-label={t('Analytics views')}>
       <ProductAction to={organizationAnalyticsLink('analytics', current)} aria-current={mode === 'analytics' ? 'page' : undefined}>{t('Analytics')}</ProductAction>
       <ProductAction to={organizationAnalyticsLink('insights', current)} aria-current={mode === 'insights' ? 'page' : undefined}>{t('Insights')}</ProductAction>
@@ -172,7 +172,7 @@ function AnalyticsWorkspace({ uid, workspace, mode, locale, t, title, client, se
     {report ? <>
       <ProductPanel aria-labelledby="analytics-snapshot-title">
         <h2 id="analytics-snapshot-title" className="text-lg font-medium">{t('Saved snapshot')}</h2>
-        <p className="mt-2 v-muted">{report.cohortName ?? t('All cohorts')} · {t(sources[report.source])}</p>
+        <p className="mt-2 v-muted [overflow-wrap:anywhere]">{report.cohortName ?? t('All cohorts')} · {t(sources[report.source])}</p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <div><p className="text-sm v-muted">{t('Period starts')}</p><time dateTime={report.periodStart}>{t('{date} UTC', { date: time(report.periodStart) })}</time></div>
           <div><p className="text-sm v-muted">{t('Captured through')}</p><time dateTime={report.capturedAt}>{t('{date} UTC', { date: time(report.capturedAt) })}</time></div>
@@ -196,8 +196,8 @@ function AnalyticsWorkspace({ uid, workspace, mode, locale, t, title, client, se
       <h2 id="analytics-history-title" className="text-lg font-medium">{t('Snapshot history')}</h2>
       {history.items.length ? <ul className="mt-3 divide-y">
         {history.items.map(item => <li className="py-3 flex flex-wrap justify-between items-center gap-3" key={item.id}>
-          <div className="min-w-0">
-            <p className="font-medium">{item.cohortName ?? t('All cohorts')} · {t(sources[item.source])}</p>
+          <div className="min-w-0 max-w-full">
+            <p className="font-medium [overflow-wrap:anywhere]">{item.cohortName ?? t('All cohorts')} · {t(sources[item.source])}</p>
             <p className="v-muted text-sm">{t('Last {days} days', { days: item.period })} · {t('{date} UTC', { date: time(item.capturedAt) })}</p>
           </div>
           <ProductAction disabled={blocked || position.snapshotId === item.id} onClick={() => open(item.id)}>
