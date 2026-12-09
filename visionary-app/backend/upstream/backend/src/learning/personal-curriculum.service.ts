@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
@@ -76,7 +76,8 @@ function child(row: any, kind: string, count?: number) {
 
 @Injectable()
 export class PersonalCurriculumService {
-  constructor(private readonly accounts: FirebaseProductService, private readonly store: ProductOverviewStore) {}
+  constructor(private readonly accounts: FirebaseProductService,
+    @Inject(ProductOverviewStore) private readonly store: Pick<ProductOverviewStore, 'withWorkspace'>) {}
 
   private async context(uid: string) {
     const profile = await this.accounts.me(uid);

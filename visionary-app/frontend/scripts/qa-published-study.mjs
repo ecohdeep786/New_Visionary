@@ -9,6 +9,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 import { startCurriculumRealm } from './curriculum-realm.mjs';
 import { liveIdentity, loginViaUi } from './qa-session.mjs';
+import { verifyStudyTutor } from './qa-study-tutor.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const databaseUrl = process.env.DATA_TEST_DATABASE_URL;
@@ -28,6 +29,7 @@ const offset = Number(process.env.STUDY_QA_OFFSET ?? 0);
 assert.ok(Number.isSafeInteger(offset) && offset >= 0 && offset < 1000);
 const desktop = { width: 1440, height: 960 };
 const phone = { width: 390, height: 844 };
+const checkTutor = process.env.VISIONARY_STUDY_QA_TUTOR === 'true';
 let realm, browser;
 
 async function publish(revision) {
@@ -109,6 +111,7 @@ async function document(page, route, expected) {
 
 try {
   process.env.DATA_CONTINUITY_ENABLED = 'true';
+  process.env.DATA_LESSON_TUTOR_ENABLED = checkTutor ? 'true' : 'false';
   realm = await startCurriculumRealm({ root, workDir: evidence, databaseUrl, note,
     config: { base: 'http://127.0.0.1:' + (4296 + offset), apiPort: 3096 + offset,
       authHost: '127.0.0.1:' + (59396 + offset), firestoreHost: '127.0.0.1:' + (58396 + offset),
@@ -117,7 +120,7 @@ try {
   const identity = { email: randomUUID() + '@example.test', password: 'Study-' + randomBytes(16).toString('hex') };
   await realm.admin.createUser({ ...identity, emailVerified: true });
   browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--no-proxy-server'] });
-  const first = await login(identity, desktop);
+  let first = await login(identity, desktop);
   const me = await onboard(first);
   const scope = new URLSearchParams({ workspaceId: me.workspaceId });
   const nodeRoute = '/dashboard/learn?' + new URLSearchParams({ node: topicId });
@@ -132,6 +135,9 @@ try {
   const outline = await read(first, '/api/account/learning/curriculum/node?' + new URLSearchParams({ workspaceId: me.workspaceId, id: topicId }), me);
   assert.equal(outline.status, 200);
   assert.doesNotMatch(JSON.stringify(outline.body), /answerIndex|answerKeySalt|Which ratio/);
+  if (checkTutor) {
+    first = await verifyStudyTutor({ realm, first, login, identity, phone, me, lesson, api, read, document, note, evidence });
+  }
   await first.getByRole('button', { name: 'Check', exact: true }).click();
   await first.getByRole('group', { name: checkPrompt }).waitFor();
   await first.getByRole('radio', { name: '3/4', exact: true }).check();

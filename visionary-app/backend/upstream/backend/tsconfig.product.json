@@ -12,6 +12,7 @@
   "files": [
     "src/main-product.ts",
     "src/guide/main-ask-worker.ts",
+    "src/learning/main-tutor-worker.ts",
     "src/privacycore/main-privacy-worker.ts",
     "src/privacycore/privacy-preservation-policy.v1.json"
   ],

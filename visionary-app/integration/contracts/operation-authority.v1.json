@@ -866,6 +866,20 @@
       ],
       "state": "observed"
     },
+    "lessonTutor": {
+      "actor": "Verified current device session and expected account, exact Origin and CSRF, per-UID request and position budgets",
+      "workspace": "Personal owner membership and the current published source are confirmed before admission",
+      "object": "The same Firestore lesson owns the separate tutor revision, command receipts, worker lease and saved scene. The active doubt holds the saved lesson position",
+      "source": "The worker rechecks source and membership before dispatch and completion. Validated steps and scene primitives remain distinct from assessments",
+      "consent": "Private lesson state and the scoped model request",
+      "stores": [
+        "learning",
+        "curriculum",
+        "overview",
+        "auth"
+      ],
+      "state": "observed"
+    },
     "continuityNextRead": {
       "actor": "Verified UID and current expected device session with a bounded account read budget",
       "workspace": "Checks current membership before and after ranking. Verifies access to the selected workspace. Family requires active consent and a verified personal workspace. Organization requires current owner or administrator membership and approval",
@@ -2086,6 +2100,13 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "POST /api/account/learning/sessions/:sessionId/doubt",
+      "profile": "lessonTutor",
+      "controller": "TutorController",
+      "sourceFile": "backend/upstream/backend/src/learning/tutor.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "POST /api/account/learning/sessions/:sessionId/resume/assessments",
       "profile": "learningPersonalAssessment",
       "controller": "LearningResumeController",
@@ -2097,6 +2118,20 @@
       "profile": "learningResumeWrite",
       "controller": "LearningResumeController",
       "sourceFile": "backend/upstream/backend/src/learning/learning-resume.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/account/learning/sessions/:sessionId/step-stream",
+      "profile": "lessonTutor",
+      "controller": "TutorController",
+      "sourceFile": "backend/upstream/backend/src/learning/tutor.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/account/learning/sessions/:sessionId/tutor/position",
+      "profile": "lessonTutor",
+      "controller": "TutorController",
+      "sourceFile": "backend/upstream/backend/src/learning/tutor.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -3243,6 +3278,24 @@
       ]
     },
     {
+      "id": "lesson-tutor",
+      "profile": "lessonTutor",
+      "datedCheckpointClassification": "connected",
+      "currentAuthorityNotEstablishedByCheckpoint": true,
+      "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
+      "registeredRoutes": [
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "GET /api/system/intelligence/status",
+        "POST /api/account/learning/sessions/:sessionId/step-stream",
+        "POST /api/account/learning/sessions/:sessionId/doubt",
+        "POST /api/account/learning/sessions/:sessionId/tutor/position"
+      ],
+      "followUpSourceIds": [
+        "AI-16",
+        "AI-17"
+      ]
+    },
+    {
       "id": "learning-practice-queue",
       "profile": "learningPracticeRead",
       "datedCheckpointClassification": "connected",
@@ -3799,6 +3852,10 @@
       "sha256Lf": "c696c94816e5535f87bfd1666a2c98a61ce2f02a10b215ac4e685d574f791cfd"
     },
     {
+      "file": "backend/upstream/backend/src/learning/tutor.controller.ts",
+      "sha256Lf": "9fd4380d0908d1eec4477a0726c842cfaf54f2ebde44bf2ecd2f681722129fd9"
+    },
+    {
       "file": "backend/upstream/backend/src/learning/learning-practice.controller.ts",
       "sha256Lf": "38dc7eda3520a915ebf8046d0cbe475de3eaa95e1a4d238fda00ec978ce3b117"
     },
@@ -3924,7 +3981,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sha256Lf": "baae94ef3b37950462640bc89417c798717c4ea2c0fe42e63ffe8b13a33a1572"
+      "sha256Lf": "bc8a7c961de03cfb1453f9626d599ca5cff2451e85f4a91133e8e127b2c15754"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/request-authority.ts",
@@ -3960,7 +4017,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-workspace-access.ts",
-      "sha256Lf": "83e8705a45726ce7388e315867f5fa842cdfcf9dea06f2dacfc51e73c04661d3"
+      "sha256Lf": "294c1d1a4151f2b5507f4609cf9ca546e9c25b1efa7ac5adbd4883fc6d3b6c11"
     },
     {
       "file": "backend/upstream/backend/src/platform/product-json.ts",
@@ -3992,7 +4049,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.service.ts",
-      "sha256Lf": "d672f691f9e0481d45fa7e6072f373e0da0682b5025f49f27035d9dd8fa3a9e2"
+      "sha256Lf": "7142a47891c6f43607fef3f075efbb6bbe2171208249e3770cfa0d8dca26dad9"
     },
     {
       "file": "backend/upstream/backend/src/guide/classwork-guide-source.ts",
@@ -4000,7 +4057,31 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/intelligence-gateway.ts",
-      "sha256Lf": "fb4de16390142f19c30a7468d0e847255d792a25e3dca56839c7cf2644aab99a"
+      "sha256Lf": "84a69b06a17283d4971f687139618e13ff346ed06188c754555ebbc2eed5ffec"
+    },
+    {
+      "file": "backend/upstream/backend/src/guide/cloud-run-intelligence-client.ts",
+      "sha256Lf": "a257ad2c3d9e270dd53204c892c503b0dd41f93e73011a49c8f8d2b221040099"
+    },
+    {
+      "file": "backend/upstream/backend/src/learning/tutor.contract.ts",
+      "sha256Lf": "29c717fc90d4f07454d39e47ba85654c4665726bbd9c20e1b4ee6b76f099916e"
+    },
+    {
+      "file": "backend/upstream/backend/src/learning/tutor.service.ts",
+      "sha256Lf": "137409b42a3fec25d4849963f93e55384f9695744da723330947d0db990052ee"
+    },
+    {
+      "file": "backend/upstream/backend/src/learning/tutor-state.ts",
+      "sha256Lf": "3c736baeb207fce63b869f9733c971f464ff1f76b02f994dd79ec1e175e699c3"
+    },
+    {
+      "file": "backend/upstream/backend/src/learning/tutor-worker.ts",
+      "sha256Lf": "9ead72514d43a4ef668256b91856a15274cc139ed38e40886c6b10882b10f182"
+    },
+    {
+      "file": "backend/upstream/backend/src/learning/main-tutor-worker.ts",
+      "sha256Lf": "d169dcde4819e7f1b91e6c4c8e7d77f3d6838be0c222b7af3582848167b52308"
     },
     {
       "file": "backend/upstream/backend/src/career/career-contract.ts",
@@ -4160,7 +4241,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.service.ts",
-      "sha256Lf": "ecff0f39e2d655d2ca6fba923ccbafbae8271cb8ad10af57b59433cc270f30ea"
+      "sha256Lf": "0ceed3073b9a35c95fc84093e37554bd596f8d353db0b4fb712b6985153fbc99"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.contract.ts",
@@ -4168,7 +4249,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/personal-curriculum.service.ts",
-      "sha256Lf": "9553e9564e7ff8a8cdaf996471eed9c2db0a4df601b2fc1d6b3f37bdb72f75c6"
+      "sha256Lf": "259aeb38a4191483ff0b57c79d35e67ad9fc0cc8bc0e2ad97024f8326608c115"
     },
     {
       "file": "backend/upstream/backend/src/learning/curriculum-selection.ts",
@@ -4460,11 +4541,11 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "20a52fa509d2153e4065bee06f1062f5607f30fd2ab15e3762cb6dfce78baced"
+      "sha256Lf": "421fb81ba7454726bf4452dd56e99d231d6be99433408ee50266fc6f77b3448c"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "c2cf9e246e689a688fe009cf70062928ec4796368befe2112df621647ab24846"
+      "sha256Lf": "d5dce15003ea903f4e2fc36f57b8fc534b713e95b53acf7a87cb11adaddbfe34"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

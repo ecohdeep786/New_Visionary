@@ -1,4 +1,4 @@
-import { ForbiddenException, HttpException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { ForbiddenException, HttpException, Inject, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { fileScope } from '../file/file-store.sql';
 import { OverviewPolicyError } from '../overview/overview.service';
@@ -6,7 +6,7 @@ import { ProductOverviewStore } from '../overview/product-overview.store';
 
 @Injectable()
 export class LearningWorkspaceAccess {
-  constructor(private readonly workspaces: ProductOverviewStore) {}
+  constructor(@Inject(ProductOverviewStore) private readonly workspaces: Pick<ProductOverviewStore, 'withWorkspace'>) {}
 
   async currentScope(uid: string, workspaceId: string) {
     try {

@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { learningResumeClient } from '@/services/learningResumeClient';
+import { tutorPending } from '@/services/lessonTutorClient';
 
 const currentAccount = () => firebaseAuth.currentProfile()?.id;
 export const lessonAccessLost = error => [401, 403, 404].includes(error?.status);
@@ -14,6 +15,10 @@ export function useLearningResume({ accountId, workspaceId, sessionId }) {
   const read = useQuery({
     queryKey, queryFn: ({ signal }) => client.read(signal), enabled: Boolean(accountId && workspaceId && sessionId),
     retry: false, gcTime: 0, staleTime: 0, refetchOnWindowFocus: 'always', refetchOnReconnect: 'always',
+    refetchInterval: query => {
+      const tutor = query.state.data?.tutor;
+      return tutorPending(tutor?.explanation) || tutorPending(tutor?.doubt?.run) ? 2500 : false;
+    },
   });
   return { read, client, queryKey };
 }

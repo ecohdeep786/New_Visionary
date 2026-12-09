@@ -13,6 +13,7 @@ import { migrationDigest, migrationUnit, type LegacyLearningUnit } from '../migr
 import { displayPublishedLesson, isPublishedLessonPin, PublishedLessonSource, PublishedSourceChanged, publishedStudyCriteria,
   type openPublishedLesson } from './published-lesson.source';
 import { studyPracticeLimit, type PublishedStudyContent } from './published-study.content';
+import { assertTutorUnpaused, readTutorState, tutorReference } from './tutor-state';
 
 type PublishedLesson = Awaited<ReturnType<PublishedLessonSource['current']>>;
 
@@ -397,11 +398,18 @@ export class LearningService {
           count += page.size;
           if (count > maximum) return null;
           const batch = page.docs.filter(row => !this.archivedExample(row.data()));
-          const positions = batch.length ? await tx.getAll(...batch.map(item => item.ref.collection('resume').doc('current'))) : [];
+          const published = batch.filter(item => item.data().publishedTopic);
+          const [positions, tutors] = await Promise.all([
+            batch.length ? tx.getAll(...batch.map(item => item.ref.collection('resume').doc('current'))) : [],
+            published.length ? tx.getAll(...published.map(item => tutorReference(item.ref))) : [],
+          ]);
+          const savedTutors = new Map(published.map((item, index) => [item.id, tutors[index]?.data()]));
           for (const [index, row] of batch.entries()) {
             const data = row.data();
             const { session, resume, effectiveStep } = this.resumeView(data, uid, workspaceId, row.id, positions[index].data());
+            const tutor = savedTutors.get(row.id);
             const item = { session, resume, effectiveStep,
+              ...(tutor && { tutor: readTutorState(tutor, session.concept.sourceVersion) }),
               ...(data.reviewedPractice && { practiceResults: data.practiceResults }),
               ...(data.importedLesson && { importedLesson: this.importedSnapshot(data).unit }),
             };
@@ -429,7 +437,9 @@ export class LearningService {
         const data = session.data();
         const pin = data?.uid === uid && data.workspaceId === workspaceId && data.sessionId === sessionId && this.publishedPin(data);
         const material = pin ? await this.sourceCatalogue().confirm(uid, workspaceId, pin) : undefined;
+        const savedTutor = material && data.status === 'active' ? (await tx.get(tutorReference(ref))).data() : undefined;
         const view = { ...this.resumeView(data, uid, workspaceId, sessionId, position.data(), material),
+          ...(material && savedTutor && { tutor: readTutorState(savedTutor, material.pin.digest) }),
           ...(material && { publishedLesson: displayPublishedLesson(material) }) };
         const id = data.loop.lastReceiptId;
         if (view.session.status !== 'active' || view.session.phase === 'check' || !id) return view;
@@ -661,6 +671,7 @@ export class LearningService {
           throw new ConflictException({ code: 'revision_conflict', message: 'This lesson changed on another device.',
             currentRevision: current.resume?.revision ?? 0, resolution: ['reload_latest', 'keep_my_draft'] });
         }
+        if (material) await assertTutorUnpaused(tx, sessionRef, material.pin.digest);
         const at = now();
         const answerDraft = command.answerDraft === undefined ? current.resume?.answerDraft : command.answerDraft;
         if (answerDraft && (!current.question || answerDraft.checkId !== current.question.checkId ||
@@ -767,6 +778,7 @@ export class LearningService {
         let answerIndex = check.answerIndex;
         let savedPosition: SavedLearningPosition | undefined;
         if (material) {
+          await assertTutorUnpaused(tx, sessionRef, material.pin.digest);
           const position = (await tx.get(resumeRef)).data();
           if (!isSavedLearningPosition(position)) throw new ServiceUnavailableException('Your saved position could not be checked.');
           if (command.expectedResumeRevision !== position.revision) throw changed();

@@ -75,11 +75,11 @@ export function askInput(value: unknown): AskInput {
   return request;
 }
 
-export function askCapability(value: unknown) {
+export function modelCapability(value: unknown, requested: 'ask' | 'tutor') {
   const data = exact(value, ['version', 'capabilities']);
   if (data.version !== 1 || !Array.isArray(data.capabilities) || data.capabilities.length < 1 || data.capabilities.length > 5) throw invalid();
   const seen = new Set<string>();
-  let ask: string | null = null;
+  let available: string | null = null;
   for (const value of data.capabilities) {
     const item = exact(value, ['capability', 'state', 'adapterVersion']);
     const capability = option(item.capability, ['ask', 'tutor', 'voice', 'practice', 'build'] as const);
@@ -88,10 +88,12 @@ export function askCapability(value: unknown) {
     seen.add(capability);
     const version = state === 'ready' ? token(item.adapterVersion, adapterVersion) : null;
     if (state !== 'ready' && item.adapterVersion !== null) throw invalid();
-    if (capability === 'ask') ask = version;
+    if (capability === requested) available = version;
   }
-  return ask;
+  return available;
 }
+
+export const askCapability = (value: unknown) => modelCapability(value, 'ask');
 
 export function askResult(value: unknown, input: AskInput, expectedAdapter: string) {
   const data = exact(value, ['version', 'runId', 'requestId', 'adapterVersion', 'sourceRevision', 'outcome', 'cards', 'citations']);

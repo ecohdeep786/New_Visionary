@@ -1439,6 +1439,28 @@
         "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId"
       ]
     },
+    "frontend/src/components/dashboard/LessonTutor.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Resumes the tutor step and private doubt. Live explanations require the current model capability.",
+      "followUp": ["AI-16", "AI-17"],
+      "endpoints": [
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "GET /api/system/intelligence/status",
+        "POST /api/account/learning/sessions/:sessionId/step-stream",
+        "POST /api/account/learning/sessions/:sessionId/doubt",
+        "POST /api/account/learning/sessions/:sessionId/tutor/position"
+      ]
+    },
+    "frontend/src/components/dashboard/TutorScene.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Renders the server-validated model and saves the camera and inspection position on the lesson.",
+      "followUp": ["AI-17"],
+      "endpoints": ["POST /api/account/learning/sessions/:sessionId/tutor/position"]
+    },
     "frontend/src/components/dashboard/ConnectedLessonResume.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
@@ -2587,6 +2609,18 @@
       "followUp": ["SYNC-02", "SCOPE-04"],
       "endpoints": ["GET /api/account/migration/local/status", "POST /api/account/migration/local/sessions",
         "POST /api/account/migration/local/:migrationId/batches", "POST /api/account/migration/local/:migrationId/commit"]
+    },
+    {
+      "id": "lesson-tutor",
+      "state": "connected",
+      "execution": "server",
+      "routes": ["/dashboard/learn"],
+      "files": ["frontend/src/components/dashboard/LessonTutor.jsx", "frontend/src/components/dashboard/TutorScene.jsx"],
+      "reason": "The authenticated lesson restores the model step, camera and private doubt. A worker checks source and access before dispatching to the qualified tutor.",
+      "followUp": ["AI-16", "AI-17"],
+      "endpoints": ["GET /api/account/learning/sessions/:sessionId/resume", "GET /api/system/intelligence/status",
+        "POST /api/account/learning/sessions/:sessionId/step-stream", "POST /api/account/learning/sessions/:sessionId/doubt",
+        "POST /api/account/learning/sessions/:sessionId/tutor/position"]
     },
     {
       "id": "learning-practice-queue",

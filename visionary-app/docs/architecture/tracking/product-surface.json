@@ -5097,6 +5097,7 @@
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/guardianClient.js",
         "frontend/src/services/learningResumeClient.js",
+        "frontend/src/services/lessonTutorClient.js",
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationNotificationsClient.js",
         "frontend/src/services/organizationPolicy.js",
@@ -5362,6 +5363,7 @@
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/guardianClient.js",
         "frontend/src/services/learningResumeClient.js",
+        "frontend/src/services/lessonTutorClient.js",
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationNotificationsClient.js",
         "frontend/src/services/organizationPolicy.js",
@@ -5538,11 +5540,13 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
         "frontend/src/components/dashboard/LearningRepresentation.jsx",
+        "frontend/src/components/dashboard/LessonTutor.jsx",
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx",
         "frontend/src/components/dashboard/PersonalLearningWorkspace.jsx",
         "frontend/src/components/dashboard/PublishedStudyEntry.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
+        "frontend/src/components/dashboard/TutorScene.jsx",
         "frontend/src/components/dashboard/UnavailableRecord.jsx",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx",
         "frontend/src/components/dashboard/WorkspaceIntro.jsx",
@@ -5566,6 +5570,7 @@
         "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
         "frontend/src/hooks/useCurriculumProgress.js",
         "frontend/src/hooks/useLearningResume.js",
+        "frontend/src/hooks/useLessonTutor.js",
         "frontend/src/hooks/usePracticeQueue.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
@@ -5613,6 +5618,7 @@
         "frontend/src/lib/settingsCopy.js",
         "frontend/src/lib/stageProfile.ts",
         "frontend/src/lib/teacherCopy.js",
+        "frontend/src/lib/tutorGeometry.js",
         "frontend/src/lib/utils.js",
         "frontend/src/lib/workspaceCommands.js",
         "frontend/src/lib/workspacePresentationCopy.js",
@@ -5627,6 +5633,7 @@
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/journeys.ts",
         "frontend/src/services/learningResumeClient.js",
+        "frontend/src/services/lessonTutorClient.js",
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationNotificationsClient.js",
         "frontend/src/services/organizationPolicy.js",
@@ -5656,22 +5663,24 @@
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:128:13",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:129:13",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:134:48",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:85:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:92:7",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:89:9",
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:96:7",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:98:30",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:211:17",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:428:32",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:442:11",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:446:29",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:448:36",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:462:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:471:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:476:34",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:494:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:495:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:498:19",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:505:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:100:7",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:102:30",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:236:17",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:463:32",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:478:11",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:482:29",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:484:36",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:494:15",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:506:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:515:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:520:34",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:532:34",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:541:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:542:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:545:19",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:552:9",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:37:16",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:44:16",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:60:65",
@@ -5728,6 +5737,17 @@
         "frontend/src/components/dashboard/LearningRepresentation.jsx:55:822",
         "frontend/src/components/dashboard/LearningRepresentation.jsx:56:79",
         "frontend/src/components/dashboard/LearningRepresentation.jsx:57:12",
+        "frontend/src/components/dashboard/LessonTutor.jsx:18:9",
+        "frontend/src/components/dashboard/LessonTutor.jsx:19:9",
+        "frontend/src/components/dashboard/LessonTutor.jsx:21:34",
+        "frontend/src/components/dashboard/LessonTutor.jsx:26:7",
+        "frontend/src/components/dashboard/LessonTutor.jsx:29:7",
+        "frontend/src/components/dashboard/LessonTutor.jsx:40:36",
+        "frontend/src/components/dashboard/LessonTutor.jsx:43:7",
+        "frontend/src/components/dashboard/LessonTutor.jsx:60:41",
+        "frontend/src/components/dashboard/LessonTutor.jsx:77:7",
+        "frontend/src/components/dashboard/LessonTutor.jsx:82:5",
+        "frontend/src/components/dashboard/LessonTutor.jsx:95:74",
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx:5:896",
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx:5:1365",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:44:5",
@@ -5743,6 +5763,9 @@
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:267:11",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:280:248",
         "frontend/src/components/dashboard/PublishedStudyEntry.jsx:48:5",
+        "frontend/src/components/dashboard/TutorScene.jsx:56:5",
+        "frontend/src/components/dashboard/TutorScene.jsx:67:9",
+        "frontend/src/components/dashboard/TutorScene.jsx:73:35",
         "frontend/src/components/dashboard/UnavailableRecord.jsx:16:5",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
@@ -5767,6 +5790,7 @@
         "learning-check-practice-progress",
         "recent-learning-history",
         "device-learning-transfer",
+        "lesson-tutor",
         "learning-practice-queue",
         "learning-resume-position",
         "durable-teaching-loop-sessions",
@@ -5996,11 +6020,13 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
         "frontend/src/components/dashboard/LearningRepresentation.jsx",
+        "frontend/src/components/dashboard/LessonTutor.jsx",
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx",
         "frontend/src/components/dashboard/PersonalLearningWorkspace.jsx",
         "frontend/src/components/dashboard/PublishedStudyEntry.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
+        "frontend/src/components/dashboard/TutorScene.jsx",
         "frontend/src/components/dashboard/UnavailableRecord.jsx",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx",
         "frontend/src/components/dashboard/WorkspaceIntro.jsx",
@@ -6024,6 +6050,7 @@
         "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
         "frontend/src/hooks/useCurriculumProgress.js",
         "frontend/src/hooks/useLearningResume.js",
+        "frontend/src/hooks/useLessonTutor.js",
         "frontend/src/hooks/usePracticeQueue.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
@@ -6071,6 +6098,7 @@
         "frontend/src/lib/settingsCopy.js",
         "frontend/src/lib/stageProfile.ts",
         "frontend/src/lib/teacherCopy.js",
+        "frontend/src/lib/tutorGeometry.js",
         "frontend/src/lib/utils.js",
         "frontend/src/lib/workspaceCommands.js",
         "frontend/src/lib/workspacePresentationCopy.js",
@@ -6085,6 +6113,7 @@
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/journeys.ts",
         "frontend/src/services/learningResumeClient.js",
+        "frontend/src/services/lessonTutorClient.js",
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationNotificationsClient.js",
         "frontend/src/services/organizationPolicy.js",
@@ -6114,22 +6143,24 @@
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:128:13",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:129:13",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:134:48",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:85:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:92:7",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:89:9",
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:96:7",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:98:30",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:211:17",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:428:32",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:442:11",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:446:29",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:448:36",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:462:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:471:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:476:34",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:494:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:495:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:498:19",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:505:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:100:7",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:102:30",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:236:17",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:463:32",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:478:11",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:482:29",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:484:36",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:494:15",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:506:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:515:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:520:34",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:532:34",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:541:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:542:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:545:19",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:552:9",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:37:16",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:44:16",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:60:65",
@@ -6186,6 +6217,17 @@
         "frontend/src/components/dashboard/LearningRepresentation.jsx:55:822",
         "frontend/src/components/dashboard/LearningRepresentation.jsx:56:79",
         "frontend/src/components/dashboard/LearningRepresentation.jsx:57:12",
+        "frontend/src/components/dashboard/LessonTutor.jsx:18:9",
+        "frontend/src/components/dashboard/LessonTutor.jsx:19:9",
+        "frontend/src/components/dashboard/LessonTutor.jsx:21:34",
+        "frontend/src/components/dashboard/LessonTutor.jsx:26:7",
+        "frontend/src/components/dashboard/LessonTutor.jsx:29:7",
+        "frontend/src/components/dashboard/LessonTutor.jsx:40:36",
+        "frontend/src/components/dashboard/LessonTutor.jsx:43:7",
+        "frontend/src/components/dashboard/LessonTutor.jsx:60:41",
+        "frontend/src/components/dashboard/LessonTutor.jsx:77:7",
+        "frontend/src/components/dashboard/LessonTutor.jsx:82:5",
+        "frontend/src/components/dashboard/LessonTutor.jsx:95:74",
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx:5:896",
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx:5:1365",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:44:5",
@@ -6201,6 +6243,9 @@
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:267:11",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:280:248",
         "frontend/src/components/dashboard/PublishedStudyEntry.jsx:48:5",
+        "frontend/src/components/dashboard/TutorScene.jsx:56:5",
+        "frontend/src/components/dashboard/TutorScene.jsx:67:9",
+        "frontend/src/components/dashboard/TutorScene.jsx:73:35",
         "frontend/src/components/dashboard/UnavailableRecord.jsx:16:5",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
@@ -6225,6 +6270,7 @@
         "learning-check-practice-progress",
         "recent-learning-history",
         "device-learning-transfer",
+        "lesson-tutor",
         "learning-practice-queue",
         "learning-resume-position",
         "durable-teaching-loop-sessions",
@@ -6263,11 +6309,13 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
         "frontend/src/components/dashboard/LearningRepresentation.jsx",
+        "frontend/src/components/dashboard/LessonTutor.jsx",
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx",
         "frontend/src/components/dashboard/PersonalLearningWorkspace.jsx",
         "frontend/src/components/dashboard/PublishedStudyEntry.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
+        "frontend/src/components/dashboard/TutorScene.jsx",
         "frontend/src/components/dashboard/UnavailableRecord.jsx",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx",
         "frontend/src/components/dashboard/WorkspaceIntro.jsx",
@@ -6291,6 +6339,7 @@
         "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
         "frontend/src/hooks/useCurriculumProgress.js",
         "frontend/src/hooks/useLearningResume.js",
+        "frontend/src/hooks/useLessonTutor.js",
         "frontend/src/hooks/usePracticeQueue.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
@@ -6338,6 +6387,7 @@
         "frontend/src/lib/settingsCopy.js",
         "frontend/src/lib/stageProfile.ts",
         "frontend/src/lib/teacherCopy.js",
+        "frontend/src/lib/tutorGeometry.js",
         "frontend/src/lib/utils.js",
         "frontend/src/lib/workspaceCommands.js",
         "frontend/src/lib/workspacePresentationCopy.js",
@@ -6352,6 +6402,7 @@
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/journeys.ts",
         "frontend/src/services/learningResumeClient.js",
+        "frontend/src/services/lessonTutorClient.js",
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationNotificationsClient.js",
         "frontend/src/services/organizationPolicy.js",
@@ -6381,22 +6432,24 @@
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:128:13",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:129:13",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:134:48",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:85:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:92:7",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:89:9",
         "frontend/src/components/dashboard/ConnectedLessonResume.jsx:96:7",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:98:30",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:211:17",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:428:32",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:442:11",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:446:29",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:448:36",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:462:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:471:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:476:34",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:494:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:495:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:498:19",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:505:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:100:7",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:102:30",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:236:17",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:463:32",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:478:11",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:482:29",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:484:36",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:494:15",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:506:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:515:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:520:34",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:532:34",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:541:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:542:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:545:19",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:552:9",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:37:16",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:44:16",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:60:65",
@@ -6453,6 +6506,17 @@
         "frontend/src/components/dashboard/LearningRepresentation.jsx:55:822",
         "frontend/src/components/dashboard/LearningRepresentation.jsx:56:79",
         "frontend/src/components/dashboard/LearningRepresentation.jsx:57:12",
+        "frontend/src/components/dashboard/LessonTutor.jsx:18:9",
+        "frontend/src/components/dashboard/LessonTutor.jsx:19:9",
+        "frontend/src/components/dashboard/LessonTutor.jsx:21:34",
+        "frontend/src/components/dashboard/LessonTutor.jsx:26:7",
+        "frontend/src/components/dashboard/LessonTutor.jsx:29:7",
+        "frontend/src/components/dashboard/LessonTutor.jsx:40:36",
+        "frontend/src/components/dashboard/LessonTutor.jsx:43:7",
+        "frontend/src/components/dashboard/LessonTutor.jsx:60:41",
+        "frontend/src/components/dashboard/LessonTutor.jsx:77:7",
+        "frontend/src/components/dashboard/LessonTutor.jsx:82:5",
+        "frontend/src/components/dashboard/LessonTutor.jsx:95:74",
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx:5:896",
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx:5:1365",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:44:5",
@@ -6468,6 +6532,9 @@
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:267:11",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:280:248",
         "frontend/src/components/dashboard/PublishedStudyEntry.jsx:48:5",
+        "frontend/src/components/dashboard/TutorScene.jsx:56:5",
+        "frontend/src/components/dashboard/TutorScene.jsx:67:9",
+        "frontend/src/components/dashboard/TutorScene.jsx:73:35",
         "frontend/src/components/dashboard/UnavailableRecord.jsx:16:5",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
@@ -6491,6 +6558,7 @@
         "learning-check-practice-progress",
         "recent-learning-history",
         "device-learning-transfer",
+        "lesson-tutor",
         "learning-practice-queue",
         "learning-resume-position",
         "durable-teaching-loop-sessions",
@@ -6611,6 +6679,7 @@
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/learningResumeClient.js",
+        "frontend/src/services/lessonTutorClient.js",
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationNotificationsClient.js",
         "frontend/src/services/organizationPolicy.js",
@@ -7099,6 +7168,7 @@
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/guideClient.js",
         "frontend/src/services/learningResumeClient.js",
+        "frontend/src/services/lessonTutorClient.js",
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationNotificationsClient.js",
         "frontend/src/services/organizationPolicy.js",
@@ -8014,6 +8084,7 @@
         "frontend/src/services/guideClient.js",
         "frontend/src/services/learningResumeClient.js",
         "frontend/src/services/legacyStorageGuard.ts",
+        "frontend/src/services/lessonTutorClient.js",
         "frontend/src/services/localMigrationClient.ts",
         "frontend/src/services/localMigrationService.ts",
         "frontend/src/services/organizationClient.js",
@@ -12702,6 +12773,7 @@
         "frontend/src/services/guideClient.js",
         "frontend/src/services/learningResumeClient.js",
         "frontend/src/services/legacyStorageGuard.ts",
+        "frontend/src/services/lessonTutorClient.js",
         "frontend/src/services/localMigrationClient.ts",
         "frontend/src/services/localMigrationService.ts",
         "frontend/src/services/organizationClient.js",
@@ -14244,6 +14316,15 @@
       "column": 3
     },
     {
+      "method": "POST",
+      "path": "/api/account/learning/sessions/:sessionId/doubt",
+      "controller": "TutorController",
+      "handler": "doubt",
+      "file": "backend/upstream/backend/src/learning/tutor.controller.ts",
+      "line": 23,
+      "column": 3
+    },
+    {
       "method": "GET",
       "path": "/api/account/learning/sessions/:sessionId/resume",
       "controller": "LearningResumeController",
@@ -14268,6 +14349,24 @@
       "handler": "save",
       "file": "backend/upstream/backend/src/learning/learning-resume.controller.ts",
       "line": 39,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/account/learning/sessions/:sessionId/step-stream",
+      "controller": "TutorController",
+      "handler": "stream",
+      "file": "backend/upstream/backend/src/learning/tutor.controller.ts",
+      "line": 16,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/account/learning/sessions/:sessionId/tutor/position",
+      "controller": "TutorController",
+      "handler": "position",
+      "file": "backend/upstream/backend/src/learning/tutor.controller.ts",
+      "line": 30,
       "column": 3
     },
     {
@@ -29001,9 +29100,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:85:9",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:89:9",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 85,
+      "line": 89,
       "column": 9,
       "tag": "input",
       "events": [
@@ -29037,9 +29136,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:92:7",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:96:7",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 92,
+      "line": 96,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -29073,9 +29172,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:96:7",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:100:7",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 96,
+      "line": 100,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -29109,9 +29208,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:98:30",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:102:30",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 98,
+      "line": 102,
       "column": 30,
       "tag": "ProductAction",
       "events": [
@@ -29145,9 +29244,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:211:17",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:236:17",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 211,
+      "line": 236,
       "column": 17,
       "tag": "ProductAction",
       "events": [
@@ -29181,9 +29280,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:428:32",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:463:32",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 428,
+      "line": 463,
       "column": 32,
       "tag": "ProductAction",
       "events": [
@@ -29195,8 +29294,8 @@
       "calls": [
         "select"
       ],
-      "disabled": "disabled={editsLocked}",
-      "declarationSha256": "880c59dea427bf67e24555bb7fabd55963f877745db52039cd72d35bbacedb41",
+      "disabled": "disabled={editsLocked || tutor.dirty || tutor.locked}",
+      "declarationSha256": "c8126fbfff61cf407a34425a9d735f21dd7428c092a0d4aabba7cc8d6757254d",
       "routeIds": [
         "/dashboard/learn",
         "/dashboard/learn/:topicId",
@@ -29217,9 +29316,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:442:11",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:478:11",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 442,
+      "line": 478,
       "column": 11,
       "tag": "input",
       "events": [
@@ -29253,9 +29352,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:446:29",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:482:29",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 446,
+      "line": 482,
       "column": 29,
       "tag": "ProductAction",
       "events": [
@@ -29289,9 +29388,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:448:36",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:484:36",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 448,
+      "line": 484,
       "column": 36,
       "tag": "LessonPractice",
       "events": [
@@ -29330,9 +29429,38 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:462:9",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:494:15",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 462,
+      "line": 494,
+      "column": 15,
+      "tag": "summary",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "600db83a8fa743c8b6d94b732092a97991e0b9c9a8802cee7a6e8010c9eb25d7",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores the owner's saved lesson, view, answer draft and confirmed feedback. Authored examples remain in emulator tests.",
+      "followUp": [
+        "SCOPE-06"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
+        "POST /api/account/learning/sessions/:sessionId/resume/assessments"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:506:9",
+      "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
+      "line": 506,
       "column": 9,
       "tag": "summary",
       "events": [],
@@ -29359,9 +29487,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:471:9",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:515:9",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 471,
+      "line": 515,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -29396,9 +29524,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:476:34",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:520:34",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 476,
+      "line": 520,
       "column": 34,
       "tag": "LearningRepresentation",
       "events": [
@@ -29433,9 +29561,43 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:494:9",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:532:34",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 494,
+      "line": 532,
+      "column": 34,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{openDoubt}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={stale || editsLocked || dirty || tutor.dirty || tutor.locked}",
+      "declarationSha256": "6ab0ff654bbf1a68602a83b433e9dbca67be57e6c913e6276ed69c57be18efd6",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores the owner's saved lesson, view, answer draft and confirmed feedback. Authored examples remain in emulator tests.",
+      "followUp": [
+        "SCOPE-06"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
+        "POST /api/account/learning/sessions/:sessionId/resume/assessments"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:541:9",
+      "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
+      "line": 541,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -29469,9 +29631,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:495:9",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:542:9",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 495,
+      "line": 542,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -29505,9 +29667,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:498:19",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:545:19",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 498,
+      "line": 545,
       "column": 19,
       "tag": "ProductAction",
       "events": [
@@ -29519,8 +29681,8 @@
       "calls": [
         "savePosition"
       ],
-      "disabled": "disabled={restoring || stale || assessmentPending}",
-      "declarationSha256": "e0b8e48417803f2acd7184664354f297194b2fa6407cad29825ae0631267ac5d",
+      "disabled": "disabled={restoring || stale || assessmentPending || tutor.dirty || tutor.locked}",
+      "declarationSha256": "a6e4d8d92c745d2f31594a792b9ae452233f72c8f99f8eba7547e6cffe8f869c",
       "routeIds": [
         "/dashboard/learn",
         "/dashboard/learn/:topicId",
@@ -29541,9 +29703,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:505:9",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:552:9",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 505,
+      "line": 552,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -29553,8 +29715,8 @@
         }
       ],
       "calls": [],
-      "disabled": "disabled={restoring || stale || saving || saveState === 'retry' || !assessmentPending && answer === null}",
-      "declarationSha256": "1ff48255581eb1cba06ff9f8298236cba72f231d7dbc4e2ee06c2c9711350738",
+      "disabled": "disabled={restoring || stale || saving || tutor.dirty || tutor.locked || saveState === 'retry' || !assessmentPending && answer === null}",
+      "declarationSha256": "6386f022b0688f98d1ec3c70591ebc8f45f7a2e31335f8e07bcb15f727f2e0c0",
       "routeIds": [
         "/dashboard/learn",
         "/dashboard/learn/:topicId",
@@ -37657,6 +37819,431 @@
       "hostedVerified": false
     },
     {
+      "id": "frontend/src/components/dashboard/LessonTutor.jsx:18:9",
+      "file": "frontend/src/components/dashboard/LessonTutor.jsx",
+      "line": 18,
+      "column": 9,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => change({ mode: 'model' })}"
+        }
+      ],
+      "calls": [
+        "change"
+      ],
+      "disabled": "disabled={disabled}",
+      "declarationSha256": "78460fbe0283a877050ffe4a7be23d4736b519a959a67102d2e70f9e1999c4f0",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Resumes the tutor step and private doubt. Live explanations require the current model capability.",
+      "followUp": [
+        "AI-16",
+        "AI-17"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "GET /api/system/intelligence/status",
+        "POST /api/account/learning/sessions/:sessionId/step-stream",
+        "POST /api/account/learning/sessions/:sessionId/doubt",
+        "POST /api/account/learning/sessions/:sessionId/tutor/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/LessonTutor.jsx:19:9",
+      "file": "frontend/src/components/dashboard/LessonTutor.jsx",
+      "line": 19,
+      "column": 9,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => change({ mode: 'text' })}"
+        }
+      ],
+      "calls": [
+        "change"
+      ],
+      "disabled": "disabled={disabled}",
+      "declarationSha256": "b55133d1ff13348ca9770077a6a1a526eef328ae5ab296199d32980e21c6632f",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Resumes the tutor step and private doubt. Live explanations require the current model capability.",
+      "followUp": [
+        "AI-16",
+        "AI-17"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "GET /api/system/intelligence/status",
+        "POST /api/account/learning/sessions/:sessionId/step-stream",
+        "POST /api/account/learning/sessions/:sessionId/doubt",
+        "POST /api/account/learning/sessions/:sessionId/tutor/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/LessonTutor.jsx:21:34",
+      "file": "frontend/src/components/dashboard/LessonTutor.jsx",
+      "line": 21,
+      "column": 34,
+      "tag": "TutorScene",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{change}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={disabled}",
+      "declarationSha256": "dc0a5d87de2685a3961cff5be2cd29e3c83081c9060668210c8c4dfa4736f0ee",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Resumes the tutor step and private doubt. Live explanations require the current model capability.",
+      "followUp": [
+        "AI-16",
+        "AI-17"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "GET /api/system/intelligence/status",
+        "POST /api/account/learning/sessions/:sessionId/step-stream",
+        "POST /api/account/learning/sessions/:sessionId/doubt",
+        "POST /api/account/learning/sessions/:sessionId/tutor/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/LessonTutor.jsx:26:7",
+      "file": "frontend/src/components/dashboard/LessonTutor.jsx",
+      "line": 26,
+      "column": 7,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => move(edited.step - 1)}"
+        }
+      ],
+      "calls": [
+        "move"
+      ],
+      "disabled": "disabled={disabled || edited.step === 0}",
+      "declarationSha256": "d71005de5ea9cb74f2281b650f4a5ce386433e77368da37cbcf0a3fe49ea2dce",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Resumes the tutor step and private doubt. Live explanations require the current model capability.",
+      "followUp": [
+        "AI-16",
+        "AI-17"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "GET /api/system/intelligence/status",
+        "POST /api/account/learning/sessions/:sessionId/step-stream",
+        "POST /api/account/learning/sessions/:sessionId/doubt",
+        "POST /api/account/learning/sessions/:sessionId/tutor/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/LessonTutor.jsx:29:7",
+      "file": "frontend/src/components/dashboard/LessonTutor.jsx",
+      "line": 29,
+      "column": 7,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => move(edited.step + 1)}"
+        }
+      ],
+      "calls": [
+        "move"
+      ],
+      "disabled": "disabled={disabled || edited.step + 1 === sequence.steps.length}",
+      "declarationSha256": "a324f4e0bd6951a2c099d0bad3ec722630441debc897ae9faae3288207e33b95",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Resumes the tutor step and private doubt. Live explanations require the current model capability.",
+      "followUp": [
+        "AI-16",
+        "AI-17"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "GET /api/system/intelligence/status",
+        "POST /api/account/learning/sessions/:sessionId/step-stream",
+        "POST /api/account/learning/sessions/:sessionId/doubt",
+        "POST /api/account/learning/sessions/:sessionId/tutor/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/LessonTutor.jsx:40:36",
+      "file": "frontend/src/components/dashboard/LessonTutor.jsx",
+      "line": 40,
+      "column": 36,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => tutor.save()}"
+        }
+      ],
+      "calls": [
+        "tutor.save"
+      ],
+      "disabled": "disabled={disabled}",
+      "declarationSha256": "1c3aa3bd9607b6308cb0ea98fa267f9c2661f111bd0c7b378c1007e9130350de",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Resumes the tutor step and private doubt. Live explanations require the current model capability.",
+      "followUp": [
+        "AI-16",
+        "AI-17"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "GET /api/system/intelligence/status",
+        "POST /api/account/learning/sessions/:sessionId/step-stream",
+        "POST /api/account/learning/sessions/:sessionId/doubt",
+        "POST /api/account/learning/sessions/:sessionId/tutor/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/LessonTutor.jsx:43:7",
+      "file": "frontend/src/components/dashboard/LessonTutor.jsx",
+      "line": 43,
+      "column": 7,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{tutor.reload}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={disabled}",
+      "declarationSha256": "50bccb118dec46cd3ca75aad8fca80fdfa79b5faf76b3409b945b2bd03f1efd1",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Resumes the tutor step and private doubt. Live explanations require the current model capability.",
+      "followUp": [
+        "AI-16",
+        "AI-17"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "GET /api/system/intelligence/status",
+        "POST /api/account/learning/sessions/:sessionId/step-stream",
+        "POST /api/account/learning/sessions/:sessionId/doubt",
+        "POST /api/account/learning/sessions/:sessionId/tutor/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/LessonTutor.jsx:60:41",
+      "file": "frontend/src/components/dashboard/LessonTutor.jsx",
+      "line": 60,
+      "column": 41,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => tutor.save({ kind: 'start' })}"
+        }
+      ],
+      "calls": [
+        "tutor.save"
+      ],
+      "disabled": "disabled={disabled || tutor.locked || tutor.dirty}",
+      "declarationSha256": "7e11f38e931b6780f28fe1e03375fb3b24626e612ee9ea6edd28b24f91cd6d1d",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Resumes the tutor step and private doubt. Live explanations require the current model capability.",
+      "followUp": [
+        "AI-16",
+        "AI-17"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "GET /api/system/intelligence/status",
+        "POST /api/account/learning/sessions/:sessionId/step-stream",
+        "POST /api/account/learning/sessions/:sessionId/doubt",
+        "POST /api/account/learning/sessions/:sessionId/tutor/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/LessonTutor.jsx:77:7",
+      "file": "frontend/src/components/dashboard/LessonTutor.jsx",
+      "line": 77,
+      "column": 7,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => tutor.save({ kind: 'return' })}"
+        }
+      ],
+      "calls": [
+        "tutor.save"
+      ],
+      "disabled": "disabled={disabled || tutor.locked || tutor.dirty}",
+      "declarationSha256": "35e2b8e34f17daf60ff0e264fe83ff6e6f821c844daccb244499445265505695",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Resumes the tutor step and private doubt. Live explanations require the current model capability.",
+      "followUp": [
+        "AI-16",
+        "AI-17"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "GET /api/system/intelligence/status",
+        "POST /api/account/learning/sessions/:sessionId/step-stream",
+        "POST /api/account/learning/sessions/:sessionId/doubt",
+        "POST /api/account/learning/sessions/:sessionId/tutor/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/LessonTutor.jsx:82:5",
+      "file": "frontend/src/components/dashboard/LessonTutor.jsx",
+      "line": 82,
+      "column": 5,
+      "tag": "textarea",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{event => tutor.change({ kind: 'draft', question: event.target.value })}"
+        }
+      ],
+      "calls": [
+        "tutor.change"
+      ],
+      "disabled": null,
+      "declarationSha256": "c54b6bea62fb466bf3c10571cded8290cc20cf636c20bff2a57b3576b80472cd",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Resumes the tutor step and private doubt. Live explanations require the current model capability.",
+      "followUp": [
+        "AI-16",
+        "AI-17"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "GET /api/system/intelligence/status",
+        "POST /api/account/learning/sessions/:sessionId/step-stream",
+        "POST /api/account/learning/sessions/:sessionId/doubt",
+        "POST /api/account/learning/sessions/:sessionId/tutor/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/LessonTutor.jsx:95:74",
+      "file": "frontend/src/components/dashboard/LessonTutor.jsx",
+      "line": 95,
+      "column": 74,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => tutor.save({ kind: 'ask' })}"
+        }
+      ],
+      "calls": [
+        "tutor.save"
+      ],
+      "disabled": "disabled={disabled || tutor.locked || tutor.dirty || !answer.trim()}",
+      "declarationSha256": "08b36d9c635a8dcef8f93210d4077b681393584ca953d621ac1ef7bfbc02d651",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Resumes the tutor step and private doubt. Live explanations require the current model capability.",
+      "followUp": [
+        "AI-16",
+        "AI-17"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "GET /api/system/intelligence/status",
+        "POST /api/account/learning/sessions/:sessionId/step-stream",
+        "POST /api/account/learning/sessions/:sessionId/doubt",
+        "POST /api/account/learning/sessions/:sessionId/tutor/position"
+      ],
+      "hostedVerified": false
+    },
+    {
       "id": "frontend/src/components/dashboard/NumberLineRepresentation.jsx:5:896",
       "file": "frontend/src/components/dashboard/NumberLineRepresentation.jsx",
       "line": 5,
@@ -42468,6 +43055,123 @@
         "AI-15"
       ],
       "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/TutorScene.jsx:56:5",
+      "file": "frontend/src/components/dashboard/TutorScene.jsx",
+      "line": 56,
+      "column": 5,
+      "tag": "canvas",
+      "events": [
+        {
+          "event": "onPointerDown",
+          "expression": "{begin}"
+        },
+        {
+          "event": "onPointerMove",
+          "expression": "{event => { if (drag.current) setPreview(dragCamera(event)); }}"
+        },
+        {
+          "event": "onPointerUp",
+          "expression": "{event => stop(event, true)}"
+        },
+        {
+          "event": "onPointerCancel",
+          "expression": "{event => stop(event, false)}"
+        }
+      ],
+      "calls": [
+        "dragCamera",
+        "setPreview",
+        "stop"
+      ],
+      "disabled": null,
+      "declarationSha256": "be3249736076ea716394bbd36c5d342c4d0000d5c5b26a4089e53f497f35190e",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders the server-validated model and saves the camera and inspection position on the lesson.",
+      "followUp": [
+        "AI-17"
+      ],
+      "endpointEvidence": [
+        "POST /api/account/learning/sessions/:sessionId/tutor/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/TutorScene.jsx:67:9",
+      "file": "frontend/src/components/dashboard/TutorScene.jsx",
+      "line": 67,
+      "column": 9,
+      "tag": "input",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{event => onChange({ camera: { ...angles, [control.key]: Number(event.target.value) } })}"
+        }
+      ],
+      "calls": [
+        "Number",
+        "onChange"
+      ],
+      "disabled": "disabled={disabled}",
+      "declarationSha256": "c33d9923debe38f50aca2c86984d89cff21b995cf09686534978831136d88964",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders the server-validated model and saves the camera and inspection position on the lesson.",
+      "followUp": [
+        "AI-17"
+      ],
+      "endpointEvidence": [
+        "POST /api/account/learning/sessions/:sessionId/tutor/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/TutorScene.jsx:73:35",
+      "file": "frontend/src/components/dashboard/TutorScene.jsx",
+      "line": 73,
+      "column": 35,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => onChange({ hotspot: spot.id === hotspot ? null : spot.id })}"
+        }
+      ],
+      "calls": [
+        "onChange"
+      ],
+      "disabled": "disabled={disabled}",
+      "declarationSha256": "6a564173119a2674390be1082f7964c8311723ec94d9bfc45875877763ab7144",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders the server-validated model and saves the camera and inspection position on the lesson.",
+      "followUp": [
+        "AI-17"
+      ],
+      "endpointEvidence": [
+        "POST /api/account/learning/sessions/:sessionId/tutor/position"
+      ],
       "hostedVerified": false
     },
     {
@@ -61449,7 +62153,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "sourceSha256": "0f7fa64d10aab3e4ad391120307127db834d3d902cc46daa1783682ea0386b71"
+      "sourceSha256": "de7ad977adc313eeb3c8b69b335ae62134191f154133023920831145a9513ebe"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
@@ -61572,6 +62276,10 @@
       "sourceSha256": "b7fa2d1659d898452308d3d71defab831ee4ef6c240d420a5748598d6d42679c"
     },
     {
+      "file": "frontend/src/components/dashboard/LessonTutor.jsx",
+      "sourceSha256": "9aa756936d7d4ffeb4a026cbf85c1de559b0c8323c6e7a710a322c39b8c6219b"
+    },
+    {
       "file": "frontend/src/components/dashboard/NumberLineRepresentation.jsx",
       "sourceSha256": "d4efbcd5a49e547bc876cf983aa818679dfd547ba5e79671fa950ce20cabc53c"
     },
@@ -61670,6 +62378,10 @@
     {
       "file": "frontend/src/components/dashboard/teacher/TeacherUpskillCard.jsx",
       "sourceSha256": "c89f90dae726e17d90545eee2db41646f3dfa90736530c0c6a0b98da32627f62"
+    },
+    {
+      "file": "frontend/src/components/dashboard/TutorScene.jsx",
+      "sourceSha256": "fc160adedd4fe5ee70ff67f26222cc215d048192457600901569bc3369d05a78"
     },
     {
       "file": "frontend/src/components/dashboard/UnavailableRecord.jsx",
@@ -62093,7 +62805,7 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "5c9b5f6771beb1d99bd29b101adaa2a45540fca7e3153fbd416553f1189bc3c2"
+      "sourceSha256": "d518280ec472040d33968409ef836855a0f220e28dbdbe924f8f839a0ea6fb7e"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
@@ -62145,7 +62857,11 @@
     },
     {
       "file": "frontend/src/hooks/useLearningResume.js",
-      "sourceSha256": "410bc9e2b42b0236189a2e3d2e8b7ec05613c5069d5af917255c438a8cc708ae"
+      "sourceSha256": "f97f23376da8e16b168b578322934740b399de46086e926185498b25617cb5d0"
+    },
+    {
+      "file": "frontend/src/hooks/useLessonTutor.js",
+      "sourceSha256": "0c9ce9b88868209434daf4f955bfced0e0b27024de7823d2117d2ed1dfd31d97"
     },
     {
       "file": "frontend/src/hooks/usePracticeQueue.js",
@@ -62265,7 +62981,7 @@
     },
     {
       "file": "frontend/src/lib/connectedSurfaceCopy.js",
-      "sourceSha256": "e6dd32436ee0e0d2aac095c6959b380d710028b7335d574bdf025ae2286968db"
+      "sourceSha256": "501192ec486decd1e130acb192a9458bf761b9b0b4b110c70ac46f0c800477ed"
     },
     {
       "file": "frontend/src/lib/connectionAvailability.js",
@@ -62486,6 +63202,10 @@
     {
       "file": "frontend/src/lib/teacherCopy.js",
       "sourceSha256": "408b964d67d16d08d169b2c01b028d8abdd4cb9de92a687b25fa888232209e9e"
+    },
+    {
+      "file": "frontend/src/lib/tutorGeometry.js",
+      "sourceSha256": "a4928b118c57fa5e66198b30abc0ebcca92734fa2aa049c021896732e76c68a7"
     },
     {
       "file": "frontend/src/lib/universalHero.js",
@@ -62801,7 +63521,7 @@
     },
     {
       "file": "frontend/src/services/learningResumeClient.js",
-      "sourceSha256": "3f4a2f39356e08db069b3dd0d97975fb254605c01a60d6ebbfc49ab99accc8cc"
+      "sourceSha256": "041a2b37e5e7c0327d8a38ad616e2c63560ff870626ab32ca9fe41199a998168"
     },
     {
       "file": "frontend/src/services/learningSessionClient.js",
@@ -62814,6 +63534,10 @@
     {
       "file": "frontend/src/services/lessonObjective.ts",
       "sourceSha256": "cc01dabd96d63226e9689e7d502424a5a3c6b362696ca246b1d918a34813d0e2"
+    },
+    {
+      "file": "frontend/src/services/lessonTutorClient.js",
+      "sourceSha256": "90a8a1f544f9f2ea82fb3b25eb19322623972d26e3ce8d102fd3b53a3653e8f9"
     },
     {
       "file": "frontend/src/services/localMigrationClient.ts",
@@ -62927,7 +63651,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sourceSha256": "baae94ef3b37950462640bc89417c798717c4ea2c0fe42e63ffe8b13a33a1572"
+      "sourceSha256": "bc8a7c961de03cfb1453f9626d599ca5cff2451e85f4a91133e8e127b2c15754"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.controller.ts",
@@ -63012,6 +63736,10 @@
     {
       "file": "backend/upstream/backend/src/learning/published-lesson.controller.ts",
       "sourceSha256": "d5039686741eb7b837ce0ebeb4499570da83768c3702ea345ce4b0a4eb9762f0"
+    },
+    {
+      "file": "backend/upstream/backend/src/learning/tutor.controller.ts",
+      "sourceSha256": "9fd4380d0908d1eec4477a0726c842cfaf54f2ebde44bf2ecd2f681722129fd9"
     },
     {
       "file": "backend/upstream/backend/src/main-auth.ts",
@@ -64619,6 +65347,35 @@
           "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId"
         ]
       },
+      "frontend/src/components/dashboard/LessonTutor.jsx": {
+        "profile": "authenticated-account",
+        "state": "connected",
+        "execution": "server",
+        "reason": "Resumes the tutor step and private doubt. Live explanations require the current model capability.",
+        "followUp": [
+          "AI-16",
+          "AI-17"
+        ],
+        "endpoints": [
+          "GET /api/account/learning/sessions/:sessionId/resume",
+          "GET /api/system/intelligence/status",
+          "POST /api/account/learning/sessions/:sessionId/step-stream",
+          "POST /api/account/learning/sessions/:sessionId/doubt",
+          "POST /api/account/learning/sessions/:sessionId/tutor/position"
+        ]
+      },
+      "frontend/src/components/dashboard/TutorScene.jsx": {
+        "profile": "authenticated-account",
+        "state": "connected",
+        "execution": "server",
+        "reason": "Renders the server-validated model and saves the camera and inspection position on the lesson.",
+        "followUp": [
+          "AI-17"
+        ],
+        "endpoints": [
+          "POST /api/account/learning/sessions/:sessionId/tutor/position"
+        ]
+      },
       "frontend/src/components/dashboard/ConnectedLessonResume.jsx": {
         "profile": "authenticated-account",
         "state": "connected",
@@ -65862,6 +66619,30 @@
         ]
       },
       {
+        "id": "lesson-tutor",
+        "state": "connected",
+        "execution": "server",
+        "routes": [
+          "/dashboard/learn"
+        ],
+        "files": [
+          "frontend/src/components/dashboard/LessonTutor.jsx",
+          "frontend/src/components/dashboard/TutorScene.jsx"
+        ],
+        "reason": "The authenticated lesson restores the model step, camera and private doubt. A worker checks source and access before dispatching to the qualified tutor.",
+        "followUp": [
+          "AI-16",
+          "AI-17"
+        ],
+        "endpoints": [
+          "GET /api/account/learning/sessions/:sessionId/resume",
+          "GET /api/system/intelligence/status",
+          "POST /api/account/learning/sessions/:sessionId/step-stream",
+          "POST /api/account/learning/sessions/:sessionId/doubt",
+          "POST /api/account/learning/sessions/:sessionId/tutor/position"
+        ]
+      },
+      {
         "id": "learning-practice-queue",
         "state": "connected",
         "execution": "server",
@@ -66629,12 +67410,12 @@
   },
   "counts": {
     "routes": 71,
-    "registeredEndpoints": 218,
-    "controlDeclarations": 1248,
-    "routeReachableDeclarations": 1195,
-    "controlFiles": 186,
+    "registeredEndpoints": 221,
+    "controlDeclarations": 1264,
+    "routeReachableDeclarations": 1211,
+    "controlFiles": 188,
     "states": {
-      "connected": 1112,
+      "connected": 1128,
       "preview": 18,
       "missing": 58,
       "intentionally-unreleased": 60

@@ -49,5 +49,14 @@
       ]
     }
   ],
-  "fieldOverrides": []
+  "fieldOverrides": [
+    {
+      "collectionGroup": "lessonTutorJobs",
+      "fieldPath": "dispatchAt",
+      "indexes": [{ "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }]
+    },
+    { "collectionGroup": "lessonTutorJobs", "fieldPath": "input", "indexes": [] },
+    { "collectionGroup": "tutor", "fieldPath": "doubt", "indexes": [] },
+    { "collectionGroup": "tutor", "fieldPath": "explanation", "indexes": [] }
+  ]
 }

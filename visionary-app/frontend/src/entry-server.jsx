@@ -27,7 +27,7 @@ import { deploymentAddress, readProjectRelease } from './services/projectDeploym
 import { classroomClient, classroomRole, classroomSelection, learnerDirectorySelection, loadClassroomPage } from './services/classroomClient';
 import { curriculumCatalogSelection } from './services/classroomCurriculum';
 import { createLearningClosure, listPracticeQueue, listRecentLearning, listSavedLearning } from './services/connectedLearning';
-import { learningResumeClient } from './services/learningResumeClient';
+import { learningResumeClient, readTutorStatus } from './services/learningResumeClient';
 import { localMigrationClient } from './services/localMigrationClient';
 import { createLearningLibrary, createReadingPositionClient } from './services/learningLibrary';
 import { accountLocale, workspaceErrorCopy } from './hooks/ConnectedWorkspaceProvider';
@@ -203,7 +203,13 @@ async function learningPage(url, account, workspace, read, preference) {
   }
   if (learn || practice) add('saved-learning', [null], history());
   if (sessionId && (learn || ask || build)) {
-    add('lesson-position', [sessionId], learningResumeClient({ accountId: uid, workspaceId, sessionId }, currentAccount, request).read());
+    const lesson = learningResumeClient({ accountId: uid, workspaceId, sessionId }, currentAccount, request).read();
+    add('lesson-position', [sessionId], lesson);
+    if (learn) {
+      addQuery(['account', uid, 'tutor-availability'], lesson.then(view => view.publishedLesson
+        ? readTutorStatus(uid, currentAccount, undefined, (path, options) => read('/system' + path, options))
+        : null));
+    }
   }
   if (home || (learn && !sessionId && account.identity === 'student')) {
     const node = learn ? searchParams.get('node') : null;

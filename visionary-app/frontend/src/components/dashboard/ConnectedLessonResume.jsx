@@ -3,6 +3,7 @@ import { useIsRestoring, useQueryClient } from '@tanstack/react-query';
 import { useBlocker } from 'react-router-dom';
 import { ArrowRight, Bookmark, BookOpen, ChevronDown, CloudOff, RotateCcw } from 'lucide-react';
 import { lessonAccessLost, useLearningResume } from '@/hooks/useLearningResume';
+import { useLessonTutor } from '@/hooks/useLessonTutor';
 import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
@@ -14,6 +15,7 @@ import { conceptLabel, lessonStepLabel, phaseDescription } from '@/lib/learningS
 import { sample } from '@/lib/authoredExamples';
 import { sameAnswerDraft, samePracticeProgress, sameRepresentation } from '@/services/learningResumeClient';
 import LearningRepresentation from '@/components/dashboard/LearningRepresentation';
+import { LessonDoubt, LiveLessonTutor, TutorSaveNotice } from '@/components/dashboard/LessonTutor';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
 import ProductState from '@/components/ui/ProductState';
@@ -39,8 +41,10 @@ async function newestLessonRead(cache, queryKey, latest, signal) {
   const cachedError = cache.getQueryState(queryKey)?.error;
   if (lessonAccessLost(cachedError)) throw cachedError;
   const cached = cache.getQueryData(queryKey);
+  const cachedRevision = cached?.resume?.revision ?? 0;
+  const latestRevision = latest.resume?.revision ?? 0;
   const cachedPositionIsNewer = cached?.session.revision === latest.session.revision && latest.session.status === 'active' &&
-    (cached.resume?.revision ?? 0) > (latest.resume?.revision ?? 0);
+    (cachedRevision > latestRevision || cachedRevision === latestRevision && (cached.tutor?.revision ?? 0) > (latest.tutor?.revision ?? 0));
   const cacheIsAhead = cached?.session.status === 'cancelled' || cached?.session.revision > latest.session.revision || cachedPositionIsNewer;
   return cacheIsAhead ? cached : latest;
 }
@@ -123,7 +127,6 @@ function PublishedStudySource({ lesson, locale, t }) {
         {concepts.map((title, index) => <li className="break-words" key={index}>{title}</li>)}
       </ul>
     </div>}
-    <p className="v-muted">{t('Live explanations are unavailable until the teaching runtime is connected.')}</p>
   </div>;
 }
 
@@ -156,6 +159,9 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   const write = useRef(null);
   const anchor = useRef(null);
   const resultHeading = useRef(null);
+  const doubtHeading = useRef(null);
+  const wasPaused = useRef(false);
+  const autoTutor = useRef(false);
   const focusPractice = useRef(false);
   const restored = useRef(false);
   const conflict = useRef(null);
@@ -171,6 +177,10 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   }, [saveState]);
   const data = read.data;
   const closed = data?.session.status === 'cancelled';
+  const tutor = useLessonTutor({ scope, data, client, read, cache, queryKey, write,
+    newest: (latest, signal) => newestLessonRead(cache, queryKey, latest, signal),
+    ready: Boolean(data?.publishedLesson && !closed && state === 'ready' && !restoring) });
+  const doubtOpen = Boolean(tutor.state?.doubt?.open);
   const activePosition = data?.resume?.teachingRevision === data?.session.revision ? data?.resume : null;
   const storedSession = data?.session;
   const published = data?.publishedLesson;
@@ -182,6 +192,13 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   const practice = (example || published?.study) && !closed ? data.practice : undefined;
   const displayedStep = selected ?? (practiceEntry && practice ? 'practice' : data?.effectiveStep);
   const offset = activePosition?.step === displayedStep ? activePosition?.offset : undefined;
+
+  useEffect(() => {
+    if (autoTutor.current || !published || closed || restoring || state !== 'ready' ||
+        displayedStep !== 'explain' || doubtOpen || tutor.runtime !== 'ready' || tutor.state?.explanation || editBase.current) return;
+    autoTutor.current = true;
+    void tutor.save({ kind: 'start' });
+  }, [published, closed, restoring, state, displayedStep, doubtOpen, tutor]);
 
   useEffect(() => {
     if (!closed) return;
@@ -196,28 +213,36 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   }, [closed, assessmentState, saveState]);
 
   useEffect(() => {
-    if (!offset || restored.current || !anchor.current || state !== 'ready') return;
+    if (doubtOpen) {
+      wasPaused.current = true;
+      restored.current = false;
+      doubtHeading.current?.focus({ preventScroll: true });
+      return;
+    }
+    if ((!offset && !wasPaused.current) || restored.current || !anchor.current || state !== 'ready') return;
     const frame = requestAnimationFrame(() => {
       const element = anchor.current;
       const main = element?.closest('main');
       if (!element || !main) return;
       const top = main.scrollTop + element.getBoundingClientRect().top - main.getBoundingClientRect().top;
-      main.scrollTop = top + offset;
+      main.scrollTop = top + (offset ?? 0);
+      if (wasPaused.current) resultHeading.current?.focus({ preventScroll: true });
+      wasPaused.current = false;
       restored.current = true;
     });
     return () => cancelAnimationFrame(frame);
-  }, [offset, state]);
+  }, [offset, state, doubtOpen]);
 
   const retry = <ProductAction busy={read.isFetching && !read.isPaused} onClick={() => read.refetch()}>{t('Try again')}</ProductAction>;
   const topicRoute = published && '/dashboard/learn?' + new URLSearchParams({ node: published.topicId });
   const back = <ProductAction to={topicRoute || '/dashboard/learn'}>{t(topicRoute ? 'Back to topic' : 'Back to Learn')}</ProductAction>;
 
-  if (read.error?.code === 'curriculum_source_changed' || saveState === 'edition') return <ProductPanel aria-labelledby="resume-edition-title">
+  if (read.error?.code === 'curriculum_source_changed' || saveState === 'edition' || tutor.status === 'edition') return <ProductPanel aria-labelledby="resume-edition-title">
     <ProductState icon={BookOpen} titleId="resume-edition-title" title={t('This lesson uses an earlier edition')}
       description={t('Your saved position is retained. Open the current published topic to continue.')} live="alert" actions={back} />
   </ProductPanel>;
 
-  if (lessonAccessLost(read.error) || saveState === 'unavailable') return <ProductPanel aria-labelledby="resume-missing-title">
+  if (lessonAccessLost(read.error) || saveState === 'unavailable' || tutor.status === 'unavailable') return <ProductPanel aria-labelledby="resume-missing-title">
     <ProductState icon={BookOpen} titleId="resume-missing-title" title={t('This learning session is unavailable')}
       description={t('Open Learn to start another lesson or browse your curriculum.')} actions={back} />
   </ProductPanel>;
@@ -238,7 +263,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   const saving = saveState === 'saving';
   const assessing = assessmentState === 'sending';
   const assessmentPending = !closed && (assessing || assessmentState === 'retry');
-  const editsLocked = restoring || saving || assessmentPending || !closed && (saveState === 'retry' || saveState === 'conflict');
+  const editsLocked = restoring || saving || assessmentPending || tutor.saving || !closed && (saveState === 'retry' || saveState === 'conflict');
   const editedChoice = question && choice?.checkId === question.checkId && choice.teachingRevision === session.revision;
   const answer = editedChoice ? choice.selection : activePosition?.answerDraft?.selection ?? null;
   const view = lessonViews.find(item => item.id === displayedStep);
@@ -276,7 +301,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   }
 
   async function savePosition(action) {
-    if (write.current || closed || stale || saveState === 'conflict' || assessmentPending) return;
+    if (write.current || closed || stale || doubtOpen || tutor.dirty || saveState === 'conflict' || assessmentPending) return;
     const practiceCommand = action ?? (editedPractice
       ? { kind: 'draft', round: practice.round, selection: practiceSelection } : null);
     const controller = new AbortController();
@@ -321,6 +346,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
         setOpenEdit(null);
         focusPractice.current = command.practice && command.practice.kind !== 'draft';
         setSaveState('saved');
+        return current;
       }
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -341,9 +367,15 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
     }
   }
 
+  async function openDoubt() {
+    if (dirty || tutor.dirty || tutor.locked || editsLocked || stale) return;
+    const saved = await savePosition();
+    if (saved) await tutor.save({ kind: 'draft', question: saved.tutor?.doubt?.question ?? '' }, saved);
+  }
+
   async function submitAnswer() {
     if (imported) return;
-    if (write.current || closed || stale || saveState === 'conflict' || saveState === 'retry') return;
+    if (write.current || closed || stale || doubtOpen || tutor.dirty || saveState === 'conflict' || saveState === 'retry') return;
     const command = pendingAssessment.current ?? (question && answer !== null ? {
       version: 1, commandId: crypto.randomUUID(), workspaceId, checkId: question.checkId, selection: answer,
       expectedRevision: session.revision, sourceVersion: session.sourceVersion, criteriaVersion: session.criteriaVersion,
@@ -403,7 +435,10 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   }
 
   return <ProductPanel aria-labelledby="resume-session-title">
-    {!closed && <SaveLessonEdits dirty={dirty} state={saveState} ready={!restoring && !stale && !assessmentPending} save={savePosition} />}
+    {!closed && <SaveLessonEdits dirty={!doubtOpen && dirty || tutor.dirty}
+      state={tutor.saving || tutor.dirty ? tutor.status : saveState}
+      ready={!restoring && !stale && !assessmentPending && !tutor.overLimit}
+      save={() => tutor.dirty ? tutor.save() : savePosition()} />}
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
         {example && <p className="v-muted mb-1 text-sm">{learningCatalogueCopy(locale)('Visionary example')}</p>}
@@ -424,14 +459,15 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
 
     {stale && <p className="v-notice mt-4" role="status">{t('You are viewing the last confirmed position. Reconnect or retry before saving.')}</p>}
 
-    <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label={t('Lesson view')}>
+    {!doubtOpen && <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label={t('Lesson view')}>
       {lessonViews.map(item => <ProductAction key={item.id} variant="quiet" aria-pressed={item.id === view.id}
-        disabled={editsLocked}
+        disabled={editsLocked || tutor.dirty || tutor.locked}
         className={item.id === view.id ? 'bg-[var(--v-soft)]' : undefined} onClick={() => select(item.id)}>
         {t(lessonStepLabel[item.id])}
       </ProductAction>)}
-    </div>
-    <section ref={anchor} aria-labelledby="resume-view-title" className="mt-5 rounded-2xl bg-[var(--v-soft)] p-4 sm:p-5">
+    </div>}
+    {doubtOpen && <LessonDoubt tutor={tutor} heading={doubtHeading} disabled={stale || restoring} t={t} />}
+    {!doubtOpen && <section ref={anchor} aria-labelledby="resume-view-title" className="mt-5 rounded-2xl bg-[var(--v-soft)] p-4 sm:p-5">
       <h3 id="resume-view-title" ref={resultHeading} tabIndex={-1} className="text-lg font-medium">{t(lessonStepLabel[view.id])}</h3>
       {imported?.stage === 'practice' && view.id === 'practice' && <p className="v-muted mt-2">
         {deviceTransferCopy(locale, 'Practice round {round}', { round: imported.practiceRound + 1 })}
@@ -451,7 +487,15 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
         : view.id === 'explain' && imported?.explanation ? <div className="mt-3">
           <p className="text-sm font-medium">{deviceTransferCopy(locale, 'Saved explanation')}</p>
           <p className="mt-2 whitespace-pre-wrap break-words" lang={imported.locale}>{imported.explanation}</p>
-        </div> : view.id === 'explain' && published ? <PublishedStudySource lesson={published} locale={locale} t={t} />
+        </div> : view.id === 'explain' && published ? <div className="mt-3 space-y-4">
+          <LiveLessonTutor tutor={tutor} disabled={stale || editsLocked || dirty || closed} t={t} />
+          {tutor.state?.explanation?.status === 'ready'
+            ? <details className="rounded-xl border border-[var(--v-line)] px-3 py-2">
+              <summary className="v-inline-disclosure min-h-11 content-center">{t('Source and reading')}</summary>
+              <PublishedStudySource lesson={published} locale={locale} t={t} />
+            </details>
+            : <PublishedStudySource lesson={published} locale={locale} t={t} />}
+        </div>
           : <p className="v-muted mt-2">{view.id === 'explain' && example ? example.explanation
             : t(published?.study && !closed && view.id === 'check' ? checkStatus
               : published?.study && !closed && view.id === 'practice' ? 'Finish the lesson check to open these practice questions.'
@@ -485,10 +529,13 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
           </ProductAction>
           : view.to && !(published && view.id === 'explain') && <ProductAction variant="quiet" to={view.to}>{t(view.action)}<ArrowRight size={16} aria-hidden="true" /></ProductAction>}
         <ProductAction variant="quiet" to={'/dashboard/ask?learning=' + encodeURIComponent(session.id)}>{t('Ask about this lesson')}</ProductAction>
+        {published && !closed && <ProductAction variant="quiet" disabled={stale || editsLocked || dirty || tutor.dirty || tutor.locked}
+          onClick={openDoubt}>{t('Ask a doubt')}</ProductAction>}
       </div>
-    </section>
+      <TutorSaveNotice tutor={tutor} disabled={stale || restoring} t={t} />
+    </section>}
 
-    {!closed && saveState === 'conflict' ? <div className="v-notice mt-4" tabIndex={-1} ref={conflict}>
+    {!doubtOpen && (!closed && saveState === 'conflict' ? <div className="v-notice mt-4" tabIndex={-1} ref={conflict}>
       <p role="alert">{t('This lesson changed on another device. Your selected view is still here.')}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <ProductAction busy={read.isFetching && !read.isPaused} onClick={() => resolveConflict(false)}>{t('Load saved place')}</ProductAction>
@@ -496,14 +543,14 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
       </div>
     </div> : <div className="mt-4 flex flex-wrap items-center gap-3">
       {!closed && <ProductAction variant={saveState === 'retry' || imported || !(assessmentPending || question && view.id === 'check' || practiceStep?.question) ? 'primary' : 'secondary'}
-        disabled={restoring || stale || assessmentPending} busy={saving} onClick={() => savePosition()}>
+        disabled={restoring || stale || assessmentPending || tutor.dirty || tutor.locked} busy={saving} onClick={() => savePosition()}>
         <Bookmark size={16} aria-hidden="true" />{t(saveState === 'retry'
           ? pending.current?.practice && pending.current.practice.kind !== 'draft' ? 'Retry practice action' : 'Retry saving position'
           : 'Save my place')}
       </ProductAction>}
       {!closed && !imported && (assessmentPending || question && view.id === 'check') &&
         <ProductAction variant="primary" busy={assessing}
-          disabled={restoring || stale || saving || saveState === 'retry' || !assessmentPending && answer === null} onClick={submitAnswer}>
+          disabled={restoring || stale || saving || tutor.dirty || tutor.locked || saveState === 'retry' || !assessmentPending && answer === null} onClick={submitAnswer}>
           {t(assessmentState === 'retry' ? 'Retry submission' : 'Submit answer')}
         </ProductAction>}
       {!closed && assessmentState === 'retry' && <p className="v-muted" role="alert">{t('Your submission could not be confirmed. Retry to check its result.')}</p>}
@@ -512,6 +559,6 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
         : dirty ? t('Saving…')
           : activePosition && view.id === activePosition.step ? t('Saved to your account') : ''}</p>}
       {stale && retry}
-    </div>}
+    </div>)}
   </ProductPanel>;
 }

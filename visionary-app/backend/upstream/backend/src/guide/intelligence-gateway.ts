@@ -1,7 +1,10 @@
-import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { Injectable, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { WorkspaceRuntimeConnection } from '../overview/workspace-runtime-connection';
 import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-identity';
+import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
+import { tutorVersion } from '../learning/tutor.contract';
+import { tutorWorkerHealthPath } from '../learning/tutor-state';
 
 export const intelligenceCapabilities = ['ask', 'tutor', 'voice', 'practice', 'build'] as const;
 type Capability = typeof intelligenceCapabilities[number];
@@ -12,11 +15,16 @@ export function guideAskEnabled(config: ConfigService) {
   return config.get('DATA_GUIDE_ENABLED') === 'true' && config.get('DATA_GUIDE_RUNS_ENABLED') === 'true';
 }
 
+export function lessonTutorEnabled(config: ConfigService) {
+  return config.get('DATA_PERSONAL_CURRICULUM_ENABLED') === 'true' && config.get('DATA_LESSON_TUTOR_ENABLED') === 'true';
+}
+
 // The product boundary is versioned independently of any future model.
 // Model activation requires a worker and provider qualified for the capability.
 @Injectable()
 export class IntelligenceGateway {
-  constructor(private readonly config: ConfigService, private readonly connection: WorkspaceRuntimeConnection) {}
+  constructor(private readonly config: ConfigService, private readonly connection: WorkspaceRuntimeConnection,
+    @Optional() private readonly accounts?: FirebaseProductService) {}
 
   async askStatus(): Promise<Status> {
     const capability = 'ask';
@@ -37,17 +45,39 @@ export class IntelligenceGateway {
   }
 
   async status() {
-    const ask = await this.askStatus();
-    return { version: 1, capabilities: intelligenceCapabilities.map(capability => capability === 'ask' ? ask
-      : { capability, state: 'awaiting_model_runtime' as const, adapterVersion: null }) };
+    const [ask, tutor] = await Promise.all([this.askStatus(), this.tutorStatus()]);
+    return { version: 1, capabilities: intelligenceCapabilities.map(capability => {
+      if (capability === 'ask') return ask;
+      if (capability === 'tutor') return tutor;
+      return { capability, state: 'awaiting_model_runtime' as const, adapterVersion: null };
+    }) };
   }
 
-  unavailable(capability: 'ask' | 'voice', state: Exclude<CapabilityState, 'ready'> = 'awaiting_model_runtime'): never {
+  async tutorStatus(): Promise<Status> {
+    const capability = 'tutor';
+    if (!lessonTutorEnabled(this.config)) return { capability, state: 'awaiting_model_runtime', adapterVersion: null };
+    try {
+      const saved = (await this.accounts?.getDatabase().doc(tutorWorkerHealthPath).get())?.data();
+      const now = Date.now();
+      if (typeof saved?.adapterVersion === 'string' && tutorVersion.test(saved.adapterVersion) &&
+          Number.isSafeInteger(saved.checkedAt) && saved.checkedAt <= now + 5000 && saved.checkedAt > now - 90_000) {
+        return { capability, state: 'ready', adapterVersion: saved.adapterVersion };
+      }
+    } catch {
+      // Saved scenes stay available while the worker or its model is disconnected.
+    }
+    return { capability, state: 'degraded', adapterVersion: null };
+  }
+
+  unavailable(capability: 'ask' | 'voice' | 'tutor', state: Exclude<CapabilityState, 'ready'> = 'awaiting_model_runtime'): never {
+    const messages = {
+      ask: 'Guide replies are unavailable while the model runtime is disconnected. Your saved draft is still available.',
+      voice: 'Live voice is unavailable while the voice runtime is disconnected.',
+      tutor: 'Live teaching is unavailable while the tutor runtime is disconnected. Your saved lesson is still available.',
+    };
     throw new ServiceUnavailableException({
       code: state,
-      message: capability === 'ask'
-        ? 'Guide replies are unavailable while the model runtime is disconnected. Your saved draft is still available.'
-        : 'Live voice is unavailable while the voice runtime is disconnected.',
+      message: messages[capability],
     });
   }
 }

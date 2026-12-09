@@ -1,6 +1,8 @@
 import { createAuthTransport } from '../api/firebase/authTransport.js';
+import { confirmedTutor, intelligenceStatus } from './lessonTutorClient.js';
 
 const request = createAuthTransport({ basePath: '/api/account/learning' });
+const systemRequest = createAuthTransport({ basePath: '/api/system' });
 const sessionReference = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const workspaceReference = /^[A-Za-z0-9:._-]{1,128}$/;
 const topicReference = /^[A-Za-z0-9_:.~-]{1,600}$/;
@@ -118,6 +120,7 @@ function confirmedView(value, { accountId, workspaceId, sessionId }) {
       authoredExample === 'fractions' && representation &&
         ((representation.point ?? 0) > 8 || representation.size !== 3 || representation.rotation !== 25)) throw unconfirmed();
   const publishedLesson = confirmedPublishedLesson(value.publishedLesson, session);
+  const tutor = confirmedTutor(value.tutor, publishedLesson, session);
   const practice = confirmedPractice(value.practice, resume?.practice, authoredExample, publishedLesson?.study?.practiceTotal, session);
   if (publishedLesson && session.phase === 'check' && session.status === 'active' &&
       (!publishedLesson.study || !question || question.checkId !== session.check?.checkId ||
@@ -140,10 +143,21 @@ function confirmedView(value, { accountId, workspaceId, sessionId }) {
         sourceId: imported.source.sourceId, version: imported.source.version } } } : {}),
     ...(practice ? { practice } : {}),
     ...(publishedLesson ? { publishedLesson } : {}),
+    ...(tutor ? { tutor } : {}),
     ...(question ? { question: { checkId: question.checkId, prompt: question.prompt, options: question.options } } : {}),
     ...(lastAssessment ? { lastAssessment: { id: lastAssessment.id, checkId: lastAssessment.checkId, passed: lastAssessment.passed,
       ...(lastAssessment.feedback && { feedback: lastAssessment.feedback }) } } : {}),
   };
+}
+
+export async function readTutorStatus(accountId, currentAccount, signal, transport = systemRequest) {
+  const guard = () => {
+    if (!accountId || currentAccount() !== accountId) throw Object.assign(new Error('The signed-in account changed.'), { status: 401 });
+  };
+  guard();
+  const response = await transport('/intelligence/status', { accountId, signal, beforeSend: guard });
+  guard();
+  return intelligenceStatus(response).find(item => item.capability === 'tutor');
 }
 
 export async function openPublishedStudy({ accountId, workspaceId, topicId, edition, commandId }, currentAccount, signal, transport = request) {
@@ -219,6 +233,18 @@ export function learningResumeClient(scope, currentAccount, transport = request)
           !confirmedAssessment(result, reply.phase) || result.id !== command.commandId || result.checkId !== command.checkId ||
           JSON.stringify(reply).includes('"answerIndex"')) throw unconfirmed();
       return { id: result.id, passed: result.passed, revision: reply.revision };
+    },
+    async tutor(command, signal) {
+      guard();
+      const kind = command.action.kind;
+      const endpoint = kind === 'start' ? 'step-stream' : kind === 'position' ? 'tutor/position' : 'doubt';
+      const reply = await transport('/sessions/' + sessionId + '/' + endpoint, {
+        method: 'POST', body: command, accountId, signal, beforeSend: guard,
+      });
+      guard();
+      if (reply?.version !== 1 || reply.uid !== accountId || reply.workspaceId !== workspaceId || reply.sessionId !== sessionId ||
+          reply.commandId !== command.commandId || reply.revision !== command.expectedRevision + 1) throw unconfirmed();
+      return reply.revision;
     },
   };
 }

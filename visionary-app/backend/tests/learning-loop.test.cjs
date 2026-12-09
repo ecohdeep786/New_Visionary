@@ -591,3 +591,37 @@ test('the lesson checkpoint wire contract excludes private evidence and accepts 
     { ...original, position: { anchor: 'another-anchor', offset: 0 } },
   ]) assert.throws(() => learningCheckpoint(invalid), e => e.getStatus() === 400);
 });
+
+test('the tutor contract binds every scene to its request and accepts only bounded drawing primitives', () => {
+  const { tutorCommand, tutorInput, tutorResult } = req('./dist/src/learning/tutor.contract.js');
+  const request = tutorInput({ version: 1, requestId: randomUUID(), uid: 'owner', workspaceId: 'personal',
+    sessionId: randomUUID(), sourceRevision: 'a'.repeat(64), category: 'student', subcategory: 'school', locale: 'en',
+    kind: 'explanation', position: { stage: 'explain', stepTitle: '', stepText: '' }, question: null,
+    topic: { title: 'Equal parts', trail: ['Mathematics', 'Number systems', 'Fractions'], concepts: [],
+      reference: { provider: 'Curriculum publisher', url: 'https://example.test/lesson.pdf', version: '2026' }, explanation: [] } });
+  const frame = { description: 'A block represents one unit.', camera: { yaw: 25, pitch: -15, zoom: 110 },
+    nodes: [{ id: 'block', shape: 'box', center: [0, 0, 0], size: [2, 2, 2], color: 'blue' }],
+    hotspots: [{ id: 'unit', nodeId: 'block', label: 'One unit', text: 'This block is a unit.' }] };
+  const reply = { version: 1, requestId: request.requestId, adapterVersion: 'tutor-v1', sourceRevision: request.sourceRevision,
+    outcome: 'answered', sequence: { locale: 'en', steps: [{ title: 'Inspect the model', text: 'Turn the block.', scene: frame }] } };
+  assert.deepEqual(tutorResult(reply, request, 'tutor-v1'), reply.sequence);
+  for (const invalid of [
+    { ...reply, requestId: randomUUID() }, { ...reply, sourceRevision: 'b'.repeat(64) }, { ...reply, adapterVersion: 'old' },
+    { ...reply, sequence: { ...reply.sequence, locale: 'hi' } }, { ...reply, outcome: 'abstained' },
+    { ...reply, sequence: { ...reply.sequence, steps: [{ ...reply.sequence.steps[0], scene: null }] } },
+    ...[
+      { ...frame, nodes: [{ ...frame.nodes[0], assetUrl: 'https://example.test/unreleased' }] },
+      { ...frame, nodes: [{ ...frame.nodes[0], size: [1, Infinity, 1] }] },
+      { ...frame, hotspots: [{ ...frame.hotspots[0], nodeId: 'unknown' }] },
+      { ...frame, camera: { ...frame.camera, pitch: 76 } },
+    ].map(scene => ({ ...reply, sequence: { ...reply.sequence, steps: [{ ...reply.sequence.steps[0], scene }] } })),
+  ]) assert.throws(() => tutorResult(invalid, request, 'tutor-v1'));
+  const command = { version: 1, commandId: randomUUID(), workspaceId: 'personal', sourceVersion: request.sourceRevision,
+    expectedRevision: 4, expectedPositionRevision: 8, expectedTeachingRevision: 1,
+    action: { kind: 'position', track: 'explanation', cursor: { step: 0, mode: 'model', camera: frame.camera, hotspot: 'unit' } } };
+  assert.deepEqual(tutorCommand(command, 'tutor/position').action, command.action);
+  for (const [body, endpoint] of [
+    [command, 'step-stream'], [{ ...command, action: { ...command.action, answerIndex: 0 } }, 'tutor/position'],
+    [{ ...command, action: { kind: 'draft', question: '界'.repeat(700) } }, 'doubt'],
+  ]) assert.throws(() => tutorCommand(body, endpoint), { status: 400 });
+});
