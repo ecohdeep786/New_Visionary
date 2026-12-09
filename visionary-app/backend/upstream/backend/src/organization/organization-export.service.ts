@@ -33,8 +33,8 @@ export async function verifyOrganizationExportAccess(tx: Tx, worker = false) {
   const table = 'organization_report_exports';
   const [check] = await tx.$queryRaw<{ safe: boolean }[]>`
     SELECT has_table_privilege(${table},'SELECT') AND NOT has_table_privilege(${table},'INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER')
-      AND (SELECT bool_and(has_column_privilege(${table},name,'INSERT')=(name=ANY(ARRAY[${Prisma.join(grantColumns)}]::text[]) AND NOT ${worker})
-        AND has_column_privilege(${table},name,'UPDATE')=(name=ANY(ARRAY[${Prisma.join(workerColumns)}]::text[]) AND ${worker}))
+      AND (SELECT bool_and(has_column_privilege(${table},attname,'INSERT')=(attname=ANY(ARRAY[${Prisma.join(grantColumns)}]::text[]) AND NOT ${worker})
+        AND has_column_privilege(${table},attname,'UPDATE')=(attname=ANY(ARRAY[${Prisma.join(workerColumns)}]::text[]) AND ${worker}))
         FROM pg_attribute WHERE attrelid=to_regclass(${table}) AND attnum>0 AND NOT attisdropped) AS safe`;
   if (!check?.safe) throw Error('Organization export job grants are unavailable.');
 }
