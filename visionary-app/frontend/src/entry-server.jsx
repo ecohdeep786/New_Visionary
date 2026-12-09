@@ -218,11 +218,12 @@ async function learningPage(url, account, workspace, read, preference) {
       addQuery(supportKey(uid, workspaceId, selection), loadSupportPage(client, workspaceId, selection));
     }
   }
-  if (pathname === '/dashboard/career' || pathname === '/dashboard/growth' && account.identity === 'professional') {
+  const teachingGrowth = pathname === '/dashboard/growth' && account.identity === 'teacher' && workspace.isPersonal && workspace.role === 'OWNER';
+  if (teachingGrowth || account.identity === 'professional' && ['/dashboard/career', '/dashboard/growth'].includes(pathname)) {
     const selection = careerSelection(searchParams);
-    if (pathname === '/dashboard/growth' && !selection.step) selection.step = 'review';
-    const client = careerClient(uid, workspaceId, currentAccount, read);
-    addQuery(careerKey(uid, workspaceId, selection.goal, selection.step, selection.page), loadCareerPage(client, selection));
+    if (!teachingGrowth && pathname === '/dashboard/growth' && !selection.step) selection.step = 'review';
+    const client = careerClient(uid, workspaceId, currentAccount, read, teachingGrowth);
+    addQuery(careerKey(uid, workspaceId, selection.goal, selection.step, selection.page, teachingGrowth), loadCareerPage(client, selection));
   }
   const share = /^\/dashboard\/portfolio\/([^/]+)$/.exec(pathname);
   if (share) addQuery(portfolioKey(uid, share[1]), readPortfolio(uid, share[1], currentAccount, read));

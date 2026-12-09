@@ -7651,7 +7651,7 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountGuide.jsx:125:25",
+        "frontend/src/pages/dashboard/AccountGuide.jsx:126:25",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -10709,17 +10709,17 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:65:25",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:92:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:96:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:99:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:76:25",
         "frontend/src/pages/dashboard/AccountCareer.jsx:103:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:126:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:128:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:171:20",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:193:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:219:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:236:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:107:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:110:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:114:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:137:10",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:139:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:182:20",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:204:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:230:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:247:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -10731,6 +10731,7 @@
         "workspace-role-switching",
         "guide-conversation-continuity",
         "guide-voice-clips",
+        "teacher-private-growth",
         "classroom-assignment-submission",
         "professional-career-and-portfolio"
       ]
@@ -14020,17 +14021,17 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:65:25",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:92:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:96:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:99:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:76:25",
         "frontend/src/pages/dashboard/AccountCareer.jsx:103:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:126:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:128:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:171:20",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:193:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:219:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:236:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:107:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:110:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:114:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:137:10",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:139:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:182:20",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:204:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:230:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:247:7",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:29:7",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:31:35",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:32:7",
@@ -14054,6 +14055,7 @@
         "learning-practice-queue",
         "guide-conversation-continuity",
         "guide-voice-clips",
+        "teacher-private-growth",
         "classroom-assignment-submission",
         "professional-career-and-portfolio"
       ]
@@ -14397,17 +14399,17 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:65:25",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:92:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:96:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:99:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:76:25",
         "frontend/src/pages/dashboard/AccountCareer.jsx:103:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:126:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:128:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:171:20",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:193:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:219:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:236:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:107:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:110:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:114:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:137:10",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:139:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:182:20",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:204:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:230:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:247:7",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:29:7",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:31:35",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:32:7",
@@ -14778,17 +14780,17 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:65:25",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:92:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:96:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:99:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:76:25",
         "frontend/src/pages/dashboard/AccountCareer.jsx:103:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:126:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:128:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:171:20",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:193:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:219:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:236:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:107:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:110:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:114:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:137:10",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:139:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:182:20",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:204:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:230:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:247:7",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:29:7",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:31:35",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:32:7",
@@ -14814,6 +14816,7 @@
         "durable-teaching-loop-sessions",
         "guide-conversation-continuity",
         "guide-voice-clips",
+        "teacher-private-growth",
         "classroom-assignment-submission",
         "professional-career-and-portfolio"
       ]
@@ -16038,7 +16041,7 @@
       "controller": "CareerController",
       "handler": "goals",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 24,
+      "line": 27,
       "column": 3
     },
     {
@@ -16047,7 +16050,7 @@
       "controller": "CareerController",
       "handler": "save",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 30,
+      "line": 33,
       "column": 3
     },
     {
@@ -16056,7 +16059,7 @@
       "controller": "CareerController",
       "handler": "evidence",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 43,
+      "line": 46,
       "column": 3
     },
     {
@@ -16065,7 +16068,7 @@
       "controller": "CareerController",
       "handler": "addEvidence",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 49,
+      "line": 52,
       "column": 3
     },
     {
@@ -16074,7 +16077,7 @@
       "controller": "CareerController",
       "handler": "mentoring",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 36,
+      "line": 39,
       "column": 3
     },
     {
@@ -16083,7 +16086,7 @@
       "controller": "CareerController",
       "handler": "preview",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 79,
+      "line": 82,
       "column": 3
     },
     {
@@ -16092,7 +16095,7 @@
       "controller": "CareerController",
       "handler": "shares",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 88,
+      "line": 91,
       "column": 3
     },
     {
@@ -16101,7 +16104,7 @@
       "controller": "CareerController",
       "handler": "share",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 95,
+      "line": 98,
       "column": 3
     },
     {
@@ -16110,7 +16113,7 @@
       "controller": "CareerController",
       "handler": "revoke",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 101,
+      "line": 104,
       "column": 3
     },
     {
@@ -16119,7 +16122,7 @@
       "controller": "CareerController",
       "handler": "review",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 55,
+      "line": 58,
       "column": 3
     },
     {
@@ -16128,7 +16131,7 @@
       "controller": "CareerController",
       "handler": "saveReview",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 61,
+      "line": 64,
       "column": 3
     },
     {
@@ -16137,7 +16140,7 @@
       "controller": "CareerController",
       "handler": "sources",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 67,
+      "line": 70,
       "column": 3
     },
     {
@@ -16146,7 +16149,7 @@
       "controller": "CareerController",
       "handler": "revisions",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 73,
+      "line": 76,
       "column": 3
     },
     {
@@ -57157,9 +57160,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:65:25",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:76:25",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 65,
+      "line": 76,
       "column": 25,
       "tag": "ProductAction",
       "events": [
@@ -57197,9 +57200,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:92:7",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:103:7",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 92,
+      "line": 103,
       "column": 7,
       "tag": "input",
       "events": [
@@ -57237,9 +57240,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:96:9",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:107:9",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 96,
+      "line": 107,
       "column": 9,
       "tag": "input",
       "events": [
@@ -57277,9 +57280,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:99:9",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:110:9",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 99,
+      "line": 110,
       "column": 9,
       "tag": "input",
       "events": [
@@ -57317,9 +57320,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:103:7",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:114:7",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 103,
+      "line": 114,
       "column": 7,
       "tag": "textarea",
       "events": [
@@ -57357,9 +57360,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:126:10",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:137:10",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 126,
+      "line": 137,
       "column": 10,
       "tag": "form",
       "events": [
@@ -57395,9 +57398,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:128:5",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:139:5",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 128,
+      "line": 139,
       "column": 5,
       "tag": "DirectionFields",
       "events": [
@@ -57435,9 +57438,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:171:20",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:182:20",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 171,
+      "line": 182,
       "column": 20,
       "tag": "ProductAction",
       "events": [
@@ -57476,9 +57479,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:193:7",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:204:7",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 193,
+      "line": 204,
       "column": 7,
       "tag": "DirectionFields",
       "events": [
@@ -57516,9 +57519,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:219:5",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:230:5",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 219,
+      "line": 230,
       "column": 5,
       "tag": "ProductAction",
       "events": [
@@ -57554,9 +57557,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:236:7",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:247:7",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 236,
+      "line": 247,
       "column": 7,
       "tag": "textarea",
       "events": [
@@ -58654,9 +58657,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:125:25",
+      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:126:25",
       "file": "frontend/src/pages/dashboard/AccountGuide.jsx",
-      "line": 125,
+      "line": 126,
       "column": 25,
       "tag": "ProductAction",
       "events": [
@@ -68054,7 +68057,7 @@
     },
     {
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "sourceSha256": "22534d3d6658c29aee0bf82917ed4f1f61f900789db2161e0b6bdb8d3d4c612d"
+      "sourceSha256": "f8bdab228253a4f4df96afe1a61f6cd05f84f148c4cd12a67b33a033334c47d3"
     },
     {
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
@@ -68882,7 +68885,7 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "f35d1fa9d0589d49110e9a42e366c6a105c8136b67ddc4745ba20ba2fa4c8315"
+      "sourceSha256": "23ba670ae7e8e286bf9e6149cd8c388583782b760e6e52e79e70392684e914c2"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
@@ -69018,7 +69021,7 @@
     },
     {
       "file": "frontend/src/lib/careerCopy.js",
-      "sourceSha256": "87ed9bc48a387fc5bc8047b8845a81bcb3593085df302bc37359799f8f4c56a2"
+      "sourceSha256": "2d48f47fd30e4868c6620b744a2d14344cc0d1f47b85b184ef27025f7685c809"
     },
     {
       "file": "frontend/src/lib/classAssessment.js",
@@ -69342,7 +69345,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "sourceSha256": "82cdc8ff25eb46fe6e8c96bf9ef2e4cf67c7f3a0220cf889a675898cf40d924e"
+      "sourceSha256": "f82a24245733d16adc295ea64ca2fcc309d61dc59137b75d119c8edab7b71d9e"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
@@ -69350,7 +69353,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountGuide.jsx",
-      "sourceSha256": "966fca6defce94080e2abf73987ad3c6cef046f287a0b0f7471042681592cd0d"
+      "sourceSha256": "7b7112770ee1309f2e6f77d4b5a8946a21d00021ea353fd2242f43fb3d62b809"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountLearners.jsx",
@@ -69414,7 +69417,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/WorkspaceServiceRoom.jsx",
-      "sourceSha256": "db9f1ba19cfc0b3e8014a89b90ec0fb16763e4dc9b0866311f628ca48fa21a00"
+      "sourceSha256": "dc0711c8970477b98271d493f9d04e33c5afb699c527e6e17f436730d10dd1bf"
     },
     {
       "file": "frontend/src/pages/ForgotPassword.jsx",
@@ -69550,7 +69553,7 @@
     },
     {
       "file": "frontend/src/services/careerClient.js",
-      "sourceSha256": "edf5fa0b102574ec0c7a3c0ee1abae02e5a4041069a49c599feb96bf3ddd4da3"
+      "sourceSha256": "a8dad365e9c60c71b35656d9362a5d41eed147cb35b6ad4ee22342d7729b2e3d"
     },
     {
       "file": "frontend/src/services/classroomAssessment.js",
@@ -69582,7 +69585,7 @@
     },
     {
       "file": "frontend/src/services/continuityClient.js",
-      "sourceSha256": "2a570b8b439d815acb62ceaf1bc934c9f63a61b23f280aa7cbdd8b7214c1b3ca"
+      "sourceSha256": "5f99826c17f2cf6737e52b68b5ec54b6ba1cc3a7cb13e2a075900f418331d5e6"
     },
     {
       "file": "frontend/src/services/curriculumTemplate.ts",
@@ -69788,7 +69791,7 @@
     },
     {
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "sourceSha256": "8c3e1753df145f4233ba2789dd1836fcf65fec05a9bf2e4d959020bec84bcf4b"
+      "sourceSha256": "b058b026e74100da61c5928da0c8f6cdcabcdea1444e6d8df6958b7f88378b82"
     },
     {
       "file": "backend/upstream/backend/src/career/portfolio.controller.ts",
@@ -69808,7 +69811,7 @@
     },
     {
       "file": "backend/upstream/backend/src/continuity/continuity-query.controller.ts",
-      "sourceSha256": "84df7514f077aa78f9c4737cf43d4df337d9196919f81bfd459475a99775527e"
+      "sourceSha256": "6d53f46d54b373a36cc23649f02c7fe7d2a1d60629808c5b8689a067be459d6b"
     },
     {
       "file": "backend/upstream/backend/src/feedback/feedback.controller.ts",
@@ -73414,21 +73417,38 @@
       },
       {
         "id": "teacher-private-growth",
-        "state": "preview",
-        "execution": "authored-and-browser-local",
+        "state": "connected",
+        "execution": "server",
         "routes": [
           "/dashboard/growth",
           "/dashboard/home"
         ],
         "files": [
-          "frontend/src/components/dashboard/teacher/TeacherUpskillCard.jsx"
+          "frontend/src/pages/dashboard/AccountCareer.jsx",
+          "frontend/src/components/dashboard/CareerEvidence.jsx",
+          "frontend/src/components/dashboard/CareerPortfolio.jsx"
         ],
-        "reason": "Authored tips and private growth preparation are not evidence-driven adaptive coaching.",
+        "reason": "Teacher Growth saves private goals, pinned evidence, reflections and the active step in the personal workspace. A saved goal can open Ask. Explicit portfolio sharing grants one verified recipient access to an exact Build revision.",
         "followUp": [
           "ROLE-10",
           "AI-15"
         ],
-        "endpoints": []
+        "endpoints": [
+          "GET /api/workspaces/:workspaceId/career/goals",
+          "POST /api/workspaces/:workspaceId/career/goals",
+          "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
+          "GET /api/workspaces/:workspaceId/career/goals/:goalId/evidence",
+          "POST /api/workspaces/:workspaceId/career/goals/:goalId/evidence",
+          "GET /api/workspaces/:workspaceId/career/self-reviews",
+          "POST /api/workspaces/:workspaceId/career/self-reviews",
+          "GET /api/workspaces/:workspaceId/career/sources",
+          "GET /api/workspaces/:workspaceId/career/sources/revisions",
+          "GET /api/workspaces/:workspaceId/career/portfolio/preview",
+          "GET /api/workspaces/:workspaceId/career/portfolio/shares",
+          "POST /api/workspaces/:workspaceId/career/portfolio/shares",
+          "POST /api/workspaces/:workspaceId/career/portfolio/shares/:shareId/revoke",
+          "GET /api/portfolio/shares/:shareId"
+        ]
       },
       {
         "id": "classroom-assignment-submission",

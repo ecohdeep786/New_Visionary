@@ -7,6 +7,7 @@ import { ActivityService } from './activity.service';
 import { GuideService } from '../guide/guide.service';
 import { ClassroomHomeService } from '../classroom/classroom-home.service';
 import type { ClassroomActor } from '../classroom/classroom-contract';
+import type { CareerGoalKind } from '../career/career-contract';
 import { CareerService } from '../career/career.service';
 import { GuardianService } from '../guardian/guardian.service';
 import { guardianActor } from '../guardian/guardian.contract';
@@ -20,7 +21,7 @@ function lessonTitle(concept: string) {
   return label.replace(/[-_]+/g, ' ').replace(/\b[a-z]/g, letter => letter.toUpperCase()).trim().slice(0, 80) || 'Learning unit';
 }
 
-type HomeOptions = { includeProjects: boolean; includeCareer?: boolean; identity?: string; classroom?: ClassroomActor | null;
+type HomeOptions = { includeProjects: boolean; careerKind?: CareerGoalKind | null; identity?: string; classroom?: ClassroomActor | null;
   includeGuardian?: boolean; includeOrganization?: boolean };
 
 const firstStep = (route: string) => ({ activityId: null, kind: 'FIRST_STEP', route, updatedAt: null });
@@ -68,7 +69,8 @@ export class ContinuityQueryService {
         ? this.activities.latestProject({ uid, workspaceId }, this.config.get('DATA_PROJECT_SOURCE_EDITOR_ENABLED') === 'true') : null,
       member && this.config.get('DATA_GUIDE_ENABLED') === 'true' ? this.guide.latestDraft({ uid, workspaceId }) : null,
       member && options.classroom ? this.classroom.read(options.classroom) : null,
-      member && options.includeCareer ? this.career.latest({ uid, workspaceId }) : null,
+      member && options.careerKind && (options.careerKind === 'professional' || scope === 'personal')
+        ? this.career.latest({ uid, workspaceId, goalKind: options.careerKind }) : null,
     ]);
     if (lessons?.incomplete) throw new ServiceUnavailableException('Your recent lesson could not be confirmed.');
     const savedProjectStep = project?.checkpoint?.stepKey ?? 'editor';

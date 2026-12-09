@@ -113,8 +113,9 @@ function confirmedAction(action, scope) {
       route === '/dashboard/ask?' + new URLSearchParams({ conversation: activityId })) {
     return { kind, activityId, title, route, step, updatedAt, ...workspaceTarget(action, scope.workspaceId) };
   }
-  if (kind === 'CAREER' && scope.identity === 'professional' && sessionReference.test(activityId) &&
-      careerSteps.includes(step) && route === careerURL(activityId, step)) {
+  const teachingGrowth = scope.identity === 'teacher';
+  if (kind === 'CAREER' && (teachingGrowth || scope.identity === 'professional') && sessionReference.test(activityId) &&
+      careerSteps.includes(step) && route === careerURL(activityId, step, teachingGrowth ? '/dashboard/growth' : '/dashboard/career')) {
     return { kind, activityId, title, route, step, updatedAt, ...workspaceTarget(action, scope.workspaceId) };
   }
   throw unconfirmed();

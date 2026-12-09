@@ -24,7 +24,9 @@ const withQuery = (path, params) => {
 export const careerSteps = ['direction', 'evidence', 'review', 'portfolio'];
 export const careerURL = (id, step, path = '/dashboard/career') => withQuery(path, { goal: id, step });
 export const portfolioURL = id => '/dashboard/portfolio/' + validId(id);
-export const careerKey = (uid, workspaceId, goal, step, page) => ['account', uid, 'career', workspaceId, goal, step, page];
+export const careerScope = (uid, workspaceId, teaching = false) => ['account', uid, teaching ? 'teacher-growth' : 'career', workspaceId];
+export const careerKey = (uid, workspaceId, goal, step, page, teaching = false) =>
+  [...careerScope(uid, workspaceId, teaching), goal, step, page];
 export const portfolioKey = (uid, id) => ['account', uid, 'portfolio', id];
 export const careerAccessLost = failure => [400, 401, 403, 404, 409].includes(failure?.status);
 export const careerSelection = search => {
@@ -64,12 +66,13 @@ function accountTransport(uid, currentAccount, transport) {
   };
 }
 
-export function careerClient(uid, workspaceId, currentAccount, transport = request) {
+export function careerClient(uid, workspaceId, currentAccount, transport = request, teaching = false) {
   const send = accountTransport(uid, currentAccount, transport);
   const base = '/workspaces/' + encodeURIComponent(workspaceId) + '/career';
   async function scoped(path, signal, body) {
-    const result = await send(base + path, signal, body);
-    if (result.workspaceId !== workspaceId) throw unconfirmed();
+    const goalKind = teaching ? 'teaching' : undefined;
+    const result = await send(base + path, signal, body && goalKind ? { ...body, goalKind } : body);
+    if (result.workspaceId !== workspaceId || result.goalKind !== goalKind) throw unconfirmed();
     return result;
   }
   async function save(path, body, id, signal) {

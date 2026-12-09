@@ -7,21 +7,21 @@ import { LearningService } from '../learning/learning.service';
 import { ProductProjects } from '../projects/product-projects';
 import { ProjectError } from '../projects/project-types';
 import { CareerDatabase, careerWorkspaceAuthority, type CareerTx } from './career-database';
-import { careerChanged, careerUnavailable, goalData, type CareerActor, type EvidenceSource, type GoalDraft, type ProjectPin,
+import { careerChanged, careerEnvelope, careerUnavailable, goalData, type CareerActor, type EvidenceSource, type GoalDraft, type ProjectPin,
   type evidenceCommand, type goalCommand, type goalQuery, type mentoringCommand, type pinQuery, type reviewCommand } from './career-contract';
 import { careerMentoringEnabled, careerMentoringGoal } from './career-mentoring';
 
 type Goal = { id: string; revision: number; data: GoalDraft; updatedAt: Date };
 type Evidence = { id: string; kind: string; sourceId: string; sourceRevision: string; title: string; note: string; createdAt: Date };
 const goalColumns = Prisma.sql`id,revision,data,updated_at AS "updatedAt"`;
-export const careerEnvelope = (actor: CareerActor) => ({ version: 1, ...actor });
 export const careerGoalView = (row: Goal) => ({ ...row, data: goalData(row.data), updatedAt: row.updatedAt.toISOString() });
-export const careerRoute = (id: string, step: string) => '/dashboard/career?' + new URLSearchParams({ goal: id, step });
+const careerRoute = (id: string, step: string, teaching: boolean) =>
+  (teaching ? '/dashboard/growth?' : '/dashboard/career?') + new URLSearchParams({ goal: id, step });
 export const projectUnavailable = () => new ServiceUnavailableException({ code: 'career_source_unavailable', message: 'The source could not be checked.' });
 
 export async function ownedGoal(tx: CareerTx, actor: CareerActor, id: string) {
   const [goal] = await tx.$queryRaw<Goal[]>`SELECT ${goalColumns} FROM career_goals
-    WHERE uid=${actor.uid} AND workspace_id=${actor.workspaceId} AND id=${id}::uuid`;
+    WHERE uid=${actor.uid} AND workspace_id=${actor.workspaceId} AND goal_kind=${actor.goalKind ?? 'professional'} AND id=${id}::uuid`;
   if (!goal) throw careerUnavailable();
   return goal;
 }
@@ -44,7 +44,7 @@ export class CareerService {
     return this.db.scoped(actor, async (tx, workspace) => {
       const anchor = after ? await ownedGoal(tx, actor, after) : null;
       const rows = await tx.$queryRaw<Goal[]>`SELECT ${goalColumns} FROM career_goals
-        WHERE uid=${actor.uid} AND workspace_id=${actor.workspaceId}
+        WHERE uid=${actor.uid} AND workspace_id=${actor.workspaceId} AND goal_kind=${actor.goalKind ?? 'professional'}
           ${anchor ? Prisma.sql`AND (updated_at,id)<(${anchor.updatedAt},${anchor.id}::uuid)` : Prisma.empty}
         ORDER BY updated_at DESC,id DESC LIMIT 21`;
       const selected = goal ? await ownedGoal(tx, actor, goal) : rows[0];
@@ -60,12 +60,15 @@ export class CareerService {
     return this.db.scoped(actor, async tx => {
       const [row] = await tx.$queryRaw<Array<Goal & { workspaceId: string }>>`
         SELECT ${goalColumns},workspace_id AS "workspaceId" FROM career_goals
-        WHERE uid=${actor.uid} AND ${careerWorkspaceAuthority(Prisma.sql`career_goals.uid`, Prisma.sql`career_goals.workspace_id`)}
+        WHERE uid=${actor.uid} AND goal_kind=${actor.goalKind ?? 'professional'}
+          AND ${careerWorkspaceAuthority(Prisma.sql`career_goals.uid`, Prisma.sql`career_goals.workspace_id`, Prisma.sql`goal_kind='teaching'`)}
         ORDER BY (workspace_id=${actor.workspaceId}) DESC,updated_at DESC,id DESC LIMIT 1`;
       if (!row) return null;
       const view = careerGoalView(row);
+      const teaching = actor.goalKind === 'teaching';
       return { activityId: view.id, kind: 'CAREER' as const, title: view.data.title, step: view.data.step, updatedAt: view.updatedAt,
-        route: careerRoute(view.id, view.data.step), reason: 'Your career goal is saved.', primaryLabel: 'Continue career goal',
+        route: careerRoute(view.id, view.data.step, teaching), reason: teaching ? 'Your teaching goal is saved.' : 'Your career goal is saved.',
+        primaryLabel: teaching ? 'Continue teaching goal' : 'Continue career goal',
         ...(row.workspaceId !== actor.workspaceId && { targetWorkspaceId: row.workspaceId }) };
     });
   }
@@ -76,8 +79,8 @@ export class CareerService {
       const revision = expectedRevision + 1;
       if (expectedRevision === 0) {
         const created = await tx.$executeRaw`
-          INSERT INTO career_goals(id,uid,workspace_id,revision,data)
-          VALUES (${id}::uuid,${actor.uid},${actor.workspaceId},1,${JSON.stringify(data)}::jsonb)
+          INSERT INTO career_goals(id,uid,workspace_id,goal_kind,revision,data)
+          VALUES (${id}::uuid,${actor.uid},${actor.workspaceId},${actor.goalKind ?? 'professional'},1,${JSON.stringify(data)}::jsonb)
           ON CONFLICT (id) DO NOTHING`;
         if (!created) throw careerChanged();
       } else {
@@ -97,7 +100,7 @@ export class CareerService {
       const goal = await careerMentoringGoal(tx, actor, goalId);
       if (!goal) throw careerUnavailable();
       if (goal.revision !== input.expectedRevision) throw careerChanged();
-      const scope = { ...actor, contextKind: goal.kind, contextId: goal.id, sourceRevision: goal.sourceRevision };
+      const scope = { uid: actor.uid, workspaceId: actor.workspaceId, contextKind: goal.kind, contextId: goal.id, sourceRevision: goal.sourceRevision };
       const existing = await tx.guideConversation.findFirst({ where: { ...scope, archivedAt: null }, select: { id: true } });
       if (existing) return existing;
       return tx.guideConversation.create({ data: { ...scope, id: randomUUID(), title: goal.title }, select: { id: true } });

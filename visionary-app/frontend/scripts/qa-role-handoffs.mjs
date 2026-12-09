@@ -209,6 +209,165 @@ async function verifyPrivatePreparation(outsider) {
   note('Teacher prepared a private lesson before creating a class. An independent phone-sized sign-in restored the exact title, text selection and pinned curriculum in SSR. A stale copy was denied, a dropped copy response replayed without duplication, and only the explicitly published assignment version reached the enrolled learner.');
 }
 
+async function grantGrowthAccess(fixture) {
+  assert.match(fixture.schema, /^data02_[a-f0-9]{32}$/);
+  assert.match(fixture.runtimeRole, /^data02r_[a-f0-9]{32}$/);
+  const schema = '"' + fixture.schema + '"';
+  const role = '"' + fixture.runtimeRole + '"';
+  const grants = [
+    ['project-source-editor/grants.sql', 'PROJECT_ROLE', ['project_drafts', 'project_source_snapshots', 'build_revision_sources', 'project_draft_commands']],
+    ['career/grants.sql', 'WORKSPACE_ROLE', ['career_goals', 'career_evidence', 'self_reviews', 'portfolio_shares', 'career_commands']],
+  ];
+  for (const [file, placeholder, tables] of grants) {
+    await fixture.admin.$executeRawUnsafe('REVOKE ALL ON ' + tables.map(table => schema + '.' + table).join(', ') + ' FROM ' + role);
+    const source = await readFile(join(root, 'infrastructure/gcp', file), 'utf8');
+    for (const sql of source.replace(/^--.*$/gm, '').split(';').filter(statement => statement.trim())) {
+      await fixture.admin.$executeRawUnsafe(sql.replaceAll('product.', schema + '.').replaceAll(placeholder, role));
+    }
+  }
+  const req = createRequire(join(root, 'backend/upstream/backend/package.json'));
+  const { verifyCareerAccess } = req('./dist/src/career/career-database.js');
+  const { verifyProjectSourceAccess } = req('./dist/src/projects/project-source-authority.js');
+  await fixture.runtime.$transaction(async tx => {
+    await verifyCareerAccess(tx, true);
+    await verifyProjectSourceAccess(tx);
+  });
+}
+
+async function verifyTeacherGrowth(outsider, recipient) {
+  const owner = await account('teacher', 'Teacher development author');
+  const { page, uid, workspaceId } = owner;
+  const savedTitle = 'Make fraction explanations easier to follow';
+  const projectTitle = 'Fraction explanation practice';
+  const packageText = 'An editable model for comparing the parts of a whole.';
+  const evidenceText = 'I reviewed the labels with a colleague and identified one unclear step.';
+  const reflection = 'Next I will check whether learners can name the whole before comparing.';
+  const goalsPath = '/career/goals';
+  const growth = '/dashboard/growth';
+  const legacy = randomUUID();
+  const legacyData = { title: 'Earlier professional goal', category: 'Engineering', skill: 'Review',
+    outcome: 'Earlier personal work.', step: 'direction', evidence: { source: null, note: '' }, portfolio: null, recipient: '' };
+  const store = realm.f.db;
+  await store.$executeRaw`INSERT INTO career_goals (id,uid,workspace_id,revision,data)
+    VALUES (${legacy}::uuid,${uid},${workspaceId},1,${JSON.stringify(legacyData)}::jsonb)`;
+  const shared = randomUUID();
+  await store.workspace.create({ data: { id: shared, name: 'Growth test institution', slug: shared, uid: outsider.uid, isPersonal: false,
+    memberships: { create: [{ uid: outsider.uid, role: 'OWNER', source: 'direct' }, { uid, role: 'MEMBER', source: 'invitation' }] } } });
+  await request(page, uid, '/api/workspaces/' + shared + goalsPath, undefined, 404);
+  await read(owner, goalsPath + '?goal=' + legacy, 404);
+  await request(page, uid, workPath(owner, goalsPath), {
+    version: 1, commandId: randomUUID(), id: randomUUID(), expectedRevision: 0, data: legacyData,
+  }, 404);
+
+  const project = await request(page, uid, workPath(owner, '/projects'), { commandId: randomUUID(), title: projectTitle }, 201);
+  const projectPath = workPath(owner, '/projects/' + project.projectId);
+  const source = await request(page, uid, projectPath + '/drafts', {
+    version: 1, commandId: randomUUID(), operation: 'create', path: 'index.html', text: '<h1>Compare fractions</h1>',
+    expectedHeadRevision: 0, expectedDraftRevision: 0, selection: { start: 0, end: 0, scrollTop: 0 },
+  }, 201);
+  function saveVersion(baseRevision, body, extra = {}) {
+    return request(page, uid, projectPath + '/revisions', {
+      commandId: randomUUID(), baseRevision, draft: { title: projectTitle, body, status: 'in-progress', milestones: [true,false,false] }, ...extra,
+    }, 201);
+  }
+  assert.equal((await saveVersion(0, packageText, { sourceDraft: { revision: source.revision, digest: source.manifestDigest } })).revisionNo, 1);
+  const button = (view, name) => view.getByRole('button', { name, exact: true });
+  const link = (view, name) => view.getByRole('link', { name, exact: true });
+  const status = view => view.getByText('Saved to your account', { exact: true });
+  const post = (view, path, matches = () => true) => view.waitForResponse(response => new URL(response.url()).pathname === workPath(owner, path) &&
+    response.request().method() === 'POST' && matches(response.request().postDataJSON()));
+  const newMarkup = await serverMarkup(page, growth + '?new=1');
+  assert.match(newMarkup, /New teaching goal/);
+  assert.ok(!newMarkup.includes(legacyData.title));
+  await page.goto(base + growth + '?new=1', { waitUntil: 'domcontentloaded' });
+  await page.getByLabel('Teaching goal', { exact: true }).fill(savedTitle);
+  await page.getByLabel('Teaching area', { exact: true }).fill('Mathematics');
+  await page.getByLabel('Skill track', { exact: true }).fill('Visual explanation');
+  const created = post(page, goalsPath);
+  await button(page, 'Create goal').click();
+  const response = await created;
+  assert.equal(response.status(), 200, (await response.json()).message);
+  const { id, goalKind } = await response.json();
+  assert.equal(goalKind, 'teaching');
+  const goalPath = growth + '?goal=' + id;
+  await page.waitForURL(base + goalPath + '&step=direction');
+  assert.equal((await request(page, uid, workPath(owner, goalsPath), response.request().postDataJSON())).id, id);
+  await read(outsider, goalsPath + '?goal=' + id, 404);
+  await read(recipient, goalsPath, 404);
+
+  await link(page, 'Evidence').click();
+  await page.getByRole('combobox', { name: 'Build project', exact: true }).selectOption(project.projectId);
+  const saving = post(page, goalsPath, body => body.data.evidence.note === evidenceText);
+  await page.getByLabel('Evidence note', { exact: true }).fill(evidenceText);
+  assert.equal((await saving).status(), 200);
+  await status(page).waitFor();
+
+  const fresh = await signIn(owner.email);
+  await fresh.setViewportSize({ width: 390, height: 844 });
+  assert.match(await serverMarkup(fresh, goalPath), /I reviewed the labels with a colleague/);
+  await fresh.goto(base + goalPath, { waitUntil: 'domcontentloaded' });
+  assert.equal(await fresh.getByLabel('Evidence note', { exact: true }).inputValue(), evidenceText);
+  const evidencePath = '/career/goals/' + id + '/evidence';
+  const evidence = post(fresh, evidencePath);
+  await button(fresh, 'Add evidence').click();
+  assert.equal((await evidence).status(), 200);
+  await fresh.getByRole('region', { name: 'Saved evidence' }).getByText(evidenceText, { exact: true }).waitFor();
+  const [linked] = (await read(owner, evidencePath)).items;
+  assert.equal(linked.sourceId, project.projectId);
+  assert.equal(linked.sourceRevision, '1');
+
+  await link(fresh, 'Self-review').click();
+  const changingReview = post(fresh, '/career/self-reviews');
+  await fresh.getByLabel('Your reflection', { exact: true }).fill(reflection);
+  assert.equal((await changingReview).status(), 200);
+  await status(fresh).waitFor();
+  assert.ok((await serverMarkup(page, goalPath)).includes(reflection));
+  assert.ok((await serverMarkup(page, '/dashboard/home')).includes(goalPath + '&amp;step=review'));
+  await fresh.screenshot({ path: join(workDir, 'teacher-growth-review.png'), animations: 'disabled' });
+
+  await link(fresh, 'Portfolio').click();
+  await fresh.getByRole('combobox', { name: 'Build project', exact: true }).selectOption(project.projectId);
+  const portfolioDraft = post(fresh, goalsPath, body => body.data.recipient === recipient.email && body.data.portfolio?.revision === 1);
+  await fresh.getByLabel('Recipient email', { exact: true }).fill(recipient.email);
+  assert.equal((await portfolioDraft).status(), 200);
+  await status(fresh).waitFor();
+  await button(fresh, 'Preview revision').click();
+  await fresh.getByText(packageText, { exact: true }).waitFor();
+  await button(fresh, 'Share revision').click();
+  const sharing = post(fresh, '/career/portfolio/shares');
+  await button(fresh.getByRole('dialog', { name: 'Share this revision?' }), 'Confirm share').click();
+  const grant = await sharing;
+  assert.equal(grant.status(), 200);
+  const shareId = (await grant.json()).id;
+  assert.equal((await saveVersion(1, 'Revised after sharing the first version.')).revisionNo, 2);
+  const shareURL = '/dashboard/portfolio/' + shareId;
+  const share = await serverMarkup(recipient.page, shareURL);
+  assert.ok(share.includes(packageText) && !share.includes(reflection) && !share.includes('Revised after sharing the first version.'));
+  const shareApi = '/api/portfolio/shares/' + shareId;
+  await request(outsider.page, outsider.uid, shareApi, undefined, 404);
+  await button(fresh, 'Revoke access').click();
+  const revoking = post(fresh, '/career/portfolio/shares/' + shareId + '/revoke');
+  await button(fresh.getByRole('dialog', { name: 'Revoke access?' }), 'Confirm revoke').click();
+  assert.equal((await revoking).status(), 200);
+  await request(recipient.page, recipient.uid, shareApi, undefined, 404);
+
+  await link(fresh, 'Goal').click();
+  await button(fresh, 'Ask about this goal').click();
+  await fresh.waitForURL(/\/dashboard\/ask\?conversation=/);
+  const question = 'How can I check whether learners recognize the whole?';
+  const conversation = new URL(fresh.url()).searchParams.get('conversation');
+  await fresh.getByRole('textbox', { name: 'Question draft', exact: true }).fill(question);
+  const saveDraft = button(fresh, 'Save draft');
+  if (await saveDraft.isEnabled()) await saveDraft.click();
+  await fresh.getByText('Draft saved to your account', { exact: true }).waitFor();
+  const mentoring = await serverMarkup(page, '/dashboard/ask?conversation=' + conversation);
+  assert.ok(mentoring.includes(question) && mentoring.includes(savedTitle) && mentoring.includes(goalPath));
+  await read(outsider, '/guide/conversations/' + conversation, 404);
+  await fresh.context().close();
+  await page.context().close();
+  note('Teacher Growth saved private goals, pinned Build evidence, a reflection and an Ask draft. A separate sign-in restored them from SSR. The verified recipient saw only the shared Build revision until revocation. Other accounts, organization workspaces and the earlier career namespace could not open teaching goals.');
+}
+
 async function verifyCareerMentoring(professional, outsider) {
   const goalId = randomUUID();
   const title = 'Build a useful demand dashboard';
@@ -779,13 +938,15 @@ try {
     DATA_INSTITUTION_REVIEWER_UIDS: reviewerUid, DATA_PRIVACY_CONTROL_NAMESPACE: privacyNamespace, DATA_PRIVACY_APPROVER_UIDS: verifierUid });
   realm = await startCurriculumRealm({ root, workDir, databaseUrl, note, config: { base, apiPort,
     authHost: '127.0.0.1:' + authPort, firestoreHost: '127.0.0.1:' + firestorePort, hubPort,
-    isolatedFrontendBuild: true, productionDocumentsCommit: commit } });
+    isolatedFrontendBuild: true, syntheticProjects: true, syntheticProjectSources: true, productionDocumentsCommit: commit } });
+  await grantGrowthAccess(realm.f);
   browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--no-proxy-server'] });
   const teacher = await account('teacher', 'Mathematics teacher');
   const learner = await account('student', 'Mathematics learner');
   const parent = await account('parent', 'Verified guardian');
   const reviewer = await account('teacher', 'Authorized reviewer', reviewerUid);
   await verifyPrivatePreparation(reviewer);
+  await verifyTeacherGrowth(reviewer, learner);
   const className = 'Fractions workshop';
   const { id: classId } = await command(teacher, '/classes', { name: className, subject: 'Mathematics' });
   const classPath = '/classes/' + classId;

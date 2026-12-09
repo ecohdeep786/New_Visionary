@@ -6,7 +6,7 @@ import { useClassroomDraft as useServerDraft } from '@/hooks/useClassroomDraft';
 import { useCareerAction } from '@/hooks/useCareerAction';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { careerCopy } from '@/lib/careerCopy';
-import { careerAccessLost, careerClient, careerKey, careerSelection, careerSteps, careerURL, loadCareerPage } from '@/services/careerClient';
+import { careerAccessLost, careerClient, careerKey, careerScope, careerSelection, careerSteps, careerURL, loadCareerPage } from '@/services/careerClient';
 import { guidePath } from '@/services/guideClient';
 import ProductAction from '@/components/ui/ProductAction';
 import ClassroomDraftStatus from '@/components/dashboard/ClassroomDraftStatus';
@@ -25,20 +25,31 @@ const DraftStatus = ({ draft, t }) => <ClassroomDraftStatus draft={draft} copy={
 export default function AccountCareer({ growth = false }) {
   const { ctx, active } = useWorkspace();
   if (!ctx) return null;
-  return <CareerPage key={JSON.stringify([ctx.personId, ctx.workspaceId])} context={ctx} active={active} growth={growth} />;
+  const teaching = growth && ctx.role === 'teacher';
+  if (teaching && (!active?.isPersonal || active.role !== 'OWNER')) {
+    const t = careerCopy(ctx.locale, true);
+    return <div className="v-page grid gap-3" lang={ctx.locale}>
+      <h1 className="v-title">{t('Professional growth')}</h1>
+      <p className="v-muted">{t('Open your personal workspace to view your teaching goals.')}</p>
+      <ProductAction className="justify-self-start" to="/dashboard/workspaces">{t('Open workspaces')}</ProductAction>
+    </div>;
+  }
+  return <CareerPage key={JSON.stringify([ctx.personId, ctx.workspaceId, teaching])}
+    context={ctx} active={active} growth={growth} teaching={teaching} />;
 }
 
-function CareerPage({ context: { personId, workspaceId, locale }, active, growth }) {
-  const t = careerCopy(locale);
+function CareerPage({ context: { personId, workspaceId, locale }, active, growth, teaching }) {
+  const t = careerCopy(locale, teaching);
   const [search] = useSearchParams();
   const selection = careerSelection(search);
   const { goal: id, page } = selection;
-  const step = selection.step ?? (growth ? 'review' : null);
+  const step = selection.step ?? (growth && !teaching ? 'review' : null);
   const path = growth ? '/dashboard/growth' : '/dashboard/career';
   const cache = useQueryClient();
-  const client = useMemo(() => careerClient(personId, workspaceId, () => firebaseAuth.currentProfile()?.id), [personId, workspaceId]);
-  const scope = useMemo(() => ['account', personId, 'career', workspaceId], [personId, workspaceId]);
-  const key = careerKey(personId, workspaceId, id, step, page);
+  const client = useMemo(() => careerClient(personId, workspaceId, () => firebaseAuth.currentProfile()?.id, undefined, teaching),
+    [personId, workspaceId, teaching]);
+  const scope = useMemo(() => careerScope(personId, workspaceId, teaching), [personId, workspaceId, teaching]);
+  const key = careerKey(personId, workspaceId, id, step, page, teaching);
   const current = useQuery({ queryKey: key, queryFn: ({ signal }) => loadCareerPage(client, { goal: id, step, page }, signal), retry: false });
   const creating = search.has('new');
   const [epoch, setEpoch] = useState(0);

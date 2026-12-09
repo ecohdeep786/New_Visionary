@@ -21,7 +21,7 @@ import { careerURL } from '@/services/careerClient';
 import { careerCopy } from '@/lib/careerCopy';
 
 export default function AccountGuide() {
-  const { ctx: { locale, workspaceId }, active } = useWorkspace();
+  const { ctx: { locale, role, workspaceId }, active } = useWorkspace();
   const copy = guideCopy(locale);
   const classCopy = classroomCopy(locale);
   const messages = roomCopy(locale);
@@ -83,14 +83,15 @@ export default function AccountGuide() {
   function renderContext(attached) {
     if (attached === null) return null;
     if (attached?.kind === 'career') {
-      const career = careerCopy(locale);
+      const teaching = role === 'teacher';
+      const career = careerCopy(locale, teaching);
       return <ProductPanel variant="soft" className="guide-context-card" aria-labelledby="guide-context-title">
         <p className="v-section-label">{career('Career goal')}</p>
         <h2 id="guide-context-title" className="mt-2 text-xl font-semibold">
           {attached.state === 'ready' ? attached.title : career('The saved goal direction changed.')}
         </h2>
         <div className="mt-4">
-          <ProductAction to={careerURL(attached.id)}>{career('Back to saved goal')}<ArrowUpRight size={16} aria-hidden="true" /></ProductAction>
+          <ProductAction to={careerURL(attached.id, null, teaching ? '/dashboard/growth' : '/dashboard/career')}>{career('Back to saved goal')}<ArrowUpRight size={16} aria-hidden="true" /></ProductAction>
         </div>
       </ProductPanel>;
     }

@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { Prisma, type GuideConversation } from '@prisma/client';
 import { createHash, randomUUID } from 'node:crypto';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
-import { careerEligible } from '../career/career-contract';
+import { careerKindForProfile, type CareerGoalKind } from '../career/career-contract';
 import { careerMentoringEnabled, careerMentoringGoal, visibleCareerMentoring } from '../career/career-mentoring';
 import { classroomConflict, classroomRevisionConflict, type ClassroomActor, type studyGuide } from '../classroom/classroom-contract';
 import { assignmentVersion, classRole, classroomCommand, scopedSubmission } from '../classroom/classroom-scope';
@@ -88,11 +88,11 @@ export class GuideService {
     private readonly learningAccess: LearningWorkspaceAccess, private readonly curriculum: PersonalCurriculumService,
     private readonly config: ConfigService, private readonly accounts?: FirebaseProductService) {}
 
-  private async mentoringAllowed(actor: Actor) {
-    return careerMentoringEnabled(this.config) && !!this.accounts && careerEligible(await this.accounts.me(actor.uid));
+  private async mentoringKind(actor: Actor) {
+    return careerMentoringEnabled(this.config) && this.accounts ? careerKindForProfile(await this.accounts.me(actor.uid)) : null;
   }
 
-  private visibility(actor: Actor, mentoring: boolean, activeVersionOnly = false, workspace?: Prisma.Sql) {
+  private visibility(actor: Actor, mentoring: CareerGoalKind | null, activeVersionOnly = false, workspace?: Prisma.Sql) {
     return Prisma.sql`${visibleGuideContext(actor, this.classroomEnabled, activeVersionOnly, workspace)}
       AND ${visibleCareerMentoring(actor, mentoring, activeVersionOnly, workspace)}`;
   }
@@ -158,9 +158,10 @@ export class GuideService {
     const row = await tx.guideConversation.findFirst({ where: { ...actor, id } });
     if (!row) throw unavailable();
     if (row.contextKind === 'career') {
-      if (!row.contextId || !row.sourceRevision || !await this.mentoringAllowed(actor) ||
+      const goalKind = await this.mentoringKind(actor);
+      if (!row.contextId || !row.sourceRevision || !goalKind ||
           write && !await lockWorkspaceWriteScope(tx, actor.uid, actor.workspaceId)) throw unavailable();
-      const career = await careerMentoringGoal(tx, actor, row.contextId);
+      const career = await careerMentoringGoal(tx, { ...actor, goalKind }, row.contextId);
       if (!career) throw unavailable();
       return { row, classwork: null, career };
     }
@@ -173,7 +174,7 @@ export class GuideService {
     return { row, classwork, career: null };
   }
 
-  private async savedView(tx: Tx, actor: Actor, mentoring: boolean) {
+  private async savedView(tx: Tx, actor: Actor, mentoring: CareerGoalKind | null) {
     const row = await tx.guideWorkspaceView.findUnique({ where: { uid_workspaceId: actor },
       select: { revision: true, position: true } });
     if (!row) return { revision: 0, position: emptyGuidePosition() };
@@ -195,7 +196,7 @@ export class GuideService {
   }
 
   async readView(actor: Actor) {
-    const mentoring = await this.mentoringAllowed(actor);
+    const mentoring = await this.mentoringKind(actor);
     return this.scoped(actor, async tx => ({ version: 1, ...actor, view: await this.savedView(tx, actor, mentoring) }));
   }
 
@@ -240,7 +241,7 @@ export class GuideService {
   }
 
   async list(actor: Actor, query: ReturnType<typeof historyQuery>) {
-    const mentoring = await this.mentoringAllowed(actor);
+    const mentoring = await this.mentoringKind(actor);
     return this.scoped(actor, async tx => {
       const view = await this.savedView(tx, actor, mentoring);
       const { cursor, archived, filter } = query.resume
@@ -324,7 +325,7 @@ export class GuideService {
   }
 
   async latestDraft(actor: Actor) {
-    const mentoring = await this.mentoringAllowed(actor);
+    const mentoring = await this.mentoringKind(actor);
     return this.scoped(actor, async tx => {
       const workspace = Prisma.sql`g."workspaceId"`;
       const [row] = await tx.$queryRaw<{ id: string; workspaceId: string; updatedAt: Date }[]>`

@@ -66,8 +66,30 @@ const messages = {
   'Leave career editor?': ['करियर संपादक छोड़ें?', 'কর্মজীবন সম্পাদক ছেড়ে যাবেন?'],
 };
 
-export function careerCopy(locale) {
+const teachingMessages = {
+  'Professional growth': ['Teacher Growth', 'शिक्षक विकास', 'শিক্ষক উন্নয়ন'],
+  'Personal goals and projects stay private when you join or leave a company.': ['Your teaching goals and reflections are private to your personal workspace.', 'आपके शिक्षण लक्ष्य और चिंतन आपके निजी कार्यक्षेत्र में रहते हैं।', 'আপনার শিক্ষাদানের লক্ষ্য ও ভাবনা ব্যক্তিগত কর্মক্ষেত্রে থাকে।'],
+  'Open your personal workspace to view your teaching goals.': ['Open your personal workspace to view your teaching goals.', 'अपने शिक्षण लक्ष्य देखने के लिए निजी कार्यक्षेत्र खोलें।', 'শিক্ষাদানের লক্ষ্য দেখতে ব্যক্তিগত কর্মক্ষেত্র খুলুন।'],
+  'Open workspaces': ['Open workspaces', 'कार्यक्षेत्र खोलें', 'কর্মক্ষেত্র খুলুন'],
+  'Career goals': ['Teaching goals', 'शिक्षण लक्ष्य', 'শিক্ষাদানের লক্ষ্য'],
+  'Career goal': ['Teaching goal', 'शिक्षण लक्ष्य', 'শিক্ষাদানের লক্ষ্য'],
+  'Career goal workspace': ['Teaching goal workspace', 'शिक्षण लक्ष्य का कार्यक्षेत्र', 'শিক্ষাদানের লক্ষ্যের কর্মক্ষেত্র'],
+  'New career goal': ['New teaching goal', 'नया शिक्षण लक्ष्य', 'নতুন শিক্ষাদানের লক্ষ্য'],
+  'Career or skill goal': ['Teaching goal', 'शिक्षण लक्ष्य', 'শিক্ষাদানের লক্ষ্য'],
+  'Professional category': ['Teaching area', 'शिक्षण का क्षेत्र', 'শিক্ষাদানের ক্ষেত্র'],
+  'Career steps': ['Goal steps', 'लक्ष्य के चरण', 'লক্ষ্যের ধাপ'],
+  'Continue career goal': ['Continue teaching goal', 'शिक्षण लक्ष्य पर लौटें', 'শিক্ষাদানের লক্ষ্যে ফিরুন'],
+  'Opening your career workspace…': ['Opening Teacher Growth…', 'शिक्षक विकास खुल रहा है…', 'শিক্ষক উন্নয়ন খুলছে…'],
+  'This career workspace is unavailable.': ['Teacher Growth is unavailable here.', 'शिक्षक विकास यहाँ उपलब्ध नहीं है।', 'শিক্ষক উন্নয়ন এখানে উপলভ্য নয়।'],
+  'Your career work could not be checked.': ['Your teaching goals could not be checked.', 'आपके शिक्षण लक्ष्यों की पुष्टि नहीं हो सकी।', 'আপনার শিক্ষাদানের লক্ষ্য যাচাই করা যায়নি।'],
+  'Leave career editor?': ['Leave the teaching goal editor?', 'शिक्षण लक्ष्य संपादक छोड़ें?', 'শিক্ষাদানের লক্ষ্য সম্পাদক ছেড়ে যাবেন?'],
+};
+
+export function careerCopy(locale, teaching = false) {
   const fallback = classroomCopy(locale);
   const index = locale === 'hi' ? 0 : locale === 'bn' ? 1 : -1;
-  return (key, values = {}) => (messages[key]?.[index] ?? fallback(key)).replace(/\{(\w+)\}/g, (place, name) => values[name] ?? place);
+  return (key, values = {}) => {
+    const translation = teaching ? teachingMessages[key]?.[index + 1] : undefined;
+    return (translation ?? messages[key]?.[index] ?? fallback(key)).replace(/\{(\w+)\}/g, (place, name) => values[name] ?? place);
+  };
 }

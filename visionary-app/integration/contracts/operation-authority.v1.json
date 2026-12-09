@@ -625,9 +625,9 @@
       "state": "observed"
     },
     "careerRead": {
-      "actor": "Verified expected adult professional and bounded read budget",
-      "workspace": "Owner or current member in the selected workspace",
-      "object": "Lists owner-only goals, evidence and self-review drafts",
+      "actor": "Verified expected adult teacher or professional and bounded read budget",
+      "workspace": "Personal owner for Teacher Growth. Professionals use authorized personal or company workspaces.",
+      "object": "Lists owner-only goals, evidence and self-review drafts for the current account role",
       "source": "Sources use owned saved lesson or Build revision coordinates",
       "consent": "Company membership does not authorize another person’s career work",
       "stores": [
@@ -664,8 +664,8 @@
       "state": "observed"
     },
     "careerWrite": {
-      "actor": "Verified expected adult professional, exact Origin and CSRF and bounded write budget",
-      "workspace": "Current workspace scope checked under canonical locks",
+      "actor": "Verified expected adult teacher or professional, exact Origin and CSRF and bounded write budget",
+      "workspace": "The command identifies the confirmed goal kind. Workspace access is checked under the owner or membership lock.",
       "object": "Revision-fenced goal and review saves and idempotent evidence receipts",
       "source": "Only an owned Build revision or saved lesson can be linked",
       "consent": "The receipt carries identifiers and revisions",
@@ -678,8 +678,8 @@
       "state": "observed"
     },
     "careerMentoring": {
-      "actor": "Verified adult professional with exact Origin and CSRF and a bounded command budget",
-      "workspace": "Current owning career workspace checked under its membership lock",
+      "actor": "Verified adult teacher or professional with exact Origin and CSRF and a bounded command budget",
+      "workspace": "The current owning workspace and goal kind are checked under their access scope",
       "object": "Opens one private Ask conversation for the confirmed saved goal direction",
       "source": "The goal direction fingerprint binds title, category, skill and intended outcome",
       "consent": "The command returns the owning thread reference. Model work checks the direction again before accepting a reply",
@@ -691,8 +691,8 @@
       "state": "observed"
     },
     "portfolioOwnerRead": {
-      "actor": "Verified expected adult professional with bounded read budget",
-      "workspace": "Current owning workspace scope",
+      "actor": "Verified expected adult teacher or professional with bounded read budget",
+      "workspace": "Current goal kind and owning workspace scope",
       "object": "Reads owner share history or an exact saved preview",
       "source": "Preview contains the saved description and authored source files",
       "consent": "The preview grants no recipient permissions",
@@ -716,8 +716,8 @@
       "state": "observed"
     },
     "portfolioWrite": {
-      "actor": "Verified expected adult professional, exact Origin and CSRF and bounded command budget",
-      "workspace": "Current private project ownership and workspace scope confirmed",
+      "actor": "Verified expected adult teacher or professional, exact Origin and CSRF and bounded command budget",
+      "workspace": "Current private project ownership and goal scope confirmed",
       "object": "Idempotent grant for one preview digest or revocation of an owned link",
       "source": "Snapshot contains the selected saved description and authored source files",
       "consent": "The grant binds a provider-verified recipient UID",
@@ -4073,11 +4073,26 @@
     },
     {
       "id": "teacher-private-growth",
-      "profile": "privateCoaching",
-      "datedCheckpointClassification": "preview",
+      "profile": "careerWrite",
+      "datedCheckpointClassification": "connected",
       "currentAuthorityNotEstablishedByCheckpoint": true,
       "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
-      "registeredRoutes": [],
+      "registeredRoutes": [
+        "GET /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
+        "GET /api/workspaces/:workspaceId/career/goals/:goalId/evidence",
+        "POST /api/workspaces/:workspaceId/career/goals/:goalId/evidence",
+        "GET /api/workspaces/:workspaceId/career/self-reviews",
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/sources",
+        "GET /api/workspaces/:workspaceId/career/sources/revisions",
+        "GET /api/workspaces/:workspaceId/career/portfolio/preview",
+        "GET /api/workspaces/:workspaceId/career/portfolio/shares",
+        "POST /api/workspaces/:workspaceId/career/portfolio/shares",
+        "POST /api/workspaces/:workspaceId/career/portfolio/shares/:shareId/revoke",
+        "GET /api/portfolio/shares/:shareId"
+      ],
       "followUpSourceIds": [
         "ROLE-10",
         "AI-15"
@@ -4545,7 +4560,7 @@
     },
     {
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "sha256Lf": "8c3e1753df145f4233ba2789dd1836fcf65fec05a9bf2e4d959020bec84bcf4b"
+      "sha256Lf": "b058b026e74100da61c5928da0c8f6cdcabcdea1444e6d8df6958b7f88378b82"
     },
     {
       "file": "backend/upstream/backend/src/career/portfolio.controller.ts",
@@ -4569,7 +4584,7 @@
     },
     {
       "file": "backend/upstream/backend/src/continuity/continuity-query.controller.ts",
-      "sha256Lf": "84df7514f077aa78f9c4737cf43d4df337d9196919f81bfd459475a99775527e"
+      "sha256Lf": "6d53f46d54b373a36cc23649f02c7fe7d2a1d60629808c5b8689a067be459d6b"
     },
     {
       "file": "backend/upstream/backend/src/preferences/account-preference.controller.ts",
@@ -4641,7 +4656,7 @@
     },
     {
       "file": "backend/upstream/backend/src/continuity/continuity-query.service.ts",
-      "sha256Lf": "1f079b50361d9ad3e61f464571f97de84c10f062c96f2a11fa4dfef6dc00452f"
+      "sha256Lf": "d08e87dd3fd372e1ce0ce4e56a913017e5267cb2fa81739d783e682d8bfcc6cc"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-workspace-access.ts",
@@ -4693,7 +4708,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.service.ts",
-      "sha256Lf": "d729f4d99eb99d487b9bdc3ee82b07e137c05ff1f8901c960f9f32da46b92d76"
+      "sha256Lf": "9c2b548e6d42753323b7a3392795abbf1100d7461568a123ca27df7991b924ba"
     },
     {
       "file": "backend/upstream/backend/src/guide/classwork-guide-source.ts",
@@ -4777,23 +4792,23 @@
     },
     {
       "file": "backend/upstream/backend/src/career/career-contract.ts",
-      "sha256Lf": "6edfeaa2c78a69252a41ed1ef760a9cedbb31343ad6d139c2729b9aaba903c93"
+      "sha256Lf": "a231cf6c4f11637a128d56ba22c4dfff93e6b2b4e20efbe61e6a8f2f40f4c96c"
     },
     {
       "file": "backend/upstream/backend/src/career/career-database.ts",
-      "sha256Lf": "99de514d452ecbd621e3c68cf1d13302ec7558f88d5220178a4853fa20ae8b97"
+      "sha256Lf": "5b247c512ed6f8420de22bc324e38b8cb01c758d2c7e047017731389ac1f72d6"
     },
     {
       "file": "backend/upstream/backend/src/career/career-mentoring.ts",
-      "sha256Lf": "5669c7c2a4288bc3883a1136136a9b6a2ce6dea2b1b1925828e002d587b5c00b"
+      "sha256Lf": "ed9da352826f9d0c2c1871424de00873810324041c6a205764248436eb4df43a"
     },
     {
       "file": "backend/upstream/backend/src/career/career.service.ts",
-      "sha256Lf": "8e05b0202e31e91d037699765bcced70a7497429293e8d818d37f720e7cef2b8"
+      "sha256Lf": "8218a6002b36da2a2bdf2c506d5516055ce06ac455b395ec179028735f123484"
     },
     {
       "file": "backend/upstream/backend/src/career/portfolio.service.ts",
-      "sha256Lf": "c8b39fcc9fc4f2a9c7fc2406cc2e31bcfc1f6de307c7f4a85162833c3f293daf"
+      "sha256Lf": "59b543845a60f471c83d641cf03221dc87c386f63a12440e5ce90a6f51e064f2"
     },
     {
       "file": "backend/upstream/backend/src/notifications/account-updates.contract.ts",
@@ -5293,7 +5308,7 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "d8c50926d981d1f940eb580a61c96f8b352f122ea56f202ddf4a7d639fd090cf"
+      "sha256Lf": "66552fdd38fdd76b990075e721c88de13e253bc882b16d0e16f07b51b448bf50"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",

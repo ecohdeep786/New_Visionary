@@ -3,8 +3,8 @@ import { Prisma } from '@prisma/client';
 import { createHash, randomUUID } from 'node:crypto';
 import { FirebaseAdminService } from '../auth/firebase/firebase-admin.service';
 import { CareerDatabase, careerWorkspaceAuthority } from './career-database';
-import { CareerService, careerEnvelope, ownedGoal, touchGoal } from './career.service';
-import { careerUnavailable, portfolioUnavailable, type CareerActor, type GoalDraft, type ProjectPin, type revokeCommand, type shareCommand } from './career-contract';
+import { CareerService, ownedGoal, touchGoal } from './career.service';
+import { careerEnvelope, careerUnavailable, portfolioUnavailable, type CareerActor, type GoalDraft, type ProjectPin, type revokeCommand, type shareCommand } from './career-contract';
 
 type Snapshot = Awaited<ReturnType<CareerService['pinnedProject']>>;
 type SharedVersion = { id: string; projectId: string; revision: number; createdAt: Date; revokedAt: Date | null; title: string };
@@ -86,7 +86,8 @@ export class PortfolioService {
     return this.db.command(actor, 'revoke_portfolio', command, async tx => {
       const [share] = await tx.$queryRaw<{ goal: string }[]>`
         SELECT s.goal_id AS goal FROM portfolio_shares s JOIN career_goals g ON g.id=s.goal_id
-        WHERE s.id=${id}::uuid AND g.uid=${actor.uid} AND g.workspace_id=${actor.workspaceId}`;
+        WHERE s.id=${id}::uuid AND g.uid=${actor.uid} AND g.workspace_id=${actor.workspaceId}
+          AND g.goal_kind=${actor.goalKind ?? 'professional'}`;
       if (!share) throw careerUnavailable();
       await tx.$executeRaw`UPDATE portfolio_shares SET revoked_at=clock_timestamp()
         WHERE id=${id}::uuid AND revoked_at IS NULL`;
@@ -100,7 +101,7 @@ export class PortfolioService {
         SELECT s.snapshot,s.snapshot_digest AS digest,s.project_id AS "projectId",s.project_revision AS revision
         FROM portfolio_shares s JOIN career_goals g ON g.id=s.goal_id
         WHERE s.id=${id}::uuid AND s.revoked_at IS NULL AND (s.recipient_uid=${uid} OR g.uid=${uid})
-          AND ${careerWorkspaceAuthority(Prisma.sql`g.uid`, Prisma.sql`g.workspace_id`)}
+          AND ${careerWorkspaceAuthority(Prisma.sql`g.uid`, Prisma.sql`g.workspace_id`, Prisma.sql`g.goal_kind='teaching'`)}
           AND NOT EXISTS(SELECT 1 FROM deletion_tombstones d WHERE d.uid=s.recipient_uid AND d."resourceType"='person')`;
       if (!row) throw portfolioUnavailable();
       if (snapshotDigest(row.snapshot) !== row.digest) throw new ServiceUnavailableException('The pinned portfolio could not be verified.');

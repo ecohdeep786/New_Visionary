@@ -106,7 +106,7 @@ export default function ContinueCard({ role, locale, priority, recommendation })
   const classes = classroomCopy(locale);
   const curriculum = personalCurriculumCopy(locale);
   const guide = guideContinuityCopy(locale);
-  const career = careerCopy(locale);
+  const career = careerCopy(locale, role === 'teacher');
   const checking = recommendation.isPending && !recommendation.isPaused;
   const action = recommendation.isError || recommendation.isPaused ? null : recommendation.data;
   const due = action?.kind === 'PRACTICE';

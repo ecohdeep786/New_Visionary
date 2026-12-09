@@ -3127,21 +3127,38 @@
     },
     {
       "id": "teacher-private-growth",
-      "state": "preview",
-      "execution": "authored-and-browser-local",
+      "state": "connected",
+      "execution": "server",
       "routes": [
         "/dashboard/growth",
         "/dashboard/home"
       ],
       "files": [
-        "frontend/src/components/dashboard/teacher/TeacherUpskillCard.jsx"
+        "frontend/src/pages/dashboard/AccountCareer.jsx",
+        "frontend/src/components/dashboard/CareerEvidence.jsx",
+        "frontend/src/components/dashboard/CareerPortfolio.jsx"
       ],
-      "reason": "Authored tips and private growth preparation are not evidence-driven adaptive coaching.",
+      "reason": "Teacher Growth saves private goals, pinned evidence, reflections and the active step in the personal workspace. A saved goal can open Ask. Explicit portfolio sharing grants one verified recipient access to an exact Build revision.",
       "followUp": [
         "ROLE-10",
         "AI-15"
       ],
-      "endpoints": []
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
+        "GET /api/workspaces/:workspaceId/career/goals/:goalId/evidence",
+        "POST /api/workspaces/:workspaceId/career/goals/:goalId/evidence",
+        "GET /api/workspaces/:workspaceId/career/self-reviews",
+        "POST /api/workspaces/:workspaceId/career/self-reviews",
+        "GET /api/workspaces/:workspaceId/career/sources",
+        "GET /api/workspaces/:workspaceId/career/sources/revisions",
+        "GET /api/workspaces/:workspaceId/career/portfolio/preview",
+        "GET /api/workspaces/:workspaceId/career/portfolio/shares",
+        "POST /api/workspaces/:workspaceId/career/portfolio/shares",
+        "POST /api/workspaces/:workspaceId/career/portfolio/shares/:shareId/revoke",
+        "GET /api/portfolio/shares/:shareId"
+      ]
     },
     {
       "id": "classroom-assignment-submission",

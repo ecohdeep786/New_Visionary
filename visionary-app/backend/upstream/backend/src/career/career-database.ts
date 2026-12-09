@@ -4,17 +4,20 @@ import { createHash } from 'node:crypto';
 import { fileScope, lockWorkspaceWriteScope } from '../file/file-store.sql';
 import { WorkspaceRuntimeConnection } from '../overview/workspace-runtime-connection';
 import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-identity';
-import { careerUnavailable, type CareerActor } from './career-contract';
+import { careerEnvelope, careerUnavailable, type CareerActor } from './career-contract';
 
 export type CareerTx = Prisma.TransactionClient;
 type Workspace = { personal: boolean };
 type Receipt = { id: string; revision?: number };
 type Command = { commandId: string };
-const digest = (action: string, payload: Command) => createHash('sha256').update(JSON.stringify([action, payload])).digest('hex');
-export const careerWorkspaceAuthority = (uid: Prisma.Sql, workspace: Prisma.Sql) => Prisma.sql`
+const digest = (actor: CareerActor, action: string, payload: Command) =>
+  createHash('sha256').update(JSON.stringify(actor.goalKind === 'teaching' ? ['teaching', action, payload] : [action, payload])).digest('hex');
+
+export const careerWorkspaceAuthority = (uid: Prisma.Sql, workspace: Prisma.Sql, personalOnly = Prisma.sql`FALSE`) => Prisma.sql`
   ${fileScope(uid, workspace)} AND EXISTS (SELECT 1 FROM workspaces cw
     JOIN workspace_memberships cm ON cm."workspaceId"=cw.id AND cm.uid=${uid}
-    WHERE cw.id=${workspace} AND ((cw.uid=${uid} AND cm.role='OWNER') OR
+    WHERE cw.id=${workspace} AND (NOT (${personalOnly}) OR cw."isPersonal")
+      AND ((cw.uid=${uid} AND cm.role='OWNER') OR
       (cw.uid<>${uid} AND NOT cw."isPersonal" AND cm.role IN ('MEMBER','ADMIN'))))`;
 
 export async function verifyCareerAccess(tx: CareerTx, mentoring = false) {
@@ -24,6 +27,10 @@ export async function verifyCareerAccess(tx: CareerTx, mentoring = false) {
       ('self_reviews','body'),('self_reviews','revision'),('self_reviews','updated_at'),('portfolio_shares','revoked_at'))
     SELECT (SELECT bool_and(has_table_privilege(name,'SELECT') AND has_table_privilege(name,'INSERT')
           AND NOT has_table_privilege(name,'UPDATE,DELETE,TRUNCATE,TRIGGER')) FROM access)
+      AND has_column_privilege('career_goals','goal_kind','SELECT')
+      AND has_column_privilege('career_goals','goal_kind','INSERT')
+      AND EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid=to_regclass('career_goals')
+        AND conname='career_goals_goal_kind_check' AND convalidated)
       AND (SELECT bool_and(has_column_privilege(name,col,'UPDATE')) FROM writes)
       AND NOT EXISTS (SELECT 1 FROM access a JOIN pg_attribute c ON c.attrelid=to_regclass(a.name)
         WHERE c.attnum>0 AND NOT c.attisdropped AND has_column_privilege(a.name,c.attname,'UPDATE')
@@ -62,7 +69,7 @@ export class CareerDatabase {
       const [workspace] = await tx.$queryRaw<Workspace[]>`
         SELECT w."isPersonal" AS personal FROM workspaces w WHERE w.id=${workspaceId}
           AND ${careerWorkspaceAuthority(Prisma.sql`${uid}`, Prisma.sql`w.id`)}`;
-      if (!workspace) throw careerUnavailable();
+      if (!workspace || actor.goalKind === 'teaching' && !workspace.personal) throw careerUnavailable();
       return run(tx, workspace);
     }, write);
   }
@@ -72,8 +79,8 @@ export class CareerDatabase {
       SELECT request_digest AS digest,receipt FROM career_commands
       WHERE uid=${actor.uid} AND workspace_id=${actor.workspaceId} AND command_id=${input.commandId}::uuid`;
     if (!prior) return null;
-    if (prior.digest !== digest(action, input)) throw new ConflictException({ code: 'command_conflict', message: 'This command was already used.' });
-    return { version: 1, ...actor, ...prior.receipt, commandId: input.commandId };
+    if (prior.digest !== digest(actor, action, input)) throw new ConflictException({ code: 'command_conflict', message: 'This command was already used.' });
+    return { ...careerEnvelope(actor), ...prior.receipt, commandId: input.commandId };
   }
 
   replay(actor: CareerActor, action: string, input: Command) {
@@ -86,8 +93,8 @@ export class CareerDatabase {
       if (prior) return prior;
       const receipt = await apply(tx, workspace);
       await tx.$executeRaw`INSERT INTO career_commands(uid,workspace_id,command_id,request_digest,receipt)
-        VALUES (${actor.uid},${actor.workspaceId},${input.commandId}::uuid,${digest(action,input)},${JSON.stringify(receipt)}::jsonb)`;
-      return { version: 1, ...actor, ...receipt, commandId: input.commandId };
+        VALUES (${actor.uid},${actor.workspaceId},${input.commandId}::uuid,${digest(actor, action, input)},${JSON.stringify(receipt)}::jsonb)`;
+      return { ...careerEnvelope(actor), ...receipt, commandId: input.commandId };
     }, true);
   }
 }

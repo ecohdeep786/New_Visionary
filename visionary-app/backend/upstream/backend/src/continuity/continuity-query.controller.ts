@@ -6,7 +6,7 @@ import { ProductRequestAuthority } from '../auth/firebase-product/request-author
 import { resumeWorkspaceId } from '../learning/learning-resume.contract';
 import { activeProjectAccount } from '../projects/project-types';
 import { classroomActor } from '../classroom/classroom-contract';
-import { careerEligible } from '../career/career-contract';
+import { careerKindForProfile } from '../career/career-contract';
 import { ContinuityQueryService } from './continuity-query.service';
 
 @Controller('workspaces/:workspaceId/continuity')
@@ -29,7 +29,7 @@ export class ContinuityQueryController extends ProductRequestAuthority {
         this.config.get('DATA_BUILD_PROJECTS_ENABLED') === 'true' && activeProjectAccount(profile);
       return await this.continuity.next(uid, workspaceId, {
         includeProjects, identity: profile.identity,
-        includeCareer: this.config.get('DATA_CAREER_ENABLED') === 'true' && careerEligible(profile),
+        careerKind: this.config.get('DATA_CAREER_ENABLED') === 'true' ? careerKindForProfile(profile) : null,
         classroom: this.config.get('DATA_CLASSROOM_ENABLED') === 'true' ? classroomActor(uid, workspaceId, profile) : null,
         includeGuardian: profile.account_features.guardian,
         includeOrganization: profile.account_features.organization,

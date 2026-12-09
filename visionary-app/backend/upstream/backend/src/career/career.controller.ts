@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import type { Request } from 'express';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
-import { careerEligible, careerId, careerUnavailable, careerWorkspace, evidenceCommand, goalCommand, goalQuery, pageQuery, pinQuery,
+import { careerKindForProfile, careerId, careerUnavailable, careerWorkspace, evidenceCommand, goalCommand, goalQuery, pageQuery, pinQuery,
   mentoringCommand, reviewCommand, revokeCommand, scopeQuery, shareCommand, sourceQuery } from './career-contract';
 import { CareerService } from './career.service';
 import { PortfolioService } from './portfolio.service';
@@ -16,9 +16,12 @@ export class CareerController extends ProductRequestAuthority {
   private async actor(req: Request, workspace: string, write = false, share = false) {
     if (write) this.csrf(req);
     const { uid } = await this.commandAccount(req, write);
-    if (this.config.get('DATA_CAREER_ENABLED') !== 'true' || !careerEligible(await this.service.me(uid))) throw careerUnavailable();
+    if (this.config.get('DATA_CAREER_ENABLED') !== 'true') throw careerUnavailable();
+    const goalKind = careerKindForProfile(await this.service.me(uid));
+    const expectedKind = req.body?.goalKind === undefined ? 'professional' : req.body.goalKind;
+    if (!goalKind || write && expectedKind !== goalKind) throw careerUnavailable();
     await this.service.rateLimit(share ? 'portfolio-write' : write ? 'career-write' : 'career-read', uid, share ? 12 : write ? 90 : 150);
-    return { uid, workspaceId: careerWorkspace(workspace) };
+    return { uid, workspaceId: careerWorkspace(workspace), goalKind };
   }
 
   @Get('goals')

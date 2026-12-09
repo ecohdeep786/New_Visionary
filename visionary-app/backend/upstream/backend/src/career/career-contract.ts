@@ -2,9 +2,15 @@ import { BadRequestException, ConflictException, NotFoundException } from '@nest
 import { learningId } from '../learning/learning.contract';
 import { resumeWorkspaceId } from '../learning/learning-resume.contract';
 
-export type CareerActor = { uid: string; workspaceId: string };
-export const careerEligible = (profile: { age_band?: string; identity?: string; onboarding_complete?: boolean }) =>
-  profile.age_band === 'adult' && profile.identity === 'professional' && profile.onboarding_complete === true;
+export type CareerGoalKind = 'professional' | 'teaching';
+export type CareerActor = { uid: string; workspaceId: string; goalKind?: CareerGoalKind };
+export function careerKindForProfile(profile: { age_band?: string; identity?: string; onboarding_complete?: boolean }): CareerGoalKind | null {
+  if (profile.age_band !== 'adult' || profile.onboarding_complete !== true) return null;
+  if (profile.identity === 'professional') return 'professional';
+  return profile.identity === 'teacher' ? 'teaching' : null;
+}
+export const careerEnvelope = ({ uid, workspaceId, goalKind }: CareerActor) =>
+  ({ version: 1, uid, workspaceId, ...(goalKind === 'teaching' && { goalKind }) });
 export const careerUnavailable = () => new NotFoundException({ code: 'career_unavailable', message: 'This career item is unavailable.' });
 export const portfolioUnavailable = () => new NotFoundException({ code: 'portfolio_unavailable', message: 'This portfolio link is unavailable.' });
 export const careerChanged = () => new ConflictException({ code: 'revision_conflict', message: 'Your saved career work changed.' });
@@ -47,6 +53,9 @@ function revision(input: unknown, minimum = 1) {
   if (typeof input !== 'number' || !Number.isSafeInteger(input) || input < minimum || input >= 2147483647) throw invalid();
   return input;
 }
+function commandRecord(input: unknown, fields: string[]) {
+  return record(input, ['version', 'commandId', 'goalKind', ...fields]);
+}
 function command(value: Record<string, unknown>) {
   if (value.version !== 1) throw invalid();
   return careerId(value.commandId);
@@ -71,31 +80,31 @@ export function goalData(input: unknown): GoalDraft {
     portfolio: value.portfolio === null ? null : projectPin(value.portfolio), recipient: text(value.recipient ?? '', 254) };
 }
 export function goalCommand(input: unknown) {
-  const value = record(input, ['version','commandId','id','expectedRevision','data']);
+  const value = commandRecord(input, ['id', 'expectedRevision', 'data']);
   return { commandId: command(value), id: careerId(value.id), expectedRevision: revision(value.expectedRevision, 0), data: goalData(value.data) };
 }
 export function mentoringCommand(input: unknown) {
-  const value = record(input, ['version','commandId','expectedRevision']);
+  const value = commandRecord(input, ['expectedRevision']);
   return { commandId: command(value), expectedRevision: revision(value.expectedRevision) };
 }
 export function evidenceCommand(input: unknown) {
-  const value = record(input, ['version','commandId','expectedRevision','source','note']);
+  const value = commandRecord(input, ['expectedRevision', 'source', 'note']);
   return { commandId: command(value), expectedRevision: revision(value.expectedRevision), source: evidenceSource(value.source),
     note: text(value.note, 6000) };
 }
 export function reviewCommand(input: unknown) {
-  const value = record(input, ['version','commandId','goalId','expectedRevision','body']);
+  const value = commandRecord(input, ['goalId', 'expectedRevision', 'body']);
   return { commandId: command(value), goalId: careerId(value.goalId), expectedRevision: revision(value.expectedRevision, 0),
     body: text(value.body, 12000) };
 }
 export function shareCommand(input: unknown) {
-  const value = record(input, ['version','commandId','goalId','pin','digest','recipient']);
+  const value = commandRecord(input, ['goalId', 'pin', 'digest', 'recipient']);
   const recipient = text(value.recipient, 254, true).trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient) || typeof value.digest !== 'string' || !fileDigest.test(value.digest)) throw invalid();
   return { commandId: command(value), goalId: careerId(value.goalId), pin: projectPin(value.pin), digest: value.digest, recipient };
 }
 export function revokeCommand(input: unknown) {
-  const value = record(input, ['version','commandId']);
+  const value = commandRecord(input, []);
   return { commandId: command(value) };
 }
 export function goalQuery(input: unknown) {
