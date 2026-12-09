@@ -15,14 +15,14 @@ export default function OnboardingLayout({ step = 1, totalSteps = 4, stepLabels 
   return <form data-font-surface="product" aria-busy={isSubmitting || undefined}
     onSubmit={event => { event.preventDefault(); if (canContinue && !isSubmitting) onContinue?.(); }} className="flex min-h-dvh flex-col bg-[#f5f5f7] text-[#1d1d1f]">
     <header className="bg-white px-5 py-4 sm:px-8"><div className="mx-auto flex max-w-[1080px] items-center justify-between gap-4"><VisionaryLogo /></div></header>
-    <div className="mx-auto w-full max-w-[1024px] px-5 pt-6 sm:px-8 sm:pt-8">
+    {showNav && <div className="mx-auto w-full max-w-[1024px] px-5 pt-6 sm:px-8 sm:pt-8">
       <div className="mb-4 flex items-center justify-between gap-3 text-xs text-[#6e6e73]"><span>Set up Visionary</span><span>Step {step} of {totalSteps}</span></div>
       <div role="progressbar" aria-label="Completed setup steps" aria-valuemin={0} aria-valuemax={totalSteps} aria-valuenow={completed} className="h-1 overflow-hidden rounded-full bg-[#d2d2d7]/40"><div className="h-full rounded-full bg-[#1d1d1f] transition-[width] motion-reduce:transition-none" style={{ width: `${completed / totalSteps * 100}%` }} /></div>
       <ol aria-label="Setup steps" className="mt-4 flex justify-between gap-2">{stepLabels.map((label, index) => <li key={label} aria-current={index + 1 === step ? 'step' : undefined} className="flex min-w-0 flex-col items-center gap-2 sm:flex-row">
         <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs ${index + 1 < step ? 'bg-[#1d1d1f] text-white' : index + 1 === step ? 'border-2 border-[#1d1d1f] text-[#1d1d1f]' : 'border border-[#d2d2d7] text-[#6e6e73]'}`}>{index + 1 < step ? <Check size={13} aria-hidden="true" /> : index + 1}</span>
         <span className={`text-center text-xs leading-4 ${index + 1 === step ? 'font-medium text-[#1d1d1f]' : 'text-[#6e6e73]'}`}>{label}</span>
       </li>)}</ol>
-    </div>
+    </div>}
     <main className="mx-auto w-full max-w-[1024px] flex-1 px-5 pb-8 pt-7 sm:px-8 sm:pb-12">
       <div className="overflow-hidden rounded-[28px] border border-[#d2d2d7]/30 bg-white shadow-[0_1px_2px_rgba(60,64,67,0.08),0_2px_6px_2px_rgba(60,64,67,0.06)] lg:grid lg:grid-cols-[280px_minmax(0,1fr)]">
         <aside aria-hidden="true" className="flex items-center justify-center bg-[#f5f5f7] px-6 py-5 lg:flex-col lg:gap-7 lg:py-12">

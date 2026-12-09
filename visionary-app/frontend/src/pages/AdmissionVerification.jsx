@@ -73,6 +73,9 @@ function Verification({ account, initialConnections }) {
 
   const open = value => run(async () => {
     setWithdrawing(false);
+    setProof('');
+    setExpiration('');
+    setAge('');
     setOpenCase(null);
     await loadCase(value);
   });

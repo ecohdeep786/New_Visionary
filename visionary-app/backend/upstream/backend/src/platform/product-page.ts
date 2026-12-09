@@ -97,7 +97,7 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
           headers: { value: { ...req.headers, 'x-visionary-account': account.id } },
           query: { value: query },
         });
-        if (path === '/auth/admission/connections') return admission.connections(scoped);
+        if (path === '/auth/admission/connections') return await admission.connections(scoped);
         if (path === '/auth/me?passive=1&projectFeatures=1') return await accounts.me(scoped, '1', undefined, '1');
         if (path === '/auth/me?passive=1&libraryFeatures=1') return await accounts.me(scoped, '1', '1');
         const libraryCatalog = /^\/workspaces\/([^/]+)\/classroom\/library$/.exec(resource.pathname);
