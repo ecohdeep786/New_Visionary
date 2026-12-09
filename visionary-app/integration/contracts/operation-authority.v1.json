@@ -814,12 +814,13 @@
     },
     "learningPracticeRead": {
       "actor": "Verified current device session and expected account with a per-UID budget",
-      "workspace": "Personal owner membership rechecked around the bounded Firestore page",
-      "object": "Active due sessions in the current UID scope with a bounded sorted cursor",
-      "source": "Returns recorded phases and pinned topic practice rounds. Completion removes the topic from the due list",
+      "workspace": "Personal owner membership rechecked around the bounded read",
+      "object": "Current catalogue topics joined to the owner’s exact edition and saved session. Due sessions and tracks use bounded cursors",
+      "source": "Returns practice status, timed reviews and recorded outcomes from the approved bank",
       "consent": "Owner-only learning state",
       "stores": [
         "learning",
+        "curriculum",
         "overview",
         "auth"
       ],
@@ -872,6 +873,20 @@
       "object": "The same Firestore lesson owns the separate tutor revision, command receipts, worker lease and saved scene. The active doubt holds the saved lesson position",
       "source": "The worker rechecks source and membership before dispatch and completion. Validated steps and scene primitives remain distinct from assessments",
       "consent": "Private lesson state and the scoped model request",
+      "stores": [
+        "learning",
+        "curriculum",
+        "overview",
+        "auth"
+      ],
+      "state": "observed"
+    },
+    "adaptivePractice": {
+      "actor": "Verified current device session and expected account, exact Origin and CSRF, bounded write budget",
+      "workspace": "Verifies personal workspace, lesson owner, route topic and published edition",
+      "object": "Saves the selected practice question, revealed hint or review with the resume revision and command receipt",
+      "source": "A qualified private model can select only an unused reviewed question or a published hint ladder. The server grades and preserves review history",
+      "consent": "Owner-only practice state and the scoped model request",
       "stores": [
         "learning",
         "curriculum",
@@ -1324,6 +1339,13 @@
     },
     {
       "route": "GET /api/account/learning/practice",
+      "profile": "learningPracticeRead",
+      "controller": "LearningPracticeController",
+      "sourceFile": "backend/upstream/backend/src/learning/learning-practice.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/account/learning/practice/tracks",
       "profile": "learningPracticeRead",
       "controller": "LearningPracticeController",
       "sourceFile": "backend/upstream/backend/src/learning/learning-practice.controller.ts",
@@ -2069,6 +2091,20 @@
       "profile": "libraryPositionWrite",
       "controller": "LearningLibraryController",
       "sourceFile": "backend/upstream/backend/src/learning/library.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/account/learning/practice/:topicId/hint",
+      "profile": "adaptivePractice",
+      "controller": "LearningPracticeController",
+      "sourceFile": "backend/upstream/backend/src/learning/learning-practice.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/account/learning/practice/:topicId/next",
+      "profile": "adaptivePractice",
+      "controller": "LearningPracticeController",
+      "sourceFile": "backend/upstream/backend/src/learning/learning-practice.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -3302,7 +3338,23 @@
       "currentAuthorityNotEstablishedByCheckpoint": true,
       "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
       "registeredRoutes": [
-        "GET /api/account/learning/practice"
+        "GET /api/account/learning/practice",
+        "GET /api/account/learning/practice/tracks"
+      ],
+      "followUpSourceIds": [
+        "LEARN-10",
+        "SYNC-02"
+      ]
+    },
+    {
+      "id": "adaptive-practice",
+      "profile": "adaptivePractice",
+      "datedCheckpointClassification": "connected",
+      "currentAuthorityNotEstablishedByCheckpoint": true,
+      "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
+      "registeredRoutes": [
+        "POST /api/account/learning/practice/:topicId/next",
+        "POST /api/account/learning/practice/:topicId/hint"
       ],
       "followUpSourceIds": [
         "LEARN-10",
@@ -3857,7 +3909,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-practice.controller.ts",
-      "sha256Lf": "38dc7eda3520a915ebf8046d0cbe475de3eaa95e1a4d238fda00ec978ce3b117"
+      "sha256Lf": "4e2634f182b6c736af7684d0120d1e4204c7d8192525a673fb2f1f28a030958a"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-examples.controller.ts",
@@ -3981,7 +4033,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sha256Lf": "bc8a7c961de03cfb1453f9626d599ca5cff2451e85f4a91133e8e127b2c15754"
+      "sha256Lf": "8093c4da2442ffbf2a73ab6a28229892dd16cf254cdbfb802b19ad231e43db64"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/request-authority.ts",
@@ -4057,11 +4109,11 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/intelligence-gateway.ts",
-      "sha256Lf": "84a69b06a17283d4971f687139618e13ff346ed06188c754555ebbc2eed5ffec"
+      "sha256Lf": "85fd71877f1278aa7bfce86ad75d51cef7bbd326211e5efceea6d1bc8e843cbe"
     },
     {
       "file": "backend/upstream/backend/src/guide/cloud-run-intelligence-client.ts",
-      "sha256Lf": "a257ad2c3d9e270dd53204c892c503b0dd41f93e73011a49c8f8d2b221040099"
+      "sha256Lf": "550170e674e699519b8955a5e3a698e668f5751ab433b185e2776c039f30f450"
     },
     {
       "file": "backend/upstream/backend/src/learning/tutor.contract.ts",
@@ -4233,7 +4285,15 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning-example-practice.ts",
-      "sha256Lf": "5c5c66d3ff8b499e6081b104cfc287105f2627e7da07c864e6b5fa988585a96b"
+      "sha256Lf": "5496872fcc46561ef2076562344c0e259bb476f407e9123f077e82819ffb66be"
+    },
+    {
+      "file": "backend/upstream/backend/src/learning/practice-guidance.ts",
+      "sha256Lf": "fa45f0befded5d671d8b76a9cf1ebe9cd1ecba2bf7a9ff66a376f053d9d633ae"
+    },
+    {
+      "file": "backend/upstream/backend/src/learning/published-practice.ts",
+      "sha256Lf": "57397c4ec2d51ef510a6bcfdb0b9dfb81e1fe34ef0433a4116d387d54998f779"
     },
     {
       "file": "backend/upstream/backend/src/publication/topic-readings.ts",
@@ -4241,7 +4301,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.service.ts",
-      "sha256Lf": "0ceed3073b9a35c95fc84093e37554bd596f8d353db0b4fb712b6985153fbc99"
+      "sha256Lf": "0786061f4ae92d705546f9e4d4effe8d2517bfe92f575d8b29fc73cf50ada914"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.contract.ts",
@@ -4249,7 +4309,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/personal-curriculum.service.ts",
-      "sha256Lf": "259aeb38a4191483ff0b57c79d35e67ad9fc0cc8bc0e2ad97024f8326608c115"
+      "sha256Lf": "95d8695c5f90b860200c7edc1c8bd01d9add0cea6990b143edccabe9d5ead7c7"
     },
     {
       "file": "backend/upstream/backend/src/learning/curriculum-selection.ts",
@@ -4261,7 +4321,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/published-lesson.source.ts",
-      "sha256Lf": "0f69befe97ed04b01b8ada875c87de89cd9eb9291c8bc5b34aed33899a1f7f5d"
+      "sha256Lf": "58caee4529062adb4e697646ed9243a88b847f64bb0d528cd41caf6cea9e7e62"
     },
     {
       "file": "backend/upstream/backend/src/learning/knowledge-projection.service.ts",
@@ -4541,11 +4601,11 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "421fb81ba7454726bf4452dd56e99d231d6be99433408ee50266fc6f77b3448c"
+      "sha256Lf": "992e1200183f8260c1309b0290875b4a96fa486e0517f7a5e0890e19c64280d8"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "d5dce15003ea903f4e2fc36f57b8fc534b713e95b53acf7a87cb11adaddbfe34"
+      "sha256Lf": "6b416e37932082548c0577a79a1f0a03576600a4cdd3b68af117f439bbe04d78"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

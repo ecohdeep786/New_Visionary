@@ -8,6 +8,7 @@ import { workspacePresentationCopy } from '@/lib/workspacePresentationCopy';
 import WorkspaceIntro from '@/components/dashboard/WorkspaceIntro';
 import WorkspaceDetails from '@/components/dashboard/WorkspaceDetails';
 import ConnectedLearningHistory from '@/components/dashboard/ConnectedLearningHistory';
+import ConnectedPracticeTracks from '@/components/dashboard/ConnectedPracticeTracks';
 import ConnectedLessonResume from '@/components/dashboard/ConnectedLessonResume';
 import ConnectedPracticeQueue from '@/components/dashboard/ConnectedPracticeQueue';
 import PersonalCurriculum from '@/components/dashboard/PersonalCurriculum';
@@ -46,7 +47,7 @@ export default function AccountLearning({ practice = false }) {
   }
 
   let content;
-  if (practice) content = <ConnectedPracticeQueue locale={locale} />;
+  if (practice) content = <><ConnectedPracticeQueue locale={locale} /><ConnectedPracticeTracks locale={locale} /></>;
   else if (resumeSession) {
     content = <ConnectedLessonResume locale={locale} sessionId={resumeSession} openPractice={params.get('step') === 'practice'} />;
   } else if (student) content = <>

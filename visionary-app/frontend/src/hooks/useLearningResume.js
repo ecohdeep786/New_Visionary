@@ -1,11 +1,20 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
-import { learningResumeClient } from '@/services/learningResumeClient';
+import { learningResumeClient, readLearningIntelligence } from '@/services/learningResumeClient';
 import { tutorPending } from '@/services/lessonTutorClient';
 
 const currentAccount = () => firebaseAuth.currentProfile()?.id;
 export const lessonAccessLost = error => [401, 403, 404].includes(error?.status);
+
+export function useLearningIntelligence(accountId, enabled) {
+  return useQuery({
+    queryKey: ['account', accountId, 'learning-intelligence'],
+    queryFn: ({ signal }) => readLearningIntelligence(accountId, currentAccount, signal),
+    enabled, staleTime: 10_000, refetchOnWindowFocus: 'always', refetchOnReconnect: 'always',
+    refetchInterval: 20_000, retry: false,
+  });
+}
 
 export function useLearningResume({ accountId, workspaceId, sessionId }) {
   const queryKey = useMemo(() => ['account', accountId, 'lesson-position', workspaceId, sessionId],

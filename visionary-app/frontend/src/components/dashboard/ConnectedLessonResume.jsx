@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useIsRestoring, useQueryClient } from '@tanstack/react-query';
 import { useBlocker } from 'react-router-dom';
 import { ArrowRight, Bookmark, BookOpen, ChevronDown, CloudOff, RotateCcw } from 'lucide-react';
-import { lessonAccessLost, useLearningResume } from '@/hooks/useLearningResume';
+import { lessonAccessLost, useLearningIntelligence, useLearningResume } from '@/hooks/useLearningResume';
 import { useLessonTutor } from '@/hooks/useLessonTutor';
 import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
@@ -76,13 +76,46 @@ function SaveLessonEdits({ dirty, state, ready, save }) {
   return null;
 }
 
-function LessonPractice({ practice, selection, disabled, locale, sourceLocale, t, onSelect, onAction }) {
-  const { round, total, question, passed, explanation } = practice;
-  if (!question) return <p className="mt-3" role="status">{t(sourceLocale ? 'Practice complete.' : 'Example practice complete.')}</p>;
+function PracticeHints({ guidance, disabled, runtime, notice, onReveal, sourceLocale, t }) {
+  if (!guidance) return <p className="v-muted text-sm">{t('Reviewed hints are unavailable for this question.')}</p>;
+  const { steps, more } = guidance;
+  const canReveal = steps.length > 0 || runtime === 'ready';
+  if (!steps.length && !more) return null;
+  return <section aria-labelledby="practice-hint-title" className="rounded-2xl border border-[var(--v-border)] p-4">
+    <h4 id="practice-hint-title" className="font-medium">{t('Guided hints')}</h4>
+    {steps.length > 0 && <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm" lang={sourceLocale} aria-live="polite">
+      {steps.map(step => <li key={step} className="break-words">{step}</li>)}
+    </ol>}
+    {more && <>
+      <ProductAction className="mt-3" disabled={disabled || !canReveal} onClick={onReveal}>
+        {t(steps.length ? 'Show next hint' : 'Show first hint')}
+      </ProductAction>
+      {!canReveal && <p className="v-muted mt-2 text-sm" role="status">{t(runtime
+        ? 'Guided hints are unavailable while the practice runtime is disconnected.'
+        : 'Checking guided hint availability…')}</p>}
+      {notice && <p className="v-muted mt-2 text-sm" role="alert">{t('The hint could not be checked. Try again when connected.')}</p>}
+    </>}
+  </section>;
+}
+
+function LessonPractice({ practice, selection, disabled, locale, sourceLocale, runtime, notice, t, onSelect, onAction }) {
+  const { round, total, question, passed, explanation, guidance, evidence, review } = practice;
+  const summary = evidence?.length > 0 && <p className="v-muted text-sm">
+    {t('{correct} of {answered} answers correct', { correct: evidence.filter(row => row.passed).length, answered: evidence.length })}
+  </p>;
+  if (!question) return <div className="mt-3 space-y-2">
+    <p role="status">{t(sourceLocale ? 'Practice complete.' : 'Example practice complete.')}</p>{summary}
+    {review?.due ? <ProductAction variant="primary" disabled={disabled} onClick={() => onAction({ kind: 'review', round })}>
+      {t('Start review')}
+    </ProductAction> : review && <p className="v-muted text-sm">{t('Next review on {date}', {
+      date: new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(review.dueAt)),
+    })}</p>}
+  </div>;
   const checked = typeof passed === 'boolean';
   const prompt = sourceLocale ? question.prompt : question.prompt[locale] ?? question.prompt.en;
   return <div className="mt-3 space-y-3">
     <p className="v-muted text-sm">{t('Question {number} of {total}', { number: round + 1, total })}</p>
+    {summary}
     <fieldset className="min-w-0" disabled={disabled || checked}>
       <legend className="break-words font-medium" lang={sourceLocale}>{prompt}</legend>
       {question.options.map((option, index) => <label key={option} className="flex min-h-11 items-center gap-3 py-2 text-sm">
@@ -90,6 +123,8 @@ function LessonPractice({ practice, selection, disabled, locale, sourceLocale, t
         <span className="min-w-0 break-words" lang={sourceLocale}>{option}</span>
       </label>)}
     </fieldset>
+    {sourceLocale && (!checked || guidance?.steps.length > 0) && <PracticeHints guidance={guidance} sourceLocale={sourceLocale}
+      disabled={disabled} runtime={runtime} notice={notice} t={t} onReveal={() => onAction({ kind: 'hint', round })} />}
     {checked ? <>
       <p role="status">{t(passed ? 'Correct. Your answer is saved.' : 'That answer was incorrect. Your answer is saved.')}</p>
       <p className="v-muted break-words" lang={sourceLocale}>{sourceLocale ? explanation : explanation[locale] ?? explanation.en}</p>
@@ -152,6 +187,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   const [representationEdits, setRepresentationEdits] = useState(null);
   const [openEdit, setOpenEdit] = useState(null);
   const [saveState, setSaveState] = useState('idle');
+  const [hintFailure, setHintFailure] = useState(null);
   const [assessmentState, setAssessmentState] = useState('idle');
   const pending = useRef(null);
   const editBase = useRef(null);
@@ -177,7 +213,9 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   }, [saveState]);
   const data = read.data;
   const closed = data?.session.status === 'cancelled';
-  const tutor = useLessonTutor({ scope, data, client, read, cache, queryKey, write,
+  const availability = useLearningIntelligence(scope.accountId, Boolean(data?.publishedLesson && !closed));
+  const practiceRuntime = availability.isError ? 'degraded' : availability.data?.find(item => item.capability === 'practice')?.state;
+  const tutor = useLessonTutor({ scope, data, client, read, cache, queryKey, write, availability,
     newest: (latest, signal) => newestLessonRead(cache, queryKey, latest, signal),
     ready: Boolean(data?.publishedLesson && !closed && state === 'ready' && !restoring) });
   const doubtOpen = Boolean(tutor.state?.doubt?.open);
@@ -302,11 +340,15 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
 
   async function savePosition(action) {
     if (write.current || closed || stale || doubtOpen || tutor.dirty || saveState === 'conflict' || assessmentPending) return;
-    const practiceCommand = action ?? (editedPractice
+    const wantsHint = action?.kind === 'hint';
+    const guidedAction = published && ['hint', 'next', 'review'].includes(action?.kind)
+      ? { topicId: published.topicId, operation: wantsHint ? 'hint' : 'next' } : undefined;
+    const practiceCommand = wantsHint ? { kind: 'draft', round: action.round, selection: practiceSelection } : action ?? (editedPractice
       ? { kind: 'draft', round: practice.round, selection: practiceSelection } : null);
     const controller = new AbortController();
     write.current = controller;
-    const command = pending.current ?? {
+    const guidance = pending.current ? pending.current.guidance : guidedAction;
+    const command = pending.current?.command ?? {
       version: 1, commandId: crypto.randomUUID(), workspaceId, step: view.id,
       expectedRevision: data.resume?.revision ?? 0, expectedTeachingRevision: session.revision,
       ...editBase.current,
@@ -317,11 +359,12 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
       ...(example && (!data.resume?.representation || editedRepresentation) ? { representation } : {}),
       ...(practiceCommand ? { practice: practiceCommand } : {}),
     };
-    pending.current = command;
+    pending.current = { command, guidance };
+    if (guidance?.operation === 'hint') setHintFailure(null);
     setSelected(view.id);
     setSaveState('saving');
     try {
-      const committed = await client.save(command, controller.signal);
+      const committed = await client.save(command, controller.signal, guidance);
       const latest = await client.read(controller.signal);
       const current = await newestLessonRead(cache, queryKey, latest, controller.signal);
       if (!current) return;
@@ -359,6 +402,11 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
       } else if (error?.status === 409) {
         pending.current = null;
         setSaveState('conflict');
+      } else if (error?.code === 'practice_runtime_unavailable') {
+        pending.current = null;
+        setHintFailure(command.practice.round);
+        setSaveState('idle');
+        void availability.refetch();
       } else {
         setSaveState('retry');
       }
@@ -488,6 +536,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
         {answer !== null && <ProductAction variant="quiet" onClick={() => selectAnswer(null)}
           disabled={stale || editsLocked}>{t('Clear selection')}</ProductAction>}
       </fieldset> : practiceStep ? <LessonPractice practice={practice} selection={practiceSelection} locale={locale} t={t}
+        runtime={practiceRuntime} notice={hintFailure === practice.round}
         sourceLocale={published?.locale}
         disabled={stale || editsLocked} onSelect={selection => { beginEdit(); setPracticeChoice({ round: practice.round, selection }); }} onAction={savePosition} />
         : view.id === 'explain' && imported?.explanation ? <div className="mt-3">
@@ -549,7 +598,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
       {!closed && <ProductAction variant={saveState === 'retry' || imported || !(assessmentPending || question && view.id === 'check' || practiceStep?.question) ? 'primary' : 'secondary'}
         disabled={restoring || stale || assessmentPending || tutor.dirty || tutor.locked} busy={saving} onClick={() => savePosition()}>
         <Bookmark size={16} aria-hidden="true" />{t(saveState === 'retry'
-          ? pending.current?.practice && pending.current.practice.kind !== 'draft' ? 'Retry practice action' : 'Retry saving position'
+          ? pending.current?.guidance || pending.current?.command.practice && pending.current.command.practice.kind !== 'draft' ? 'Retry practice action' : 'Retry saving position'
           : 'Save my place')}
       </ProductAction>}
       {!closed && !imported && (assessmentPending || question && view.id === 'check') &&

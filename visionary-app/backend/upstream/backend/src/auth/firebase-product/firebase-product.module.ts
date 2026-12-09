@@ -78,6 +78,7 @@ import { PublishedLessonSource } from '../../learning/published-lesson.source';
 import { PublishedLessonController } from '../../learning/published-lesson.controller';
 import { TutorController } from '../../learning/tutor.controller';
 import { TutorService } from '../../learning/tutor.service';
+import { PracticeIntelligence } from '../../learning/practice-guidance';
 import { KnowledgeProjectionController } from '../../learning/knowledge-projection.controller';
 import { KnowledgeProjectionService } from '../../learning/knowledge-projection.service';
 import { WorkspaceRuntimeConnection } from '../../overview/workspace-runtime-connection';
@@ -111,6 +112,7 @@ import { ProductOverviewStore } from '../../overview/product-overview.store';
     { provide: OverviewService, useFactory: (store: ProductOverviewStore) => new OverviewService(store), inject: [ProductOverviewStore] },
     ProductConsentService, ProductInvitationService, PrivacyPolicyService, PrivacyJobsService, FirebaseProductService, BillingService, BillingRepository,
     RazorpayProvider, FeedbackService, KnowledgeProjectionService, LearningService, LearningWorkspaceAccess, PersonalCurriculumService, PublishedLessonSource, TutorService,
+    PracticeIntelligence,
     LocalMigrationService, DeviceProjectTransfer, PersonalWorkspaceService, GuideService, IntelligenceGateway, ClassroomDatabase, ClassroomService, ClassworkService, ClassroomHomeService,
     ClassroomGradebookService, ClassworkStudyService, ClassroomCurriculumService, ClassroomTeachingService,
     CareerDatabase, CareerService, PortfolioService, AccountUpdatesStore, NotificationService, SupportService, OrganizationService, OrganizationHomeService, SeatRequestService, CohortService, OrganizationCurriculumService, OrganizationAnalyticsService, OrganizationNotificationsService, OrganizationExportService, GuardianDatabase, GuardianService,

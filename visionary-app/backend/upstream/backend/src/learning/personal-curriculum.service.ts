@@ -16,6 +16,11 @@ type ReadingReference = { nodeId: string; releaseId: string; startedAt: string; 
 const earlierReadingLimit = 3;
 
 const limits = { subjects: 100, books: 50, chapters: 200, topics: 500, concepts: 1000, prerequisites: 100 };
+const topicDetails = {
+  chapter: { include: { book: { include: { subject: { include: { source: true } } } } } },
+  subtopics: { where: { status: 'active' }, orderBy: [{ sortOrder: 'asc' }, { title: 'asc' }], take: limits.concepts + 1 },
+} satisfies Prisma.TopicMasterInclude;
+type TopicDetails = Prisma.TopicMasterGetPayload<{ include: typeof topicDetails }>;
 function bounded<T>(rows: T[], maximum: number): T[] {
   if (rows.length > maximum) throw new ServiceUnavailableException('This curriculum release cannot be opened safely.');
   return rows;
@@ -147,6 +152,57 @@ export class PersonalCurriculumService {
     return this.resolveNode(uid, workspaceId, nodeId, true);
   }
 
+  private topicView(uid: string, workspaceId: string, selection: Selection, release: Release, topic: TopicDetails) {
+    const { chapter } = topic;
+    const { book } = chapter;
+    return {
+      version: 1, uid, workspaceId, status: 'ready', selection: publicSelection(selection), release: releaseSummary(release),
+      trail: [child(book.subject, 'subject'), child(book, 'book'), child(chapter, 'chapter'), child(topic, 'topic')],
+      node: child(topic, 'topic', topic.subtopics.length), source: sourceSummary(book.subject.source),
+      children: bounded(topic.subtopics, limits.concepts).map(concept => child(concept, 'concept')),
+    };
+  }
+
+  async practiceLessons(uid: string, workspaceId: string, cursor?: { edition: string; topicId: string }) {
+    const { selection } = await this.context(uid);
+    const empty = { lessons: [], edition: null, nextCursor: null };
+    if (!selection && !cursor) return empty;
+    const pageSize = 20;
+    return this.store.withWorkspace(uid, workspaceId, async (tx, role) => {
+      await this.personalWorkspace(tx, uid, workspaceId, role);
+      const release = selection && await this.currentRelease(tx, selection);
+      if (cursor && release?.manifestDigest !== cursor.edition) throw new ConflictException({
+        code: 'curriculum_source_changed', message: 'The curriculum edition changed. Reopen the current practice tracks.',
+      });
+      if (!release || !selection) return empty;
+      const rows = await tx.$queryRaw<{ topicId: string; content: unknown; contentDigest: string; sourceDigest: string }[]>`
+        SELECT p.topic_id AS "topicId", p.content, p.content_digest AS "contentDigest", p.source_digest AS "sourceDigest"
+        FROM published_topic_studies p
+        JOIN topic_master t ON t.id = p.topic_id AND t.status = 'active'
+        JOIN chapter_master c ON c.id = t."chapterId" AND c."isActive"
+        JOIN book_master b ON b.id = c."bookId" AND b."isActive"
+        JOIN subject_master s ON s.id = b."subjectId" AND s."isActive"
+        WHERE p.release_digest = ${release.manifestDigest} AND s."curriculumReleaseId" = ${release.id}
+          AND p.topic_id > ${cursor?.topicId ?? ''}
+        ORDER BY p.topic_id
+        LIMIT ${pageSize + 1}
+      `;
+      const page = rows.slice(0, pageSize);
+      const topics = page.length ? await tx.topicMaster.findMany({
+        where: { id: { in: page.map(study => study.topicId) } },
+        include: topicDetails,
+      }) : [];
+      const byId = new Map(topics.map(topic => [topic.id, topic]));
+      const lessons = page.map(study => {
+        const topic = byId.get(study.topicId);
+        if (!topic) throw new ServiceUnavailableException('Your practice catalogue could not be checked.');
+        return { view: this.topicView(uid, workspaceId, selection, release, topic), study };
+      });
+      return { lessons, edition: release.manifestDigest,
+        nextCursor: rows.length > pageSize ? release.manifestDigest + ':' + page.at(-1)!.topicId : null };
+    });
+  }
+
   private async resolveNode(uid: string, workspaceId: string, nodeId: string, includeStudy = false) {
     const { selection } = await this.context(uid);
     if (!selection) throw new NotFoundException('This curriculum selection is unavailable.');
@@ -182,21 +238,14 @@ export class PersonalCurriculumService {
         node: child(chapter, 'chapter', chapter.topics.length), source: sourceSummary(chapter.book.subject.source),
         children: bounded(chapter.topics, limits.topics).map(topic => child(topic, 'topic', topic._count.subtopics)),
       } };
-      const topic = await tx.topicMaster.findFirst({ where: { id: nodeId, status: 'active', chapter: { isActive: true, book: { isActive: true, subject: { ...scope, isActive: true } } } }, include: {
-        chapter: { include: { book: { include: { subject: { include: { source: true } } } } } },
-        subtopics: { where: { status: 'active' }, orderBy: [{ sortOrder: 'asc' }, { title: 'asc' }], take: limits.concepts + 1 },
-      } });
+      const topic = await tx.topicMaster.findFirst({ where: { id: nodeId, status: 'active', chapter: { isActive: true, book: { isActive: true, subject: { ...scope, isActive: true } } } },
+        include: topicDetails });
       if (topic) {
         const study = includeStudy ? await tx.publishedTopicStudy.findUnique({
           where: { topicId_releaseDigest: { topicId: topic.id, releaseDigest: release.manifestDigest } },
           select: { content: true, contentDigest: true, sourceDigest: true },
         }) : null;
-        return { study, view: {
-          version: 1, uid, workspaceId, status: 'ready', selection: publicSelection(selection), release: releaseSummary(release),
-          trail: [child(topic.chapter.book.subject, 'subject'), child(topic.chapter.book, 'book'), child(topic.chapter, 'chapter'), child(topic, 'topic')],
-          node: child(topic, 'topic', topic.subtopics.length), source: sourceSummary(topic.chapter.book.subject.source),
-          children: bounded(topic.subtopics, limits.concepts).map(concept => child(concept, 'concept')),
-        } };
+        return { study, view: this.topicView(uid, workspaceId, selection, release, topic) };
       }
       const concept = await tx.subtopicMaster.findFirst({ where: { id: nodeId, status: 'active', topic: { status: 'active', chapter: { isActive: true, book: { isActive: true, subject: { ...scope, isActive: true } } } } }, include: {
         topic: { include: { chapter: { include: { book: { include: { subject: { include: { source: true } } } } } } } },

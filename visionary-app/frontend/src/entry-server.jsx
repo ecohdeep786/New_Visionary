@@ -26,8 +26,8 @@ import { preloadProjectRuns } from './services/projectRunClient';
 import { deploymentAddress, readProjectRelease } from './services/projectDeploymentClient';
 import { classroomClient, classroomRole, classroomSelection, learnerDirectorySelection, loadClassroomPage } from './services/classroomClient';
 import { curriculumCatalogSelection } from './services/classroomCurriculum';
-import { createLearningClosure, listPracticeQueue, listRecentLearning, listSavedLearning } from './services/connectedLearning';
-import { learningResumeClient, readTutorStatus } from './services/learningResumeClient';
+import { createLearningClosure, listPracticeQueue, listPracticeTracks, listRecentLearning, listSavedLearning } from './services/connectedLearning';
+import { learningResumeClient, readLearningIntelligence } from './services/learningResumeClient';
 import { localMigrationClient } from './services/localMigrationClient';
 import { createLearningLibrary, createReadingPositionClient } from './services/learningLibrary';
 import { accountLocale, workspaceErrorCopy } from './hooks/ConnectedWorkspaceProvider';
@@ -201,13 +201,16 @@ async function learningPage(url, account, workspace, read, preference) {
     add('practice-queue', [], listPracticeQueue(uid, { workspaceId, currentAccount, request })
       .then(page => ({ pages: [page], pageParams: [null] })));
   }
-  if (learn || practice) add('saved-learning', [null], history());
+  const progress = personalOwner && pathname === '/dashboard/progress' && account.identity !== 'parent';
+  if (learn || practice || progress) add('saved-learning', [null], history());
+  if (practice || progress) add('practice-tracks', [], listPracticeTracks(uid, { workspaceId, currentAccount, request })
+    .then(page => ({ pages: [page], pageParams: [null] })));
   if (sessionId && (learn || ask || build)) {
     const lesson = learningResumeClient({ accountId: uid, workspaceId, sessionId }, currentAccount, request).read();
     add('lesson-position', [sessionId], lesson);
     if (learn) {
-      addQuery(['account', uid, 'tutor-availability'], lesson.then(view => view.publishedLesson
-        ? readTutorStatus(uid, currentAccount, undefined, (path, options) => read('/system' + path, options))
+      addQuery(['account', uid, 'learning-intelligence'], lesson.then(view => view.publishedLesson
+        ? readLearningIntelligence(uid, currentAccount, undefined, (path, options) => read('/system' + path, options))
         : null));
     }
   }

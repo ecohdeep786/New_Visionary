@@ -5,6 +5,7 @@ import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { tutorVersion } from '../learning/tutor.contract';
 import { tutorWorkerHealthPath } from '../learning/tutor-state';
+import { PracticeIntelligence } from '../learning/practice-guidance';
 
 export const intelligenceCapabilities = ['ask', 'tutor', 'voice', 'practice', 'build'] as const;
 type Capability = typeof intelligenceCapabilities[number];
@@ -24,7 +25,7 @@ export function lessonTutorEnabled(config: ConfigService) {
 @Injectable()
 export class IntelligenceGateway {
   constructor(private readonly config: ConfigService, private readonly connection: WorkspaceRuntimeConnection,
-    @Optional() private readonly accounts?: FirebaseProductService) {}
+    @Optional() private readonly accounts?: FirebaseProductService, @Optional() private readonly practice?: PracticeIntelligence) {}
 
   async askStatus(): Promise<Status> {
     const capability = 'ask';
@@ -45,10 +46,11 @@ export class IntelligenceGateway {
   }
 
   async status() {
-    const [ask, tutor] = await Promise.all([this.askStatus(), this.tutorStatus()]);
+    const [ask, tutor, practice] = await Promise.all([this.askStatus(), this.tutorStatus(), this.practice?.status()]);
     return { version: 1, capabilities: intelligenceCapabilities.map(capability => {
       if (capability === 'ask') return ask;
       if (capability === 'tutor') return tutor;
+      if (capability === 'practice' && practice) return { capability, ...practice };
       return { capability, state: 'awaiting_model_runtime' as const, adapterVersion: null };
     }) };
   }

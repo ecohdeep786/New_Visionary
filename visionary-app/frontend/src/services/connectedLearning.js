@@ -2,6 +2,10 @@ import { createAuthTransport } from '../api/firebase/authTransport.js';
 
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const requestLearning = createAuthTransport({ basePath: '/api/account/learning' });
+const validTime = value => typeof value === 'string' && Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
+const curriculumReference = /^[A-Za-z0-9_:.~-]{1,600}$/;
+const editionReference = /^[a-f0-9]{64}$/;
+const displayText = value => typeof value === 'string' && value.length <= 240 && value.trim().length > 0;
 
 export async function listPracticeQueue(uid, { workspaceId, after, signal, currentAccount, request = requestLearning }) {
   const guard = () => {
@@ -25,11 +29,13 @@ export async function listPracticeQueue(uid, { workspaceId, after, signal, curre
     if (practice !== undefined && (!/^published-topic:[a-f0-9]{64}$/.test(item.concept) || !item.title || !practice ||
         typeof practice.subject !== 'string' || !practice.subject.trim() || practice.subject.length > 240 ||
         !Number.isInteger(practice.total) || practice.total < 1 || practice.total > 8 ||
-        !Number.isInteger(practice.round) || practice.round < 0 || practice.round >= practice.total)) throw invalid();
+        !Number.isInteger(practice.round) || practice.round < 0 ||
+        (practice.reviewDueAt === undefined ? practice.round >= practice.total : practice.round !== practice.total || !validTime(practice.reviewDueAt)))) throw invalid();
     distinct.add(item.sessionId);
     return { id: item.sessionId, concept: item.concept, updatedAt: item.updatedAt, phase: item.phase, status: 'active',
       ...(item.title && { title: item.title }),
-      ...(practice && { practice: { subject: practice.subject, round: practice.round, total: practice.total } }) };
+      ...(practice && { practice: { subject: practice.subject, round: practice.round, total: practice.total,
+        ...(practice.reviewDueAt && { reviewDueAt: practice.reviewDueAt }) } }) };
   });
   const last = items.at(-1);
   const skipped = [page.archivedScanned, page.completedScanned].map(value => value === undefined ? 0 : value);
@@ -56,12 +62,45 @@ export async function listPracticeQueue(uid, { workspaceId, after, signal, curre
   } };
 }
 
+export async function listPracticeTracks(uid, { workspaceId, after, signal, currentAccount, request = requestLearning }) {
+  const guard = () => {
+    if (!uid || currentAccount() !== uid) throw Object.assign(new Error('Account changed.'), { status: 401 });
+  };
+  guard();
+  const params = new URLSearchParams({ workspaceId });
+  if (after) params.set('after', after);
+  const page = await request('/practice/tracks?' + params, { accountId: uid, beforeSend: guard, signal });
+  guard();
+  const invalid = () => Object.assign(new Error('Your practice tracks could not be confirmed.'), { status: 503 });
+  if (page?.version !== 1 || page.uid !== uid || page.workspaceId !== workspaceId || !Array.isArray(page.tracks) ||
+      page.tracks.length > 20 || (page.edition === null ? page.tracks.length > 0 || after : !editionReference.test(page.edition ?? '')) ||
+      after && !after.startsWith(page.edition + ':')) throw invalid();
+  const seen = new Set();
+  const tracks = page.tracks.map(track => {
+    const { topicId, title, subject, subjectId, total, state, sessionId, round, evidence, dueAt } = track ?? {};
+    const complete = state === 'completed' || state === 'needs_review';
+    if (typeof topicId !== 'string' || !curriculumReference.test(topicId) || seen.has(topicId) ||
+        !displayText(title) || !displayText(subject) || typeof subjectId !== 'string' || !curriculumReference.test(subjectId) ||
+        !Number.isInteger(total) || total < 1 || total > 8 || !['not_started', 'in_progress', 'needs_review', 'completed'].includes(state) ||
+        (sessionId === undefined ? state !== 'not_started' || round !== undefined : !uuid.test(sessionId) ||
+          !Number.isInteger(round) || round < 0 || (complete ? round !== total : round >= total)) ||
+        (complete ? !validTime(dueAt) : dueAt !== undefined) || !Array.isArray(evidence) || evidence.length > total * 2 ||
+        (complete && evidence.length < total) || (state === 'not_started' && evidence.length > 0) ||
+        evidence.some(row => !row || Object.keys(row).length !== 3 || !/^[a-z0-9][a-z0-9-]{0,79}$/.test(row.questionId) ||
+          typeof row.passed !== 'boolean' || !validTime(row.assessedAt))) throw invalid();
+    seen.add(topicId);
+    return { topicId, title, subject, subjectId, total, state, sessionId, round, evidence, dueAt };
+  });
+  if (page.nextCursor !== null && (tracks.length !== 20 || page.nextCursor !== page.edition + ':' + tracks.at(-1).topicId ||
+      page.nextCursor === after)) throw invalid();
+  return { tracks, nextCursor: page.nextCursor };
+}
+
 export async function listRecentLearning(uid, { workspaceId, after, signal, currentAccount, request = requestLearning }) {
   const guard = () => {
     if (!uid || currentAccount() !== uid) throw Object.assign(new Error('Account changed.'), { status: 401 });
   };
   guard();
-  const validTime = value => typeof value === 'string' && Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
   if (!/^[A-Za-z0-9:._-]{1,128}$/.test(workspaceId || '') || (after != null && (typeof after !== 'string' ||
       after.length !== 61 || after[24] !== '~' || !validTime(after.slice(0, 24)) || !uuid.test(after.slice(25))))) {
     throw Error('Invalid learning request.');

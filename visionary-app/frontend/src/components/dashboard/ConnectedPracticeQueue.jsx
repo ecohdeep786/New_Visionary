@@ -61,7 +61,8 @@ export default function ConnectedPracticeQueue({ locale }) {
         <div className="min-w-0">
           <p className="break-words font-medium">{item.title ?? conceptLabel(item.concept)}</p>
           {item.practice ? <p className="v-muted mt-1 break-words text-sm">
-            {item.practice.subject} · {t('Question {number} of {total}', { number: item.practice.round + 1, total: item.practice.total })}
+            {item.practice.subject} · {item.practice.reviewDueAt ? t('Needs review')
+              : t('Question {number} of {total}', { number: item.practice.round + 1, total: item.practice.total })}
           </p> : <p className="v-muted mt-1 text-sm">{t(phaseKey(item.phase, item.status))} · <time dateTime={item.updatedAt}>{formatter.format(new Date(item.updatedAt))}</time></p>}
         </div>
         <span className="v-home-row-action" aria-hidden="true"><ArrowRight size={18} /></span>

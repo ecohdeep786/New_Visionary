@@ -202,6 +202,7 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
         if (resource.pathname === '/account/learning/curriculum/node') return await curriculum.node(scoped, query);
         if (resource.pathname === '/account/learning/curriculum/progress') return await curriculum.progress(scoped, query);
         if (resource.pathname === '/account/learning/practice') return await practice.list(scoped, query);
+        if (resource.pathname === '/account/learning/practice/tracks') return await practice.tracks(scoped, query);
         if (resource.pathname === '/account/learning/history') return await history.list(scoped, query);
         if (resource.pathname === '/account/learning/sessions') return await learning.list(scoped, query.workspaceId, query.after, query.limit);
         const lesson = /^\/account\/learning\/sessions\/([a-f0-9-]+)(\/resume)?$/.exec(resource.pathname);

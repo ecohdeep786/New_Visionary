@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, HttpException, Injectable, Logger, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { FieldPath, Firestore, type DocumentReference, type Query } from 'firebase-admin/firestore';
+import { FieldPath, Firestore, type DocumentReference, type Query, type Transaction } from 'firebase-admin/firestore';
 import { createHash, randomUUID } from 'node:crypto';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { accountPath } from '../auth/firebase-product/account-storage';
@@ -8,7 +8,10 @@ import { TeachingLoop, TeachingPolicyError, presentTeachingCheck, recordTeaching
 import { assessTeachingCheckCommand, cancelLearningSessionCommand, learningId, presentTeachingCheckCommand, startLearningSessionCommand } from './learning.contract';
 
 import { isSavedLearningPosition, learningCheckpoint, resumeStepFor, type SavedLearningPosition } from './learning-resume.contract';
-import { changePractice, examplePractice, practiceView, type AuthoredExample, type PracticeBank } from './learning-example-practice';
+import { changePractice, examplePractice, practiceOrder, practiceQuestion, practiceView, type AuthoredExample, type PracticeBank } from './learning-example-practice';
+import { PracticeIntelligence, type PracticeModelInput, type PracticeOperation } from './practice-guidance';
+import { beginPracticeReview, practiceEvidence, practiceReviewDueAt, revealPracticeHint, selectPracticeQuestion } from './published-practice';
+import { modelProfile } from '../guide/model-profile';
 import { migrationDigest, migrationUnit, type LegacyLearningUnit } from '../migration/local-migration.contract';
 import { displayPublishedLesson, isPublishedLessonPin, PublishedLessonSource, PublishedSourceChanged, publishedStudyCriteria,
   type openPublishedLesson } from './published-lesson.source';
@@ -16,6 +19,8 @@ import { studyPracticeLimit, type PublishedStudyContent } from './published-stud
 import { assertTutorUnpaused, readTutorState, tutorReference } from './tutor-state';
 
 type PublishedLesson = Awaited<ReturnType<PublishedLessonSource['current']>>;
+type Checkpoint = ReturnType<typeof learningCheckpoint>;
+type PracticeGuidance = { topicId: string; operation: PracticeOperation };
 
 export function guardianLearningQueries(sessions: Query, workspaceId: string, from: string, cutOff: string) {
   const started = sessions.where('workspaceId', '==', workspaceId).where('status', '==', 'active')
@@ -37,8 +42,8 @@ const examplePin = (concept?: { conceptId?: unknown; provider?: unknown; sourceI
 function practiceBank(example: AuthoredExample | undefined, phase: string, study?: PublishedStudyContent): PracticeBank | undefined {
   if (example) return examplePractice[example];
   if (phase === 'check_passed' || phase === 'review_suggested') {
-    return study?.practice.map(item => ({ prompt: item.prompt, options: item.options,
-      key: item.answerIndex, explanation: item.feedback }));
+    return study?.practice.map(item => ({ id: item.id, prompt: item.prompt, options: item.options,
+      key: item.answerIndex, explanation: item.feedback, hintLadders: item.hintLadders }));
   }
 }
 
@@ -57,7 +62,7 @@ export class LearningService {
   private readonly logger = new Logger(LearningService.name);
   private readonly fixtureMode: boolean;
   constructor(private readonly accounts: FirebaseProductService, @Optional() config?: ConfigService,
-    @Optional() private readonly publishedLessons?: PublishedLessonSource) {
+    @Optional() private readonly publishedLessons?: PublishedLessonSource, @Optional() private readonly practiceModel?: PracticeIntelligence) {
     this.fixtureMode = config?.get('NODE_ENV') === 'test' && config.get('FIREBASE_PROJECT_KIND') === 'emulator';
   }
 
@@ -66,6 +71,9 @@ export class LearningService {
   }
   private sessions(db: Firestore, uid: string) { return db.collection(`${accountPath(uid)}/learningSessions`); }
   private commands(db: Firestore, uid: string) { return db.collection(`${accountPath(uid)}/learningCommands`); }
+  private topicSession(db: Firestore, uid: string, workspaceId: string, sourceRevision: string) {
+    return db.collection(`${accountPath(uid)}/learningTopicSessions`).doc(digest(JSON.stringify([workspaceId, sourceRevision])));
+  }
   private publishedPin(data: any) {
     const pin = data.publishedTopic;
     if (pin === undefined) return null;
@@ -190,8 +198,7 @@ export class LearningService {
       const db = this.accounts.getDatabase();
       const receiptRef = this.commands(db, uid).doc(command.commandId);
       const sessions = this.sessions(db, uid);
-      const topicRef = published && db.collection(`${accountPath(uid)}/learningTopicSessions`)
-        .doc(digest(JSON.stringify([command.workspaceId, published.digest])));
+      const topicRef = published && this.topicSession(db, uid, command.workspaceId, published.digest);
       return db.runTransaction(async tx => {
         const previous = await tx.get(receiptRef);
         if (previous.exists) return this.replay(previous.data(), uid, kind, fingerprint);
@@ -372,12 +379,18 @@ export class LearningService {
     const bank = practiceBank(session.authoredExample, session.phase, material?.study);
     const practice = session.status === 'active' && (!session.publishedTopic || material)
       ? practiceView(bank, saved?.practice) : undefined;
+    const evidence = material?.study && bank && practice
+      ? practiceEvidence(data.practiceResults, bank, saved?.practice) : undefined;
+    const reviewDueAt = material?.study && practice?.question === null
+      ? practiceReviewDueAt(data.practiceResults, practice.total) : undefined;
     return { version: 1, session, resume, effectiveStep, ...(question ? { question } : {}),
       ...(imported ? { imported: { fingerprint: imported.fingerprint, title: imported.unit.title, stage: imported.unit.stage,
         locale: imported.unit.locale, practiceRound: imported.unit.practiceRound, savedAt: imported.unit.updatedAt,
         ...(imported.unit.explanation ? { explanation: imported.unit.explanation } : {}),
         ...(imported.unit.source ? { source: imported.unit.source } : {}) } } : {}),
-      ...(session.status === 'active' && practice ? { practice } : {}) };
+      ...(session.status === 'active' && practice ? { practice } : {}),
+      ...(reviewDueAt && { practiceReview: { dueAt: reviewDueAt, due: Date.parse(reviewDueAt) <= Date.now() } }),
+      ...(evidence && { practiceEvidence: evidence }) };
   }
 
   /** A single read snapshot of the owner's lessons. The controller's workspace
@@ -408,9 +421,14 @@ export class LearningService {
             const data = row.data();
             const { session, resume, effectiveStep } = this.resumeView(data, uid, workspaceId, row.id, positions[index].data());
             const tutor = savedTutors.get(row.id);
+            const reviews = data.latestPracticeReview
+              ? await tx.get(row.ref.collection('practiceReviews').orderBy(FieldPath.documentId()).limit(maximum - count + 1)) : null;
+            count += reviews?.size ?? 0;
+            if (count > maximum) return null;
             const item = { session, resume, effectiveStep,
               ...(tutor && { tutor: readTutorState(tutor, session.concept.sourceVersion) }),
               ...(data.reviewedPractice && { practiceResults: data.practiceResults }),
+              ...(reviews && { practiceReviews: reviews.docs.map(review => ({ id: review.id, ...review.data() })) }),
               ...(data.importedLesson && { importedLesson: this.importedSnapshot(data).unit }),
             };
             bytes += Buffer.byteLength(JSON.stringify(item), 'utf8') + (result.length ? 1 : 0);
@@ -480,7 +498,8 @@ export class LearningService {
               const position = await tx.get(latest.ref.collection('resume').doc('current'));
               const pin = this.publishedPin(data);
               if (pin && data.reviewedPractice && data.reviewedPractice.round === data.reviewedPractice.total &&
-                  position.data()?.step === 'practice') continue;
+                  position.data()?.step === 'practice' &&
+                  Date.parse(practiceReviewDueAt(data.practiceResults, data.reviewedPractice.total)) > Date.now()) continue;
               let material;
               if (pin) {
                 // Bound catalogue reads even when the learner has many retired editions.
@@ -495,7 +514,7 @@ export class LearningService {
               }
               const view = this.resumeView(data, uid, workspaceId, latest.id, position.data(), material);
               const graded = ['check_passed', 'review_suggested'].includes(view.session.phase);
-              if (material?.study && view.practice?.question === null) return { view, due: false, incomplete: false };
+              if (material?.study && view.practice?.question === null) return { view, due: view.practiceReview?.due ?? false, incomplete: false };
               return { view, due: graded && !(data.practiceActive === true && view.practice?.question), incomplete: false };
             }
             const last = docs.at(-1);
@@ -609,10 +628,14 @@ export class LearningService {
             practice.round < 0 || practice.round > practice.total)) {
           throw new ServiceUnavailableException('Your practice queue could not be confirmed.');
         }
+        const complete = practice && practice.round === practice.total;
+        const reviewDueAt = complete ? practiceReviewDueAt(data.practiceResults, practice.total) : undefined;
+        const reviewDue = reviewDueAt !== undefined && Date.parse(reviewDueAt) <= Date.now();
         return { sessionId: doc.id, concept: row.concept.conceptId as string, updatedAt: row.updatedAt as string, phase: row.phase,
           ...(row.title && { title: row.title }),
-          ...(practice && { practice: { subject: practice.subject as string, round: practice.round as number, total: practice.total as number } }),
-          archived: this.archivedExample(data), completed: Boolean(practice && practice.round === practice.total) };
+          ...(practice && { practice: { subject: practice.subject as string, round: practice.round as number, total: practice.total as number,
+            ...(reviewDue && { reviewDueAt }) } }),
+          archived: this.archivedExample(data), completed: Boolean(complete && !reviewDue) };
       });
       const last = items.at(-1);
       const nextCursor = last && docs.length > pageSize ? last.updatedAt + '~' + last.sessionId : null;
@@ -627,16 +650,121 @@ export class LearningService {
     });
   }
 
-  async checkpointResume(uid: string, sessionId: string, command: ReturnType<typeof learningCheckpoint>) {
+  async practiceTracks(uid: string, workspaceId: string, cursor?: { edition: string; topicId: string }) {
+    return this.stored(async () => {
+      const { edition, lessons, nextCursor } = await this.sourceCatalogue().practiceCatalogue(uid, workspaceId, cursor);
+      const db = this.accounts.getDatabase();
+      const tracks = lessons.length ? await db.runTransaction(async tx => {
+        const pointers = await tx.getAll(...lessons.map(lesson => this.topicSession(db, uid, workspaceId, lesson.pin.digest)));
+        return Promise.all(lessons.map(async (lesson, index) => {
+          const { topicId, title } = lesson.pin;
+          const subject = lesson.trail[0], subjectId = lesson.subjectId;
+          const bank = practiceBank(undefined, 'check_passed', lesson.study);
+          if (!bank) throw new ServiceUnavailableException('Your practice track could not be checked.');
+          const entry = { topicId, title, subject, subjectId, total: bank.length };
+          const pointer = pointers[index].data();
+          if (!pointer) return { ...entry, state: 'not_started', evidence: [] };
+          if (!learningId.test(pointer.sessionId)) throw new ServiceUnavailableException('Your saved practice could not be checked.');
+          const ref = this.sessions(db, uid).doc(pointer.sessionId);
+          const [session, position] = await tx.getAll(ref, ref.collection('resume').doc('current'));
+          const data = session.data();
+          const view = this.resumeView(data, uid, workspaceId, ref.id, position.data(), lesson);
+          if (view.session.publishedTopic?.digest !== lesson.pin.digest) {
+            throw new ServiceUnavailableException('Your saved practice source could not be checked.');
+          }
+          if (view.session.status === 'cancelled') return { ...entry, state: 'not_started', evidence: [] };
+          const evidence = view.practiceEvidence ?? [];
+          const older = data.latestPracticeReview ? await this.previousPracticeReview(tx, ref, data, bank) : [];
+          const state = view.practiceReview?.due ? 'needs_review' : view.practiceReview ? 'completed'
+            : view.practice ? 'in_progress' : 'not_started';
+          return { ...entry, state, sessionId: ref.id, round: view.practice?.round ?? 0,
+            evidence: [...older, ...evidence], ...(view.practiceReview && { dueAt: view.practiceReview.dueAt }) };
+        }));
+      }, { readOnly: true }) : [];
+      return { version: 1, uid, workspaceId, edition, tracks, nextCursor };
+    });
+  }
+
+  private async previousPracticeReview(tx: Transaction, ref: DocumentReference, data: any, bank: PracticeBank) {
+    const invalid = () => new ServiceUnavailableException('Your previous practice review could not be checked.');
+    if (typeof data.latestPracticeReview !== 'string' || !learningId.test(data.latestPracticeReview)) throw invalid();
+    const review = (await tx.get(ref.collection('practiceReviews').doc(data.latestPracticeReview))).data();
+    const saved = review && { round: bank.length, order: review.order };
+    if (!review || review.version !== 1 || review.sessionId !== ref.id || review.uid !== data.uid ||
+        review.workspaceId !== data.workspaceId || review.sourceVersion !== data.concept.sourceVersion ||
+        !Array.isArray(review.order) || review.order.length !== bank.length || new Set(review.order).size !== bank.length) throw invalid();
+    return practiceEvidence(review.results, bank, saved);
+  }
+
+  private assertResumeRevision(current: ReturnType<LearningService['resumeView']>, command: Checkpoint) {
+    if (current.session.status !== 'active' || current.session.revision !== command.expectedTeachingRevision ||
+        (current.resume?.revision ?? 0) !== command.expectedRevision) {
+      throw new ConflictException({ code: 'revision_conflict', message: 'This lesson changed on another device.',
+        currentRevision: current.resume?.revision ?? 0, resolution: ['reload_latest', 'keep_my_draft'] });
+    }
+  }
+
+  private async practiceCandidate(uid: string, command: Checkpoint, operation: PracticeOperation, material: PublishedLesson,
+    sessionRef: DocumentReference, resumeRef: DocumentReference, commandRef: DocumentReference) {
+    const plan = await sessionRef.firestore.runTransaction(async tx => {
+      const [session, position, reservation] = await tx.getAll(sessionRef, resumeRef, commandRef);
+      if (reservation.exists) return undefined;
+      const current = this.resumeView(session.data(), uid, command.workspaceId, sessionRef.id, position.data(), material);
+      this.assertResumeRevision(current, command);
+      await assertTutorUnpaused(tx, sessionRef, material.pin.digest);
+      const bank = practiceBank(undefined, current.session.phase, material.study);
+      if (!bank || !material.study || !command.practice) throw new BadRequestException('Finish the lesson check before beginning practice.');
+      const progress = command.practice.kind === 'review'
+        ? beginPracticeReview(bank, current.resume?.practice, command.practice.round, session.data()?.practiceResults)
+        : changePractice(bank, current.resume?.practice, command.practice);
+      if (!progress) throw new BadRequestException('This practice action is unavailable.');
+      const question = material.study.practice[practiceOrder(bank, progress)[progress.round]];
+      if (operation === 'next') {
+        const candidates = practiceOrder(bank, progress).slice(progress.round)
+          .map(index => ({ index, text: material.study!.practice[index].prompt }));
+        return candidates.length > 1 ? { candidates, evidence: current.practiceEvidence ?? [] } : undefined;
+      }
+      const retained = progress.hint?.ladder;
+      if (retained !== undefined) {
+        revealPracticeHint(bank, progress, retained);
+        return { retained };
+      }
+      if (!question?.hintLadders) throw new BadRequestException('This question has no reviewed hints.');
+      return { candidates: question.hintLadders.map((ladder, index) => ({ index, text: ladder.approach })),
+        question: { id: question.id, prompt: question.prompt }, evidence: current.practiceEvidence ?? [] };
+    }, { readOnly: true });
+    if (!plan) return undefined;
+    if (plan.retained !== undefined) return plan.retained;
+    const readiness = await this.practiceModel?.status();
+    if (readiness?.state === 'ready') {
+      const { category, subcategory, locale } = modelProfile(await this.accounts.me(uid));
+      const selected = await this.practiceModel?.choose({
+        version: 1, requestId: command.commandId, uid, workspaceId: command.workspaceId, category, subcategory, locale,
+        sourceRevision: material.pin.digest, topic: { id: material.pin.topicId, title: material.pin.title, section: material.study!.sourceSection },
+        operation, candidates: plan.candidates,
+        evidence: plan.evidence.map(({ questionId, passed }) => ({ questionId, passed })),
+        ...(plan.question && { question: plan.question }),
+      } satisfies PracticeModelInput);
+      if (selected !== undefined) return selected;
+    }
+    if (operation === 'hint') throw new ServiceUnavailableException({ code: 'practice_runtime_unavailable',
+      message: 'Guided hints are unavailable while the practice runtime is disconnected. You can still answer this question.' });
+    return undefined;
+  }
+
+  async checkpointResume(uid: string, sessionId: string, command: Checkpoint, guidance?: PracticeGuidance) {
     return this.stored(async () => {
       const db = this.accounts.getDatabase();
       const sessions = this.sessions(db, uid);
       const sessionRef = sessions.doc(sessionId);
       const material = await this.currentPublishedCommand(sessionRef, uid, command);
+      if (guidance && material?.pin.topicId !== guidance.topicId) throw new NotFoundException('This practice topic is unavailable.');
       const resumeRef = sessionRef.collection('resume').doc('current');
       const receiptRef = sessionRef.collection('resumeCommands').doc(command.commandId);
       const commandRef = this.commands(db, uid).doc(command.commandId);
-      const fingerprint = digest(JSON.stringify(['resume-checkpoint', sessionId, command]));
+      const fingerprint = digest(JSON.stringify(['resume-checkpoint', sessionId, command, ...(guidance ? [guidance] : [])]));
+      const candidate = guidance && material
+        ? await this.practiceCandidate(uid, command, guidance.operation, material, sessionRef, resumeRef, commandRef) : undefined;
       const result = await db.runTransaction(async tx => {
         const [session, position, reservation, receipt] = await Promise.all([
           tx.get(sessionRef), tx.get(resumeRef), tx.get(commandRef), tx.get(receiptRef),
@@ -666,11 +794,7 @@ export class LearningService {
           return { ...saved.result, replayed: true };
         }
 
-        if (current.session.status !== 'active' || current.session.revision !== command.expectedTeachingRevision ||
-            (current.resume?.revision ?? 0) !== command.expectedRevision) {
-          throw new ConflictException({ code: 'revision_conflict', message: 'This lesson changed on another device.',
-            currentRevision: current.resume?.revision ?? 0, resolution: ['reload_latest', 'keep_my_draft'] });
-        }
+        this.assertResumeRevision(current, command);
         if (material) await assertTutorUnpaused(tx, sessionRef, material.pin.digest);
         const at = now();
         const answerDraft = command.answerDraft === undefined ? current.resume?.answerDraft : command.answerDraft;
@@ -679,7 +803,17 @@ export class LearningService {
         const representation = command.representation ?? current.resume?.representation;
         const representationOpen = command.position.representationOpen ?? current.resume?.position.representationOpen;
         const bank = practiceBank(authoredExample, current.session.phase, material?.study);
-        const practice = changePractice(bank, current.resume?.practice, command.practice);
+        const startingReview = guidance?.operation === 'next' && command.practice?.kind === 'review' && bank && material?.study;
+        let practice = startingReview
+          ? beginPracticeReview(bank!, current.resume?.practice, command.practice!.round, data.practiceResults)
+          : changePractice(bank, current.resume?.practice, command.practice);
+        if (guidance?.operation === 'hint' && candidate === undefined) {
+          throw new ServiceUnavailableException('The saved hint could not be confirmed. Retry the same action.');
+        }
+        if (guidance && bank && practice && candidate !== undefined) {
+          practice = guidance.operation === 'next' ? selectPracticeQuestion(bank, practice, candidate)
+            : revealPracticeHint(bank, practice, candidate);
+        }
         const update: Record<string, unknown> = { updatedAt: at };
         let teachingRevision = current.session.revision;
         if (material?.study && current.session.phase === 'explain' && command.step === 'check') {
@@ -692,12 +826,20 @@ export class LearningService {
         }
         if (bank && material?.study && practice) {
           update.reviewedPractice = { subject: material.trail[0], total: bank.length, round: practice.round };
+          if (startingReview) {
+            const preceding = current.resume!.practice!;
+            tx.create(sessionRef.collection('practiceReviews').doc(command.commandId), { version: 1, uid, sessionId,
+              workspaceId: command.workspaceId, sourceVersion: material.pin.digest, reviewedAt: at,
+              order: practiceOrder(bank, preceding), results: data.practiceResults });
+            update.latestPracticeReview = command.commandId;
+            update.practiceResults = [];
+          }
           if (command.practice?.kind === 'submit') {
             if (!Array.isArray(data.practiceResults) || data.practiceResults.length !== practice.round) {
               throw new ServiceUnavailableException('Your earlier practice answers could not be confirmed.');
             }
             update.practiceResults = [...data.practiceResults, { round: practice.round,
-              selection: practice.selection, passed: practice.passed, assessedAt: at }];
+              questionId: practiceQuestion(bank, practice)!.id, selection: practice.selection, passed: practice.passed, assessedAt: at }];
           }
         }
         const saved: SavedLearningPosition = { version: 1, revision: command.expectedRevision + 1,

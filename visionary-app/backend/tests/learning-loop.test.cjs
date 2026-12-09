@@ -625,3 +625,54 @@ test('the tutor contract binds every scene to its request and accepts only bound
     [{ ...command, action: { kind: 'draft', question: '界'.repeat(700) } }, 'doubt'],
   ]) assert.throws(() => tutorCommand(body, endpoint), { status: 400 });
 });
+
+test('practice model selection is bound to one request and its reviewed candidates', () => {
+  const { practiceModelChoice, practiceGuidanceCommand } = req('./dist/src/learning/practice-guidance.js');
+  const input = { requestId: randomUUID(), sourceRevision: 'a'.repeat(64), operation: 'next', candidates: [{ index: 1 }, { index: 2 }] };
+  const { requestId, sourceRevision, operation } = input;
+  const reply = { version: 1, requestId, sourceRevision, operation, adapterVersion: 'practice-v1', index: 2 };
+  assert.equal(practiceModelChoice(reply, input, reply.adapterVersion), 2);
+  for (const invalid of [
+    { ...reply, index: 0 }, { ...reply, requestId: randomUUID() }, { ...reply, sourceRevision: 'b'.repeat(64) },
+    { ...reply, operation: 'hint' }, { ...reply, adapterVersion: 'retired' }, { ...reply, answerIndex: 0 },
+  ]) assert.throws(() => practiceModelChoice(invalid, input, reply.adapterVersion));
+  const checkpoint = { ...resumeCommand({ ...scope, revision: 1, concept: scope }),
+    criteriaVersion: 'published-study-v1', practice: { kind: 'review', round: 8 } };
+  const body = { sessionId: randomUUID(), checkpoint };
+  assert.equal(practiceGuidanceCommand('published-topic', 'next', body).command.practice.kind, 'review');
+  assert.throws(() => practiceGuidanceCommand('published-topic', 'hint', body), { status: 400 });
+  assert.throws(() => practiceGuidanceCommand('published-topic', 'next', { ...body, answeredCorrectly: true }), { status: 400 });
+});
+
+test('saved adaptive order preserves grading, hint visibility and the due review evidence', () => {
+  const { changePractice, practiceView } = req('./dist/src/learning/learning-example-practice.js');
+  const { beginPracticeReview, practiceEvidence, practiceReviewDueAt, revealPracticeHint, selectPracticeQuestion } =
+    req('./dist/src/learning/published-practice.js');
+  const bank = [
+    { id: 'first', prompt: 'First prompt', options: ['a', 'b'], key: 0, explanation: 'First explanation' },
+    { id: 'second', prompt: 'Second prompt', options: ['c', 'd'], key: 1, explanation: 'Second explanation' },
+    { id: 'third', prompt: 'Third prompt', options: ['e', 'f'], key: 0, explanation: 'Third explanation',
+      hintLadders: [{ approach: 'Place value', steps: ['Read the units', 'Compare the tens'] }] },
+  ];
+  const initial = changePractice(bank, undefined, { kind: 'submit', round: 0, selection: 1 });
+  assert.equal(initial.passed, false);
+  const next = changePractice(bank, initial, { kind: 'next', round: 0 });
+  assert.throws(() => selectPracticeQuestion(bank, next, 0), { status: 503 });
+  const adaptive = selectPracticeQuestion(bank, next, 2);
+  assert.deepEqual(adaptive.order, [0, 2, 1]);
+  const hinted = revealPracticeHint(bank, adaptive, 0);
+  assert.deepEqual(practiceView(bank, hinted).guidance, { steps: ['Read the units'], more: true });
+  assert.doesNotMatch(JSON.stringify(practiceView(bank, hinted)), /Compare the tens|Third explanation|"key"/);
+  const grade = changePractice(bank, hinted, { kind: 'submit', round: 1, selection: 0 });
+  assert.equal(grade.passed, true);
+  assert.throws(() => revealPracticeHint(bank, grade, 0), { status: 400 });
+  const assessedAt = new Date().toISOString();
+  const results = [{ round: 0, selection: 1, passed: false, assessedAt },
+    { round: 1, selection: 0, passed: true, assessedAt, questionId: 'third' },
+    { round: 2, selection: 1, passed: true, assessedAt, questionId: 'second' }];
+  const complete = { round: 3, order: adaptive.order };
+  assert.deepEqual(practiceEvidence(results, bank, complete).map(row => row.questionId), ['first', 'third', 'second']);
+  assert.equal(practiceReviewDueAt(results, 3), assessedAt);
+  assert.deepEqual(beginPracticeReview(bank, complete, 3, results), { round: 0, order: [0, 2, 1] });
+  assert.throws(() => beginPracticeReview(bank, complete, 3, results.map(row => ({ ...row, passed: true }))), { status: 409 });
+});

@@ -57,7 +57,7 @@ export class CloudRunIntelligenceClient {
     this.origin = modelServiceOrigin(origin);
   }
 
-  async exchange(path: '/ml/ask' | '/ml/tutor' | '/ml/capabilities', deadline: number, input?: { key: string; body: unknown }, outer?: AbortSignal) {
+  async exchange(path: '/ml/ask' | '/ml/tutor' | '/ml/practice' | '/ml/capabilities', deadline: number, input?: { key: string; body: unknown }, outer?: AbortSignal) {
     const timeout = AbortSignal.timeout(deadline);
     const signal = outer ? AbortSignal.any([outer, timeout]) : timeout;
     try {

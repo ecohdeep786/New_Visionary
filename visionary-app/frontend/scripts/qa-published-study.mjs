@@ -10,6 +10,7 @@ import { chromium } from 'playwright-core';
 import { startCurriculumRealm } from './curriculum-realm.mjs';
 import { liveIdentity, loginViaUi } from './qa-session.mjs';
 import { verifyStudyTutor } from './qa-study-tutor.mjs';
+import { adaptiveStudyQuestions, verifyAdaptivePractice } from './qa-study-practice.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const databaseUrl = process.env.DATA_TEST_DATABASE_URL;
@@ -30,14 +31,15 @@ assert.ok(Number.isSafeInteger(offset) && offset >= 0 && offset < 1000);
 const desktop = { width: 1440, height: 960 };
 const phone = { width: 390, height: 844 };
 const checkTutor = process.env.VISIONARY_STUDY_QA_TUTOR === 'true';
+const checkPractice = process.env.VISIONARY_STUDY_QA_PRACTICE === 'true';
 let realm, browser;
 
 async function publish(revision) {
   const release = structuredClone(realm.bundles.get('cbse-secondary-2026-27.json').releases[0]);
   release.id = 'cbse-class9-study-qa-r' + revision;
   release.revision = revision;
-  const topic = release.subjects.flatMap(subject => subject.books).flatMap(book => book.chapters)
-    .flatMap(chapter => chapter.topics).find(item => item.title === title);
+  const topics = release.subjects.flatMap(subject => subject.books).flatMap(book => book.chapters).flatMap(chapter => chapter.topics);
+  const topic = topics.find(item => item.title === title);
   assert.ok(topic);
   topic.study = {
     version: 1, answerKeySalt: randomBytes(32).toString('hex'), reviewReference: 'disposable-study-fixture',
@@ -51,6 +53,12 @@ async function publish(revision) {
       answerIndex: 1, feedback: practiceFeedback,
     }],
   };
+  if (checkPractice) {
+    topic.study.practice = adaptiveStudyQuestions(topic.study.practice[0]);
+    const untouched = topics.find(item => item !== topic);
+    assert.ok(untouched);
+    untouched.study = { ...structuredClone(topic.study), answerKeySalt: randomBytes(32).toString('hex') };
+  }
   const normalized = await realm.importCurriculumBundle(realm.f.db, { schemaVersion: 1, releases: [release] });
   return normalized.releases[0].subjects.flatMap(subject => subject.books).flatMap(book => book.chapters)
     .flatMap(chapter => chapter.topics).find(item => item.title === title).dbId;
@@ -112,6 +120,7 @@ async function document(page, route, expected) {
 try {
   process.env.DATA_CONTINUITY_ENABLED = 'true';
   process.env.DATA_LESSON_TUTOR_ENABLED = checkTutor ? 'true' : 'false';
+  process.env.DATA_ADAPTIVE_PRACTICE_ENABLED = checkPractice ? 'true' : 'false';
   realm = await startCurriculumRealm({ root, workDir: evidence, databaseUrl, note,
     config: { base: 'http://127.0.0.1:' + (4296 + offset), apiPort: 3096 + offset,
       authHost: '127.0.0.1:' + (59396 + offset), firestoreHost: '127.0.0.1:' + (58396 + offset),
@@ -160,35 +169,41 @@ try {
   assert.equal(saved.resume.answerDraft, undefined);
   assert.equal(saved.practice.explanation, undefined);
 
-  await second.goto(realm.base + '/dashboard/practice');
-  const queueItem = second.getByRole('link', { name: new RegExp(title) });
-  await queueItem.waitFor();
-  assert.match(await queueItem.innerText(), /Mathematics.*Question 1 of 1/s);
-  assert.match(await document(second, '/dashboard/practice', title), /Question 1 of 1/);
-  await queueItem.click();
-  await second.getByRole('radio', { name: practiceChoice, exact: true }).check();
-  await second.getByText('Saved to your account', { exact: true }).waitFor();
-  assert.equal((await read(second, api, me)).body.practice.selection, 1);
-  await second.context().close();
+  let third;
+  if (checkPractice) {
+    third = await verifyAdaptivePractice({ realm, page: second, login, onboard, identity, phone, desktop, me, lesson, api, topicId,
+      title, firstPrompt: practicePrompt, read, document, evidence, note });
+  } else {
+    await second.goto(realm.base + '/dashboard/practice');
+    const queueItem = second.getByRole('region', { name: 'Practice due' }).getByRole('link', { name: new RegExp(title) });
+    await queueItem.waitFor();
+    assert.match(await queueItem.innerText(), /Mathematics.*Question 1 of 1/s);
+    assert.match(await document(second, '/dashboard/practice', title), /Question 1 of 1/);
+    await queueItem.click();
+    await second.getByRole('radio', { name: practiceChoice, exact: true }).check();
+    await second.getByText('Saved to your account', { exact: true }).waitFor();
+    assert.equal((await read(second, api, me)).body.practice.selection, 1);
+    await second.context().close();
 
-  const third = await login(identity, desktop);
-  await third.goto(realm.base + lesson);
-  const answer = third.getByRole('radio', { name: practiceChoice, exact: true });
-  await answer.waitFor();
-  assert.equal(await answer.isChecked(), true);
-  await document(third, lesson, practicePrompt);
-  await third.getByRole('button', { name: 'Check practice answer' }).click();
-  await third.getByText(practiceFeedback, { exact: true }).waitFor();
-  await third.screenshot({ path: join(evidence, 'practice-feedback-desktop.png') });
-  await third.getByRole('button', { name: 'Finish practice' }).click();
-  await third.getByText('Practice complete.', { exact: true }).waitFor();
-  saved = (await read(third, api, me)).body;
-  assert.equal(saved.practice.question, null);
-  assert.doesNotMatch(JSON.stringify(saved), /answerIndex|answerKeySalt/);
-  const queue = await read(third, '/api/account/learning/practice?' + scope, me);
-  assert.equal(queue.status, 200);
-  assert.ok(!queue.body.items.some(item => item.sessionId === sessionId));
-  note('The topic entered the server practice queue, reopened the saved choice after sign-in, and left the queue after confirmed completion.');
+    third = await login(identity, desktop);
+    await third.goto(realm.base + lesson);
+    const answer = third.getByRole('radio', { name: practiceChoice, exact: true });
+    await answer.waitFor();
+    assert.equal(await answer.isChecked(), true);
+    await document(third, lesson, practicePrompt);
+    await third.getByRole('button', { name: 'Check practice answer' }).click();
+    await third.getByText(practiceFeedback, { exact: true }).waitFor();
+    await third.screenshot({ path: join(evidence, 'practice-feedback-desktop.png') });
+    await third.getByRole('button', { name: 'Finish practice' }).click();
+    await third.getByText('Practice complete.', { exact: true }).waitFor();
+    saved = (await read(third, api, me)).body;
+    assert.equal(saved.practice.question, null);
+    assert.doesNotMatch(JSON.stringify(saved), /answerIndex|answerKeySalt/);
+    const queue = await read(third, '/api/account/learning/practice?' + scope, me);
+    assert.equal(queue.status, 200);
+    assert.ok(!queue.body.items.some(item => item.sessionId === sessionId));
+    note('The topic entered the server practice queue, reopened the saved choice after sign-in, and left the queue after confirmed completion.');
+  }
 
   await publish(4);
   const retired = await read(third, api, me);

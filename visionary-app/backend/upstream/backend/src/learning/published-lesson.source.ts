@@ -63,7 +63,18 @@ export class PublishedLessonSource {
 
   async current(uid: string, workspaceId: string, topicId: string): Promise<PublishedLessonMaterial & { study?: PublishedStudyContent }> {
     if (this.config.get('DATA_PERSONAL_CURRICULUM_ENABLED') !== 'true') throw unavailable();
-    const { view, study: stored } = await this.curriculum.lesson(uid, workspaceId, topicId);
+    return this.material(await this.curriculum.lesson(uid, workspaceId, topicId), topicId);
+  }
+
+  async practiceCatalogue(uid: string, workspaceId: string, cursor?: { edition: string; topicId: string }) {
+    if (this.config.get('DATA_PERSONAL_CURRICULUM_ENABLED') !== 'true') return { edition: null, nextCursor: null, lessons: [] };
+    const page = await this.curriculum.practiceLessons(uid, workspaceId, cursor);
+    return { ...page, lessons: page.lessons.map(row => ({ ...this.material(row, row.view.node.id),
+      subjectId: row.view.trail[0].id })) };
+  }
+
+  private material({ view, study: stored }: { view: Awaited<ReturnType<PersonalCurriculumService['lesson']>>['view'];
+    study?: { sourceDigest: string; contentDigest: string; content: unknown } | null }, topicId: string) {
     const { node, trail, children, release, source } = view;
     if (node.kind !== 'topic' || node.id !== topicId) throw unavailable();
     const sourceUnavailable = () => new ServiceUnavailableException('This published lesson source could not be confirmed.');

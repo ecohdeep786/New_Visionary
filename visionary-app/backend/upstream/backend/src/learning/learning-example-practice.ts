@@ -1,12 +1,19 @@
 import { BadRequestException, ConflictException, ServiceUnavailableException } from '@nestjs/common';
-import { studyPracticeLimit } from './published-study.content';
+import { practiceHintLimit, practiceLadderLimit, studyPracticeLimit } from './published-study.content';
 
 export type AuthoredExample = 'fractions' | 'cube';
-export type PracticeProgress = { round: number; selection?: number; passed?: boolean };
+export type PracticeProgress = {
+  round: number;
+  selection?: number;
+  passed?: boolean;
+  order?: number[];
+  hint?: { ladder: number; revealed: number };
+};
 export type PracticeCommand =
   | { kind: 'draft'; round: number; selection: number | null }
   | { kind: 'submit'; round: number; selection: number }
-  | { kind: 'next'; round: number };
+  | { kind: 'next'; round: number }
+  | { kind: 'review'; round: number };
 
 // Version 2 of the authored examples. Options keep the same ordering in each locale.
 export const examplePractice = {
@@ -46,17 +53,30 @@ export const examplePractice = {
 
 type LocalizedText = { en: string; hi: string; bn: string };
 type PracticeText = string | LocalizedText;
-export type PracticeBank = readonly { prompt: PracticeText; options: readonly string[]; key: number; explanation: PracticeText }[];
+export type PracticeBank = readonly {
+  id?: string;
+  prompt: PracticeText;
+  options: readonly string[];
+  key: number;
+  explanation: PracticeText;
+  hintLadders?: readonly { approach: string; steps: readonly string[] }[];
+}[];
 const choice = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < 8;
 const roundNumber = (value: unknown): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= studyPracticeLimit;
+const boundedInteger = (value: unknown, min: number, max: number): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
 
 export function isPracticeProgress(value: unknown): value is PracticeProgress {
   if (!value || typeof value !== 'object' || Array.isArray(value) ||
-      Object.keys(value).some(key => key !== 'round' && key !== 'selection' && key !== 'passed')) return false;
-  const { round, selection, passed } = value as PracticeProgress;
+      Object.keys(value).some(key => !['round', 'selection', 'passed', 'order', 'hint'].includes(key))) return false;
+  const { round, selection, passed, order, hint } = value as PracticeProgress;
   return roundNumber(round) && (selection === undefined || choice(selection)) &&
-    (passed === undefined || choice(selection) && typeof passed === 'boolean');
+    (passed === undefined || choice(selection) && typeof passed === 'boolean') &&
+    (order === undefined || Array.isArray(order) && boundedInteger(order.length, 1, studyPracticeLimit) &&
+      new Set(order).size === order.length && order.every(index => boundedInteger(index, 0, order.length - 1))) &&
+    (hint === undefined || Boolean(hint && Object.keys(hint).length === 2 && boundedInteger(hint.ladder, 0, practiceLadderLimit - 1) &&
+      boundedInteger(hint.revealed, 1, practiceHintLimit)));
 }
 
 export function practiceCommand(value: unknown): PracticeCommand | undefined {
@@ -65,7 +85,9 @@ export function practiceCommand(value: unknown): PracticeCommand | undefined {
   if (!value || typeof value !== 'object' || Array.isArray(value) ||
       Object.keys(value).some(key => key !== 'kind' && key !== 'round' && key !== 'selection')) throw invalid();
   const { kind, round, selection } = value as Record<string, unknown>;
-  if (!roundNumber(round) || round === studyPracticeLimit) throw invalid();
+  if (!roundNumber(round)) throw invalid();
+  if (kind === 'review' && round > 0 && selection === undefined) return { kind, round };
+  if (round === studyPracticeLimit) throw invalid();
   if (kind === 'next' && selection === undefined) return { kind, round };
   if (kind === 'draft' && selection === null) return { kind, round, selection: null };
   if ((kind === 'draft' || kind === 'submit') && choice(selection)) return { kind, round, selection };
@@ -78,27 +100,47 @@ export function practiceView(bank: PracticeBank | undefined, saved: PracticeProg
     return undefined;
   }
   const progress = saved ?? { round: 0 };
-  const question = bank[progress.round];
+  const question = practiceQuestion(bank, progress);
+  const ladders = question?.hintLadders;
+  const shown = progress.hint && ladders?.[progress.hint.ladder]?.steps;
+  const revealed = progress.hint?.revealed ?? 0;
   if (progress.round > bank.length || (progress.selection !== undefined && (!question || progress.selection >= question.options.length)) ||
+      progress.order && (progress.order.length !== bank.length || !bank.every(item => item.id)) ||
+      progress.hint && (!shown || progress.hint.revealed > shown.length) ||
       progress.passed !== undefined && (!question || progress.passed !== (progress.selection === question.key))) {
     throw new ServiceUnavailableException('Your practice result could not be checked.');
   }
-  return { ...progress, total: bank.length, question: question ? { prompt: question.prompt, options: question.options } : null,
+  const { round, selection, passed } = progress;
+  return { round, ...(selection !== undefined && { selection }), ...(passed !== undefined && { passed }),
+    total: bank.length, question: question ? { prompt: question.prompt, options: question.options } : null,
+    ...(ladders && { guidance: { steps: shown?.slice(0, revealed) ?? [],
+      more: passed === undefined && (!shown || revealed < shown.length) } }),
     ...(question && progress.passed !== undefined ? { explanation: question.explanation } : {}) };
 }
 
-export function changePractice(bank: PracticeBank | undefined, current: PracticeProgress | undefined, command: PracticeCommand | undefined) {
+export function practiceOrder(bank: PracticeBank, progress: PracticeProgress) {
+  return progress.order ?? bank.map((_, index) => index);
+}
+
+export function practiceQuestion(bank: PracticeBank, progress: PracticeProgress) {
+  return bank[progress.order ? progress.order[progress.round] : progress.round];
+}
+
+export function changePractice(bank: PracticeBank | undefined, current: PracticeProgress | undefined, command: PracticeCommand | undefined): PracticeProgress | undefined {
   if (!command) return current;
+  if (command.kind === 'review') throw new BadRequestException('Open the review from the published practice track.');
   if (!bank) throw new BadRequestException('Practice questions are unavailable for this lesson.');
   const progress = current ?? { round: 0 };
-  const question = bank[progress.round];
+  const question = practiceQuestion(bank, progress);
   if (!question || command.round !== progress.round || (command.kind === 'next') !== (progress.passed !== undefined)) {
     throw new ConflictException('This practice round changed. Load the saved lesson before continuing.');
   }
-  if (command.kind === 'next') return { round: progress.round + 1 };
+  const order = progress.order ? { order: progress.order } : {};
+  if (command.kind === 'next') return { ...order, round: progress.round + 1 };
   if (command.selection !== null && command.selection >= question.options.length) {
     throw new BadRequestException('Choose one of the available practice answers.');
   }
-  if (command.kind === 'submit') return { round: progress.round, selection: command.selection, passed: command.selection === question.key };
-  return { round: progress.round, ...(command.selection === null ? {} : { selection: command.selection }) };
+  const next = { ...order, round: progress.round, ...(progress.hint && { hint: progress.hint }),
+    ...(command.selection === null ? {} : { selection: command.selection }) };
+  return command.kind === 'submit' ? { ...next, passed: command.selection === question.key } : next;
 }

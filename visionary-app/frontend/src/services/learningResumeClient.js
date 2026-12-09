@@ -56,18 +56,18 @@ function confirmedPublishedLesson(material, session) {
     source: { provider: source.provider, officialUrl: official.href, version: source.version, verifiedOn: source.verifiedOn } };
 }
 
-function confirmedPractice(practice, retained, authoredExample, publishedTotal, { status, phase }) {
+function confirmedPractice(practice, retained, authoredExample, publishedTotal, { status, phase }, evidence) {
   const published = publishedTotal !== undefined;
   const eligible = status === 'active' && (Boolean(authoredExample) || published && ['check_passed', 'review_suggested'].includes(phase));
   if (practice === undefined) {
-    if (status === 'active' && (retained !== undefined || published && eligible)) throw unconfirmed();
+    if (evidence !== undefined || status === 'active' && (retained !== undefined || published && eligible)) throw unconfirmed();
     return undefined;
   }
   if (!eligible || !practice || practice.total !== (published ? publishedTotal : 2) ||
       !integer(practice.round, 0, practice.total) ||
-      Object.keys(practice).some(key => !['round', 'total', 'selection', 'passed', 'question', 'explanation'].includes(key)) ||
+      Object.keys(practice).some(key => !['round', 'total', 'selection', 'passed', 'question', 'explanation', 'guidance'].includes(key)) ||
       !samePracticeProgress(practice, retained ?? { round: 0 })) throw unconfirmed();
-  const { round, total, selection, passed, question, explanation } = practice;
+  const { round, total, selection, passed, question, explanation, guidance } = practice;
   if (passed === undefined ? explanation !== undefined : published ? !boundedText(explanation, 1000) : !translatedText(explanation)) throw unconfirmed();
   if (round === total ? question !== null || selection !== undefined || passed !== undefined
     : !question || !(published ? boundedText(question.prompt, 512) : translatedText(question.prompt)) || Object.keys(question).length !== 2 ||
@@ -75,7 +75,15 @@ function confirmedPractice(practice, retained, authoredExample, publishedTotal, 
       question.options.some(option => !boundedText(option, 256)) ||
       (selection !== undefined && !integer(selection, 0, question.options.length - 1)) ||
       (passed !== undefined && (typeof passed !== 'boolean' || selection === undefined))) throw unconfirmed();
-  return { round, total, selection, passed, question, explanation };
+  if (guidance !== undefined && (!published || !question || !guidance || Object.keys(guidance).length !== 2 ||
+      !Array.isArray(guidance.steps) || guidance.steps.length > 3 || !guidance.steps.every(step => boundedText(step, 360)) ||
+      typeof guidance.more !== 'boolean' || guidance.more && (passed !== undefined || guidance.steps.length === 3))) throw unconfirmed();
+  if (evidence !== undefined && (!published || !Array.isArray(evidence) || evidence.length !== round + Number(passed !== undefined) ||
+      evidence.some(row => !row || Object.keys(row).length !== 3 || !/^[a-z0-9][a-z0-9-]{0,79}$/.test(row.questionId) ||
+        typeof row.passed !== 'boolean' || typeof row.assessedAt !== 'string' || !Number.isFinite(Date.parse(row.assessedAt))) ||
+      new Set(evidence.map(row => row.questionId)).size !== evidence.length ||
+      passed !== undefined && evidence.at(-1)?.passed !== passed)) throw unconfirmed();
+  return { round, total, selection, passed, question, explanation, ...(guidance && { guidance }), ...(evidence && { evidence }) };
 }
 
 function confirmedView(value, { accountId, workspaceId, sessionId }) {
@@ -121,7 +129,10 @@ function confirmedView(value, { accountId, workspaceId, sessionId }) {
         ((representation.point ?? 0) > 8 || representation.size !== 3 || representation.rotation !== 25)) throw unconfirmed();
   const publishedLesson = confirmedPublishedLesson(value.publishedLesson, session);
   const tutor = confirmedTutor(value.tutor, publishedLesson, session);
-  const practice = confirmedPractice(value.practice, resume?.practice, authoredExample, publishedLesson?.study?.practiceTotal, session);
+  const practice = confirmedPractice(value.practice, resume?.practice, authoredExample, publishedLesson?.study?.practiceTotal, session, value.practiceEvidence);
+  const review = value.practiceReview;
+  if (review !== undefined && (!publishedLesson || practice?.question !== null || !review || Object.keys(review).length !== 2 ||
+      typeof review.due !== 'boolean' || typeof review.dueAt !== 'string' || !Number.isFinite(Date.parse(review.dueAt)))) throw unconfirmed();
   if (publishedLesson && session.phase === 'check' && session.status === 'active' &&
       (!publishedLesson.study || !question || question.checkId !== session.check?.checkId ||
         question.options.length !== session.check?.optionCount)) throw unconfirmed();
@@ -141,7 +152,7 @@ function confirmedView(value, { accountId, workspaceId, sessionId }) {
       locale: imported.locale, practiceRound: imported.practiceRound, savedAt: imported.savedAt,
       explanation: imported.explanation, source: imported.source && { provider: imported.source.provider,
         sourceId: imported.source.sourceId, version: imported.source.version } } } : {}),
-    ...(practice ? { practice } : {}),
+    ...(practice ? { practice: { ...practice, ...(review && { review }) } } : {}),
     ...(publishedLesson ? { publishedLesson } : {}),
     ...(tutor ? { tutor } : {}),
     ...(question ? { question: { checkId: question.checkId, prompt: question.prompt, options: question.options } } : {}),
@@ -150,14 +161,14 @@ function confirmedView(value, { accountId, workspaceId, sessionId }) {
   };
 }
 
-export async function readTutorStatus(accountId, currentAccount, signal, transport = systemRequest) {
+export async function readLearningIntelligence(accountId, currentAccount, signal, transport = systemRequest) {
   const guard = () => {
     if (!accountId || currentAccount() !== accountId) throw Object.assign(new Error('The signed-in account changed.'), { status: 401 });
   };
   guard();
   const response = await transport('/intelligence/status', { accountId, signal, beforeSend: guard });
   guard();
-  return intelligenceStatus(response).find(item => item.capability === 'tutor');
+  return intelligenceStatus(response);
 }
 
 export async function openPublishedStudy({ accountId, workspaceId, topicId, edition, commandId }, currentAccount, signal, transport = request) {
@@ -200,8 +211,20 @@ export function learningResumeClient(scope, currentAccount, transport = request)
     async read(signal) {
       return confirmedView(await send('?' + new URLSearchParams({ workspaceId }), { signal }), scope);
     },
-    async save(command, signal) {
-      const reply = confirmedView(await send('/checkpoints', { method: 'POST', body: command, signal }), scope);
+    async save(command, signal, guidance) {
+      let response;
+      if (guidance) {
+        guard();
+        if (!topicReference.test(guidance.topicId) || !['next', 'hint'].includes(guidance.operation)) throw unconfirmed();
+        response = await transport('/practice/' + encodeURIComponent(guidance.topicId) + '/' + guidance.operation,
+          { method: 'POST', body: { sessionId, checkpoint: command }, signal, accountId, beforeSend: guard });
+        guard();
+      } else {
+        response = await send('/checkpoints', { method: 'POST', body: command, signal });
+      }
+      const reply = confirmedView(response, scope);
+      if (guidance && (reply.publishedLesson?.topicId !== guidance.topicId ||
+          guidance.operation === 'hint' && !reply.practice?.guidance?.steps.length)) throw unconfirmed();
       const saved = reply.resume;
       const openedCheck = Boolean(reply.publishedLesson?.study && command.step === 'check' && reply.question &&
         reply.session.revision === command.expectedTeachingRevision + 1);
@@ -218,7 +241,8 @@ export function learningResumeClient(scope, currentAccount, transport = request)
       const practice = command.practice;
       if (practice) {
         const next = reply.practice;
-        if (!next || (practice.kind === 'next' ? next.round !== practice.round + 1 || next.selection !== undefined
+        if (!next || (practice.kind === 'review' ? next.round !== 0 || next.selection !== undefined || next.passed !== undefined || next.review
+          : practice.kind === 'next' ? next.round !== practice.round + 1 || next.selection !== undefined
           : next.round !== practice.round || next.selection !== (practice.selection ?? undefined) ||
             (practice.kind === 'submit') !== (typeof next.passed === 'boolean'))) throw unconfirmed();
       }

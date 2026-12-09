@@ -2247,6 +2247,14 @@
       "endpoints": [
         "GET /api/account/learning/practice"
       ]
+    },
+    "frontend/src/components/dashboard/ConnectedPracticeTracks.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Shows the current reviewed topics and private practice outcomes from the owner-scoped track read.",
+      "followUp": ["LEARN-10", "SYNC-02"],
+      "endpoints": ["GET /api/account/learning/practice/tracks"]
     }
   },
   "operations": [
@@ -2626,16 +2634,27 @@
       "id": "learning-practice-queue",
       "state": "connected",
       "execution": "server",
-      "routes": ["/dashboard/home", "/dashboard/practice"],
+      "routes": ["/dashboard/home", "/dashboard/practice", "/dashboard/progress"],
       "files": [
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx",
+        "frontend/src/components/dashboard/ConnectedPracticeTracks.jsx",
         "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
         "frontend/src/hooks/usePracticeQueue.js",
         "frontend/src/services/connectedLearning.js"
       ],
-      "reason": "Checks the personal workspace owner and reads eligible active sessions in bounded pages sorted by update time.",
+      "reason": "Reads due reviews and the current approved subject tracks with owner-scoped practice outcomes.",
       "followUp": ["LEARN-10", "SYNC-02"],
-      "endpoints": ["GET /api/account/learning/practice"]
+      "endpoints": ["GET /api/account/learning/practice", "GET /api/account/learning/practice/tracks"]
+    },
+    {
+      "id": "adaptive-practice",
+      "state": "connected",
+      "execution": "server",
+      "routes": ["/dashboard/learn", "/dashboard/practice"],
+      "files": ["frontend/src/components/dashboard/ConnectedLessonResume.jsx", "frontend/src/services/learningResumeClient.js"],
+      "reason": "Lets a qualified model select among reviewed questions and hint ladders. Saves the selection, hint steps and due review with the owned session.",
+      "followUp": ["LEARN-10", "SYNC-02"],
+      "endpoints": ["POST /api/account/learning/practice/:topicId/next", "POST /api/account/learning/practice/:topicId/hint"]
     },
     {
       "id": "learning-resume-position",

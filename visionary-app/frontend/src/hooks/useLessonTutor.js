@@ -1,23 +1,11 @@
 import { useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { firebaseAuth } from '@/api/firebase/authAdapter';
-import { readTutorStatus } from '@/services/learningResumeClient';
 import { lessonAccessLost } from './useLearningResume';
 
-const currentAccount = () => firebaseAuth.currentProfile()?.id;
-
-export function useLessonTutor({ scope, data, client, read, cache, queryKey, write, newest, ready }) {
+export function useLessonTutor({ scope, data, client, read, cache, queryKey, write, newest, ready, availability }) {
   const [edit, setEdit] = useState(null);
   const [status, setStatus] = useState('idle');
   const pending = useRef(null);
-  const availability = useQuery({
-    queryKey: ['account', scope.accountId, 'tutor-availability'],
-    queryFn: ({ signal }) => readTutorStatus(scope.accountId, currentAccount, signal),
-    enabled: Boolean(data?.publishedLesson && data.session.status === 'active'),
-    staleTime: 10_000, refetchOnWindowFocus: 'always', refetchOnReconnect: 'always',
-    refetchInterval: 20_000, retry: false,
-  });
-  const runtime = availability.isError ? 'degraded' : availability.data?.state;
+  const runtime = availability.isError ? 'degraded' : availability.data?.find(item => item.capability === 'tutor')?.state;
   const state = data?.tutor;
   const saving = status === 'saving';
   const locked = saving || ['retry', 'conflict', 'edition', 'unavailable'].includes(status);

@@ -1,15 +1,17 @@
 import { pedagogies, type Pedagogy } from './teaching-policy';
 
 export const studyPracticeLimit = 8;
+export const practiceLadderLimit = 3;
+export const practiceHintLimit = 3;
 const contentError = (field: string): never => {
   throw new Error(`Invalid published study field: ${field}.`);
 };
 const id = /^[a-z0-9][a-z0-9-]{0,79}$/;
 export const studyDigestPattern = /^[a-f0-9]{64}$/;
 
-function record(input: unknown, keys: readonly string[], field: string): Record<string, unknown> {
+function record(input: unknown, keys: readonly string[], field: string, optional: readonly string[] = []): Record<string, unknown> {
   if (!input || typeof input !== 'object' || Array.isArray(input) ||
-      Object.keys(input).length !== keys.length || !keys.every(key => Object.hasOwn(input, key))) {
+      !keys.every(key => Object.hasOwn(input, key)) || Object.keys(input).some(key => !keys.includes(key) && !optional.includes(key))) {
     return contentError(field);
   }
   return input as Record<string, unknown>;
@@ -29,14 +31,25 @@ function list(input: unknown, min: number, max: number, field: string): unknown[
 
 function question(input: unknown, field: string, check: boolean) {
   const keys = ['id', 'prompt', 'options', 'answerIndex', 'feedback'];
-  const row = record(input, check ? [...keys, 'strategy'] : keys, field);
+  const row = record(input, check ? [...keys, 'strategy'] : keys, field, check ? [] : ['hintLadders']);
   const questionId = text(row.id, 80, field + '.id');
   const options = list(row.options, 2, 8, field + '.options').map(value => text(value, 256, field + '.options'));
   const answerIndex = row.answerIndex;
   if (!id.test(questionId) || new Set(options).size !== options.length || typeof answerIndex !== 'number' ||
       !Number.isSafeInteger(answerIndex) || answerIndex < 0 || answerIndex >= options.length) return contentError(field);
+  const hintLadders = !Object.hasOwn(row, 'hintLadders') ? undefined
+    : list(row.hintLadders, 1, practiceLadderLimit, field + '.hintLadders').map((value, index) => {
+      const ladderField = field + '.hintLadders.' + index;
+      const ladder = record(value, ['approach', 'steps'], ladderField);
+      const approach = text(ladder.approach, 100, ladderField + '.approach');
+      const steps = list(ladder.steps, 1, practiceHintLimit, ladderField + '.steps')
+        .map(step => text(step, 360, ladderField + '.steps'));
+      if (new Set(steps).size !== steps.length || steps.some(step => options.includes(step))) return contentError(ladderField);
+      return { approach, steps };
+    });
+  if (hintLadders && new Set(hintLadders.map(ladder => ladder.approach)).size !== hintLadders.length) return contentError(field);
   return { id: questionId, prompt: text(row.prompt, 512, field + '.prompt'), options, answerIndex,
-    feedback: text(row.feedback, 1000, field + '.feedback') };
+    feedback: text(row.feedback, 1000, field + '.feedback'), ...(hintLadders && { hintLadders }) };
 }
 
 export function normalizePublishedStudy(input: unknown) {
