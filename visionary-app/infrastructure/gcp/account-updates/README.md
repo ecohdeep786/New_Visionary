@@ -8,4 +8,6 @@ Use `DATA_NOTIFICATIONS_ENABLED=true` to enable the inbox and its header count. 
 
 Use [qa-account-updates.mjs](../../../frontend/scripts/qa-account-updates.mjs) for the disposable signed-in SSR exercise. It checks delivery across distinct accounts, unread status across two teacher sessions, the link to the exact submission, support case and caret restoration, and reply replay. Verify the applied migration and runtime grants through the existing staging jobs before promotion.
 
-Cases include a server-generated request reference and an authorized workspace reference for diagnosis. The case workflow is available to its owner. Staff assignment and outbound delivery require an operator integration.
+New cases retain the server reference of the request that first committed the case together with its authorized workspace. Replaying the creation command preserves that reference. Older cases retain their existing references. The case workflow is available to its owner. Staff assignment and outbound delivery require an operator integration.
+
+With `PRODUCT_REQUEST_TELEMETRY_ENABLED=true`, look up the displayed reference in the structured `requestId` field. An API log records the registered route, HTTP status and latency. A document that rendered a recovery panel can have HTTP status 200 with a separate `readStatus` from the failed account read. These events carry the opaque reference and route classification. The support case retains its message in the private account record.
