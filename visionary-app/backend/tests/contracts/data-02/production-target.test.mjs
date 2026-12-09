@@ -71,7 +71,7 @@ test('actual command executes and verifies durable canonical migration with quot
   try{
     const env={DATA_DATABASE_MODE:'synthetic',DATA_MIGRATION_DATABASE_URL:f.config.migrationUrl,DATA_RUNTIME_DATABASE_URL:f.config.runtimeUrl,
       DATA_MIGRATION_ROLE:f.migrationRole,DATA_RUNTIME_ROLE:f.runtimeRole,DATA_DATABASE_SCHEMA:f.schema,VISIONARY_RELEASE_COMMIT:source};
-    const plan=await runMigrationCommand('plan',env,backend);assert.deepEqual(plan.versions,[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59]);
+    const plan=await runMigrationCommand('plan',env,backend);assert.deepEqual(plan.versions,[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60]);
     const result=await runMigrationCommand('apply',env,backend);assert.equal(result.status,'verified');
     const topicId = 'qa:subject:math:book:school:chapter:numbers:topic:' + 'a'.repeat(200);
     const bank = { content: '{"version":1}', edition: '1'.repeat(64), source: '2'.repeat(64), digest: '3'.repeat(64) };

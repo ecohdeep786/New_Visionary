@@ -105,17 +105,19 @@ export class PrivacyJobsService {
           !['projects', 'versions', 'drafts', 'sourceDrafts', 'versionSources', 'sourceSnapshots', 'attachmentNames']
             .every(key => Array.isArray(archive.savedBuild?.[key])) ||
           !['conversations', 'drafts', 'messages', 'importedMessages'].every(key => Array.isArray(archive.savedAsk?.[key])) ||
+          archive.savedAsk?.clipTranscripts !== undefined && !Array.isArray(archive.savedAsk.clipTranscripts) ||
           archive.savedVoice !== undefined && !Array.isArray(archive.savedVoice?.sessions)
         ))) throw Error('Export content could not be confirmed.');
   }
 
   private savedWork(uid: string, workspaceId: string) {
     const { client, identity } = this.connection.connect();
+    const includeClips = this.config.get('DATA_GUIDE_CLIPS_ENABLED') === 'true';
     return client.$transaction(async tx => {
       await assertWorkspaceRuntimeIdentity(tx, identity);
-      await verifySavedWorkReader(tx);
+      await verifySavedWorkReader(tx, includeClips);
       await tx.$queryRaw`SELECT set_config('statement_timeout','4500',true), set_config('TimeZone','UTC',true)`;
-      return readSavedWork(tx, uid, workspaceId);
+      return readSavedWork(tx, uid, workspaceId, includeClips);
     }, { isolationLevel: 'RepeatableRead', maxWait: 3000, timeout: 6000 });
   }
 

@@ -80,6 +80,7 @@ export async function startCurriculumRealm({ root, workDir, config: override = {
     DATA_WORKSPACE_RUNTIME_ROLE: f.runtimeRole, DATA_WORKSPACE_SCHEMA: f.schema,
   });
   delete process.env.GOOGLE_APPLICATION_CREDENTIALS;
+  if (config.syntheticGuideClips) Object.assign(process.env, { DATA_GUIDE_ENABLED: 'true', DATA_GUIDE_CLIPS_ENABLED: 'true' });
   req('reflect-metadata');
   const { NestFactory } = req('@nestjs/core');
   const { FirebaseProductModule } = req('./dist/src/auth/firebase-product/firebase-product.module.js');
@@ -167,6 +168,7 @@ export async function startCurriculumRealm({ root, workDir, config: override = {
       render: productPage(app, publicRoot, origin), releaseCommit: config.productionDocumentsCommit,
       firebaseAuthDomain: buildEnv.VITE_FIREBASE_AUTH_DOMAIN,
       microphone: config.liveVoice === true,
+      clipMicrophone: config.syntheticGuideClips === true,
       readiness: productionReadiness(app.get(ConfigService), app.get(WorkspaceRuntimeConnection), app.get(FirebaseProductService), app.get(ProductProjects)),
     });
   } else {
@@ -194,7 +196,7 @@ export async function startCurriculumRealm({ root, workDir, config: override = {
     app, admin, f, bundles, importCurriculumBundle, base, apiPort,
     logs: () => ({ previewLog, emulatorLog }),
     async close() {
-      if (app && config.syntheticBuildAppRuntime) {
+      if (app && (config.syntheticBuildAppRuntime || config.syntheticGuideClips)) {
         // Drain the compiled HTTP handlers before closing their Firestore client.
         const server = app.getHttpServer();
         const deadline = setTimeout(() => server.closeAllConnections(), 7500);

@@ -1,4 +1,4 @@
-import { ConflictException, HttpException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { ConflictException, HttpException, Injectable, NotFoundException, ServiceUnavailableException, UnprocessableEntityException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma, type GuideConversation } from '@prisma/client';
 import { createHash, randomUUID } from 'node:crypto';
@@ -12,6 +12,8 @@ import { WorkspaceRuntimeConnection } from '../overview/workspace-runtime-connec
 import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-identity';
 import { classworkGuideContext, visibleGuideContext } from './classwork-guide-source';
 import { askInput, type AskSource } from './ask-adapter.contract';
+import { guideClipModelContext, guideClipsEnabled, type GuideClipReview, type GuideClipUpload } from './guide-clip.contract';
+import { guideClipAvailability, guideClipEnqueue, guideClipRead, guideClipResolve, guideClipView } from './guide-clip-store';
 import { guideAskEnabled } from './intelligence-gateway';
 import { modelProfile } from './model-profile';
 import { emptyGuidePosition, guideDraftTextLimit, historyCursor, readGuidePosition, type archiveInput, type createConversation,
@@ -67,6 +69,13 @@ async function authorize(tx: Tx, { uid, workspaceId }: Actor) {
         (d."resourceType"='person' AND d.uid IN (w.uid, ${uid})))
   `;
   if (grants.length !== 1) throw unavailable();
+}
+
+async function canSpeak(tx: Tx, { uid, workspaceId }: Actor) {
+  const [membership] = await tx.$queryRaw<{ ok: boolean }[]>`SELECT EXISTS (
+    SELECT 1 FROM workspace_memberships WHERE uid=${uid} AND "workspaceId"=${workspaceId}
+      AND role IN ('OWNER','MEMBER','ADMIN')) AS ok`;
+  return membership?.ok === true;
 }
 
 @Injectable()
@@ -244,9 +253,13 @@ export class GuideService {
       const [control] = runsEnabled && run && ['pending', 'running'].includes(run.status)
         ? await tx.$queryRaw<{ cancelling: boolean }[]>`SELECT cancel_requested AS cancelling FROM guide_ask_jobs WHERE run_id=${run.id}`
         : [];
+      const voiceClips = !before && guideClipsEnabled(this.config) && await canSpeak(tx, actor)
+        ? { ...await guideClipAvailability(tx), clip: guideClipView(await guideClipRead(tx, id)) }
+        : null;
       return { row, classwork, draft: draft && { ...draft, updatedAt: draft.updatedAt.toISOString() },
         turns: ordered, before: turns.length > TURN_PAGE_SIZE ? ordered[0].sequence : null,
-        run: run && { ...runView(run), ...(control?.cancelling && { cancelling: true }) } };
+        run: run && { ...runView(run), ...(control?.cancelling && { cancelling: true }) },
+        ...(voiceClips && { voiceClips }) };
     });
     const context = classwork ?? await this.savedContext(actor, row);
     if (context && !classwork) await this.scoped(actor, tx => this.conversation(tx, actor, id));
@@ -367,13 +380,62 @@ export class GuideService {
         status: { in: ['pending', 'running'] } }, select: { id: true } })) throw runActive();
       const current = await tx.guideDraft.findUnique({ where: { conversationId: id }, select: { revision: true } });
       if ((current?.revision ?? 0) !== expectedRevision) throw changed();
-      const updatedAt = new Date();
       const revision = expectedRevision + 1;
-      const data = { ...draft, revision, updatedAt };
-      await tx.guideDraft.upsert({ where: { conversationId: id }, update: data, create: { conversationId: id, ...data },
-        select: { revision: true } });
-      await tx.guideConversation.update({ where: { id }, data: { updatedAt }, select: { id: true } });
+      await this.writeDraft(tx, id, revision, draft);
       return this.commit(tx, command, revision);
+    }, true);
+  }
+
+  private async writeDraft(tx: Tx, id: string, revision: number, draft: Omit<ReturnType<typeof draftInput>, 'commandId' | 'expectedRevision'>) {
+    const updatedAt = new Date();
+    const data = { ...draft, revision, updatedAt };
+    await tx.guideDraft.upsert({ where: { conversationId: id }, update: data, create: { conversationId: id, ...data },
+      select: { revision: true } });
+    await tx.guideConversation.update({ where: { id }, data: { updatedAt }, select: { id: true } });
+  }
+
+  queueClip(actor: Actor, upload: GuideClipUpload, source: string | null, pcm: Buffer, account: Record<string, unknown>) {
+    const digest = createHash('sha256').update(pcm).digest('hex');
+    const profile = modelProfile(account);
+    guideClipModelContext(actor, upload.conversationId, upload.clipId, source, profile);
+    return this.scoped(actor, async tx => {
+      const { row, classwork } = await this.conversation(tx, actor, upload.conversationId, true);
+      if (!await canSpeak(tx, actor) || row.archivedAt || classwork?.historical) throw unavailable();
+      if (row.sourceRevision !== source || classwork?.curriculum?.status === 'unavailable') throw contextChanged();
+      return { version: 1, ...actor, conversationId: row.id,
+        ...await guideClipEnqueue(tx, actor.uid, upload, source, pcm, digest, profile) };
+    }, true);
+  }
+
+  async reviewClip(actor: Actor, clipId: string, review: GuideClipReview) {
+    const { decision, expectedRevision, conversationId: id, commandId } = review;
+    const source = decision === 'apply' ? await this.voiceContext(actor, id) : null;
+    const command = this.newCommand(actor, 'guide.clip.' + decision, id, commandId, [clipId, expectedRevision]);
+    return this.scoped(actor, async tx => {
+      const { row, classwork } = await this.conversation(tx, actor, id, true);
+      if (!await canSpeak(tx, actor)) throw unavailable();
+      const prior = await this.prior(tx, command);
+      if (prior) return { ...prior, clipId };
+      const clip = await guideClipRead(tx, id, clipId, true);
+      if (!clip) throw unavailable();
+      let revision = 1;
+      if (decision === 'apply') {
+        if (row.archivedAt || classwork?.historical) throw changed();
+        if (clip.source_revision !== source || row.sourceRevision !== source) throw contextChanged();
+        if (clip.status !== 'ready' || !clip.transcript) throw changed();
+        if (guideAskEnabled(this.config) && await tx.guideRun.findFirst({ where: { conversationId: id,
+          status: { in: ['pending', 'running'] } }, select: { id: true } })) throw runActive();
+        const draft = await tx.guideDraft.findUnique({ where: { conversationId: id }, select: { text: true, revision: true } });
+        if ((draft?.revision ?? 0) !== expectedRevision) throw changed();
+        const text = (draft?.text ? draft.text + '\n\n' : '') + clip.transcript;
+        if (text.length > guideDraftTextLimit) throw new UnprocessableEntityException({
+          code: 'guide_clip_draft_limit', message: 'Shorten your draft before adding this transcript.',
+        });
+        revision = (expectedRevision ?? 0) + 1;
+        await this.writeDraft(tx, id, revision, { text, selectionStart: text.length, selectionEnd: text.length, scrollTop: 0 });
+      }
+      await guideClipResolve(tx, id, clipId, decision === 'apply' ? 'applied' : 'discarded');
+      return { ...await this.commit(tx, command, revision), clipId };
     }, true);
   }
 
@@ -420,10 +482,7 @@ export class GuideService {
 
   async voiceContext(actor: Actor, id: string) {
     const { row, classwork } = await this.scoped(actor, async tx => {
-      const [membership] = await tx.$queryRaw<{ ok: boolean }[]>`SELECT EXISTS (
-        SELECT 1 FROM workspace_memberships WHERE uid=${actor.uid} AND "workspaceId"=${actor.workspaceId}
-          AND role IN ('OWNER','MEMBER','ADMIN')) AS ok`;
-      if (!membership?.ok) throw unavailable();
+      if (!await canSpeak(tx, actor)) throw unavailable();
       return this.conversation(tx, actor, id, true);
     });
     if (row.archivedAt || classwork?.historical || classwork?.curriculum?.status === 'unavailable') throw unavailable();

@@ -88,6 +88,15 @@ test('the export worker reads bounded personal Build and Ask records using only 
   assert.equal(archive.savedAsk.importedMessages[0].text,'An earlier observation.');
   assert.equal(archive.savedAsk.messages[0].text,'A saved reply.');
   assert.doesNotMatch(JSON.stringify(archive),/Shared board|Foreign board|runtime-only-source|Classroom-only reply/);
+  const clipGrant = readFileSync('infrastructure/gcp/privacy/guide-clip-export-grants.sql', 'utf8').replace(/^--.*$/gm, '').trim();
+  await db.$executeRawUnsafe(clipGrant.replace(/\bproduct\b/g, q(schema)).replaceAll('ACCOUNT_EXPORT_WORKER_ROLE', q(runtimeRole)));
+  await runtime.$transaction(tx => verifySavedWorkReader(tx, true));
+  await db.$executeRaw`INSERT INTO guide_transcriptions (conversation_id,id,adapter_version,consent,audio_digest,transcript,status)
+    VALUES (${conversationId},${randomUUID()}::uuid,'clip-v1','guide-clip-v1',${digest('owned')},'Reviewable personal transcript.','ready'),
+      (${classId},${randomUUID()}::uuid,'clip-v1','guide-clip-v1',${digest('class')},'Classroom transcript.','ready')`;
+  const transcripts = (await runtime.$transaction(tx => readSavedWork(tx, uid, personal, true))).savedAsk.clipTranscripts;
+  assert.deepEqual(transcripts.map(item => item.text), ['Reviewable personal transcript.']);
+  await assert.rejects(runtime.$queryRaw`SELECT audio FROM guide_transcriptions`, /permission denied/i);
   for (const [actor, workspace] of [[uid,shared],[uid,foreign],[outsider,personal]]) {
     await assert.rejects(capture(actor,workspace), error=>error.getStatus()===404);
   }

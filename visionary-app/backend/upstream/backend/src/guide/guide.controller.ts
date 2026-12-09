@@ -3,6 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import type { Request } from 'express';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
+import { readProjectPart } from '../projects/read-project-part';
+import { guideClipReview, guideClipsEnabled, guideClipUpload } from './guide-clip.contract';
 import { archiveInput, cancelTurnInput, createConversation, draftInput, guideId, guideTitleInput, guideViewInput, guideWorkspace, historyQuery, sequenceQuery, turnInput } from './guide.contract';
 import { GuideService } from './guide.service';
 import { guideAskEnabled, IntelligenceGateway } from './intelligence-gateway';
@@ -113,8 +115,27 @@ export class GuideController extends ProductRequestAuthority {
   @Post('transcriptions')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
-  async transcribe(@Req() req: Request, @Param('workspaceId') workspaceId: string) {
-    await this.guide.requireWorkspace(await this.actor(req, workspaceId, 'voice', 10, true));
-    this.intelligence.unavailable('voice');
+  async transcribe(@Req() req: Request, @Param('workspaceId') workspaceId: string, @Query() query: unknown) {
+    const actor = await this.actor(req, workspaceId, 'clip-upload', 10, true);
+    if (!guideClipsEnabled(this.config)) {
+      await this.guide.requireWorkspace(actor);
+      this.intelligence.unavailable('voice');
+    }
+    const upload = guideClipUpload(query);
+    const source = await this.guide.voiceContext(actor, upload.conversationId);
+    const pcm = await readProjectPart(req, upload.size);
+    const { uid } = await this.commandAccount(req, false);
+    if (uid !== actor.uid) throw new NotFoundException('Voice clip transcription is unavailable.');
+    return this.guide.queueClip(actor, upload, source, pcm, await this.service.me(uid));
+  }
+
+  @Post('transcriptions/:clipId/review')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async reviewTranscription(@Req() req: Request, @Param('workspaceId') workspaceId: string, @Param('clipId') id: string,
+    @Body() body: unknown) {
+    const actor = await this.actor(req, workspaceId, 'clip-review', 30, true);
+    if (!guideClipsEnabled(this.config)) this.intelligence.unavailable('voice');
+    return this.guide.reviewClip(actor, guideId(id), guideClipReview(body));
   }
 }

@@ -5541,6 +5541,7 @@
         "frontend/src/components/dashboard/DashboardTopbar.jsx",
         "frontend/src/components/dashboard/DataDiagramRepresentation.jsx",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx",
+        "frontend/src/components/dashboard/GuideClipComposer.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
         "frontend/src/components/dashboard/LearningRepresentation.jsx",
         "frontend/src/components/dashboard/LessonTutor.jsx",
@@ -5636,6 +5637,7 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/guideClient.js",
         "frontend/src/services/journeys.ts",
         "frontend/src/services/learningResumeClient.js",
         "frontend/src/services/lessonTutorClient.js",
@@ -5742,6 +5744,13 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
+        "frontend/src/components/dashboard/GuideClipComposer.jsx:207:7",
+        "frontend/src/components/dashboard/GuideClipComposer.jsx:209:19",
+        "frontend/src/components/dashboard/GuideClipComposer.jsx:211:7",
+        "frontend/src/components/dashboard/GuideClipComposer.jsx:216:7",
+        "frontend/src/components/dashboard/GuideClipComposer.jsx:219:7",
+        "frontend/src/components/dashboard/GuideClipComposer.jsx:225:48",
+        "frontend/src/components/dashboard/GuideClipComposer.jsx:228:7",
         "frontend/src/components/dashboard/LearningRepresentation.jsx:17:3",
         "frontend/src/components/dashboard/LearningRepresentation.jsx:21:28",
         "frontend/src/components/dashboard/LearningRepresentation.jsx:23:4",
@@ -5764,14 +5773,15 @@
         "frontend/src/components/dashboard/LessonTutor.jsx:77:7",
         "frontend/src/components/dashboard/LessonTutor.jsx:82:5",
         "frontend/src/components/dashboard/LessonTutor.jsx:95:74",
-        "frontend/src/components/dashboard/LiveVoiceControls.jsx:79:30",
-        "frontend/src/components/dashboard/LiveVoiceControls.jsx:80:52",
-        "frontend/src/components/dashboard/LiveVoiceControls.jsx:81:62",
-        "frontend/src/components/dashboard/LiveVoiceControls.jsx:91:57",
-        "frontend/src/components/dashboard/LiveVoiceControls.jsx:92:78",
-        "frontend/src/components/dashboard/LiveVoiceControls.jsx:95:54",
-        "frontend/src/components/dashboard/LiveVoiceControls.jsx:96:35",
-        "frontend/src/components/dashboard/LiveVoiceControls.jsx:98:46",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:82:30",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:83:52",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:84:62",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:94:57",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:95:78",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:98:54",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:99:35",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:101:64",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:102:21",
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx:5:896",
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx:5:1365",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:44:5",
@@ -5819,6 +5829,8 @@
         "adaptive-practice",
         "learning-resume-position",
         "durable-teaching-loop-sessions",
+        "guide-conversation-continuity",
+        "guide-voice-clips",
         "live-voice",
         "voice-and-visual-learning",
         "offline-and-two-device-learning",
@@ -6045,6 +6057,7 @@
         "frontend/src/components/dashboard/DashboardTopbar.jsx",
         "frontend/src/components/dashboard/DataDiagramRepresentation.jsx",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx",
+        "frontend/src/components/dashboard/GuideClipComposer.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
         "frontend/src/components/dashboard/LearningRepresentation.jsx",
         "frontend/src/components/dashboard/LessonTutor.jsx",
@@ -6140,6 +6153,7 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/guideClient.js",
         "frontend/src/services/journeys.ts",
         "frontend/src/services/learningResumeClient.js",
         "frontend/src/services/lessonTutorClient.js",
@@ -6246,6 +6260,13 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
+        "frontend/src/components/dashboard/GuideClipComposer.jsx:207:7",
+        "frontend/src/components/dashboard/GuideClipComposer.jsx:209:19",
+        "frontend/src/components/dashboard/GuideClipComposer.jsx:211:7",
+        "frontend/src/components/dashboard/GuideClipComposer.jsx:216:7",
+        "frontend/src/components/dashboard/GuideClipComposer.jsx:219:7",
+        "frontend/src/components/dashboard/GuideClipComposer.jsx:225:48",
+        "frontend/src/components/dashboard/GuideClipComposer.jsx:228:7",
         "frontend/src/components/dashboard/LearningRepresentation.jsx:17:3",
         "frontend/src/components/dashboard/LearningRepresentation.jsx:21:28",
         "frontend/src/components/dashboard/LearningRepresentation.jsx:23:4",
@@ -6268,14 +6289,15 @@
         "frontend/src/components/dashboard/LessonTutor.jsx:77:7",
         "frontend/src/components/dashboard/LessonTutor.jsx:82:5",
         "frontend/src/components/dashboard/LessonTutor.jsx:95:74",
-        "frontend/src/components/dashboard/LiveVoiceControls.jsx:79:30",
-        "frontend/src/components/dashboard/LiveVoiceControls.jsx:80:52",
-        "frontend/src/components/dashboard/LiveVoiceControls.jsx:81:62",
-        "frontend/src/components/dashboard/LiveVoiceControls.jsx:91:57",
-        "frontend/src/components/dashboard/LiveVoiceControls.jsx:92:78",
-        "frontend/src/components/dashboard/LiveVoiceControls.jsx:95:54",
-        "frontend/src/components/dashboard/LiveVoiceControls.jsx:96:35",
-        "frontend/src/components/dashboard/LiveVoiceControls.jsx:98:46",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:82:30",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:83:52",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:84:62",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:94:57",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:95:78",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:98:54",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:99:35",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:101:64",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:102:21",
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx:5:896",
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx:5:1365",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:44:5",
@@ -6323,6 +6345,8 @@
         "adaptive-practice",
         "learning-resume-position",
         "durable-teaching-loop-sessions",
+        "guide-conversation-continuity",
+        "guide-voice-clips",
         "live-voice",
         "voice-and-visual-learning",
         "personal-curriculum"
@@ -6358,6 +6382,7 @@
         "frontend/src/components/dashboard/DashboardTopbar.jsx",
         "frontend/src/components/dashboard/DataDiagramRepresentation.jsx",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx",
+        "frontend/src/components/dashboard/GuideClipComposer.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
         "frontend/src/components/dashboard/LearningRepresentation.jsx",
         "frontend/src/components/dashboard/LessonTutor.jsx",
@@ -6453,6 +6478,7 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/guideClient.js",
         "frontend/src/services/journeys.ts",
         "frontend/src/services/learningResumeClient.js",
         "frontend/src/services/lessonTutorClient.js",
@@ -6559,6 +6585,13 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
+        "frontend/src/components/dashboard/GuideClipComposer.jsx:207:7",
+        "frontend/src/components/dashboard/GuideClipComposer.jsx:209:19",
+        "frontend/src/components/dashboard/GuideClipComposer.jsx:211:7",
+        "frontend/src/components/dashboard/GuideClipComposer.jsx:216:7",
+        "frontend/src/components/dashboard/GuideClipComposer.jsx:219:7",
+        "frontend/src/components/dashboard/GuideClipComposer.jsx:225:48",
+        "frontend/src/components/dashboard/GuideClipComposer.jsx:228:7",
         "frontend/src/components/dashboard/LearningRepresentation.jsx:17:3",
         "frontend/src/components/dashboard/LearningRepresentation.jsx:21:28",
         "frontend/src/components/dashboard/LearningRepresentation.jsx:23:4",
@@ -6581,14 +6614,15 @@
         "frontend/src/components/dashboard/LessonTutor.jsx:77:7",
         "frontend/src/components/dashboard/LessonTutor.jsx:82:5",
         "frontend/src/components/dashboard/LessonTutor.jsx:95:74",
-        "frontend/src/components/dashboard/LiveVoiceControls.jsx:79:30",
-        "frontend/src/components/dashboard/LiveVoiceControls.jsx:80:52",
-        "frontend/src/components/dashboard/LiveVoiceControls.jsx:81:62",
-        "frontend/src/components/dashboard/LiveVoiceControls.jsx:91:57",
-        "frontend/src/components/dashboard/LiveVoiceControls.jsx:92:78",
-        "frontend/src/components/dashboard/LiveVoiceControls.jsx:95:54",
-        "frontend/src/components/dashboard/LiveVoiceControls.jsx:96:35",
-        "frontend/src/components/dashboard/LiveVoiceControls.jsx:98:46",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:82:30",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:83:52",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:84:62",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:94:57",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:95:78",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:98:54",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:99:35",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:101:64",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:102:21",
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx:5:896",
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx:5:1365",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:44:5",
@@ -6635,6 +6669,8 @@
         "adaptive-practice",
         "learning-resume-position",
         "durable-teaching-loop-sessions",
+        "guide-conversation-continuity",
+        "guide-voice-clips",
         "live-voice",
         "voice-and-visual-learning",
         "personal-curriculum"
@@ -7196,6 +7232,7 @@
         "frontend/src/components/dashboard/DashboardSidebar.jsx",
         "frontend/src/components/dashboard/DashboardTopbar.jsx",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx",
+        "frontend/src/components/dashboard/GuideClipComposer.jsx",
         "frontend/src/components/dashboard/GuideConversationTitle.jsx",
         "frontend/src/components/dashboard/GuideConversations.jsx",
         "frontend/src/components/dashboard/GuideDraftComposer.jsx",
@@ -7342,18 +7379,25 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
-        "frontend/src/components/dashboard/GuideConversations.jsx:36:11",
-        "frontend/src/components/dashboard/GuideConversations.jsx:51:10",
-        "frontend/src/components/dashboard/GuideConversations.jsx:57:7",
-        "frontend/src/components/dashboard/GuideConversations.jsx:62:7",
-        "frontend/src/components/dashboard/GuideConversations.jsx:173:72",
-        "frontend/src/components/dashboard/GuideConversations.jsx:181:76",
-        "frontend/src/components/dashboard/GuideConversations.jsx:184:11",
-        "frontend/src/components/dashboard/GuideConversations.jsx:188:13",
-        "frontend/src/components/dashboard/GuideConversations.jsx:208:29",
-        "frontend/src/components/dashboard/GuideConversations.jsx:213:11",
-        "frontend/src/components/dashboard/GuideConversations.jsx:225:18",
-        "frontend/src/components/dashboard/GuideConversations.jsx:260:11",
+        "frontend/src/components/dashboard/GuideClipComposer.jsx:207:7",
+        "frontend/src/components/dashboard/GuideClipComposer.jsx:209:19",
+        "frontend/src/components/dashboard/GuideClipComposer.jsx:211:7",
+        "frontend/src/components/dashboard/GuideClipComposer.jsx:216:7",
+        "frontend/src/components/dashboard/GuideClipComposer.jsx:219:7",
+        "frontend/src/components/dashboard/GuideClipComposer.jsx:225:48",
+        "frontend/src/components/dashboard/GuideClipComposer.jsx:228:7",
+        "frontend/src/components/dashboard/GuideConversations.jsx:37:11",
+        "frontend/src/components/dashboard/GuideConversations.jsx:52:10",
+        "frontend/src/components/dashboard/GuideConversations.jsx:58:7",
+        "frontend/src/components/dashboard/GuideConversations.jsx:63:7",
+        "frontend/src/components/dashboard/GuideConversations.jsx:176:72",
+        "frontend/src/components/dashboard/GuideConversations.jsx:184:76",
+        "frontend/src/components/dashboard/GuideConversations.jsx:187:11",
+        "frontend/src/components/dashboard/GuideConversations.jsx:191:13",
+        "frontend/src/components/dashboard/GuideConversations.jsx:213:29",
+        "frontend/src/components/dashboard/GuideConversations.jsx:218:11",
+        "frontend/src/components/dashboard/GuideConversations.jsx:230:18",
+        "frontend/src/components/dashboard/GuideConversations.jsx:265:11",
         "frontend/src/components/dashboard/GuideConversationTitle.jsx:68:29",
         "frontend/src/components/dashboard/GuideConversationTitle.jsx:70:7",
         "frontend/src/components/dashboard/GuideConversationTitle.jsx:75:33",
@@ -7368,14 +7412,15 @@
         "frontend/src/components/dashboard/GuideDraftComposer.jsx:232:23",
         "frontend/src/components/dashboard/GuideDraftComposer.jsx:238:11",
         "frontend/src/components/dashboard/GuideDraftComposer.jsx:239:11",
-        "frontend/src/components/dashboard/LiveVoiceControls.jsx:79:30",
-        "frontend/src/components/dashboard/LiveVoiceControls.jsx:80:52",
-        "frontend/src/components/dashboard/LiveVoiceControls.jsx:81:62",
-        "frontend/src/components/dashboard/LiveVoiceControls.jsx:91:57",
-        "frontend/src/components/dashboard/LiveVoiceControls.jsx:92:78",
-        "frontend/src/components/dashboard/LiveVoiceControls.jsx:95:54",
-        "frontend/src/components/dashboard/LiveVoiceControls.jsx:96:35",
-        "frontend/src/components/dashboard/LiveVoiceControls.jsx:98:46",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:82:30",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:83:52",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:84:62",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:94:57",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:95:78",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:98:54",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:99:35",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:101:64",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:102:21",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:118:17",
@@ -7400,6 +7445,7 @@
         "adaptive-practice",
         "learning-resume-position",
         "guide-conversation-continuity",
+        "guide-voice-clips",
         "live-voice",
         "ask-guide-model-turn",
         "voice-and-visual-learning",
@@ -8348,6 +8394,7 @@
         "adaptive-practice",
         "learning-resume-position",
         "guide-conversation-continuity",
+        "guide-voice-clips",
         "private-project-source-drafts",
         "private-project-copilot",
         "private-project-runs",
@@ -13034,6 +13081,7 @@
         "adaptive-practice",
         "learning-resume-position",
         "guide-conversation-continuity",
+        "guide-voice-clips",
         "private-project-source-drafts",
         "private-project-copilot",
         "private-project-runs",
@@ -15570,7 +15618,7 @@
       "controller": "GuideController",
       "handler": "list",
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "line": 25,
+      "line": 27,
       "column": 3
     },
     {
@@ -15579,7 +15627,7 @@
       "controller": "GuideController",
       "handler": "create",
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "line": 33,
+      "line": 35,
       "column": 3
     },
     {
@@ -15588,7 +15636,7 @@
       "controller": "GuideController",
       "handler": "detail",
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "line": 40,
+      "line": 42,
       "column": 3
     },
     {
@@ -15597,7 +15645,7 @@
       "controller": "GuideController",
       "handler": "archive",
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "line": 53,
+      "line": 55,
       "column": 3
     },
     {
@@ -15606,7 +15654,7 @@
       "controller": "GuideController",
       "handler": "draft",
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "line": 46,
+      "line": 48,
       "column": 3
     },
     {
@@ -15615,7 +15663,7 @@
       "controller": "GuideController",
       "handler": "rename",
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "line": 60,
+      "line": 62,
       "column": 3
     },
     {
@@ -15624,7 +15672,7 @@
       "controller": "GuideController",
       "handler": "turn",
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "line": 80,
+      "line": 82,
       "column": 3
     },
     {
@@ -15633,7 +15681,7 @@
       "controller": "GuideController",
       "handler": "cancel",
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "line": 104,
+      "line": 106,
       "column": 3
     },
     {
@@ -15642,7 +15690,7 @@
       "controller": "GuideController",
       "handler": "events",
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "line": 98,
+      "line": 100,
       "column": 3
     },
     {
@@ -15651,7 +15699,16 @@
       "controller": "GuideController",
       "handler": "transcribe",
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "line": 113,
+      "line": 115,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/:workspaceId/guide/transcriptions/:clipId/review",
+      "controller": "GuideController",
+      "handler": "reviewTranscription",
+      "file": "backend/upstream/backend/src/guide/guide.controller.ts",
+      "line": 132,
       "column": 3
     },
     {
@@ -15660,7 +15717,7 @@
       "controller": "GuideController",
       "handler": "view",
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "line": 67,
+      "line": 69,
       "column": 3
     },
     {
@@ -15669,7 +15726,7 @@
       "controller": "GuideController",
       "handler": "saveView",
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "line": 73,
+      "line": 75,
       "column": 3
     },
     {
@@ -36227,9 +36284,272 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:36:11",
+      "id": "frontend/src/components/dashboard/GuideClipComposer.jsx:207:7",
+      "file": "frontend/src/components/dashboard/GuideClipComposer.jsx",
+      "line": 207,
+      "column": 7,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => endCapture(true)}"
+        }
+      ],
+      "calls": [
+        "endCapture"
+      ],
+      "disabled": null,
+      "declarationSha256": "158de2dd02b36fae7ab8c801909a577d30043ba40b734a854d6c0bc3b26f6ffb",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice",
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Records a bounded clip with explicit upload, restores the current transcription from the server, and applies the reviewed text to a revision-checked draft.",
+      "followUp": [
+        "AI-16",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
+        "POST /api/workspaces/:workspaceId/guide/transcriptions",
+        "POST /api/workspaces/:workspaceId/guide/transcriptions/:clipId/review"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuideClipComposer.jsx:209:19",
+      "file": "frontend/src/components/dashboard/GuideClipComposer.jsx",
+      "line": 209,
+      "column": 19,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => endCapture(false)}"
+        }
+      ],
+      "calls": [
+        "endCapture"
+      ],
+      "disabled": null,
+      "declarationSha256": "990461f8213fb93a4a3540be4eb9c6f695200de406707c171aa1092c32418c90",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice",
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Records a bounded clip with explicit upload, restores the current transcription from the server, and applies the reviewed text to a revision-checked draft.",
+      "followUp": [
+        "AI-16",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
+        "POST /api/workspaces/:workspaceId/guide/transcriptions",
+        "POST /api/workspaces/:workspaceId/guide/transcriptions/:clipId/review"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuideClipComposer.jsx:211:7",
+      "file": "frontend/src/components/dashboard/GuideClipComposer.jsx",
+      "line": 211,
+      "column": 7,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{record}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={voiceBusy}",
+      "declarationSha256": "03d4c5458da3ab4bba1bfaefde64867081a4fa2db8dd2a769a3ac0c5638800cb",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice",
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Records a bounded clip with explicit upload, restores the current transcription from the server, and applies the reviewed text to a revision-checked draft.",
+      "followUp": [
+        "AI-16",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
+        "POST /api/workspaces/:workspaceId/guide/transcriptions",
+        "POST /api/workspaces/:workspaceId/guide/transcriptions/:clipId/review"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuideClipComposer.jsx:216:7",
+      "file": "frontend/src/components/dashboard/GuideClipComposer.jsx",
+      "line": 216,
+      "column": 7,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{upload}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={!ready}",
+      "declarationSha256": "27534f0bca383f79257b0379ccb59499b629ec2da6be6e5900e88379f315c0ca",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice",
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Records a bounded clip with explicit upload, restores the current transcription from the server, and applies the reviewed text to a revision-checked draft.",
+      "followUp": [
+        "AI-16",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
+        "POST /api/workspaces/:workspaceId/guide/transcriptions",
+        "POST /api/workspaces/:workspaceId/guide/transcriptions/:clipId/review"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuideClipComposer.jsx:219:7",
+      "file": "frontend/src/components/dashboard/GuideClipComposer.jsx",
+      "line": 219,
+      "column": 7,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => { setStaged(null); setNotice(null); }}"
+        }
+      ],
+      "calls": [
+        "setNotice",
+        "setStaged"
+      ],
+      "disabled": "disabled={Boolean(busy)}",
+      "declarationSha256": "cb71429406f349f9c3e153d55c198c44f4d35e89da7632c59c68dd54c5380355",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice",
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Records a bounded clip with explicit upload, restores the current transcription from the server, and applies the reviewed text to a revision-checked draft.",
+      "followUp": [
+        "AI-16",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
+        "POST /api/workspaces/:workspaceId/guide/transcriptions",
+        "POST /api/workspaces/:workspaceId/guide/transcriptions/:clipId/review"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuideClipComposer.jsx:225:48",
+      "file": "frontend/src/components/dashboard/GuideClipComposer.jsx",
+      "line": 225,
+      "column": 48,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => review('apply')}"
+        }
+      ],
+      "calls": [
+        "review"
+      ],
+      "disabled": "disabled={!ready || draftPending || activeAsk || busy === 'discard' || detail.context?.state === 'unavailable'}",
+      "declarationSha256": "264ba9d0cae4afe4a2073868ad13d82bb37a772094e253c726a0c46f19c9856a",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice",
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Records a bounded clip with explicit upload, restores the current transcription from the server, and applies the reviewed text to a revision-checked draft.",
+      "followUp": [
+        "AI-16",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
+        "POST /api/workspaces/:workspaceId/guide/transcriptions",
+        "POST /api/workspaces/:workspaceId/guide/transcriptions/:clipId/review"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuideClipComposer.jsx:228:7",
+      "file": "frontend/src/components/dashboard/GuideClipComposer.jsx",
+      "line": 228,
+      "column": 7,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => review('discard')}"
+        }
+      ],
+      "calls": [
+        "review"
+      ],
+      "disabled": "disabled={!ready || Boolean(busy)}",
+      "declarationSha256": "c3e93accb1523eaaffdab119aa4e1aa30cc543bd2222b0ac6db3f4d6ca33583c",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice",
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Records a bounded clip with explicit upload, restores the current transcription from the server, and applies the reviewed text to a revision-checked draft.",
+      "followUp": [
+        "AI-16",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
+        "POST /api/workspaces/:workspaceId/guide/transcriptions",
+        "POST /api/workspaces/:workspaceId/guide/transcriptions/:clipId/review"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:37:11",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 36,
+      "line": 37,
       "column": 11,
       "tag": "a",
       "events": [],
@@ -36256,9 +36576,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:51:10",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:52:10",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 51,
+      "line": 52,
       "column": 10,
       "tag": "form",
       "events": [
@@ -36294,9 +36614,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:57:7",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:58:7",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 57,
+      "line": 58,
       "column": 7,
       "tag": "input",
       "events": [
@@ -36330,9 +36650,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:62:7",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:63:7",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 62,
+      "line": 63,
       "column": 7,
       "tag": "select",
       "events": [
@@ -36366,9 +36686,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:173:72",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:176:72",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 173,
+      "line": 176,
       "column": 72,
       "tag": "ProductAction",
       "events": [
@@ -36402,9 +36722,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:181:76",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:184:76",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 181,
+      "line": 184,
       "column": 76,
       "tag": "ProductAction",
       "events": [
@@ -36438,9 +36758,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:184:11",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:187:11",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 184,
+      "line": 187,
       "column": 11,
       "tag": "GuideConversationTitle",
       "events": [
@@ -36472,9 +36792,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:188:13",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:191:13",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 188,
+      "line": 191,
       "column": 13,
       "tag": "LiveVoiceControls",
       "events": [
@@ -36487,7 +36807,7 @@
         "conversation.refetch"
       ],
       "disabled": null,
-      "declarationSha256": "306d85eae226c0669f1a1665426f9d70c850815cbf4bc81352e68575fd5bd687",
+      "declarationSha256": "978be7145a4c9b810551884b822a8c55857f1297517819679631472f3361b992",
       "routeIds": [
         "/dashboard/ask"
       ],
@@ -36508,9 +36828,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:208:29",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:213:29",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 208,
+      "line": 213,
       "column": 29,
       "tag": "GuideDraftComposer",
       "events": [
@@ -36546,9 +36866,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:213:11",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:218:11",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 213,
+      "line": 218,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -36580,9 +36900,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:225:18",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:230:18",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 225,
+      "line": 230,
       "column": 18,
       "tag": "ProductAction",
       "events": [
@@ -36614,9 +36934,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:260:11",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:265:11",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 260,
+      "line": 265,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -38835,9 +39155,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LiveVoiceControls.jsx:79:30",
+      "id": "frontend/src/components/dashboard/LiveVoiceControls.jsx:82:30",
       "file": "frontend/src/components/dashboard/LiveVoiceControls.jsx",
-      "line": 79,
+      "line": 82,
       "column": 30,
       "tag": "ProductAction",
       "events": [
@@ -38874,9 +39194,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LiveVoiceControls.jsx:80:52",
+      "id": "frontend/src/components/dashboard/LiveVoiceControls.jsx:83:52",
       "file": "frontend/src/components/dashboard/LiveVoiceControls.jsx",
-      "line": 80,
+      "line": 83,
       "column": 52,
       "tag": "ProductAction",
       "events": [
@@ -38913,9 +39233,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LiveVoiceControls.jsx:81:62",
+      "id": "frontend/src/components/dashboard/LiveVoiceControls.jsx:84:62",
       "file": "frontend/src/components/dashboard/LiveVoiceControls.jsx",
-      "line": 81,
+      "line": 84,
       "column": 62,
       "tag": "ProductAction",
       "events": [
@@ -38979,9 +39299,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LiveVoiceControls.jsx:91:57",
+      "id": "frontend/src/components/dashboard/LiveVoiceControls.jsx:94:57",
       "file": "frontend/src/components/dashboard/LiveVoiceControls.jsx",
-      "line": 91,
+      "line": 94,
       "column": 57,
       "tag": "ProductAction",
       "events": [
@@ -39018,9 +39338,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LiveVoiceControls.jsx:92:78",
+      "id": "frontend/src/components/dashboard/LiveVoiceControls.jsx:95:78",
       "file": "frontend/src/components/dashboard/LiveVoiceControls.jsx",
-      "line": 92,
+      "line": 95,
       "column": 78,
       "tag": "ProductAction",
       "events": [
@@ -39057,9 +39377,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LiveVoiceControls.jsx:95:54",
+      "id": "frontend/src/components/dashboard/LiveVoiceControls.jsx:98:54",
       "file": "frontend/src/components/dashboard/LiveVoiceControls.jsx",
-      "line": 95,
+      "line": 98,
       "column": 54,
       "tag": "ProductAction",
       "events": [
@@ -39096,9 +39416,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LiveVoiceControls.jsx:96:35",
+      "id": "frontend/src/components/dashboard/LiveVoiceControls.jsx:99:35",
       "file": "frontend/src/components/dashboard/LiveVoiceControls.jsx",
-      "line": 96,
+      "line": 99,
       "column": 35,
       "tag": "ProductAction",
       "events": [
@@ -39135,10 +39455,10 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/LiveVoiceControls.jsx:98:46",
+      "id": "frontend/src/components/dashboard/LiveVoiceControls.jsx:101:64",
       "file": "frontend/src/components/dashboard/LiveVoiceControls.jsx",
-      "line": 98,
-      "column": 46,
+      "line": 101,
+      "column": 64,
       "tag": "ProductAction",
       "events": [
         {
@@ -39149,6 +39469,43 @@
       "calls": [],
       "disabled": null,
       "declarationSha256": "2962c88d98bfd8cfd4c438607adb3447a00018b685e666dae360ea22d046ad1e",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice",
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores the owner's saved voice choice and turn, and requests microphone access after product consent and runtime admission.",
+      "followUp": [
+        "AI-16",
+        "AI-17",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/voice/sessions/:sessionId",
+        "POST /api/workspaces/:workspaceId/voice/sessions/:sessionId/mode",
+        "POST /api/workspaces/:workspaceId/voice/sessions/:sessionId/connect"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/LiveVoiceControls.jsx:102:21",
+      "file": "frontend/src/components/dashboard/LiveVoiceControls.jsx",
+      "line": 102,
+      "column": 21,
+      "tag": "GuideClipComposer",
+      "events": [
+        {
+          "event": "onCaptureChange",
+          "expression": "{setCapturingClip}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "98400443ed650515b58c7f38016a023320c7ac82950fdde2dd4979ee77903dd4",
       "routeIds": [
         "/dashboard/learn",
         "/dashboard/learn/:topicId",
@@ -63786,8 +64143,12 @@
       "sourceSha256": "710a818d3aa38cdc883d1f354d56c4da5a0851a07e269b2c9794ef8ff02c955d"
     },
     {
+      "file": "frontend/src/components/dashboard/GuideClipComposer.jsx",
+      "sourceSha256": "9aca7ebbf94fb6e360d85e21675916e24601c130840a92e0e7301b20956d72d4"
+    },
+    {
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "sourceSha256": "9ca1b51cf420ee2da1d6288f747d013e337be449230c902d5f35c6bafdbaf467"
+      "sourceSha256": "34bd6b9df785955cec63646404f84dbb0348a4debb7aba1ab4ae2925ab94023b"
     },
     {
       "file": "frontend/src/components/dashboard/GuideConversationTitle.jsx",
@@ -63847,7 +64208,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/LiveVoiceControls.jsx",
-      "sourceSha256": "ee58d38f42e5d5c38aab8e6dec5b8c5dea2bdba32d43a154da13840ed5db9d73"
+      "sourceSha256": "07472c95200ba6536204af91f7c0013c1be84a6bd5042dc532268f6f51e608e2"
     },
     {
       "file": "frontend/src/components/dashboard/NumberLineRepresentation.jsx",
@@ -65087,7 +65448,7 @@
     },
     {
       "file": "frontend/src/services/guideClient.js",
-      "sourceSha256": "26f93084fda29e4e1f49eea6edbe2356fa463a0c7c95746bf0fc5fe892c64e8a"
+      "sourceSha256": "a17c70ba0636ea6edc9462f2af4780b5b8f446d61f1d8998a8c8e246b9b85e41"
     },
     {
       "file": "frontend/src/services/journeyEligibility.ts",
@@ -65297,7 +65658,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "sourceSha256": "8773eb51956b8857be6ca7cf7da8d177e990e5ad05416fa8b5b97275a0a752ee"
+      "sourceSha256": "82f82f8a59f0f0311960c3dbc3bf88e4581e7644fd315d5a5772ca9e05761fec"
     },
     {
       "file": "backend/upstream/backend/src/guide/intelligence-status.controller.ts",
@@ -66930,6 +67291,21 @@
           "POST /api/workspaces/:workspaceId/guide/view"
         ]
       },
+      "frontend/src/components/dashboard/GuideClipComposer.jsx": {
+        "profile": "authenticated-account",
+        "state": "connected",
+        "execution": "server",
+        "reason": "Records a bounded clip with explicit upload, restores the current transcription from the server, and applies the reviewed text to a revision-checked draft.",
+        "followUp": [
+          "AI-16",
+          "SYNC-02"
+        ],
+        "endpoints": [
+          "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
+          "POST /api/workspaces/:workspaceId/guide/transcriptions",
+          "POST /api/workspaces/:workspaceId/guide/transcriptions/:clipId/review"
+        ]
+      },
       "frontend/src/components/dashboard/LiveVoiceControls.jsx": {
         "profile": "authenticated-account",
         "state": "connected",
@@ -68450,6 +68826,28 @@
         ]
       },
       {
+        "id": "guide-voice-clips",
+        "state": "connected",
+        "execution": "server",
+        "routes": [
+          "/dashboard/ask"
+        ],
+        "files": [
+          "frontend/src/components/dashboard/GuideClipComposer.jsx",
+          "frontend/src/services/guideClient.js"
+        ],
+        "reason": "A consented voice clip is queued under the owner's conversation. The worker saves the reviewable transcript for the next sign-in and explicit application updates the draft atomically. Hosted provider qualification is pending.",
+        "followUp": [
+          "AI-16",
+          "SYNC-02"
+        ],
+        "endpoints": [
+          "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
+          "POST /api/workspaces/:workspaceId/guide/transcriptions",
+          "POST /api/workspaces/:workspaceId/guide/transcriptions/:clipId/review"
+        ]
+      },
+      {
         "id": "live-voice",
         "state": "connected",
         "execution": "server",
@@ -69179,12 +69577,12 @@
   },
   "counts": {
     "routes": 71,
-    "registeredEndpoints": 235,
-    "controlDeclarations": 1298,
-    "routeReachableDeclarations": 1245,
-    "controlFiles": 192,
+    "registeredEndpoints": 236,
+    "controlDeclarations": 1306,
+    "routeReachableDeclarations": 1253,
+    "controlFiles": 193,
     "states": {
-      "connected": 1162,
+      "connected": 1170,
       "preview": 18,
       "missing": 58,
       "intentionally-unreleased": 60

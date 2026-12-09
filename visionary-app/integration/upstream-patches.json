@@ -1072,6 +1072,22 @@
           "afterSha256": "ad5475c698eb779345741f2fb3807171077e7d658e34676664f71ee74ecd4b1a"
         }
       ]
+    },
+    {
+      "id": "2026-12-09-guide-voice-clips-schema",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, WP-03 and §6.4.",
+      "reason": "Add leased Guide clip transcription, reviewed transcript state and a worker heartbeat.",
+      "diff": "integration/upstream-patches/2026-12-09-guide-voice-clips-schema.patch",
+      "diffSha256": "e5999488b47a83df66e814d2a2fe27ea2666c4100aea79eb0b3476f4aafc4306",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "ad5475c698eb779345741f2fb3807171077e7d658e34676664f71ee74ecd4b1a",
+          "afterSha256": "0e54f27af65c6cff7a4123bf52907febf5097ec375f6fccfbe510e5ba8339019"
+        }
+      ]
     }
   ]
 }

@@ -9,6 +9,11 @@ const counter = value => Number.isSafeInteger(value) && value >= 0 && value <= 2
 const unconfirmed = () => Object.assign(new Error('Your saved conversation could not be confirmed.'), { status: 503 });
 const reference = value => typeof value === 'string' && uuid.test(value);
 const runStates = ['pending', 'running', 'completed', 'failed', 'cancelled'];
+const clipStates = ['queued', 'running', 'ready', 'failed', 'discarded', 'applied'];
+export const guideClipSeconds = 15;
+export const guideClipPacketBytes = 640;
+export const guideClipMinimumBytes = 6400;
+export const guideClipConsent = 'guide-clip-v1';
 export const guideHistoryFilters = ['all', 'general', 'lesson', 'curriculum', 'classwork'];
 const historyCursor = value => typeof value === 'string' && value.length === 61 && value[24] === '~' &&
   timestamp(value.slice(0, 24)) && reference(value.slice(25));
@@ -101,6 +106,18 @@ function draftRecord(draft) {
   return draft;
 }
 
+function clipRecord(clip) {
+  if (!reference(clip?.id) || !clipStates.includes(clip.status) || !timestamp(clip.createdAt) || !timestamp(clip.updatedAt) ||
+      (clip.status === 'ready' ? !boundedText(clip.transcript, 2000) : clip.transcript !== null)) throw unconfirmed();
+  return clip;
+}
+
+function clipState(voiceClips) {
+  if (!['ready', 'degraded', 'awaiting_model_runtime'].includes(voiceClips?.state) ||
+      (voiceClips.state === 'ready' ? !boundedText(voiceClips.adapterVersion, 80) : voiceClips.adapterVersion !== null)) throw unconfirmed();
+  return { state: voiceClips.state, clip: voiceClips.clip === null ? null : clipRecord(voiceClips.clip) };
+}
+
 function conversationContext(value) {
   if (value === null || value?.state === 'unavailable') return value;
   if (value?.kind === 'classwork') {
@@ -177,7 +194,8 @@ export function guideClient(uid, workspaceId, currentAccount, transport = reques
             (reply.run.draftRevision != null && !positive(reply.run.draftRevision)) ||
             (reply.run.cancelling !== undefined && (reply.run.cancelling !== true || !['pending','running'].includes(reply.run.status)))))) throw unconfirmed();
       return { conversation, draft: reply.draft === null ? null : draftRecord(reply.draft), context: conversationContext(reply.context),
-        turns: reply.turns, before: reply.before, run: reply.run };
+        turns: reply.turns, before: reply.before, run: reply.run,
+        ...(reply.voiceClips !== undefined && { voiceClips: clipState(reply.voiceClips) }) };
     },
     create(command, signal) { return write(base, command.conversationId, command, 'guide.conversation.created', 1, signal); },
     save(id, command, signal) {
@@ -188,6 +206,28 @@ export function guideClient(uid, workspaceId, currentAccount, transport = reques
     },
     rename(id, command, signal) {
       return write(conversationPath(id) + '/title', id, command, 'guide.conversation.renamed', command.expectedRevision + 1, signal);
+    },
+    async uploadClip(conversationId, clipId, audio, signal) {
+      guard();
+      if (!reference(conversationId) || !reference(clipId) || audio.size < guideClipMinimumBytes ||
+          audio.size > guideClipSeconds * 32000 || audio.size % guideClipPacketBytes) throw unconfirmed();
+      const query = new URLSearchParams({ conversationId, clipId, bytes: String(audio.size), consent: guideClipConsent });
+      const reply = await transport(guide + '/transcriptions?' + query, {
+        accountId: uid, signal, beforeSend: guard, method: 'POST', bytes: audio,
+      });
+      signal?.throwIfAborted();
+      guard();
+      if (reply?.version !== 1 || reply.uid !== uid || reply.workspaceId !== workspaceId ||
+          reply.conversationId !== conversationId || reply.clip?.id !== clipId || typeof reply.replayed !== 'boolean') throw unconfirmed();
+      return clipRecord(reply.clip);
+    },
+    async reviewClip(conversationId, clipId, command, signal) {
+      if (!reference(conversationId) || !reference(clipId)) throw unconfirmed();
+      const revision = command.decision === 'apply' ? command.expectedRevision + 1 : 1;
+      const reply = await write(guide + '/transcriptions/' + clipId + '/review', conversationId,
+        { ...command, conversationId }, 'guide.clip.' + command.decision, revision, signal);
+      if (reply.clipId !== clipId) throw unconfirmed();
+      return reply;
     },
     async submit(id, command, signal) {
       const reply = await write(conversationPath(id) + '/turns', id, command, 'guide.turn.submitted', command.expectedRevision, signal);

@@ -21,6 +21,8 @@ import type { ProductProjects } from '../projects/product-projects';
 import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-identity';
 import { workspaceCloudSqlTarget } from '../workspaces/workspace-sql-target';
 import { guideAskEnabled } from '../guide/intelligence-gateway';
+import { guideClipsEnabled } from '../guide/guide-clip.contract';
+import { verifyGuideClipAccess } from '../guide/guide-clip-store';
 
 type Dependency = 'cloudSql' | 'firestore' | 'cloudStorage' | 'projectSql';
 type Probe = (signal: AbortSignal) => Promise<void>;
@@ -297,6 +299,7 @@ export function productionReadiness(
         if (transferEnabled) await checkLocalMigrationAccess(tx, projectTransfer, guideTransfer);
         const classroomEnabled = config.get('DATA_CLASSROOM_ENABLED') === 'true';
         if (guideEnabled) await checkGuideAccess(tx, guideTransfer, guideAskEnabled(config));
+        if (guideClipsEnabled(config)) await verifyGuideClipAccess(tx);
         if (classroomEnabled) await verifyClassroomAccess(tx);
         if (guideEnabled && classroomEnabled) await checkClassroomGuideSchema(tx);
         if (config.get('DATA_ORGANIZATION_ENABLED') === 'true') await verifyOrganizationAccess(tx);

@@ -5,6 +5,8 @@ import { assertCloudSqlUrl, quoteIdentifier } from '../data/migration-identities
 import { workspaceCloudSqlTarget } from '../workspaces/workspace-sql-target';
 import { AskIntelligenceAdapter } from './ask-intelligence-adapter';
 import { AskRunWorker } from './ask-run-worker';
+import { GuideClipAdapter } from './guide-clip-adapter';
+import { GuideClipWorker } from './guide-clip-worker';
 
 async function main() {
   const config = new ConfigService();
@@ -17,7 +19,12 @@ async function main() {
       decodeURIComponent(url.username) !== role || url.searchParams.get('schema') !== schema) throw Error();
   const model = new AskIntelligenceAdapter(config.get<string>('GUIDE_MODEL_ORIGIN') ?? '');
   const db = new PrismaClient({ datasources: { db: { url: url.href } } });
-  const worker = new AskRunWorker(db, { role, schema, database: url.pathname.slice(1) }, model, config.get('DATA_CLASSROOM_ENABLED') === 'true');
+  const identity = { role, schema, database: url.pathname.slice(1) };
+  const classroom = config.get('DATA_CLASSROOM_ENABLED') === 'true';
+  const worker = new AskRunWorker(db, identity, model, classroom);
+  const clips = config.get('GUIDE_CLIP_WORKER_ENABLED') === 'true'
+    ? new GuideClipWorker(db, identity, new GuideClipAdapter(config.get<string>('VOICE_MODEL_ORIGIN') ?? ''), classroom)
+    : null;
   const stop = new AbortController();
   const interrupt = () => stop.abort();
   process.once('SIGTERM', interrupt);
@@ -25,14 +32,19 @@ async function main() {
   try {
     const until = Date.now() + 44_000;
     let version: string | null = null;
+    let clipVersion: string | null = null;
     let nextProbe = 0;
     while (!stop.signal.aborted && Date.now() < until) {
       if (Date.now() >= nextProbe) {
         version = await worker.probe(stop.signal);
+        if (clips) clipVersion = await clips.probe(stop.signal);
         nextProbe = Date.now() + 12_000;
       }
       if (Date.now() >= until) break;
-      if (!await worker.runOne(version, stop.signal)) await delay(800, undefined, { signal: stop.signal }).catch(() => undefined);
+      const ranAsk = await worker.runOne(version, stop.signal);
+      const ranClip = clips && Date.now() < until && !stop.signal.aborted
+        ? await clips.runOne(clipVersion, stop.signal) : false;
+      if (!ranAsk && !ranClip) await delay(800, undefined, { signal: stop.signal }).catch(() => undefined);
     }
   } finally {
     process.off('SIGTERM', interrupt);

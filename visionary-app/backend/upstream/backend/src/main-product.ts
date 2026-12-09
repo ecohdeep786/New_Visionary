@@ -14,6 +14,7 @@ import { ProductProjects } from './projects/product-projects';
 import { productionRuntimeSettings, boundProductionHttp, installProductionShutdown } from './platform/production-runtime';
 import { liveVoiceEnabled } from './voice/voice-intelligence';
 import { VoiceSocket } from './voice/voice-socket';
+import { guideClipsEnabled } from './guide/guide-clip.contract';
 
 export async function bootstrapProduct() {
   const app = await NestFactory.create(FirebaseProductModule, { bodyParser: false });
@@ -27,6 +28,7 @@ export async function bootstrapProduct() {
     publicRoot, origin, render: productPage(app, publicRoot, origin), trustedProxyHops: Number(config.get('AUTH_TRUST_PROXY_HOPS')), firebaseAuthDomain: config.get('FIREBASE_AUTH_DOMAIN'), releaseCommit: config.get('VISIONARY_RELEASE_COMMIT'), globalLogoutEnabled: globalLogoutEnabled(config.get('AUTH_GLOBAL_LOGOUT_ENABLED')),
     readiness: productionReadiness(config, app.get(WorkspaceRuntimeConnection), app.get(FirebaseProductService), app.get(ProductProjects)),
     microphone: liveVoiceEnabled(config),
+    clipMicrophone: guideClipsEnabled(config),
     requestTelemetry: config.get('PRODUCT_REQUEST_TELEMETRY_ENABLED') === 'true'
       ? event => console.log(JSON.stringify(event))
       : undefined,

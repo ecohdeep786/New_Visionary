@@ -1416,6 +1416,18 @@
         "POST /api/workspaces/:workspaceId/guide/view"
       ]
     },
+    "frontend/src/components/dashboard/GuideClipComposer.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Records a bounded clip with explicit upload, restores the current transcription from the server, and applies the reviewed text to a revision-checked draft.",
+      "followUp": ["AI-16", "SYNC-02"],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
+        "POST /api/workspaces/:workspaceId/guide/transcriptions",
+        "POST /api/workspaces/:workspaceId/guide/transcriptions/:clipId/review"
+      ]
+    },
     "frontend/src/components/dashboard/LiveVoiceControls.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
@@ -2773,6 +2785,20 @@
         "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/title",
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
+      ]
+    },
+    {
+      "id": "guide-voice-clips",
+      "state": "connected",
+      "execution": "server",
+      "routes": ["/dashboard/ask"],
+      "files": ["frontend/src/components/dashboard/GuideClipComposer.jsx", "frontend/src/services/guideClient.js"],
+      "reason": "A consented voice clip is queued under the owner's conversation. The worker saves the reviewable transcript for the next sign-in and explicit application updates the draft atomically. Hosted provider qualification is pending.",
+      "followUp": ["AI-16", "SYNC-02"],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
+        "POST /api/workspaces/:workspaceId/guide/transcriptions",
+        "POST /api/workspaces/:workspaceId/guide/transcriptions/:clipId/review"
       ]
     },
     {

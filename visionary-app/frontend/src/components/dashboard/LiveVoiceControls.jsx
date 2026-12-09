@@ -1,6 +1,8 @@
 import { Mic, MicOff } from 'lucide-react';
+import { useState } from 'react';
 import { useLiveVoice } from '@/hooks/useLiveVoice';
 import ProductAction from '@/components/ui/ProductAction';
+import GuideClipComposer from './GuideClipComposer';
 
 const voiceCopy = {
   'Live voice': ['लाइव आवाज़', 'লাইভ ভয়েস'],
@@ -57,8 +59,9 @@ function status(voice) {
   return 'Text mode';
 }
 
-export default function LiveVoiceControls({ uid, workspaceId, sessionId, locale, enabled, onTurn }) {
-  const voice = useLiveVoice({ uid, workspaceId, sessionId, enabled, onTurn });
+export default function LiveVoiceControls({ uid, workspaceId, sessionId, locale, enabled, onTurn, clipProps }) {
+  const [capturingClip, setCapturingClip] = useState(false);
+  const voice = useLiveVoice({ uid, workspaceId, sessionId, enabled: enabled && !capturingClip, onTurn });
   const t = key => voiceCopy[key]?.[locale === 'hi' ? 0 : locale === 'bn' ? 1 : -1] ?? key;
   const active = voice.phase === 'listening' || voice.phase === 'requesting_permission';
   const ready = voice.runtime === 'ready' && enabled;
@@ -75,7 +78,7 @@ export default function LiveVoiceControls({ uid, workspaceId, sessionId, locale,
         <p>{t('Your spoken question is saved.')}</p>
         <p className="v-muted break-words">{voice.turn.input}</p>
       </div>}
-      {voice.loaded && (ready || voice.mode !== 'text') && <div className="mt-2 flex flex-wrap gap-2">
+      {!capturingClip && voice.loaded && (ready || voice.mode !== 'text') && <div className="mt-2 flex flex-wrap gap-2">
         {ready && !active && <ProductAction busy={pending} onClick={() => voice.setMode('hands_free')}>{t('Enable voice')}</ProductAction>}
         {ready && voice.mode !== 'push_to_talk' && <ProductAction disabled={pending} onClick={() => voice.setMode('push_to_talk')}>{t('Push to talk')}</ProductAction>}
         {ready && active && voice.mode === 'push_to_talk' && <ProductAction
@@ -95,7 +98,9 @@ export default function LiveVoiceControls({ uid, workspaceId, sessionId, locale,
         {(active || voice.phase === 'connecting') && <ProductAction onClick={() => voice.setMode('paused')}>{t('Pause voice')}</ProductAction>}
         {voice.mode !== 'text' && <ProductAction disabled={voice.saving} variant="quiet" onClick={() => voice.setMode('text')}>{t('Use text only')}</ProductAction>}
       </div>}
-      {!ready && voice.failure && enabled && <ProductAction className="mt-2" onClick={voice.reconnect}>{t('Try voice again')}</ProductAction>}
+      {!capturingClip && !ready && voice.failure && enabled && <ProductAction className="mt-2" onClick={voice.reconnect}>{t('Try voice again')}</ProductAction>}
+      {clipProps && <GuideClipComposer {...clipProps} onCaptureChange={setCapturingClip}
+        voiceBusy={pending || active || ready && (voice.mode === 'hands_free' || voice.mode === 'push_to_talk')} />}
     </div>
   </section>;
 }

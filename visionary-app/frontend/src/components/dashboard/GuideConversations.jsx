@@ -9,6 +9,7 @@ import { guideAccessLost, guideClient, guideConversationKey, guideHistoryFilters
 import { useGuideReadingPosition, useSaveGuideView } from '@/hooks/useGuideView';
 import GuideDraftComposer from '@/components/dashboard/GuideDraftComposer';
 import LiveVoiceControls from '@/components/dashboard/LiveVoiceControls';
+import GuideClipComposer from '@/components/dashboard/GuideClipComposer';
 import GuideConversationTitle from '@/components/dashboard/GuideConversationTitle';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
@@ -80,7 +81,8 @@ export default function GuideConversations({ uid, workspaceId, locale, contextCa
   const key = useMemo(() => guideConversationKey(uid, workspaceId, id, scope.before), [uid, workspaceId, id, scope.before]);
   const conversation = useQuery({ ...readPolicy, queryKey: key, queryFn: ({ signal }) => client.detail(id, signal, scope.before),
     enabled: Boolean(id), refetchInterval: query =>
-      ['pending', 'running'].includes(query.state.data?.run?.status) ? 2500 : 30000 });
+      ['pending', 'running'].includes(query.state.data?.run?.status) ||
+      ['queued', 'running'].includes(query.state.data?.voiceClips?.clip?.status) ? 2500 : 30000 });
   const cache = useQueryClient();
   const nav = useNavigate();
   const t = guideContinuityCopy(locale);
@@ -158,6 +160,7 @@ export default function GuideConversations({ uid, workspaceId, locale, contextCa
   const repliesUnavailable = ask?.state !== 'ready';
   const voiceUnavailable = liveList?.capabilities.find(item => item.capability === 'voice')?.state !== 'ready';
   const viewReady = ready && conversation.isSuccess && !conversation.isPaused;
+  const clipProps = detail?.voiceClips ? { detail, client, locale, ready: viewReady, onRead, draftPending } : null;
   return <>
     <div className="guide-account-summary">
       {liveList && repliesUnavailable && <p className="v-muted text-sm flex gap-2 items-start" role="status">
@@ -186,7 +189,9 @@ export default function GuideConversations({ uid, workspaceId, locale, contextCa
             ready={viewReady} t={t} />
           {!scope.before && !detail.conversation.archivedAt && !detail.context?.historical &&
             <LiveVoiceControls key={'guide-' + id} uid={uid} workspaceId={workspaceId} sessionId={'guide-' + id}
-              locale={locale} enabled={viewReady} onTurn={() => { void conversation.refetch(); }} />}
+              locale={locale} enabled={viewReady} clipProps={clipProps} onTurn={() => { void conversation.refetch(); }} />}
+          {!scope.before && clipProps && (detail.conversation.archivedAt || detail.context?.historical) && detail.voiceClips.clip &&
+            <GuideClipComposer key={'archived-clip-' + id} {...clipProps} readOnly />}
           {['pending', 'running'].includes(detail.run?.status) && <p className="v-muted" role="status">
             {t(detail.run.cancelling ? 'Cancelling the reply…' : 'Guide is still working…')}
           </p>}

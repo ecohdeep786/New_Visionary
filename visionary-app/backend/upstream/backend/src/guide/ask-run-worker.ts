@@ -40,6 +40,21 @@ async function event(tx: Tx, id: string, state: string) {
     SELECT ${id}, COALESCE(max(sequence),0)+1, ${state} FROM guide_run_events WHERE "runId"=${id}`;
 }
 
+type GuideWorkScope = Pick<RunRow, 'uid' | 'workspaceId' | 'archived' | 'contextKind' | 'contextId' | 'sourceRevision'>;
+
+export async function guideWorkerScope(tx: Tx, row: GuideWorkScope, classroomEnabled: boolean) {
+  if (row.archived) return false;
+  const [scope] = await tx.$queryRaw<{ allowed: boolean }[]>`SELECT
+    (${fileScope(Prisma.sql`${row.uid}::text`, Prisma.sql`${row.workspaceId}::text`)})
+    AND EXISTS (SELECT 1 FROM workspace_memberships WHERE uid=${row.uid} AND "workspaceId"=${row.workspaceId}
+      AND role IN ('OWNER','ADMIN','MEMBER')) AS allowed`;
+  if (!scope?.allowed) return false;
+  if (row.contextKind !== 'classwork') return true;
+  if (!classroomEnabled || !row.contextId || !row.sourceRevision) return false;
+  const linked = await classworkGuideContext(tx, { uid: row.uid, workspaceId: row.workspaceId }, row.contextId, row.sourceRevision);
+  return Boolean(linked && !linked.historical && linked.curriculum?.status !== 'unavailable');
+}
+
 export class AskRunWorker {
   constructor(private readonly db: PrismaClient, private readonly identity: Identity,
     private readonly adapter: Adapter, private readonly classroomEnabled: boolean) {}
@@ -63,19 +78,6 @@ export class AskRunWorker {
     return version;
   }
 
-  private async allowed(tx: Tx, row: RunRow) {
-    if (row.archived) return false;
-    const [scope] = await tx.$queryRaw<{ allowed: boolean }[]>`SELECT
-      (${fileScope(Prisma.sql`${row.uid}::text`, Prisma.sql`${row.workspaceId}::text`)})
-      AND EXISTS (SELECT 1 FROM workspace_memberships WHERE uid=${row.uid} AND "workspaceId"=${row.workspaceId}
-        AND role IN ('OWNER','ADMIN','MEMBER')) AS allowed`;
-    if (!scope?.allowed) return false;
-    if (row.contextKind !== 'classwork') return true;
-    if (!this.classroomEnabled || !row.contextId || !row.sourceRevision) return false;
-    const linked = await classworkGuideContext(tx, { uid: row.uid, workspaceId: row.workspaceId }, row.contextId, row.sourceRevision);
-    return Boolean(linked && !linked.historical && linked.curriculum?.status !== 'unavailable');
-  }
-
   private async terminal(tx: Tx, id: string, state: 'completed' | 'failed' | 'cancelled') {
     await tx.$executeRaw`UPDATE guide_runs SET status=${state}, "updatedAt"=clock_timestamp() WHERE id=${id}`;
     await event(tx, id, state);
@@ -95,7 +97,7 @@ export class AskRunWorker {
         ORDER BY j.cancel_requested DESC, j.requested_at, j.run_id
         LIMIT 1 FOR UPDATE OF j, r SKIP LOCKED`;
       if (!row) return null;
-      if (row.cancelled || !await this.allowed(tx, row)) {
+      if (row.cancelled || !await guideWorkerScope(tx, row, this.classroomEnabled)) {
         await this.terminal(tx, row.id, 'cancelled');
         return null;
       }
@@ -138,7 +140,7 @@ export class AskRunWorker {
         WHERE r.id=${claim.id} AND r.status='running' AND j.lease_token=${claim.token}::uuid
           AND j.lease_until > clock_timestamp() FOR UPDATE OF j, r`;
       if (!row) return false;
-      if (row.cancelled || !await this.allowed(tx, row)) {
+      if (row.cancelled || !await guideWorkerScope(tx, row, this.classroomEnabled)) {
         await this.terminal(tx, row.id, 'cancelled');
         return false;
       }

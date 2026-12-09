@@ -76,6 +76,10 @@
       "state": "observed",
       "authority": "PostgreSQL owns the current prompt, revisioned model progress, immutable completed proposals and receipts for applying them to the working source draft. A separate SQL role owns model leases."
     },
+    "guideClips": {
+      "state": "observed",
+      "authority": "PostgreSQL owns consented Guide recording jobs, temporary PCM and the reviewable transcript. Separate worker grants fence leases and model results. Owner review applies text to the current Guide draft with one command receipt."
+    },
     "overview": {
       "state": "observed",
       "authority": "Lazy explicit opt-in PostgreSQL projection reads, actual bounded runtime identity/target checks and current tombstones; account/profile/test billing remain Firestore-owned; no dual writes, memory fallback or hosted rollout"
@@ -211,15 +215,39 @@
       "state": "observed"
     },
     "guideRuntime": {
-      "actor": "Current session and expected UID. Voice attempts require Origin and CSRF.",
-      "workspace": "Voice attempts require current workspace membership.",
-      "object": "Capability observation and typed runtime unavailability preserve the existing draft.",
-      "source": "No audio is accepted by a disconnected runtime.",
-      "consent": "Voice consent and microphone permission remain separate activation requirements.",
+      "actor": "Current session and expected UID",
+      "workspace": "Capability reads expose state and version",
+      "object": "The runtime observer checks the approved model and worker bindings",
+      "source": "Capability reads carry no private recordings or source text",
+      "consent": "Voice activation remains scoped to the owning workflow",
       "stores": [
         "auth",
         "overview",
         "continuity"
+      ],
+      "state": "observed"
+    },
+    "guideClipUpload": {
+      "actor": "Current session, expected account, exact Origin and CSRF and a bounded upload budget",
+      "workspace": "Current private conversation, pinned source and active workspace role checked before the binary body is read and on commit",
+      "object": "A UUID and audio digest identify one bounded leased job. The worker fences completion and clears temporary audio at resolution.",
+      "source": "A versioned transcription-only adapter receives explicit consented audio and scoped context through private service authentication.",
+      "consent": "The owner reviews the transcript before applying it to the draft",
+      "stores": [
+        "guideClips",
+        "auth"
+      ],
+      "state": "observed"
+    },
+    "guideClipReview": {
+      "actor": "Current session, expected account, exact Origin and CSRF and review budget",
+      "workspace": "Current workspace role and owning conversation checked for review and replay",
+      "object": "Discard fences the worker. Applying the validated transcript and saving the checked draft revision commit with one command receipt.",
+      "source": "Accepted text becomes part of the existing private draft",
+      "consent": "A typed question still requires an explicit Send",
+      "stores": [
+        "guideClips",
+        "auth"
       ],
       "state": "observed"
     },
@@ -2715,7 +2743,14 @@
     },
     {
       "route": "POST /api/workspaces/:workspaceId/guide/transcriptions",
-      "profile": "guideRuntime",
+      "profile": "guideClipUpload",
+      "controller": "GuideController",
+      "sourceFile": "backend/upstream/backend/src/guide/guide.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/guide/transcriptions/:clipId/review",
+      "profile": "guideClipReview",
       "controller": "GuideController",
       "sourceFile": "backend/upstream/backend/src/guide/guide.controller.ts",
       "exposure": "registered-controller"
@@ -3580,6 +3615,22 @@
       ]
     },
     {
+      "id": "guide-voice-clips",
+      "profile": "guideClipReview",
+      "datedCheckpointClassification": "connected",
+      "currentAuthorityNotEstablishedByCheckpoint": true,
+      "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
+      "registeredRoutes": [
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
+        "POST /api/workspaces/:workspaceId/guide/transcriptions",
+        "POST /api/workspaces/:workspaceId/guide/transcriptions/:clipId/review"
+      ],
+      "followUpSourceIds": [
+        "AI-16",
+        "SYNC-02"
+      ]
+    },
+    {
       "id": "live-voice",
       "profile": "liveVoice",
       "datedCheckpointClassification": "connected",
@@ -4087,7 +4138,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "sha256Lf": "8773eb51956b8857be6ca7cf7da8d177e990e5ad05416fa8b5b97275a0a752ee"
+      "sha256Lf": "82f82f8a59f0f0311960c3dbc3bf88e4581e7644fd315d5a5772ca9e05761fec"
     },
     {
       "file": "backend/upstream/backend/src/guide/intelligence-status.controller.ts",
@@ -4315,7 +4366,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.service.ts",
-      "sha256Lf": "28931a8961518af7d3cd674aa814feaf76bfa8efa37a37a5190a722f19253ef2"
+      "sha256Lf": "191ab75bdd78f2f1f4f01cae426d4fe993b860bb1ed389ab256f6005e6835515"
     },
     {
       "file": "backend/upstream/backend/src/guide/classwork-guide-source.ts",
@@ -4327,7 +4378,31 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/cloud-run-intelligence-client.ts",
-      "sha256Lf": "4621a77e67a50f96e8911fe91a7301127acee6b0e8eb874eb63ab8afa1a4d24a"
+      "sha256Lf": "5f1f484a01bb415e867c99b4fc1f185f684bde815b9cf589cbaa8b33946865be"
+    },
+    {
+      "file": "backend/upstream/backend/src/guide/guide-clip.contract.ts",
+      "sha256Lf": "355ab8ede14a88c18156edfa1f641a3b995ae611fd3ab4993bf5895a0db62dcf"
+    },
+    {
+      "file": "backend/upstream/backend/src/guide/guide-clip-store.ts",
+      "sha256Lf": "937a927a464942001c6e479906b9dde3b447971393e382ea305ad2b7d9b69d91"
+    },
+    {
+      "file": "backend/upstream/backend/src/guide/guide-clip-adapter.ts",
+      "sha256Lf": "114f918bbc1caa834de7bcb9fc148a427e7551c6ed49a234a6279474ed161a22"
+    },
+    {
+      "file": "backend/upstream/backend/src/guide/guide-clip-worker.ts",
+      "sha256Lf": "f265753d746c2caa468f04e8574cb628185788e6be3c0454f8ba57eb869464eb"
+    },
+    {
+      "file": "backend/upstream/backend/src/guide/main-ask-worker.ts",
+      "sha256Lf": "2b36ebb05493539f51fdce1ed389f296c741d16e956e222975ef1d82ed23f2ef"
+    },
+    {
+      "file": "backend/upstream/backend/src/guide/ask-run-worker.ts",
+      "sha256Lf": "7a3e3ff01241782e79198e6b9de9e31454a7ae18369cfa23df20d8cade80dcd8"
     },
     {
       "file": "backend/upstream/backend/src/learning/tutor.contract.ts",
@@ -4803,7 +4878,7 @@
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-jobs.service.ts",
-      "sha256Lf": "1a2526ff0c3296dca77e1b7969f85ba2b56a48486febd03bad5f853ecfed502a"
+      "sha256Lf": "5281553226a5999db9368baca1e5278bcf4747d12eb2cebd11887a817e071e0e"
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-jobs.store.ts",
@@ -4811,7 +4886,7 @@
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-work-export.ts",
-      "sha256Lf": "5ef681c0225c603bb658860626ccae4ea838c49d5600e792fffdbfa8003afa19"
+      "sha256Lf": "dad132d12fa17818d318e28d8fcfacfae8d19f274b3a69489ffd1485fd592a59"
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-export.gcs.ts",
@@ -4871,15 +4946,15 @@
     },
     {
       "file": "backend/upstream/backend/src/main-product.ts",
-      "sha256Lf": "f2c2bc87c325b6e9568b7ec630d3f4755f2634266b4d274555862c5d73ff893b"
+      "sha256Lf": "767630013e0cb2ac82c9e6367bc5d33595c8802615bc9c76efe351cadacab70f"
     },
     {
       "file": "backend/upstream/backend/src/platform/production-http.ts",
-      "sha256Lf": "d753adeef7aa6e269d3f7eb605cf573e29c719dff4676bc81a6c5e86dc52d7fc"
+      "sha256Lf": "264e5f813e7a291933f1bcf92ae7adfd7111abdac27ae90b082be50d1737fded"
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "dbd84dad7e281a781e5b39155e26106d1206aec63cc8f2bb9b060b399cefcb7f"
+      "sha256Lf": "1b6e06c4b8c4f57e8456e86b664df053a103fe54e389d08c428e0f0aaec2ac35"
     },
     {
       "file": "backend/upstream/backend/src/platform/product-page.ts",
@@ -4887,11 +4962,11 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "50817a3f5b4d1834e9404edca955ffc93038515a99c6b7ec85fb077e3df86e3e"
+      "sha256Lf": "28eccd394363aee7ae6b37144fe5e06c074333578a8999b52d76989972ad2a08"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "c3b38f67481d85c0266802fcacd126c37b41cefea5331a75f5d83a36e216de65"
+      "sha256Lf": "878250928842e7e033144163365d32fe61206f26a32f990deda9d578fe02b307"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

@@ -27,6 +27,7 @@ export function configureProductionHttp(app: any, options: {
   render?: (request: Request) => Promise<RenderedPage>;
   globalLogoutEnabled?: boolean;
   microphone?: boolean;
+  clipMicrophone?: boolean;
   requestTelemetry?: (event: RequestTelemetry) => void;
 }) {
   const url = new URL(options.origin);
@@ -60,7 +61,10 @@ export function configureProductionHttp(app: any, options: {
   const voiceCsp = options.microphone ? csp.replace("connect-src 'self'", "connect-src 'self' " + options.origin.replace(/^https:/, 'wss:')) : csp;
   app.use((req: Request, res: Response, next: NextFunction) => {
     res.setHeader('X-Visionary-Revision', options.releaseCommit);
-    const microphone = options.microphone && /^\/dashboard(?:\/|$)/.test(req.path) ? '(self)' : '()';
+    const workspace = /^\/dashboard(?:\/|$)/.test(req.path);
+    // A sign-in document can become the Ask workspace through client navigation.
+    const document = !/^\/(?:api|assets)(?:\/|$)/.test(req.path) && !extname(req.path);
+    const microphone = (options.microphone && workspace || options.clipMicrophone && document) ? '(self)' : '()';
     const documentCsp = microphone === '(self)' ? voiceCsp : csp;
     res.set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Permissions-Policy': 'camera=(), geolocation=(), microphone=' + microphone, 'Cross-Origin-Opener-Policy': 'same-origin-allow-popups', 'Cross-Origin-Resource-Policy': 'same-origin', 'Content-Security-Policy': documentCsp, 'Strict-Transport-Security': 'max-age=31536000' }); next();
   });

@@ -20,8 +20,11 @@ const workerColumns = {
   guide_turns: ['conversationId', 'sequence', 'role', 'text', 'createdAt'],
 };
 
-export async function verifySavedWorkReader(tx: Tx) {
-  const expected = Prisma.join(Object.entries(workerColumns).map(([table, fields]) =>
+const clipColumns = ['id', 'conversation_id', 'transcript', 'status', 'adapter_version', 'created_at', 'updated_at'];
+
+export async function verifySavedWorkReader(tx: Tx, includeClips = false) {
+  const tables = includeClips ? { ...workerColumns, guide_transcriptions: clipColumns } : workerColumns;
+  const expected = Prisma.join(Object.entries(tables).map(([table, fields]) =>
     Prisma.sql`(${table}, ARRAY[${Prisma.join(fields)}]::text[])`));
   const [access] = await tx.$queryRaw<{ safe: boolean }[]>`
     WITH expected(table_name, columns) AS (VALUES ${expected})
@@ -39,7 +42,7 @@ export async function verifySavedWorkReader(tx: Tx) {
 }
 
 type Rows = Record<string, Prisma.JsonValue[]>;
-export async function readSavedWork(tx: Tx, uid: string, workspaceId: string) {
+export async function readSavedWork(tx: Tx, uid: string, workspaceId: string, includeClips = false) {
   const [result] = await tx.$queryRaw<{ allowed: boolean; records: Rows | null }[]>`
     WITH owned_workspace AS MATERIALIZED (
       SELECT w.id FROM workspaces w
@@ -105,6 +108,11 @@ export async function readSavedWork(tx: Tx, uid: string, workspaceId: string) {
       SELECT 'messages', g.id, t.sequence, jsonb_build_object(
         'conversationId',g.id,'sequence',t.sequence,'role',t.role,'text',t.text,'createdAt',t."createdAt" AT TIME ZONE 'UTC')
       FROM owned_threads g JOIN guide_turns t ON t."conversationId"=g.id
+      ${includeClips ? Prisma.sql`UNION ALL
+        SELECT 'clipTranscripts', g.id, 0, jsonb_build_object(
+          'id',t.id,'conversationId',g.id,'text',t.transcript,'adapterVersion',t.adapter_version,
+          'createdAt',t.created_at,'updatedAt',t.updated_at)
+        FROM owned_threads g JOIN guide_transcriptions t ON t.conversation_id=g.id WHERE t.status='ready'` : Prisma.empty}
       LIMIT ${maximumRecords + 1}
     ), totals AS (SELECT count(*) AS items, COALESCE(sum(octet_length(item::text)),0) AS bytes FROM records)
     SELECT EXISTS(SELECT 1 FROM owned_workspace) AS allowed,
@@ -124,6 +132,7 @@ export async function readSavedWork(tx: Tx, uid: string, workspaceId: string) {
     savedAsk: {
       conversations: rows.conversations ?? [], drafts: rows.questionDrafts ?? [],
       messages: rows.messages ?? [], importedMessages: rows.importedMessages ?? [],
+      ...(includeClips && { clipTranscripts: rows.clipTranscripts ?? [] }),
     },
   };
 }
