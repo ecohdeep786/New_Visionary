@@ -168,10 +168,10 @@ try {
   const html = await first.request.get(serverSettings, { headers: { Accept: 'text/html' } });
   assert.equal(html.status(), 200);
   const document = (await html.text()).split('id="visionary-server-state"')[0];
-  assert.match(document, /Move lessons from this device/);
+  assert.match(document, /Move (lessons|drafts) from this device/);
   assert.ok(!document.includes(draftTitle));
   await first.goto(realm.base + '/dashboard/settings');
-  const panel = first.getByRole('region', { name: 'Move lessons from this device' });
+  const panel = first.getByRole('region', { name: /^Move (lessons|drafts) from this device$/ });
   await panel.getByRole('button', { name: /^(Review device lessons|Review device drafts)$/ }).click();
   await panel.getByText(draftTitle, { exact: true }).waitFor();
   assert.equal(await panel.getByText(privateNeighbor.title, { exact: true }).count(), 0);
@@ -218,7 +218,7 @@ try {
   record('Replaying the same command returned the same object IDs, and changed or foreign requests were rejected');
 
   await first.reload();
-  const restoredPanel = first.getByRole('region', { name: 'Move lessons from this device' });
+  const restoredPanel = first.getByRole('region', { name: /^Move (lessons|drafts) from this device$/ });
   await restoredPanel.getByText('A transfer was started. Review this device to continue.').waitFor();
   await restoredPanel.getByRole('button', { name: /^(Review device lessons|Review device drafts)$/ }).click();
   await restoredPanel.getByRole('button', { name: 'Move reviewed lessons' }).click();

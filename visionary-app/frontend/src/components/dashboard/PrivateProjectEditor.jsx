@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useBlocker } from 'react-router-dom';
 import PrivateProjectFiles from './PrivateProjectFiles';
 import SavedFileDownload from './SavedFileDownload';
@@ -94,6 +94,7 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
   const historyAnchor = useRef(null);
   const titleInput = useRef(null);
   const bodyInput = useRef(null);
+  const workingDocumentId = useId();
   const textSelection = useRef(undefined);
   const scrollByUser = useRef(false);
   const panelByUser = useRef(false);
@@ -512,22 +513,21 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
             reviewId={reviewId} onReview={onReview}/>}
           <div className="v-project-workbench grid gap-6 xl:grid-cols-[1.2fr_1fr]">
             <section className="v-project-document-editor">
-              <label className="text-sm">
-                {t('Your working document')}
-                <textarea
-                  ref={bodyInput}
-                  className="v-field mt-2 min-h-[360px] leading-7"
-                  value={draft.body}
-                  disabled={blocked}
-                  onSelect={e => rememberText('body', e.currentTarget)}
-                  onScroll={e => rememberText('body', e.currentTarget)}
-                  onChange={(e) => {
-                    if (new TextEncoder().encode(e.target.value).length <= 16384)
-                      setDraft({ ...draft, body: e.target.value });
-                    else setMessage('This document has reached its size limit.');
-                  }}
-                />
-              </label>
+              <label className="text-sm" htmlFor={workingDocumentId}>{t('Your working document')}</label>
+              <textarea
+                id={workingDocumentId}
+                ref={bodyInput}
+                className="v-field mt-2 min-h-[360px] leading-7"
+                value={draft.body}
+                disabled={blocked}
+                onSelect={e => rememberText('body', e.currentTarget)}
+                onScroll={e => rememberText('body', e.currentTarget)}
+                onChange={(e) => {
+                  if (new TextEncoder().encode(e.target.value).length <= 16384)
+                    setDraft({ ...draft, body: e.target.value });
+                  else setMessage('This document has reached its size limit.');
+                }}
+              />
             </section>
             <section className="v-card v-project-preview">
               <h2 className="mb-5 text-lg font-medium">{t('Artifact preview')}</h2>
