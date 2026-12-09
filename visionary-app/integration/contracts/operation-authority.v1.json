@@ -4211,7 +4211,7 @@
     },
     {
       "file": "backend/upstream/backend/src/voice/voice-state.ts",
-      "sha256Lf": "7915ae3668bc6779fedaca787366b321fba6acab87161e671b24904ec1bd7746"
+      "sha256Lf": "8611f1470eb22ebcd959396a8f3392c2d9cf30edeaa282d207d6d41a3895240d"
     },
     {
       "file": "backend/upstream/backend/src/voice/voice-socket.ts",
@@ -4223,7 +4223,7 @@
     },
     {
       "file": "backend/upstream/backend/src/voice/live-voice.ts",
-      "sha256Lf": "2503f872d6b2ba5d45b0ca9bd2164086cd9e4501b08dfc61294a9a0358d1efe6"
+      "sha256Lf": "0dc97f2226d86c92e976b799b5df4cdc2edffa6fd21334a64f29d1f1fa0769b1"
     },
     {
       "file": "backend/upstream/backend/src/voice/voice-intelligence.ts",

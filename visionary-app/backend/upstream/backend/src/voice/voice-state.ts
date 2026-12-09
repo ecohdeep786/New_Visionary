@@ -14,6 +14,7 @@ export type VoiceTurn = {
   input: string | null;
   segment: number;
   createdAt: number;
+  runFailed?: boolean;
 };
 
 type Lease = { id: string; target: string; device: string; expiresAt: number };
@@ -57,6 +58,7 @@ function session(snapshot: DocumentSnapshot, sourceRevision: string | null): Ses
   if (turn && (!learningId.test(turn.id) || !['pending', 'thinking', 'speaking', 'interrupted', 'finished', 'failed'].includes(turn.status) ||
       !Number.isInteger(turn.segment) || turn.segment < 0 || turn.segment > voiceReplySegments || !Number.isSafeInteger(turn.createdAt) ||
       turn.input !== null && (typeof turn.input !== 'string' || Buffer.byteLength(turn.input) > voiceTranscriptBytes) ||
+      turn.runFailed !== undefined && typeof turn.runFailed !== 'boolean' ||
       turn.status === 'pending' && !turn.input)) throw unavailable();
   return value;
 }
@@ -77,7 +79,9 @@ export async function personalVoiceExport(db: Firestore, actor: VoiceActor) {
       if (data.actor?.uid !== actor.uid || data.actor?.workspaceId !== actor.workspaceId) throw unavailable();
       const { kind, id } = voiceTarget(data.sessionId);
       const { sourceRevision, turn } = session(row, data.sourceRevision);
-      return turn ? [{ target: { kind, id }, sourceRevision, turn }] : [];
+      return turn ? [{ target: { kind, id }, sourceRevision, turn: {
+        id: turn.id, status: turn.status, input: turn.input, segment: turn.segment, createdAt: turn.createdAt,
+      } }] : [];
     });
     return { preference: { ...view(settings), consentAt: settings.consentAt }, sessions };
   }, { readOnly: true });

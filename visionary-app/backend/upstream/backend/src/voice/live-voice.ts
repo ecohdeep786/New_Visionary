@@ -166,7 +166,8 @@ export class LiveVoice {
       this.enqueue(async () => {
         await this.save(turn => {
           if (!turn || !['failed', 'interrupted'].includes(turn.status)) return turn;
-          return turn.input ? { ...turn, id: randomUUID(), status: 'pending', segment: 0 } : { ...turn, status: 'speaking' };
+          return turn.input ? { ...turn, id: turn.runFailed ? randomUUID() : turn.id, status: 'pending', segment: 0, runFailed: false }
+            : { ...turn, status: 'speaking' };
         });
         await this.advance();
       });
@@ -227,7 +228,7 @@ export class LiveVoice {
     const answer = await this.topics.answer(this.lease, turn.id, turn.segment);
     if (answer.status === 'waiting') return;
     if (answer.status === 'failed') {
-      await this.save(current => current?.id === turn.id ? { ...current, status: 'failed' } : current);
+      await this.save(current => current?.id === turn.id ? { ...current, status: 'failed', runFailed: true } : current);
       return;
     }
     const text = answer.segments[turn.segment];

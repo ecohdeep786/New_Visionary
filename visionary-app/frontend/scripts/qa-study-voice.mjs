@@ -28,8 +28,19 @@ async function provider(realm) {
   const { req } = fixture;
   const { WebSocket, WebSocketServer } = req('ws');
   const { VoiceIntelligence } = req('./dist/src/voice/voice-intelligence.js');
+  const { VoiceTopics } = req('./dist/src/voice/voice-topics.js');
   const { voiceModelProtocol } = req('./dist/src/voice/voice.contract.js');
   const client = realm.app.get(VoiceIntelligence);
+  const topics = realm.app.get(VoiceTopics);
+  const submit = topics.send.bind(topics);
+  let loseAcknowledgement = true;
+  topics.send = async (lease, turn) => {
+    await submit(lease, turn);
+    if (lease.target.kind === 'guide' && loseAcknowledgement) {
+      loseAcknowledgement = false;
+      throw Error('Disposable network failure after the Guide commit.');
+    }
+  };
   const sessions = new Map();
   const packets = new Map();
   const stops = [];
@@ -139,6 +150,17 @@ export async function verifyStudyVoice({ realm, first, login, identity, desktop,
     });
     contract.connect();
     await first.reload();
+    const modePath = '**/voice/sessions/*/mode';
+    let finishEnable;
+    const enableDelay = new Promise(resolve => { finishEnable = resolve; });
+    await first.route(modePath, async route => { await enableDelay; await route.continue(); }, { times: 1 });
+    try {
+      await voice(first).getByRole('button', { name: 'Enable voice', exact: true }).click();
+      await reset(first).click();
+    } finally { finishEnable(); }
+    await voice(first).getByText('Muted', { exact: true }).waitFor();
+    assert.equal(contract.packets.get('lesson') ?? 0, 0);
+    note('Pause during the enable request won the saved preference and sent no microphone packets.');
     await voice(first).getByRole('button', { name: 'Enable voice', exact: true }).click();
     const queued = await confirmed(async () => {
       const { body } = await read(first, api, me);
@@ -174,7 +196,14 @@ export async function verifyStudyVoice({ realm, first, login, identity, desktop,
     await composer.fill(draft);
     await confirmed(async () => (await read(learner, thread, me)).body.draft?.text === draft);
     await voice(learner).getByRole('button', { name: 'Enable voice', exact: true }).click();
-    await confirmed(async () => (await read(learner, thread, me)).body.run?.status === 'pending');
+    const spokenRun = await confirmed(async () => {
+      const { body } = await read(learner, thread, me);
+      return body.run?.status === 'pending' ? body.run.id : null;
+    });
+    await voice(learner).getByRole('button', { name: 'Retry spoken question', exact: true }).click();
+    const savedVoice = '/api/workspaces/' + me.workspaceId + '/voice/sessions/guide-' + id;
+    await confirmed(async () => (await read(learner, savedVoice, me)).body.turn?.status === 'thinking');
+    assert.equal((await read(learner, thread, me)).body.run.id, spokenRun);
     assert.equal(await guide.runOne(adapterVersion), true);
     await voice(learner).getByText('Interrupted', { exact: true }).waitFor();
     assert.ok(contract.stops.length > 0 && contract.packets.get('guide') >= 8);
@@ -194,7 +223,7 @@ export async function verifyStudyVoice({ realm, first, login, identity, desktop,
     assert.equal(await returned.getByRole('textbox', { name: 'Question draft' }).inputValue(), draft);
     await returned.screenshot({ path: join(evidence, 'voice-guide-restored.png') });
     contract.verify();
-    note('Guide committed the spoken question and reply as two private turns. Incoming speech interrupted playback, and a separate sign-in restored both turns, the unrelated typed draft and the muted mode.');
+    note('Guide replayed the same run after a lost acknowledgement and committed one question and one reply. Incoming speech interrupted playback, and a separate sign-in restored both turns, the unrelated typed draft and the muted mode.');
     await returned.goto(realm.base + lesson);
     return returned;
   } finally { await contract.close(); }

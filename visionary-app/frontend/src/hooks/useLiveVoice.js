@@ -82,7 +82,7 @@ export function useLiveVoice({ uid, workspaceId, sessionId, enabled, onTurn }) {
       document.removeEventListener('visibilitychange', visibility);
       window.removeEventListener('pagehide', pageHide);
       window.removeEventListener('offline', offline);
-      change.current?.abort();
+      change.current?.controller.abort();
       change.current = null;
       const active = connection.current;
       connection.current = null;
@@ -169,7 +169,12 @@ export function useLiveVoice({ uid, workspaceId, sessionId, enabled, onTurn }) {
   }, [enabled, mode, runtime, saving, stop]);
 
   async function setMode(next) {
-    if (!setting || change.current) return;
+    if (!activeMode(next)) stop();
+    if (!setting) return;
+    if (change.current) {
+      if (!activeMode(next)) change.current.pause = next;
+      return;
+    }
     if (next === mode) {
       if (activeMode(next)) void start(next);
       return;
@@ -178,22 +183,35 @@ export function useLiveVoice({ uid, workspaceId, sessionId, enabled, onTurn }) {
     setFailure(null);
     setSaving(true);
     const controller = new AbortController();
-    change.current = controller;
-    const persist = async () => {
-      const updated = await client.saveMode({ version: 1, commandId: crypto.randomUUID(), expectedRevision: setting.revision,
-        mode: next, consent: setting.consented || !activeMode(next) ? null : voiceConsentPolicy }, controller.signal);
+    const action = { controller, pause: null };
+    change.current = action;
+    const persist = async (desired = next, confirmed = setting) => {
+      const updated = await client.saveMode({ version: 1, commandId: crypto.randomUUID(), expectedRevision: confirmed.revision,
+        mode: desired, consent: confirmed.consented || !activeMode(desired) ? null : voiceConsentPolicy }, controller.signal);
       cache.setQueryData(key, current => current && { ...current, preference: updated });
+    };
+    const showError = error => {
+      if (controller.signal.aborted) return;
+      setFailure(error?.status === 409 ? 'changed' : 'connection');
+      void read.refetch();
     };
     try {
       if (activeMode(next) && runtime === 'ready') await start(next, persist);
       else await persist();
     } catch (error) {
-      if (!controller.signal.aborted) {
-        setFailure(error?.status === 409 ? 'changed' : 'connection');
-        void read.refetch();
-      }
+      showError(error);
     } finally {
-      if (change.current === controller) {
+      if (action.pause && change.current === action) {
+        try {
+          const saved = await client.read(controller.signal);
+          const desired = action.pause;
+          cache.setQueryData(key, saved);
+          if (saved.preference.mode !== desired && (desired === 'text' || saved.preference.consented)) {
+            await persist(desired, saved.preference);
+          }
+        } catch (error) { showError(error); }
+      }
+      if (change.current === action) {
         change.current = null;
         setSaving(false);
       }
