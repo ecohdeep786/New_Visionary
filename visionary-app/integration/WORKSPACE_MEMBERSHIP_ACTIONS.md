@@ -6,7 +6,9 @@ Workspaces reads the signed-in account’s current memberships. Opening a worksp
 
 The invitation disclosure reads `GET /api/auth/me?passive=1&workspaceFeatures=1` with the signed-in account in `X-Visionary-Account`. The response uses `Cache-Control: no-store`. The form opens when the returned profile matches that account and `workspace_features.accept_invitation` is exactly `true`. Older responses and disabled services show the availability message. A failed check can be retried.
 
-`POST /api/account/invitations/accept` verifies the current recipient, admission, issuing authority and invitation state. The invitation service currently operates in the explicitly enabled synthetic development realm. Hosted admission remains tracked in [KAN-110](https://visionary-team.atlassian.net/browse/KAN-110).
+`POST /api/account/invitations/accept` verifies the current recipient's provider email, adult admission, issuing authority and invitation state. The connected endpoint uses the bound workspace SQL runtime. The recipient’s reviewed age proof is checked again in the transaction that creates the membership. The existing privacy policy and recorded acknowledgement remain required. The hosted acceptance gate remains tracked in [KAN-110](https://visionary-team.atlassian.net/browse/KAN-110).
+
+Organization People renders the first pending invitation page from `GET /api/account/invitations?workspaceId=…` with the expected account header and private no-store caching. The read checks the account, administrator membership and current institution approval. The initial issue response carries the code in memory. People confirms the pending record before showing the code. If the issue response is lost, the administrator can see the pending delivery and withdraw it before creating another one. A returning session can manage the delivery using the recipient and expiry. The recipient enters the code on Workspaces and the browser confirms the membership through an independent read.
 
 ## Leaving a shared workspace
 
