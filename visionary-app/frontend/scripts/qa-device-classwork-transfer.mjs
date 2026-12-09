@@ -66,12 +66,17 @@ async function newDevice(email, role, viewport = { width: 1440, height: 950 }) {
         career_goal: 'research', preferred_language: 'en' };
     await expectStatus(await request(page, '/api/auth/onboarding', profile.id, onboarding), 201);
     await expectStatus(await request(page, '/api/auth/onboarding/introduction', profile.id, {}), 201);
+    await expectStatus(await request(page, '/api/account/workspace/provision', profile.id,
+      { commandId: randomUUID(), payload: { source: 'manual' } }), 201);
   }
-  await page.goto(base + '/dashboard/classes', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('heading', { name: role === 'teacher' ? 'Create a class' : 'Join a class' }).waitFor();
+  await page.goto(base + '/dashboard/home', { waitUntil: 'domcontentloaded' });
+  await page.locator('.workspace-shell').waitFor();
   const identity = await liveIdentity(page);
-  assert.ok(identity?.personId && identity.workspaceId);
-  return { page, uid: identity.personId, workspaceId: identity.workspaceId };
+  assert.ok(identity?.personId && identity.workspaceId, 'The disposable account needs a personal workspace.');
+  assert.equal(identity.role, role);
+  const actor = { page, uid: identity.personId, workspaceId: identity.workspaceId };
+  await expectStatus(await read(actor, '/classes'));
+  return actor;
 }
 
 const pathFor = (actor, path) => '/api/workspaces/' + actor.workspaceId + path;
@@ -107,7 +112,7 @@ try {
   Object.assign(process.env, { DATA_LOCAL_MIGRATION_ENABLED: 'true', DATA_CLASSROOM_ENABLED: 'true' });
   realm = await startCurriculumRealm({ root, workDir: evidence, databaseUrl, note,
     config: { base, apiPort, authHost: '127.0.0.1:' + authPort, firestoreHost: '127.0.0.1:' + firestorePort, hubPort,
-      isolatedFrontendBuild: true, productionDocumentsCommit: commit, projectId: 'demo-classwork-transfer' } });
+      isolatedFrontendBuild: true, productionDocumentsCommit: commit } });
   const { classwork, role } = await narrowAccess(realm.f);
   const [teacherEmail, learnerEmail, otherEmail] = Array.from({ length: 3 }, () => randomUUID() + '@example.test');
   for (const email of [teacherEmail, learnerEmail, otherEmail]) await realm.admin.createUser({ email, password, emailVerified: true });
@@ -239,13 +244,23 @@ try {
   const response = await deviceB.page.goto(base + resume, { waitUntil: 'domcontentloaded' });
   assert.equal(response.status(), 200);
   assert.match(response.headers()['cache-control'], /no-store/);
-  assert.ok(Object.values(response.headers()).includes(commit));
   assert.ok(markup(await response.text()).includes('Two quarters cover the same length as one half.'));
+  const productionDocument = await deviceB.page.request.get('http://127.0.0.1:' + apiPort + resume);
+  assert.equal(productionDocument.status(), 200);
+  assert.equal(productionDocument.headers()['x-visionary-revision'], commit);
+  assert.match(productionDocument.headers()['cache-control'], /no-store/);
+  assert.ok(markup(await productionDocument.text()).includes('Two quarters cover the same length as one half.'));
   assert.equal(await deviceB.page.evaluate(key => localStorage.getItem(key), key), null);
   await deviceB.page.screenshot({ path: join(evidence, 'resumed-classwork.png'), animations: 'disabled' });
   const settingsResponse = await deviceB.page.goto(settings, { waitUntil: 'domcontentloaded' });
   assert.ok(markup(await settingsResponse.text()).includes('Moved 2 classwork drafts to your account.'));
   note('A separate browser opened the exact private response and Review step from the server. The receipt was server-rendered, and the teacher and other learner were denied draft access.');
+  await button(page, 'Review device records').click();
+  await text(page, '3 classwork drafts stay on this device.').waitFor();
+  const downloading = page.waitForEvent('download');
+  await button(page, 'Download classwork draft backup').click();
+  const backup = await downloading;
+  assert.deepEqual(JSON.parse(await readFile(await backup.path(), 'utf8')), retained);
   proof.passed = true;
   proof.preview = base + resume;
   await writeFile(evidenceFile, JSON.stringify(proof, null, 2) + '\n');

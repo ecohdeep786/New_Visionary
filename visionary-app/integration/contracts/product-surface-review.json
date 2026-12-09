@@ -1606,9 +1606,9 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Reviews compatible drafts from the signed-in person's older browser copy. Writes require the confirmed manifest, server membership and an immutable receipt before source cleanup.",
+      "reason": "Reviews compatible drafts from the signed-in person's older browser copy. Classroom drafts require a published assignment and active enrollment. Source cleanup follows server readback and a transfer receipt.",
       "followUp": ["SYNC-02", "SCOPE-04"],
-      "endpoints": ["GET /api/account/migration/local/status", "POST /api/account/migration/local/sessions",
+      "endpoints": ["GET /api/account/migration/local/status", "GET /api/account/migration/local/classroom-preview", "POST /api/account/migration/local/sessions",
         "POST /api/account/migration/local/:migrationId/batches", "POST /api/account/migration/local/:migrationId/commit"]
     },
     "frontend/src/pages/dashboard/Support.jsx": {
@@ -2661,9 +2661,9 @@
       "routes": ["/dashboard/settings", "/dashboard/learn", "/dashboard/build"],
       "files": ["frontend/src/components/continuity/MigrationReview.jsx", "frontend/src/pages/dashboard/Settings.jsx",
         "frontend/src/services/localMigrationClient.ts", "frontend/src/components/dashboard/ConnectedLessonResume.jsx"],
-      "reason": "Moves compatible lesson and Build drafts after owner review. It verifies the restored records in their owning services before confirming source cleanup.",
+      "reason": "Moves compatible lesson, Build, Ask and Classroom drafts after owner review. The owning services verify the restored records before source cleanup.",
       "followUp": ["SYNC-02", "SCOPE-04"],
-      "endpoints": ["GET /api/account/migration/local/status", "POST /api/account/migration/local/sessions",
+      "endpoints": ["GET /api/account/migration/local/status", "GET /api/account/migration/local/classroom-preview", "POST /api/account/migration/local/sessions",
         "POST /api/account/migration/local/:migrationId/batches", "POST /api/account/migration/local/:migrationId/commit"]
     },
     {
