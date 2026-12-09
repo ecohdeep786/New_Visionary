@@ -6,7 +6,7 @@ import { chromium } from 'playwright-core';
 import { liveIdentity, loginViaUi } from './qa-session.mjs';
 
 const origin = process.env.VISIONARY_PRIVACY_QA_ORIGIN ?? 'http://127.0.0.1:5209';
-assert.match(origin, /^http:\/\/127\.0\.0\.1:\d+$/);
+assert.match(origin, /^http:\/\/(?:localhost|127\.0\.0\.1):\d+$/);
 const evidence = process.argv[2];
 assert.ok(evidence, 'Provide a private test evidence directory.');
 const learner = { email: process.env.VISIONARY_CLASSROOM_QA_LEARNER_EMAIL, password: process.env.VISIONARY_CLASSROOM_QA_LEARNER_PASSWORD };
@@ -48,7 +48,7 @@ async function privacyPage({ page }) {
   assert.match(response.headers()['cache-control'], /no-store/);
   if (revision) assert.equal(response.headers()['x-visionary-revision'], revision);
   const initial = (await response.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
-  assert.match(initial, /Export saved lessons/);
+  assert.match(initial, /Export your saved work/);
   assert.match(initial, /Account deletion/);
   return initial;
 }
@@ -57,17 +57,17 @@ try {
   await mkdir(evidence, { recursive: true });
   const first = await signIn(learner);
   const { page } = first;
-  const status = await (await api(first, endpoint + '/requests')).json();
+  const status = await (await api(first, endpoint + '/requests?version=2')).json();
+  let job = status.exportJob?.archiveVersion === 2 ? status.exportJob : null;
   let initialLesson = null;
-  if (!status.exportJob || ['failed', 'expired'].includes(status.exportJob.state)) {
+  if (!job || ['failed', 'expired'].includes(job.state)) {
     const lesson = await api(first, '/api/account/learning/examples', 'POST',
       { version: 1, commandId: randomUUID(), workspaceId: first.profile.workspaceId, example: 'fractions' }, 201);
     initialLesson = (await lesson.json()).sessionId;
     assert.ok(initialLesson);
   }
   await privacyPage(first);
-  const requestExport = page.getByRole('button', { name: 'Request export', exact: true });
-  let job = status.exportJob;
+  const requestExport = page.getByRole('button', { name: status.exportJob && !job ? 'Request saved work export' : 'Request export', exact: true });
   if (!job || ['failed', 'expired'].includes(job.state)) {
     const response = page.waitForResponse(r => r.url() === origin + endpoint + '/exports' && r.request().method() === 'POST');
     await requestExport.click();
@@ -79,28 +79,30 @@ try {
     pass('The export command created one durable request and replayed the same job.');
   }
   assert.ok(job?.id);
-  await page.getByRole('button', { name: 'Download lessons' }).waitFor({ timeout: 40000 });
+  await page.getByRole('button', { name: 'Download saved work' }).waitFor({ timeout: 40000 });
 
   const second = await signIn(learner, true);
   const secondHtml = await privacyPage(second);
   assert.match(secondHtml, /Your export is ready\./);
-  assert.match(secondHtml, /Download lessons/);
+  assert.match(secondHtml, /Download saved work/);
   const stored = await (await api(second, endpoint + '/exports/' + job.id)).json();
   assert.equal(stored.job.id, job.id);
   assert.equal(stored.job.state, 'ready');
   const [download] = await Promise.all([
-    second.page.waitForEvent('download'), second.page.getByRole('button', { name: 'Download lessons' }).click(),
+    second.page.waitForEvent('download'), second.page.getByRole('button', { name: 'Download saved work' }).click(),
   ]);
-  assert.equal(download.suggestedFilename(), 'visionary-saved-lessons.json');
+  assert.equal(download.suggestedFilename(), 'visionary-saved-work.json');
   const archive = JSON.parse(await readFile(await download.path(), 'utf-8'));
   assert.equal(archive.exportId, job.id);
   assert.equal(archive.uid, second.profile.personId);
   assert.equal(archive.workspaceId, second.profile.workspaceId);
+  assert.equal(archive.version, 2);
   assert.ok(Array.isArray(archive.savedLessons));
+  assert.ok(Array.isArray(archive.savedBuild.versions) && Array.isArray(archive.savedAsk.conversations));
   if (initialLesson) assert.ok(archive.savedLessons.some(row => row.session?.sessionId === initialLesson));
   assert.ok(archive.savedLessons.every(row => row.session?.uid === archive.uid &&
     row.session?.workspaceId === archive.workspaceId && !Object.hasOwn(row, 'checkAnswer')));
-  pass('The second sign-in received the ready export in the initial HTML and downloaded only its own saved lessons.');
+  pass('The second sign-in received the ready export in the initial HTML and downloaded its saved work.');
 
   const third = await signIn(outsider);
   await api(third, endpoint + '/exports/' + job.id, 'GET', null, 404);

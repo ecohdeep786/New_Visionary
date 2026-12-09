@@ -1,0 +1,128 @@
+
+import { NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { maxPrivacyExportBytes } from './privacy-export.gcs';
+
+type Tx = Prisma.TransactionClient;
+const maximumRecords = 5000;
+const workerColumns = {
+  build_projects: ['id', 'owner_uid', 'workspace_id', 'title', 'status', 'current_revision', 'created_at'],
+  build_revisions: ['project_id', 'revision_no', 'base_revision', 'payload_text', 'content_digest', 'restored_from', 'saved_at'],
+  activities: ['id', 'uid', 'workspaceId', 'kind', 'objectType', 'objectId'],
+  activity_drafts: ['activityId', 'uid', 'workspaceId', 'kind', 'content', 'revision', 'updatedAt'],
+  project_drafts: ['project_id', 'base_revision', 'revision', 'manifest_digest', 'source_files', 'selected_path', 'selection_start', 'selection_end', 'scroll_top', 'updated_at'],
+  build_revision_sources: ['project_id', 'revision_no', 'snapshot_digest', 'draft_revision'],
+  project_source_snapshots: ['project_id', 'digest', 'source_files'],
+  build_revision_files: ['project_id', 'revision_no', 'file_name'],
+  guide_conversations: ['id', 'uid', 'workspaceId', 'title', 'contextKind', 'createdAt', 'updatedAt', 'archivedAt'],
+  guide_drafts: ['conversationId', 'text', 'revision', 'selectionStart', 'selectionEnd', 'scrollTop', 'updatedAt'],
+  guide_device_turns: ['conversationId', 'sequence', 'role', 'text', 'createdAt'],
+  guide_turns: ['conversationId', 'sequence', 'role', 'text', 'createdAt'],
+};
+
+export async function verifySavedWorkReader(tx: Tx) {
+  const expected = Prisma.join(Object.entries(workerColumns).map(([table, fields]) =>
+    Prisma.sql`(${table}, ARRAY[${Prisma.join(fields)}]::text[])`));
+  const [access] = await tx.$queryRaw<{ safe: boolean }[]>`
+    WITH expected(table_name, columns) AS (VALUES ${expected})
+    SELECT bool_and(
+      (SELECT count(*) = cardinality(columns)
+        FROM pg_attribute a WHERE a.attrelid = to_regclass(table_name) AND a.attnum > 0 AND NOT a.attisdropped
+        AND a.attname = ANY(columns) AND has_column_privilege(table_name,a.attname,'SELECT'))
+      AND NOT EXISTS (
+        SELECT 1 FROM pg_attribute a WHERE a.attrelid=to_regclass(table_name) AND a.attnum>0 AND NOT a.attisdropped
+        AND a.attname <> ALL(columns) AND has_column_privilege(table_name,a.attname,'SELECT'))
+      AND NOT has_any_column_privilege(table_name,'INSERT,UPDATE,REFERENCES')
+      AND NOT has_table_privilege(table_name,'DELETE,TRUNCATE,TRIGGER')
+    ) AS safe FROM expected`;
+  if (!access?.safe) throw Error('Saved work export grants are unavailable.');
+}
+
+type Rows = Record<string, Prisma.JsonValue[]>;
+export async function readSavedWork(tx: Tx, uid: string, workspaceId: string) {
+  const [result] = await tx.$queryRaw<{ allowed: boolean; records: Rows | null }[]>`
+    WITH owned_workspace AS MATERIALIZED (
+      SELECT w.id FROM workspaces w
+      JOIN workspace_memberships m ON m."workspaceId"=w.id AND m.uid=w.uid AND m.role='OWNER'
+      WHERE w.id=${workspaceId} AND w.uid=${uid} AND w."isPersonal"
+        AND NOT EXISTS (SELECT 1 FROM deletion_tombstones d WHERE
+          (d."resourceType"='person' AND d.uid=w.uid) OR (d."resourceType"='workspace' AND d."resourceId"=w.id))
+    ), owned_projects AS MATERIALIZED (
+      SELECT p.id, p.title, p.status, p.current_revision, p.created_at FROM build_projects p
+      JOIN owned_workspace w ON w.id=p.workspace_id WHERE p.owner_uid=${uid}
+    ), owned_threads AS MATERIALIZED (
+      SELECT g.id, g.title, g."contextKind", g."createdAt", g."updatedAt", g."archivedAt" FROM guide_conversations g
+      JOIN owned_workspace w ON w.id=g."workspaceId" WHERE g.uid=${uid} AND g."contextKind" IS DISTINCT FROM 'classwork'
+    ), records(section, ref, ordinal, item) AS MATERIALIZED (
+      SELECT 'projects', p.id, 0, jsonb_build_object(
+        'id',p.id,'title',p.title,'status',p.status,'currentRevision',p.current_revision,'createdAt',p.created_at)
+      FROM owned_projects p
+      UNION ALL
+      SELECT 'projectVersions', p.id, r.revision_no, jsonb_build_object(
+        'projectId',p.id,'revision',r.revision_no,'baseRevision',r.base_revision,'restoredFrom',r.restored_from,
+        'document',r.payload_text::jsonb,'contentDigest',r.content_digest,'savedAt',r.saved_at)
+      FROM owned_projects p JOIN build_revisions r ON r.project_id=p.id
+      UNION ALL
+      SELECT 'projectDrafts', p.id, 0, jsonb_build_object(
+        'projectId',p.id,'document',d.content,'revision',d.revision,'updatedAt',d."updatedAt" AT TIME ZONE 'UTC')
+      FROM owned_projects p JOIN activities a ON a."objectId"=p.id AND a."objectType"='project' AND a.kind='BUILD'
+      JOIN activity_drafts d ON d."activityId"=a.id AND d.uid=a.uid AND d."workspaceId"=a."workspaceId" AND d.kind='BUILD'
+      WHERE a.uid=${uid} AND a."workspaceId"=${workspaceId}
+      UNION ALL
+      SELECT 'sourceDrafts', p.id, 0, jsonb_build_object(
+        'projectId',p.id,'baseRevision',d.base_revision,'revision',d.revision,'manifestDigest',d.manifest_digest,
+        'files',d.source_files,'selectedPath',d.selected_path,'selectionStart',d.selection_start,
+        'selectionEnd',d.selection_end,'scrollTop',d.scroll_top,'updatedAt',d.updated_at)
+      FROM owned_projects p JOIN project_drafts d ON d.project_id=p.id
+      UNION ALL
+      SELECT 'versionSources', p.id, v.revision_no, jsonb_build_object(
+        'projectId',p.id,'revision',v.revision_no,'snapshotDigest',v.snapshot_digest,'draftRevision',v.draft_revision)
+      FROM owned_projects p JOIN build_revision_sources v ON v.project_id=p.id
+      UNION ALL
+      SELECT 'sourceSnapshots', p.id, 0, jsonb_build_object('projectId',p.id,'digest',s.digest,'files',s.source_files)
+      FROM owned_projects p JOIN project_source_snapshots s ON s.project_id=p.id
+      WHERE EXISTS (SELECT 1 FROM build_revision_sources v WHERE v.project_id=p.id AND v.snapshot_digest=s.digest)
+      UNION ALL
+      SELECT 'attachmentNames', p.id, r.revision_no, jsonb_build_object(
+        'projectId',p.id,'revision',r.revision_no,'fileName',r.file_name)
+      FROM owned_projects p JOIN build_revision_files r ON r.project_id=p.id
+      UNION ALL
+      SELECT 'conversations', g.id, 0, jsonb_build_object(
+        'id',g.id,'title',g.title,'contextKind',g."contextKind",'createdAt',g."createdAt" AT TIME ZONE 'UTC',
+        'updatedAt',g."updatedAt" AT TIME ZONE 'UTC','archivedAt',g."archivedAt" AT TIME ZONE 'UTC')
+      FROM owned_threads g
+      UNION ALL
+      SELECT 'questionDrafts', g.id, 0, jsonb_build_object(
+        'conversationId',g.id,'text',d.text,'revision',d.revision,'selectionStart',d."selectionStart",
+        'selectionEnd',d."selectionEnd",'scrollTop',d."scrollTop",'updatedAt',d."updatedAt" AT TIME ZONE 'UTC')
+      FROM owned_threads g JOIN guide_drafts d ON d."conversationId"=g.id
+      UNION ALL
+      SELECT 'importedMessages', g.id, t.sequence, jsonb_build_object(
+        'conversationId',g.id,'sequence',t.sequence,'role',t.role,'text',t.text,'createdAt',t."createdAt" AT TIME ZONE 'UTC')
+      FROM owned_threads g JOIN guide_device_turns t ON t."conversationId"=g.id
+      UNION ALL
+      SELECT 'messages', g.id, t.sequence, jsonb_build_object(
+        'conversationId',g.id,'sequence',t.sequence,'role',t.role,'text',t.text,'createdAt',t."createdAt" AT TIME ZONE 'UTC')
+      FROM owned_threads g JOIN guide_turns t ON t."conversationId"=g.id
+      LIMIT ${maximumRecords + 1}
+    ), totals AS (SELECT count(*) AS items, COALESCE(sum(octet_length(item::text)),0) AS bytes FROM records)
+    SELECT EXISTS(SELECT 1 FROM owned_workspace) AS allowed,
+      CASE WHEN totals.items <= ${maximumRecords} AND totals.bytes <= ${maxPrivacyExportBytes}
+      THEN COALESCE((SELECT jsonb_object_agg(section, items) FROM (
+        SELECT section, jsonb_agg(item ORDER BY ref, ordinal, item) AS items FROM records GROUP BY section
+      ) AS sections), '{}'::jsonb) ELSE NULL END AS records FROM totals`;
+  if (!result?.allowed) throw new NotFoundException('Your personal workspace is unavailable.');
+  if (result.records === null) return null;
+  const rows = result.records;
+  return {
+    savedBuild: {
+      projects: rows.projects ?? [], versions: rows.projectVersions ?? [], drafts: rows.projectDrafts ?? [],
+      sourceDrafts: rows.sourceDrafts ?? [], versionSources: rows.versionSources ?? [],
+      sourceSnapshots: rows.sourceSnapshots ?? [], attachmentNames: rows.attachmentNames ?? [],
+    },
+    savedAsk: {
+      conversations: rows.conversations ?? [], drafts: rows.questionDrafts ?? [],
+      messages: rows.messages ?? [], importedMessages: rows.importedMessages ?? [],
+    },
+  };
+}

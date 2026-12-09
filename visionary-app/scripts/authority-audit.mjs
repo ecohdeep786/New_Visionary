@@ -62,7 +62,7 @@ const provenanceFiles = [...controllerFiles, ...[
   'organization/organization-notifications.contract.ts', 'organization/organization-notifications.service.ts',
   'organization/organization-export.contract.ts', 'organization/organization-export.service.ts',
   'guardian/guardian.contract.ts', 'guardian/guardian.database.ts', 'guardian/guardian.service.ts',
-  'privacycore/privacy-jobs.service.ts', 'privacycore/privacy-jobs.store.ts', 'privacycore/privacy-export.gcs.ts', 'privacycore/main-privacy-worker.ts',
+  'privacycore/privacy-jobs.service.ts', 'privacycore/privacy-jobs.store.ts', 'privacycore/privacy-work-export.ts', 'privacycore/privacy-export.gcs.ts', 'privacycore/main-privacy-worker.ts',
   'privacycore/privacy-policy.service.ts', 'privacycore/privacy-policy.ts', 'privacycore/privacy-preservation-policy.v1.json',
   'workspaces/provision-types.ts', 'workspaces/provision-store.ts', 'workspaces/firestore-provision-links.ts',
   'workspaces/workspace-membership.service.ts', 'workspaces/membership-revision.ts', 'workspaces/workspace-runtime-identity.ts',

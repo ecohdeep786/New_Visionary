@@ -173,7 +173,7 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
         const organizationPath = /^\/workspaces\/([A-Za-z0-9_-]+)\/organization\/(people|audit)$/.exec(resource.pathname);
         if (organizationPath) return organizationPath[2] === 'people'
           ? await organization.people(scoped, organizationPath[1], query) : await organization.audit(scoped, organizationPath[1], query);
-        if (resource.pathname === '/account/privacy/requests') return await privacy.requests(scoped);
+        if (resource.pathname === '/account/privacy/requests') return await privacy.requests(scoped, query.version);
         const reportExportPath = /^\/workspaces\/([A-Za-z0-9_-]+)\/organization\/analytics\/exports$/.exec(resource.pathname);
         if (reportExportPath) return await organizationExports.status(scoped, reportExportPath[1], query);
         const notificationPath = /^\/workspaces\/([A-Za-z0-9_-]+)\/organization\/notifications(\/summary)?$/.exec(resource.pathname);

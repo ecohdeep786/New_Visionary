@@ -282,27 +282,35 @@ export class LearningService {
 
   /** A single read snapshot of the owner's lessons. The controller's workspace
    * authority wraps this export as it wraps interactive resume. */
-  async personalExport(uid: string, workspaceId: string) {
+  async personalExport(uid: string, workspaceId: string, byteLimit: number) {
     const maximum = 500;
+    const pageSize = 50;
     return this.stored(async () => {
       const db = this.accounts.getDatabase();
       return db.runTransaction(async tx => {
-        const rows = await tx.get(this.sessions(db, uid).where('workspaceId', '==', workspaceId)
-          .orderBy(FieldPath.documentId()).limit(maximum + 1));
-        if (rows.size > maximum) return null;
-        const items = rows.docs.filter(row => !this.archivedExample(row.data()));
+        const scope = this.sessions(db, uid).where('workspaceId', '==', workspaceId).orderBy(FieldPath.documentId()).limit(pageSize);
         const result = [];
-        for (let offset = 0; offset < items.length; offset += 50) {
-          const batch = items.slice(offset, offset + 50);
-          const positions = await tx.getAll(...batch.map(item => item.ref.collection('resume').doc('current')));
+        let after: string | undefined;
+        let count = 0;
+        let bytes = 2;
+        do {
+          const page = await tx.get(after ? scope.startAfter(after) : scope);
+          count += page.size;
+          if (count > maximum) return null;
+          const batch = page.docs.filter(row => !this.archivedExample(row.data()));
+          const positions = batch.length ? await tx.getAll(...batch.map(item => item.ref.collection('resume').doc('current'))) : [];
           for (const [index, row] of batch.entries()) {
             const data = row.data();
             const { session, resume, effectiveStep } = this.resumeView(data, uid, workspaceId, row.id, positions[index].data());
-            result.push({ session, resume, effectiveStep,
+            const item = { session, resume, effectiveStep,
               ...(data.importedLesson && { importedLesson: this.importedSnapshot(data).unit }),
-            });
+            };
+            bytes += Buffer.byteLength(JSON.stringify(item), 'utf8') + (result.length ? 1 : 0);
+            if (bytes > byteLimit) return null;
+            result.push(item);
           }
-        }
+          after = page.size === pageSize ? page.docs.at(-1)?.id : undefined;
+        } while (after);
         return result;
       }, { readOnly: true });
     });

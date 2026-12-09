@@ -8757,14 +8757,14 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
-        "frontend/src/components/dashboard/PrivacyRequests.jsx:91:7",
-        "frontend/src/components/dashboard/PrivacyRequests.jsx:102:11",
-        "frontend/src/components/dashboard/PrivacyRequests.jsx:105:11",
-        "frontend/src/components/dashboard/PrivacyRequests.jsx:116:28",
-        "frontend/src/components/dashboard/PrivacyRequests.jsx:119:9",
-        "frontend/src/components/dashboard/PrivacyRequests.jsx:121:11",
-        "frontend/src/components/dashboard/PrivacyRequests.jsx:125:13",
-        "frontend/src/components/dashboard/PrivacyRequests.jsx:129:15",
+        "frontend/src/components/dashboard/PrivacyRequests.jsx:93:7",
+        "frontend/src/components/dashboard/PrivacyRequests.jsx:105:38",
+        "frontend/src/components/dashboard/PrivacyRequests.jsx:108:55",
+        "frontend/src/components/dashboard/PrivacyRequests.jsx:121:28",
+        "frontend/src/components/dashboard/PrivacyRequests.jsx:124:9",
+        "frontend/src/components/dashboard/PrivacyRequests.jsx:126:11",
+        "frontend/src/components/dashboard/PrivacyRequests.jsx:130:13",
+        "frontend/src/components/dashboard/PrivacyRequests.jsx:134:15",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:118:17",
@@ -14425,7 +14425,7 @@
       "controller": "PrivacyJobsController",
       "handler": "requestDeletion",
       "file": "backend/upstream/backend/src/privacycore/privacy-jobs.controller.ts",
-      "line": 56,
+      "line": 58,
       "column": 3
     },
     {
@@ -14434,7 +14434,7 @@
       "controller": "PrivacyJobsController",
       "handler": "startExport",
       "file": "backend/upstream/backend/src/privacycore/privacy-jobs.controller.ts",
-      "line": 45,
+      "line": 47,
       "column": 3
     },
     {
@@ -14443,7 +14443,7 @@
       "controller": "PrivacyJobsController",
       "handler": "status",
       "file": "backend/upstream/backend/src/privacycore/privacy-jobs.controller.ts",
-      "line": 22,
+      "line": 23,
       "column": 3
     },
     {
@@ -14452,7 +14452,7 @@
       "controller": "PrivacyJobsController",
       "handler": "download",
       "file": "backend/upstream/backend/src/privacycore/privacy-jobs.controller.ts",
-      "line": 30,
+      "line": 31,
       "column": 3
     },
     {
@@ -42388,9 +42388,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivacyRequests.jsx:91:7",
+      "id": "frontend/src/components/dashboard/PrivacyRequests.jsx:93:7",
       "file": "frontend/src/components/dashboard/PrivacyRequests.jsx",
-      "line": 91,
+      "line": 93,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -42425,10 +42425,10 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivacyRequests.jsx:102:11",
+      "id": "frontend/src/components/dashboard/PrivacyRequests.jsx:105:38",
       "file": "frontend/src/components/dashboard/PrivacyRequests.jsx",
-      "line": 102,
-      "column": 11,
+      "line": 105,
+      "column": 38,
       "tag": "ProductAction",
       "events": [
         {
@@ -42440,7 +42440,7 @@
         "perform"
       ],
       "disabled": "disabled={Boolean(pending)}",
-      "declarationSha256": "3ad7241477aa42e1cc6092a1becc090c64b3e74409d4c71109bf8f57d4920b0e",
+      "declarationSha256": "54fc9e01a1282233050d48d32b3aa05622895d26b07c18c725a9844d77e44553",
       "routeIds": [
         "/dashboard/privacy"
       ],
@@ -42462,10 +42462,10 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivacyRequests.jsx:105:11",
+      "id": "frontend/src/components/dashboard/PrivacyRequests.jsx:108:55",
       "file": "frontend/src/components/dashboard/PrivacyRequests.jsx",
-      "line": 105,
-      "column": 11,
+      "line": 108,
+      "column": 55,
       "tag": "ProductAction",
       "events": [
         {
@@ -42476,8 +42476,8 @@
       "calls": [
         "perform"
       ],
-      "disabled": "disabled={Boolean(pending) || Boolean(activeExport(job))}",
-      "declarationSha256": "573ca273577637e391ded21adeb9f1c098434211331796a16831a73ec43f2c5a",
+      "disabled": "disabled={Boolean(pending) || Boolean(!olderExport && activeExport(job))}",
+      "declarationSha256": "4483b86bdbde8379907064a8721f8f609f479491f55f78001230d55e2c028bb1",
       "routeIds": [
         "/dashboard/privacy"
       ],
@@ -42499,9 +42499,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivacyRequests.jsx:116:28",
+      "id": "frontend/src/components/dashboard/PrivacyRequests.jsx:121:28",
       "file": "frontend/src/components/dashboard/PrivacyRequests.jsx",
-      "line": 116,
+      "line": 121,
       "column": 28,
       "tag": "ProductAction",
       "events": [
@@ -42534,9 +42534,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivacyRequests.jsx:119:9",
+      "id": "frontend/src/components/dashboard/PrivacyRequests.jsx:124:9",
       "file": "frontend/src/components/dashboard/PrivacyRequests.jsx",
-      "line": 119,
+      "line": 124,
       "column": 9,
       "tag": "dialog",
       "events": [
@@ -42571,9 +42571,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivacyRequests.jsx:121:11",
+      "id": "frontend/src/components/dashboard/PrivacyRequests.jsx:126:11",
       "file": "frontend/src/components/dashboard/PrivacyRequests.jsx",
-      "line": 121,
+      "line": 126,
       "column": 11,
       "tag": "form",
       "events": [
@@ -42609,9 +42609,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivacyRequests.jsx:125:13",
+      "id": "frontend/src/components/dashboard/PrivacyRequests.jsx:130:13",
       "file": "frontend/src/components/dashboard/PrivacyRequests.jsx",
-      "line": 125,
+      "line": 130,
       "column": 13,
       "tag": "input",
       "events": [
@@ -42646,9 +42646,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PrivacyRequests.jsx:129:15",
+      "id": "frontend/src/components/dashboard/PrivacyRequests.jsx:134:15",
       "file": "frontend/src/components/dashboard/PrivacyRequests.jsx",
-      "line": 129,
+      "line": 134,
       "column": 15,
       "tag": "ProductAction",
       "events": [
@@ -80973,7 +80973,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/PrivacyRequests.jsx",
-      "sourceSha256": "f495ddabfd1dd2ff36fd121de9a3ef091af89549905d145de98021298827f37a"
+      "sourceSha256": "f6358ee4b0d7df53a6fe11fa534d742a46c19a68e7668b9462f152ffe18bfd80"
     },
     {
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
@@ -81805,7 +81805,7 @@
     },
     {
       "file": "frontend/src/lib/privacyCopy.js",
-      "sourceSha256": "ed3b7dbce5295baad5f5d8ac99592fd87ba6e5c1f8d0e796b19053ab08e75571"
+      "sourceSha256": "cf345de46c853655d1ebc2bb8a1266d21677322d62f1ab1f914fcebf2d272193"
     },
     {
       "file": "frontend/src/lib/productSetup.js",
@@ -82469,7 +82469,7 @@
     },
     {
       "file": "frontend/src/services/privacyRequestsClient.js",
-      "sourceSha256": "4f7e984eb42d7e05e276489f3ae936fa85ffa51edc598580e2a9c928d8cb586a"
+      "sourceSha256": "c3664fc2d6ce846eac8b9948dda9eb171f2ff35bb38afc4559452c8f5415fc8b"
     },
     {
       "file": "frontend/src/services/privateProjects.js",
@@ -82695,7 +82695,7 @@
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-jobs.controller.ts",
-      "sourceSha256": "38a23bbee203a91d77042cf493d908e1d06a3e5ee9564c4166b9855e904ec921"
+      "sourceSha256": "077e33a7903e4a4a4d562f85486c0c9f9b8216dc9c49771d0946ddd179ab7122"
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-policy.controller.ts",

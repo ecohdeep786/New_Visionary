@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { privacyCopy } from '@/lib/privacyCopy';
-import { privacyRequestsClient, privacyRequestsKey, privateExportFilename } from '@/services/privacyRequestsClient';
+import { privacyExportFilename, privacyRequestsClient, privacyRequestsKey } from '@/services/privacyRequestsClient';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
 
@@ -38,11 +38,12 @@ export default function PrivacyRequests({ uid, features, locale }) {
     setMessage(null);
     try {
       if (kind === 'download') {
-        const blob = await client.download(result.data.exportJob.id, controller.signal);
+        const { id, archiveVersion } = result.data.exportJob;
+        const blob = await client.download(id, controller.signal, archiveVersion);
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = privateExportFilename;
+        link.download = privacyExportFilename(archiveVersion);
         document.body.append(link);
         link.click();
         link.remove();
@@ -60,7 +61,7 @@ export default function PrivacyRequests({ uid, features, locale }) {
       if (kind === 'deletion') dialog.current?.close();
     } catch (error) {
       if (controller.signal.aborted) return;
-      if ([400, 401, 403, 404].includes(error?.status)) delete commandIds.current[kind];
+      if ([400, 401, 403, 404, 409].includes(error?.status)) delete commandIds.current[kind];
       setMessage({ kind, error: true, text: kind === 'deletion' && error?.status === 401
         ? 'Sign out and sign in again to confirm this request.'
         : 'Your request could not be confirmed. Try again.' });
@@ -79,6 +80,7 @@ export default function PrivacyRequests({ uid, features, locale }) {
 
   const status = result.isError ? null : result.data;
   const job = status?.exportJob;
+  const olderExport = job && job.archiveVersion !== 2;
   const deletion = status?.deletionJob;
   const format = timestamp => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(timestamp));
   const messageFor = kind => message?.kind === kind && <p className={message.error ? 'v-notice v-error mt-3' : 'v-muted mt-3'}
@@ -92,19 +94,22 @@ export default function PrivacyRequests({ uid, features, locale }) {
     </div>}
     <div className="v-trust-actions grid gap-5 lg:grid-cols-2">
       {features.privacy_exports && <ProductPanel aria-labelledby="privacy-export-title">
-        <h2 id="privacy-export-title" className="text-lg font-medium">{t('Export saved lessons')}</h2>
-        <p className="v-muted mt-3">{t('Download a copy of your personal lessons, including transferred lessons and saved positions.')}</p>
+        <h2 id="privacy-export-title" className="text-lg font-medium">{t('Export your saved work')}</h2>
+        <p className="v-muted mt-3">{t('Download a copy of your personal lessons, Build versions and drafts, and Ask conversations.')}</p>
         {job && <div className="mt-4" aria-live="polite">
-          <p>{t(exportStates[job.state])}</p>
+          <p>{t(job.failureReason === 'size_limit' ? 'Your saved work exceeds the limits for this export.' : exportStates[job.state])}</p>
+          {olderExport && <p className="v-muted">{t('This export contains your saved lessons.')}</p>}
           {job.downloadUntil && <p className="v-muted">{t('Download available until {date} UTC.', { date: format(job.downloadUntil) })}</p>}
         </div>}
-        {status && (job?.state === 'ready' ?
-          <ProductAction variant="primary" className="mt-4" disabled={Boolean(pending)} busy={pending === 'download'} onClick={() => perform('download')}>
-            {t('Download lessons')}
-          </ProductAction> :
-          <ProductAction variant="primary" className="mt-4" disabled={Boolean(pending) || Boolean(activeExport(job))} busy={pending === 'export'} onClick={() => perform('export')}>
-            {t('Request export')}
-          </ProductAction>)}
+        {status && <div className="mt-4 flex flex-wrap gap-3">
+          {job?.state === 'ready' && <ProductAction variant="primary" disabled={Boolean(pending)} busy={pending === 'download'} onClick={() => perform('download')}>
+            {t(olderExport ? 'Download lessons' : 'Download saved work')}
+          </ProductAction>}
+          {(job?.state !== 'ready' || olderExport) && <ProductAction variant={job?.state === 'ready' ? 'quiet' : 'primary'}
+            disabled={Boolean(pending) || Boolean(!olderExport && activeExport(job))} busy={pending === 'export'} onClick={() => perform('export')}>
+            {t(olderExport ? 'Request saved work export' : 'Request export')}
+          </ProductAction>}
+        </div>}
         {messageFor('export')}{messageFor('download')}
       </ProductPanel>}
       {features.privacy_deletions && <ProductPanel aria-labelledby="privacy-deletion-title">

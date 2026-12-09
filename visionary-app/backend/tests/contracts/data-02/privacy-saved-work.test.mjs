@@ -1,0 +1,105 @@
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID, createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import fixture from './postgres-fixture.cjs';
+
+const { backend, req, stagingDatabase } = fixture;
+const { canonicalMigrations } = req('./dist/src/data/migration-registry.js');
+const { MigrationRunner } = req('./dist/src/data/migration-runner.js');
+const { readSavedWork, verifySavedWorkReader } = req('./dist/src/privacycore/privacy-work-export.js');
+
+const q = value => '"' + value + '"';
+const digest = body => createHash('sha256').update(body).digest('hex');
+
+test('the export worker reads bounded personal Build and Ask records using only the release grants', async t => {
+  const environment = await stagingDatabase();
+  t.after(() => environment.close());
+  const { db, runtime, runtimeRole, schema } = environment;
+  await new MigrationRunner(environment.store(), canonicalMigrations(backend)).applyAll();
+  const workspaceBoundary = {
+    workspaces: 'id, uid, "isPersonal"',
+    workspace_memberships: '"workspaceId", uid, role',
+    deletion_tombstones: 'uid, "resourceType", "resourceId"',
+  };
+  for (const [table, columns] of Object.entries(workspaceBoundary)) {
+    await db.$executeRawUnsafe('GRANT SELECT (' + columns + ') ON ' + q(table) + ' TO ' + q(runtimeRole));
+  }
+  const grant = readFileSync('infrastructure/gcp/privacy/saved-work-grants.sql', 'utf-8').replace(/^--.*$/gm, '');
+  for (const statement of grant.split(';').filter(entry => entry.trim())) {
+    await db.$executeRawUnsafe(statement.replace(/\bproduct\b/g, q(schema)).replaceAll('ACCOUNT_EXPORT_WORKER_ROLE', q(runtimeRole)));
+  }
+  await runtime.$transaction(verifySavedWorkReader);
+  await db.$executeRawUnsafe('GRANT SELECT ("storage_generation") ON build_revision_files TO ' + q(runtimeRole));
+  await assert.rejects(runtime.$transaction(verifySavedWorkReader), /export grants/);
+  await db.$executeRawUnsafe('REVOKE SELECT ("storage_generation") ON build_revision_files FROM ' + q(runtimeRole));
+
+  const uid = 'fixture-export-owner', outsider = 'fixture-export-outsider';
+  await db.person.createMany({ data: [{ uid }, { uid: outsider }] });
+  const personal = randomUUID(), shared = randomUUID(), foreign = randomUUID();
+  for (const [id, owner, isPersonal] of [[personal,uid,true],[shared,uid,false],[foreign,outsider,true]]) {
+    await db.workspace.create({ data: { id, uid: owner, name:'Fixture workspace', slug:id, isPersonal } });
+    await db.workspaceMembership.create({ data: { workspaceId:id, uid:owner, role:'OWNER', source:'direct' } });
+  }
+  const projectId = 'prj_' + randomUUID();
+  await db.buildProject.createMany({ data: [
+    { id:projectId, ownerUid:uid, workspaceId:personal, initialTitle:'Light journal', title:'Light journal', createKey:'owner' },
+    { id:'prj_'+randomUUID(), ownerUid:uid, workspaceId:shared, initialTitle:'Shared board', title:'Shared board', createKey:'shared' },
+    { id:'prj_'+randomUUID(), ownerUid:outsider, workspaceId:foreign, initialTitle:'Foreign board', title:'Foreign board', createKey:'foreign' },
+  ] });
+  const document = { title:'Light journal', body:'The original note.', milestones:[true,false,false], status:'draft' };
+  const payloadText = JSON.stringify(document), contentDigest = digest(payloadText);
+  await db.buildRevision.create({ data: { projectId, revisionNo:1, baseRevision:0, saveKey:'fixture-save', payloadText, contentDigest } });
+  await db.buildProject.update({ where:{id:projectId}, data:{currentRevision:1} });
+  const activity = await db.activity.create({ data: { uid, workspaceId:personal, kind:'BUILD', objectType:'project', objectId:projectId,
+    route:'/dashboard/build', title:'Light journal', currentStep:'editor' } });
+  const draft = { ...document, body:'The working note.', sourceRevision:1 };
+  await db.activityDraft.create({ data: { activityId:activity.id, uid, workspaceId:personal, kind:'BUILD',
+    content:draft, revision:1, contentDigest:digest(JSON.stringify(draft)) } });
+  const sourceFiles = [{ path:'index.html', content:'<p>Saved source</p>' }];
+  const sourceDigest = digest(JSON.stringify(sourceFiles));
+  await db.projectSourceSnapshot.create({ data:{projectId,digest:sourceDigest,sourceFiles} });
+  await db.buildRevisionSource.create({ data:{projectId,revisionNo:1,snapshotDigest:sourceDigest} });
+  await db.projectDraft.create({ data:{projectId,baseRevision:1,revision:1,manifestDigest:sourceDigest,sourceFiles,selectedPath:'index.html'} });
+
+  const conversationId = randomUUID(), classId = randomUUID();
+  const deviceFingerprint = 'sha256:'+digest('fixture-device-record');
+  await db.guideConversation.createMany({ data: [
+    { id:conversationId,uid,workspaceId:personal,title:'Sunlight notes',deviceFingerprint },
+    { id:classId,uid,workspaceId:personal,contextKind:'classwork',contextId:randomUUID(),sourceRevision:'1' },
+  ] });
+  await db.guideDraft.create({ data:{ conversationId, text:'What about shade?', revision:1, selectionStart:2, selectionEnd:3, scrollTop:5 } });
+  await db.guideDeviceTurn.create({ data:{ conversationId, deviceFingerprint, sequence:1,role:'user',text:'An earlier observation.',
+    createdAt:new Date('2026-12-05T08:00:00Z') } });
+  await db.guideTurn.createMany({ data:[
+    {conversationId,sequence:1,role:'guide',text:'A saved reply.',sources:[{id:'runtime-only-source'}]},
+    {conversationId:classId,sequence:1,role:'guide',text:'Classroom-only reply'},
+  ] });
+  const capture = (actor = uid, workspace = personal) => runtime.$transaction(tx => readSavedWork(tx,actor,workspace));
+  const archive = await capture();
+  assert.deepEqual(archive.savedBuild.projects.map(row=>row.id),[projectId]);
+  assert.deepEqual(archive.savedBuild.versions[0].document,document);
+  assert.deepEqual(archive.savedBuild.drafts[0].document,draft);
+  assert.deepEqual(archive.savedBuild.sourceDrafts[0].files,sourceFiles);
+  assert.deepEqual(archive.savedBuild.sourceSnapshots[0].files,sourceFiles);
+  assert.equal(archive.savedAsk.conversations[0].title,'Sunlight notes');
+  assert.equal(archive.savedAsk.drafts[0].selectionEnd,3);
+  assert.equal(archive.savedAsk.importedMessages[0].text,'An earlier observation.');
+  assert.equal(archive.savedAsk.messages[0].text,'A saved reply.');
+  assert.doesNotMatch(JSON.stringify(archive),/Shared board|Foreign board|runtime-only-source|Classroom-only reply/);
+  for (const [actor, workspace] of [[uid,shared],[uid,foreign],[outsider,personal]]) {
+    await assert.rejects(capture(actor,workspace), error=>error.getStatus()===404);
+  }
+
+  await db.$executeRaw`INSERT INTO guide_turns ("conversationId",sequence,role,text)
+    SELECT ${conversationId}, n, 'user', repeat('X',12000) FROM generate_series(2,760) n`;
+  assert.equal(await capture(),null);
+  await db.$executeRaw`DELETE FROM guide_turns WHERE "conversationId"=${conversationId} AND sequence>1`;
+  await db.$executeRaw`INSERT INTO guide_turns ("conversationId",sequence,role,text)
+    SELECT ${conversationId}, n, 'user', 'Short turn' FROM generate_series(2,5001) n`;
+  assert.equal(await capture(),null);
+  await db.deletionTombstone.create({ data:{uid,resourceType:'workspace',resourceId:personal,
+    reason:'owner-request'} });
+  await assert.rejects(capture(),error=>error.getStatus()===404);
+});

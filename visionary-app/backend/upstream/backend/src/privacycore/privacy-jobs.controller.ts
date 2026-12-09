@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Header, Param, Post, Req, Res, StreamableFile, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Header, Param, Post, Query, Req, Res, StreamableFile, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Request, Response } from 'express';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
@@ -13,10 +13,11 @@ export class PrivacyJobsController extends ProductRequestAuthority {
 
   @Get('requests')
   @Header('Cache-Control', 'private, no-store')
-  async requests(@Req() req: Request) {
+  async requests(@Req() req: Request, @Query('version') version?: string) {
     const { uid } = await this.commandAccount(req, false);
+    if (version !== undefined && version !== '1' && version !== '2') throw new BadRequestException('Invalid privacy export version.');
     await this.service.rateLimit('privacy-job-status', uid, 60);
-    return this.jobs.status(uid);
+    return this.jobs.status(uid, version === '2' ? 2 : 1);
   }
 
   @Get('exports/:exportId')
@@ -33,12 +34,13 @@ export class PrivacyJobsController extends ProductRequestAuthority {
   async download(@Req() req: Request, @Param('exportId') id: string) {
     const session = await this.commandAccount(req, false);
     await this.service.rateLimit('privacy-job-download', session.uid, 6);
-    const bytes = await this.jobs.download(session.uid, id, async () => {
+    const { bytes, archiveVersion } = await this.jobs.download(session.uid, id, async () => {
       const current = await this.commandAccount(req, false);
       if (current.sessionId !== session.sessionId || current.authSessionVersion !== session.authSessionVersion) throw new UnauthorizedException();
     });
+    const filename = archiveVersion === 2 ? 'visionary-saved-work.json' : 'visionary-saved-lessons.json';
     return new StreamableFile(bytes, {
-      type: 'application/json', disposition: 'attachment; filename="visionary-saved-lessons.json"', length: bytes.length,
+      type: 'application/json', disposition: 'attachment; filename="' + filename + '"', length: bytes.length,
     });
   }
 

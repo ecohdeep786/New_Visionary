@@ -116,6 +116,33 @@ test('an expired worker lease is fenced and concurrent account commands converge
     await store.settle(last, null, false);
     const records = await db.collection('visionary_privacy_jobs').doc(next.id).collection('events').get();
     assert.ok(records.docs.some(event => event.get('event') === 'download_authorized'));
+
+    const workCommand = randomUUID();
+    const [work, repeat] = await Promise.all([
+      store.request(uid, 'export', workCommand, policy, 'personal-fixture', 2),
+      store.request(uid, 'export', randomUUID(), policy, 'personal-fixture', 2),
+    ]);
+    assert.equal(work.job.id, repeat.job.id);
+    assert.equal(work.job.archiveVersion, 2);
+    assert.equal(work.job.dueAt, undefined);
+    assert.equal(work.job.workDueAt, now);
+    assert.equal(privacyJobView(work.job, now).archiveVersion, 2);
+    assert.equal((await store.status(uid)).exportJob.id, renewed.job.id);
+    assert.equal((await store.status(uid, 2)).exportJob.id, work.job.id);
+    await assert.rejects(store.request(uid, 'export', workCommand, policy, 'personal-fixture'), error => error.getStatus() === 409);
+    assert.ok((await db.collection('visionary_privacy_jobs').where('dueAt', '<=', now).get()).empty);
+    const workLease = await store.claim();
+    assert.equal(workLease.id, work.job.id);
+    now = workLease.dueAt + 1;
+    const recovered = await restarted.claim();
+    assert.equal(recovered.id, work.job.id);
+    assert.notEqual(recovered.lease, workLease.lease);
+    assert.equal(await store.settle(workLease, artifact), false);
+    assert.equal(await restarted.settle(recovered, null, false, 'size_limit'), true);
+    const failed = privacyJobView((await store.status(uid, 2)).exportJob, now);
+    assert.equal(failed.state, 'failed');
+    assert.equal(failed.failureReason, 'size_limit');
+    assert.equal(await restarted.confirmDownload(uid, workLease.id, artifact), false);
   } finally {
     await db.terminate();
     await deleteApp(app);

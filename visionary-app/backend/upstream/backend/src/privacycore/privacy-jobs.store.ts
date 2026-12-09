@@ -1,3 +1,4 @@
+import { ConflictException } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
 import { FieldValue, type Firestore, type Transaction } from 'firebase-admin/firestore';
 
@@ -10,12 +11,23 @@ type Kind = 'export' | 'deletion';
 type State = 'queued' | 'processing' | 'ready' | 'failed' | 'awaiting_review';
 export type PolicyReference = { policyVersion: string; policyDigest: string };
 export type ExportArtifact = { generation: string; size: number; digest: string };
+export type ArchiveVersion = 1 | 2;
+type DueField = 'dueAt' | 'workDueAt';
+const exportPointer = (version: ArchiveVersion) => version === 2 ? 'workExport' : 'export';
+const dueField = (version: ArchiveVersion): DueField => version === 2 ? 'workDueAt' : 'dueAt';
+const commandChanged = () => new ConflictException('This privacy command was already used for a different request.');
 export type PrivacyJob = PolicyReference & {
   id: string; uid: string; kind: Kind; state: State; requestedAt: number; updatedAt: number;
-  workspaceId?: string; dueAt?: number; lease?: string; attempt?: number;
-  artifact?: ExportArtifact; downloadUntil?: number;
+  workspaceId?: string; archiveVersion?: ArchiveVersion; dueAt?: number; workDueAt?: number; lease?: string; attempt?: number;
+  artifact?: ExportArtifact; downloadUntil?: number; failureReason?: 'size_limit';
 };
 type Claim = PrivacyJob & { kind: 'export'; lease: string; dueAt: number; attempt: number; workspaceId: string };
+
+export function archiveVersionOf(job: PrivacyJob): ArchiveVersion {
+  if (job.archiveVersion === undefined || job.archiveVersion === 1) return 1;
+  if (job.archiveVersion === 2 && job.kind === 'export') return 2;
+  throw Error('Invalid archive version.');
+}
 
 export function privacyJobView(job: PrivacyJob, now = Date.now()) {
   const ready = job.state === 'ready' && Boolean(job.downloadUntil && job.downloadUntil > now);
@@ -23,6 +35,8 @@ export function privacyJobView(job: PrivacyJob, now = Date.now()) {
     id: job.id, kind: job.kind, state: job.state === 'ready' && !ready ? 'expired' : job.state,
     requestedAt: new Date(job.requestedAt).toISOString(), updatedAt: new Date(job.updatedAt).toISOString(),
     downloadUntil: ready ? new Date(job.downloadUntil!).toISOString() : null,
+    ...(archiveVersionOf(job) === 2 && { archiveVersion: 2 as const }),
+    ...(job.state === 'failed' && job.failureReason === 'size_limit' && { failureReason: job.failureReason }),
   };
 }
 
@@ -38,12 +52,14 @@ export class PrivacyJobsStore {
     return job?.id === id && job.uid === uid && job.kind === kind ? job : null;
   }
 
-  async status(uid: string) {
+  async status(uid: string, version: ArchiveVersion = 1) {
     return this.db.runTransaction(async tx => {
       const current = (await tx.get(this.current(uid))).data();
-      const [exportJob, deletionJob] = await Promise.all([
-        this.read(tx, uid, current?.export, 'export'), this.read(tx, uid, current?.deletion, 'deletion'),
+      const [preferred, deletionJob] = await Promise.all([
+        this.read(tx, uid, current?.[exportPointer(version)], 'export'), this.read(tx, uid, current?.deletion, 'deletion'),
       ]);
+      if (preferred && archiveVersionOf(preferred) !== version) throw Error('Privacy status version changed.');
+      const exportJob = preferred ?? (version === 2 ? await this.read(tx, uid, current?.export, 'export') : null);
       return { exportJob, deletionJob };
     }, { readOnly: true });
   }
@@ -58,23 +74,29 @@ export class PrivacyJobsStore {
     });
   }
 
-  request(uid: string, kind: Kind, commandId: string, policy: PolicyReference, workspaceId?: string) {
+  request(uid: string, kind: Kind, commandId: string, policy: PolicyReference, workspaceId?: string, version: ArchiveVersion = 1) {
+    const pointer = kind === 'export' ? exportPointer(version) : 'deletion';
+    const matches = (job: PrivacyJob) => archiveVersionOf(job) === version && job.workspaceId === workspaceId;
     const id = createHash('sha256').update(JSON.stringify([uid, kind, commandId])).digest('hex');
     return this.db.runTransaction(async tx => {
       const now = this.now();
       const current = (await tx.get(this.current(uid))).data();
       const commandRef = this.current(uid).collection('commands').doc(id);
       const [prior, latest, alias] = await Promise.all([
-        this.read(tx, uid, id, kind), this.read(tx, uid, current?.[kind], kind), tx.get(commandRef),
+        this.read(tx, uid, id, kind), this.read(tx, uid, current?.[pointer], kind), tx.get(commandRef),
       ]);
-      if (prior) return { job: prior, created: false };
+      if (prior) {
+        if (!matches(prior)) throw commandChanged();
+        return { job: prior, created: false };
+      }
       if (alias.exists) {
         const original = await this.read(tx, uid, alias.data()?.jobId, kind);
         if (!original) throw Error('Privacy command receipt is unavailable.');
+        if (!matches(original)) throw commandChanged();
         return { job: original, created: false };
       }
       // Converge simultaneous requests from different devices on one active job.
-      if (latest && (['queued', 'processing', 'awaiting_review'].includes(latest.state) ||
+      if (latest && matches(latest) && (['queued', 'processing', 'awaiting_review'].includes(latest.state) ||
         latest.state === 'ready' && (latest.downloadUntil ?? 0) > now)) {
         // Keep an alias for this command, even if its first response was lost.
         tx.create(commandRef, { jobId: latest.id });
@@ -82,48 +104,57 @@ export class PrivacyJobsStore {
       }
       const job: PrivacyJob = { ...policy, id, uid, kind,
         state: kind === 'export' ? 'queued' : 'awaiting_review', requestedAt: now, updatedAt: now,
-        ...(kind === 'export' && { workspaceId, dueAt: now, attempt: 0 }),
+        ...(kind === 'export' && { workspaceId, [dueField(version)]: now, attempt: 0 }),
+        ...(kind === 'export' && version === 2 && { archiveVersion: version }),
       };
       tx.create(this.jobs.doc(id), job);
-      tx.set(this.current(uid), { [kind]: id }, { merge: true });
+      tx.set(this.current(uid), { [pointer]: id }, { merge: true });
       this.audit(tx, job, 'requested', now);
       return { job, created: true };
     }, { maxAttempts: 4 });
   }
 
   async claim(): Promise<Claim | null> {
-    const candidates = await this.jobs.where('dueAt', '<=', this.now()).orderBy('dueAt').limit(8).get();
-    for (const candidate of candidates.docs) {
+    const now = this.now();
+    const queues = await Promise.all((['dueAt', 'workDueAt'] as const).map(async field => {
+      const candidates = await this.jobs.where(field, '<=', now).orderBy(field).limit(8).get();
+      return candidates.docs.map(candidate => ({ candidate, field, due: Number(candidate.get(field)) }));
+    }));
+    for (const { candidate, field } of queues.flat().sort((a, b) => a.due - b.due)) {
       const claim = await this.db.runTransaction(async tx => {
         const job = (await tx.get(candidate.ref)).data() as PrivacyJob | undefined;
         const now = this.now();
-        if (!job || job.kind !== 'export' || !job.workspaceId || !Number.isSafeInteger(job.dueAt) || job.dueAt! > now ||
-            !['queued', 'processing'].includes(job.state)) return null;
+        if (!job || job.kind !== 'export' || !job.workspaceId || dueField(archiveVersionOf(job)) !== field ||
+            !Number.isSafeInteger(job[field]) || job[field]! > now || !['queued', 'processing'].includes(job.state)) return null;
         const attempt = (job.attempt ?? 0) + 1;
         if (attempt > maxAttempts) {
-          tx.update(candidate.ref, { state: 'failed', updatedAt: now, dueAt: FieldValue.delete(), lease: FieldValue.delete() });
+          tx.update(candidate.ref, { state: 'failed', updatedAt: now, [field]: FieldValue.delete(), lease: FieldValue.delete() });
           this.audit(tx, job, 'failed', now);
           return null;
         }
-        const patch = { state: 'processing' as const, updatedAt: now, dueAt: now + leaseMs, lease: randomUUID(), attempt };
-        tx.update(candidate.ref, patch);
+        const dueAt = now + leaseMs;
+        const patch = { state: 'processing' as const, updatedAt: now, lease: randomUUID(), attempt };
+        tx.update(candidate.ref, { ...patch, [field]: dueAt });
         this.audit(tx, job, 'claimed', now);
-        return { ...job, ...patch } as Claim;
+        return { ...job, ...patch, dueAt } as Claim;
       });
       if (claim) return claim;
     }
     return null;
   }
 
-  settle(claim: Claim, artifact: ExportArtifact | null, retry = true) {
+  settle(claim: Claim, artifact: ExportArtifact | null, retry = true, failureReason?: 'size_limit') {
+    const field = dueField(archiveVersionOf(claim));
     return this.db.runTransaction(async tx => {
       const ref = this.jobs.doc(claim.id);
       const job = await this.read(tx, claim.uid, claim.id, 'export');
       const now = this.now();
-      if (job?.state !== 'processing' || job.lease !== claim.lease || job.dueAt! <= now) return false;
+      if (job?.state !== 'processing' || job.lease !== claim.lease ||
+          dueField(archiveVersionOf(job)) !== field || !Number.isSafeInteger(job[field]) || job[field]! <= now) return false;
       const state = artifact ? 'ready' : retry && claim.attempt < maxAttempts ? 'queued' : 'failed';
       const dueAt = state === 'queued' ? now + 15000 * 2 ** (claim.attempt - 1) : FieldValue.delete();
-      tx.update(ref, { state, updatedAt: now, lease: FieldValue.delete(), dueAt,
+      tx.update(ref, { state, updatedAt: now, lease: FieldValue.delete(), [field]: dueAt,
+        ...(state === 'failed' && failureReason && { failureReason }),
         ...(artifact && { artifact, downloadUntil: now + exportDownloadWindow }),
       });
       this.audit(tx, job, state, now);
@@ -136,7 +167,8 @@ export class PrivacyJobsStore {
       const job = await this.read(tx, uid, id, 'export');
       const now = this.now();
       if (!job || job.state !== 'ready' || (job.downloadUntil ?? 0) <= now ||
-          job.artifact?.generation !== artifact.generation || job.artifact.digest !== artifact.digest) return false;
+          job.artifact?.generation !== artifact.generation || job.artifact.digest !== artifact.digest ||
+          job.artifact.size !== artifact.size) return false;
       this.audit(tx, job, 'download_authorized', now);
       return true;
     });

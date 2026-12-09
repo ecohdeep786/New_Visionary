@@ -22,6 +22,7 @@
     "src/projects/**/*.ts",
     "src/migration/local-migration.service.ts",
     "src/guide/guide.service.ts",
+    "src/privacycore/privacy-work-export.ts",
     "src/commands/**/*.ts",
     "src/overview/**/*.ts",
     "src/ingestion/*.ts",

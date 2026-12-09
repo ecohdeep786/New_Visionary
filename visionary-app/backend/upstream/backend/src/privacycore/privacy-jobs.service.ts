@@ -8,8 +8,11 @@ import { WorkspaceRuntimeConnection } from '../overview/workspace-runtime-connec
 import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-identity';
 import { workspaceCloudSqlTarget } from '../workspaces/workspace-sql-target';
 import { GcsPrivacyExports, maxPrivacyExportBytes, type PrivacyExportStorage } from './privacy-export.gcs';
-import { PrivacyJobsStore, privacyJobId, privacyJobView, type PrivacyJob } from './privacy-jobs.store';
+import { PrivacyJobsStore, archiveVersionOf, privacyJobId, privacyJobView, type ArchiveVersion, type PrivacyJob } from './privacy-jobs.store';
 import { PrivacyPolicyService } from './privacy-policy.service';
+import { readSavedWork, verifySavedWorkReader } from './privacy-work-export';
+
+class ArchiveLimit extends Error {}
 
 @Injectable()
 export class PrivacyJobsService {
@@ -41,10 +44,10 @@ export class PrivacyJobsService {
     }
   }
 
-  async status(uid: string) {
+  async status(uid: string, version: ArchiveVersion = 1) {
     if (!this.exportsEnabled && !this.deletionsEnabled) throw new NotFoundException();
     return this.run(async store => {
-      const { exportJob, deletionJob } = await store.status(uid);
+      const { exportJob, deletionJob } = await store.status(uid, version);
       return { version: 1, uid,
         exportJob: this.exportsEnabled && exportJob ? privacyJobView(exportJob) : null,
         deletionJob: this.deletionsEnabled && deletionJob ? privacyJobView(deletionJob) : null,
@@ -66,7 +69,8 @@ export class PrivacyJobsService {
     const { version, commandId, confirmation } = (body ?? {}) as Record<string, unknown>;
     const expected = kind === 'export' ? ['version', 'commandId'] : ['version', 'commandId', 'confirmation'];
     if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(key => !expected.includes(key)) ||
-        version !== 1 || typeof commandId !== 'string' || !/^[a-zA-Z0-9_-]{16,100}$/.test(commandId) ||
+        (version !== 1 && !(kind === 'export' && version === 2)) ||
+        typeof commandId !== 'string' || !/^[a-zA-Z0-9_-]{16,100}$/.test(commandId) ||
         kind === 'deletion' && confirmation !== 'DELETE') throw new BadRequestException('Confirm the privacy request before continuing.');
     return this.run(async store => {
       const { policyVersion, policyDigest } = this.policy.view(uid);
@@ -82,7 +86,7 @@ export class PrivacyJobsService {
         });
         if (!owner) throw new NotFoundException('Your personal workspace is unavailable.');
         return this.access.withOwner(uid, owner.id, async () => {
-          const result = await store.request(uid, kind, commandId, { policyVersion, policyDigest }, owner.id);
+          const result = await store.request(uid, kind, commandId, { policyVersion, policyDigest }, owner.id, version === 2 ? 2 : 1);
           return { version: 1, uid, created: result.created, job: privacyJobView(result.job) };
         });
       }
@@ -92,9 +96,25 @@ export class PrivacyJobsService {
   }
 
   private validateArchive(job: PrivacyJob, bytes: Buffer) {
+    const version = archiveVersionOf(job);
     const archive = JSON.parse(bytes.toString('utf-8'));
-    if (archive?.version !== 1 || archive.exportId !== job.id || archive.uid !== job.uid ||
-        archive.workspaceId !== job.workspaceId || !Array.isArray(archive.savedLessons)) throw Error('Export content could not be confirmed.');
+    if (archive?.version !== version || archive.exportId !== job.id || archive.uid !== job.uid ||
+        archive.workspaceId !== job.workspaceId || !Array.isArray(archive.savedLessons) ||
+        (version === 2 && (
+          !['projects', 'versions', 'drafts', 'sourceDrafts', 'versionSources', 'sourceSnapshots', 'attachmentNames']
+            .every(key => Array.isArray(archive.savedBuild?.[key])) ||
+          !['conversations', 'drafts', 'messages', 'importedMessages'].every(key => Array.isArray(archive.savedAsk?.[key]))
+        ))) throw Error('Export content could not be confirmed.');
+  }
+
+  private savedWork(uid: string, workspaceId: string) {
+    const { client, identity } = this.connection.connect();
+    return client.$transaction(async tx => {
+      await assertWorkspaceRuntimeIdentity(tx, identity);
+      await verifySavedWorkReader(tx);
+      await tx.$queryRaw`SELECT set_config('statement_timeout','4500',true), set_config('TimeZone','UTC',true)`;
+      return readSavedWork(tx, uid, workspaceId);
+    }, { isolationLevel: 'RepeatableRead', maxWait: 3000, timeout: 6000 });
   }
 
   async download(uid: string, id: string, verifySession: () => Promise<unknown>) {
@@ -103,14 +123,13 @@ export class PrivacyJobsService {
       const job = await store.export(uid, id);
       if (!job || !job.workspaceId || !job.artifact || privacyJobView(job).state !== 'ready') throw new NotFoundException();
       const { artifact } = job;
-      const bytes = await this.access.withOwner(uid, job.workspaceId, async () => {
+      return this.access.withOwner(uid, job.workspaceId, async () => {
         const bytes = await this.exportStorage().read(id, artifact);
         this.validateArchive(job, bytes);
-        return bytes;
+        await verifySession();
+        if (!await store.confirmDownload(uid, id, artifact)) throw new NotFoundException();
+        return { bytes, archiveVersion: archiveVersionOf(job) };
       });
-      await verifySession();
-      if (!await store.confirmDownload(uid, id, artifact)) throw new NotFoundException();
-      return bytes;
     });
   }
 
@@ -130,20 +149,24 @@ export class PrivacyJobsService {
             this.validateArchive(claim, await storage.read(claim.id, prior));
             return prior;
           }
-          const lessons = await this.learning.personalExport(claim.uid, claim.workspaceId);
-          if (!lessons) return null;
+          const version = archiveVersionOf(claim);
+          const work = version === 2 ? await this.savedWork(claim.uid, claim.workspaceId) : undefined;
+          if (work === null) throw new ArchiveLimit();
+          const lessons = await this.learning.personalExport(claim.uid, claim.workspaceId, maxPrivacyExportBytes);
+          if (!lessons) throw new ArchiveLimit();
           const bytes = Buffer.from(JSON.stringify({
-            version: 1, exportId: claim.id, uid: claim.uid, workspaceId: claim.workspaceId,
-            exportedAt: new Date().toISOString(), savedLessons: lessons,
+            version, exportId: claim.id, uid: claim.uid, workspaceId: claim.workspaceId,
+            exportedAt: new Date().toISOString(), savedLessons: lessons, ...work,
           }));
-          if (bytes.length > maxPrivacyExportBytes) return null;
+          if (bytes.length > maxPrivacyExportBytes) throw new ArchiveLimit();
           const saved = await storage.put(claim.id, bytes);
           this.validateArchive(claim, await storage.read(claim.id, saved));
           return saved;
         });
         await store.settle(claim, artifact, false);
       } catch (error) {
-        await store.settle(claim, null, !(error instanceof NotFoundException));
+        const limit = error instanceof ArchiveLimit;
+        await store.settle(claim, null, !limit && !(error instanceof NotFoundException), limit ? 'size_limit' : undefined);
       }
       return true;
     });

@@ -3734,7 +3734,7 @@
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-jobs.controller.ts",
-      "sha256Lf": "38a23bbee203a91d77042cf493d908e1d06a3e5ee9564c4166b9855e904ec921"
+      "sha256Lf": "077e33a7903e4a4a4d562f85486c0c9f9b8216dc9c49771d0946ddd179ab7122"
     },
     {
       "file": "backend/upstream/backend/src/organization/organization.controller.ts",
@@ -4054,7 +4054,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.service.ts",
-      "sha256Lf": "dd02ea9d71d93dcd9e84b70e15ef0986d15f56dd393f319229455795025b4ad5"
+      "sha256Lf": "761135dd62c8586065d8b50c5044d2724adb56520ca52bb205f615a8576eba52"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.contract.ts",
@@ -4270,11 +4270,15 @@
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-jobs.service.ts",
-      "sha256Lf": "ebf35881b87d71c952d90846c48721b0709090e9492dc36bd950b68439732d48"
+      "sha256Lf": "477352c413dd3de1f90d7f25ce2efb0f66665237d01553fc8cb8ddcb600e94a1"
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-jobs.store.ts",
-      "sha256Lf": "78550431987a04f017c67666263afe7a0941be975698c340226e40704981f00c"
+      "sha256Lf": "9cc966da99fad0bd3069bf69c594d733ceb4122a29cd5dc7b5fd87152520ebaf"
+    },
+    {
+      "file": "backend/upstream/backend/src/privacycore/privacy-work-export.ts",
+      "sha256Lf": "11733e02be167b2825deeaeb0fa53f3cc44c04628d6f797247535e7fab2c9cdb"
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-export.gcs.ts",

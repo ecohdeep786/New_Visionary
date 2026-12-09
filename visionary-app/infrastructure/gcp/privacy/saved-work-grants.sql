@@ -1,0 +1,25 @@
+-- Apply the column reads only to the existing dedicated privacy export worker role.
+GRANT SELECT (id, owner_uid, workspace_id, title, status, current_revision, created_at)
+  ON product.build_projects TO ACCOUNT_EXPORT_WORKER_ROLE;
+GRANT SELECT (project_id, revision_no, base_revision, payload_text, content_digest, restored_from, saved_at)
+  ON product.build_revisions TO ACCOUNT_EXPORT_WORKER_ROLE;
+GRANT SELECT (id, uid, "workspaceId", kind, "objectType", "objectId")
+  ON product.activities TO ACCOUNT_EXPORT_WORKER_ROLE;
+GRANT SELECT ("activityId", uid, "workspaceId", kind, content, revision, "updatedAt")
+  ON product.activity_drafts TO ACCOUNT_EXPORT_WORKER_ROLE;
+GRANT SELECT (project_id, base_revision, revision, manifest_digest, source_files, selected_path, selection_start, selection_end, scroll_top, updated_at)
+  ON product.project_drafts TO ACCOUNT_EXPORT_WORKER_ROLE;
+GRANT SELECT (project_id, revision_no, snapshot_digest, draft_revision)
+  ON product.build_revision_sources TO ACCOUNT_EXPORT_WORKER_ROLE;
+GRANT SELECT (project_id, digest, source_files)
+  ON product.project_source_snapshots TO ACCOUNT_EXPORT_WORKER_ROLE;
+GRANT SELECT (project_id, revision_no, file_name)
+  ON product.build_revision_files TO ACCOUNT_EXPORT_WORKER_ROLE;
+GRANT SELECT (id, uid, "workspaceId", title, "contextKind", "createdAt", "updatedAt", "archivedAt")
+  ON product.guide_conversations TO ACCOUNT_EXPORT_WORKER_ROLE;
+GRANT SELECT ("conversationId", text, revision, "selectionStart", "selectionEnd", "scrollTop", "updatedAt")
+  ON product.guide_drafts TO ACCOUNT_EXPORT_WORKER_ROLE;
+GRANT SELECT ("conversationId", sequence, role, text, "createdAt")
+  ON product.guide_device_turns TO ACCOUNT_EXPORT_WORKER_ROLE;
+GRANT SELECT ("conversationId", sequence, role, text, "createdAt")
+  ON product.guide_turns TO ACCOUNT_EXPORT_WORKER_ROLE;
