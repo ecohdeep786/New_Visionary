@@ -8,7 +8,7 @@ export const AuthProvider = ({ children, initialSession }) => {
   const [user, setUser] = useState(initialSession?.account ?? null);
   const [isLoadingAuth, setIsLoadingAuth] = useState(!initialSession);
   const [authError, setAuthError] = useState(initialSession?.unavailable
-    ? { type: 'unavailable', message: 'Your account could not be loaded. Please retry.' } : null);
+    ? { type: 'unavailable', message: 'Your account could not be loaded. Please retry.', requestId: initialSession.requestId } : null);
   const requestVersion = useRef(0);
   const accountId = useRef(initialSession?.account?.id ?? null);
   const accountEpoch = useRef(0), activeCommands = useRef(0), verifiedAt = useRef(0);
@@ -37,7 +37,9 @@ export const AuthProvider = ({ children, initialSession }) => {
       setUser(null);
       ++accountEpoch.current;
       accountId.current = null;
-      setAuthError(error.status === 401 || error.message === 'Not signed in' ? null : { type: 'unavailable', message: authErrorMessage(error, 'Your account could not be loaded. Please retry.') });
+      setAuthError(error.status === 401 || error.message === 'Not signed in' ? null : {
+        type: 'unavailable', message: authErrorMessage(error, 'Your account could not be loaded. Please retry.'), requestId: error.requestId,
+      });
       return null;
     } finally {
       if (version === requestVersion.current) setIsLoadingAuth(false);

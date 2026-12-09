@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import type { Request } from 'express';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
+import { productRequestReference } from '../platform/product-request-reference';
 import { casesQuery, intakeQuery, openCase, readCommand, saveIntake, savePosition, sendMessage, supportDraft,
   supportPosition, threadQuery, updateId, updateMissing } from './account-updates.contract';
 import { SupportService } from './support.service';
@@ -31,7 +32,7 @@ export class SupportController extends ProductRequestAuthority {
   @Header('Cache-Control', 'no-store')
   @HttpCode(200)
   async open(@Req() req: Request, @Body() input: unknown) {
-    return this.support.open(await this.actor(req, true, true), openCase(input));
+    return this.support.open(await this.actor(req, true, true), openCase(input), productRequestReference(req)?.id);
   }
 
   @Get('intake')

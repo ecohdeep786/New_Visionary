@@ -16,6 +16,7 @@ import { workspacePresentationCopy } from '@/lib/workspacePresentationCopy';
 import WorkspaceIntro from '@/components/dashboard/WorkspaceIntro';
 import WorkspaceDetails from '@/components/dashboard/WorkspaceDetails';
 import SpotIllustration from '@/components/landing/SpotIllustration';
+import RequestReference from '@/components/ui/RequestReference';
 
 export default function AccountProjects() {
   const {ctx, active}=useWorkspace();
@@ -34,15 +35,22 @@ function ProjectAccess({scope, personal}) {
   const [initialFeatures] = useState(initial?.features);
   const [attempt,setAttempt]=useState(0);
   const [available,setAvailable]=useState(initial?.failed ? 'error' : initial?.features?.private_projects ?? null);
+  const [requestId, setRequestId] = useState(initial?.requestId);
   const [params,setParams]=useSearchParams();
   const client=useMemo(()=>privateProjects({personId,workspaceId},()=>firebaseAuth.currentProfile()?.id,()=>active.current,undefined,initialFeatures),[personId,workspaceId,initialFeatures]);
   useEffect(()=>{
     active.current=true;let current=true;
-    client.available().then(on=>{if(current)setAvailable(on);}).catch(()=>{if(current)setAvailable('error');});
+    client.available().then(on=>{if(current)setAvailable(on);}).catch(error=>{
+      if (current) {
+        setAvailable('error');
+        setRequestId(error?.requestId);
+      }
+    });
     return ()=>{current=false;active.current=false;};
   },[client,attempt]);
   if(available===null) return <div className="v-page" lang={locale}><p role="status">{projectCopy(locale)('Loading projects…')}</p></div>;
   if(available==='error') return <div className="v-page" lang={locale}><p role="status">{projectCopy(locale)('Projects could not be loaded.')}</p>
+    <RequestReference id={requestId} locale={locale} />
     <button className="v-button" onClick={()=>{setAvailable(null);setAttempt(n=>n+1);}}>{projectCopy(locale)('Retry')}</button></div>;
   if(!available) return <ProjectPreview locale={locale}/>;
   const id=params.get('project') ?? params.get('artifact');

@@ -10,6 +10,7 @@ import { conceptLabel, phaseKey } from '@/lib/learningSessionPresentation';
 import { dateLocale } from '@/lib/datetime';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
+import RequestReference from '@/components/ui/RequestReference';
 
 function RecentLearning({ sessions, accountId, workspaceId, locale }) {
   const place = useCurriculumProgress(accountId, workspaceId, true, { includeRecent: true });
@@ -37,6 +38,7 @@ function RecentLearning({ sessions, accountId, workspaceId, locale }) {
       </div><span className="v-home-row-action" aria-hidden="true"><ArrowRight size={18} /></span>
     </Link>)}</div>}
     {failed ? <div role="alert" className="mt-3"><p className="v-muted">{t('Saved learning could not be loaded. Check your connection and retry.')}</p>
+      <RequestReference id={sessions.error?.requestId ?? place.error?.requestId} locale={locale} />
       <ProductAction busy={sessions.isFetching || place.isFetching} onClick={() => Promise.all([sessions.refetch(), place.refetch()])}>{t('Try again')}</ProductAction></div>
       : offline ? <p className="v-muted mt-3" role="status">{t('Reconnect to check your saved learning.')}</p>
       : pending ? <p className="v-muted mt-3" role="status">{t('Checking your saved sessions…')}</p>
@@ -54,6 +56,7 @@ function HomeSubjects({ accountId, workspaceId, locale }) {
   if (query.isError || query.isPaused) {
     content = <div className="mt-3" role={query.isPaused ? 'status' : 'alert'}>
       <p className="v-muted">{t(query.isPaused ? 'Reconnect to check your curriculum.' : 'Your curriculum could not be checked. Your saved work is unaffected.')}</p>
+      <RequestReference id={query.error?.requestId} locale={locale} />
       <ProductAction className="mt-2" busy={query.isFetching} onClick={() => query.refetch()}>{t('Try again')}</ProductAction>
     </div>;
   } else if (query.isPending) {

@@ -129,11 +129,11 @@ export class SupportService {
     });
   }
 
-  open(uid: string, input: ReturnType<typeof openCase>) {
+  open(uid: string, input: ReturnType<typeof openCase>, requestId?: string) {
     const { workspaceId } = input;
     if (!('expectedRevision' in input)) return this.store.command(uid, 'support_open', null, input, async tx => {
       await requireWorkspace(tx, uid, workspaceId);
-      return { id: await this.recordCase(tx, uid, workspaceId, input) };
+      return { id: await this.recordCase(tx, uid, workspaceId, input, requestId) };
     });
     return this.store.command(uid, 'support_open_intake', workspaceId, input, async tx => {
       const { revision, value } = await intakeRow(tx, uid, workspaceId);
@@ -141,16 +141,15 @@ export class SupportService {
       if (!value.subject.trim() || !value.body.trim()) throw new ConflictException({
         code: 'support_message_required', message: 'Save a subject and message before creating the case.',
       });
-      const id = await this.recordCase(tx, uid, workspaceId, value);
+      const id = await this.recordCase(tx, uid, workspaceId, value, requestId);
       await writeIntake(tx, uid, workspaceId, revision + 1, emptyIntake);
       return { id, revision: revision + 1 };
     }, tx => requireWorkspace(tx, uid, workspaceId));
   }
 
   private async recordCase(tx: UpdatesTx, uid: string, workspaceId: string | null,
-    { category, subject, body }: Pick<SupportIntake, 'category' | 'subject' | 'body'>) {
+    { category, subject, body }: Pick<SupportIntake, 'category' | 'subject' | 'body'>, requestId: string = randomUUID()) {
     const id = randomUUID();
-    const requestId = randomUUID();
     await tx.$executeRaw`INSERT INTO support_cases(id,uid,workspace_id,category,subject,request_id)
       VALUES (${id}::uuid,${uid},${workspaceId},${category},${subject.trim()},${requestId}::uuid)`;
     await tx.$executeRaw`INSERT INTO support_messages(case_id,sequence,body) VALUES (${id}::uuid,1,${body.trim()})`;

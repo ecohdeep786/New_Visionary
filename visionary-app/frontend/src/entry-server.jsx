@@ -34,6 +34,7 @@ import { createLearningLibrary, createReadingPositionClient } from './services/l
 import { accountLocale, workspaceErrorCopy } from './hooks/ConnectedWorkspaceProvider';
 import { guideClient, guideConversationKey, guideHistoryKey, guideSelection, resolvedGuideSelection } from './services/guideClient';
 import { liveVoiceClient, voiceScopeKey } from './services/liveVoiceClient';
+import { requestReference } from './lib/requestReference';
 import { guardianClient, guardianKey, guardianMode, guardianSelection, loadGuardianPage } from './services/guardianClient';
 
 const handler = createStaticHandler(productRoutes);
@@ -74,7 +75,10 @@ async function projectPage(url, accountId, workspaceId, read) {
       result.review = review;
       result.copilot = copilot;
     }
-  } catch { result.failed = true; }
+  } catch (error) {
+    result.failed = true;
+    result.requestId = requestReference(error?.requestId);
+  }
   return result;
 }
 
@@ -105,7 +109,8 @@ async function learningPage(url, account, workspace, read, preference) {
       const status = Number.isInteger(cause?.status) ? cause.status : 503;
       const code = ['library_unavailable', 'edition_changed', 'curriculum_source_changed', 'guide_disabled', 'guide_unavailable', 'guide_store_unavailable'].includes(cause?.code)
         ? cause.code : undefined;
-      return { key, error: { status, code } };
+      const requestId = requestReference(cause?.requestId);
+      return { key, error: { status, code, ...(requestId && { requestId }) } };
     }));
   }
   const family = guardianMode(account, workspace, pathname);
@@ -278,7 +283,7 @@ async function pageSession(url, read) {
     account = await read('/auth/me?passive=1');
     if (typeof account?.id !== 'string' || typeof account.onboarding_complete !== 'boolean') throw Error();
   } catch (error) {
-    return { account: null, ...(error?.status !== 401 && { unavailable: true }) };
+    return { account: null, ...(error?.status !== 401 && { unavailable: true, requestId: requestReference(error?.requestId) }) };
   }
   const session = { account };
   if (!account.onboarding_complete || !url.pathname.startsWith('/dashboard')) return session;
@@ -335,7 +340,8 @@ async function pageSession(url, read) {
       session.queries.push({ key: ['account', uid, 'workspaces', null, personal.id], data: firstPage });
     }
   } catch (error) {
-    session.workspace = { status: 'unavailable', workspaces: [], activeId: null, error: workspaceErrorCopy(error) };
+    session.workspace = { status: 'unavailable', workspaces: [], activeId: null, error: workspaceErrorCopy(error),
+      requestId: requestReference(error?.requestId) };
   }
   return session;
 }

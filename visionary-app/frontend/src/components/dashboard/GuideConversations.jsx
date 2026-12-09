@@ -15,6 +15,7 @@ import GuideConversationTitle from '@/components/dashboard/GuideConversationTitl
 import TutorScene from '@/components/dashboard/TutorScene';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
+import RequestReference from '@/components/ui/RequestReference';
 
 const currentAccount = () => firebaseAuth.currentProfile()?.id;
 const subscribeOnline = callback => onlineManager.subscribe(callback);
@@ -201,6 +202,7 @@ export default function GuideConversations({ uid, workspaceId, locale, contextCa
       <Info size={18} aria-hidden="true" />
       <span>{disabled ? unavailableCopy : t(!online ? 'Reconnect to save or refresh your conversations.'
         : history.isError || history.isPaused ? 'Your conversations could not be checked.' : 'Opening your conversations…')}</span>
+      {!disabled && history.isError && <RequestReference id={history.error?.requestId} locale={locale} />}
       {!disabled && online && (history.isError || history.isPaused) && <ProductAction variant="quiet" onClick={() => history.refetch()}>{t('Try again')}</ProductAction>}
     </div>}
     <div className="guide-account-columns" data-active-thread={id ? '' : undefined}>
@@ -209,6 +211,7 @@ export default function GuideConversations({ uid, workspaceId, locale, contextCa
           <p>{t(conversation.isError || conversation.isPaused
             ? guideAccessLost(conversation.error) ? 'This conversation is unavailable.' : 'The conversation could not be opened. Try again to confirm it.'
             : 'Opening this conversation…')}</p>
+          {conversation.isError && !guideAccessLost(conversation.error) && <RequestReference id={conversation.error?.requestId} locale={locale} />}
           {conversation.isError && !guideAccessLost(conversation.error) && <ProductAction onClick={() => conversation.refetch()}>{t('Try again')}</ProductAction>}
         </ProductPanel>}
         {detail && <>

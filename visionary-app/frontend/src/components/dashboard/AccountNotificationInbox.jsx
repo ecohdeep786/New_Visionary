@@ -5,6 +5,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
+import RequestReference from '@/components/ui/RequestReference';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { useCareerAction } from '@/hooks/useCareerAction';
 import { useAccountUpdatePosition } from '@/hooks/useAccountUpdatePosition';
@@ -32,9 +33,13 @@ function Inbox({ context: { locale, personId } }) {
     {data ? <InboxView key={JSON.stringify(data.page)} {...{ client, data, t, locale, personId }} />
       : <ProductPanel className="grid gap-3" role="status">
         <p>{t(query.error ? updatesAccessLost(query.error) ? 'This account record is unavailable.' : 'Your account records could not be refreshed.' : 'Checking your account…')}</p>
+        <RequestReference id={query.error?.requestId} locale={locale} />
         {query.error && <ProductAction className="justify-self-start" onClick={() => query.refetch()}>{t('Try again')}</ProductAction>}
       </ProductPanel>}
-    {data && query.error && <p className="v-notice" role="status">{t('Your account records could not be refreshed.')}</p>}
+    {data && query.error && <div className="v-notice" role="status">
+      <p>{t('Your account records could not be refreshed.')}</p>
+      <RequestReference id={query.error.requestId} locale={locale} />
+    </div>}
   </div>;
 }
 
@@ -69,7 +74,10 @@ function InboxView({ client, data, t, locale, personId }) {
         {t('Mark all as read')}
       </ProductAction>
     </div>
-    {action.notice && <p className="v-notice v-error" role="alert">{t(action.notice)}</p>}
+    {action.notice && <div className="v-notice v-error" role="alert">
+      <p>{t(action.notice)}</p>
+      <RequestReference id={action.requestId} locale={locale} />
+    </div>}
     {position.failure && <p className="flex flex-wrap items-center gap-3 v-muted text-sm" role="status">
       {t('This view could not be saved.')} <ProductAction variant="quiet" onClick={position.retry}>{t('Try again')}</ProductAction>
     </p>}

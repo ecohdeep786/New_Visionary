@@ -172,12 +172,13 @@ try {
   await mobile.route(base + support + '/cases', async route => {
     const response = await route.fetch();
     assert.equal(response.status(), 200);
-    accepted = { command: route.request().postDataJSON(), receipt: await response.json() };
+    accepted = { command: route.request().postDataJSON(), receipt: await response.json(), requestId: response.headers()['x-request-id'] };
     await route.abort();
   });
   await button(mobile, 'Create case').click();
   await button(mobile, 'Retry creating case').waitFor();
   assert.ok(accepted);
+  assert.match(accepted.requestId, /^[a-f0-9-]{36}$/);
   assert.deepEqual(Object.keys(accepted.command).sort(), ['commandId', 'expectedRevision', 'version', 'workspaceId']);
   assert.equal(accepted.command.expectedRevision, confirmed.revision);
   await mobile.unroute(base + support + '/cases');
@@ -185,6 +186,7 @@ try {
   await button(mobile, 'Retry creating case').click();
   const response = await created;
   assert.equal(response.status(), 200);
+  assert.notEqual((await response.allHeaders())['x-request-id'], accepted.requestId);
   assert.deepEqual(response.request().postDataJSON(), accepted.command);
   assert.deepEqual(await response.json(), accepted.receipt);
   const { id } = accepted.receipt;
@@ -216,6 +218,7 @@ try {
   const thread = await api(learnerSecond, caseApi);
   assert.equal(thread.case.workspaceId, pupil.me.workspaceId);
   assert.match(thread.case.requestId, /^[a-f0-9-]{36}$/);
+  assert.equal(thread.case.requestId, accepted.requestId);
   const conflict = await api(learnerSecond, caseApi + '/draft', command({
     expectedRevision: thread.draft.revision - 1, text: 'An older edit', selectionStart: 0, selectionEnd: 0, scrollTop: 0,
   }), 409);

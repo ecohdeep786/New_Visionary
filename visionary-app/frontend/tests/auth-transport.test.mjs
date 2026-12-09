@@ -11,6 +11,19 @@ test('one transient safe-read failure recovers without retrying credential error
   await assert.rejects(createAuthTransport({fetchImpl:async()=>{denied++;return response(401);}})('/me'), error => error.status === 401);
   assert.equal(denied,1);
 });
+test('a recoverable response uses the last server request reference', async () => {
+  const first = '00000000-0000-4000-8000-000000000001';
+  const last = '00000000-0000-4000-8000-000000000002';
+  const calls = [first, last];
+  const request = createAuthTransport({ pause: async () => {}, fetchImpl: async () => Response.json(
+    { requestId: first }, { status: 503, headers: { 'X-Request-Id': calls.shift() } },
+  ) });
+  await assert.rejects(request('/me'), error => error.status === 503 && error.requestId === last);
+  const invalid = createAuthTransport({ fetchImpl: async () => new Response('Invalid response', {
+    status: 403, headers: { 'X-Request-Id': 'unverified text' },
+  }) });
+  await assert.rejects(invalid('/me'), error => error.status === 403 && error.requestId === undefined);
+});
 test('failed writes are not automatically repeated and keep UID/CSRF binding', async () => {
   const calls = [], request = createAuthTransport({getLocks:()=>null,fetchImpl:async(url, options)=>{calls.push({url,options});return url.endsWith('/csrf')?response(200,{token:'csrf'}):response(503);}});
   await assert.rejects(request('/onboarding',{method:'POST',accountId:'account-a',body:{full_name:'Adult'}}), error=>error.status===503);

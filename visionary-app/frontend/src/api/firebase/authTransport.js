@@ -1,3 +1,5 @@
+import { requestReference } from '../../lib/requestReference.js';
+
 const delay = (milliseconds, signal) => new Promise((resolve, reject) => {
   signal.throwIfAborted();
   const abort = () => { clearTimeout(timer); reject(signal.reason); };
@@ -20,12 +22,18 @@ export function createAuthTransport({ fetchImpl = (...args) => fetch(...args), t
       signal.throwIfAborted();
       return data;
     }
+    const requestId = requestReference(response.headers?.get?.('X-Request-Id'));
+    const reference = requestId ? { requestId } : {};
     let result;
     try { result = await response.json(); }
-    catch { signal.throwIfAborted(); throw Object.assign(new Error('Account service returned an unreadable response.'), { status: response.ok ? 503 : response.status }); }
+    catch {
+      signal.throwIfAborted();
+      throw Object.assign(new Error('Account service returned an unreadable response.'), { status: response.ok ? 503 : response.status, ...reference });
+    }
     signal.throwIfAborted();
     if (!response.ok) throw Object.assign(new Error(typeof result?.message === 'string' ? result.message : 'Account service is unavailable.'), {
       status: response.status,
+      ...reference,
       ...(typeof result?.code === 'string' && { code: result.code }),
       ...(result?.code === 'file_unavailable' && result.file && { file: result.file }),
     });

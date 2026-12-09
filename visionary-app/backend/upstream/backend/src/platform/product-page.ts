@@ -32,6 +32,7 @@ import { OrganizationNotificationsController } from '../organization/organizatio
 import { OrganizationExportController } from '../organization/organization-export.controller';
 import { OrganizationController } from '../organization/organization.controller';
 import { PrivacyJobsController } from '../privacycore/privacy-jobs.controller';
+import { productRequestReference } from './product-request-reference';
 
 type PageRead = (path: string, options?: { accountId?: string }) => Promise<unknown>;
 export type RenderedPage = { status: number; location?: string; html?: string };
@@ -219,7 +220,13 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
         if (match) return await continuity.next(scoped, match[1], query);
         throw Object.assign(Error(), { status: 404 });
       } catch (error) {
-        throw Object.assign(Error('The account read could not be completed.'), { status: error?.getStatus?.() ?? error?.status ?? 503 });
+        const status = error?.getStatus?.() ?? error?.status ?? 503;
+        const reference = productRequestReference(req);
+        const recoverable = status === 429 || (Number.isInteger(status) && status >= 500 && status <= 599);
+        if (reference && recoverable) reference.readStatus = Math.max(reference.readStatus ?? 0, status);
+        throw Object.assign(Error('The account read could not be completed.'), {
+          status, ...(reference && recoverable && { requestId: reference.id }),
+        });
       }
     };
     // Match the JSON representation returned by the API, including database timestamps.

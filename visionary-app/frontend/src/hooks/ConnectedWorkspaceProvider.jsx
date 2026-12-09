@@ -69,6 +69,7 @@ function AccountWorkspaces({ children }) {
 		} catch (error) {
 			if (request !== revision.current) return false;
 			setState(current => ({ ...initial, status: 'unavailable', error: workspaceErrorCopy(error),
+				requestId: error?.requestId,
 				activeId: [401, 403].includes(error?.status) ? null : current.activeId }));
 			return false;
 		} finally {
@@ -142,6 +143,7 @@ function AccountWorkspaces({ children }) {
 			workspaceSettingsClient: workspacesClient,
 			selectionLost: state.selectionLost,
 			error: state.error,
+			requestId: state.requestId,
 			// useWorkspace projection (same shape as the development preview)
 			ctx,
 			data: { preferences: { interfaceLocale: locale, locale, ...appearance && {

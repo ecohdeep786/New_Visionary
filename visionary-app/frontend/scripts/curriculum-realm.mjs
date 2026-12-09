@@ -169,6 +169,7 @@ export async function startCurriculumRealm({ root, workDir, config: override = {
       firebaseAuthDomain: buildEnv.VITE_FIREBASE_AUTH_DOMAIN,
       microphone: config.liveVoice === true,
       clipMicrophone: config.syntheticGuideClips === true,
+      requestTelemetry: config.requestTelemetry,
       readiness: productionReadiness(app.get(ConfigService), app.get(WorkspaceRuntimeConnection), app.get(FirebaseProductService), app.get(ProductProjects)),
     });
   } else {

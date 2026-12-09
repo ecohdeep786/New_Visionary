@@ -11,6 +11,7 @@ import { accountUpdatesClient, casesSelection, hasSupportIntake, loadSupportPage
   updatesAccessLost, updatesURL, validSupportIntake } from '@/services/accountUpdatesClient';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
+import RequestReference from '@/components/ui/RequestReference';
 import ClassroomDraftStatus from './ClassroomDraftStatus';
 
 const path = '/dashboard/support';
@@ -62,6 +63,7 @@ function CasesPage({ ctx: { personId, locale }, active, workspaces }) {
     </header>
     {!data ? <ProductPanel className="grid gap-3" role="status">
       <p>{t(query.error ? updatesAccessLost(query.error) ? 'This account record is unavailable.' : 'Your account records could not be refreshed.' : 'Checking your account…')}</p>
+      <RequestReference id={query.error?.requestId} locale={locale} />
       {query.error && <ProductAction className="justify-self-start" onClick={() => query.refetch()}>{t('Try again')}</ProductAction>}
       {selection.caseId && <ProductAction to={path} className="justify-self-start">{t('Support cases')}</ProductAction>}
     </ProductPanel> : <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(14rem,1fr)_minmax(0,2.3fr)]">
@@ -84,16 +86,19 @@ function CasesPage({ ctx: { personId, locale }, active, workspaces }) {
         </div>
       </ProductPanel>
       {selection.creating || !activeThread
-        ? <NewCase client={client} workspaceId={workspaceId} workspaceName={active.name} initial={data.cases.intake} t={t}
+        ? <NewCase client={client} workspaceId={workspaceId} workspaceName={active.name} initial={data.cases.intake} t={t} locale={locale}
           refresh={changed} onOpen={async id => { await changed(); go(id); }} />
         : <CaseThread key={JSON.stringify([caseId, after, before])} {...{ client, t, locale, workspaces, changed }}
           data={activeThread} cases={data.cases} go={go} anchor={data.anchor} restore={selection.before !== 'latest'} />}
     </div>}
-    {data && query.error && <p className="v-notice" role="status">{t('Your account records could not be refreshed.')}</p>}
+    {data && query.error && <div className="v-notice" role="status">
+      <p>{t('Your account records could not be refreshed.')}</p>
+      <RequestReference id={query.error.requestId} locale={locale} />
+    </div>}
   </div>;
 }
 
-function NewCase({ client, workspaceId, workspaceName, initial, t, refresh, onOpen }) {
+function NewCase({ client, workspaceId, workspaceName, initial, t, locale, refresh, onOpen }) {
   const [submission, setSubmission] = useState(null);
   const subject = useRef(null);
   const body = useRef(null);
@@ -172,7 +177,10 @@ function NewCase({ client, workspaceId, workspaceName, initial, t, refresh, onOp
       {!validSupportIntake(value) && <p role="status" className="v-muted text-sm">{t('Remove unsupported characters or shorten your text.')}</p>}
       <ClassroomDraftStatus draft={draft} copy={t} leaveLabel="Leave support editor?" disabled={locked}
         statusLabel={!online ? 'Reconnect to save this draft.' : !draft.dirty && !hasSupportIntake(saved) ? '' : undefined} />
-      {action.notice && <p role="alert" className="v-notice v-error">{t(action.notice)}</p>}
+      {action.notice && <div role="alert" className="v-notice v-error">
+        <p>{t(action.notice)}</p>
+        <RequestReference id={action.requestId} locale={locale} />
+      </div>}
       <ProductAction type="submit" variant="primary" disabled={!valid} busy={action.pending} className="justify-self-start">
         {t(submission && !action.pending ? 'Retry creating case' : 'Create case')}
       </ProductAction>
@@ -211,12 +219,12 @@ function CaseThread({ client, data: { case: item, items, next, before, draft }, 
         </li>)}
       </ol>
     </div>
-    <SupportReply key={item.id} {...{ client, item, t, changed }} initial={draft}
+    <SupportReply key={item.id} {...{ client, item, t, locale, changed }} initial={draft}
       showLatest={before !== null ? () => go(item.id, 'latest') : undefined} />
   </ProductPanel>;
 }
 
-function SupportReply({ client, item, initial, t, changed, showLatest }) {
+function SupportReply({ client, item, initial, t, locale, changed, showLatest }) {
   const field = useRef(null);
   const confirmation = useRef(null);
   const action = useCareerAction();
@@ -276,6 +284,9 @@ function SupportReply({ client, item, initial, t, changed, showLatest }) {
         </div>
       </dialog>
     </>}
-    {action.notice && <p className="v-notice v-error" role="alert">{t(action.notice)}</p>}
+    {action.notice && <div className="v-notice v-error" role="alert">
+      <p>{t(action.notice)}</p>
+      <RequestReference id={action.requestId} locale={locale} />
+    </div>}
   </div>;
 }

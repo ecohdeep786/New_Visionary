@@ -27,6 +27,7 @@ try {
     (async()=>{if(process.getuid()===0)throw Error('Root runtime');let ready=false;for(let n=0;n<25;n++){try{const r=await fetcher(production.origin+'/api/health');if(r.status===200){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,500));}
     if(!ready)throw Error('Startup failed');await publicChecks('${commit}',fetcher,undefined,{email:true,google:true,phone:true});
     const telemetryResponse=await fetcher(production.origin+'/api/auth/methods?qa=kan51-synthetic-private-marker');if(telemetryResponse.status!==200)throw Error('Telemetry smoke request failed');await telemetryResponse.text();
+    const reference=telemetryResponse.headers.get('x-request-id');if(!/^[a-f0-9-]{36}$/.test(reference))throw Error('Missing API request reference');
     for(const path of ['/.env','/%2eenv','/.git/config','/.vite/manifest.json','/server/entry-server.cjs','/entry-server.cjs']){const r=await fetcher(production.origin+path);if(r.status!==404)throw Error('Private path boundary: '+path);}
     for(const path of ['/api/fixtures','/api/__e2e/bootstrap','/api/legacy/login']){const r=await fetcher(production.origin+path);if(r.status!==404||!(r.headers.get('content-type')||'').includes('application/json'))throw Error('Fixture/legacy API boundary: '+path);}
     const fs=require('node:fs'),a=require('node:assert/strict');
@@ -45,9 +46,14 @@ try {
     const {boundProductionHttp,productionRuntimeSettings}=require('./dist/src/platform/production-runtime.js');const server=require('node:http').createServer();boundProductionHttp(server);
     a.equal(server.headersTimeout,15000);a.equal(server.requestTimeout,30000);a.equal(server.keepAliveTimeout,5000);a.equal(server.maxRequestsPerSocket,100);server.close();
     a.equal(productionRuntimeSettings({get:k=>({...process.env,PORT:'8080'})[k]},fs.readFileSync('/app/backend/web-realm.sha256','utf8').trim()).port,8080);
+    console.log('Request reference '+reference);
     console.log('PASS: real non-root product/static/API/CSRF/realm/time-budget boundaries');
     })().catch(e=>{console.error(e.message);process.exitCode=1;});`;
-  docker(['exec', name, 'node', '-e', script]); receipt.startupAndChecksMs = Date.now() - start;
+  const checks = docker(['exec', name, 'node', '-e', script], true);
+  const reference = /^Request reference ([a-f0-9-]{36})$/m.exec(checks)?.[1];
+  assert.ok(reference, 'The smoke request exposed a server reference.');
+  process.stdout.write(checks);
+  receipt.startupAndChecksMs = Date.now() - start;
   const captured = spawnSync('docker', ['logs', name], { encoding: 'utf8', timeout: 60000 });
   assert.ifError(captured.error);
   assert.equal(captured.status, 0, 'Could not read container logs.');
@@ -55,9 +61,11 @@ try {
   const telemetry = logs.split(/\r?\n/)
     .filter(line => line.includes('"event":"product.api.request"'))
     .map(line => JSON.parse(line));
-  assert.equal(telemetry.filter(event => event.route === '/api/auth/methods' && event.status === 200).length, 2, 'Both auth methods requests must emit telemetry.');
+  const methods = telemetry.filter(event => event.route === '/api/auth/methods' && event.status === 200);
+  assert.equal(methods.length, 2, 'Both auth methods requests must emit telemetry.');
+  assert.ok(methods.some(event => event.requestId === reference), 'The HTTP reference identifies the emitted request.');
   for (const event of telemetry) {
-    assert.deepEqual(Object.keys(event).sort(), ['event', 'latencyMs', 'route', 'status']);
+    assert.deepEqual(Object.keys(event).sort(), ['event', 'latencyMs', 'requestId', 'route', 'status']);
     assert.equal(event.event, 'product.api.request');
     assert.ok(Number.isInteger(event.latencyMs) && event.latencyMs >= 0 && event.latencyMs <= 3_600_000);
   }

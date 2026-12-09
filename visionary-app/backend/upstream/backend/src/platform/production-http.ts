@@ -6,10 +6,15 @@ import type { RenderedPage } from './product-page';
 import * as cookieParser from 'cookie-parser';
 import { AUTH_SESSION_POLICY_VERSION } from '../auth/firebase-product/session-policy';
 import { productJson } from './product-json';
+import { beginProductRequest } from './product-request-reference';
 
-type RequestTelemetry = {
-  event: 'product.api.request';
+type RequestObservation = {
+  event: 'product.api.request' | 'product.document.request';
   route: string;
+  readStatus?: number;
+};
+type RequestTelemetry = RequestObservation & {
+  requestId: string;
   status: number;
   latencyMs: number;
 };
@@ -35,26 +40,30 @@ export function configureProductionHttp(app: any, options: {
       ![1, 2].includes(options.trustedProxyHops) || !/^[a-f0-9]{40}$/.test(options.releaseCommit) || !/^[a-z0-9.-]+$/.test(options.firebaseAuthDomain) || options.firebaseAuthDomain.includes('..')) throw Error('Production HTTP configuration is incomplete.');
   app.getHttpAdapter().getInstance().set('trust proxy', options.trustedProxyHops);
   const emit = options.requestTelemetry;
-  if (emit) {
-    app.use('/api', (req: Request, res: Response, next: NextFunction) => {
-      const start = performance.now();
-      res.once('finish', () => {
-        // Express assigns route.path from the registered server route. It is
-        // separate from the raw URL and its parameter values.
-        const template: unknown = req.route?.path;
-        const route = typeof template === 'string' && /^\/api\/[A-Za-z0-9_:/-]{1,120}$/.test(template)
-          ? template
-          : 'unclassified';
-        const latencyMs = Math.min(3_600_000, Math.round(performance.now() - start));
-        try {
-          emit({ event: 'product.api.request', route, status: res.statusCode, latencyMs });
-        } catch {
-          // A sink outage must never interrupt product traffic.
-        }
-      });
-      next();
+  function observe(res: Response, requestId: string, describe: () => RequestObservation | undefined) {
+    if (!emit) return;
+    const start = performance.now();
+    res.once('finish', () => {
+      const observation = describe();
+      if (!observation) return;
+      const latencyMs = Math.min(3_600_000, Math.round(performance.now() - start));
+      try {
+        emit({ ...observation, requestId, status: res.statusCode, latencyMs });
+      } catch {
+        // A sink outage must never interrupt product traffic.
+      }
     });
   }
+  app.use('/api', (req: Request, res: Response, next: NextFunction) => {
+    const reference = beginProductRequest(res);
+    observe(res, reference.id, () => {
+      // Express assigns the route template independently of the URL values.
+      const template: unknown = req.route?.path;
+      const route = typeof template === 'string' && /^\/api\/[A-Za-z0-9_:/-]{1,120}$/.test(template) ? template : 'unclassified';
+      return { event: 'product.api.request', route };
+    });
+    next();
+  });
   // Sign-in and workspace navigation can keep the original document policy.
   const workspaceFrames = options.origin + '/api/workspaces/';
   const csp = ["default-src 'self'", "base-uri 'self'", "object-src 'none'", "frame-ancestors 'none'", "form-action 'self'", "manifest-src 'self'", "img-src 'self' data: https://storage.googleapis.com", "font-src 'self'", "style-src 'self' 'unsafe-inline'", "script-src 'self' https://apis.google.com https://checkout.razorpay.com https://cdn.razorpay.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/", `frame-src ${workspaceFrames} https://${options.firebaseAuthDomain} https://api.razorpay.com https://checkout.razorpay.com https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/`, `connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://${options.firebaseAuthDomain} https://api.razorpay.com https://checkout.razorpay.com https://lumberjack.razorpay.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/`].join('; ');
@@ -104,7 +113,7 @@ export function configureProductionHttp(app: any, options: {
       forwardedForSanitized: !forwardedFor.includes('198.51.100.99') });
   });
   const files = serveStatic(options.publicRoot, { index: false, dotfiles: 'deny', fallthrough: true, setHeaders(res, file) { res.setHeader('Cache-Control', file.includes(`${join(options.publicRoot, 'assets')}`) ? 'public, max-age=31536000, immutable' : 'no-cache'); } });
-  app.use((req: any, res: any, next: any) => {
+  app.use((req: Request, res: Response, next: NextFunction) => {
     // Unknown /api paths must remain JSON errors, never the SPA HTML document.
     if (req.path === '/api' || req.path.startsWith('/api/') || !['GET', 'HEAD'].includes(req.method)) return next();
     // Dotfiles denied by static serving must not fall through into SPA success.
@@ -113,11 +122,16 @@ export function configureProductionHttp(app: any, options: {
     if (decodedPath.split('/').some(part => part.startsWith('.'))) return res.status(404).end();
     if (options.render && decodedPath === '/index.html') return res.redirect(308, '/');
     if (options.render && !extname(decodedPath)) {
+      const reference = beginProductRequest(res);
+      const route = /^\/dashboard(?:\/|$)/.test(decodedPath) ? '/dashboard' : 'document';
+      observe(res, reference.id, () => reference.readStatus || res.statusCode >= 500
+        ? { event: 'product.document.request', route, ...(reference.readStatus && { readStatus: reference.readStatus }) }
+        : undefined);
       res.setHeader('Cache-Control', 'private, no-store');
       return options.render(req).then(page => {
         if (page.location) return res.redirect(page.status, page.location);
         res.status(page.status).type('html').send(page.html ?? '');
-      }).catch(() => res.status(503).type('html').send('<!doctype html><html lang="en"><title>Visionary is temporarily unavailable</title><main><h1>This page could not be opened.</h1><p>Reload to try again. Your saved work is retained.</p></main></html>'));
+      }).catch(() => res.status(503).type('html').send(`<!doctype html><html lang="en"><title>Visionary is temporarily unavailable</title><main><h1>This page could not be opened.</h1><p>Reload to try again. Your saved work is retained.</p><p>Request reference <code>${reference.id}</code></p></main></html>`));
     }
     files(req, res, () => {
       if (extname(req.path)) return res.status(404).end();

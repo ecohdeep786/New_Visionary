@@ -20,6 +20,7 @@ import LiveVoiceControls from '@/components/dashboard/LiveVoiceControls';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
 import ProductState from '@/components/ui/ProductState';
+import RequestReference from '@/components/ui/RequestReference';
 
 const lessonViews = [
   { id: 'explain', description: 'Explore the curriculum while live lesson content is being prepared.', to: '/dashboard/learn', action: 'Browse curriculum' },
@@ -294,7 +295,9 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
     <ProductState icon={state === 'paused-empty' ? CloudOff : RotateCcw} titleId="resume-error-title"
       title={t('Learning state could not be checked.')} live={state === 'paused-empty' ? 'status' : 'alert'}
       description={t(state === 'paused-empty' ? 'Reconnect to check your saved learning.' : 'Saved learning could not be loaded. Check your connection and retry.')}
-      actions={<>{retry}{back}</>} />
+      actions={<>{retry}{back}</>}>
+      <RequestReference id={read.error?.requestId} locale={locale} />
+    </ProductState>
   </ProductPanel>;
 
   const { session, question, lastAssessment, imported } = data;

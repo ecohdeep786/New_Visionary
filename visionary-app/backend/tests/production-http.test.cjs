@@ -40,17 +40,24 @@ for(const hops of [1,2])test(`production HTTP preserves cookie/cache/API boundar
  const candidate=await fetch(base+'/__deploy-check',{headers:{'X-Forwarded-For':'198.51.100.99'}});assert.equal(candidate.status,200);assert.deepEqual(await candidate.json(),{status:'ok',ready:true,authPolicy:{version:1,globalSignOut:false},forwardedForSanitized:false});assert.equal(candidate.headers.get('cache-control'),'no-store');assert.equal((await fetch(base+'/__deploy-check/')).status,200);
  const probe=await(await fetch(base+'/api/probe',{headers:{Cookie:'__Host-visionary-session=fixture; __Host-visionary-device=device; __Host-visionary-csrf=csrf','X-Forwarded-For':hops===1?'198.51.100.99, 203.0.113.7':'198.51.100.99, 203.0.113.7, 203.0.113.8'}})).json();assert.equal(probe.ip,'203.0.113.7');assert.equal(probe.cookies['__Host-visionary-device'],'device');
  const privateValue='synthetic-unmarked-learner-note';
- assert.equal((await fetch(base+'/api/probe/'+privateValue+'?note='+privateValue,{headers:{'X-Request-Id':privateValue}})).status,200);
+ const supplied='00000000-0000-4000-8000-000000000003';
+ const marked=await fetch(base+'/api/probe/'+privateValue+'?note='+privateValue,{headers:{'X-Request-Id':supplied}});
+ assert.equal(marked.status,200);
+ const requestId=marked.headers.get('x-request-id');
+ assert.match(requestId,/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/);
+ assert.notEqual(requestId,supplied);
+ assert.notEqual(requestId,unavailable.headers.get('x-request-id'));
  assert.equal((await fetch(base+'/api/unknown/'+privateValue)).status,404);
  assert.equal((await fetch(base+'/api/probe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({note:privateValue})})).status,404);
- assert.ok(telemetry.some(event=>event.route==='/api/probe/:value'&&event.status===200));
+ assert.ok(telemetry.some(event=>event.route==='/api/probe/:value'&&event.status===200&&event.requestId===requestId));
  assert.ok(telemetry.some(event=>event.route==='/api/ready'&&event.status===503));
  assert.ok(telemetry.some(event=>event.route==='unclassified'&&event.status===404));
  for(const event of telemetry){
-   assert.deepEqual(Object.keys(event).sort(),['event','latencyMs','route','status']);
+   assert.deepEqual(Object.keys(event).sort(),['event','latencyMs','requestId','route','status']);
    assert.equal(event.event,'product.api.request');
    assert.ok(Number.isInteger(event.latencyMs)&&event.latencyMs>=0&&event.latencyMs<=3600000);
  }
  assert.doesNotMatch(JSON.stringify(telemetry),/synthetic-unmarked-learner-note|198\.51\.100\.99|visionary-session|dashboard\/learn/);
+ assert.ok(!JSON.stringify(telemetry).includes(supplied));
  }catch(error){console.error(error);throw error;}finally{await app.close();const resolved=fs.realpathSync(root),parent=fs.realpathSync(os.tmpdir());if(path.dirname(resolved)!==parent||!path.basename(resolved).startsWith('kan162-http-'))throw Error('Refuse cleanup outside the exact temporary fixture boundary.');fs.rmSync(resolved,{recursive:true,force:true});}
 });

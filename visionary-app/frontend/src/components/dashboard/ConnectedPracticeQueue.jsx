@@ -8,6 +8,7 @@ import { dateLocale } from '@/lib/datetime';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
 import ProductState from '@/components/ui/ProductState';
+import RequestReference from '@/components/ui/RequestReference';
 
 export default function ConnectedPracticeQueue({ locale }) {
   const t = connectedSurfaceCopy(locale);
@@ -41,8 +42,9 @@ export default function ConnectedPracticeQueue({ locale }) {
       titleId="practice-queue-title"
       description={t('Saved learning could not be loaded. Check your connection and retry.')}
       live="alert"
-      actions={<ProductAction busy={sessions.isFetching && !sessions.isPaused} onClick={() => sessions.refetch()}>{t('Try again')}</ProductAction>}
-    />}
+      actions={<ProductAction busy={sessions.isFetching && !sessions.isPaused} onClick={() => sessions.refetch()}>{t('Try again')}</ProductAction>}>
+      <RequestReference id={sessions.error?.requestId} locale={locale} />
+    </ProductState>}
     {showQueue && <ProductState
       icon={due.length ? undefined : RotateCcw}
       title={due.length ? t('Practice due') : showEmpty ? t('No practice due') : t('Practice')}
