@@ -505,9 +505,10 @@ export class GuideService {
     });
   }
 
-  submitVoiceTurn(actor: Actor, id: string, commandId: string, question: string, sourceRevision: string | null,
-    runtime: () => Promise<{ adapterVersion: string; profile: Record<string, unknown> }>) {
-    return this.submit(actor, id, { commandId, expectedRevision: null, retryRunId: null }, runtime, { question, sourceRevision });
+  submitVoiceTurn(actor: Actor, id: string, runId: string, question: string, sourceRevision: string | null,
+    runtime: () => Promise<{ adapterVersion: string; profile: Record<string, unknown> }>, retryCommandId?: string) {
+    return this.submit(actor, id, { commandId: retryCommandId ?? runId, expectedRevision: null,
+      retryRunId: retryCommandId ? runId : null }, runtime, { question, sourceRevision });
   }
 
   submitTurn(actor: Actor, id: string, input: ReturnType<typeof turnInput>,
@@ -521,7 +522,7 @@ export class GuideService {
     voice?: { question: string; sourceRevision: string | null }) {
     const runId = retryRunId ?? commandId;
     const command = this.newCommand(actor, voice ? 'guide.voice.submitted' : 'guide.turn.submitted', id, commandId,
-      voice ?? { expectedRevision, retryRunId });
+      voice ? { ...voice, ...(retryRunId && { retryRunId }) } : { expectedRevision, retryRunId });
     const initial = await this.scoped(actor, async tx => {
       const { row, classwork } = await this.conversation(tx, actor, id, true);
       const receipt = await this.prior(tx, command);
@@ -578,7 +579,8 @@ export class GuideService {
       if (!capacity?.ok) throw runActive();
       if (retryRunId) {
         const changedRun = await tx.$executeRaw`UPDATE guide_runs SET status='pending', "updatedAt"=clock_timestamp()
-          WHERE id=${runId} AND "conversationId"=${id} AND "draftRevision"=${expectedRevision} AND "requestDigest"=${digest}
+          WHERE id=${runId} AND "conversationId"=${id} AND "draftRevision" IS NOT DISTINCT FROM ${expectedRevision}::integer
+            AND "requestDigest"=${digest}
             AND status='failed' AND "adapterVersion"=${model.adapterVersion} AND id=(
               SELECT id FROM guide_runs WHERE "conversationId"=${id} ORDER BY "createdAt" DESC,id DESC LIMIT 1
             )`;

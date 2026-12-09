@@ -55,6 +55,10 @@ test('voice fences devices and the personal archive includes saved words without
     await assert.rejects(state.update(laptop, () => null), { status: 409 });
     await state.leave(laptop);
     assert.deepEqual(await state.update(phone, saved => saved), turn);
+    const retry = { ...turn, runFailed: false, retryCommandId: randomUUID() };
+    await state.update(phone, () => retry);
+    assert.deepEqual(await state.update(phone, saved => saved), retry);
+    assert.deepEqual((await state.read(actor, room, source)).turn, turn);
 
     const organization = { ...actor, workspaceId: 'school' };
     await set(organization, 0, 'push_to_talk', voicePolicy);

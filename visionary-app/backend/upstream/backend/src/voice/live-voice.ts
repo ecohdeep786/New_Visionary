@@ -3,7 +3,7 @@ import { WebSocket, type RawData } from 'ws';
 import { voiceConnectionMs, voiceControls, voiceModelEvent, voiceModelReady, voicePacketBytes,
   type VoiceModelContext } from './voice.contract';
 import { VoiceIntelligence } from './voice-intelligence';
-import { VoiceState, type VoiceLease, type VoiceTurn } from './voice-state';
+import { VoiceState, voiceTurnView, type VoiceLease, type VoiceTurn } from './voice-state';
 import { VoiceTopics } from './voice-topics';
 
 type Playback = { id: string; segment: number; audioBytes: number; ended: boolean };
@@ -124,7 +124,7 @@ export class LiveVoice {
   }
 
   private report() {
-    this.output({ kind: 'position', turn: this.turn });
+    this.output({ kind: 'position', turn: this.turn && voiceTurnView(this.turn) });
   }
 
   private async save(change: (current: VoiceTurn | null) => VoiceTurn | null) {
@@ -163,11 +163,15 @@ export class LiveVoice {
       if (this.talk) this.interrupt();
     } else if (command.kind === 'interrupt') this.interrupt();
     else if (command.kind === 'retry') {
+      const requested = this.turn;
+      if (requested?.status !== 'failed' && requested?.status !== 'interrupted') return;
+      const retryCommandId = requested.input && requested.runFailed ? randomUUID() : requested.retryCommandId;
       this.enqueue(async () => {
         await this.save(turn => {
-          if (!turn || !['failed', 'interrupted'].includes(turn.status)) return turn;
-          return turn.input ? { ...turn, id: turn.runFailed ? randomUUID() : turn.id, status: 'pending', segment: 0, runFailed: false }
-            : { ...turn, status: 'speaking' };
+          if (turn?.id !== requested.id || turn.status !== requested.status || turn.segment !== requested.segment ||
+              turn.retryCommandId !== requested.retryCommandId || turn.runFailed !== requested.runFailed) return turn;
+          if (!turn.input) return { ...turn, status: 'speaking' };
+          return { ...turn, status: 'pending', segment: 0, runFailed: false, ...(retryCommandId && { retryCommandId }) };
         });
         await this.advance();
       });
@@ -216,8 +220,9 @@ export class LiveVoice {
     if (turn.status === 'pending') {
       try {
         await this.authorized();
-        await this.state.update(this.lease, current => current);
-        await this.topics.send(this.lease, turn);
+        const current = await this.state.update(this.lease, saved => saved);
+        if (current?.id !== turn.id || current.status !== 'pending' || current.retryCommandId !== turn.retryCommandId) return;
+        await this.topics.send(this.lease, current);
         await this.save(current => current?.id === turn.id ? { ...current, status: 'thinking' } : current);
       } catch {
         await this.save(current => current?.id === turn.id ? { ...current, status: 'failed' } : current);

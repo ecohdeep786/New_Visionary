@@ -33,11 +33,10 @@ async function provider(realm) {
   const client = realm.app.get(VoiceIntelligence);
   const topics = realm.app.get(VoiceTopics);
   const submit = topics.send.bind(topics);
-  let loseAcknowledgement = true;
+  const loseAcknowledgement = new Set(['initial', 'retry']);
   topics.send = async (lease, turn) => {
     await submit(lease, turn);
-    if (lease.target.kind === 'guide' && loseAcknowledgement) {
-      loseAcknowledgement = false;
+    if (lease.target.kind === 'guide' && loseAcknowledgement.delete(turn.retryCommandId ? 'retry' : 'initial')) {
       throw Error('Disposable network failure after the Guide commit.');
     }
   };
@@ -112,26 +111,37 @@ function guideWorker(realm) {
   const { AskRunWorker } = req('./dist/src/guide/ask-run-worker.js');
   const { AskIntelligenceAdapter } = req('./dist/src/guide/ask-intelligence-adapter.js');
   const { client, identity } = realm.app.get(WorkspaceRuntimeConnection).connect();
+  let failNext = false;
+  const requests = [];
   const adapter = new AskIntelligenceAdapter('https://voice-ask-fixture.a.run.app',
     async () => ({ Authorization: 'Bearer fixture.header.signature' }),
     async (url, request) => {
       if (url.endsWith('/ml/capabilities')) return Response.json({ version: 1, capabilities: [{ capability: 'ask', state: 'ready', adapterVersion }] });
       const input = JSON.parse(request.body);
       assert.equal(input.question, guideQuestion);
+      assert.equal(request.headers.get('Idempotency-Key'), input.runId);
+      requests.push(input);
+      if (failNext) {
+        failNext = false;
+        return Response.json({ version: 1, requestId: input.requestId, runId: input.runId, adapterVersion,
+          sourceRevision: input.sourceRevision, outcome: 'abstained', citations: [], cards: [] });
+      }
       return Response.json({ version: 1, requestId: input.requestId, runId: input.runId, adapterVersion,
         sourceRevision: input.sourceRevision, outcome: 'answered', citations: input.sources.map(source => source.id),
         cards: [{ title: answerTitle, text: answerText }] });
     });
-  return new AskRunWorker(client, identity, adapter, false);
+  return { worker: new AskRunWorker(client, identity, adapter, false), requests, failNext: () => { failNext = true; } };
 }
 
 export async function verifyStudyVoice({ realm, first, login, identity, desktop, phone, me, lesson, api, read, document, note, evidence }) {
   assert.match(realm.base, loopbackOrigin);
   const voice = page => page.getByRole('region', { name: 'Live voice' });
   const reset = page => voice(page).getByRole('button', { name: 'Pause voice', exact: true });
+  const retry = page => voice(page).getByRole('button', { name: 'Retry spoken question', exact: true });
   const contract = await provider(realm);
   try {
-    const guide = guideWorker(realm);
+    const guideModel = guideWorker(realm);
+    const guide = guideModel.worker;
     assert.equal(await guide.probe(), adapterVersion);
     const tutorModel = studyTutorContract(realm);
     const tutor = tutorModel.worker();
@@ -168,12 +178,27 @@ export async function verifyStudyVoice({ realm, first, login, identity, desktop,
     });
     assert.ok(contract.packets.get('lesson') >= 8);
     assert.equal(queued.tutor.doubt.question, tutorQuestion);
+    const doubtId = queued.tutor.doubt.run.id;
     await first.context().close();
+    tutorModel.failNextDoubt();
+    assert.equal(await tutor.runOne(version), true);
 
     const learner = await login(identity, phone);
     await learner.goto(realm.base + lesson);
     await document(learner, lesson, tutorQuestion);
+    await retry(learner).waitFor();
+    assert.equal((await read(learner, api, me)).body.tutor.doubt.run.id, doubtId);
+    await learner.screenshot({ path: join(evidence, 'voice-lesson-retry.png') });
+    await retry(learner).click();
+    const retriedDoubt = await confirmed(async () => {
+      const { body } = await read(learner, api, me);
+      return body.tutor?.doubt.run?.status === 'queued' ? body : null;
+    });
+    assert.equal(retriedDoubt.tutor.doubt.run.id, doubtId);
+    assert.deepEqual(retriedDoubt.tutor.explanation.cursor, saved.tutor.explanation.cursor);
     assert.equal(await tutor.runOne(version), true);
+    assert.equal(tutorModel.doubtRequests.length, 2);
+    assert.deepEqual(tutorModel.doubtRequests[1], tutorModel.doubtRequests[0]);
     await learner.getByRole('heading', { name: 'Multiply both parts by 25' }).waitFor();
     await confirmed(async () => (await voice(learner).innerText()).includes('Listening'));
     await reset(learner).click();
@@ -183,7 +208,7 @@ export async function verifyStudyVoice({ realm, first, login, identity, desktop,
     assert.deepEqual((await read(learner, api, me)).body.tutor.explanation.cursor, saved.tutor.explanation.cursor);
     assert.equal(await learner.evaluate(() => window.voiceQaTracks.every(track => track.readyState === 'ended')), true);
     await learner.screenshot({ path: join(evidence, 'voice-lesson-restored.png') });
-    note('Real microphone packets reached the disposable voice adapter. A fresh phone sign-in restored the spoken doubt and saved lesson camera, and Pause released the microphone.');
+    note('A new phone sign-in restored the failed spoken doubt. Retry reused its model request and tutor run ID, and Return to lesson restored the original 3D camera.');
 
     const lessonId = new URL(realm.base + lesson).searchParams.get('session');
     await learner.goto(realm.base + '/dashboard/ask?' + new URLSearchParams({ learning: lessonId }));
@@ -200,30 +225,52 @@ export async function verifyStudyVoice({ realm, first, login, identity, desktop,
       const { body } = await read(learner, thread, me);
       return body.run?.status === 'pending' ? body.run.id : null;
     });
-    await voice(learner).getByRole('button', { name: 'Retry spoken question', exact: true }).click();
+    await retry(learner).click();
     const savedVoice = '/api/workspaces/' + me.workspaceId + '/voice/sessions/guide-' + id;
     await confirmed(async () => (await read(learner, savedVoice, me)).body.turn?.status === 'thinking');
     assert.equal((await read(learner, thread, me)).body.run.id, spokenRun);
+    guideModel.failNext();
     assert.equal(await guide.runOne(adapterVersion), true);
-    await voice(learner).getByText('Interrupted', { exact: true }).waitFor();
-    assert.ok(contract.stops.length > 0 && contract.packets.get('guide') >= 8);
-    await reset(learner).click();
-    await voice(learner).getByText('Muted', { exact: true }).waitFor();
-    assert.equal(await learner.evaluate(() => window.voiceQaTracks.every(track => track.readyState === 'ended')), true);
-    const stored = (await read(learner, thread, me)).body;
-    assert.equal(stored.draft.text, draft);
-    assert.deepEqual(stored.turns.map(turn => turn.role), ['user', 'guide']);
-    assert.equal(stored.turns[0].text, guideQuestion);
+    await retry(learner).waitFor();
+    assert.equal((await read(learner, thread, me)).body.run.status, 'failed');
     await learner.context().close();
+
     const returned = await login(identity, desktop);
     await returned.goto(realm.base + route);
+    await document(returned, route, guideQuestion);
+    await retry(returned).waitFor();
+    const readBack = (await read(returned, savedVoice, me)).body.turn;
+    assert.equal(readBack.input, guideQuestion);
+    assert.equal(readBack.id, spokenRun);
+    assert.equal(readBack.status, 'failed');
+    await returned.screenshot({ path: join(evidence, 'voice-guide-retry.png') });
+    await retry(returned).click();
+    await confirmed(async () => {
+      const { body } = await read(returned, thread, me);
+      return body.run?.id === spokenRun && body.run.status === 'pending';
+    });
+    await retry(returned).click();
+    await confirmed(async () => (await read(returned, savedVoice, me)).body.turn?.status === 'thinking');
+    assert.equal(await guide.runOne(adapterVersion), true);
+    assert.equal(guideModel.requests.length, 2);
+    assert.deepEqual(guideModel.requests[1], guideModel.requests[0]);
+    await voice(returned).getByText('Interrupted', { exact: true }).waitFor();
+    assert.ok(contract.stops.length > 0 && contract.packets.get('guide') >= 8);
+    await reset(returned).click();
+    await voice(returned).getByText('Muted', { exact: true }).waitFor();
+    assert.equal(await returned.evaluate(() => window.voiceQaTracks.every(track => track.readyState === 'ended')), true);
+    const stored = (await read(returned, thread, me)).body;
+    assert.equal(stored.draft.text, draft);
+    assert.equal(stored.run.id, spokenRun);
+    assert.deepEqual(stored.turns.map(turn => turn.role), ['user', 'guide']);
+    assert.equal(stored.turns[0].text, guideQuestion);
     await document(returned, route, guideQuestion);
     await returned.getByText(answerText, { exact: true }).waitFor();
     await voice(returned).getByText('Muted', { exact: true }).waitFor();
     assert.equal(await returned.getByRole('textbox', { name: 'Question draft' }).inputValue(), draft);
     await returned.screenshot({ path: join(evidence, 'voice-guide-restored.png') });
     contract.verify();
-    note('Guide replayed the same run after a lost acknowledgement and committed one question and one reply. Incoming speech interrupted playback, and a separate sign-in restored both turns, the unrelated typed draft and the muted mode.');
+    note('An independent Ask sign-in restored the failed question. Retry and its lost acknowledgement kept the same run ID, committed one question and one answer, and preserved the typed draft.');
     await returned.goto(realm.base + lesson);
     return returned;
   } finally { await contract.close(); }

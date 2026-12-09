@@ -4366,7 +4366,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.service.ts",
-      "sha256Lf": "191ab75bdd78f2f1f4f01cae426d4fe993b860bb1ed389ab256f6005e6835515"
+      "sha256Lf": "7148ebaea3d81db6efc34464554ee12b3e968902c6c351205b1645bfb5b17f02"
     },
     {
       "file": "backend/upstream/backend/src/guide/classwork-guide-source.ts",
@@ -4410,7 +4410,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/tutor.service.ts",
-      "sha256Lf": "d36f2f11c707baf45d6388fcd212cdc5450f28a7d04e7909ac4991d52a25b8cf"
+      "sha256Lf": "c185f8b205eb4729dee0c493a2c94d167d1030f6db866cdfd606994dcc15ab31"
     },
     {
       "file": "backend/upstream/backend/src/learning/tutor-state.ts",
@@ -4430,7 +4430,7 @@
     },
     {
       "file": "backend/upstream/backend/src/voice/voice-state.ts",
-      "sha256Lf": "8611f1470eb22ebcd959396a8f3392c2d9cf30edeaa282d207d6d41a3895240d"
+      "sha256Lf": "6ca4ee5c7b81c22617ed656d1e7031bb0c5ac21cf8afab124633000adc577fb8"
     },
     {
       "file": "backend/upstream/backend/src/voice/voice-socket.ts",
@@ -4438,11 +4438,11 @@
     },
     {
       "file": "backend/upstream/backend/src/voice/voice-topics.ts",
-      "sha256Lf": "378354fb9bebe3d3ef5ee71b47a376e771a758dc06b6a93f516172ac5e0bb44a"
+      "sha256Lf": "06432470f3b50e4b8b90da06e78ac0e6f2131675b6123e2e8244f87f5b04a3d6"
     },
     {
       "file": "backend/upstream/backend/src/voice/live-voice.ts",
-      "sha256Lf": "0dc97f2226d86c92e976b799b5df4cdc2edffa6fd21334a64f29d1f1fa0769b1"
+      "sha256Lf": "57c4d0d924b8745793fc97fdd79ca9c093845370c2d88f033a0cc8e6c9e8baf6"
     },
     {
       "file": "backend/upstream/backend/src/voice/voice-intelligence.ts",

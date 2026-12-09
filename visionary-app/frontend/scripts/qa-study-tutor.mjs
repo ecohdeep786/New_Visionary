@@ -53,6 +53,8 @@ export function studyTutorContract(realm) {
   const workspace = realm.app.get(LearningWorkspaceAccess);
   const catalogue = realm.app.get(PublishedLessonSource);
   let requests = 0;
+  let failDoubt = false;
+  const doubtRequests = [];
   const adapter = new TutorIntelligenceAdapter('https://tutor-contract.a.run.app',
     async origin => {
       assert.equal(origin, 'https://tutor-contract.a.run.app');
@@ -76,6 +78,14 @@ export function studyTutorContract(realm) {
       if (input.kind === 'doubt') {
         assert.equal(input.question, question);
         assert.equal(input.position.stepTitle, stepTitle);
+        doubtRequests.push(input);
+        if (failDoubt) {
+          failDoubt = false;
+          return Response.json({
+            version: 1, requestId: input.requestId, sourceRevision: input.sourceRevision, adapterVersion,
+            outcome: 'abstained', sequence: null,
+          });
+        }
       }
       return Response.json({
         version: 1, requestId: input.requestId, sourceRevision: input.sourceRevision, adapterVersion, outcome: 'answered',
@@ -89,7 +99,7 @@ export function studyTutorContract(realm) {
     await catalogue.confirm(input.uid, input.workspaceId, pin);
     return true;
   });
-  return { worker, adapterVersion, requests: () => requests };
+  return { worker, adapterVersion, requests: () => requests, doubtRequests, failNextDoubt: () => { failDoubt = true; } };
 }
 
 export async function verifyStudyTutor({ realm, first, login, identity, phone, me, lesson, api, read, document, note, evidence }) {

@@ -41,24 +41,24 @@ export class VoiceTopics {
   }
 
   async send(lease: VoiceLease, turn: VoiceTurn) {
-    if (!turn.input) throw new ServiceUnavailableException('This spoken question could not be confirmed.');
+    const question = turn.input;
+    if (!question) throw new ServiceUnavailableException('This spoken question could not be confirmed.');
     const { actor, target, sourceRevision } = lease;
     if (await this.source(actor, target) !== sourceRevision) throw new PublishedSourceChanged();
     if (target.kind === 'guide') {
       if (!guideAskEnabled(this.config)) this.gateway.unavailable('ask');
-      const question = turn.input;
       await this.guide.submitVoiceTurn(actor, target.id, turn.id, question, sourceRevision, async () => {
         const status = await this.gateway.askStatus();
         if (status.state !== 'ready') this.gateway.unavailable('ask', status.state);
         if (!status.adapterVersion) this.gateway.unavailable('ask', 'degraded');
         return { adapterVersion: status.adapterVersion, profile: await this.accounts.me(actor.uid) };
-      });
+      }, turn.retryCommandId);
       return;
     }
     if (!sourceRevision || !lessonTutorEnabled(this.config)) this.gateway.unavailable('tutor');
     const version = sourceRevision;
     await this.workspaces.withOwner(actor.uid, actor.workspaceId, () =>
-      this.tutor.speakDoubt(actor.uid, actor.workspaceId, target.id, version, turn.id, turn.input!));
+      this.tutor.speakDoubt(actor.uid, actor.workspaceId, target.id, version, turn.id, question, turn.retryCommandId));
   }
 
   async answer(lease: VoiceLease, id: string, segment: number):

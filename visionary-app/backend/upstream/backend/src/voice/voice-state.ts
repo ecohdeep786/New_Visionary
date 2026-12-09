@@ -15,6 +15,7 @@ export type VoiceTurn = {
   segment: number;
   createdAt: number;
   runFailed?: boolean;
+  retryCommandId?: string;
 };
 
 type Lease = { id: string; target: string; device: string; expiresAt: number };
@@ -59,12 +60,18 @@ function session(snapshot: DocumentSnapshot, sourceRevision: string | null): Ses
       !Number.isInteger(turn.segment) || turn.segment < 0 || turn.segment > voiceReplySegments || !Number.isSafeInteger(turn.createdAt) ||
       turn.input !== null && (typeof turn.input !== 'string' || Buffer.byteLength(turn.input) > voiceTranscriptBytes) ||
       turn.runFailed !== undefined && typeof turn.runFailed !== 'boolean' ||
+      turn.retryCommandId !== undefined && (typeof turn.retryCommandId !== 'string' ||
+        !learningId.test(turn.retryCommandId) || turn.retryCommandId === turn.id) ||
       turn.status === 'pending' && !turn.input)) throw unavailable();
   return value;
 }
 
 function view(saved: Preference) {
   return { revision: saved.revision, consented: saved.consent === voicePolicy, mode: saved.mode, updatedAt: saved.updatedAt };
+}
+
+export function voiceTurnView({ id, status, input, segment, createdAt }: VoiceTurn) {
+  return { id, status, input, segment, createdAt };
 }
 
 export async function personalVoiceExport(db: Firestore, actor: VoiceActor) {
@@ -79,9 +86,7 @@ export async function personalVoiceExport(db: Firestore, actor: VoiceActor) {
       if (data.actor?.uid !== actor.uid || data.actor?.workspaceId !== actor.workspaceId) throw unavailable();
       const { kind, id } = voiceTarget(data.sessionId);
       const { sourceRevision, turn } = session(row, data.sourceRevision);
-      return turn ? [{ target: { kind, id }, sourceRevision, turn: {
-        id: turn.id, status: turn.status, input: turn.input, segment: turn.segment, createdAt: turn.createdAt,
-      } }] : [];
+      return turn ? [{ target: { kind, id }, sourceRevision, turn: voiceTurnView(turn) }] : [];
     });
     return { preference: { ...view(settings), consentAt: settings.consentAt }, sessions };
   }, { readOnly: true });
@@ -104,7 +109,7 @@ export class VoiceState {
     const { db, settings, room } = this.refs(actor, target);
     const [preferences, stored] = await db.getAll(settings, room);
     const { turn } = session(stored, sourceRevision);
-    return { preference: view(preference(preferences)), turn };
+    return { preference: view(preference(preferences)), turn: turn && voiceTurnView(turn) };
   }
 
   async setMode(actor: VoiceActor, target: VoiceTarget, command: VoiceModeCommand) {
