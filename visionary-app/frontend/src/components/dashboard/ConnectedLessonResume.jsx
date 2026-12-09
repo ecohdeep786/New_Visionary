@@ -370,7 +370,7 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
   async function openDoubt() {
     if (dirty || tutor.dirty || tutor.locked || editsLocked || stale) return;
     const saved = await savePosition();
-    if (saved) await tutor.save({ kind: 'draft', question: saved.tutor?.doubt?.question ?? '' }, saved);
+    if (saved) await tutor.open(saved);
   }
 
   async function submitAnswer() {
@@ -454,7 +454,13 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
           : lastAssessment ? 'That choice did not pass the check.'
             : 'Choose the part of this lesson you want to return to.')}</p>}
       </div>
-      {back}
+      <div className="flex flex-wrap gap-2">
+        {published && !closed && !doubtOpen && <ProductAction variant="secondary"
+          disabled={stale || editsLocked || dirty || tutor.dirty || tutor.locked} onClick={openDoubt}>
+          {t('Ask a doubt')}
+        </ProductAction>}
+        {back}
+      </div>
     </div>
 
     {stale && <p className="v-notice mt-4" role="status">{t('You are viewing the last confirmed position. Reconnect or retry before saving.')}</p>}
@@ -529,8 +535,6 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
           </ProductAction>
           : view.to && !(published && view.id === 'explain') && <ProductAction variant="quiet" to={view.to}>{t(view.action)}<ArrowRight size={16} aria-hidden="true" /></ProductAction>}
         <ProductAction variant="quiet" to={'/dashboard/ask?learning=' + encodeURIComponent(session.id)}>{t('Ask about this lesson')}</ProductAction>
-        {published && !closed && <ProductAction variant="quiet" disabled={stale || editsLocked || dirty || tutor.dirty || tutor.locked}
-          onClick={openDoubt}>{t('Ask a doubt')}</ProductAction>}
       </div>
       <TutorSaveNotice tutor={tutor} disabled={stale || restoring} t={t} />
     </section>}

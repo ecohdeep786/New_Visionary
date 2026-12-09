@@ -82,8 +82,12 @@ export function useLessonTutor({ scope, data, client, read, cache, queryKey, wri
     }
   }
 
+  function open(snapshot) {
+    return save({ kind: 'draft', question: snapshot.tutor?.doubt?.question ?? '' }, snapshot);
+  }
+
   return {
-    state, status, runtime, saving, locked, overLimit, dirty: Boolean(edit), action: edit?.action, change, save, reload,
+    state, status, runtime, saving, locked, overLimit, dirty: Boolean(edit), action: edit?.action, change, save, reload, open,
     retryAvailability: () => availability.refetch(),
   };
 }

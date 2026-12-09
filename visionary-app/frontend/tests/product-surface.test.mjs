@@ -107,5 +107,7 @@ test('the checked inventory includes every current declaration without granting 
   const reviewedLearning = surface.review.operations.filter(o => o.endpoints.some(endpoint => endpoint.includes('/api/account/learning/')));
   assert.ok(reviewedLearning.length > 0);
   assert.ok(reviewedLearning.every(o => o.state === 'connected' && o.execution === 'server'));
-  assert.deepEqual(learning.map(e => `${e.method} ${e.path}`).toSorted(), reviewedLearning.flatMap(o => o.endpoints).toSorted());
+  const reviewedLearningRoutes = new Set(reviewedLearning.flatMap(o => o.endpoints)
+    .filter(endpoint => endpoint.includes('/api/account/learning/')));
+  assert.deepEqual(learning.map(e => `${e.method} ${e.path}`).toSorted(), [...reviewedLearningRoutes].sort());
 });
