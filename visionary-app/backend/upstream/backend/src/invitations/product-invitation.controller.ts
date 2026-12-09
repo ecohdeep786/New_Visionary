@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Header, HttpException, Post, Req, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Header, HttpException, Post, Query, Req, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Request } from 'express';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
@@ -33,6 +33,13 @@ export class ProductInvitationController extends ProductRequestAuthority {
       }
       throw new ServiceUnavailableException('Institution invitations are unavailable.');
     }
+  }
+
+  @Get()
+  @Header('Cache-Control', 'private, no-store')
+  async activePage(@Req() req: Request, @Query('workspaceId') workspaceId: unknown, @Query('after') after?: unknown) {
+    const { uid } = await this.commandAccount(req, false);
+    return this.command(() => this.invitations.activePage(uid, workspaceId, after));
   }
 
   @Post('issue')

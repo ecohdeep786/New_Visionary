@@ -1,4 +1,10 @@
+import type { ConfigService } from '@nestjs/config';
 import { assertId, assertUid, InvitationPolicyError } from './invitation-types';
+
+export const connectedInstitutionInvitations = (config: ConfigService) =>
+  config.get('DATA_INSTITUTION_INVITATIONS_ENABLED') === 'true' && config.get('DATA_ADMISSION_ENABLED') === 'true' &&
+  (config.get('DATA_WORKSPACE_DATABASE_MODE') === 'cloud-sql' ||
+    config.get('NODE_ENV') === 'test' && config.get('DATA_OVERVIEW_TEST_ENABLED') === 'true');
 
 export const INSTITUTION_INVITATION_POLICY = 'institution-invitations-v1';
 const MAX_APPROVAL_AGE_MS = 90 * 86400_000;

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { mkdtemp, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -16,6 +17,9 @@ assert.ok(databaseUrl, 'Use a disposable PostgreSQL database.');
 const workDir = await mkdtemp(join(tmpdir(), 'visionary-classroom-handoff-'));
 const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
 const reviewerUid = 'qa-reviewer-' + randomUUID();
+const verifierUid = 'qa-independent-verifier-' + randomUUID();
+const privacyNamespace = 'role-invitation-rehearsal';
+const invitationBase = '/api/account/invitations';
 const password = 'Classroom-' + randomBytes(18).toString('hex');
 const proof = { commit, environment: 'Compiled SSR with disposable PostgreSQL and Firebase emulators', assertions: [], passed: false };
 const note = message => { proof.assertions.push(message); console.log(message); };
@@ -149,6 +153,110 @@ async function verifyMembershipRevocation({ admin, professional, returningProfes
   note('An owner confirmed removal in People. A lost response retried the same receipt, while a former member’s still-signed-in browser lost the assigned topic and reopened its own saved Learn workspace. One audit entry and one organization update recorded the change.');
 }
 
+async function verifyInvitations({ admin, organization, professional, parent, reviewer }) {
+  const { db, schema, runtimeRole } = realm.f;
+  assert.match(schema, /^data02_[a-f0-9]{32}$/);
+  assert.match(runtimeRole, /^data02r_[a-f0-9]{32}$/);
+  for (const table of ['invitations', 'institution_approvals']) {
+    await db.$executeRawUnsafe('REVOKE SELECT, INSERT, UPDATE, DELETE ON "' + schema + '".' + table + ' FROM "' + runtimeRole + '"');
+  }
+  const path = join(root, 'infrastructure/gcp/organization/invitation-grants.sql');
+  const grants = (await readFile(path, 'utf8')).replace(/^--.*$/gm, '').split(';').map(sql => sql.trim()).filter(Boolean);
+  for (const grant of grants) {
+    await db.$executeRawUnsafe(grant.replaceAll('product.', '"' + schema + '".').replaceAll('WORKSPACE_ROLE', '"' + runtimeRole + '"'));
+  }
+  const req = createRequire(join(root, 'backend/upstream/backend/package.json'));
+  const { verifyInvitationAccess } = req('./dist/src/invitations/invitation-access.js');
+  await realm.f.runtime.$transaction(verifyInvitationAccess);
+  const { privacyPolicyDraft, digest } = req('./dist/src/privacycore/privacy-policy.js');
+  const { FirebaseProductService } = req('./dist/src/auth/firebase-product/firebase-product.service.js');
+  const accounts = realm.app.get(FirebaseProductService).getDatabase();
+  const control = accounts.collection('visionary_privacy_control').doc(privacyNamespace);
+  const draft = privacyPolicyDraft();
+  for (const row of draft.policy.classes) row.retention = { mode: 'owner_controlled', rationale: 'Disposable role journey only.' };
+  const policyDigest = digest(draft.policy);
+  const approvedAt = new Date();
+  const expiresAt = new Date(Date.now() + 14 * 86400000);
+  await control.collection('policies').doc('current').set({ policy: draft.policy, approval: {
+    state: 'approved', policyVersion: draft.policy.policyVersion, policyDigest, approvedBy: verifierUid, approvedAt: approvedAt.toISOString(),
+  } });
+  const list = invitationBase + '?' + new URLSearchParams({ workspaceId: admin.workspaceId });
+  await request(admin.page, admin.uid, list, undefined, 403);
+  for (const actor of [organization, professional, parent, reviewer]) {
+    await control.collection('acknowledgements').doc(digest(actor.uid)).set({
+      uid: actor.uid, policyVersion: draft.policy.policyVersion, policyDigest, purpose: 'personal-policy-review',
+      status: 'active', expiresAt: expiresAt.toISOString(), revokedAt: null,
+    });
+  }
+  for (const actor of [organization, parent, reviewer]) {
+    await db.admissionAssurance.create({ data: { uid: actor.uid, classification: 'adult', reviewerUid: verifierUid,
+      policy: 'admission-all-ages-v1', evidenceRef: 'proof_verified_adult_role_fixture',
+      issuedAt: approvedAt, expiresAt, revision: 1 } });
+  }
+  const approval = await request(reviewer.page, reviewer.uid, invitationBase + '/institution/approve', {
+    workspaceId: admin.workspaceId, administratorUid: admin.uid, evidenceRef: 'proof_curriculum_delivery_test',
+    expiresAt: expiresAt.toISOString(),
+  }, 201);
+
+  await request(parent.page, parent.uid, list, undefined, 403);
+  const current = await request(admin.page, admin.uid, '/api/account/preferences');
+  await request(admin.page, admin.uid, '/api/account/preferences', { version: 1, commandId: randomUUID(),
+    expectedRevision: current.revision, payload: { lastWorkspaceId: admin.workspaceId } }, 200, 'PATCH');
+  const people = '/dashboard/people';
+  const markup = await serverMarkup(admin.page, people);
+  assert.match(markup, /Workspace invitations/);
+  assert.match(markup, /No pending invitations on this page/);
+  await admin.page.goto(base + people, { waitUntil: 'domcontentloaded' });
+  await admin.page.getByLabel('Recipient email').fill(professional.email);
+  // Lose only the readback response. The saved code appears after explicit
+  // confirmation, and the server still owns exactly one pending delivery.
+  await admin.page.route(url => url.pathname === invitationBase + '/pending', route => route.abort('failed'), { times: 1 });
+  await admin.page.getByRole('button', { name: 'Create invitation', exact: true }).click();
+  assert.equal(await admin.page.getByLabel('Invitation code', { exact: true }).count(), 0);
+  await admin.page.getByRole('button', { name: 'Retry confirmation', exact: true }).click();
+  const codeInput = admin.page.getByLabel('Invitation code', { exact: true });
+  await codeInput.waitFor();
+  const token = await codeInput.inputValue();
+  assert.match(token, /^[A-Za-z0-9_-]{43}$/);
+  const operatorB = await signIn(organization.email);
+  const html = await serverMarkup(operatorB, people);
+  assert.ok(html.includes(professional.email));
+  assert.ok(!html.includes(token));
+  const pending = await request(operatorB, organization.uid, list);
+  assert.equal(pending.entries.length, 1);
+  assert.equal(pending.entries[0].email, professional.email);
+  assert.ok(!Object.hasOwn(pending.entries[0], 'tokenHash'));
+  await request(admin.page, admin.uid, invitationBase + '/issue',
+    { workspaceId: admin.workspaceId, email: professional.email, role: 'MEMBER' }, 409);
+  await request(professional.page, professional.uid, invitationBase + '/accept', { token }, 403);
+  await request(parent.page, parent.uid, invitationBase + '/accept', { token }, 404);
+  const { reference } = await request(professional.page, professional.uid, '/api/auth/admission/request', { purpose: 'guardian' }, 201);
+  await request(reviewer.page, reviewer.uid, '/api/auth/admission/command', {
+    reference, commandId: randomUUID(), operation: 'age.assure', expectedRevision: 0,
+    payload: { classification: 'adult', evidenceRef: 'proof_professional_verified_adult', expiresAt: expiresAt.toISOString() },
+  });
+  await professional.page.goto(base + '/dashboard/workspaces', { waitUntil: 'domcontentloaded' });
+  await professional.page.getByText('Have an invitation?', { exact: true }).click();
+  await professional.page.getByLabel('Invitation code', { exact: true }).fill(token);
+  const accepted = professional.page.waitForResponse(response => new URL(response.url()).pathname === invitationBase + '/accept');
+  await professional.page.getByRole('button', { name: 'Accept invitation', exact: true }).click();
+  assert.equal((await accepted).status(), 201);
+  const delivery = pending.entries[0].id;
+  const replay = await request(professional.page, professional.uid, invitationBase + '/accept', { token }, 201);
+  assert.equal(replay.invitationId, delivery);
+  assert.equal(replay.replay, true);
+  const grant = await db.workspaceMembership.findUniqueOrThrow({
+    where: { uid_workspaceId: { uid: professional.uid, workspaceId: admin.workspaceId } },
+  });
+  assert.equal(grant.source, 'invitation');
+  assert.equal(await db.auditEvent.count({ where: { resourceId: delivery, operation: 'invitation.accepted' } }), 1);
+  assert.equal((await request(operatorB, organization.uid, list)).entries.length, 0);
+  await admin.page.getByRole('button', { name: 'Close', exact: true }).click();
+  await operatorB.context().close();
+  note('People issued an invitation with server readback and restored the pending entry on an independent sign-in. Only the matching verified adult account joined through Workspaces. Replaying acceptance kept one membership and audit event.');
+  return { approvalId: approval.approvalId, grantId: grant.id };
+}
+
 async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }) {
   const organization = await account('organization', 'Curriculum administrator');
   const professional = await account('professional', 'Professional learner');
@@ -164,20 +272,18 @@ async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }
   assert.ok(prepared.preparation.requestedAt);
   note('Professional Learn used the account’s server curriculum selection and saved the preparation request while the reviewed skill catalogue was empty.');
   const workspaceId = randomUUID();
-  const approvalId = randomUUID();
   const store = realm.f.db;
   await store.workspace.create({ data: { id: workspaceId, uid: organization.uid, isPersonal: false,
     slug: 'curriculum-test-' + workspaceId, name: 'Curriculum test school' } });
   const membershipIds = new Map();
-  for (const actor of [organization, teacher, learner, professional, parent]) {
+  for (const actor of [organization, teacher, learner, parent]) {
     const { id } = await store.workspaceMembership.create({ data: { uid: actor.uid, workspaceId,
       role: actor === organization ? 'OWNER' : 'MEMBER', source: 'direct' } });
     membershipIds.set(actor.uid, id);
   }
-  await store.institutionApproval.create({ data: { id: approvalId, workspaceId, administratorUid: organization.uid, reviewerUid: reviewer.uid,
-    policy: 'institution-invitations-v1', evidenceRef: 'proof_curriculum_delivery_test',
-    approvedAt: new Date(), expiresAt: new Date(Date.now() + 14 * 86400000) } });
   const admin = { ...organization, workspaceId };
+  const { approvalId, grantId } = await verifyInvitations({ admin, organization, professional, parent, reviewer });
+  membershipIds.set(professional.uid, grantId);
   const audiences = [teacher, learner, professional].map(actor => ({ ...actor, workspaceId }));
   const cohorts = '/organization/cohorts', curriculum = '/organization/curriculum', memberRoute = '/cohorts';
   const cohortName = 'Mathematics cohort';
@@ -266,7 +372,9 @@ async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }
 try {
   Object.assign(process.env, { DATA_CLASSROOM_ENABLED: 'true', DATA_GUARDIAN_ENABLED: 'true', DATA_GUARDIAN_REVIEWER_UIDS: reviewerUid,
     DATA_ORGANIZATION_ENABLED: 'true', DATA_ORGANIZATION_COHORTS_ENABLED: 'true', DATA_ORGANIZATION_CURRICULUM_ENABLED: 'true',
-    DATA_ORGANIZATION_NOTIFICATIONS_ENABLED: 'true' });
+    DATA_ORGANIZATION_NOTIFICATIONS_ENABLED: 'true', DATA_ADMISSION_ENABLED: 'true',
+    DATA_ADMISSION_REVIEWER_UIDS: reviewerUid + ',' + verifierUid, DATA_INSTITUTION_INVITATIONS_ENABLED: 'true',
+    DATA_INSTITUTION_REVIEWER_UIDS: reviewerUid, DATA_PRIVACY_CONTROL_NAMESPACE: privacyNamespace, DATA_PRIVACY_APPROVER_UIDS: verifierUid });
   realm = await startCurriculumRealm({ root, workDir, databaseUrl, note, config: { base, apiPort,
     authHost: '127.0.0.1:' + authPort, firestoreHost: '127.0.0.1:' + firestorePort, hubPort,
     isolatedFrontendBuild: true, productionDocumentsCommit: commit } });

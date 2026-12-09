@@ -1,0 +1,163 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
+import { firebaseAuth } from '@/api/firebase/authAdapter';
+import { invitationCursor, invitationEmailValid, organizationInvitations, organizationInvitationsKey } from '@/services/organizationInvitations';
+import ProductAction from '@/components/ui/ProductAction';
+import ProductPanel from '@/components/ui/ProductPanel';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+
+export default function OrganizationInvitations({ uid, workspaceId, locale, t }) {
+  const [params, setParams] = useSearchParams();
+  const after = invitationCursor(params);
+  const client = useMemo(() => organizationInvitations(uid, workspaceId, () => firebaseAuth.currentProfile()?.id), [uid, workspaceId]);
+  const cache = useQueryClient();
+  const query = useQuery({ queryKey: organizationInvitationsKey(uid, workspaceId, after),
+    queryFn: ({ signal }) => client.page(after, signal), retry: false, retryOnMount: false });
+  const [email, setEmail] = useState('');
+  const [role, setRole] = useState('MEMBER');
+  const [issued, setIssued] = useState(null);
+  const [withdraw, setWithdraw] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const operation = useRef(null);
+  useEffect(() => () => operation.current?.abort(), []);
+
+  function move(next) {
+    const updated = new URLSearchParams(params);
+    if (next) updated.set('inviteAfter', next);
+    else updated.delete('inviteAfter');
+    setParams(updated);
+  }
+
+  async function run(work, failure) {
+    if (operation.current) return;
+    const controller = new AbortController();
+    operation.current = controller;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try { await work(controller.signal); }
+    catch (problem) {
+      if (!controller.signal.aborted) {
+        setError(failure(problem));
+        await cache.invalidateQueries({ queryKey: ['account', uid, 'organization', workspaceId, 'invitations'] });
+      }
+    } finally {
+      operation.current = null;
+      if (!controller.signal.aborted) setBusy(false);
+    }
+  }
+
+  async function confirmIssued(receipt, signal) {
+    if (await client.pending(receipt.email, signal) !== receipt.invitationId) {
+      throw Error('Invitation readback changed.');
+    }
+    if (signal.aborted) return;
+    setIssued({ ...receipt, confirmed: true });
+    setEmail('');
+    move(null);
+    await cache.invalidateQueries({ queryKey: ['account', uid, 'organization', workspaceId] });
+  }
+
+  function issue(event) {
+    event.preventDefault();
+    const recipient = email.trim().toLowerCase();
+    if (!invitationEmailValid(recipient) || issued || !query.data || query.isError) return;
+    run(async signal => {
+      const result = await client.issue(recipient, role, signal);
+      if (signal.aborted) return;
+      const receipt = { ...result, email: recipient, confirmed: false };
+      setIssued(receipt);
+      await confirmIssued(receipt, signal);
+    }, problem => problem.status === 409 ? 'This address already has a pending invitation. Review it in the list.'
+      : 'The invitation could not be confirmed. Check pending invitations before creating another.');
+  }
+
+  function revoke() {
+    if (!withdraw) return;
+    run(async signal => {
+      await client.revoke(withdraw.id, signal);
+      if (await client.pending(withdraw.email, signal) === withdraw.id) throw Error('Invitation still pending.');
+      if (signal.aborted) return;
+      setWithdraw(null);
+      setNotice('Invitation withdrawn.');
+      await cache.invalidateQueries({ queryKey: ['account', uid, 'organization', workspaceId] });
+    }, () => 'The withdrawal could not be confirmed. Check the invitation and try again.');
+  }
+
+  const pending = query.data;
+  const needsAdmission = [401, 403].includes(query.error?.status);
+  const labels = { MEMBER: t('Member'), ADMIN: t('Administrator') };
+  return <ProductPanel aria-labelledby="organization-invite-title">
+    <h2 id="organization-invite-title" className="mb-4 text-lg font-medium">{t('Workspace invitations')}</h2>
+    {query.isPending && <p role="status" className="v-muted">{t('Checking invitations…')}</p>}
+    {query.isError && <div className="space-y-3">
+      <p role="alert">{t(needsAdmission ? 'Current adult verification and privacy acknowledgement are required to manage invitations.'
+        : 'Invitations could not be loaded.')}</p>
+      {needsAdmission && <ProductAction to="/onboarding/verification">{t('Verify account')}</ProductAction>}
+      <ProductAction onClick={() => after ? move(null) : query.refetch()}>{t('Refresh invitations')}</ProductAction>
+    </div>}
+    {notice && <p role="status" className="v-notice mb-3">{t(notice)}</p>}
+    {error && !withdraw && <p role="alert" className="mb-3">{t(error)}</p>}
+    {pending && !query.isError && <>
+      <form className="flex flex-wrap items-end gap-3" onSubmit={issue}>
+        <div className="min-w-0 flex-1">
+          <label className="block text-sm" htmlFor="organization-invite-email">{t('Recipient email')}</label>
+          <input className="v-field mt-2 w-full" id="organization-invite-email" type="email" required maxLength={254}
+            autoComplete="off" value={email} disabled={busy || !!issued}
+            onChange={event => { setEmail(event.target.value); setError(''); }} />
+        </div>
+        <div>
+          <label className="block text-sm" htmlFor="organization-invite-role">{t('Workspace role')}</label>
+          <select className="v-field mt-2" id="organization-invite-role" value={role} disabled={busy || !!issued}
+            onChange={event => setRole(event.target.value)}>
+            <option value="MEMBER">{labels.MEMBER}</option>
+            <option value="ADMIN">{labels.ADMIN}</option>
+          </select>
+        </div>
+        <ProductAction type="submit" variant="primary" disabled={busy || !!issued}>{t('Create invitation')}</ProductAction>
+      </form>
+      <h3 className="mb-3 mt-6 font-medium">{t('Pending invitations')}</h3>
+      {pending.entries.length ? <ul className="divide-y">
+        {pending.entries.map(row => <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+          <div className="min-w-0 break-all">
+            <p>{row.email}</p>
+            <p className="v-muted text-sm">{labels[row.role]} · {t('Expires {date}', {
+              date: new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(row.expiresAt)),
+            })}</p>
+          </div>
+          <ProductAction aria-label={t('Withdraw invitation for {email}', { email: row.email })}
+            disabled={busy || !!issued} onClick={() => { setError(''); setWithdraw(row); }}>{t('Withdraw invitation')}</ProductAction>
+        </li>)}
+      </ul> : <p className="v-muted">{t('No pending invitations on this page.')}</p>}
+      {(after || pending.next) && <nav className="mt-3 flex flex-wrap gap-3" aria-label={t('Invitation pages')}>
+        {after && <ProductAction disabled={busy || !!issued} onClick={() => move(null)}>{t('First page')}</ProductAction>}
+        {pending.next && <ProductAction disabled={busy || !!issued} onClick={() => move(pending.next)}>{t('Next page')}</ProductAction>}
+      </nav>}
+    </>}
+    {issued && <div className="v-notice mt-4 space-y-3">
+      {issued.confirmed ? <>
+        <p role="status">{t('Invitation created for {email}.', { email: issued.email })}</p>
+        <p>{t('Share the code with this recipient. They can enter it on their Workspaces page.')}</p>
+        <label className="block text-sm" htmlFor="organization-invite-code">{t('Invitation code')}</label>
+        <input className="v-field w-full" id="organization-invite-code" readOnly value={issued.token}
+          autoComplete="off" spellCheck={false} onFocus={event => event.currentTarget.select()} />
+      </> : <ProductAction disabled={busy} onClick={() => run(signal => confirmIssued(issued, signal),
+        () => 'The invitation could not be confirmed. Check pending invitations before creating another.')}>{t('Retry confirmation')}</ProductAction>}
+      <ProductAction disabled={busy} onClick={() => { setIssued(null); setError(''); }}>{t('Close')}</ProductAction>
+    </div>}
+    <Dialog open={!!withdraw} onOpenChange={open => { if (!open && !operation.current) { setWithdraw(null); setError(''); } }}>
+      {withdraw && <DialogContent lang={locale}>
+        <DialogTitle>{t('Withdraw the invitation for {email}?', { email: withdraw.email })}</DialogTitle>
+        <DialogDescription>{t('The recipient will be unable to use this invitation code.')}</DialogDescription>
+        {error && <p role="alert">{t(error)}</p>}
+        <div className="flex flex-wrap gap-3">
+          <ProductAction disabled={busy} onClick={() => { setWithdraw(null); setError(''); }}>{t('Cancel')}</ProductAction>
+          <ProductAction variant="primary" busy={busy} onClick={revoke}>{t('Confirm withdrawal')}</ProductAction>
+        </div>
+      </DialogContent>}
+    </Dialog>
+  </ProductPanel>;
+}

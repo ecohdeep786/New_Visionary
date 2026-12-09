@@ -31,6 +31,12 @@ function command(input: unknown): Command {
   return structuredClone(input) as Command;
 }
 
+export function currentAgeAssurance(proof: AdmissionAssurance | null, classification: string, reviewers: ReadonlySet<string>, now: Date) {
+  return !!proof && proof.classification === classification && proof.policy === ADMISSION_POLICY &&
+    proof.revokedAt === null && reviewers.has(proof.reviewerUid) && proof.reviewerUid !== proof.uid &&
+    proof.issuedAt <= now && now < proof.expiresAt;
+}
+
 /** Durable reviewer-mediated enabler. No public controller or automatic age
  * verification is installed. The caller MUST supply the verified session UID;
  * configured reviewer UIDs are deployment trust, never request/profile roles.
@@ -47,9 +53,7 @@ export class AdmissionRepository {
     this.target = Object.freeze({ ...target }); this.reviewers = new Set(configuredReviewers);
   }
   private active(proof: AdmissionAssurance | null, classification: string, now: Date) {
-    return !!proof && proof.classification === classification && proof.policy === ADMISSION_POLICY &&
-      proof.revokedAt === null && this.reviewers.has(proof.reviewerUid) && proof.reviewerUid !== proof.uid &&
-      proof.issuedAt <= now && now < proof.expiresAt;
+    return currentAgeAssurance(proof, classification, this.reviewers, now);
   }
   private expiry(c: Command, now: Date) {
     const expiry = new Date(String(c.payload.expiresAt)), duration = +expiry - +now;

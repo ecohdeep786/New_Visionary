@@ -9,6 +9,7 @@ import { freeBillingAccount } from '../../billing/billing-account';
 import { ACCOUNT_STORAGE_VERSION, LEGACY_BILLING_ACCOUNTS, billingDocument, deviceDocument, deviceRecord, eventDocument, identitySnapshot } from './account-storage';
 import { accountDirectory, directoryDocument, directoryNeedsUpdate } from './account-directory';
 import { admitProductIdentity } from './identity-admission';
+import { connectedInstitutionInvitations } from '../../invitations/institution-approval';
 import { organizationExportsEnabled } from '../../organization/organization-export.contract';
 import { guardianReviewers } from '../../guardian/guardian.contract';
 import { admissionCaseOf, admissionRequired, admissionUnavailable, caseUnavailable, type AdmissionPurpose } from '../../admission/admission.contract';
@@ -51,6 +52,7 @@ export class FirebaseProductService implements OnModuleDestroy {
       account_features: {
         admission: this.admission?.enabled() === true,
         admission_review: reviewer,
+        institution_invitations: connectedInstitutionInvitations(this.config),
         guardian: this.config.get('DATA_GUARDIAN_ENABLED') === 'true',
         guardian_review: this.config.get('DATA_GUARDIAN_ENABLED') === 'true' && guardianReviewers(this.config).has(uid),
         classroom_study_transfer: this.config.get('DATA_CLASSROOM_ENABLED') === 'true' &&

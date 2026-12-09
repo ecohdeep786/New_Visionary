@@ -9,6 +9,7 @@ import { auditActions, auditPeriods, auditSelection, auditSources, firstAuditPos
   organizationRoles, orgAuditKey, orgAuditURL, orgPeopleKey, orgPeopleURL, peopleSelection } from '@/services/organizationClient';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
+import OrganizationInvitations from './OrganizationInvitations';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 
 const roleNames = { OWNER: 'Owner', ADMIN: 'Administrator', MEMBER: 'Member', GUEST: 'Guest' };
@@ -40,19 +41,20 @@ export default function AccountOrganization({ area }) {
       description={t(enabled ? 'Choose an approved organization workspace with administrator access.' : 'Organization records are currently unavailable.')}
       action={<ProductAction to="/dashboard/workspaces" className="mt-4">{t('Workspaces')}</ProductAction>} />;
   }
-  return <OrganizationPage key={personId + ':' + workspaceId + ':' + area} billing={user.account_features.organization_seat_requests === true}
+  return <OrganizationPage invitations={user.account_features.institution_invitations === true}
+    key={personId + ':' + workspaceId + ':' + area} billing={user.account_features.organization_seat_requests === true}
     curriculum={user.account_features.organization_curriculum === true} {...{ area, title, locale, personId, workspaceId }} />;
 }
 
-function OrganizationPage({ area, title, locale, personId, workspaceId, billing, curriculum }) {
+function OrganizationPage({ area, title, locale, personId, workspaceId, billing, curriculum, invitations }) {
   const client = useMemo(() => organizationClient(personId, workspaceId, () => firebaseAuth.currentProfile()?.id), [personId, workspaceId]);
   const [params] = useSearchParams();
   const t = (name, values) => organizationCopy(locale, name, values);
   const scope = { client, personId, workspaceId, locale, title, t };
-  return area === 'people' ? <People {...scope} view={peopleSelection(params)} /> : <Audit {...scope} {...{ billing, curriculum }} selection={auditSelection(params)} />;
+  return area === 'people' ? <People {...scope} view={peopleSelection(params)} invitations={invitations} /> : <Audit {...scope} {...{ billing, curriculum }} selection={auditSelection(params)} />;
 }
 
-function People({ client, personId, workspaceId, locale, title, t, view }) {
+function People({ client, personId, workspaceId, locale, title, t, view, invitations }) {
   const navigate = useNavigate();
   const cache = useQueryClient();
   const query = useQuery({ queryKey: orgPeopleKey(personId, workspaceId, view),
@@ -138,6 +140,7 @@ function People({ client, personId, workspaceId, locale, title, t, view }) {
         {value.nextCursor && <ProductAction to={orgPeopleURL({ ...view, after: value.nextCursor })}>{t('Next page')}</ProductAction>}
       </nav>}
     </ProductPanel>}
+    {invitations && <OrganizationInvitations uid={personId} {...{ workspaceId, locale, t }} />}
     <Dialog open={!!review} onOpenChange={open => { if (!open) changeReview(null); }}>
       {review && <DialogContent lang={locale}>
         <DialogTitle>{t('Remove access for {name}?', { name: review.name })}</DialogTitle>

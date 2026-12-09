@@ -185,6 +185,14 @@
       "followUp": ["SCOPE-06", "SYNC-02"],
       "endpoints": ["GET /api/workspaces/:workspaceId/organization/people","POST /api/workspaces/:workspaceId/organization/people/:membershipId/revoke","GET /api/workspaces/:workspaceId/organization/audit","POST /api/workspaces/:workspaceId/organization/audit/position"]
     },
+    "frontend/src/components/dashboard/OrganizationInvitations.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Reads pending invitations under current approval and admission. Creates and withdraws through the existing invitation owner, then reads the committed delivery state.",
+      "followUp": ["SCOPE-06", "SYNC-02"],
+      "endpoints": ["GET /api/account/invitations", "POST /api/account/invitations/issue", "POST /api/account/invitations/pending", "POST /api/account/invitations/revoke"]
+    },
     "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx": {
       "profile": "authenticated-account",
       "state": "connected",

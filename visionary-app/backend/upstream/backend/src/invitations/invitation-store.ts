@@ -1,22 +1,20 @@
 import { randomUUID } from 'node:crypto';
+import { currentAgeAssurance } from '../admission/admission.repository';
+import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-identity';
 import { assertActiveInstitutionApproval, assertInstitutionReviewer, createInstitutionApproval, INSTITUTION_INVITATION_POLICY, InstitutionApproval } from './institution-approval';
-import type { PrismaClient, Prisma } from '@prisma/client';
+import type { Invitation, PrismaClient, Prisma } from '@prisma/client';
 import { digest, InvitationIssue, InvitationPolicyError, InvitationStore, InvitationView, rank, WorkspaceRole, assertId } from './invitation-types';
 type Tx = Prisma.TransactionClient;
 /** DML-only PostgreSQL owner. Every command locks its workspace before reading
  * mutable invitation/membership state. SQL row locks also fence external changes
  * to the workspace and current issuer/recipient authority until commit. */
 export class PostgresInvitationStore implements InvitationStore {
-  constructor(private readonly db: PrismaClient, private readonly target: { role: string; schema: string; database: string }, private readonly institutionReviewers: ReadonlySet<string> = new Set()) {}
+  constructor(private readonly db: PrismaClient, private readonly target: { role: string; schema: string; database: string }, private readonly institutionReviewers: ReadonlySet<string> = new Set(),
+    private readonly adultReviewers?: ReadonlySet<string>) {}
   private transaction<T>(work: (tx: Tx) => Promise<T>): Promise<T> {
     return this.db.$transaction(async tx => {
-      const [r] = await tx.$queryRawUnsafe<any[]>(`SELECT current_user AS role,current_schema() AS schema,current_database() AS database,
-        EXISTS(SELECT 1 FROM pg_roles d WHERE pg_has_role(current_user,d.oid,'MEMBER') AND
-          (d.rolsuper OR d.rolcreatedb OR d.rolcreaterole OR d.rolbypassrls OR
-           has_schema_privilege(d.oid,current_schema(),'CREATE') OR has_database_privilege(d.oid,current_database(),'CREATE'))) AS privileged,
-        EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
-          WHERE n.nspname=current_schema() AND pg_has_role(current_user,c.relowner,'MEMBER')) AS owns_tables`);
-      if (!r || r.role !== this.target.role || r.schema !== this.target.schema || r.database !== this.target.database || r.privileged || r.owns_tables) throw new InvitationPolicyError('unavailable');
+      try { await assertWorkspaceRuntimeIdentity(tx, this.target); }
+      catch { throw new InvitationPolicyError('unavailable'); }
       return work(tx);
     }, { maxWait: 5000, timeout: 10000 });
   }
@@ -31,6 +29,14 @@ export class PostgresInvitationStore implements InvitationStore {
     // retain through outbox allocation/commit. Never upgrade a shared UID lock.
     const rows = await tx.$queryRawUnsafe<any[]>('SELECT "uid" FROM "persons" WHERE "uid"=$1 FOR UPDATE', uid);
     if (!rows.length) throw new InvitationPolicyError('unauthorized');
+  }
+  private async requireAdult(tx: Tx, uid: string) {
+    if (!this.adultReviewers) return;
+    const proof = await tx.admissionAssurance.findUnique({ where: { uid } });
+    if (!currentAgeAssurance(proof, 'adult', this.adultReviewers, await this.databaseTime(tx)) ||
+        await tx.deletionTombstone.findFirst({ where: { uid, resourceType: 'person' }, select: { id: true } })) {
+      throw new InvitationPolicyError('unauthorized');
+    }
   }
   private async unexpired(tx: Tx, expiresAt: Date, callerTime: Date) {
     // clock_timestamp is current at this statement, unlike transaction-start NOW.
@@ -88,8 +94,7 @@ export class PostgresInvitationStore implements InvitationStore {
       if (existing) throw new InvitationPolicyError('conflict');
       const id = 'iap_' + randomUUID().replaceAll('-', '');
       await tx.institutionApproval.create({ data: { id, ...approval } });
-      await tx.auditEvent.create({ data: { uid: workspace.uid, actorUid: input.reviewerUid, workspaceId: workspace.id,
-        operation: 'institution.approved', actorType: 'user', resourceType: 'institutionApproval', resourceId: id, outcome: 'SUCCESS' } });
+      await this.audit(tx, workspace.uid, input.reviewerUid, workspace.id, 'institution.approved', 'institutionApproval', id);
       return { approvalId: id, expiresAt: approval.expiresAt };
     });
   }
@@ -110,8 +115,7 @@ export class PostgresInvitationStore implements InvitationStore {
       if (row.revokedAt) return { approvalId, revokedAt: row.revokedAt };
       const revokedAt = await this.databaseTime(tx);
       await tx.institutionApproval.update({ where: { id: approvalId }, data: { revokedAt, revokedByUid: reviewerUid } });
-      await tx.auditEvent.create({ data: { uid: workspace.uid, actorUid: reviewerUid, workspaceId: workspace.id,
-        operation: 'institution.revoked', actorType: 'user', resourceType: 'institutionApproval', resourceId: approvalId, outcome: 'SUCCESS' } });
+      await this.audit(tx, workspace.uid, reviewerUid, workspace.id, 'institution.revoked', 'institutionApproval', approvalId);
       return { approvalId, revokedAt };
     });
   }
@@ -121,18 +125,24 @@ export class PostgresInvitationStore implements InvitationStore {
       issuedAt: i.issuedAt?.toISOString() ?? '', expiresAt: i.expiresAt.toISOString(), acceptedBy: i.acceptedByUid,
       revokedAt: i.revokedAt?.toISOString() ?? null, replay, ...(membershipRole ? { membershipRole } : {}) };
   }
-  private async record(tx: Tx, uid: string, i: any, action: string, result: InvitationView) {
+  private audit(tx: Tx, uid: string, actorUid: string, workspaceId: string, operation: string, resourceType: string, resourceId: string) {
+    return tx.$executeRaw`INSERT INTO audit_events(id,uid,"workspaceId",operation,"actorType","actorUid","resourceType","resourceId",outcome)
+      VALUES (${randomUUID()},${uid},${workspaceId},${operation},'user',${actorUid},${resourceType},${resourceId},'SUCCESS')`;
+  }
+  private async record(tx: Tx, uid: string, i: Pick<Invitation, 'id' | 'workspaceId' | 'tokenHash' | 'role'>, action: string, result: InvitationView) {
     const key = 'inv-v1-' + digest([action, i.id, uid]);
-    await tx.commandResult.create({ select: { id: true }, data: { uid, workspaceId: i.workspaceId, commandId: key,
-      kind: 'invitation.' + action, payloadDigest: digest([action, i.id, uid, i.tokenHash, i.role]), status: 'COMMITTED', committedAt: new Date(), resultJson: result as any } });
-    await tx.auditEvent.create({ data: { uid, actorUid: uid, workspaceId: i.workspaceId, operation: 'invitation.' + action,
-      actorType: 'user', resourceType: 'invitation', resourceId: i.id, outcome: 'SUCCESS' } });
-    await tx.outboxEvent.create({ data: { uid, workspaceId: i.workspaceId, topic: 'invitation.' + action,
-      payload: { invitationId: i.id, status: result.status } } });
+    const operation = 'invitation.' + action;
+    const payloadDigest = digest([action, i.id, uid, i.tokenHash, i.role]);
+    await tx.$executeRaw`INSERT INTO command_results(id,uid,"workspaceId","commandId",kind,"payloadDigest",status,"committedAt","resultJson")
+      VALUES (${randomUUID()},${uid},${i.workspaceId},${key},${operation},${payloadDigest},'COMMITTED',CURRENT_TIMESTAMP,${JSON.stringify(result)}::jsonb)`;
+    await this.audit(tx, uid, uid, i.workspaceId, operation, 'invitation', i.id);
+    await tx.$executeRaw`INSERT INTO outbox_events(id,uid,"workspaceId",topic,payload)
+      VALUES (${randomUUID()},${uid},${i.workspaceId},${operation},${JSON.stringify({ invitationId: i.id, status: result.status })}::jsonb)`;
   }
   issue(input: InvitationIssue) {
     return this.transaction(async tx => {
       await this.anchor(tx, input.actorUid);
+      await this.requireAdult(tx, input.actorUid);
       const workspace = await this.workspace(tx, input.workspaceId);
       await this.member(tx, input.workspaceId, input.actorUid, 2);
       const approval = await this.lockApproval(tx, workspace);
@@ -166,6 +176,7 @@ export class PostgresInvitationStore implements InvitationStore {
       const result = this.view(i);
       await this.record(tx, input.actorUid, i, 'issued', result);
       await this.lockApproval(tx, workspace, approval.id);
+      await this.requireAdult(tx, input.actorUid);
       return result;
     });
   }
@@ -173,6 +184,7 @@ export class PostgresInvitationStore implements InvitationStore {
     return this.transaction(async tx => {
       // A token cannot create an identity; the canonical UID also fences events.
       await this.anchor(tx, uid);
+      await this.requireAdult(tx, uid);
       const found = await tx.invitation.findUnique({ where: { tokenHash } });
       if (!found) throw new InvitationPolicyError('invalid_token');
       const workspace = await this.workspace(tx, found.workspaceId);
@@ -204,7 +216,8 @@ export class PostgresInvitationStore implements InvitationStore {
         LIMIT 1`;
       if (removal) throw new InvitationPolicyError('revoked');
       await this.unexpired(tx, i.expiresAt, at);
-      const issued = await tx.auditEvent.findMany({ where: { workspaceId: i.workspaceId, resourceType: 'invitation', resourceId: i.id, operation: 'invitation.issued', outcome: 'SUCCESS' }, take: 2 });
+      const issued = await tx.auditEvent.findMany({ where: { workspaceId: i.workspaceId, resourceType: 'invitation', resourceId: i.id, operation: 'invitation.issued', outcome: 'SUCCESS' },
+        select: { actorUid: true }, take: 2 });
       if (issued.length !== 1 || !issued[0].actorUid) throw new InvitationPolicyError('unauthorized');
       await this.member(tx, i.workspaceId, issued[0].actorUid, 2);
       const acceptedAt = await this.unexpired(tx, i.expiresAt, at);
@@ -216,6 +229,7 @@ export class PostgresInvitationStore implements InvitationStore {
       const result = this.view(saved, false, membershipRole); await this.record(tx, uid, saved, 'accepted', result);
       await this.unexpired(tx, i.expiresAt, at);
       await this.lockApproval(tx, workspace, i.institutionApprovalId);
+      await this.requireAdult(tx, uid);
       return result;
     });
   }
@@ -234,6 +248,7 @@ export class PostgresInvitationStore implements InvitationStore {
   acceptedMembership(uid: string, workspaceId: string, invitationId: string) {
     return this.transaction(async tx => {
       await this.anchor(tx, uid);
+      await this.requireAdult(tx, uid);
       const workspace = await this.workspace(tx, workspaceId);
       const invitation = await tx.invitation.findFirst({ where: {
         id: invitationId, workspaceId, status: 'ACCEPTED', acceptedByUid: uid,
@@ -273,12 +288,40 @@ export class PostgresInvitationStore implements InvitationStore {
   }
   pending(uid: string, workspaceId: string, email: string) {
     return this.transaction(async tx => {
-      await this.workspace(tx, workspaceId);
+      if (this.adultReviewers) await this.anchor(tx, uid);
+      await this.requireAdult(tx, uid);
+      const workspace = await this.workspace(tx, workspaceId);
       await this.member(tx, workspaceId, uid, 2);
+      const approval = this.adultReviewers ? await this.lockApproval(tx, workspace) : null;
       const [row] = await tx.$queryRawUnsafe<{ id: string }[]>(`SELECT "id" FROM "invitations"
         WHERE "workspaceId"=$1 AND lower("email")=lower($2) AND "status" IN ('PENDING','ISSUED')
-          AND "expiresAt">(clock_timestamp() AT TIME ZONE 'UTC')`, workspaceId, email);
+          AND ($3::text IS NULL OR "institutionApprovalId"=$3)
+          AND "expiresAt">(clock_timestamp() AT TIME ZONE 'UTC')`, workspaceId, email, approval?.id ?? null);
       return { invitationId: row?.id ?? null };
+    });
+  }
+  activePage(uid: string, workspaceId: string, after: string | null) {
+    return this.transaction(async tx => {
+      await this.anchor(tx, uid);
+      await this.requireAdult(tx, uid);
+      const workspace = await this.workspace(tx, workspaceId);
+      await this.member(tx, workspaceId, uid, 2);
+      const approval = await this.lockApproval(tx, workspace);
+      // A cursor identifies a row in this institution. It stays usable after
+      // that delivery closes, so another session can revoke without losing the page.
+      const anchor = after && await tx.invitation.findFirst({
+        where: { id: after, workspaceId, institutionApprovalId: approval.id }, select: { createdAt: true },
+      });
+      if (after && !anchor) throw new InvitationPolicyError('not_found');
+      const rows = await tx.invitation.findMany({
+        where: { workspaceId, institutionApprovalId: approval.id, role: { in: ['MEMBER', 'ADMIN'] }, status: { in: ['PENDING', 'ISSUED'] },
+          expiresAt: { gt: await this.databaseTime(tx) },
+          ...(anchor ? { OR: [{ createdAt: { lt: anchor.createdAt } }, { createdAt: anchor.createdAt, id: { gt: after! } }] } : {}) },
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }], take: 21,
+        select: { id: true, email: true, role: true, expiresAt: true },
+      });
+      return { entries: rows.slice(0, 20).map(row => ({ ...row, expiresAt: row.expiresAt.toISOString() })),
+        next: rows.length === 21 ? rows[19].id : null };
     });
   }
   list(uid: string, workspaceId: string) {
@@ -291,7 +334,8 @@ export class PostgresInvitationStore implements InvitationStore {
       const rows = await tx.auditEvent.findMany({ where: {
         workspaceId, resourceType: 'invitation', resourceId: id, outcome: 'SUCCESS',
         operation: { in: ['invitation.issued', 'invitation.accepted', 'invitation.revoked', 'invitation.expired'] },
-      }, take: 100, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] });
+      }, take: 100, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        select: { id: true, operation: true, actorUid: true, createdAt: true } });
       return rows.map(r => ({ id: r.id, invitationId: id, workspaceId, action: r.operation, actorUid: r.actorUid, at: r.createdAt.toISOString() })); });
   }
 }

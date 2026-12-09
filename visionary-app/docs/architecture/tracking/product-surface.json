@@ -8691,6 +8691,7 @@
         "frontend/src/components/dashboard/GuardianConnections.jsx",
         "frontend/src/components/dashboard/GuardianReports.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/WorkspaceEmptyState.jsx",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx",
@@ -8770,6 +8771,7 @@
         "frontend/src/services/guardianClient.js",
         "frontend/src/services/memberCohortsClient.js",
         "frontend/src/services/organizationClient.js",
+        "frontend/src/services/organizationInvitations.js",
         "frontend/src/services/organizationNotificationsClient.js",
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/settingsPreferences.js"
@@ -8792,21 +8794,21 @@
         "frontend/src/components/dashboard/AccountGuardian.jsx:32:7",
         "frontend/src/components/dashboard/AccountGuardian.jsx:44:27",
         "frontend/src/components/dashboard/AccountGuardian.jsx:90:9",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:107:9",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:118:7",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:127:15",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:141:5",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:148:11",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:149:11",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:225:7",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:230:7",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:232:11",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:236:11",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:241:9",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:246:27",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:259:36",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:269:25",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:270:25",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:109:9",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:120:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:129:15",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:144:5",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:151:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:152:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:228:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:233:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:235:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:239:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:244:9",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:249:27",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:262:36",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:272:25",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:273:25",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
@@ -8878,6 +8880,19 @@
         "frontend/src/components/dashboard/GuardianReports.jsx:166:7",
         "frontend/src/components/dashboard/GuardianReports.jsx:168:11",
         "frontend/src/components/dashboard/GuardianReports.jsx:178:52",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:100:7",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:105:7",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:108:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:114:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:131:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:136:19",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:137:26",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:145:9",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:147:13",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:149:7",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:151:5",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:157:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:158:11",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:118:17",
@@ -9527,6 +9542,7 @@
         "frontend/src/components/dashboard/GuardianConnections.jsx",
         "frontend/src/components/dashboard/GuardianReports.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/WorkspaceEmptyState.jsx",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx",
@@ -9606,6 +9622,7 @@
         "frontend/src/services/guardianClient.js",
         "frontend/src/services/memberCohortsClient.js",
         "frontend/src/services/organizationClient.js",
+        "frontend/src/services/organizationInvitations.js",
         "frontend/src/services/organizationNotificationsClient.js",
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/settingsPreferences.js"
@@ -9624,21 +9641,21 @@
         "frontend/src/components/dashboard/AccountGuardian.jsx:32:7",
         "frontend/src/components/dashboard/AccountGuardian.jsx:44:27",
         "frontend/src/components/dashboard/AccountGuardian.jsx:90:9",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:107:9",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:118:7",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:127:15",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:141:5",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:148:11",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:149:11",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:225:7",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:230:7",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:232:11",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:236:11",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:241:9",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:246:27",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:259:36",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:269:25",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:270:25",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:109:9",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:120:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:129:15",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:144:5",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:151:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:152:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:228:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:233:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:235:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:239:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:244:9",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:249:27",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:262:36",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:272:25",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:273:25",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
@@ -9710,6 +9727,19 @@
         "frontend/src/components/dashboard/GuardianReports.jsx:166:7",
         "frontend/src/components/dashboard/GuardianReports.jsx:168:11",
         "frontend/src/components/dashboard/GuardianReports.jsx:178:52",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:100:7",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:105:7",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:108:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:114:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:131:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:136:19",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:137:26",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:145:9",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:147:13",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:149:7",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:151:5",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:157:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:158:11",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:118:17",
@@ -9769,6 +9799,7 @@
         "frontend/src/components/dashboard/GuardianConnections.jsx",
         "frontend/src/components/dashboard/GuardianReports.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/WorkspaceEmptyState.jsx",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx",
@@ -9848,6 +9879,7 @@
         "frontend/src/services/guardianClient.js",
         "frontend/src/services/memberCohortsClient.js",
         "frontend/src/services/organizationClient.js",
+        "frontend/src/services/organizationInvitations.js",
         "frontend/src/services/organizationNotificationsClient.js",
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/settingsPreferences.js"
@@ -9866,21 +9898,21 @@
         "frontend/src/components/dashboard/AccountGuardian.jsx:32:7",
         "frontend/src/components/dashboard/AccountGuardian.jsx:44:27",
         "frontend/src/components/dashboard/AccountGuardian.jsx:90:9",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:107:9",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:118:7",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:127:15",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:141:5",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:148:11",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:149:11",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:225:7",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:230:7",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:232:11",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:236:11",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:241:9",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:246:27",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:259:36",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:269:25",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:270:25",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:109:9",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:120:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:129:15",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:144:5",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:151:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:152:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:228:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:233:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:235:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:239:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:244:9",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:249:27",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:262:36",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:272:25",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:273:25",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
@@ -9952,6 +9984,19 @@
         "frontend/src/components/dashboard/GuardianReports.jsx:166:7",
         "frontend/src/components/dashboard/GuardianReports.jsx:168:11",
         "frontend/src/components/dashboard/GuardianReports.jsx:178:52",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:100:7",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:105:7",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:108:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:114:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:131:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:136:19",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:137:26",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:145:9",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:147:13",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:149:7",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:151:5",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:157:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:158:11",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:118:17",
@@ -10011,6 +10056,7 @@
         "frontend/src/components/dashboard/GuardianConnections.jsx",
         "frontend/src/components/dashboard/GuardianReports.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/WorkspaceEmptyState.jsx",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx",
@@ -10090,6 +10136,7 @@
         "frontend/src/services/guardianClient.js",
         "frontend/src/services/memberCohortsClient.js",
         "frontend/src/services/organizationClient.js",
+        "frontend/src/services/organizationInvitations.js",
         "frontend/src/services/organizationNotificationsClient.js",
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/settingsPreferences.js"
@@ -10108,21 +10155,21 @@
         "frontend/src/components/dashboard/AccountGuardian.jsx:32:7",
         "frontend/src/components/dashboard/AccountGuardian.jsx:44:27",
         "frontend/src/components/dashboard/AccountGuardian.jsx:90:9",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:107:9",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:118:7",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:127:15",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:141:5",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:148:11",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:149:11",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:225:7",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:230:7",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:232:11",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:236:11",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:241:9",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:246:27",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:259:36",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:269:25",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:270:25",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:109:9",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:120:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:129:15",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:144:5",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:151:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:152:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:228:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:233:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:235:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:239:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:244:9",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:249:27",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:262:36",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:272:25",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:273:25",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
@@ -10194,6 +10241,19 @@
         "frontend/src/components/dashboard/GuardianReports.jsx:166:7",
         "frontend/src/components/dashboard/GuardianReports.jsx:168:11",
         "frontend/src/components/dashboard/GuardianReports.jsx:178:52",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:100:7",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:105:7",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:108:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:114:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:131:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:136:19",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:137:26",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:145:9",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:147:13",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:149:7",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:151:5",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:157:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:158:11",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:118:17",
@@ -12792,6 +12852,7 @@
         "frontend/src/components/dashboard/GuardianConnections.jsx",
         "frontend/src/components/dashboard/GuardianReports.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx",
@@ -12864,6 +12925,7 @@
         "frontend/src/services/guardianClient.js",
         "frontend/src/services/memberCohortsClient.js",
         "frontend/src/services/organizationClient.js",
+        "frontend/src/services/organizationInvitations.js",
         "frontend/src/services/organizationNotificationsClient.js",
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/settingsPreferences.js"
@@ -12892,21 +12954,21 @@
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx:84:5",
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx:96:13",
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx:100:29",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:107:9",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:118:7",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:127:15",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:141:5",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:148:11",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:149:11",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:225:7",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:230:7",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:232:11",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:236:11",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:241:9",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:246:27",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:259:36",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:269:25",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:270:25",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:109:9",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:120:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:129:15",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:144:5",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:151:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:152:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:228:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:233:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:235:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:239:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:244:9",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:249:27",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:262:36",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:272:25",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:273:25",
         "frontend/src/components/dashboard/AccountOrganizationNotifications.jsx:55:15",
         "frontend/src/components/dashboard/AccountOrganizationNotifications.jsx:160:41",
         "frontend/src/components/dashboard/AccountOrganizationNotifications.jsx:166:7",
@@ -12988,6 +13050,19 @@
         "frontend/src/components/dashboard/GuardianReports.jsx:166:7",
         "frontend/src/components/dashboard/GuardianReports.jsx:168:11",
         "frontend/src/components/dashboard/GuardianReports.jsx:178:52",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:100:7",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:105:7",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:108:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:114:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:131:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:136:19",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:137:26",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:145:9",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:147:13",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:149:7",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:151:5",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:157:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:158:11",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
@@ -13045,6 +13120,7 @@
         "frontend/src/components/dashboard/GuardianConnections.jsx",
         "frontend/src/components/dashboard/GuardianReports.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx",
@@ -13117,6 +13193,7 @@
         "frontend/src/services/guardianClient.js",
         "frontend/src/services/memberCohortsClient.js",
         "frontend/src/services/organizationClient.js",
+        "frontend/src/services/organizationInvitations.js",
         "frontend/src/services/organizationNotificationsClient.js",
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/settingsPreferences.js"
@@ -13141,21 +13218,21 @@
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx:84:5",
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx:96:13",
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx:100:29",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:107:9",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:118:7",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:127:15",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:141:5",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:148:11",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:149:11",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:225:7",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:230:7",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:232:11",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:236:11",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:241:9",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:246:27",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:259:36",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:269:25",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:270:25",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:109:9",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:120:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:129:15",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:144:5",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:151:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:152:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:228:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:233:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:235:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:239:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:244:9",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:249:27",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:262:36",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:272:25",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:273:25",
         "frontend/src/components/dashboard/AccountOrganizationNotifications.jsx:55:15",
         "frontend/src/components/dashboard/AccountOrganizationNotifications.jsx:160:41",
         "frontend/src/components/dashboard/AccountOrganizationNotifications.jsx:166:7",
@@ -13237,6 +13314,19 @@
         "frontend/src/components/dashboard/GuardianReports.jsx:166:7",
         "frontend/src/components/dashboard/GuardianReports.jsx:168:11",
         "frontend/src/components/dashboard/GuardianReports.jsx:178:52",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:100:7",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:105:7",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:108:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:114:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:131:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:136:19",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:137:26",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:145:9",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:147:13",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:149:7",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:151:5",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:157:11",
+        "frontend/src/components/dashboard/OrganizationInvitations.jsx:158:11",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
@@ -14707,12 +14797,21 @@
       "column": 3
     },
     {
+      "method": "GET",
+      "path": "/api/account/invitations",
+      "controller": "ProductInvitationController",
+      "handler": "activePage",
+      "file": "backend/upstream/backend/src/invitations/product-invitation.controller.ts",
+      "line": 38,
+      "column": 3
+    },
+    {
       "method": "POST",
       "path": "/api/account/invitations/accept",
       "controller": "ProductInvitationController",
       "handler": "accept",
       "file": "backend/upstream/backend/src/invitations/product-invitation.controller.ts",
-      "line": 48,
+      "line": 55,
       "column": 3
     },
     {
@@ -14721,7 +14820,7 @@
       "controller": "ProductInvitationController",
       "handler": "history",
       "file": "backend/upstream/backend/src/invitations/product-invitation.controller.ts",
-      "line": 84,
+      "line": 91,
       "column": 3
     },
     {
@@ -14730,7 +14829,7 @@
       "controller": "ProductInvitationController",
       "handler": "approve",
       "file": "backend/upstream/backend/src/invitations/product-invitation.controller.ts",
-      "line": 93,
+      "line": 100,
       "column": 3
     },
     {
@@ -14739,7 +14838,7 @@
       "controller": "ProductInvitationController",
       "handler": "revoke",
       "file": "backend/upstream/backend/src/invitations/product-invitation.controller.ts",
-      "line": 108,
+      "line": 115,
       "column": 3
     },
     {
@@ -14748,7 +14847,7 @@
       "controller": "ProductInvitationController",
       "handler": "issue",
       "file": "backend/upstream/backend/src/invitations/product-invitation.controller.ts",
-      "line": 38,
+      "line": 45,
       "column": 3
     },
     {
@@ -14757,7 +14856,7 @@
       "controller": "ProductInvitationController",
       "handler": "membership",
       "file": "backend/upstream/backend/src/invitations/product-invitation.controller.ts",
-      "line": 75,
+      "line": 82,
       "column": 3
     },
     {
@@ -14766,7 +14865,7 @@
       "controller": "ProductInvitationController",
       "handler": "pending",
       "file": "backend/upstream/backend/src/invitations/product-invitation.controller.ts",
-      "line": 57,
+      "line": 64,
       "column": 3
     },
     {
@@ -14775,7 +14874,7 @@
       "controller": "ProductInvitationController",
       "handler": "revokeInvitation",
       "file": "backend/upstream/backend/src/invitations/product-invitation.controller.ts",
-      "line": 66,
+      "line": 73,
       "column": 3
     },
     {
@@ -20350,9 +20449,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:107:9",
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:109:9",
       "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
-      "line": 107,
+      "line": 109,
       "column": 9,
       "tag": "select",
       "events": [
@@ -20392,9 +20491,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:118:7",
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:120:7",
       "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
-      "line": 118,
+      "line": 120,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -20431,9 +20530,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:127:15",
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:129:15",
       "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
-      "line": 127,
+      "line": 129,
       "column": 15,
       "tag": "ProductAction",
       "events": [
@@ -20474,9 +20573,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:141:5",
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:144:5",
       "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
-      "line": 141,
+      "line": 144,
       "column": 5,
       "tag": "Dialog",
       "events": [
@@ -20515,9 +20614,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:148:11",
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:151:11",
       "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
-      "line": 148,
+      "line": 151,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -20556,9 +20655,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:149:11",
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:152:11",
       "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
-      "line": 149,
+      "line": 152,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -20595,9 +20694,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:225:7",
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:228:7",
       "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
-      "line": 225,
+      "line": 228,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -20637,9 +20736,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:230:7",
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:233:7",
       "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
-      "line": 230,
+      "line": 233,
       "column": 7,
       "tag": "form",
       "events": [
@@ -20676,9 +20775,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:232:11",
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:235:11",
       "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
-      "line": 232,
+      "line": 235,
       "column": 11,
       "tag": "select",
       "events": [],
@@ -20710,9 +20809,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:236:11",
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:239:11",
       "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
-      "line": 236,
+      "line": 239,
       "column": 11,
       "tag": "select",
       "events": [],
@@ -20744,9 +20843,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:241:9",
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:244:9",
       "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
-      "line": 241,
+      "line": 244,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -20785,9 +20884,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:246:27",
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:249:27",
       "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
-      "line": 246,
+      "line": 249,
       "column": 27,
       "tag": "ProductAction",
       "events": [
@@ -20826,9 +20925,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:259:36",
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:262:36",
       "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
-      "line": 259,
+      "line": 262,
       "column": 36,
       "tag": "ProductAction",
       "events": [
@@ -20867,9 +20966,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:269:25",
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:272:25",
       "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
-      "line": 269,
+      "line": 272,
       "column": 25,
       "tag": "ProductAction",
       "events": [
@@ -20908,9 +21007,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:270:25",
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:273:25",
       "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
-      "line": 270,
+      "line": 273,
       "column": 25,
       "tag": "ProductAction",
       "events": [
@@ -40806,6 +40905,542 @@
         "SYNC-02"
       ],
       "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:100:7",
+      "file": "frontend/src/components/dashboard/OrganizationInvitations.jsx",
+      "line": 100,
+      "column": 7,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => after ? move(null) : query.refetch()}"
+        }
+      ],
+      "calls": [
+        "move",
+        "query.refetch"
+      ],
+      "disabled": null,
+      "declarationSha256": "9d554b693ba047914ebf24c5bac768dc146f4ac339ebfa961fe2bc9bdbd2ceb8",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads pending invitations under current approval and admission. Creates and withdraws through the existing invitation owner, then reads the committed delivery state.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/invitations",
+        "POST /api/account/invitations/issue",
+        "POST /api/account/invitations/pending",
+        "POST /api/account/invitations/revoke"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:105:7",
+      "file": "frontend/src/components/dashboard/OrganizationInvitations.jsx",
+      "line": 105,
+      "column": 7,
+      "tag": "form",
+      "events": [
+        {
+          "event": "onSubmit",
+          "expression": "{issue}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "74527fdb23cdb0937a3099b60cd76c97e99ecde9923b1b34d08eb203b73d0acd",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads pending invitations under current approval and admission. Creates and withdraws through the existing invitation owner, then reads the committed delivery state.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/invitations",
+        "POST /api/account/invitations/issue",
+        "POST /api/account/invitations/pending",
+        "POST /api/account/invitations/revoke"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:108:11",
+      "file": "frontend/src/components/dashboard/OrganizationInvitations.jsx",
+      "line": 108,
+      "column": 11,
+      "tag": "input",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{event => { setEmail(event.target.value); setError(''); }}"
+        }
+      ],
+      "calls": [
+        "setEmail",
+        "setError"
+      ],
+      "disabled": "disabled={busy || !!issued}",
+      "declarationSha256": "d314023249b2ba1bb6fccb1e3c0893899611fd3861d6ca94c90ffd11b193e729",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads pending invitations under current approval and admission. Creates and withdraws through the existing invitation owner, then reads the committed delivery state.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/invitations",
+        "POST /api/account/invitations/issue",
+        "POST /api/account/invitations/pending",
+        "POST /api/account/invitations/revoke"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:114:11",
+      "file": "frontend/src/components/dashboard/OrganizationInvitations.jsx",
+      "line": 114,
+      "column": 11,
+      "tag": "select",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{event => setRole(event.target.value)}"
+        }
+      ],
+      "calls": [
+        "setRole"
+      ],
+      "disabled": "disabled={busy || !!issued}",
+      "declarationSha256": "8d8f369a8a16cb4ac54f99998331b0b08c1ec10f959de0e9d7bd0dbfee4d2f35",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads pending invitations under current approval and admission. Creates and withdraws through the existing invitation owner, then reads the committed delivery state.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/invitations",
+        "POST /api/account/invitations/issue",
+        "POST /api/account/invitations/pending",
+        "POST /api/account/invitations/revoke"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:131:11",
+      "file": "frontend/src/components/dashboard/OrganizationInvitations.jsx",
+      "line": 131,
+      "column": 11,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => { setError(''); setWithdraw(row); }}"
+        }
+      ],
+      "calls": [
+        "setError",
+        "setWithdraw"
+      ],
+      "disabled": "disabled={busy || !!issued}",
+      "declarationSha256": "77cd631baaf47f94d2c2a7c953e470e6fcf06bacb41029cb9ced91a90b7ce92a",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads pending invitations under current approval and admission. Creates and withdraws through the existing invitation owner, then reads the committed delivery state.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/invitations",
+        "POST /api/account/invitations/issue",
+        "POST /api/account/invitations/pending",
+        "POST /api/account/invitations/revoke"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:136:19",
+      "file": "frontend/src/components/dashboard/OrganizationInvitations.jsx",
+      "line": 136,
+      "column": 19,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => move(null)}"
+        }
+      ],
+      "calls": [
+        "move"
+      ],
+      "disabled": "disabled={busy || !!issued}",
+      "declarationSha256": "e4f9efd5d1f82779014fe3ce73da303e343adc9fef0c4b85c388248e6765beb0",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads pending invitations under current approval and admission. Creates and withdraws through the existing invitation owner, then reads the committed delivery state.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/invitations",
+        "POST /api/account/invitations/issue",
+        "POST /api/account/invitations/pending",
+        "POST /api/account/invitations/revoke"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:137:26",
+      "file": "frontend/src/components/dashboard/OrganizationInvitations.jsx",
+      "line": 137,
+      "column": 26,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => move(pending.next)}"
+        }
+      ],
+      "calls": [
+        "move"
+      ],
+      "disabled": "disabled={busy || !!issued}",
+      "declarationSha256": "f14876d62f11e06a90b419f6e0c4af57b83d105c9d3440f74ffa0de7cfeb2844",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads pending invitations under current approval and admission. Creates and withdraws through the existing invitation owner, then reads the committed delivery state.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/invitations",
+        "POST /api/account/invitations/issue",
+        "POST /api/account/invitations/pending",
+        "POST /api/account/invitations/revoke"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:145:9",
+      "file": "frontend/src/components/dashboard/OrganizationInvitations.jsx",
+      "line": 145,
+      "column": 9,
+      "tag": "input",
+      "events": [
+        {
+          "event": "onFocus",
+          "expression": "{event => event.currentTarget.select()}"
+        }
+      ],
+      "calls": [
+        "event.currentTarget.select"
+      ],
+      "disabled": null,
+      "declarationSha256": "50838428867f718d1c95a5c1ac2e521643b9954e17b214a6970755c4fd11594e",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads pending invitations under current approval and admission. Creates and withdraws through the existing invitation owner, then reads the committed delivery state.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/invitations",
+        "POST /api/account/invitations/issue",
+        "POST /api/account/invitations/pending",
+        "POST /api/account/invitations/revoke"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:147:13",
+      "file": "frontend/src/components/dashboard/OrganizationInvitations.jsx",
+      "line": 147,
+      "column": 13,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => run(signal => confirmIssued(issued, signal),\n        () => 'The invitation could not be confirmed. Check pending invitations before creating another.')}"
+        }
+      ],
+      "calls": [
+        "confirmIssued",
+        "run"
+      ],
+      "disabled": "disabled={busy}",
+      "declarationSha256": "703e3c0403a61423ef467d9ec5c99e85e523a3c39cc6592686799fe55da3182b",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads pending invitations under current approval and admission. Creates and withdraws through the existing invitation owner, then reads the committed delivery state.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/invitations",
+        "POST /api/account/invitations/issue",
+        "POST /api/account/invitations/pending",
+        "POST /api/account/invitations/revoke"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:149:7",
+      "file": "frontend/src/components/dashboard/OrganizationInvitations.jsx",
+      "line": 149,
+      "column": 7,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => { setIssued(null); setError(''); }}"
+        }
+      ],
+      "calls": [
+        "setError",
+        "setIssued"
+      ],
+      "disabled": "disabled={busy}",
+      "declarationSha256": "76d91a5880fb4f78716987ec16fc5fb01e146f8681f3834177d2cd9e41775f09",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads pending invitations under current approval and admission. Creates and withdraws through the existing invitation owner, then reads the committed delivery state.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/invitations",
+        "POST /api/account/invitations/issue",
+        "POST /api/account/invitations/pending",
+        "POST /api/account/invitations/revoke"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:151:5",
+      "file": "frontend/src/components/dashboard/OrganizationInvitations.jsx",
+      "line": 151,
+      "column": 5,
+      "tag": "Dialog",
+      "events": [
+        {
+          "event": "onOpenChange",
+          "expression": "{open => { if (!open && !operation.current) { setWithdraw(null); setError(''); } }}"
+        }
+      ],
+      "calls": [
+        "setError",
+        "setWithdraw"
+      ],
+      "disabled": null,
+      "declarationSha256": "33a89359b603f5807e0a375204270e6f2ccac41e9b770da56121dfb63994b382",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads pending invitations under current approval and admission. Creates and withdraws through the existing invitation owner, then reads the committed delivery state.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/invitations",
+        "POST /api/account/invitations/issue",
+        "POST /api/account/invitations/pending",
+        "POST /api/account/invitations/revoke"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:157:11",
+      "file": "frontend/src/components/dashboard/OrganizationInvitations.jsx",
+      "line": 157,
+      "column": 11,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => { setWithdraw(null); setError(''); }}"
+        }
+      ],
+      "calls": [
+        "setError",
+        "setWithdraw"
+      ],
+      "disabled": "disabled={busy}",
+      "declarationSha256": "aec4088ef2501ab1312b95bb35c9d6d9255b579660ecea2398d537eaf47a21a6",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads pending invitations under current approval and admission. Creates and withdraws through the existing invitation owner, then reads the committed delivery state.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/invitations",
+        "POST /api/account/invitations/issue",
+        "POST /api/account/invitations/pending",
+        "POST /api/account/invitations/revoke"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/OrganizationInvitations.jsx:158:11",
+      "file": "frontend/src/components/dashboard/OrganizationInvitations.jsx",
+      "line": 158,
+      "column": 11,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{revoke}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "496833298a70b42c3ae6f9b759d69f2679f3ffc61c3b262dea784b4f43011d22",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads pending invitations under current approval and admission. Creates and withdraws through the existing invitation owner, then reads the committed delivery state.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/invitations",
+        "POST /api/account/invitations/issue",
+        "POST /api/account/invitations/pending",
+        "POST /api/account/invitations/revoke"
+      ],
       "hostedVerified": false
     },
     {
@@ -66365,7 +67000,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
-      "sourceSha256": "ea1bffd38fce2be7c2397f30459bd2afd9dfbb8a097e9edb577f307f2f100459"
+      "sourceSha256": "7b8610b1b505324b2790e10c278dbef3340b147d6f76a6f8d9205655c046b58c"
     },
     {
       "file": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
@@ -66618,6 +67253,10 @@
     {
       "file": "frontend/src/components/dashboard/NumberLineRepresentation.jsx",
       "sourceSha256": "d4efbcd5a49e547bc876cf983aa818679dfd547ba5e79671fa950ce20cabc53c"
+    },
+    {
+      "file": "frontend/src/components/dashboard/OrganizationInvitations.jsx",
+      "sourceSha256": "ca99506af56939b2378b973d5cc8b203e992aa2419a3966069543ac47f9323e9"
     },
     {
       "file": "frontend/src/components/dashboard/OrganizationPermissionSelect.jsx",
@@ -67161,7 +67800,7 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "13851706e441338e5a0a8d21c240741b979ed2e970aa999f83d8256300c22a81"
+      "sourceSha256": "484c5b39debbce38e647e4c346dc628753c9a79cbb296cdcb0323864492cee08"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
@@ -67465,7 +68104,7 @@
     },
     {
       "file": "frontend/src/lib/organizationCopy.js",
-      "sourceSha256": "dcc07ad722c577e76ac9de05b3e53c6cf080d96fe9884402b637129d8998c13a"
+      "sourceSha256": "c9ba25ac9059f3927e79558105a7d2b8d861f70446d0ce7aa0ca00a186cb3dc8"
     },
     {
       "file": "frontend/src/lib/PageMeta.jsx",
@@ -67964,6 +68603,10 @@
       "sourceSha256": "d4f89dfdbc8f91bfaca51ddcd3eb92cd6e5b141b5a3f56b6662b08fb7b8668f6"
     },
     {
+      "file": "frontend/src/services/organizationInvitations.js",
+      "sourceSha256": "ed84ce16e5ef38b078495a9aa332195de1fdcecd49984de504912983f701229c"
+    },
+    {
       "file": "frontend/src/services/organizationNotificationsClient.js",
       "sourceSha256": "e64320de294e27aca2cf08dad59a08262b4afc161f28ec94c80afa9cc0397ea4"
     },
@@ -68103,7 +68746,7 @@
     },
     {
       "file": "backend/upstream/backend/src/invitations/product-invitation.controller.ts",
-      "sourceSha256": "40aae7c7784d238592803fb9a42239833153aceb19446430b355f0266944e2c9"
+      "sourceSha256": "56aa5aa4e2509bb270bf8060d197fe93280ed8aa9cb345c44b1343f7f6ec783f"
     },
     {
       "file": "backend/upstream/backend/src/learning/knowledge-projection.controller.ts",
@@ -68438,6 +69081,22 @@
           "POST /api/workspaces/:workspaceId/organization/people/:membershipId/revoke",
           "GET /api/workspaces/:workspaceId/organization/audit",
           "POST /api/workspaces/:workspaceId/organization/audit/position"
+        ]
+      },
+      "frontend/src/components/dashboard/OrganizationInvitations.jsx": {
+        "profile": "authenticated-account",
+        "state": "connected",
+        "execution": "server",
+        "reason": "Reads pending invitations under current approval and admission. Creates and withdraws through the existing invitation owner, then reads the committed delivery state.",
+        "followUp": [
+          "SCOPE-06",
+          "SYNC-02"
+        ],
+        "endpoints": [
+          "GET /api/account/invitations",
+          "POST /api/account/invitations/issue",
+          "POST /api/account/invitations/pending",
+          "POST /api/account/invitations/revoke"
         ]
       },
       "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx": {
@@ -72108,12 +72767,12 @@
   },
   "counts": {
     "routes": 72,
-    "registeredEndpoints": 248,
-    "controlDeclarations": 1355,
-    "routeReachableDeclarations": 1302,
-    "controlFiles": 198,
+    "registeredEndpoints": 249,
+    "controlDeclarations": 1368,
+    "routeReachableDeclarations": 1315,
+    "controlFiles": 199,
     "states": {
-      "connected": 1219,
+      "connected": 1232,
       "preview": 18,
       "missing": 58,
       "intentionally-unreleased": 60

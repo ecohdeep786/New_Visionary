@@ -12,6 +12,9 @@ import { verifyCareerAccess } from '../career/career-database';
 import { guardianReviewers } from '../guardian/guardian.contract';
 import { admissionReviewers } from '../admission/admission.contract';
 import { verifyAdmissionAccess } from '../admission/admission-access';
+import { connectedInstitutionInvitations } from '../invitations/institution-approval';
+import { institutionReviewers, invitationPrivacy } from '../invitations/product-invitation.service';
+import { verifyInvitationAccess } from '../invitations/invitation-access';
 import { verifyGuardianAccess } from '../guardian/guardian.database';
 import { guardianLearningQueries } from '../learning/learning.service';
 import { verifyAccountUpdatesAccess } from '../notifications/account-updates.store';
@@ -298,6 +301,7 @@ export function productionReadiness(
   const transferEnabled = config.get('DATA_LOCAL_MIGRATION_ENABLED') === 'true';
   const guideEnabled = config.get('DATA_GUIDE_ENABLED') === 'true';
   const guideTransfer = guideEnabled && transferEnabled;
+  const institutionInvitations = connectedInstitutionInvitations(config);
   return createReadinessCheck({
     async cloudSql() {
       const { client, identity } = workspace.connect();
@@ -324,6 +328,10 @@ export function productionReadiness(
           admissionReviewers(config);
           await verifyAdmissionAccess(tx);
         }
+        if (institutionInvitations) {
+          institutionReviewers(config);
+          await verifyInvitationAccess(tx);
+        }
         if (config.get('DATA_GUARDIAN_ENABLED') === 'true') {
           guardianReviewers(config);
           await verifyGuardianAccess(tx);
@@ -336,6 +344,7 @@ export function productionReadiness(
     async firestore() {
       await accounts.confirmDatabaseIdentity();
       const db = accounts.getDatabase();
+      if (institutionInvitations) await invitationPrivacy(config, accounts).validatePolicy();
       if (config.get('DATA_ADMISSION_ENABLED') === 'true') {
         await db.collection('visionary_accounts').where('admissionCase.reference', '==', 'admission_readiness_probe').limit(1).get();
       }

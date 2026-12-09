@@ -17,6 +17,7 @@ import { organizationExportClient, organizationExportKey } from './services/orga
 import { organizationInboxAccess, organizationNoticeKey, organizationNoticeSelection, organizationNoticeSummaryKey,
   organizationNotificationMode, organizationNotificationsClient } from './services/organizationNotificationsClient';
 import { auditSelection, orgAuditKey, organizationClient, orgPeopleKey, peopleSelection } from './services/organizationClient';
+import { invitationCursor, organizationInvitations, organizationInvitationsKey } from './services/organizationInvitations';
 import { careerClient, careerKey, careerSelection, loadCareerPage, portfolioKey, readPortfolio } from './services/careerClient';
 import { accountUpdatesClient, casesSelection, inboxKey, inboxSelection, loadSupportPage, noticeSummaryKey, supportKey } from './services/accountUpdatesClient';
 import { createPersonalCurriculum } from './services/personalCurriculum';
@@ -141,6 +142,11 @@ async function learningPage(url, account, workspace, read, preference) {
     if (pathname === '/dashboard/people') {
       const selection = peopleSelection(searchParams);
       addQuery(orgPeopleKey(uid, workspaceId, selection), client.people(selection));
+      if (account.account_features.institution_invitations && ['OWNER', 'ADMIN'].includes(workspace.role)) {
+        const after = invitationCursor(searchParams);
+        const invitations = organizationInvitations(uid, workspaceId, currentAccount, read);
+        addQuery(organizationInvitationsKey(uid, workspaceId, after), invitations.page(after));
+      }
     }
     if (pathname === '/dashboard/subscription' && account.account_features.organization_seat_requests && workspace.role === 'OWNER') {
       const after = seatHistoryCursor(searchParams);

@@ -12,6 +12,9 @@ export class PrivacyCoreService {
   }
   private identity(value: unknown): asserts value is string { if (!uid(value)) throw new PrivacyError('access_denied'); }
   private async policy(tx: PrivacyTransaction) { return approvedPolicy(await tx.policy(), this.approvers, this.now()); }
+  async validatePolicy() {
+    await this.store.transaction(async tx => { await this.policy(tx); });
+  }
   async minimize(dataClass: DataClass, candidate: unknown) {
     return this.store.transaction(async tx => { const { policy } = await this.policy(tx); return this.fields(policy.classes.find(c => c.dataClass === dataClass)?.permittedFields, candidate); });
   }
