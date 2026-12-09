@@ -203,11 +203,11 @@ function CaseThread({ client, data: { case: item, items, next, before, draft }, 
       {t('This view could not be saved.')} <ProductAction variant="quiet" onClick={position.retry}>{t('Try again')}</ProductAction>
     </p>}
     <div ref={position.box} onScroll={position.onScroll} role="region" aria-label={t('Messages')} tabIndex={0}
-      className="max-h-[min(56vh,36rem)] overflow-y-auto">
+      className="min-w-0 max-h-[min(56vh,36rem)] overflow-y-auto">
       <ol className="grid gap-3">
-        {items.map(message => <li key={message.sequence} data-support-message={message.sequence} className="rounded-2xl bg-[var(--v-canvas)] p-4">
+        {items.map(message => <li key={message.sequence} data-support-message={message.sequence} className="min-w-0 rounded-2xl bg-[var(--v-canvas)] p-4">
           <time dateTime={message.sentAt} className="v-muted text-sm">{dateLabel(locale, message.sentAt)}</time>
-          <p className="mt-1 whitespace-pre-wrap break-words">{message.body}</p>
+          <p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere]">{message.body}</p>
         </li>)}
       </ol>
     </div>

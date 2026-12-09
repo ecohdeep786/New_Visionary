@@ -42023,7 +42023,7 @@
       ],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "d57e01c8fc2dbc8b0b52fb3babafd3e2e42aa0633923418cda6a3ba5b099990d",
+      "declarationSha256": "f443b24d97836a46939e1749ee2dd10a451acc362fa26c345001b47c37860a49",
       "routeIds": [
         "/dashboard/support"
       ],
@@ -61548,7 +61548,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/SupportCases.jsx",
-      "sourceSha256": "ec177d6e3a1fea9958b7395484860f7631f62a614514975898a325fda9ce7215"
+      "sourceSha256": "f288ecbf4204c95b800bafaeacfa663b621b663620960b56fb79dbcb57b844d5"
     },
     {
       "file": "frontend/src/components/dashboard/teacher/ClassCard.jsx",

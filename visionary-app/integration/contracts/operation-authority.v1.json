@@ -3995,7 +3995,7 @@
     },
     {
       "file": "backend/upstream/backend/src/notifications/account-updates.contract.ts",
-      "sha256Lf": "5607d6294449ffeac246354ffb35168fd6bf478946fd929d250d6ecd7b3c0094"
+      "sha256Lf": "6a8e603136c92b878554e1fc8c7260aec8a743485a208d0ba7270963f30f7926"
     },
     {
       "file": "backend/upstream/backend/src/notifications/account-updates.store.ts",
@@ -4011,11 +4011,11 @@
     },
     {
       "file": "backend/upstream/backend/src/notifications/support.service.ts",
-      "sha256Lf": "16620cbfbadf6c8e08962ad63e4f95b05f59386868675be1c8cbfd0d1ca63bd2"
+      "sha256Lf": "3301c2c8d5b94c84651f288084d48b0834aaaa20d38f346477a9ecb5c18ca8cd"
     },
     {
       "file": "backend/upstream/backend/src/notifications/account-updates.contract.ts",
-      "sha256Lf": "5607d6294449ffeac246354ffb35168fd6bf478946fd929d250d6ecd7b3c0094"
+      "sha256Lf": "6a8e603136c92b878554e1fc8c7260aec8a743485a208d0ba7270963f30f7926"
     },
     {
       "file": "backend/upstream/backend/src/notifications/account-updates.store.ts",
