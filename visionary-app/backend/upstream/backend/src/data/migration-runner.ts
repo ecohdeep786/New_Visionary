@@ -2,7 +2,9 @@ import { migrationChecksum,assertTransactionalStatement } from './migration-regi
 import { DataTransaction, PostgresMigrationStore } from './migration-store';
 import type { RegisteredMigration,ApplyingResult,VerifyResult } from './migration-types';
 
-// Exact additive DDL approved for populated databases. Other SQL or prerequisites require review.
+// Exact forward-only schema artifacts eligible for populated databases after
+// release approval. DDL adding columns uses nullable or valid defaults, existing
+// constraints are widened, and newly added unique keys retain existing identities.
 const additiveMigrations = new Map([
   [10, '283bf389b899a75a770049c54e469f039cb9a07b3584189332fb8e17fc05a44e'],
   [11, '3b07b2150de2058a333474d58b3e7eead538623f99ad8b041d92074083acb861'],
@@ -23,6 +25,39 @@ const additiveMigrations = new Map([
   [28, 'f610062d16a66fbd9fe14ab2e8b52af1033b46c278677a5488851c4eb76f2db6'],
   [29, '96eaf8f561043d0656dd3e40157b95be173c57bb161951df7886bc5e28819708'],
   [30, 'f368609f92be5c5dc6d5f1b945ff4aff6ce193ba0d62a80d998d56da9f0c33a2'],
+  [31, 'bee8ba1e492e37d83d561663e60a5e1193a07cac37565a610796d4af6c188939'],
+  [32, 'ea2095e785d29f7c134670bc442a0ecbac79149b8b50b3971208e1cd9ba2608c'],
+  [33, '692eb024556e2e427c1b03a4b903f572b1c46759dd73c6b17767627798ede37c'],
+  [34, '9eb113194dc49ff16b68d4953d8f1a5b371d2ef1b3abb7feec711538b710236a'],
+  [35, '887da441aaca197e9e394a973f6c07462cc6f389523218fd47f4cc7b53582a28'],
+  [36, '5695d8237edc7cf18ec0f1813fef08bdd5f62bd6351977c8111d9040ad9623f6'],
+  [37, '1e882353b399e1c6ce96ccc236c24ed266af72d927b78facb6f65b5ffc21a151'],
+  [38, '39ccf67efc38702076a473f2badfac1c37d2123ee443b52709012bac3d0216e5'],
+  [39, '33b4897ba5ec613d15286b4d11b4bbd82f435dd51d83a7ba18ba0fe246d38ae2'],
+  [40, 'ab9bd93d70dd7fcde7911f39bda7ee5d2ec210f60c57d1992df0c9615eed22f1'],
+  [41, 'f564c4f4b67e32377f2bb737e83273a66a6ce570d96b3b6b2b6f19ef55b5cd36'],
+  [42, '61006b4f887d8da5485f9cf45788712eea74a426c240ca974639365ba6b030ed'],
+  [43, '3cf32eb5bd5d84cb95283fbc31339550516548400d7026687a63e3c5edddfc69'],
+  [44, '595c865308115769c0310e9ed541c41690294d92d236d1351d99e3a5ae0cb454'],
+  [45, '619b5156104bd964d739fcd2b3e5c8836a61aa3c95cd58bb75333fefb786e8f4'],
+  [46, '4043376cf0b4eae8b558ec5d45f38ec4b512aa7bfd2f20bd02aee1ad7655c019'],
+  [47, '3f74b972cb0ddbca29309664bb37b1a52ad1be03cbb1e84f254b6806150ab230'],
+  [48, '495bb7591eefa78f224f79f83e64ad117445c1588b4a656c35cd18bc11952d75'],
+  [49, 'b8cb7eb3b55772720d2f396db955c0b052bf96cadbfa875488de14c517b3bed8'],
+  [50, 'd148a7b55a71f992ec3f8ac2adb5863b245163642b00af9a5d4781a2921f2c65'],
+  [51, 'cf59aeebf8a2f74675d7d0baea1d138719f4e8647d1600602ab514b03a486c39'],
+  [52, '9739f1b8da1a1bd35ae353a7989b26582fb398c7db7768ceafa45c54aae329a7'],
+  [53, '29d9e90774e9a836b8cf184298c40dfb730c6e3cbf35d4bc13eab9cd28cea62b'],
+  [54, 'e9c8c0dfab69538f46efdf40b8652b4c5137133aef75f178c763bb3bb775923d'],
+  [55, '21252acb7eff836c238d079c9676103a6b38b0a8cf2a437bf4503c17d0dca273'],
+  [56, '543ad5edd66f15add703a314aa1e2fd1fb125ec39e4124c218271c3d8b9ca9f8'],
+  [57, '945610fc1556d3b0a38d954bb979905fde9e8a1376843a4c5977698690ac6a00'],
+  [58, 'bd4830ecb6ce7718b0d9626270c83c174c6fe6b9aedb6c699f9e6ae72c61a276'],
+  [59, '4fb7df22b91d8c83f709ee3010166470b077d793e15df82cd433651aa2bcc6ac'],
+  [60, '244e3618d24a5c5197ac23738fdea7c2545eb352a4f8adf3d68c9b7e58a18db3'],
+  [61, '87f64ad9534b951bff67d3d59d51ed80a8b86a7f71064d926401b5bc6d9a63aa'],
+  [62, 'c4ef123070da287941d755216a2988339dc0fdac9c7d39bbb4f4ba690d1ccb1e'],
+  [63, '9e6738d108609e61254e9d2c63e82ac332379e2c78ba94593bf737a84d6f8d29'],
   [64, '77d80330d072825203b50a61b95d7339c2cccba5b7a09bfd6735bcf4e02b8ca1'],
 ]);
 

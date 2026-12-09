@@ -6,9 +6,13 @@ an independent minimal lock, generates the Prisma client and includes only the
 canonical domain migration. It does not copy legacy migrations/seeds or Firebase
 credentials. CI builds the image, checks offline admission, and executes the
 compiled entrypoint against disposable PostgreSQL over an isolated Unix socket.
-The image test performs staging apply/verify/replay and production-mode
-apply/verify using the real pinned staging receipt, then checks rollback denial.
-It does not prove hosted Cloud SQL acceptance.
+The image test upgrades a disposable staging schema from migration 30 and
+the older release schema from migration 9. The fixtures contain memberships,
+accepted invitations, command receipts and audit history. The staging fixture
+also has saved workspace selection, Guide and Build drafts. The test compares
+the records and prior migration receipts after apply, replay and denied rollback.
+Production-mode verification uses the exact pinned staging receipt from that
+rehearsal. Hosted Cloud SQL still requires its own verification and release approval.
 The trusted main workflow publishes its immutable digest in
 `published-data-job.json`; it does not deploy or execute a database job.
 
