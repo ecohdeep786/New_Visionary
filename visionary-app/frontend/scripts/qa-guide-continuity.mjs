@@ -172,7 +172,10 @@ try {
   await second.goto(realm.base + path);
   await saved(second).waitFor();
   assert.equal(await textarea(second).inputValue(), draft);
-  assert.deepEqual(await textarea(second).evaluate(field => [field.selectionStart, field.selectionEnd]), [0, draft.length]);
+  await second.waitForFunction(length => {
+    const field = document.getElementById('guide-account-draft');
+    return field && !field.readOnly && field.selectionStart === 0 && field.selectionEnd === length;
+  }, draft.length);
   const document = await second.request.get('http://127.0.0.1:' + realm.apiPort + path);
   assert.equal(document.status(), 200);
   assert.match(document.headers()['cache-control'], /private, no-store/);
@@ -375,6 +378,13 @@ try {
   assert.equal(unseen.body.view.revision, 0);
   assert.ok(!(await api(strangerPage, guide(stranger.workspaceId) + '?resume=1', stranger.personId)).body.items.some(item => item.id === older));
   note('A separate phone sign-in restored the saved title filter, older history page, exact message page and reading anchor. Search terms stayed out of the URL and a second account received its own view.');
+
+  await strangerPage.goto(realm.base + ask + '?history=1');
+  const emptySearch = strangerPage.getByRole('button', { name: 'Search', exact: true });
+  await emptySearch.click();
+  await emptySearch.click();
+  assert.equal((await api(strangerPage, '/api/workspaces/' + stranger.workspaceId + '/guide/view', stranger.personId)).body.view.revision, 0);
+  note('An empty history search stays usable and leaves the unchanged account view at revision zero.');
   result.passed = true;
 } catch (error) {
   console.error(error);

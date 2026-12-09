@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { onlineManager, useQuery, useQueryClient } from '@tanstack/react-query';
+import { onlineManager, useIsRestoring, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { History, Info, Plus, VolumeX } from 'lucide-react';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
@@ -24,17 +24,19 @@ function GuideHistoryFilters({ scope, ready, t, apply }) {
   const [filter, setFilter] = useState(scope.filter);
   const queryId = useId();
   const filterId = useId();
+  const restoring = useIsRestoring();
   return <form className="guide-history-form" onSubmit={event => {
     event.preventDefault();
     if (ready) apply({ q: guideSearch(q), filter });
   }}>
     <div>
       <label htmlFor={queryId}>{t('Search conversations')}</label>
-      <input id={queryId} type="search" className="v-field" value={q} maxLength={120} autoComplete="off" onChange={event => setQuery(event.target.value)} />
+      <input id={queryId} type="search" className="v-field" value={q} maxLength={120} autoComplete="off"
+        readOnly={restoring} onChange={event => setQuery(event.target.value)} />
     </div>
     <div>
       <label htmlFor={filterId}>{t('Topic')}</label>
-      <select id={filterId} className="v-field" value={filter} onChange={event => setFilter(event.target.value)}>
+      <select id={filterId} className="v-field" value={filter} disabled={restoring} onChange={event => setFilter(event.target.value)}>
         {guideHistoryFilters.map(item => <option key={item} value={item}>{t(filterLabel[item])}</option>)}
       </select>
     </div>
@@ -83,12 +85,12 @@ export default function GuideConversations({ uid, workspaceId, locale, contextCa
     nav(resolvedPath, { replace: true });
   }, [cache, id, liveList, nav, requested.resume, resolvedPath, uid, workspaceId]);
   useEffect(() => {
-    if (!view.saved || !searchView) return;
+    if (!view.settled || !searchView) return;
     const { q, filter, archived } = searchView;
     nav(guidePath({ search: Boolean(q), filter, archived }));
     void cache.invalidateQueries({ queryKey: ['account', uid, 'guide-history', workspaceId] });
     setSearchView(null);
-  }, [cache, nav, searchView, uid, view.saved, workspaceId]);
+  }, [cache, nav, searchView, uid, view.settled, workspaceId]);
   const onRead = useCallback(async latest => {
     await cache.cancelQueries({ queryKey: key, exact: true });
     const denied = cache.getQueryState(key)?.error;

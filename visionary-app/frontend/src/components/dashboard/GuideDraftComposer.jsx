@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useIsRestoring } from '@tanstack/react-query';
 import { useBlocker } from 'react-router-dom';
 import { Archive, CircleCheck, CloudOff } from 'lucide-react';
 import ProductAction from '@/components/ui/ProductAction';
@@ -15,6 +16,7 @@ export default function GuideDraftComposer({ client, detail, ready, onRead, onPe
   const archived = Boolean(detail.conversation.archivedAt);
   const historical = detail.context?.kind === 'classwork' && detail.context.historical;
   const readOnly = archived || historical;
+  const restoring = useIsRestoring();
   const saved = detail.draft ?? blank;
   const [edits, setEdits] = useState(null);
   const [status, setStatus] = useState('idle');
@@ -102,7 +104,7 @@ export default function GuideDraftComposer({ client, detail, ready, onRead, onPe
 
   function readField(event) {
     const target = event.currentTarget;
-    if (readOnly || archiving || !ready || (event.type === 'scroll' && target !== document.activeElement)) return;
+    if (restoring || readOnly || archiving || !ready || (event.type === 'scroll' && target !== document.activeElement)) return;
     const next = { text: target.value, selectionStart: target.selectionStart, selectionEnd: target.selectionEnd,
       scrollTop: Math.min(1000000, Math.max(0, Math.round(target.scrollTop))), revision: displayed.revision };
     if (!sameField(next, displayed)) setEdits(next);
@@ -157,7 +159,7 @@ export default function GuideDraftComposer({ client, detail, ready, onRead, onPe
         </ProductAction>}
       </div>
       <textarea id="guide-account-draft" ref={field} className="guide-draft-field" maxLength={4000} value={displayed.text} rows={6}
-        readOnly={!ready || readOnly || archiving} placeholder={t('Ask in your own words…')}
+        readOnly={restoring || !ready || readOnly || archiving} placeholder={t('Ask in your own words…')}
         aria-describedby="guide-draft-status" onChange={readField} onSelect={readField} onScroll={readField}
         onBlur={() => { if (dirty && status === 'idle') void save(); }} />
       <div className="guide-draft-actions">

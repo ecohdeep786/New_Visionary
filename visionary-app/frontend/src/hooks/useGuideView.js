@@ -100,5 +100,6 @@ export function useSaveGuideView(client, stored, position, ready) {
     const timer = setTimeout(save, 500);
     return () => clearTimeout(timer);
   }, [dirty, phase, ready, save]);
-  return { phase, saved: Boolean(confirmed?.revision && !dirty && phase === 'idle'), retry: () => save(true) };
+  const settled = confirmed !== null && !dirty && phase === 'idle';
+  return { phase, settled, saved: Boolean(confirmed?.revision && settled), retry: () => save(true) };
 }
