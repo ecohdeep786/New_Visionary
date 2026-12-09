@@ -3,18 +3,20 @@ import ProductAction from '@/components/ui/ProductAction';
 import { useClassroomDraft } from '@/hooks/useClassroomDraft';
 import { useClassroomCommand } from '@/hooks/useClassroomCommand';
 import ClassroomDraftStatus from './ClassroomDraftStatus';
+import ClassroomDraftTextarea from './ClassroomDraftTextarea';
 import ClassroomPracticeEditor, { completePractice, normalizePractice } from './ClassroomPracticeEditor';
 import { AssignedCurriculum, CurriculumPicker } from './ClassroomCurriculumLibrary';
 import { AssignmentDueDate, RubricEditor, RubricScoring, ScoringRubric } from './ClassroomAssessment';
-import { classroomLink } from '@/services/classroomClient';
+import { classroomEditorPosition, classroomLink } from '@/services/classroomClient';
 import { curriculumReference, sameCurriculum } from '@/services/classroomCurriculum';
 import { calendarDueDate, completeRubric, confirmedRubric, confirmedRubricScores, normalizeRubric, normalizeScores } from '@/services/classroomAssessment';
 
 const assignmentValues = row => ({ title: row.title, instructions: row.instructions, maxPoints: row.maxPoints,
   practice: normalizePractice(row.practice), curriculum: curriculumReference(row.curriculum?.reference),
   dueDate: row.dueDate, rubric: normalizeRubric(row.rubric) });
-const answerValues = row => ({ answer: row.answer, step: row.step });
-const reviewValues = row => ({ feedback: row.feedback, points: row.points, rubricScores: normalizeScores(row.rubricScores) });
+const answerValues = row => ({ answer: row.answer, step: row.step, editorPosition: classroomEditorPosition(row.editorPosition) });
+const reviewValues = row => ({ feedback: row.feedback, points: row.points, rubricScores: normalizeScores(row.rubricScores),
+  editorPosition: classroomEditorPosition(row.editorPosition) });
 const draftState = (row, pick) => {
   if (!row) throw Error('The server draft is unavailable.');
   return { revision: row.revision, value: pick(row) };
@@ -178,6 +180,7 @@ function LearnerDraft({ view, client, t, reload, onStep }) {
   const id = submission.submissionId;
   const answerId = useId();
   const editor = useClassroomDraft(draftState(view.draft, answerValues), {
+    followSaved: true,
     write: (value, commandId, expectedRevision) => client.saveWork(id, { ...value, commandId, expectedRevision }),
     read: async () => draftState((await client.submission(id)).draft, answerValues),
   });
@@ -223,9 +226,7 @@ function LearnerDraft({ view, client, t, reload, onStep }) {
     </div>
     {editable ? <div className="v-classroom-field">
       <label htmlFor={answerId}>{t('Your response')}</label>
-      <textarea id={answerId} className="v-field v-classroom-text" maxLength={3000}
-        value={editor.value.answer} disabled={action.busy}
-        onChange={event => editor.setValue({ ...editor.value, answer: event.target.value })} />
+      <ClassroomDraftTextarea id={answerId} editor={editor} name="answer" maxLength={3000} disabled={action.busy} />
     </div>
       : editor.value.step === 'review' && <p className="v-classroom-prose">{editor.value.answer}</p>}
     <ClassroomDraftStatus draft={editor} copy={t} />
@@ -246,6 +247,7 @@ function TeacherDraft({ view, client, t, reload }) {
   const submissionRevision = submission.revision;
   const rubric = assignment.rubric;
   const editor = useClassroomDraft(draftState(reviewDraft, reviewValues), {
+    followSaved: true,
     validate: value => confirmedRubricScores(value.rubricScores, rubric) &&
       (value.points === null || Number.isSafeInteger(value.points) && value.points >= 0 && value.points <= assignment.maxPoints),
     write: (value, commandId, expectedRevision) => client.saveReview(id, { ...value, commandId, expectedRevision, submissionRevision }),
@@ -277,8 +279,7 @@ function TeacherDraft({ view, client, t, reload }) {
       onChange={rubricScores => editor.setValue({ ...editor.value, rubricScores })} />}
     <div className="v-classroom-field">
       <label htmlFor={feedbackId}>{t('Feedback')}</label>
-      <textarea id={feedbackId} className="v-field v-classroom-text" maxLength={1500} value={editor.value.feedback}
-        disabled={action.busy} onChange={event => editor.setValue({ ...editor.value, feedback: event.target.value })} />
+      <ClassroomDraftTextarea id={feedbackId} editor={editor} name="feedback" maxLength={1500} disabled={action.busy} />
     </div>
     {!rubric.length && <label>{t('Points')}<input className="v-field v-classroom-points" type="number" min={0} max={assignment.maxPoints} step={1}
       value={editor.value.points ?? ''} disabled={action.busy}

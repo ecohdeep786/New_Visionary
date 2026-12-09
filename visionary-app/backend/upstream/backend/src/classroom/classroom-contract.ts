@@ -6,6 +6,13 @@ export type PracticeQuestion = { id: string; prompt: string; options: string[]; 
 export type CurriculumReference = { releaseId: string; topicId: string; digest: string };
 export type RubricCriterion = { id: string; label: string; description: string; maxPoints: number };
 export type RubricScore = { criterionId: string; points: number };
+export type ClassroomEditorPosition = {
+  start: number;
+  end: number;
+  direction: 'forward' | 'backward' | 'none';
+  scrollTop: number;
+  anchorOffset: number | null;
+};
 export const gradebookStatuses = ['all', 'submitted', 'returned', 'graded'] as const;
 type GradebookStatus = typeof gradebookStatuses[number];
 export const classroomUnavailable = () => new NotFoundException({
@@ -101,6 +108,24 @@ function optionalFields(value: unknown, names: string[]) {
     ? names.filter(name => Object.prototype.hasOwnProperty.call(value, name)) : [];
 }
 
+function editorPosition(value: unknown, textLength: number): ClassroomEditorPosition | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+  if (typeof value !== 'object' || Array.isArray(value) ||
+      Object.keys(value).sort().join(',') !== 'anchorOffset,direction,end,scrollTop,start') throw invalid();
+  const { direction, start, end, scrollTop, anchorOffset } = value as Record<string, unknown>;
+  if (direction !== 'forward' && direction !== 'backward' && direction !== 'none') throw invalid();
+  const first = integer(start, 0, textLength);
+  return { start: first, end: integer(end, first, textLength), direction, scrollTop: integer(scrollTop, 0, 1000000),
+    anchorOffset: anchorOffset === null ? null : integer(anchorOffset, -1000000, 1000000) };
+}
+
+export function storedEditorPosition(request: ClassroomEditorPosition | null | undefined,
+  nextText: string, priorText: string, prior: ClassroomEditorPosition | null) {
+  const position = request === undefined && nextText === priorText ? prior : request;
+  return position ? JSON.stringify(position) : null;
+}
+
 function calendarDate(value: unknown) {
   if (value === null) return null;
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000')) throw invalid();
@@ -167,11 +192,14 @@ export function classroomStudyVersion(query: Record<string, unknown>) {
 }
 
 export function studyPosition(value: unknown) {
-  const { row, commandId } = command(value, ['assignmentVersion', 'expectedRevision', 'question', 'mode', 'position', 'choice']);
+  const optional = optionalFields(value, ['editorPosition']);
+  const { row, commandId } = command(value, ['assignmentVersion', 'expectedRevision', 'question', 'mode', 'position', 'choice', ...optional]);
   if (row.mode !== 'question' && row.mode !== 'practice') throw invalid();
+  const question = text(row.question, 8000, true);
   return { commandId, assignmentVersion: integer(row.assignmentVersion, 1), expectedRevision: integer(row.expectedRevision, 0),
-    question: text(row.question, 8000, true), mode: row.mode, position: integer(row.position, 0, 7),
-    choice: row.choice === null ? null : integer(row.choice, 0, 3) };
+    question, mode: row.mode, position: integer(row.position, 0, 7),
+    choice: row.choice === null ? null : integer(row.choice, 0, 3),
+    ...(optional.length && { editorPosition: editorPosition(row.editorPosition, question.length) }) };
 }
 
 export function studyGuide(value: unknown) {
@@ -261,18 +289,22 @@ export function assignmentPublish(value: unknown) {
 }
 
 export function workDraft(value: unknown) {
-  const { row, commandId } = command(value, ['expectedRevision', 'answer', 'step']);
+  const optional = optionalFields(value, ['editorPosition']);
+  const { row, commandId } = command(value, ['expectedRevision', 'answer', 'step', ...optional]);
   if (!steps.includes(row.step as ClassroomStep)) throw invalid();
-  return { commandId, expectedRevision: integer(row.expectedRevision, 1), answer: text(row.answer, 12000, true),
-    step: row.step as ClassroomStep };
+  const answer = text(row.answer, 12000, true);
+  return { commandId, expectedRevision: integer(row.expectedRevision, 1), answer, step: row.step as ClassroomStep,
+    ...(optional.length && { editorPosition: editorPosition(row.editorPosition, answer.length) }) };
 }
 
 export function reviewDraft(value: unknown) {
-  const optional = optionalFields(value, ['rubricScores']);
+  const optional = optionalFields(value, ['rubricScores', 'editorPosition']);
   const { row, commandId } = command(value, ['submissionRevision', 'expectedRevision', 'feedback', 'points', ...optional]);
+  const feedback = text(row.feedback, 6000, true);
   return { commandId, submissionRevision: integer(row.submissionRevision, 1), expectedRevision: integer(row.expectedRevision, 0),
-    feedback: text(row.feedback, 6000, true), points: row.points === null ? null : integer(row.points, 0, 10000),
-    ...(optional.length && { rubricScores: assessmentScores(row.rubricScores) }) };
+    feedback, points: row.points === null ? null : integer(row.points, 0, 10000),
+    ...(optional.includes('rubricScores') && { rubricScores: assessmentScores(row.rubricScores) }),
+    ...(optional.includes('editorPosition') && { editorPosition: editorPosition(row.editorPosition, feedback.length) }) };
 }
 
 export function releaseReview(value: unknown) {

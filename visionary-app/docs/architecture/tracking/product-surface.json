@@ -7471,6 +7471,7 @@
         "frontend/src/components/dashboard/ClassroomAssessment.jsx",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
+        "frontend/src/components/dashboard/ClassroomDraftTextarea.jsx",
         "frontend/src/components/dashboard/ClassroomGradebook.jsx",
         "frontend/src/components/dashboard/ClassroomPracticeEditor.jsx",
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx",
@@ -7591,6 +7592,7 @@
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:20:5",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:25:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
+        "frontend/src/components/dashboard/ClassroomDraftTextarea.jsx:70:10",
         "frontend/src/components/dashboard/ClassroomGradebook.jsx:74:5",
         "frontend/src/components/dashboard/ClassroomGradebook.jsx:78:11",
         "frontend/src/components/dashboard/ClassroomGradebook.jsx:86:11",
@@ -7613,41 +7615,41 @@
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx:40:11",
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx:47:31",
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx:56:11",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:24:47",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:31:9",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:43:18",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:49:5",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:111:7",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:113:7",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:115:30",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:122:9",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:134:11",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:143:9",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:144:9",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:146:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:41:5",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:48:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:49:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:109:35",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:113:7",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:117:35",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:120:40",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:129:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:130:37",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:135:5",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:27:47",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:34:9",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:46:18",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:52:5",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:116:7",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:118:7",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:120:30",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:127:9",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:138:11",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:147:9",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:148:9",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:150:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:43:5",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:50:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:51:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:111:35",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:115:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:119:35",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:122:40",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:131:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:132:37",
         "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:137:5",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:143:5",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:171:5",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:215:7",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:220:25",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:226:7",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:232:40",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:276:27",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:280:7",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:283:44",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:289:7",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:291:7",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:331:44",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:139:5",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:145:5",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:173:5",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:218:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:223:25",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:229:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:233:40",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:278:27",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:282:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:284:44",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:290:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:292:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:332:44",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:126:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:130:51",
@@ -7697,30 +7699,30 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:73:9",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:79:25",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:115:5",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:118:33",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:120:41",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:122:39",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:131:9",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:135:15",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:153:10",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:155:35",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:178:5",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:183:7",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:188:21",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:193:9",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:197:15",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:199:17",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:205:27",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:215:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:244:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:254:17",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:293:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:294:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:297:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:301:15",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:91:9",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:97:25",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:133:5",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:136:33",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:138:41",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:140:39",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:149:9",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:153:15",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:171:10",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:173:35",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:196:5",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:201:7",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:206:21",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:211:9",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:215:15",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:217:17",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:223:27",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:233:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:262:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:272:17",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:311:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:312:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:315:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:319:15",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -10277,6 +10279,7 @@
         "frontend/src/components/dashboard/ClassroomAssessment.jsx",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
+        "frontend/src/components/dashboard/ClassroomDraftTextarea.jsx",
         "frontend/src/components/dashboard/ClassroomGradebook.jsx",
         "frontend/src/components/dashboard/ClassroomPracticeEditor.jsx",
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx",
@@ -10397,6 +10400,7 @@
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:20:5",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:25:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
+        "frontend/src/components/dashboard/ClassroomDraftTextarea.jsx:70:10",
         "frontend/src/components/dashboard/ClassroomGradebook.jsx:74:5",
         "frontend/src/components/dashboard/ClassroomGradebook.jsx:78:11",
         "frontend/src/components/dashboard/ClassroomGradebook.jsx:86:11",
@@ -10419,41 +10423,41 @@
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx:40:11",
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx:47:31",
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx:56:11",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:24:47",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:31:9",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:43:18",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:49:5",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:111:7",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:113:7",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:115:30",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:122:9",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:134:11",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:143:9",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:144:9",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:146:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:41:5",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:48:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:49:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:109:35",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:113:7",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:117:35",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:120:40",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:129:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:130:37",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:135:5",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:27:47",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:34:9",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:46:18",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:52:5",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:116:7",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:118:7",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:120:30",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:127:9",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:138:11",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:147:9",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:148:9",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:150:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:43:5",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:50:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:51:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:111:35",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:115:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:119:35",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:122:40",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:131:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:132:37",
         "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:137:5",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:143:5",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:171:5",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:215:7",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:220:25",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:226:7",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:232:40",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:276:27",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:280:7",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:283:44",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:289:7",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:291:7",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:331:44",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:139:5",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:145:5",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:173:5",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:218:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:223:25",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:229:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:233:40",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:278:27",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:282:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:284:44",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:290:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:292:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:332:44",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:126:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:130:51",
@@ -10503,30 +10507,30 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:73:9",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:79:25",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:115:5",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:118:33",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:120:41",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:122:39",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:131:9",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:135:15",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:153:10",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:155:35",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:178:5",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:183:7",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:188:21",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:193:9",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:197:15",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:199:17",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:205:27",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:215:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:244:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:254:17",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:293:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:294:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:297:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:301:15",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:91:9",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:97:25",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:133:5",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:136:33",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:138:41",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:140:39",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:149:9",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:153:15",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:171:10",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:173:35",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:196:5",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:201:7",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:206:21",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:211:9",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:215:15",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:217:17",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:223:27",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:233:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:262:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:272:17",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:311:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:312:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:315:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:319:15",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -10561,6 +10565,7 @@
         "frontend/src/components/dashboard/ClassroomAssessment.jsx",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
+        "frontend/src/components/dashboard/ClassroomDraftTextarea.jsx",
         "frontend/src/components/dashboard/ClassroomGradebook.jsx",
         "frontend/src/components/dashboard/ClassroomPracticeEditor.jsx",
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx",
@@ -10679,6 +10684,7 @@
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:20:5",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:25:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
+        "frontend/src/components/dashboard/ClassroomDraftTextarea.jsx:70:10",
         "frontend/src/components/dashboard/ClassroomGradebook.jsx:74:5",
         "frontend/src/components/dashboard/ClassroomGradebook.jsx:78:11",
         "frontend/src/components/dashboard/ClassroomGradebook.jsx:86:11",
@@ -10701,41 +10707,41 @@
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx:40:11",
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx:47:31",
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx:56:11",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:24:47",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:31:9",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:43:18",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:49:5",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:111:7",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:113:7",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:115:30",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:122:9",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:134:11",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:143:9",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:144:9",
-        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:146:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:41:5",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:48:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:49:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:109:35",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:113:7",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:117:35",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:120:40",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:129:9",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:130:37",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:135:5",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:27:47",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:34:9",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:46:18",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:52:5",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:116:7",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:118:7",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:120:30",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:127:9",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:138:11",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:147:9",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:148:9",
+        "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:150:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:43:5",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:50:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:51:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:111:35",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:115:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:119:35",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:122:40",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:131:9",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:132:37",
         "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:137:5",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:143:5",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:171:5",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:215:7",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:220:25",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:226:7",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:232:40",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:276:27",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:280:7",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:283:44",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:289:7",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:291:7",
-        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:331:44",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:139:5",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:145:5",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:173:5",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:218:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:223:25",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:229:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:233:40",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:278:27",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:282:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:284:44",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:290:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:292:7",
+        "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:332:44",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:126:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:130:51",
@@ -10785,30 +10791,30 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:73:9",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:79:25",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:115:5",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:118:33",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:120:41",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:122:39",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:131:9",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:135:15",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:153:10",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:155:35",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:178:5",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:183:7",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:188:21",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:193:9",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:197:15",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:199:17",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:205:27",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:215:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:244:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:254:17",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:293:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:294:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:297:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:301:15",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:91:9",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:97:25",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:133:5",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:136:33",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:138:41",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:140:39",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:149:9",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:153:15",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:171:10",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:173:35",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:196:5",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:201:7",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:206:21",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:211:9",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:215:15",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:217:17",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:223:27",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:233:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:262:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:272:17",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:311:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:312:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:315:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:319:15",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -25459,6 +25465,52 @@
       "hostedVerified": false
     },
     {
+      "id": "frontend/src/components/dashboard/ClassroomDraftTextarea.jsx:70:10",
+      "file": "frontend/src/components/dashboard/ClassroomDraftTextarea.jsx",
+      "line": 70,
+      "column": 10,
+      "tag": "textarea",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{event => capture(event.currentTarget)}"
+        },
+        {
+          "event": "onSelect",
+          "expression": "{track}"
+        },
+        {
+          "event": "onScroll",
+          "expression": "{track}"
+        }
+      ],
+      "calls": [
+        "capture"
+      ],
+      "disabled": "disabled={disabled}",
+      "declarationSha256": "e9074473dedea9900395f2e8887332aa8b661e3fe1ebca09203c211552743314",
+      "routeIds": [
+        "/dashboard/class/:classId",
+        "/dashboard/classes",
+        "/dashboard/prepare"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "The private draft commands save the selected text and editor position. The field restores its confirmed position when it opens.",
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/draft",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/reviews",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study"
+      ],
+      "hostedVerified": false
+    },
+    {
       "id": "frontend/src/components/dashboard/ClassroomGradebook.jsx:74:5",
       "file": "frontend/src/components/dashboard/ClassroomGradebook.jsx",
       "line": 74,
@@ -26227,9 +26279,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:24:47",
+      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:27:47",
       "file": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx",
-      "line": 24,
+      "line": 27,
       "column": 47,
       "tag": "Link",
       "events": [],
@@ -26260,9 +26312,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:31:9",
+      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:34:9",
       "file": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx",
-      "line": 31,
+      "line": 34,
       "column": 9,
       "tag": "summary",
       "events": [],
@@ -26293,20 +26345,20 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:43:18",
+      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:46:18",
       "file": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx",
-      "line": 43,
+      "line": 46,
       "column": 18,
       "tag": "StudyEditor",
       "events": [
         {
           "event": "onCommit",
-          "expression": "{setCurrent}"
+          "expression": "{setChecked}"
         }
       ],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "be4f7174f2b21c1567f782793196ac32038864506ef26480bf4adce3ff1bffe7",
+      "declarationSha256": "c591b33c37486309278a013fd774297691eeb45250c2e88a6a86c983950fef26",
       "routeIds": [
         "/dashboard/class/:classId",
         "/dashboard/classes",
@@ -26331,9 +26383,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:49:5",
+      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:52:5",
       "file": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx",
-      "line": 49,
+      "line": 52,
       "column": 5,
       "tag": "summary",
       "events": [],
@@ -26364,9 +26416,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:111:7",
+      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:116:7",
       "file": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx",
-      "line": 111,
+      "line": 116,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -26404,9 +26456,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:113:7",
+      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:118:7",
       "file": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx",
-      "line": 113,
+      "line": 118,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -26444,9 +26496,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:115:30",
+      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:120:30",
       "file": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx",
-      "line": 115,
+      "line": 120,
       "column": 30,
       "tag": "ProductAction",
       "events": [
@@ -26482,22 +26534,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:122:9",
+      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:127:9",
       "file": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx",
-      "line": 122,
+      "line": 127,
       "column": 9,
-      "tag": "textarea",
-      "events": [
-        {
-          "event": "onChange",
-          "expression": "{event => editor.setValue({ ...editor.value, question: event.target.value })}"
-        }
-      ],
-      "calls": [
-        "editor.setValue"
-      ],
+      "tag": "ClassroomDraftTextarea",
+      "events": [],
+      "calls": [],
       "disabled": "disabled={action.busy}",
-      "declarationSha256": "8b6c6c677d0132228650b0360b4ddcbff70e3a69af85f1388385aafd32dbd994",
+      "declarationSha256": "8fe08e6adc6a03355b8f9d4788cbb39755dcb5b3e01dffcc8018d892ed848fd8",
       "routeIds": [
         "/dashboard/class/:classId",
         "/dashboard/classes",
@@ -26522,9 +26567,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:134:11",
+      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:138:11",
       "file": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx",
-      "line": 134,
+      "line": 138,
       "column": 11,
       "tag": "input",
       "events": [
@@ -26562,9 +26607,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:143:9",
+      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:147:9",
       "file": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx",
-      "line": 143,
+      "line": 147,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -26602,9 +26647,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:144:9",
+      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:148:9",
       "file": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx",
-      "line": 144,
+      "line": 148,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -26643,9 +26688,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:146:9",
+      "id": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:150:9",
       "file": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx",
-      "line": 146,
+      "line": 150,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -26683,9 +26728,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:41:5",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:43:5",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 41,
+      "line": 43,
       "column": 5,
       "tag": "ProductAction",
       "events": [
@@ -26729,9 +26774,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:48:9",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:50:9",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 48,
+      "line": 50,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -26775,9 +26820,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:49:9",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:51:9",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 49,
+      "line": 51,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -26822,9 +26867,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:109:35",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:111:35",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 109,
+      "line": 111,
       "column": 35,
       "tag": "input",
       "events": [
@@ -26868,9 +26913,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:113:7",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:115:7",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 113,
+      "line": 115,
       "column": 7,
       "tag": "textarea",
       "events": [
@@ -26914,9 +26959,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:117:35",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:119:35",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 117,
+      "line": 119,
       "column": 35,
       "tag": "input",
       "events": [
@@ -26961,9 +27006,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:120:40",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:122:40",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 120,
+      "line": 122,
       "column": 40,
       "tag": "input",
       "events": [
@@ -27007,9 +27052,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:129:9",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:131:9",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 129,
+      "line": 131,
       "column": 9,
       "tag": "CurriculumPicker",
       "events": [
@@ -27051,9 +27096,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:130:37",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:132:37",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 130,
+      "line": 132,
       "column": 37,
       "tag": "ProductAction",
       "events": [
@@ -27097,9 +27142,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:135:5",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:137:5",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 135,
+      "line": 137,
       "column": 5,
       "tag": "RubricEditor",
       "events": [
@@ -27143,9 +27188,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:137:5",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:139:5",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 137,
+      "line": 139,
       "column": 5,
       "tag": "ClassroomPracticeEditor",
       "events": [
@@ -27189,9 +27234,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:143:5",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:145:5",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 143,
+      "line": 145,
       "column": 5,
       "tag": "ConfirmClassroomAction",
       "events": [
@@ -27233,9 +27278,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:171:5",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:173:5",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 171,
+      "line": 173,
       "column": 5,
       "tag": "ProductAction",
       "events": [
@@ -27277,9 +27322,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:215:7",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:218:7",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 215,
+      "line": 218,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -27321,9 +27366,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:220:25",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:223:25",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 220,
+      "line": 223,
       "column": 25,
       "tag": "ProductAction",
       "events": [
@@ -27367,22 +27412,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:226:7",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:229:7",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 226,
+      "line": 229,
       "column": 7,
-      "tag": "textarea",
-      "events": [
-        {
-          "event": "onChange",
-          "expression": "{event => editor.setValue({ ...editor.value, answer: event.target.value })}"
-        }
-      ],
-      "calls": [
-        "editor.setValue"
-      ],
+      "tag": "ClassroomDraftTextarea",
+      "events": [],
+      "calls": [],
       "disabled": "disabled={action.busy}",
-      "declarationSha256": "6fddb500bcb71f1d953c96c98bfbc2c905de5b69205911c4aab95c9ac148f918",
+      "declarationSha256": "208c8646a63cb2d18580655f9796e4d816216fe193cf803e79f743bf289c05bb",
       "routeIds": [
         "/dashboard/class/:classId",
         "/dashboard/classes",
@@ -27413,9 +27451,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:232:40",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:233:40",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 232,
+      "line": 233,
       "column": 40,
       "tag": "ConfirmClassroomAction",
       "events": [
@@ -27457,9 +27495,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:276:27",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:278:27",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 276,
+      "line": 278,
       "column": 27,
       "tag": "RubricScoring",
       "events": [
@@ -27503,22 +27541,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:280:7",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:282:7",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 280,
+      "line": 282,
       "column": 7,
-      "tag": "textarea",
-      "events": [
-        {
-          "event": "onChange",
-          "expression": "{event => editor.setValue({ ...editor.value, feedback: event.target.value })}"
-        }
-      ],
-      "calls": [
-        "editor.setValue"
-      ],
+      "tag": "ClassroomDraftTextarea",
+      "events": [],
+      "calls": [],
       "disabled": "disabled={action.busy}",
-      "declarationSha256": "adb2964a9c21005a0f6763dcf97fb0ac2155f29c976839058ffa90e33e4ed8c8",
+      "declarationSha256": "4cecaab1262adbb9c40ef85f5b9810c0de5e94b853f570868113d398e68d84c2",
       "routeIds": [
         "/dashboard/class/:classId",
         "/dashboard/classes",
@@ -27549,9 +27580,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:283:44",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:284:44",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 283,
+      "line": 284,
       "column": 44,
       "tag": "input",
       "events": [
@@ -27596,9 +27627,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:289:7",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:290:7",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 289,
+      "line": 290,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -27642,9 +27673,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:291:7",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:292:7",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 291,
+      "line": 292,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -27688,9 +27719,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:331:44",
+      "id": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx:332:44",
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "line": 331,
+      "line": 332,
       "column": 44,
       "tag": "LearnerDraft",
       "events": [
@@ -57414,9 +57445,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:73:9",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:91:9",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 73,
+      "line": 91,
       "column": 9,
       "tag": "ClassroomRoom",
       "events": [
@@ -57459,9 +57490,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:79:25",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:97:25",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 79,
+      "line": 97,
       "column": 25,
       "tag": "ProductAction",
       "events": [
@@ -57504,9 +57535,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:115:5",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:133:5",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 115,
+      "line": 133,
       "column": 5,
       "tag": "form",
       "events": [
@@ -57549,9 +57580,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:118:33",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:136:33",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 118,
+      "line": 136,
       "column": 33,
       "tag": "input",
       "events": [
@@ -57596,9 +57627,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:120:41",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:138:41",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 120,
+      "line": 138,
       "column": 41,
       "tag": "input",
       "events": [
@@ -57643,9 +57674,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:122:39",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:140:39",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 122,
+      "line": 140,
       "column": 39,
       "tag": "input",
       "events": [
@@ -57690,9 +57721,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:131:9",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:149:9",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 131,
+      "line": 149,
       "column": 9,
       "tag": "Link",
       "events": [],
@@ -57730,9 +57761,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:135:15",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:153:15",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 135,
+      "line": 153,
       "column": 15,
       "tag": "ProductAction",
       "events": [
@@ -57775,9 +57806,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:153:10",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:171:10",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 153,
+      "line": 171,
       "column": 10,
       "tag": "form",
       "events": [
@@ -57820,9 +57851,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:155:35",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:173:35",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 155,
+      "line": 173,
       "column": 35,
       "tag": "input",
       "events": [
@@ -57867,9 +57898,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:178:5",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:196:5",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 178,
+      "line": 196,
       "column": 5,
       "tag": "ClassroomSubmissionPanel",
       "events": [
@@ -57912,9 +57943,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:183:7",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:201:7",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 183,
+      "line": 201,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -57957,9 +57988,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:188:21",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:206:21",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 188,
+      "line": 206,
       "column": 21,
       "tag": "Link",
       "events": [],
@@ -57997,9 +58028,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:193:9",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:211:9",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 193,
+      "line": 211,
       "column": 9,
       "tag": "summary",
       "events": [],
@@ -58037,9 +58068,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:197:15",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:215:15",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 197,
+      "line": 215,
       "column": 15,
       "tag": "Link",
       "events": [],
@@ -58077,9 +58108,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:199:17",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:217:17",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 199,
+      "line": 217,
       "column": 17,
       "tag": "Link",
       "events": [],
@@ -58118,9 +58149,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:205:27",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:223:27",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 205,
+      "line": 223,
       "column": 27,
       "tag": "Link",
       "events": [],
@@ -58158,9 +58189,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:215:11",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:233:11",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 215,
+      "line": 233,
       "column": 11,
       "tag": "PublishedClasswork",
       "events": [
@@ -58203,9 +58234,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:244:11",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:262:11",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 244,
+      "line": 262,
       "column": 11,
       "tag": "Link",
       "events": [],
@@ -58243,9 +58274,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:254:17",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:272:17",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 254,
+      "line": 272,
       "column": 17,
       "tag": "ProductAction",
       "events": [
@@ -58288,9 +58319,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:293:11",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:311:11",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 293,
+      "line": 311,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -58335,9 +58366,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:294:11",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:312:11",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 294,
+      "line": 312,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -58382,9 +58413,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:297:11",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:315:11",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 297,
+      "line": 315,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -58429,9 +58460,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:301:15",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:319:15",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 301,
+      "line": 319,
       "column": 15,
       "tag": "ProductAction",
       "events": [
@@ -80704,6 +80735,10 @@
       "sourceSha256": "19cf28e13a2781c44dd3a78fb0c2d4538b414ee051eb01258019f5972e9e1db0"
     },
     {
+      "file": "frontend/src/components/dashboard/ClassroomDraftTextarea.jsx",
+      "sourceSha256": "73df72741803c3053739008312a46332f819d4d9e6a9f5614f907961e860015b"
+    },
+    {
       "file": "frontend/src/components/dashboard/ClassroomGradebook.jsx",
       "sourceSha256": "6182edb265823e869f32a5aad7e5cb2e62d7b9fbd3e0b2cba0fb2be50bf81e87"
     },
@@ -80717,11 +80752,11 @@
     },
     {
       "file": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx",
-      "sourceSha256": "afe5a6877ac60ddcf51210bc238d9a925fd032d534839d3ecad1c966f611e602"
+      "sourceSha256": "d44a336d77cb4998d846ed0d8ccd46423f261437c8d575ecd49a731fdb5024a0"
     },
     {
       "file": "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
-      "sourceSha256": "8903ece22433a660bf1ea472ca63603a3a9191431797f5e87554effeda44ab41"
+      "sourceSha256": "dd12641cd741a49e953c68a4a049f2f8215e628c26df213c3c684a9700217824"
     },
     {
       "file": "frontend/src/components/dashboard/ClassworkProjectSubmission.jsx",
@@ -81513,7 +81548,7 @@
     },
     {
       "file": "frontend/src/hooks/useClassroomDraft.js",
-      "sourceSha256": "0cfc3d72b59d717a546ecff6d3449ec1bb5add0606155ee2dbe590d1f14b5145"
+      "sourceSha256": "a9862826a0a95f290fd38c5208e6e827c950a5ddcc531bb4af8c9c2567333bec"
     },
     {
       "file": "frontend/src/hooks/useConnectedLearningOverview.js",
@@ -81921,7 +81956,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "sourceSha256": "d6ee0cfafe7c569ed75cc164cf4acde92f29d69c0bc2ae99222d70f920db9c94"
+      "sourceSha256": "3ee9f213fe6080dfe339a7256046cc5c43a296837b4c8562d83fb3046ccc0510"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountGuide.jsx",
@@ -82249,7 +82284,7 @@
     },
     {
       "file": "frontend/src/services/classroomClient.js",
-      "sourceSha256": "4ab8ae05efae835160e25b3405c08c66151f500cb7a33cdb678b46d1cf7a5067"
+      "sourceSha256": "3bcf922695069a1276efa178ab37ab6d5e9e995ff7ef06248a6d1ad71a0291a8"
     },
     {
       "file": "frontend/src/services/classroomCurriculum.js",
@@ -85157,6 +85192,22 @@
           "POST /api/workspaces/:workspaceId/submissions/:submissionId/reviews"
         ]
       },
+      "frontend/src/components/dashboard/ClassroomDraftTextarea.jsx": {
+        "profile": "authenticated-account",
+        "state": "connected",
+        "execution": "server",
+        "reason": "The private draft commands save the selected text and editor position. The field restores its confirmed position when it opens.",
+        "followUp": [
+          "ROLE-01",
+          "ROLE-02",
+          "SYNC-02"
+        ],
+        "endpoints": [
+          "POST /api/workspaces/:workspaceId/submissions/:submissionId/draft",
+          "POST /api/workspaces/:workspaceId/submissions/:submissionId/reviews",
+          "POST /api/workspaces/:workspaceId/submissions/:submissionId/study"
+        ]
+      },
       "frontend/src/components/dashboard/ClassroomPracticeEditor.jsx": {
         "profile": "authenticated-account",
         "state": "connected",
@@ -86442,6 +86493,7 @@
           "frontend/src/pages/dashboard/AccountClassroom.jsx",
           "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
           "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
+          "frontend/src/components/dashboard/ClassroomDraftTextarea.jsx",
           "frontend/src/components/dashboard/ClassroomPracticeEditor.jsx",
           "frontend/src/components/dashboard/ClassroomStudyPanel.jsx",
           "frontend/src/components/dashboard/ClassroomGradebook.jsx",
@@ -86450,7 +86502,7 @@
           "frontend/src/components/dashboard/ClassroomAssessment.jsx",
           "frontend/src/pages/dashboard/AccountLearners.jsx"
         ],
-        "reason": "PostgreSQL records enrollment, immutable assignment versions with pinned curriculum, private study and rehearsal attempts, submission and review revisions, and teacher gradebook filters. SSR restores the current authorized work.",
+        "reason": "PostgreSQL records enrollment, immutable assignment versions with pinned curriculum, private study and rehearsal attempts, submission and review revisions, private editor positions, and teacher gradebook filters. SSR restores the current authorized work.",
         "followUp": [
           "ROLE-01",
           "ROLE-02",
@@ -86885,11 +86937,11 @@
   "counts": {
     "routes": 71,
     "registeredEndpoints": 211,
-    "controlDeclarations": 1913,
-    "routeReachableDeclarations": 1176,
-    "controlFiles": 240,
+    "controlDeclarations": 1914,
+    "routeReachableDeclarations": 1177,
+    "controlFiles": 241,
     "states": {
-      "connected": 1093,
+      "connected": 1094,
       "preview": 18,
       "missing": 58,
       "intentionally-unreleased": 744

@@ -2315,6 +2315,22 @@
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/reviews"
       ]
     },
+    "frontend/src/components/dashboard/ClassroomDraftTextarea.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "The private draft commands save the selected text and editor position. The field restores its confirmed position when it opens.",
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/draft",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/reviews",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/study"
+      ]
+    },
     "frontend/src/components/dashboard/ClassroomPracticeEditor.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
@@ -3521,6 +3537,7 @@
         "frontend/src/pages/dashboard/AccountClassroom.jsx",
         "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
+        "frontend/src/components/dashboard/ClassroomDraftTextarea.jsx",
         "frontend/src/components/dashboard/ClassroomPracticeEditor.jsx",
         "frontend/src/components/dashboard/ClassroomStudyPanel.jsx",
         "frontend/src/components/dashboard/ClassroomGradebook.jsx",
@@ -3529,7 +3546,7 @@
         "frontend/src/components/dashboard/ClassroomAssessment.jsx",
         "frontend/src/pages/dashboard/AccountLearners.jsx"
       ],
-      "reason": "PostgreSQL records enrollment, immutable assignment versions with pinned curriculum, private study and rehearsal attempts, submission and review revisions, and teacher gradebook filters. SSR restores the current authorized work.",
+      "reason": "PostgreSQL records enrollment, immutable assignment versions with pinned curriculum, private study and rehearsal attempts, submission and review revisions, private editor positions, and teacher gradebook filters. SSR restores the current authorized work.",
       "followUp": [
         "ROLE-01",
         "ROLE-02",

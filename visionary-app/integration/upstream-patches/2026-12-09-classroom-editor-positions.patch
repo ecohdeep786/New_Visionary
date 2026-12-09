@@ -1,0 +1,10 @@
+diff --git a/backend/upstream/backend/prisma/schema.prisma b/backend/upstream/backend/prisma/schema.prisma
+index 14c0a8a9..c5bb5ab1 100644
+--- a/backend/upstream/backend/prisma/schema.prisma
++++ b/backend/upstream/backend/prisma/schema.prisma
+@@ -1795,0 +1796 @@ model ClassroomWorkDraft {
++  editorPosition Json? @map("editor_position")
+@@ -1811,0 +1813 @@ model ClassworkStudy {
++  editorPosition    Json? @map("editor_position")
+@@ -1875,0 +1878 @@ model ClassroomReviewDraft {
++  editorPosition     Json? @map("editor_position")

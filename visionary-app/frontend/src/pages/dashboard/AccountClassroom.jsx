@@ -62,6 +62,24 @@ function ClassroomPage({ scope, prepare }) {
     return () => controller.abort();
   }, [classId, client, key, prepare, role, refresh, tab, assignmentId, submissionId, study, studyVersion, filterStatus, filterAssignment, reviewLearner, reviewAfter]);
   const reload = useCallback(() => setRefresh(value => value + 1), []);
+  useEffect(() => {
+    if (!submissionId || !classroomRole(role)) return;
+    let timer;
+    const recheck = () => {
+      if (document.visibilityState !== 'visible') return;
+      clearTimeout(timer);
+      timer = setTimeout(reload, 100);
+    };
+    document.addEventListener('visibilitychange', recheck);
+    window.addEventListener('focus', recheck);
+    window.addEventListener('online', recheck);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', recheck);
+      window.removeEventListener('focus', recheck);
+      window.removeEventListener('online', recheck);
+    };
+  }, [reload, role, submissionId]);
   const onStep = useCallback(step => {
     if (!classId || !submissionId || params.get('step') === step) return;
     navigate(classroomLink(classId, { tab, assignment: assignmentId, submission: submissionId, step }), { replace: true });

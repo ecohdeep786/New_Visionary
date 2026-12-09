@@ -10,6 +10,7 @@ export function useClassroomDraft(initial, { write, read, validate = valid, norm
   const [value, setValue] = useState(initial.value);
   const [phase, setPhase] = useState('ready');
   const [conflictCode, setConflictCode] = useState('');
+  const [restoration, setRestoration] = useState(0);
   const pending = useRef(null);
   const busy = useRef(false);
   const active = useRef(true);
@@ -26,6 +27,7 @@ export function useClassroomDraft(initial, { write, read, validate = valid, norm
     if (!followSaved || dirty || busy.current || pending.current || phase === 'conflict' || initial.revision <= saved.revision) return;
     setSaved(initial);
     setValue(initial.value);
+    setRestoration(revision => revision + 1);
   }, [dirty, followSaved, initial, phase, saved.revision]);
   useEffect(() => {
     const dialog = leavePrompt.current;
@@ -87,12 +89,15 @@ export function useClassroomDraft(initial, { write, read, validate = valid, norm
       if (!active.current) return;
       pending.current = null;
       setSaved(current);
-      if (!keep) setValue(current.value);
+      if (!keep) {
+        setValue(current.value);
+        setRestoration(revision => revision + 1);
+      }
       setPhase('saved');
     } catch {
       if (active.current) setPhase('conflict');
     } finally { busy.current = false; }
   }
 
-  return { value, setValue, saved, phase, conflictCode, dirty, unsettled, canSave, save, resolve, blocker, leavePrompt };
+  return { value, setValue, saved, phase, conflictCode, restoration, dirty, unsettled, canSave, save, resolve, blocker, leavePrompt };
 }

@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { liveIdentity, loginViaUi } from './qa-session.mjs';
 
-const base = 'http://127.0.0.1:5197';
+const base = process.env.VISIONARY_CLASSROOM_QA_ORIGIN ?? 'http://127.0.0.1:5197';
+assert.ok(['http://127.0.0.1:5197', 'http://localhost:5220'].includes(base), 'Use a disposable loopback preview.');
 const evidence = process.argv[2];
 const commit = process.env.VISIONARY_CLASSROOM_QA_COMMIT;
 const teacher = {
@@ -91,14 +92,50 @@ async function command(page, path, buttonName, confirmation) {
   return { data, request: response.request().postDataJSON() };
 }
 
+async function selectDraftText(page, field, path) {
+  await field.focus();
+  const response = page.waitForResponse(reply => reply.url() === base + path &&
+    reply.request().method() === 'POST' && reply.status() === 200);
+  await field.evaluate(node => {
+    node.setSelectionRange(5, 13, 'backward');
+    node.scrollTop = 60;
+    document.dispatchEvent(new Event('selectionchange'));
+    node.dispatchEvent(new Event('scroll'));
+  });
+  const request = (await response).request().postDataJSON();
+  await saved(page);
+  assert.deepEqual([request.editorPosition.start, request.editorPosition.end, request.editorPosition.direction], [5, 13, 'backward']);
+  assert.ok(request.editorPosition.scrollTop > 0);
+  assert.equal(typeof request.editorPosition.anchorOffset, 'number');
+  return request;
+}
+
+async function restoredEditor(page, field, position) {
+  const id = await field.getAttribute('id');
+  await page.waitForFunction(({ id, position }) => {
+    const input = document.getElementById(id);
+    return input && input.selectionStart === position.start && input.selectionEnd === position.end &&
+      input.selectionDirection === position.direction &&
+      Math.abs(input.scrollTop - Math.min(position.scrollTop, input.scrollHeight - input.clientHeight)) <= 1;
+  }, { id, position });
+  const canSee = await field.evaluate(input => {
+    const rect = input.getBoundingClientRect();
+    const main = input.closest('main').getBoundingClientRect();
+    return rect.bottom > main.top && rect.top < main.bottom;
+  });
+  assert.equal(canSee, true);
+}
+
 try {
   const firstTeacher = await device(teacher);
   const className = 'Cell science workshop ' + randomUUID().slice(0, 6);
   const title = 'Cell observation response';
   const instructions = 'Describe what you observed under the microscope and support your conclusion with one detail.';
-  const firstAnswer = 'I observed a rectangular boundary and distinct structures in the onion cells.';
+  const firstAnswer = 'I observed a rectangular boundary and distinct structures in the onion cells.' +
+    '\nI checked the outline against another view of the same slide.'.repeat(12);
   const nextAnswer = 'The boundary was rigid and rectangular. I used the stain to distinguish each nucleus.';
-  const firstFeedback = 'Explain which observation supports your conclusion.';
+  const firstFeedback = 'Explain which observation supports your conclusion.' +
+    '\nUse a specific observation from the slide to support your claim.'.repeat(10);
   const lastFeedback = 'You connected the visible boundary and nucleus to specific observations.';
   const day = 24 * 60 * 60 * 1000;
   const dueDate = new Date(Date.now() + day).toISOString().slice(0, 10);
@@ -289,8 +326,20 @@ try {
   const resumeUrl = lp.url();
   const submissionId = new URL(resumeUrl).searchParams.get('submission');
   const submissionPath = '/submissions/' + submissionId;
+  const workPath = api(firstLearner, submissionPath + '/draft');
+  const workRequest = await selectDraftText(lp, lp.getByLabel('Your response'), workPath);
   const privateDraft = expectStatus(await read(firstLearner, submissionPath));
   assert.equal(privateDraft.draft.answer, firstAnswer);
+  assert.deepEqual(privateDraft.draft.editorPosition, workRequest.editorPosition);
+  assert.equal(expectStatus(await call(lp, workPath, lm.personId, workRequest)).revision, privateDraft.draft.revision);
+  const shifted = { ...workRequest.editorPosition, start: 6 };
+  assert.equal(expectStatus(await call(lp, workPath, lm.personId, { ...workRequest, editorPosition: shifted }), 409).code, 'command_conflict');
+  expectStatus(await call(lp, workPath, lm.personId, { ...workRequest, commandId: randomUUID(),
+    expectedRevision: privateDraft.draft.revision, editorPosition: { ...shifted, end: firstAnswer.length + 1 } }), 400);
+  expectStatus(await call(lp, workPath, lm.personId, {
+    version: 1, commandId: randomUUID(), expectedRevision: privateDraft.draft.revision, answer: firstAnswer, step: 'respond',
+  }));
+  assert.deepEqual(expectStatus(await read(firstLearner, submissionPath)).draft.editorPosition, workRequest.editorPosition);
   assert.equal((await read(firstTeacher, submissionPath)).status, 404);
   assert.equal(expectStatus(await read(firstTeacher, classPath + '/gradebook')).items.length, 0);
   assert.equal(expectStatus(await read(firstTeacher, classPath + '/review-queue')).items.length, 0);
@@ -313,21 +362,26 @@ try {
   await mobile.screenshot({ path: join(evidence, 'learner-continue-home.png'), animations: 'disabled' });
   await learnerResume.click();
   assert.equal(await mobile.getByLabel('Your response').inputValue(), firstAnswer);
+  await restoredEditor(mobile, mobile.getByLabel('Your response'), workRequest.editorPosition);
   await mobile.screenshot({ path: join(evidence, 'learner-mobile-resume.png'), animations: 'disabled' });
   await link(mobile, 'Private study').click();
-  const question = 'Which of my observations best explains the difference between the two samples?';
+  const question = 'Which of my observations best explains the difference between the two samples?' +
+    '\nI want to connect the description of each cell to the right observation.'.repeat(10);
+  const studyPath = submissionPath + '/study';
   await mobile.getByLabel('Your private question', { exact: true }).fill(question);
+  await saved(mobile);
+  const studyRequest = await selectDraftText(mobile, mobile.getByLabel('Your private question'), api(secondLearner, studyPath));
   await button(mobile, 'Rehearsal').click();
   await saved(mobile);
   await button(mobile, 'Next question').click();
   await mobile.getByText('Question 2 of 2', { exact: true }).waitFor();
   await mobile.getByRole('radio', { name: authored[1].options[0], exact: true }).check();
   await saved(mobile);
-  const studyPath = submissionPath + '/study';
   const studyUrl = mobile.url();
   const privateStudy = expectStatus(await read(secondLearner, studyPath));
   assert.deepEqual(privateStudy.curriculum.reference, material.reference);
   assert.equal(privateStudy.draft.question, question);
+  assert.deepEqual(privateStudy.draft.editorPosition, studyRequest.editorPosition);
   assert.equal(privateStudy.draft.position, 1);
   assert.equal(privateStudy.draft.choice, 0);
   assert.equal(privateStudy.result, null);
@@ -348,6 +402,12 @@ try {
   const selected = mobile.getByRole('radio', { name: authored[1].options[0], exact: true });
   assert.equal(await selected.isChecked(), true);
   await mobile.screenshot({ path: join(evidence, 'learner-rehearsal-resume.png'), animations: 'disabled' });
+  await button(mobile, 'Question').click();
+  await restoredEditor(mobile, mobile.getByLabel('Your private question'), studyRequest.editorPosition);
+  await saved(mobile);
+  await mobile.screenshot({ path: join(evidence, 'learner-study-question-resume.png'), animations: 'disabled' });
+  await button(mobile, 'Rehearsal').click();
+  await saved(mobile);
   const checked = await command(mobile, api(secondLearner, studyPath + '/attempts'), 'Check answer');
   await mobile.getByText(authored[1].explanation, { exact: true }).waitFor();
   assert.deepEqual(expectStatus(await call(mobile, api(secondLearner, studyPath + '/attempts'), lm.personId, checked.request)), checked.data);
@@ -396,6 +456,7 @@ try {
   await tp.getByLabel('Feedback', { exact: true }).fill(firstFeedback);
   await tp.getByLabel('Observation score', { exact: true }).fill('4');
   await saved(tp);
+  const feedbackRequest = await selectDraftText(tp, tp.getByLabel('Feedback', { exact: true }), api(firstTeacher, submissionPath + '/reviews'));
   const pendingDraft = expectStatus(await read(firstTeacher, queuePath)).items[0];
   assert.equal(pendingDraft.hasDraft, true);
   assert.equal(pendingDraft.feedback, undefined);
@@ -406,6 +467,7 @@ try {
   assert.equal(beforeRelease.history[0].review, null);
   const partial = expectStatus(await read(firstTeacher, submissionPath)).reviewDraft;
   assert.deepEqual(partial.rubricScores, [{ criterionId: rubric[0].id, points: 4 }]);
+  assert.deepEqual(partial.editorPosition, feedbackRequest.editorPosition);
   assert.equal(partial.points, null);
   await tp.context().close();
   mark('A separate mobile sign-in continued the exact response and step from SSR Home, then submitted once. The teacher saved a private review.');
@@ -443,6 +505,7 @@ try {
   try {
     assert.equal(await desktop.getByLabel('Feedback', { exact: true }).inputValue({ timeout: 8000 }), firstFeedback);
     assert.equal(await desktop.getByLabel('Observation score', { exact: true }).inputValue(), '4');
+    await restoredEditor(desktop, desktop.getByLabel('Feedback', { exact: true }), feedbackRequest.editorPosition);
   } catch (failure) {
     console.error('Review restore:', { url: desktop.url(), main: (await desktop.locator('main').innerText()).slice(0, 1500) });
     throw failure;
@@ -453,6 +516,7 @@ try {
   });
   assert.equal(expectStatus(partialGrade, 409).code, 'rubric_scores_required');
   await desktop.screenshot({ path: join(evidence, 'teacher-review-resume.png'), animations: 'disabled' });
+  mark('The response, study question and teacher feedback restored their text selection and editor scroll. Older clients retained the position, replay returned the original receipt, and an invalid selection or changed replay was refused.');
   await command(desktop, api(secondTeacher, submissionPath + '/return'), 'Return for revision');
   assert.deepEqual(expectStatus(await read(secondTeacher, queuePath)).items, []);
   await openServerPage(mobile, base + '/dashboard/home', 'Continue classwork');

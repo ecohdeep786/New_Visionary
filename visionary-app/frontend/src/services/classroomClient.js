@@ -27,6 +27,22 @@ const queueCursor = value => {
 };
 const points = value => number(value, 0) && value <= 10000;
 
+function validEditorPosition(position, text) {
+  if (position === undefined || position === null) return true;
+  return typeof position === 'object' && !Array.isArray(position) &&
+    Object.keys(position).sort().join(',') === 'anchorOffset,direction,end,scrollTop,start' &&
+    number(position.start, 0) && number(position.end, position.start) && position.end <= text.length &&
+    ['forward', 'backward', 'none'].includes(position.direction) &&
+    number(position.scrollTop, 0) && position.scrollTop <= 1000000 &&
+    (position.anchorOffset === null || Number.isSafeInteger(position.anchorOffset) && Math.abs(position.anchorOffset) <= 1000000);
+}
+
+export function classroomEditorPosition(position) {
+  if (!position) return null;
+  const { start, end, direction, scrollTop, anchorOffset } = position;
+  return { start, end, direction, scrollTop, anchorOffset };
+}
+
 export function classroomLink(classId, params = {}) {
   const query = new URLSearchParams(Object.entries(params).filter(([, value]) => value));
   return '/dashboard/class/' + id(classId) + (query.size ? '?' + query : '');
@@ -110,6 +126,7 @@ function confirmedStudy(reply, submissionId, requested) {
   const checkAttempt = item => cast(item?.position, item?.choice) && number(item.round, 0) &&
     typeof item.correct === 'boolean' && date(item.attemptedAt);
   if (!number(draft?.revision, 0) || !number(draft.round, 0) || !valid(draft.question, 0, 8000) ||
+      !validEditorPosition(draft.editorPosition, draft.question) ||
       !number(draft.position, 0) || draft.position >= Math.max(1, questions.length) ||
       (draft.choice !== null && !cast(draft.position, draft.choice)) ||
       (draft.mode !== 'question' && (draft.mode !== 'practice' || questions.length === 0)) ||
@@ -253,8 +270,10 @@ export function classroomClient(scope, active, currentAccount, request = transpo
           !classroomId(assignment?.assignmentId) || !published(assignment, assignment.assignmentId) ||
           !number(reply.currentAssignmentVersion, assignment.version) ||
           (role === 'teacher' ? draft !== null || !valid(reply.learnerName, 1, 100) : reviewDraft !== null || reply.learnerName !== null) ||
-          (draft !== null && (!number(draft?.revision) || !valid(draft.answer, 0, 12000) || !classroomSteps.includes(draft.step) || !date(draft.updatedAt))) ||
+          (draft !== null && (!number(draft?.revision) || !valid(draft.answer, 0, 12000) || !classroomSteps.includes(draft.step) ||
+            !validEditorPosition(draft.editorPosition, draft.answer) || !date(draft.updatedAt))) ||
           (reviewDraft !== null && (!number(reviewDraft?.revision, 0) || !valid(reviewDraft.feedback, 0, 6000) ||
+            !validEditorPosition(reviewDraft.editorPosition, reviewDraft.feedback) ||
             !confirmedRubricScores(reviewDraft.rubricScores, assignment.rubric) ||
             (assignment.rubric.length > 0 && reviewDraft.points !== null) ||
             (reviewDraft.points !== null && (!points(reviewDraft.points) || reviewDraft.points > assignment.maxPoints)))) ||

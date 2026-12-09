@@ -1,16 +1,17 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { classroomConflict, classroomRevisionConflict, classroomUnavailable, completePracticeQuestions, type ClassroomActor,
+import { classroomConflict, classroomRevisionConflict, classroomUnavailable, completePracticeQuestions, storedEditorPosition,
+  type ClassroomActor, type ClassroomEditorPosition,
   type CurriculumReference, type PracticeQuestion, type studyAttempt, type studyPosition } from './classroom-contract';
 import { ClassroomDatabase, type ClassroomTx } from './classroom-database';
 import { assignedCurriculum } from './classroom-curriculum';
 import { classEnvelope, classRole, classroomCommand, scopedSubmission } from './classroom-scope';
 
 type Study = { question: string; mode: 'question' | 'practice'; position: number; choice: number | null;
-  revision: number; round: number; updatedAt: Date | null };
+  editorPosition: ClassroomEditorPosition | null; revision: number; round: number; updatedAt: Date | null };
 type Attempt = { position: number; round: number; choice: number; correct: boolean; attemptedAt: Date };
 
-const initial: Study = { question: '', mode: 'question', position: 0, choice: null, revision: 0, round: 0, updatedAt: null };
+const initial: Study = { question: '', mode: 'question', position: 0, choice: null, editorPosition: null, revision: 0, round: 0, updatedAt: null };
 const unavailablePractice = () => classroomConflict('study_practice_unavailable', 'This assignment version has no practice for that position.');
 const attempted = () => classroomConflict('study_attempt_recorded', 'This answer was already checked. Start another attempt to answer again.');
 
@@ -20,7 +21,7 @@ async function scopedStudy(tx: ClassroomTx, actor: ClassroomActor, submissionId:
   const historic = version !== submission.assignment_version;
   if (write && historic) throw classroomConflict('study_version_changed', 'The assignment version changed. Open the current study to continue.');
   const [stored] = await tx.$queryRaw<Study[]>`
-    SELECT question,mode,position,selected_option AS choice,revision,round,updated_at AS "updatedAt" FROM classwork_studies
+    SELECT question,mode,position,selected_option AS choice,editor_position AS "editorPosition",revision,round,updated_at AS "updatedAt" FROM classwork_studies
     WHERE submission_id=${submissionId}::uuid AND assignment_version=${version}`;
   const [source] = await tx.$queryRaw<{ title: string; instructions: string; practice: PracticeQuestion[]; curriculum: CurriculumReference | null }[]>`
     SELECT title,instructions,practice_questions AS practice,curriculum_link AS curriculum FROM assignment_versions
@@ -89,13 +90,14 @@ export class ClassworkStudyService {
         if (!moved && input.choice !== current.choice && await currentAttempt(tx, id, version, current)) throw attempted();
         const revision = current.revision + 1;
         const round = moved ? current.round + 1 : current.round;
+        const position = storedEditorPosition(input.editorPosition, input.question, current.question, current.editorPosition);
         await tx.$executeRaw`
-          INSERT INTO classwork_studies(submission_id,assignment_id,assignment_version,question,mode,position,selected_option,revision,round)
+          INSERT INTO classwork_studies(submission_id,assignment_id,assignment_version,question,mode,position,selected_option,revision,round,editor_position)
           VALUES (${id}::uuid,${submission.assignment_id}::uuid,${version},${input.question},${input.mode},
-            ${input.position},${input.choice}::int,${revision},${round})
+            ${input.position},${input.choice}::int,${revision},${round},${position}::jsonb)
           ON CONFLICT(submission_id,assignment_version) DO UPDATE SET question=EXCLUDED.question,mode=EXCLUDED.mode,
             position=EXCLUDED.position,selected_option=EXCLUDED.selected_option,revision=EXCLUDED.revision,round=EXCLUDED.round,
-            updated_at=clock_timestamp()`;
+            editor_position=EXCLUDED.editor_position,updated_at=clock_timestamp()`;
         return { id, revision, assignmentVersion: version };
       });
     });

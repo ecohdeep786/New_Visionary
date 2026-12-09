@@ -932,6 +932,22 @@
           "afterSha256": "7b29e8e6416dcc41d58b9f5712d7394218297a25840825d9d030e352dd5d7fd8"
         }
       ]
+    },
+    {
+      "id": "2026-12-09-classroom-editor-positions",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, WP-05 and AC-23.",
+      "reason": "Store private Classroom editor positions in the same revisions as responses, reviews and study questions.",
+      "diff": "integration/upstream-patches/2026-12-09-classroom-editor-positions.patch",
+      "diffSha256": "a405d6034807610359967269add13350e2d57fc0d4d2a5c2457418e135430ce0",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "7b29e8e6416dcc41d58b9f5712d7394218297a25840825d9d030e352dd5d7fd8",
+          "afterSha256": "54088007fd92319a9ecdc7169acf7cf3ca9f478060855b793b59434c74dc8716"
+        }
+      ]
     }
   ]
 }

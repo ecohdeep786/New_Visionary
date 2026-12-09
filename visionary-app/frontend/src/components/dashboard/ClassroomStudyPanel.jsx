@@ -3,15 +3,18 @@ import { Link, useNavigate } from 'react-router-dom';
 import ProductAction from '@/components/ui/ProductAction';
 import { useClassroomDraft } from '@/hooks/useClassroomDraft';
 import { useClassroomCommand } from '@/hooks/useClassroomCommand';
-import { classroomLink } from '@/services/classroomClient';
+import { classroomEditorPosition, classroomLink } from '@/services/classroomClient';
 import ClassroomDraftStatus from './ClassroomDraftStatus';
+import ClassroomDraftTextarea from './ClassroomDraftTextarea';
 import { AssignedCurriculum } from './ClassroomCurriculumLibrary';
 
-const values = draft => ({ question: draft.question, mode: draft.mode, position: draft.position, choice: draft.choice });
+const values = draft => ({ question: draft.question, mode: draft.mode, position: draft.position, choice: draft.choice,
+  editorPosition: classroomEditorPosition(draft.editorPosition) });
 const askLink = ({ id, archived }) => '/dashboard/ask?' + new URLSearchParams({ conversation: id, ...(archived && { archived: '1' }) });
 
 export default function ClassroomStudyPanel({ study, submission, client, t }) {
-  const [current, setCurrent] = useState(study);
+  const [checked, setChecked] = useState(null);
+  const current = checked && checked.draft.revision > study.draft.revision ? checked : study;
   const path = { assignment: current.assignmentId, submission: current.submissionId };
   return <section className="v-classroom-card" aria-label={t('Private study')}>
     <div className="v-classroom-actions">
@@ -40,7 +43,7 @@ export default function ClassroomStudyPanel({ study, submission, client, t }) {
         <ProductAction to={askLink(current.guideConversation)}>{t('Open Ask conversation')}</ProductAction>
       </div>}
       <PracticeAttempts study={current} t={t} />
-    </section> : <StudyEditor key={current.draft.revision} study={current} client={client} t={t} onCommit={setCurrent} />}
+    </section> : <StudyEditor key={checked?.draft.revision ?? 0} study={current} client={client} t={t} onCommit={setChecked} />}
   </section>;
 }
 
@@ -60,7 +63,7 @@ function StudyEditor({ study, client, t, onCommit }) {
   const { assignmentVersion, submissionId } = study;
   const fieldId = useId();
   const choicesId = useId();
-  const [confirmed, setConfirmed] = useState(study);
+  const [readback, setReadback] = useState(study);
   const action = useClassroomCommand();
   const navigate = useNavigate();
   const read = async () => {
@@ -69,13 +72,15 @@ function StudyEditor({ study, client, t, onCommit }) {
     return snapshot;
   };
   const editor = useClassroomDraft({ revision: study.draft.revision, value: values(study.draft) }, {
+    followSaved: true,
     write: (value, commandId, expectedRevision) => client.saveStudy(submissionId, { ...value, assignmentVersion, expectedRevision, commandId }),
     read: async () => {
       const snapshot = await read();
-      setConfirmed(snapshot);
+      setReadback(snapshot);
       return { revision: snapshot.draft.revision, value: values(snapshot.draft) };
     },
   });
+  const confirmed = study.draft.revision === editor.saved.revision ? study : readback;
   const { question, mode, position, choice } = editor.value;
   const practice = study.questions[position];
   const result = confirmed.result?.position === position && confirmed.result.choice === choice ? confirmed.result : null;
@@ -119,8 +124,7 @@ function StudyEditor({ study, client, t, onCommit }) {
     {mode === 'question' ? <>
       <div className="v-classroom-field">
         <label htmlFor={fieldId}>{t('Your private question')}</label>
-        <textarea id={fieldId} className="v-field v-classroom-text" value={question} maxLength={2000}
-          disabled={action.busy} onChange={event => editor.setValue({ ...editor.value, question: event.target.value })} />
+        <ClassroomDraftTextarea id={fieldId} editor={editor} name="question" maxLength={2000} disabled={action.busy} />
       </div>
       <p className="v-muted">{t('Save a question to return to later. Your teacher can only see work you submit.')}</p>
       {study.askAvailable && !hasConversation && question.length > 4000 &&
