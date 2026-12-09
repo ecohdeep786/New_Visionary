@@ -29,7 +29,7 @@ import { classroomClient, classroomRole, classroomSelection, learnerDirectorySel
 import { curriculumCatalogSelection } from './services/classroomCurriculum';
 import { createLearningClosure, listPracticeQueue, listPracticeTracks, listRecentLearning, listSavedLearning } from './services/connectedLearning';
 import { learningResumeClient, readLearningIntelligence } from './services/learningResumeClient';
-import { localMigrationClient } from './services/localMigrationClient';
+import { earlierClassroomStudySelection, localMigrationClient } from './services/localMigrationClient';
 import { createLearningLibrary, createReadingPositionClient } from './services/learningLibrary';
 import { accountLocale, workspaceErrorCopy } from './hooks/ConnectedWorkspaceProvider';
 import { guideClient, guideConversationKey, guideHistoryKey, guideSelection, resolvedGuideSelection } from './services/guideClient';
@@ -306,7 +306,18 @@ async function pageSession(url, read) {
     const active = workspaces.find(row => row.id === preference.lastWorkspaceId) || personal;
     session.workspace = { status: 'ready', workspaces, activeId: active.id, preference, error: '' };
     const classPath = /^\/dashboard\/class\/([^/]+)$/.exec(url.pathname);
-    if (classPath || ['/dashboard/classes', '/dashboard/prepare'].includes(url.pathname)) {
+    if (url.pathname === '/dashboard/classes' && url.searchParams.get('view') === 'earlier-study') {
+      const workspaceId = active.id;
+      const unavailable = { workspaceId, unavailable: true };
+      if (active.id !== personal.id || classroomRole(account.identity) !== 'learner' || !account.account_features?.classroom_study_transfer) {
+        session.classroomStudyArchive = unavailable;
+      } else {
+        const transfer = localMigrationClient(uid, workspaceId, () => uid, (path, options) => read('/account/migration/local' + path, options));
+        session.classroomStudyArchive = await transfer.earlierStudies(earlierClassroomStudySelection(url.searchParams)).then(
+          data => ({ workspaceId, data }),
+          error => [400, 401, 403, 404, 409].includes(error?.status) ? unavailable : { workspaceId, retry: true });
+      }
+    } else if (classPath || ['/dashboard/classes', '/dashboard/prepare'].includes(url.pathname)) {
       const scope = { personId: uid, workspaceId: active.id, role: account.identity };
       const unavailable = { workspaceId: active.id, unavailable: true };
       if (!classroomRole(scope.role)) session.classroom = unavailable;

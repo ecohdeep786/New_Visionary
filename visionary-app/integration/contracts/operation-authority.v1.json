@@ -1504,6 +1504,13 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "GET /api/account/migration/local/classroom-studies",
+      "profile": "deviceTransfer",
+      "controller": "LocalMigrationController",
+      "sourceFile": "backend/upstream/backend/src/migration/local-migration.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "GET /api/account/migration/local/status",
       "profile": "deviceTransfer",
       "controller": "LocalMigrationController",
@@ -3569,6 +3576,7 @@
       "registeredRoutes": [
         "GET /api/account/migration/local/status",
         "GET /api/account/migration/local/classroom-preview",
+        "GET /api/account/migration/local/classroom-studies",
         "POST /api/account/migration/local/sessions",
         "POST /api/account/migration/local/:migrationId/batches",
         "POST /api/account/migration/local/:migrationId/commit"
@@ -4205,7 +4213,7 @@
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "sha256Lf": "35a2ed6ccde17e183e6a6217cab3e79ff04bf337cddc23295e711a4422dc1460"
+      "sha256Lf": "71334ef1593602ba0290f0f8ce70c59029f678d8e726a4f3a396bd619038d749"
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
@@ -4381,7 +4389,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.service.ts",
-      "sha256Lf": "87f0b87846400b1e4d5a4cd89065ad4a450612ddeeefbbd890cd03d33af8a7d6"
+      "sha256Lf": "2ac2e30529f8e48b9c45e0aa2210884964dc146e63173e5a07dc222a8f861f6b"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/account-storage.ts",
@@ -4421,7 +4429,7 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "6b2ab494f87d706cb13f6e6fe3917bc6fbd06097aee87b7eb32132e9ea211378"
+      "sha256Lf": "75a7ff717ade7fac4ccf0858cb480549213f04961ce07d814b29c454047c733c"
     },
     {
       "file": "backend/upstream/backend/src/continuity/activity.contract.ts",
@@ -4457,15 +4465,19 @@
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.contract.ts",
-      "sha256Lf": "7aaeee02792a46d6e506ef89ae72f9410c870cf3690fe36ccacdb6f7d2057353"
+      "sha256Lf": "f424886b9b60c79c259fa8dfdfdd99ca12b50f1f790106ee4dc412501d996c09"
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.service.ts",
-      "sha256Lf": "30af5bf95a40861c649373a603371d71f3a0bf525d6beaf7d4053b116e80b6bd"
+      "sha256Lf": "8b8e7e05960b08a4494ec24bdd8102a086d4268415bd47cfb65dcb78375d1e1b"
     },
     {
       "file": "backend/upstream/backend/src/migration/device-classwork-transfer.ts",
       "sha256Lf": "9f1a8f7e9b862e2deed9eec1e6e9c46c8442737832c522f263c7c6084fbed316"
+    },
+    {
+      "file": "backend/upstream/backend/src/migration/device-study-transfer.ts",
+      "sha256Lf": "e02fa2747f1fb47acae4db6db79bac4eaf64a14e6632bd247cf84275763a25ac"
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.contract.ts",
@@ -5061,19 +5073,19 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "6b2ab494f87d706cb13f6e6fe3917bc6fbd06097aee87b7eb32132e9ea211378"
+      "sha256Lf": "75a7ff717ade7fac4ccf0858cb480549213f04961ce07d814b29c454047c733c"
     },
     {
       "file": "backend/upstream/backend/src/platform/product-page.ts",
-      "sha256Lf": "f81d2bf6e9ac7771da80e6bd120ccd6ba4726a34245810ecc41b316b29ae4c54"
+      "sha256Lf": "4e5e03922276d06f4a25ca3c6aa8b7299f4ef86e74b498034bbe7d9029829a4a"
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "e145f8b76d157547e9dfaaf7f7ca6f572104a735abb72819d8194253ec363422"
+      "sha256Lf": "859c3d5f9000b569820b2b393627244de856a5ea3b8faa08301751300fe9fff6"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "f4bd5619b5133a08263d8231da9db33b720488f5e7cfb818d39e38e72659b41e"
+      "sha256Lf": "c07307dd5dc9beebd2bcd31e091f6d492c44be78af5af415d56a7025d9b2a69b"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

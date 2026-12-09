@@ -7882,6 +7882,7 @@
         "frontend/src/components/dashboard/ClassroomGradebook.jsx",
         "frontend/src/components/dashboard/ClassroomPracticeEditor.jsx",
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx",
         "frontend/src/components/dashboard/ClassroomStudyPanel.jsx",
         "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
         "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
@@ -7927,6 +7928,8 @@
         "frontend/src/lib/connectionAvailability.js",
         "frontend/src/lib/dashboardNavigation.js",
         "frontend/src/lib/datetime.js",
+        "frontend/src/lib/deviceTransferCopy.js",
+        "frontend/src/lib/downloadText.js",
         "frontend/src/lib/feedbackCopy.js",
         "frontend/src/lib/guideCopy.js",
         "frontend/src/lib/learningCopy.js",
@@ -7958,6 +7961,9 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/legacyStorageGuard.ts",
+        "frontend/src/services/localMigrationClient.ts",
+        "frontend/src/services/localMigrationService.ts",
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationNotificationsClient.js",
         "frontend/src/services/organizationPolicy.js",
@@ -8024,6 +8030,11 @@
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx:40:11",
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx:47:31",
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx:56:11",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:49:20",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:76:57",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:78:9",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:94:15",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:101:9",
         "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:27:47",
         "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:34:9",
         "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:46:18",
@@ -8108,30 +8119,30 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:91:9",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:97:25",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:133:5",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:136:33",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:138:41",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:140:39",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:149:9",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:153:15",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:171:10",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:173:35",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:196:5",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:201:7",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:206:21",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:211:9",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:215:15",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:217:17",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:223:27",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:233:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:262:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:272:17",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:311:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:312:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:315:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:319:15",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:103:9",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:109:25",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:150:5",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:153:33",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:155:41",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:157:39",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:166:9",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:170:15",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:188:10",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:190:35",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:213:5",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:218:7",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:223:21",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:228:9",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:232:15",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:234:17",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:240:27",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:250:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:279:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:289:17",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:328:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:329:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:332:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:336:15",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -8141,6 +8152,7 @@
         "test-invoice-and-family",
         "feedback-receipt",
         "workspace-role-switching",
+        "device-learning-transfer",
         "classroom-assignment-submission"
       ]
     },
@@ -8468,12 +8480,13 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:267:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:207:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:220:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:292:18",
-        "frontend/src/components/continuity/MigrationReview.jsx:293:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:294:46",
-        "frontend/src/components/continuity/MigrationReview.jsx:297:76",
+        "frontend/src/components/continuity/MigrationReview.jsx:226:7",
+        "frontend/src/components/continuity/MigrationReview.jsx:241:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:325:18",
+        "frontend/src/components/continuity/MigrationReview.jsx:326:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:327:46",
+        "frontend/src/components/continuity/MigrationReview.jsx:330:76",
+        "frontend/src/components/continuity/MigrationReview.jsx:333:64",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
@@ -10716,6 +10729,7 @@
         "frontend/src/components/dashboard/ClassroomGradebook.jsx",
         "frontend/src/components/dashboard/ClassroomPracticeEditor.jsx",
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx",
         "frontend/src/components/dashboard/ClassroomStudyPanel.jsx",
         "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
         "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
@@ -10761,6 +10775,8 @@
         "frontend/src/lib/connectionAvailability.js",
         "frontend/src/lib/dashboardNavigation.js",
         "frontend/src/lib/datetime.js",
+        "frontend/src/lib/deviceTransferCopy.js",
+        "frontend/src/lib/downloadText.js",
         "frontend/src/lib/feedbackCopy.js",
         "frontend/src/lib/guideCopy.js",
         "frontend/src/lib/learningCopy.js",
@@ -10792,6 +10808,9 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/legacyStorageGuard.ts",
+        "frontend/src/services/localMigrationClient.ts",
+        "frontend/src/services/localMigrationService.ts",
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationNotificationsClient.js",
         "frontend/src/services/organizationPolicy.js",
@@ -10858,6 +10877,11 @@
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx:40:11",
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx:47:31",
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx:56:11",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:49:20",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:76:57",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:78:9",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:94:15",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:101:9",
         "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:27:47",
         "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:34:9",
         "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:46:18",
@@ -10942,30 +10966,30 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:91:9",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:97:25",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:133:5",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:136:33",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:138:41",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:140:39",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:149:9",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:153:15",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:171:10",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:173:35",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:196:5",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:201:7",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:206:21",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:211:9",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:215:15",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:217:17",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:223:27",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:233:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:262:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:272:17",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:311:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:312:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:315:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:319:15",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:103:9",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:109:25",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:150:5",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:153:33",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:155:41",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:157:39",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:166:9",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:170:15",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:188:10",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:190:35",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:213:5",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:218:7",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:223:21",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:228:9",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:232:15",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:234:17",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:240:27",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:250:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:279:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:289:17",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:328:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:329:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:332:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:336:15",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -10975,6 +10999,7 @@
         "test-invoice-and-family",
         "feedback-receipt",
         "workspace-role-switching",
+        "device-learning-transfer",
         "classroom-assignment-submission"
       ]
     },
@@ -11004,6 +11029,7 @@
         "frontend/src/components/dashboard/ClassroomGradebook.jsx",
         "frontend/src/components/dashboard/ClassroomPracticeEditor.jsx",
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx",
         "frontend/src/components/dashboard/ClassroomStudyPanel.jsx",
         "frontend/src/components/dashboard/ClassroomWorkPanels.jsx",
         "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
@@ -11049,6 +11075,8 @@
         "frontend/src/lib/connectionAvailability.js",
         "frontend/src/lib/dashboardNavigation.js",
         "frontend/src/lib/datetime.js",
+        "frontend/src/lib/deviceTransferCopy.js",
+        "frontend/src/lib/downloadText.js",
         "frontend/src/lib/feedbackCopy.js",
         "frontend/src/lib/guideCopy.js",
         "frontend/src/lib/learningCopy.js",
@@ -11080,6 +11108,9 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/legacyStorageGuard.ts",
+        "frontend/src/services/localMigrationClient.ts",
+        "frontend/src/services/localMigrationService.ts",
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationNotificationsClient.js",
         "frontend/src/services/organizationPolicy.js",
@@ -11144,6 +11175,11 @@
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx:40:11",
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx:47:31",
         "frontend/src/components/dashboard/ClassroomReviewQueue.jsx:56:11",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:49:20",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:76:57",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:78:9",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:94:15",
+        "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:101:9",
         "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:27:47",
         "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:34:9",
         "frontend/src/components/dashboard/ClassroomStudyPanel.jsx:46:18",
@@ -11228,30 +11264,30 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:91:9",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:97:25",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:133:5",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:136:33",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:138:41",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:140:39",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:149:9",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:153:15",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:171:10",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:173:35",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:196:5",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:201:7",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:206:21",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:211:9",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:215:15",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:217:17",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:223:27",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:233:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:262:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:272:17",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:311:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:312:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:315:11",
-        "frontend/src/pages/dashboard/AccountClassroom.jsx:319:15",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:103:9",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:109:25",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:150:5",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:153:33",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:155:41",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:157:39",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:166:9",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:170:15",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:188:10",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:190:35",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:213:5",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:218:7",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:223:21",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:228:9",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:232:15",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:234:17",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:240:27",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:250:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:279:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:289:17",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:328:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:329:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:332:11",
+        "frontend/src/pages/dashboard/AccountClassroom.jsx:336:15",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -11261,6 +11297,7 @@
         "test-invoice-and-family",
         "feedback-receipt",
         "workspace-role-switching",
+        "device-learning-transfer",
         "classroom-assignment-submission"
       ]
     },
@@ -13208,12 +13245,13 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:267:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:207:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:220:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:292:18",
-        "frontend/src/components/continuity/MigrationReview.jsx:293:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:294:46",
-        "frontend/src/components/continuity/MigrationReview.jsx:297:76",
+        "frontend/src/components/continuity/MigrationReview.jsx:226:7",
+        "frontend/src/components/continuity/MigrationReview.jsx:241:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:325:18",
+        "frontend/src/components/continuity/MigrationReview.jsx:326:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:327:46",
+        "frontend/src/components/continuity/MigrationReview.jsx:330:76",
+        "frontend/src/components/continuity/MigrationReview.jsx:333:64",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
@@ -14845,7 +14883,7 @@
       "controller": "LocalMigrationController",
       "handler": "batch",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 53,
+      "line": 60,
       "column": 3
     },
     {
@@ -14854,7 +14892,7 @@
       "controller": "LocalMigrationController",
       "handler": "commit",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 61,
+      "line": 68,
       "column": 3
     },
     {
@@ -14867,12 +14905,21 @@
       "column": 3
     },
     {
+      "method": "GET",
+      "path": "/api/account/migration/local/classroom-studies",
+      "controller": "LocalMigrationController",
+      "handler": "earlierStudies",
+      "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
+      "line": 46,
+      "column": 3
+    },
+    {
       "method": "POST",
       "path": "/api/account/migration/local/sessions",
       "controller": "LocalMigrationController",
       "handler": "begin",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 46,
+      "line": 53,
       "column": 3
     },
     {
@@ -18275,9 +18322,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:207:7",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:226:7",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 207,
+      "line": 226,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -18298,7 +18345,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reviews compatible drafts from the signed-in person's older browser copy. Classroom drafts require a published assignment and active enrollment. Source cleanup follows server readback and a transfer receipt.",
+      "classificationReason": "Reviews copies owned by the signed-in learner. Classroom response drafts require a published assignment and active enrollment. Earlier private questions and rehearsal answers are restored under the learner’s account. Source cleanup follows server readback and a transfer receipt.",
       "followUp": [
         "SYNC-02",
         "SCOPE-04"
@@ -18306,6 +18353,7 @@
       "endpointEvidence": [
         "GET /api/account/migration/local/status",
         "GET /api/account/migration/local/classroom-preview",
+        "GET /api/account/migration/local/classroom-studies",
         "POST /api/account/migration/local/sessions",
         "POST /api/account/migration/local/:migrationId/batches",
         "POST /api/account/migration/local/:migrationId/commit"
@@ -18313,9 +18361,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:220:9",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:241:9",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 220,
+      "line": 241,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -18334,7 +18382,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reviews compatible drafts from the signed-in person's older browser copy. Classroom drafts require a published assignment and active enrollment. Source cleanup follows server readback and a transfer receipt.",
+      "classificationReason": "Reviews copies owned by the signed-in learner. Classroom response drafts require a published assignment and active enrollment. Earlier private questions and rehearsal answers are restored under the learner’s account. Source cleanup follows server readback and a transfer receipt.",
       "followUp": [
         "SYNC-02",
         "SCOPE-04"
@@ -18342,6 +18390,7 @@
       "endpointEvidence": [
         "GET /api/account/migration/local/status",
         "GET /api/account/migration/local/classroom-preview",
+        "GET /api/account/migration/local/classroom-studies",
         "POST /api/account/migration/local/sessions",
         "POST /api/account/migration/local/:migrationId/batches",
         "POST /api/account/migration/local/:migrationId/commit"
@@ -18349,9 +18398,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:292:18",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:325:18",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 292,
+      "line": 325,
       "column": 18,
       "tag": "ProductAction",
       "events": [
@@ -18370,7 +18419,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reviews compatible drafts from the signed-in person's older browser copy. Classroom drafts require a published assignment and active enrollment. Source cleanup follows server readback and a transfer receipt.",
+      "classificationReason": "Reviews copies owned by the signed-in learner. Classroom response drafts require a published assignment and active enrollment. Earlier private questions and rehearsal answers are restored under the learner’s account. Source cleanup follows server readback and a transfer receipt.",
       "followUp": [
         "SYNC-02",
         "SCOPE-04"
@@ -18378,6 +18427,7 @@
       "endpointEvidence": [
         "GET /api/account/migration/local/status",
         "GET /api/account/migration/local/classroom-preview",
+        "GET /api/account/migration/local/classroom-studies",
         "POST /api/account/migration/local/sessions",
         "POST /api/account/migration/local/:migrationId/batches",
         "POST /api/account/migration/local/:migrationId/commit"
@@ -18385,9 +18435,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:293:9",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:326:9",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 293,
+      "line": 326,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -18406,7 +18456,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reviews compatible drafts from the signed-in person's older browser copy. Classroom drafts require a published assignment and active enrollment. Source cleanup follows server readback and a transfer receipt.",
+      "classificationReason": "Reviews copies owned by the signed-in learner. Classroom response drafts require a published assignment and active enrollment. Earlier private questions and rehearsal answers are restored under the learner’s account. Source cleanup follows server readback and a transfer receipt.",
       "followUp": [
         "SYNC-02",
         "SCOPE-04"
@@ -18414,6 +18464,7 @@
       "endpointEvidence": [
         "GET /api/account/migration/local/status",
         "GET /api/account/migration/local/classroom-preview",
+        "GET /api/account/migration/local/classroom-studies",
         "POST /api/account/migration/local/sessions",
         "POST /api/account/migration/local/:migrationId/batches",
         "POST /api/account/migration/local/:migrationId/commit"
@@ -18421,9 +18472,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:294:46",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:327:46",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 294,
+      "line": 327,
       "column": 46,
       "tag": "ProductAction",
       "events": [
@@ -18442,7 +18493,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reviews compatible drafts from the signed-in person's older browser copy. Classroom drafts require a published assignment and active enrollment. Source cleanup follows server readback and a transfer receipt.",
+      "classificationReason": "Reviews copies owned by the signed-in learner. Classroom response drafts require a published assignment and active enrollment. Earlier private questions and rehearsal answers are restored under the learner’s account. Source cleanup follows server readback and a transfer receipt.",
       "followUp": [
         "SYNC-02",
         "SCOPE-04"
@@ -18450,6 +18501,7 @@
       "endpointEvidence": [
         "GET /api/account/migration/local/status",
         "GET /api/account/migration/local/classroom-preview",
+        "GET /api/account/migration/local/classroom-studies",
         "POST /api/account/migration/local/sessions",
         "POST /api/account/migration/local/:migrationId/batches",
         "POST /api/account/migration/local/:migrationId/commit"
@@ -18457,9 +18509,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:297:76",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:330:76",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 297,
+      "line": 330,
       "column": 76,
       "tag": "ProductAction",
       "events": [
@@ -18478,7 +18530,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reviews compatible drafts from the signed-in person's older browser copy. Classroom drafts require a published assignment and active enrollment. Source cleanup follows server readback and a transfer receipt.",
+      "classificationReason": "Reviews copies owned by the signed-in learner. Classroom response drafts require a published assignment and active enrollment. Earlier private questions and rehearsal answers are restored under the learner’s account. Source cleanup follows server readback and a transfer receipt.",
       "followUp": [
         "SYNC-02",
         "SCOPE-04"
@@ -18486,6 +18538,44 @@
       "endpointEvidence": [
         "GET /api/account/migration/local/status",
         "GET /api/account/migration/local/classroom-preview",
+        "GET /api/account/migration/local/classroom-studies",
+        "POST /api/account/migration/local/sessions",
+        "POST /api/account/migration/local/:migrationId/batches",
+        "POST /api/account/migration/local/:migrationId/commit"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:333:64",
+      "file": "frontend/src/components/continuity/MigrationReview.jsx",
+      "line": 333,
+      "column": 64,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{downloadStudyBackup}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={busy}",
+      "declarationSha256": "05ce14a70eee0a2f0d7e8ecb6350148c5d1cb7c220acbc854b4704d881251eb6",
+      "routeIds": [
+        "/dashboard/settings",
+        "/dashboard/personalization"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reviews copies owned by the signed-in learner. Classroom response drafts require a published assignment and active enrollment. Earlier private questions and rehearsal answers are restored under the learner’s account. Source cleanup follows server readback and a transfer receipt.",
+      "followUp": [
+        "SYNC-02",
+        "SCOPE-04"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/migration/local/status",
+        "GET /api/account/migration/local/classroom-preview",
+        "GET /api/account/migration/local/classroom-studies",
         "POST /api/account/migration/local/sessions",
         "POST /api/account/migration/local/:migrationId/batches",
         "POST /api/account/migration/local/:migrationId/commit"
@@ -26205,6 +26295,168 @@
         "GET /api/workspaces/:workspaceId/classes/:classId/review-queue",
         "GET /api/workspaces/:workspaceId/classes/:classId",
         "GET /api/workspaces/:workspaceId/submissions/:submissionId"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:49:20",
+      "file": "frontend/src/components/dashboard/ClassroomStudyArchive.jsx",
+      "line": 49,
+      "column": 20,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => archive.refetch()}"
+        }
+      ],
+      "calls": [
+        "archive.refetch"
+      ],
+      "disabled": null,
+      "declarationSha256": "c260ba2d6187969e26f0b2e7a0df3277b43d228e9472cc45a3c26ece525dc1dd",
+      "routeIds": [
+        "/dashboard/class/:classId",
+        "/dashboard/classes",
+        "/dashboard/prepare"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders earlier private questions, rehearsal positions and recorded answers for the signed-in owner of the personal workspace. The saved edition is preserved by its source fingerprint.",
+      "followUp": [
+        "ROLE-01",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/migration/local/classroom-studies"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:76:57",
+      "file": "frontend/src/components/dashboard/ClassroomStudyArchive.jsx",
+      "line": 76,
+      "column": 57,
+      "tag": "textarea",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "e3e675b8a346ccf2a682be375dfd8190fcd09137238472d9df98eafd20633ec7",
+      "routeIds": [
+        "/dashboard/class/:classId",
+        "/dashboard/classes",
+        "/dashboard/prepare"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders earlier private questions, rehearsal positions and recorded answers for the signed-in owner of the personal workspace. The saved edition is preserved by its source fingerprint.",
+      "followUp": [
+        "ROLE-01",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/migration/local/classroom-studies"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:78:9",
+      "file": "frontend/src/components/dashboard/ClassroomStudyArchive.jsx",
+      "line": 78,
+      "column": 9,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => downloadText('visionary-earlier-private-study.json', JSON.stringify(snapshot, null, 2), 'application/json')}"
+        }
+      ],
+      "calls": [
+        "JSON.stringify",
+        "downloadText"
+      ],
+      "disabled": null,
+      "declarationSha256": "4ffa195d0ccc987169ccdba0f371675e0272c8e31c1fa09187f540e5f7554bf1",
+      "routeIds": [
+        "/dashboard/class/:classId",
+        "/dashboard/classes",
+        "/dashboard/prepare"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders earlier private questions, rehearsal positions and recorded answers for the signed-in owner of the personal workspace. The saved edition is preserved by its source fingerprint.",
+      "followUp": [
+        "ROLE-01",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/migration/local/classroom-studies"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:94:15",
+      "file": "frontend/src/components/dashboard/ClassroomStudyArchive.jsx",
+      "line": 94,
+      "column": 15,
+      "tag": "summary",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "ffbaafa6f1041afb53cd7ad0681c841898649a4ed452cca7c0406b9fe8b5ffd2",
+      "routeIds": [
+        "/dashboard/class/:classId",
+        "/dashboard/classes",
+        "/dashboard/prepare"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders earlier private questions, rehearsal positions and recorded answers for the signed-in owner of the personal workspace. The saved edition is preserved by its source fingerprint.",
+      "followUp": [
+        "ROLE-01",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/migration/local/classroom-studies"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ClassroomStudyArchive.jsx:101:9",
+      "file": "frontend/src/components/dashboard/ClassroomStudyArchive.jsx",
+      "line": 101,
+      "column": 9,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => setVisible(value => value + batchSize)}"
+        }
+      ],
+      "calls": [
+        "setVisible"
+      ],
+      "disabled": null,
+      "declarationSha256": "c7bb11eafd02d0b19980fb705d841b2c0a5d6d80cb82ba2710673dfaf208f847",
+      "routeIds": [
+        "/dashboard/class/:classId",
+        "/dashboard/classes",
+        "/dashboard/prepare"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders earlier private questions, rehearsal positions and recorded answers for the signed-in owner of the personal workspace. The saved edition is preserved by its source fingerprint.",
+      "followUp": [
+        "ROLE-01",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/migration/local/classroom-studies"
       ],
       "hostedVerified": false
     },
@@ -55019,9 +55271,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:91:9",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:103:9",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 91,
+      "line": 103,
       "column": 9,
       "tag": "ClassroomRoom",
       "events": [
@@ -55064,9 +55316,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:97:25",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:109:25",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 97,
+      "line": 109,
       "column": 25,
       "tag": "ProductAction",
       "events": [
@@ -55109,9 +55361,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:133:5",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:150:5",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 133,
+      "line": 150,
       "column": 5,
       "tag": "form",
       "events": [
@@ -55154,9 +55406,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:136:33",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:153:33",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 136,
+      "line": 153,
       "column": 33,
       "tag": "input",
       "events": [
@@ -55201,9 +55453,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:138:41",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:155:41",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 138,
+      "line": 155,
       "column": 41,
       "tag": "input",
       "events": [
@@ -55248,9 +55500,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:140:39",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:157:39",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 140,
+      "line": 157,
       "column": 39,
       "tag": "input",
       "events": [
@@ -55295,9 +55547,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:149:9",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:166:9",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 149,
+      "line": 166,
       "column": 9,
       "tag": "Link",
       "events": [],
@@ -55335,9 +55587,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:153:15",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:170:15",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 153,
+      "line": 170,
       "column": 15,
       "tag": "ProductAction",
       "events": [
@@ -55380,9 +55632,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:171:10",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:188:10",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 171,
+      "line": 188,
       "column": 10,
       "tag": "form",
       "events": [
@@ -55425,9 +55677,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:173:35",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:190:35",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 173,
+      "line": 190,
       "column": 35,
       "tag": "input",
       "events": [
@@ -55472,9 +55724,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:196:5",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:213:5",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 196,
+      "line": 213,
       "column": 5,
       "tag": "ClassroomSubmissionPanel",
       "events": [
@@ -55517,9 +55769,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:201:7",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:218:7",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 201,
+      "line": 218,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -55562,9 +55814,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:206:21",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:223:21",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 206,
+      "line": 223,
       "column": 21,
       "tag": "Link",
       "events": [],
@@ -55602,9 +55854,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:211:9",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:228:9",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 211,
+      "line": 228,
       "column": 9,
       "tag": "summary",
       "events": [],
@@ -55642,9 +55894,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:215:15",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:232:15",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 215,
+      "line": 232,
       "column": 15,
       "tag": "Link",
       "events": [],
@@ -55682,9 +55934,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:217:17",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:234:17",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 217,
+      "line": 234,
       "column": 17,
       "tag": "Link",
       "events": [],
@@ -55723,9 +55975,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:223:27",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:240:27",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 223,
+      "line": 240,
       "column": 27,
       "tag": "Link",
       "events": [],
@@ -55763,9 +56015,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:233:11",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:250:11",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 233,
+      "line": 250,
       "column": 11,
       "tag": "PublishedClasswork",
       "events": [
@@ -55808,9 +56060,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:262:11",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:279:11",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 262,
+      "line": 279,
       "column": 11,
       "tag": "Link",
       "events": [],
@@ -55848,9 +56100,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:272:17",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:289:17",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 272,
+      "line": 289,
       "column": 17,
       "tag": "ProductAction",
       "events": [
@@ -55893,9 +56145,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:311:11",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:328:11",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 311,
+      "line": 328,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -55940,9 +56192,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:312:11",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:329:11",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 312,
+      "line": 329,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -55987,9 +56239,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:315:11",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:332:11",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 315,
+      "line": 332,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -56034,9 +56286,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:319:15",
+      "id": "frontend/src/pages/dashboard/AccountClassroom.jsx:336:15",
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "line": 319,
+      "line": 336,
       "column": 15,
       "tag": "ProductAction",
       "events": [
@@ -65483,7 +65735,7 @@
     },
     {
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "sourceSha256": "6e7dcb53e9f32cda733239a3d06d32fc5cfde562df5ad2a4fe0916cf0e27131f"
+      "sourceSha256": "9284f637a2e6bd7fb78f089798ede9b9e64514b199f038de177b24222314e73c"
     },
     {
       "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
@@ -65576,6 +65828,10 @@
     {
       "file": "frontend/src/components/dashboard/ClassroomReviewQueue.jsx",
       "sourceSha256": "dedcd73d5b4fdd048558b60bcccc4b9ce4ceeed31416d28957f8fb2c67afcb40"
+    },
+    {
+      "file": "frontend/src/components/dashboard/ClassroomStudyArchive.jsx",
+      "sourceSha256": "231a8bef81826183c935ccd5a1cb92dd2af2799a42b286f622701336b8483452"
     },
     {
       "file": "frontend/src/components/dashboard/ClassroomStudyPanel.jsx",
@@ -66279,7 +66535,7 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "efef2fc81e21d5b21597a33064fc88621e1e427dd14b504ffcb8e1ac976157a2"
+      "sourceSha256": "5f5ac5c212b5cd35bb00eb40ffa961d92ad62c95c383fdf60216cf203eabaa43"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
@@ -66479,7 +66735,7 @@
     },
     {
       "file": "frontend/src/lib/deviceTransferCopy.js",
-      "sourceSha256": "c6af3c0ea5741fd5c8d82bf6b01402f911f9c06ebe6fcd4a0cc47762598c553f"
+      "sourceSha256": "b4cab0894fd44d7d63d28753646054f5d7c5f1481e699d18f2cdfffa747bdab6"
     },
     {
       "file": "frontend/src/lib/downloadText.js",
@@ -66743,7 +66999,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
-      "sourceSha256": "3ee9f213fe6080dfe339a7256046cc5c43a296837b4c8562d83fb3046ccc0510"
+      "sourceSha256": "4653cd862c9fa3afbc5c29884c4f11cb7925376d45ea1ec902e51ea5b0cf81b9"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountGuide.jsx",
@@ -67023,7 +67279,7 @@
     },
     {
       "file": "frontend/src/services/legacyStorageGuard.ts",
-      "sourceSha256": "1a320f61c6b8105d487a7b974376d148546e3e00929f7c03ea7fa55da424e72b"
+      "sourceSha256": "1777d4e79e42c04c4cdf0be153654bc278e1fbab203aec9ddfa0ed77f3f0839a"
     },
     {
       "file": "frontend/src/services/lessonObjective.ts",
@@ -67047,11 +67303,11 @@
     },
     {
       "file": "frontend/src/services/localMigrationClient.ts",
-      "sourceSha256": "33b55d5db19fe0bc4d5030b0cdc145a12a6b7b0e1ed12803350ad5d55b8c6af4"
+      "sourceSha256": "f0a1333ee9be9a80b377baf2efe7603ff695c219e83800395601a7b239c58685"
     },
     {
       "file": "frontend/src/services/localMigrationService.ts",
-      "sourceSha256": "1f7ca05c6adfec9d7747bc0e98895ddbff4d24f2937cf8a2c8dec9b5836d5f25"
+      "sourceSha256": "ab5b3d467a530922a798a89638558e9a0cc824cbc86a91481de73236101da1bd"
     },
     {
       "file": "frontend/src/services/organizationAnalyticsClient.js",
@@ -67265,7 +67521,7 @@
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "sourceSha256": "35a2ed6ccde17e183e6a6217cab3e79ff04bf337cddc23295e711a4422dc1460"
+      "sourceSha256": "71334ef1593602ba0290f0f8ce70c59029f678d8e726a4f3a396bd619038d749"
     },
     {
       "file": "backend/upstream/backend/src/notifications/notification.controller.ts",
@@ -69099,7 +69355,7 @@
         "profile": "authenticated-account",
         "state": "connected",
         "execution": "server",
-        "reason": "Reviews compatible drafts from the signed-in person's older browser copy. Classroom drafts require a published assignment and active enrollment. Source cleanup follows server readback and a transfer receipt.",
+        "reason": "Reviews copies owned by the signed-in learner. Classroom response drafts require a published assignment and active enrollment. Earlier private questions and rehearsal answers are restored under the learner’s account. Source cleanup follows server readback and a transfer receipt.",
         "followUp": [
           "SYNC-02",
           "SCOPE-04"
@@ -69107,6 +69363,7 @@
         "endpoints": [
           "GET /api/account/migration/local/status",
           "GET /api/account/migration/local/classroom-preview",
+          "GET /api/account/migration/local/classroom-studies",
           "POST /api/account/migration/local/sessions",
           "POST /api/account/migration/local/:migrationId/batches",
           "POST /api/account/migration/local/:migrationId/commit"
@@ -69258,6 +69515,19 @@
         "endpoints": [
           "POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft",
           "POST /api/workspaces/:workspaceId/assignments/:assignmentId/publish"
+        ]
+      },
+      "frontend/src/components/dashboard/ClassroomStudyArchive.jsx": {
+        "profile": "authenticated-account",
+        "state": "connected",
+        "execution": "server",
+        "reason": "Renders earlier private questions, rehearsal positions and recorded answers for the signed-in owner of the personal workspace. The saved edition is preserved by its source fingerprint.",
+        "followUp": [
+          "ROLE-01",
+          "SYNC-02"
+        ],
+        "endpoints": [
+          "GET /api/account/migration/local/classroom-studies"
         ]
       },
       "frontend/src/components/dashboard/ClassroomStudyPanel.jsx": {
@@ -70230,7 +70500,7 @@
           "frontend/src/services/localMigrationClient.ts",
           "frontend/src/components/dashboard/ConnectedLessonResume.jsx"
         ],
-        "reason": "Moves compatible lesson, Build, Ask and Classroom drafts after owner review. The owning services verify the restored records before source cleanup.",
+        "reason": "Moves compatible lesson, Build, Ask and Classroom drafts and earlier private Classroom study after owner review. The owning services verify the restored records before source cleanup.",
         "followUp": [
           "SYNC-02",
           "SCOPE-04"
@@ -70238,6 +70508,7 @@
         "endpoints": [
           "GET /api/account/migration/local/status",
           "GET /api/account/migration/local/classroom-preview",
+          "GET /api/account/migration/local/classroom-studies",
           "POST /api/account/migration/local/sessions",
           "POST /api/account/migration/local/:migrationId/batches",
           "POST /api/account/migration/local/:migrationId/commit"
@@ -71155,12 +71426,12 @@
   },
   "counts": {
     "routes": 72,
-    "registeredEndpoints": 242,
-    "controlDeclarations": 1339,
-    "routeReachableDeclarations": 1286,
-    "controlFiles": 194,
+    "registeredEndpoints": 243,
+    "controlDeclarations": 1345,
+    "routeReachableDeclarations": 1292,
+    "controlFiles": 195,
     "states": {
-      "connected": 1203,
+      "connected": 1209,
       "preview": 18,
       "missing": 58,
       "intentionally-unreleased": 60

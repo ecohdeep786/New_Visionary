@@ -9,9 +9,9 @@ export const migrationBatchLimit = 8;
 const reference = /^[A-Za-z0-9:._~-]{1,180}$/;
 const digest = /^sha256:[a-f0-9]{64}$/;
 const roles = ['student', 'professional'] as const;
-const recordKinds = ['learningUnits', 'projectDrafts', 'guideConversations', 'classworkDrafts'] as const;
+const recordKinds = ['learningUnits', 'projectDrafts', 'guideConversations', 'classworkDrafts', 'classworkStudies'] as const;
 const migrationDomains = { learningUnits: 'legacy-learning-v1', projectDrafts: 'legacy-project-draft-v1',
-  guideConversations: 'legacy-guide-v1', classworkDrafts: 'legacy-classwork-v1' } as const;
+  guideConversations: 'legacy-guide-v1', classworkDrafts: 'legacy-classwork-v1', classworkStudies: 'legacy-classwork-study-v1' } as const;
 const projectStatuses = ['draft', 'in-progress', 'completed'] as const;
 export type MigrationKind = typeof recordKinds[number];
 const stages = ['explain', 'check', 'practice', 'build', 'completed'] as const;
@@ -72,6 +72,13 @@ export function migrationClassroomQuery(input: unknown) {
   const assignmentIds = assignments.split(',').map(classroomId);
   if (assignmentIds.length > 40 || new Set(assignmentIds).size !== assignmentIds.length) throw invalid();
   return { workspaceId: id(workspaceId, resumeWorkspaceId), assignmentIds };
+}
+
+export function migrationStudyQuery(input: unknown) {
+  const { workspaceId, study, after } = fields(input, ['workspaceId'], ['study', 'after']);
+  if (study !== undefined && after !== undefined) throw invalid();
+  return { workspaceId: id(workspaceId, resumeWorkspaceId),
+    study: study === undefined ? null : classroomId(study), after: after === undefined ? null : classroomId(after) };
 }
 
 export function migrationSession(input: unknown, uid: string, profileRole: string) {
@@ -172,6 +179,34 @@ export function migrationClassworkDraft(input: unknown) {
     answer: classroomAnswer(value.answer), step: enumValue(value.step, ['understand', 'respond', 'review'] as const) };
 }
 
+export function migrationClassworkStudy(input: unknown) {
+  const value = fields(input, ['id', 'title', 'sourceFingerprint', 'question', 'position', 'round', 'questions', 'attempts']);
+  const title = deviceText(value.title, 180, 720);
+  if (!title.trim() || /[\u0000-\u001f\u007f]/u.test(title) || !Array.isArray(value.questions) || value.questions.length > 500 ||
+      !Array.isArray(value.attempts) || value.attempts.length > 500) throw invalid();
+  const questions = value.questions.map(input => {
+    const item = fields(input, ['id', 'questionRevision', 'prompt', 'options']);
+    if (!Array.isArray(item.options) || item.options.length < 2 || item.options.length > 12) throw invalid();
+    return { id: id(item.id), questionRevision: id(item.questionRevision, /^[a-f0-9]{64}$/),
+      prompt: deviceText(item.prompt, 3000, 12000), options: item.options.map(option => deviceText(option, 1000, 4000)) };
+  });
+  const round = integer(value.round, 0, 2147483646);
+  const attempts = value.attempts.map(input => {
+    const attempt = fields(input, ['questionIndex', 'round', 'selection', 'correct', 'at']);
+    const questionIndex = integer(attempt.questionIndex, 0, questions.length - 1);
+    if (typeof attempt.correct !== 'boolean') throw invalid();
+    return { questionIndex, round: integer(attempt.round, 0, round),
+      selection: integer(attempt.selection, 0, questions[questionIndex].options.length - 1),
+      correct: attempt.correct, at: timestamp(attempt.at) };
+  });
+  if (new Set(attempts.map(attempt => attempt.questionIndex)).size !== questions.length) throw invalid();
+  const study = { id: id(value.id), title, sourceFingerprint: id(value.sourceFingerprint, digest),
+    question: deviceText(value.question, 2000, 8000), position: integer(value.position, 0, 2147483646), round, questions, attempts };
+  if ((!study.question && !study.position && !round && !attempts.length) ||
+      Buffer.byteLength(JSON.stringify(study), 'utf8') > deviceGuideByteLimit) throw invalid();
+  return study;
+}
+
 export function migrationBatch(input: unknown) {
   const value = fields(input, ['version', 'commandId', 'batchIndex', 'sourceDigest', 'sourceWorkspaceId', 'targetWorkspaceId', 'records']);
   if (value.version !== 1) throw invalid();
@@ -192,6 +227,10 @@ export function migrationBatch(input: unknown) {
     if (!Array.isArray(records.classworkDrafts) || records.classworkDrafts.length !== 1) throw invalid();
     return { ...batch, kind: 'classworkDrafts' as const, classwork: records.classworkDrafts.map(migrationClassworkDraft) };
   }
+  if (Object.prototype.hasOwnProperty.call(records, 'classworkStudies')) {
+    if (!Array.isArray(records.classworkStudies) || records.classworkStudies.length !== 1) throw invalid();
+    return { ...batch, kind: 'classworkStudies' as const, studies: [migrationClassworkStudy(records.classworkStudies[0])] };
+  }
   const { learningUnits } = records;
   if (!Array.isArray(learningUnits) || !learningUnits.length || learningUnits.length > migrationBatchSize) throw invalid();
   const units = learningUnits.map(migrationUnit);
@@ -209,6 +248,7 @@ export type LegacyLearningUnit = ReturnType<typeof migrationUnit>;
 export type LegacyProjectDraft = ReturnType<typeof migrationProjectDraft>;
 export type LegacyGuideConversation = ReturnType<typeof migrationGuideConversation>;
 export type LegacyClassworkDraft = ReturnType<typeof migrationClassworkDraft>;
+export type LegacyClassworkStudy = ReturnType<typeof migrationClassworkStudy>;
 export type LocalMigrationPlan = ReturnType<typeof migrationSession>;
 export type LocalMigrationBatchCommand = ReturnType<typeof migrationBatch>;
 export type LocalMigrationCommit = ReturnType<typeof migrationCommit>;

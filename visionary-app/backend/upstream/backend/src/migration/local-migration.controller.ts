@@ -5,7 +5,7 @@ import { FirebaseProductService } from '../auth/firebase-product/firebase-produc
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
 import { classroomProfileRole } from '../classroom/classroom-contract';
 import { learningId } from '../learning/learning.contract';
-import { migrationBatch, migrationClassroomQuery, migrationCommit, migrationSession, migrationStatusQuery } from './local-migration.contract';
+import { migrationBatch, migrationClassroomQuery, migrationCommit, migrationSession, migrationStatusQuery, migrationStudyQuery } from './local-migration.contract';
 import { LocalMigrationService } from './local-migration.service';
 
 @Controller('account/migration/local')
@@ -41,6 +41,13 @@ export class LocalMigrationController extends ProductRequestAuthority {
   async previewClassroom(@Req() req: Request, @Query() query: Record<string, unknown>) {
     const { uid, classworkEligible } = await this.actor(req, 'classroom-preview', 60);
     return this.migrations.previewClassroom(uid, migrationClassroomQuery(query), classworkEligible);
+  }
+
+  @Get('classroom-studies')
+  @Header('Cache-Control', 'no-store')
+  async earlierStudies(@Req() req: Request, @Query() query: Record<string, unknown>) {
+    const { uid, classworkEligible } = await this.actor(req, 'classroom-studies', 60);
+    return this.migrations.earlierStudies(uid, migrationStudyQuery(query), classworkEligible);
   }
 
   @Post('sessions')

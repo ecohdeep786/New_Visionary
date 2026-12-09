@@ -169,7 +169,12 @@ export async function checkLocalMigrationAccess(tx: Prisma.TransactionClient, in
         AND position('guideConversations' IN pg_get_constraintdef(oid))>0))
       AND (NOT ${includeClasswork} OR EXISTS (SELECT 1 FROM pg_constraint
         WHERE conrelid=to_regclass('local_migration_items') AND conname='local_migration_items_kind_check'
-        AND position('classworkDrafts' IN pg_get_constraintdef(oid))>0)) AS allowed`;
+        AND position('classworkDrafts' IN pg_get_constraintdef(oid))>0
+        AND position('classworkStudies' IN pg_get_constraintdef(oid))>0))
+      AND (NOT ${includeClasswork} OR (has_table_privilege(to_regclass('earlier_classroom_studies'),'SELECT')
+        AND has_table_privilege(to_regclass('earlier_classroom_studies'),'INSERT')
+        AND NOT has_any_column_privilege(to_regclass('earlier_classroom_studies'),'UPDATE')
+        AND NOT has_table_privilege(to_regclass('earlier_classroom_studies'),'DELETE,TRUNCATE,TRIGGER'))) AS allowed`;
   if (!access?.allowed) throw Error('Device transfer is unavailable.');
 }
 

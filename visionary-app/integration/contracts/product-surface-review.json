@@ -1620,9 +1620,10 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Reviews compatible drafts from the signed-in person's older browser copy. Classroom drafts require a published assignment and active enrollment. Source cleanup follows server readback and a transfer receipt.",
+      "reason": "Reviews copies owned by the signed-in learner. Classroom response drafts require a published assignment and active enrollment. Earlier private questions and rehearsal answers are restored under the learner’s account. Source cleanup follows server readback and a transfer receipt.",
       "followUp": ["SYNC-02", "SCOPE-04"],
-      "endpoints": ["GET /api/account/migration/local/status", "GET /api/account/migration/local/classroom-preview", "POST /api/account/migration/local/sessions",
+      "endpoints": ["GET /api/account/migration/local/status", "GET /api/account/migration/local/classroom-preview",
+        "GET /api/account/migration/local/classroom-studies", "POST /api/account/migration/local/sessions",
         "POST /api/account/migration/local/:migrationId/batches", "POST /api/account/migration/local/:migrationId/commit"]
     },
     "frontend/src/pages/dashboard/Support.jsx": {
@@ -1766,6 +1767,14 @@
         "POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft",
         "POST /api/workspaces/:workspaceId/assignments/:assignmentId/publish"
       ]
+    },
+    "frontend/src/components/dashboard/ClassroomStudyArchive.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Renders earlier private questions, rehearsal positions and recorded answers for the signed-in owner of the personal workspace. The saved edition is preserved by its source fingerprint.",
+      "followUp": ["ROLE-01", "SYNC-02"],
+      "endpoints": ["GET /api/account/migration/local/classroom-studies"]
     },
     "frontend/src/components/dashboard/ClassroomStudyPanel.jsx": {
       "profile": "authenticated-account",
@@ -2683,9 +2692,10 @@
       "routes": ["/dashboard/settings", "/dashboard/learn", "/dashboard/build"],
       "files": ["frontend/src/components/continuity/MigrationReview.jsx", "frontend/src/pages/dashboard/Settings.jsx",
         "frontend/src/services/localMigrationClient.ts", "frontend/src/components/dashboard/ConnectedLessonResume.jsx"],
-      "reason": "Moves compatible lesson, Build, Ask and Classroom drafts after owner review. The owning services verify the restored records before source cleanup.",
+      "reason": "Moves compatible lesson, Build, Ask and Classroom drafts and earlier private Classroom study after owner review. The owning services verify the restored records before source cleanup.",
       "followUp": ["SYNC-02", "SCOPE-04"],
-      "endpoints": ["GET /api/account/migration/local/status", "GET /api/account/migration/local/classroom-preview", "POST /api/account/migration/local/sessions",
+      "endpoints": ["GET /api/account/migration/local/status", "GET /api/account/migration/local/classroom-preview",
+        "GET /api/account/migration/local/classroom-studies", "POST /api/account/migration/local/sessions",
         "POST /api/account/migration/local/:migrationId/batches", "POST /api/account/migration/local/:migrationId/commit"]
     },
     {

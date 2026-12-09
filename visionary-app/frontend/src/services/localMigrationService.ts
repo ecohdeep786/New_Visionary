@@ -405,6 +405,110 @@ export function removeConfirmedDeviceClasswork(review: DeviceClassworkReview, tr
  } catch { return false; }
 }
 
+const studyStorageKey = (uid: string) => 'visionary_classwork_study_v1:' + uid;
+const studyText = (value: unknown, max: number): value is string =>
+ typeof value === 'string' && value.length <= max && !/[\u0000\p{Surrogate}]/u.test(value);
+
+async function reviewClassworkStudy(id: string, value: unknown) {
+ if (!legacyReference.test(id) || !object(value) ||
+     Object.keys(value).some(key => !['sourceRevision', 'questionDraft', 'position', 'round', 'attempts'].includes(key))) return null;
+ const { sourceRevision, questionDraft, position, round, attempts } = value;
+ if (typeof sourceRevision !== 'string' || !studyText(questionDraft, 2000) ||
+     !boundedInteger(position, 0, 2147483646) || !boundedInteger(round, 0, 2147483646) ||
+     !Array.isArray(attempts) || attempts.length > 500 || (!questionDraft && !position && !round && !attempts.length)) return null;
+ let source: unknown;
+ try { source = JSON.parse(sourceRevision); } catch { return null; }
+ const title: unknown = Array.isArray(source) ? source[1] : null;
+ if (!studyText(title, 180) || !title.trim() || /[\u0000-\u001f\u007f]/u.test(title)) return null;
+
+ const questions: { id: string; questionRevision: string; prompt: string; options: string[] }[] = [];
+ const questionIndices = new Map<string, number>();
+ const history: { questionIndex: number; round: number; selection: number; correct: boolean; at: string }[] = [];
+ for (const attempt of attempts as unknown[]) {
+   if (!object(attempt) || !object(attempt.question) ||
+       Object.keys(attempt).some(key => !['question', 'questionRevision', 'round', 'index', 'correct', 'at'].includes(key)) ||
+       Object.keys(attempt.question).some(key => !['id', 'prompt', 'options'].includes(key))) return null;
+   const { id: questionId, prompt, options } = attempt.question;
+   const { questionRevision, round: attemptRound, index, correct, at } = attempt;
+   if (typeof questionId !== 'string' || !legacyReference.test(questionId) ||
+       typeof questionRevision !== 'string' || !/^[a-f0-9]{64}$/.test(questionRevision) ||
+       !studyText(prompt, 3000) || !Array.isArray(options) || options.length < 2 || options.length > 12 ||
+       !options.every((option): option is string => studyText(option, 1000)) ||
+       !boundedInteger(attemptRound, 0, round) || !boundedInteger(index, 0, options.length - 1) ||
+       typeof correct !== 'boolean' || typeof at !== 'string' || at.length !== 24 ||
+       !Number.isFinite(Date.parse(at)) || new Date(at).toISOString() !== at) return null;
+
+   const question = { id: questionId, questionRevision, prompt, options };
+   const key = JSON.stringify(question);
+   let questionIndex = questionIndices.get(key);
+   if (questionIndex === undefined) {
+     questionIndex = questions.length;
+     questionIndices.set(key, questionIndex);
+     questions.push(question);
+   }
+   history.push({ questionIndex, round: attemptRound, selection: index, correct, at });
+ }
+ // The old source includes material authored by the class. Persist only its title and fingerprint.
+ const bytes = await crypto.subtle.digest('SHA-256', documentEncoder.encode(sourceRevision));
+ const sourceFingerprint = 'sha256:' + Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('');
+ const snapshot = { id, title, sourceFingerprint, question: questionDraft, position, round, questions, attempts: history };
+ return documentEncoder.encode(JSON.stringify(snapshot)).length <= 192 * 1024 ? snapshot : null;
+}
+
+/** Read the selected personal workspace after its owner asks to review earlier copies. */
+export async function reviewDeviceClassworkStudies(uid: string, role: 'student' | 'professional') {
+ const { sourceWorkspaceId, workspaceBytes, blocked } = approvedDeviceWorkspace(uid, role, 'classworkStudies');
+ const result = { sourceWorkspaceId, workspaceBytes, uid, studyBytes: null as string | null, blocked,
+   rows: [] as NonNullable<Awaited<ReturnType<typeof reviewClassworkStudy>>>[] };
+ if (!workspaceBytes) return result;
+ result.studyBytes = localStorage.getItem(studyStorageKey(uid));
+ if (result.studyBytes === null) return result;
+ let value: unknown;
+ try { value = JSON.parse(result.studyBytes); } catch { return { ...result, blocked: 1 }; }
+ if (!object(value)) return { ...result, blocked: 1 };
+ if (!Object.hasOwn(value, sourceWorkspaceId)) return result;
+ const selected = value[sourceWorkspaceId];
+ if (!object(selected)) return { ...result, blocked: 1 };
+ for (const [id, entry] of Object.entries(selected)) {
+   const snapshot = await reviewClassworkStudy(id, entry);
+   if (snapshot) result.rows.push(snapshot);
+   else result.blocked++;
+ }
+ return result;
+}
+
+export type DeviceClassworkStudyReview = Awaited<ReturnType<typeof reviewDeviceClassworkStudies>>;
+export type EarlierClassroomStudy = DeviceClassworkStudyReview['rows'][number];
+
+export function currentDeviceClassworkStudyReview(review: DeviceClassworkStudyReview) {
+ try {
+   return review.workspaceBytes !== null && review.studyBytes !== null &&
+     localStorage.getItem(workspaceKey) === review.workspaceBytes && localStorage.getItem(studyStorageKey(review.uid)) === review.studyBytes;
+ } catch { return false; }
+}
+
+export function exportEarlierDeviceClassworkStudies(review: DeviceClassworkStudyReview) {
+ if (!currentDeviceClassworkStudyReview(review)) throw Error('These earlier studies changed.');
+ let originals: unknown;
+ try { originals = JSON.parse(review.studyBytes!); } catch { return review.studyBytes!; }
+ return object(originals) ? JSON.stringify({ [review.sourceWorkspaceId]: originals[review.sourceWorkspaceId] }) : review.studyBytes!;
+}
+
+export function removeConfirmedDeviceClassworkStudies(review: DeviceClassworkStudyReview, transferredIds: string[]) {
+ if (!currentDeviceClassworkStudyReview(review) ||
+     transferredIds.some(id => !review.rows.some(row => row.id === id))) return false;
+ try {
+   const remaining = JSON.parse(review.studyBytes!);
+   const selected = remaining[review.sourceWorkspaceId];
+   for (const id of transferredIds) delete selected[id];
+   if (!Object.keys(selected).length) delete remaining[review.sourceWorkspaceId];
+   const key = studyStorageKey(review.uid);
+   if (Object.keys(remaining).length) localStorage.setItem(key, JSON.stringify(remaining));
+   else localStorage.removeItem(key);
+   return true;
+ } catch { return false; }
+}
+
 export function removeConfirmedDeviceGuide(review: DeviceGuideReview, transferredIds: string[]) {
  if (!review.workspaceBytes || !currentDeviceGuideReview(review) ||
      transferredIds.some(id => !review.rows.some(row => row.id === id))) return false;

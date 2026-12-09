@@ -91,7 +91,7 @@ async function narrowAccess(f) {
   assert.match(f.runtimeRole, /^data02r_[a-f0-9]{32}$/);
   const prefix = '"' + f.schema + '".';
   const role = '"' + f.runtimeRole + '"';
-  const grants = await Promise.all(['classroom/grants.sql', 'local-migration/grants.sql']
+  const grants = await Promise.all(['classroom/grants.sql', 'local-migration/grants.sql', 'local-migration/study-grants.sql']
     .map(file => readFile(join(root, 'infrastructure/gcp', file), 'utf8')));
   const relations = [...new Set(grants.flatMap(sql => [...sql.matchAll(/product\.([a-z_]+)/g)].map(match => match[1])))];
   const shared = new Set(['persons', 'workspaces', 'workspace_memberships', 'deletion_tombstones', 'audit_events']);
@@ -106,6 +106,113 @@ async function narrowAccess(f) {
   await f.runtime.$transaction(verifyClassroomAccess);
   await f.runtime.$transaction(tx => checkLocalMigrationAccess(tx, false, false, true));
   return { classwork: prefix + 'classwork_drafts', role };
+}
+
+async function verifyEarlierStudy(learner, freshSignIn, teacher, other) {
+  const { page, uid, workspaceId } = learner;
+  const key = 'visionary_classwork_study_v1:' + uid;
+  const legacyWorkspace = uid + ':student';
+  const sourceId = 'legacy-fractions-rehearsal';
+  const assignmentTitle = 'Rehearsing fraction models';
+  const savedQuestion = 'Why do four quarters cover the same area as one whole?';
+  const sourceRevision = JSON.stringify([2, assignmentTitle, 'Teacher-only edition text', [], 10, null]);
+  const question = { id: 'fraction-models-a', prompt: 'Which fractions cover the same area?', options: ['Two quarters and one half', 'One quarter and one half'] };
+  const attempt = { question, questionRevision: 'b'.repeat(64), round: 1, index: 1, correct: false, at: '2026-12-08T10:30:00.000Z' };
+  const valid = { sourceRevision, questionDraft: savedQuestion, position: 1, round: 2,
+    attempts: [attempt, { ...attempt, round: 2, index: 0, correct: true, at: '2026-12-08T10:32:00.000Z' }] };
+  const malformed = { ...valid, position: -1 };
+  const otherWorkspace = { [sourceId]: { ...valid, questionDraft: 'Question from a separate workspace' } };
+  const original = JSON.stringify({
+    [legacyWorkspace]: { [sourceId]: valid, unsupported: malformed },
+    [uid + ':professional']: otherWorkspace,
+  });
+  const expectedAfter = { [legacyWorkspace]: { unsupported: malformed }, [uid + ':professional']: otherWorkspace };
+  const storage = () => page.evaluate(key => localStorage.getItem(key), key);
+  const archivePath = '/dashboard/classes?view=earlier-study';
+  const apiPath = (actor, study) => transfer + '/classroom-studies?' +
+    new URLSearchParams({ workspaceId: actor.workspaceId, ...(study ? { study } : {}) });
+  const readArchive = (actor, study) => request(actor.page, apiPath(actor, study), actor.uid);
+
+  await page.evaluate(({ key, original }) => localStorage.setItem(key, original), { key, original });
+  await page.goto(settings, { waitUntil: 'domcontentloaded' });
+  await button(page, 'Review device records').click();
+  const reviewed = page.getByRole('list', { name: 'Earlier private study' });
+  await text(reviewed, assignmentTitle).waitFor();
+  assert.equal(await reviewed.getByRole('listitem').count(), 1);
+  await text(page, 'Some earlier study is still in its original copy.').waitFor();
+  assert.deepEqual((await expectStatus(await readArchive(learner))).items, []);
+  const download = page.waitForEvent('download');
+  await button(page, 'Download earlier study backup').click();
+  assert.deepEqual(JSON.parse(await readFile(await (await download).path(), 'utf8')),
+    { [legacyWorkspace]: { [sourceId]: valid, unsupported: malformed } });
+
+  let applied;
+  await page.route('**/api/account/migration/local/*/batches', async route => {
+    applied = await expectStatus(await route.fetch());
+    const sent = route.request().postData();
+    assert.ok(sent.includes(savedQuestion));
+    assert.ok(!sent.includes('Teacher-only edition text') && !sent.includes(otherWorkspace[sourceId].questionDraft));
+    await route.abort('failed');
+  }, { times: 1 });
+  await button(page, 'Move reviewed records').click();
+  const interruption = 'The transfer was interrupted. Retry to continue. Your device copy is still here.';
+  await text(page, interruption).waitFor();
+  assert.equal(await storage(), original);
+  const studyId = applied?.mapping[sourceId];
+  assert.ok(studyId);
+  const { item } = await expectStatus(await readArchive(learner, studyId));
+  assert.equal(item.snapshot.question, savedQuestion);
+  assert.equal(item.snapshot.position, valid.position);
+  assert.equal(item.snapshot.round, valid.round);
+  assert.equal(item.snapshot.questions.length, 1);
+  assert.deepEqual(item.snapshot.attempts.map(({ selection, correct }) => [selection, correct]), [[1, false], [0, true]]);
+
+  // The committed batch alone does not authorize cleanup. The client also needs its owning-store readback.
+  await page.route('**/api/account/migration/local/classroom-studies?**', route => route.abort('failed'), { times: 1 });
+  const retry = page.waitForResponse(res => res.url().includes(transfer) && res.url().endsWith('/batches'));
+  await button(page, 'Try again').click();
+  const replay = await expectStatus(await retry);
+  assert.equal(replay.replayed, true);
+  assert.deepEqual(replay.mapping, applied.mapping);
+  await text(page, interruption).waitFor();
+  assert.equal(await storage(), original);
+  const pending = transfer + '/status?' + new URLSearchParams({ workspaceId, sourceDigest: applied.sourceDigest });
+  assert.equal((await expectStatus(await request(page, pending, uid))).transfer.status, 'in_progress');
+
+  await button(page, 'Try again').click();
+  await text(page, 'Saved one earlier study to your account.').waitFor();
+  assert.deepEqual(JSON.parse(await storage()), expectedAfter);
+  const confirmed = (await expectStatus(await request(page, pending, uid))).transfer;
+  assert.equal(confirmed.status, 'complete');
+  assert.equal(confirmed.studyId, studyId);
+  assert.deepEqual((await expectStatus(await readArchive(freshSignIn))).items.map(row => row.id), [studyId]);
+  assert.deepEqual((await expectStatus(await readArchive(other))).items, []);
+  await expectStatus(await readArchive(other, studyId), 404);
+  await expectStatus(await request(other.page, apiPath(learner, studyId), other.uid), 404);
+  await expectStatus(await readArchive(teacher, studyId), 404);
+
+  const detailPath = archivePath + '&study=' + studyId;
+  assert.equal(await page.getByRole('link', { name: 'Open earlier private study', exact: true }).getAttribute('href'), detailPath);
+  const classroom = await freshSignIn.page.goto(base + '/dashboard/classes', { waitUntil: 'domcontentloaded' });
+  assert.ok(markup(await classroom.text()).includes('Earlier private study'));
+  await freshSignIn.page.getByRole('link', { name: 'Earlier private study', exact: true }).click();
+  await freshSignIn.page.getByRole('link', { name: assignmentTitle, exact: true }).click();
+  const questionField = freshSignIn.page.getByRole('textbox', { name: 'Saved question' });
+  await questionField.waitFor();
+  assert.equal(await questionField.inputValue(), savedQuestion);
+  assert.equal(await freshSignIn.page.evaluate(key => localStorage.getItem(key), key), null);
+  const document = await freshSignIn.page.request.get('http://127.0.0.1:' + apiPort + detailPath);
+  assert.equal(document.status(), 200);
+  assert.equal(document.headers()['x-visionary-revision'], commit);
+  assert.match(document.headers()['cache-control'], /no-store/);
+  const html = markup(await document.text());
+  for (const value of [assignmentTitle, savedQuestion, 'Saved at question 2, round 3', question.prompt,
+    'Recorded as correct', 'Recorded as incorrect']) assert.ok(html.includes(value), value);
+  const deniedDocument = await other.page.request.get('http://127.0.0.1:' + apiPort + detailPath);
+  assert.ok(!markup(await deniedDocument.text()).includes(savedQuestion));
+  await freshSignIn.page.screenshot({ path: join(evidence, 'earlier-private-study.png'), animations: 'disabled' });
+  note('Earlier Classroom study survived an interrupted batch response and readback. A fresh sign-in restored the exact question, position and rehearsal answers in SSR. Other accounts were denied and unmatched copies stayed available.');
+  return detailPath;
 }
 
 try {
@@ -261,8 +368,9 @@ try {
   await button(page, 'Download classwork draft backup').click();
   const backup = await downloading;
   assert.deepEqual(JSON.parse(await readFile(await backup.path(), 'utf8')), retained);
+  const earlierStudy = await verifyEarlierStudy(learner, deviceB, teacher, other);
   proof.passed = true;
-  proof.preview = base + resume;
+  proof.preview = base + earlierStudy;
   await writeFile(evidenceFile, JSON.stringify(proof, null, 2) + '\n');
   console.log('Evidence ' + evidenceFile);
   const keepOpen = process.env.CLASSWORK_PREVIEW_ACCESS_FILE;

@@ -3,6 +3,9 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { classroomId, classroomLink, classroomRole, classroomSelection, gradebookParams, loadClassroomPage, reviewParams } from '@/services/classroomClient';
+import { earlierClassroomStudyLink } from '@/services/localMigrationClient';
+import { deviceTransferCopy } from '@/lib/deviceTransferCopy';
+import ClassroomStudyArchive from '@/components/dashboard/ClassroomStudyArchive';
 import { classroomCopy } from '@/lib/classroomCopy';
 import { useClassroomCommand } from '@/hooks/useClassroomCommand';
 import { useClassroomClient } from '@/hooks/useClassroomClient';
@@ -19,12 +22,21 @@ const unavailable = failure => [400, 401, 403, 404, 409].includes(failure?.statu
 const actionMessage = (action, t) => action.notice && <p className="v-notice" role="alert">{t(action.notice)}</p>;
 
 export default function AccountClassroom({ prepare = false }) {
-  const { ctx } = useWorkspace();
+  const { ctx, workspace } = useWorkspace();
+  const { account } = useAuth();
+  const location = useLocation();
+  const [params] = useSearchParams();
   if (!ctx) return null;
-  return <ClassroomPage key={JSON.stringify([ctx.personId, ctx.workspaceId])} scope={ctx} prepare={prepare} />;
+  const key = JSON.stringify([ctx.personId, ctx.workspaceId]);
+  const archiveAllowed = classroomRole(ctx.role) === 'learner' && workspace?.isPersonal && workspace.role === 'OWNER' &&
+    account?.account_features?.classroom_study_transfer === true;
+  if (location.pathname === '/dashboard/classes' && params.get('view') === 'earlier-study') {
+    return <ClassroomStudyArchive key={key} scope={ctx} allowed={Boolean(archiveAllowed)} />;
+  }
+  return <ClassroomPage key={key} scope={ctx} prepare={prepare} archiveAllowed={archiveAllowed} />;
 }
 
-function ClassroomPage({ scope, prepare }) {
+function ClassroomPage({ scope, prepare, archiveAllowed }) {
   const { workspaceId, role, locale } = scope;
   const t = classroomCopy(locale);
   const { classId } = useParams();
@@ -89,7 +101,7 @@ function ClassroomPage({ scope, prepare }) {
   return <div className="v-page v-classroom" lang={locale}>
     {allowed && view?.data ? classId
       ? <ClassroomRoom view={view.data} selection={selection} client={client} locale={locale} t={t} reload={reload} onStep={onStep} />
-      : <ClassroomList list={view.data.list} client={client} prepare={prepare} t={t} />
+      : <ClassroomList list={view.data.list} client={client} prepare={prepare} t={t} locale={locale} archiveAllowed={archiveAllowed} />
       : <section className="v-card">
         <h1 className="v-title">{t('Classroom')}</h1>
         <p role="status">{t(!allowed || view?.unavailable ? 'This classroom is unavailable.'
@@ -102,7 +114,7 @@ function ClassroomPage({ scope, prepare }) {
   </div>;
 }
 
-function ClassroomList({ list, client, prepare, t }) {
+function ClassroomList({ list, client, prepare, t, locale, archiveAllowed }) {
   const navigate = useNavigate();
   const [name, setName] = useState('');
   const [subject, setSubject] = useState('');
@@ -129,7 +141,12 @@ function ClassroomList({ list, client, prepare, t }) {
     });
   }
   return <>
-    <h1 className="v-title">{t(prepare ? 'Prepare an assignment' : 'Your classes')}</h1>
+    <header className="v-classroom-actions v-classroom-between">
+      <h1 className="v-title">{t(prepare ? 'Prepare an assignment' : 'Your classes')}</h1>
+      {archiveAllowed && <ProductAction to={earlierClassroomStudyLink()}>
+        {deviceTransferCopy(locale, 'Earlier private study')}
+      </ProductAction>}
+    </header>
     <form className="v-card v-classroom-card" onSubmit={enter}>
       <h2>{t(teacher ? 'Create a class' : 'Join a class')}</h2>
       {teacher ? <div className="v-classroom-fields">
