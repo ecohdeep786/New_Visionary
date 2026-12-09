@@ -111,6 +111,7 @@ const ForgotPassword = page(import.meta.glob('/src/pages/ForgotPassword.jsx'))
 const ForgotUserId = page(import.meta.glob('/src/pages/ForgotUserId.jsx'))
 const ResetPassword = page(import.meta.glob('/src/pages/ResetPassword.jsx'))
 const Onboarding = page(import.meta.glob('/src/pages/Onboarding.jsx'))
+const AdmissionVerification = page(import.meta.glob('/src/pages/AdmissionVerification.jsx'))
 const DashboardLayout = page(import.meta.glob('/src/components/dashboard/DashboardLayout.jsx'))
 const RoleHome = page(import.meta.glob('/src/components/dashboard/AccountRoleHome.jsx'))
 const AccountLearning = page(import.meta.glob('/src/pages/dashboard/AccountLearning.jsx'))
@@ -218,6 +219,7 @@ export const productRoutes = createRoutesFromElements(
     <Route path="/cookies" element={<CookiesPage />} />
     <Route element={<ProtectedRoute />}>
       <Route path="/onboarding" element={<Onboarding />} />
+      <Route path="/onboarding/verification" element={<AdmissionVerification />} />
       <Route element={<OnboardingGate />}>
         <Route path="/dashboard" element={<DashboardLayout />}>
           <Route index element={<RoleHome />} />

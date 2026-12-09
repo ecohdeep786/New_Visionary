@@ -58,7 +58,8 @@ export function safeReturnTo(location = browserLocation()) {
       url.searchParams.delete(p);
     }
     const path = url.pathname + url.search;
-    if (!url.pathname.startsWith("/dashboard/")) return "/dashboard/home";
+    if (url.pathname !== '/onboarding/verification' && !url.pathname.startsWith("/dashboard/")) return "/dashboard/home";
+    if (url.pathname === '/onboarding/verification') return url.pathname;
     if (!path.startsWith("/") || path.startsWith("//") || path.includes("\\")) return "/dashboard/home";
     return path;
   } catch {
@@ -69,7 +70,7 @@ export function safeReturnTo(location = browserLocation()) {
 export function authDestination(profile) {
   if (!profile?.id) throw Object.assign(new Error('Your saved account could not be loaded. Please retry.'), { code: 'auth/profile-unavailable' });
   const destination = safeReturnTo();
-  return profile.onboarding_complete === true ? destination : withSetupRole(linkForDestination('/onboarding', destination), setupRole());
+  return profile.onboarding_complete === true || destination === '/onboarding/verification' ? destination : withSetupRole(linkForDestination('/onboarding', destination), setupRole());
 }
 
 export function linkForDestination(path, destination) {
@@ -85,7 +86,7 @@ export function authLink(path, location = browserLocation()) {
 export function emailContinueUrl() {
   const origin = window.location.origin;
   const target = new URL(safeReturnTo(), origin);
-  let destination = /^\/dashboard\/[a-z-]+$/.test(target.pathname) ? target.pathname : "/dashboard/home";
+  let destination = target.pathname === '/onboarding/verification' || /^\/dashboard\/[a-z-]+$/.test(target.pathname) ? target.pathname : "/dashboard/home";
   const selection = target.pathname === "/dashboard/subscription" && billingSelection(target.search);
   if (selection) destination = billingPath(selection.plan, selection.interval);
   return new URL(withSetupRole(linkForDestination('/login', destination), setupRole()), origin).href;

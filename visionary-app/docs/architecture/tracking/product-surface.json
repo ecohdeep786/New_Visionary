@@ -11,7 +11,7 @@
       "componentImport": null,
       "redirect": null,
       "environment": "production-source",
-      "line": 187,
+      "line": 188,
       "column": 5,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -61,7 +61,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/landing/AuthAwareLink.jsx:33:5",
         "frontend/src/components/landing/LandingFooter.jsx:96:37",
         "frontend/src/components/landing/LandingFooter.jsx:104:21",
@@ -132,7 +132,7 @@
       "componentImport": null,
       "redirect": "/login",
       "environment": "production-source",
-      "line": 188,
+      "line": 189,
       "column": 5,
       "sourceFiles": [],
       "roles": [
@@ -149,7 +149,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7"
+        "frontend/src/App.jsx:267:7"
       ],
       "operations": []
     },
@@ -161,7 +161,7 @@
       "componentImport": "@/pages/Login",
       "redirect": null,
       "environment": "production-source",
-      "line": 189,
+      "line": 190,
       "column": 5,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -208,7 +208,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/auth/AuthUI.jsx:35:7",
         "frontend/src/components/auth/AuthUI.jsx:41:5",
         "frontend/src/components/auth/AuthUI.jsx:98:9",
@@ -270,7 +270,7 @@
       "componentImport": "@/pages/Register",
       "redirect": null,
       "environment": "production-source",
-      "line": 190,
+      "line": 191,
       "column": 5,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -317,7 +317,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/auth/AuthUI.jsx:35:7",
         "frontend/src/components/auth/AuthUI.jsx:41:5",
         "frontend/src/components/auth/AuthUI.jsx:98:9",
@@ -380,7 +380,7 @@
       "componentImport": "@/pages/ForgotPassword",
       "redirect": null,
       "environment": "production-source",
-      "line": 191,
+      "line": 192,
       "column": 5,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -414,7 +414,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/auth/AuthUI.jsx:35:7",
         "frontend/src/components/auth/AuthUI.jsx:41:5",
         "frontend/src/components/auth/AuthUI.jsx:98:9",
@@ -449,7 +449,7 @@
       "componentImport": "@/pages/ForgotUserId",
       "redirect": null,
       "environment": "production-source",
-      "line": 192,
+      "line": 193,
       "column": 5,
       "sourceFiles": [
         "frontend/src/components/AuthLayout.jsx",
@@ -474,7 +474,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/auth/AuthUI.jsx:35:7",
         "frontend/src/components/auth/AuthUI.jsx:41:5",
         "frontend/src/components/auth/AuthUI.jsx:98:9",
@@ -502,7 +502,7 @@
       "componentImport": "@/pages/ResetPassword",
       "redirect": null,
       "environment": "production-source",
-      "line": 193,
+      "line": 194,
       "column": 5,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -540,7 +540,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/auth/AuthUI.jsx:35:7",
         "frontend/src/components/auth/AuthUI.jsx:41:5",
         "frontend/src/components/auth/AuthUI.jsx:98:9",
@@ -579,7 +579,7 @@
       "componentImport": "@/pages/AuthAction",
       "redirect": null,
       "environment": "production-source",
-      "line": 194,
+      "line": 195,
       "column": 5,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -613,7 +613,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/auth/AuthUI.jsx:35:7",
         "frontend/src/components/auth/AuthUI.jsx:41:5",
         "frontend/src/components/auth/AuthUI.jsx:98:9",
@@ -644,7 +644,7 @@
       "componentImport": "@/pages/landing/StudentPage",
       "redirect": null,
       "environment": "production-source",
-      "line": 195,
+      "line": 196,
       "column": 5,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -724,7 +724,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/landing/AuthAwareLink.jsx:33:5",
         "frontend/src/components/landing/LandingFooter.jsx:96:37",
         "frontend/src/components/landing/LandingFooter.jsx:104:21",
@@ -853,7 +853,7 @@
       "componentImport": "@/pages/landing/TeacherPage",
       "redirect": null,
       "environment": "production-source",
-      "line": 196,
+      "line": 197,
       "column": 5,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -934,7 +934,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/landing/AuthAwareLink.jsx:33:5",
         "frontend/src/components/landing/LandingFooter.jsx:96:37",
         "frontend/src/components/landing/LandingFooter.jsx:104:21",
@@ -1063,7 +1063,7 @@
       "componentImport": "@/pages/landing/ParentPage",
       "redirect": null,
       "environment": "production-source",
-      "line": 197,
+      "line": 198,
       "column": 5,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -1144,7 +1144,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/landing/AuthAwareLink.jsx:33:5",
         "frontend/src/components/landing/LandingFooter.jsx:96:37",
         "frontend/src/components/landing/LandingFooter.jsx:104:21",
@@ -1273,7 +1273,7 @@
       "componentImport": "@/pages/landing/SchoolPage",
       "redirect": null,
       "environment": "production-source",
-      "line": 198,
+      "line": 199,
       "column": 5,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -1344,7 +1344,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/landing/Breadcrumb.jsx:35:9",
         "frontend/src/components/landing/Breadcrumb.jsx:41:15",
         "frontend/src/components/landing/LandingFooter.jsx:96:37",
@@ -1436,7 +1436,7 @@
       "componentImport": "@/pages/landing/CollegePage",
       "redirect": null,
       "environment": "production-source",
-      "line": 199,
+      "line": 200,
       "column": 5,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -1517,7 +1517,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/landing/AuthAwareLink.jsx:33:5",
         "frontend/src/components/landing/LandingFooter.jsx:96:37",
         "frontend/src/components/landing/LandingFooter.jsx:104:21",
@@ -1646,7 +1646,7 @@
       "componentImport": "@/pages/landing/CoachingPage",
       "redirect": null,
       "environment": "production-source",
-      "line": 200,
+      "line": 201,
       "column": 5,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -1716,7 +1716,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/landing/Breadcrumb.jsx:35:9",
         "frontend/src/components/landing/Breadcrumb.jsx:41:15",
         "frontend/src/components/landing/LandingFooter.jsx:96:37",
@@ -1800,7 +1800,7 @@
       "componentImport": "@/pages/landing/OrganizationPage",
       "redirect": null,
       "environment": "production-source",
-      "line": 201,
+      "line": 202,
       "column": 5,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -1881,7 +1881,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/landing/AuthAwareLink.jsx:33:5",
         "frontend/src/components/landing/LandingFooter.jsx:96:37",
         "frontend/src/components/landing/LandingFooter.jsx:104:21",
@@ -2010,7 +2010,7 @@
       "componentImport": "@/pages/landing/DownloadPage",
       "redirect": null,
       "environment": "production-source",
-      "line": 202,
+      "line": 203,
       "column": 5,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -2080,7 +2080,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/landing/Breadcrumb.jsx:35:9",
         "frontend/src/components/landing/Breadcrumb.jsx:41:15",
         "frontend/src/components/landing/LandingFooter.jsx:96:37",
@@ -2166,7 +2166,7 @@
       "componentImport": "@/pages/landing/AboutUsPage",
       "redirect": null,
       "environment": "production-source",
-      "line": 203,
+      "line": 204,
       "column": 5,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -2244,7 +2244,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/landing/AboutUsHero.jsx:30:5",
         "frontend/src/components/landing/AboutUsHero.jsx:70:13",
         "frontend/src/components/landing/AuthAwareLink.jsx:33:5",
@@ -2330,7 +2330,7 @@
       "componentImport": "@/pages/landing/AILearningPage",
       "redirect": null,
       "environment": "production-source",
-      "line": 204,
+      "line": 205,
       "column": 5,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -2403,7 +2403,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/landing/Breadcrumb.jsx:35:9",
         "frontend/src/components/landing/Breadcrumb.jsx:41:15",
         "frontend/src/components/landing/LandingFAQ.jsx:61:11",
@@ -2498,7 +2498,7 @@
       "componentImport": null,
       "redirect": "/careers",
       "environment": "production-source",
-      "line": 205,
+      "line": 206,
       "column": 5,
       "sourceFiles": [],
       "roles": [
@@ -2515,7 +2515,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7"
+        "frontend/src/App.jsx:267:7"
       ],
       "operations": []
     },
@@ -2527,7 +2527,7 @@
       "componentImport": "@/pages/landing/CareersPage",
       "redirect": null,
       "environment": "production-source",
-      "line": 206,
+      "line": 207,
       "column": 5,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -2596,7 +2596,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/landing/LandingFooter.jsx:96:37",
         "frontend/src/components/landing/LandingFooter.jsx:104:21",
         "frontend/src/components/landing/LandingFooter.jsx:128:15",
@@ -2684,7 +2684,7 @@
       "componentImport": "@/pages/landing/ResearchNewsPage",
       "redirect": null,
       "environment": "production-source",
-      "line": 207,
+      "line": 208,
       "column": 5,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -2756,7 +2756,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/landing/Breadcrumb.jsx:35:9",
         "frontend/src/components/landing/Breadcrumb.jsx:41:15",
         "frontend/src/components/landing/LandingFooter.jsx:96:37",
@@ -2847,7 +2847,7 @@
       "componentImport": "@/pages/landing/CommunityPage",
       "redirect": null,
       "environment": "production-source",
-      "line": 208,
+      "line": 209,
       "column": 5,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -2919,7 +2919,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/landing/Breadcrumb.jsx:35:9",
         "frontend/src/components/landing/Breadcrumb.jsx:41:15",
         "frontend/src/components/landing/LandingFAQ.jsx:61:11",
@@ -3021,7 +3021,7 @@
       "componentImport": "@/pages/landing/ContactPage",
       "redirect": null,
       "environment": "production-source",
-      "line": 209,
+      "line": 210,
       "column": 5,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -3094,7 +3094,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/landing/Breadcrumb.jsx:35:9",
         "frontend/src/components/landing/Breadcrumb.jsx:41:15",
         "frontend/src/components/landing/LandingFAQ.jsx:61:11",
@@ -3195,7 +3195,7 @@
       "componentImport": "@/pages/landing/PartnersPage",
       "redirect": null,
       "environment": "production-source",
-      "line": 210,
+      "line": 211,
       "column": 5,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -3274,7 +3274,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/landing/Breadcrumb.jsx:35:9",
         "frontend/src/components/landing/Breadcrumb.jsx:41:15",
         "frontend/src/components/landing/LandingFAQ.jsx:61:11",
@@ -3371,7 +3371,7 @@
       "componentImport": "@/pages/landing/UpdatesPage",
       "redirect": null,
       "environment": "production-source",
-      "line": 211,
+      "line": 212,
       "column": 5,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -3448,7 +3448,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/landing/Breadcrumb.jsx:35:9",
         "frontend/src/components/landing/Breadcrumb.jsx:41:15",
         "frontend/src/components/landing/LandingFooter.jsx:96:37",
@@ -3540,7 +3540,7 @@
       "componentImport": "@/pages/landing/ReferralPage",
       "redirect": null,
       "environment": "production-source",
-      "line": 212,
+      "line": 213,
       "column": 5,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -3618,7 +3618,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/landing/Breadcrumb.jsx:35:9",
         "frontend/src/components/landing/Breadcrumb.jsx:41:15",
         "frontend/src/components/landing/LandingFAQ.jsx:61:11",
@@ -3715,7 +3715,7 @@
       "componentImport": "@/pages/landing/SafetyPage",
       "redirect": null,
       "environment": "production-source",
-      "line": 213,
+      "line": 214,
       "column": 5,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -3794,7 +3794,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/landing/Breadcrumb.jsx:35:9",
         "frontend/src/components/landing/Breadcrumb.jsx:41:15",
         "frontend/src/components/landing/LandingFooter.jsx:96:37",
@@ -3886,7 +3886,7 @@
       "componentImport": "@/pages/landing/PrivacyPage",
       "redirect": null,
       "environment": "production-source",
-      "line": 214,
+      "line": 215,
       "column": 5,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -3961,7 +3961,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/landing/LandingFooter.jsx:96:37",
         "frontend/src/components/landing/LandingFooter.jsx:104:21",
         "frontend/src/components/landing/LandingFooter.jsx:128:15",
@@ -4054,7 +4054,7 @@
       "componentImport": "@/pages/landing/TermsPage",
       "redirect": null,
       "environment": "production-source",
-      "line": 215,
+      "line": 216,
       "column": 5,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -4129,7 +4129,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/landing/LandingFooter.jsx:96:37",
         "frontend/src/components/landing/LandingFooter.jsx:104:21",
         "frontend/src/components/landing/LandingFooter.jsx:128:15",
@@ -4220,7 +4220,7 @@
       "componentImport": "@/pages/landing/SecurityPage",
       "redirect": null,
       "environment": "production-source",
-      "line": 216,
+      "line": 217,
       "column": 5,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -4295,7 +4295,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/landing/LandingFooter.jsx:96:37",
         "frontend/src/components/landing/LandingFooter.jsx:104:21",
         "frontend/src/components/landing/LandingFooter.jsx:128:15",
@@ -4386,7 +4386,7 @@
       "componentImport": "@/pages/landing/AccessibilityPage",
       "redirect": null,
       "environment": "production-source",
-      "line": 217,
+      "line": 218,
       "column": 5,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -4465,7 +4465,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/landing/LandingFooter.jsx:96:37",
         "frontend/src/components/landing/LandingFooter.jsx:104:21",
         "frontend/src/components/landing/LandingFooter.jsx:128:15",
@@ -4558,7 +4558,7 @@
       "componentImport": "@/pages/landing/CookiesPage",
       "redirect": null,
       "environment": "production-source",
-      "line": 218,
+      "line": 219,
       "column": 5,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -4633,7 +4633,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/landing/LandingFooter.jsx:96:37",
         "frontend/src/components/landing/LandingFooter.jsx:104:21",
         "frontend/src/components/landing/LandingFooter.jsx:128:15",
@@ -4721,7 +4721,7 @@
       "componentImport": "@/pages/Onboarding",
       "redirect": null,
       "environment": "production-source",
-      "line": 220,
+      "line": 221,
       "column": 7,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -4779,7 +4779,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/auth/AuthUI.jsx:35:7",
         "frontend/src/components/auth/AuthUI.jsx:41:5",
         "frontend/src/components/auth/AuthUI.jsx:98:9",
@@ -4799,19 +4799,19 @@
         "frontend/src/components/onboarding/ProductSetupFields.jsx:19:10",
         "frontend/src/components/onboarding/ProductSetupFields.jsx:24:25",
         "frontend/src/components/onboarding/ProductSetupFields.jsx:25:48",
-        "frontend/src/components/onboarding/ProductSetupFields.jsx:28:37",
-        "frontend/src/components/onboarding/ProductSetupFields.jsx:29:7",
-        "frontend/src/components/onboarding/ProductSetupFields.jsx:33:7",
-        "frontend/src/components/onboarding/ProductSetupFields.jsx:38:9",
-        "frontend/src/components/onboarding/ProductSetupFields.jsx:39:36",
-        "frontend/src/components/onboarding/ProductSetupFields.jsx:40:9",
-        "frontend/src/components/onboarding/ProductSetupFields.jsx:42:50",
-        "frontend/src/components/onboarding/ProductSetupFields.jsx:43:48",
-        "frontend/src/components/onboarding/ProductSetupFields.jsx:44:51",
-        "frontend/src/components/onboarding/ProductSetupFields.jsx:48:39",
-        "frontend/src/components/onboarding/ProductSetupFields.jsx:50:9",
-        "frontend/src/components/onboarding/ProductSetupFields.jsx:51:9",
-        "frontend/src/components/onboarding/ProductSetupFields.jsx:54:44",
+        "frontend/src/components/onboarding/ProductSetupFields.jsx:29:9",
+        "frontend/src/components/onboarding/ProductSetupFields.jsx:31:11",
+        "frontend/src/components/onboarding/ProductSetupFields.jsx:38:7",
+        "frontend/src/components/onboarding/ProductSetupFields.jsx:43:9",
+        "frontend/src/components/onboarding/ProductSetupFields.jsx:44:36",
+        "frontend/src/components/onboarding/ProductSetupFields.jsx:45:9",
+        "frontend/src/components/onboarding/ProductSetupFields.jsx:47:50",
+        "frontend/src/components/onboarding/ProductSetupFields.jsx:48:48",
+        "frontend/src/components/onboarding/ProductSetupFields.jsx:49:51",
+        "frontend/src/components/onboarding/ProductSetupFields.jsx:53:39",
+        "frontend/src/components/onboarding/ProductSetupFields.jsx:55:9",
+        "frontend/src/components/onboarding/ProductSetupFields.jsx:56:9",
+        "frontend/src/components/onboarding/ProductSetupFields.jsx:59:44",
         "frontend/src/components/onboarding/StarRating.jsx:7:9",
         "frontend/src/components/onboarding/stepConfigs.jsx:249:9",
         "frontend/src/components/onboarding/stepConfigs.jsx:261:9",
@@ -4831,17 +4831,110 @@
         "frontend/src/components/onboarding/steps/student/StudyRoutine.jsx:58:9",
         "frontend/src/components/onboarding/steps/student/SubjectConfidence.jsx:19:11",
         "frontend/src/components/onboarding/SubjectContextInput.jsx:6:5",
-        "frontend/src/pages/Onboarding.jsx:127:35",
-        "frontend/src/pages/Onboarding.jsx:135:12",
-        "frontend/src/pages/Onboarding.jsx:138:50",
-        "frontend/src/pages/Onboarding.jsx:138:197",
-        "frontend/src/pages/Onboarding.jsx:143:10",
-        "frontend/src/pages/Onboarding.jsx:157:9",
-        "frontend/src/pages/Onboarding.jsx:158:9",
-        "frontend/src/pages/Onboarding.jsx:162:7",
-        "frontend/src/pages/Onboarding.jsx:164:5",
-        "frontend/src/pages/Onboarding.jsx:169:9",
-        "frontend/src/pages/Onboarding.jsx:170:9"
+        "frontend/src/pages/Onboarding.jsx:157:5",
+        "frontend/src/pages/Onboarding.jsx:159:51",
+        "frontend/src/pages/Onboarding.jsx:162:45",
+        "frontend/src/pages/Onboarding.jsx:172:12",
+        "frontend/src/pages/Onboarding.jsx:175:67",
+        "frontend/src/pages/Onboarding.jsx:175:215",
+        "frontend/src/pages/Onboarding.jsx:180:10",
+        "frontend/src/pages/Onboarding.jsx:185:9",
+        "frontend/src/pages/Onboarding.jsx:207:9",
+        "frontend/src/pages/Onboarding.jsx:208:9",
+        "frontend/src/pages/Onboarding.jsx:212:7",
+        "frontend/src/pages/Onboarding.jsx:214:5",
+        "frontend/src/pages/Onboarding.jsx:219:9",
+        "frontend/src/pages/Onboarding.jsx:220:9"
+      ],
+      "operations": [
+        "auth-session-profile",
+        "school-guardian-admission"
+      ]
+    },
+    {
+      "id": "/onboarding/verification",
+      "path": "/onboarding/verification",
+      "index": false,
+      "component": "AdmissionVerification",
+      "componentImport": "@/pages/AdmissionVerification",
+      "redirect": null,
+      "environment": "production-source",
+      "line": 222,
+      "column": 7,
+      "sourceFiles": [
+        "frontend/src/api/firebase/authAdapter.js",
+        "frontend/src/api/firebase/authTransport.js",
+        "frontend/src/api/firebase/client.js",
+        "frontend/src/api/firebase/config.js",
+        "frontend/src/api/firebase/serverAuth.js",
+        "frontend/src/api/firebase/sessionSignal.js",
+        "frontend/src/api/firebase/signInMethods.js",
+        "frontend/src/components/VisionaryLogo.jsx",
+        "frontend/src/components/auth/AuthUI.jsx",
+        "frontend/src/components/landing/SpotIllustration/index.jsx",
+        "frontend/src/components/landing/SpotIllustration/palette.jsx",
+        "frontend/src/components/landing/SpotIllustration/scenes-academic.jsx",
+        "frontend/src/components/landing/SpotIllustration/scenes-portraits.jsx",
+        "frontend/src/components/landing/SpotIllustration/scenes-primary.jsx",
+        "frontend/src/components/landing/SpotIllustration/scenes-wide.jsx",
+        "frontend/src/components/onboarding/OnboardingLayout.jsx",
+        "frontend/src/lib/AuthContext.jsx",
+        "frontend/src/lib/auth-context.js",
+        "frontend/src/lib/authErrors.js",
+        "frontend/src/lib/authReturnTo.js",
+        "frontend/src/lib/billingIntent.js",
+        "frontend/src/lib/productSetup.js",
+        "frontend/src/lib/query-client.js",
+        "frontend/src/lib/queryClientSetup.js",
+        "frontend/src/lib/requestReference.js",
+        "frontend/src/pages/AdmissionVerification.jsx"
+      ],
+      "roles": [
+        "student",
+        "teacher",
+        "parent",
+        "professional",
+        "organization"
+      ],
+      "auth": "public-or-provider-action",
+      "authority": "Source route; no hosted acceptance inferred.",
+      "categoryScope": "Applicable permitted roles; category/source coverage is not inferred from route availability.",
+      "controlIds": [
+        "frontend/src/App.jsx:50:15",
+        "frontend/src/App.jsx:57:15",
+        "frontend/src/App.jsx:67:17",
+        "frontend/src/App.jsx:267:7",
+        "frontend/src/components/auth/AuthUI.jsx:35:7",
+        "frontend/src/components/auth/AuthUI.jsx:41:5",
+        "frontend/src/components/auth/AuthUI.jsx:98:9",
+        "frontend/src/components/auth/AuthUI.jsx:110:9",
+        "frontend/src/components/auth/AuthUI.jsx:154:7",
+        "frontend/src/components/auth/AuthUI.jsx:159:9",
+        "frontend/src/components/auth/AuthUI.jsx:201:7",
+        "frontend/src/components/onboarding/OnboardingLayout.jsx:15:10",
+        "frontend/src/components/onboarding/OnboardingLayout.jsx:36:47",
+        "frontend/src/components/onboarding/OnboardingLayout.jsx:43:17",
+        "frontend/src/components/onboarding/OnboardingLayout.jsx:44:93",
+        "frontend/src/components/onboarding/OnboardingLayout.jsx:45:9",
+        "frontend/src/pages/AdmissionVerification.jsx:127:5",
+        "frontend/src/pages/AdmissionVerification.jsx:137:11",
+        "frontend/src/pages/AdmissionVerification.jsx:140:11",
+        "frontend/src/pages/AdmissionVerification.jsx:146:9",
+        "frontend/src/pages/AdmissionVerification.jsx:148:9",
+        "frontend/src/pages/AdmissionVerification.jsx:155:13",
+        "frontend/src/pages/AdmissionVerification.jsx:158:31",
+        "frontend/src/pages/AdmissionVerification.jsx:159:9",
+        "frontend/src/pages/AdmissionVerification.jsx:166:24",
+        "frontend/src/pages/AdmissionVerification.jsx:169:11",
+        "frontend/src/pages/AdmissionVerification.jsx:174:13",
+        "frontend/src/pages/AdmissionVerification.jsx:180:13",
+        "frontend/src/pages/AdmissionVerification.jsx:183:13",
+        "frontend/src/pages/AdmissionVerification.jsx:186:13",
+        "frontend/src/pages/AdmissionVerification.jsx:188:49",
+        "frontend/src/pages/AdmissionVerification.jsx:190:38",
+        "frontend/src/pages/AdmissionVerification.jsx:195:11",
+        "frontend/src/pages/AdmissionVerification.jsx:196:11",
+        "frontend/src/pages/AdmissionVerification.jsx:197:18"
       ],
       "operations": [
         "auth-session-profile",
@@ -4856,7 +4949,7 @@
       "componentImport": "@/components/dashboard/DashboardLayout",
       "redirect": null,
       "environment": "production-source",
-      "line": 222,
+      "line": 224,
       "column": 9,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -4951,7 +5044,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:128:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:131:51",
@@ -5019,7 +5112,7 @@
       "componentImport": "@/components/dashboard/AccountRoleHome",
       "redirect": null,
       "environment": "production-source",
-      "line": 223,
+      "line": 225,
       "column": 11,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -5162,7 +5255,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/auth/AuthUI.jsx:35:7",
         "frontend/src/components/auth/AuthUI.jsx:41:5",
         "frontend/src/components/auth/AuthUI.jsx:98:9",
@@ -5289,7 +5382,7 @@
       "componentImport": "@/components/dashboard/AccountRoleHome",
       "redirect": null,
       "environment": "production-source",
-      "line": 224,
+      "line": 226,
       "column": 11,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -5432,7 +5525,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/auth/AuthUI.jsx:35:7",
         "frontend/src/components/auth/AuthUI.jsx:41:5",
         "frontend/src/components/auth/AuthUI.jsx:98:9",
@@ -5564,7 +5657,7 @@
       "componentImport": "@/pages/dashboard/AccountLearning",
       "redirect": null,
       "environment": "production-source",
-      "line": 225,
+      "line": 227,
       "column": 11,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -5712,7 +5805,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:105:7",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:106:19",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:109:17",
@@ -5895,7 +5988,7 @@
       "componentImport": "@/components/dashboard/LearningLibrary",
       "redirect": null,
       "environment": "production-source",
-      "line": 226,
+      "line": 228,
       "column": 11,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -5996,7 +6089,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:128:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:131:51",
@@ -6087,7 +6180,7 @@
       "componentImport": "@/pages/dashboard/AccountLearning",
       "redirect": null,
       "environment": "production-source",
-      "line": 227,
+      "line": 229,
       "column": 11,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -6235,7 +6328,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:105:7",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:106:19",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:109:17",
@@ -6417,7 +6510,7 @@
       "componentImport": "@/pages/dashboard/AccountLearning",
       "redirect": null,
       "environment": "production-source",
-      "line": 228,
+      "line": 230,
       "column": 11,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -6565,7 +6658,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:105:7",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:106:19",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:109:17",
@@ -6746,7 +6839,7 @@
       "componentImport": "@/pages/dashboard/AccountProjects",
       "redirect": null,
       "environment": "production-source",
-      "line": 229,
+      "line": 231,
       "column": 11,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -6886,7 +6979,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:128:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:131:51",
@@ -7091,7 +7184,7 @@
       "componentImport": "@/pages/dashboard/AccountBuildRelease",
       "redirect": null,
       "environment": "production-source",
-      "line": 230,
+      "line": 232,
       "column": 11,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -7199,7 +7292,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:128:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:131:51",
@@ -7282,7 +7375,7 @@
       "componentImport": "@/pages/dashboard/AccountGuide",
       "redirect": null,
       "environment": "production-source",
-      "line": 231,
+      "line": 233,
       "column": 11,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -7410,7 +7503,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:128:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:131:51",
@@ -7538,7 +7631,7 @@
       "componentImport": "@/pages/dashboard/AccountPlans",
       "redirect": null,
       "environment": "production-source",
-      "line": 232,
+      "line": 234,
       "column": 11,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -7647,7 +7740,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/dashboard/AccountSeatRequests.jsx:42:7",
         "frontend/src/components/dashboard/AccountSeatRequests.jsx:43:17",
         "frontend/src/components/dashboard/AccountSeatRequests.jsx:128:7",
@@ -7771,7 +7864,7 @@
       "componentImport": "@/pages/dashboard/AccountClassroom",
       "redirect": null,
       "environment": "production-source",
-      "line": 233,
+      "line": 235,
       "column": 11,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -7882,7 +7975,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/dashboard/ClassroomAssessment.jsx:16:5",
         "frontend/src/components/dashboard/ClassroomAssessment.jsx:32:5",
         "frontend/src/components/dashboard/ClassroomAssessment.jsx:40:39",
@@ -8059,7 +8152,7 @@
       "componentImport": "@/components/dashboard/ConnectedProfile",
       "redirect": null,
       "environment": "production-source",
-      "line": 234,
+      "line": 236,
       "column": 11,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -8160,7 +8253,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/dashboard/ConnectedProfile.jsx:83:9",
         "frontend/src/components/dashboard/ConnectedProfile.jsx:92:7",
         "frontend/src/components/dashboard/ConnectedProfile.jsx:94:9",
@@ -8241,7 +8334,7 @@
       "componentImport": "@/pages/dashboard/Settings",
       "redirect": null,
       "environment": "production-source",
-      "line": 235,
+      "line": 237,
       "column": 11,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -8374,7 +8467,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/continuity/MigrationReview.jsx:207:7",
         "frontend/src/components/continuity/MigrationReview.jsx:220:9",
         "frontend/src/components/continuity/MigrationReview.jsx:292:18",
@@ -8507,7 +8600,7 @@
       "componentImport": "@/pages/dashboard/AccountRelationships",
       "redirect": null,
       "environment": "production-source",
-      "line": 236,
+      "line": 238,
       "column": 11,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -8623,10 +8716,10 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/dashboard/AccountGuardian.jsx:32:7",
         "frontend/src/components/dashboard/AccountGuardian.jsx:44:27",
-        "frontend/src/components/dashboard/AccountGuardian.jsx:88:9",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:90:9",
         "frontend/src/components/dashboard/AccountOrganization.jsx:60:13",
         "frontend/src/components/dashboard/AccountOrganization.jsx:67:9",
         "frontend/src/components/dashboard/AccountOrganization.jsx:158:7",
@@ -8744,7 +8837,7 @@
       "componentImport": "@/components/dashboard/ConnectedWorkspaces",
       "redirect": null,
       "environment": "production-source",
-      "line": 237,
+      "line": 239,
       "column": 11,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -8841,7 +8934,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:128:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:131:51",
@@ -8925,7 +9018,7 @@
       "componentImport": "@/components/dashboard/AccountPrivacy",
       "redirect": null,
       "environment": "production-source",
-      "line": 238,
+      "line": 240,
       "column": 11,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -9035,7 +9128,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/dashboard/AccountPrivacy.jsx:22:9",
         "frontend/src/components/dashboard/ApprovedPrivacyPolicy.jsx:17:90",
         "frontend/src/components/dashboard/ApprovedPrivacyPolicy.jsx:23:33",
@@ -9122,7 +9215,7 @@
       "componentImport": "@/pages/dashboard/Support",
       "redirect": null,
       "environment": "production-source",
-      "line": 239,
+      "line": 241,
       "column": 11,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -9228,7 +9321,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
@@ -9323,7 +9416,7 @@
       "componentImport": "@/pages/dashboard/AccountRelationships",
       "redirect": null,
       "environment": "production-source",
-      "line": 240,
+      "line": 242,
       "column": 11,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -9435,10 +9528,10 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/dashboard/AccountGuardian.jsx:32:7",
         "frontend/src/components/dashboard/AccountGuardian.jsx:44:27",
-        "frontend/src/components/dashboard/AccountGuardian.jsx:88:9",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:90:9",
         "frontend/src/components/dashboard/AccountOrganization.jsx:60:13",
         "frontend/src/components/dashboard/AccountOrganization.jsx:67:9",
         "frontend/src/components/dashboard/AccountOrganization.jsx:158:7",
@@ -9557,7 +9650,7 @@
       "componentImport": "@/pages/dashboard/AccountRelationships",
       "redirect": null,
       "environment": "production-source",
-      "line": 241,
+      "line": 243,
       "column": 11,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -9669,10 +9762,10 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/dashboard/AccountGuardian.jsx:32:7",
         "frontend/src/components/dashboard/AccountGuardian.jsx:44:27",
-        "frontend/src/components/dashboard/AccountGuardian.jsx:88:9",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:90:9",
         "frontend/src/components/dashboard/AccountOrganization.jsx:60:13",
         "frontend/src/components/dashboard/AccountOrganization.jsx:67:9",
         "frontend/src/components/dashboard/AccountOrganization.jsx:158:7",
@@ -9791,7 +9884,7 @@
       "componentImport": "@/pages/dashboard/AccountRelationships",
       "redirect": null,
       "environment": "production-source",
-      "line": 242,
+      "line": 244,
       "column": 11,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -9903,10 +9996,10 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/dashboard/AccountGuardian.jsx:32:7",
         "frontend/src/components/dashboard/AccountGuardian.jsx:44:27",
-        "frontend/src/components/dashboard/AccountGuardian.jsx:88:9",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:90:9",
         "frontend/src/components/dashboard/AccountOrganization.jsx:60:13",
         "frontend/src/components/dashboard/AccountOrganization.jsx:67:9",
         "frontend/src/components/dashboard/AccountOrganization.jsx:158:7",
@@ -10025,7 +10118,7 @@
       "componentImport": "@/pages/dashboard/Explore",
       "redirect": null,
       "environment": "production-source",
-      "line": 243,
+      "line": 245,
       "column": 11,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -10127,7 +10220,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:128:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:131:51",
@@ -10218,7 +10311,7 @@
       "componentImport": "@/pages/dashboard/AccountCareer",
       "redirect": null,
       "environment": "production-source",
-      "line": 244,
+      "line": 246,
       "column": 11,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -10319,7 +10412,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/dashboard/CareerEvidence.jsx:34:9",
         "frontend/src/components/dashboard/CareerEvidence.jsx:40:11",
         "frontend/src/components/dashboard/CareerEvidence.jsx:43:11",
@@ -10434,7 +10527,7 @@
       "componentImport": "@/pages/dashboard/AccountPortfolio",
       "redirect": null,
       "environment": "production-source",
-      "line": 245,
+      "line": 247,
       "column": 11,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -10533,7 +10626,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:128:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:131:51",
@@ -10605,7 +10698,7 @@
       "componentImport": "@/pages/dashboard/AccountClassroom",
       "redirect": null,
       "environment": "production-source",
-      "line": 246,
+      "line": 248,
       "column": 11,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -10716,7 +10809,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/dashboard/ClassroomAssessment.jsx:16:5",
         "frontend/src/components/dashboard/ClassroomAssessment.jsx:32:5",
         "frontend/src/components/dashboard/ClassroomAssessment.jsx:40:39",
@@ -10893,7 +10986,7 @@
       "componentImport": "@/pages/dashboard/AccountClassroom",
       "redirect": null,
       "environment": "production-source",
-      "line": 247,
+      "line": 249,
       "column": 11,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -11002,7 +11095,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/dashboard/ClassroomAssessment.jsx:16:5",
         "frontend/src/components/dashboard/ClassroomAssessment.jsx:32:5",
         "frontend/src/components/dashboard/ClassroomAssessment.jsx:40:39",
@@ -11179,7 +11272,7 @@
       "componentImport": "@/pages/dashboard/AccountLearners",
       "redirect": null,
       "environment": "production-source",
-      "line": 248,
+      "line": 250,
       "column": 11,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -11276,7 +11369,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:128:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:131:51",
@@ -11351,7 +11444,7 @@
       "componentImport": "@/pages/dashboard/OrganizationRooms",
       "redirect": null,
       "environment": "production-source",
-      "line": 249,
+      "line": 251,
       "column": 75,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -11471,7 +11564,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/dashboard/AccountCohorts.jsx:62:9",
         "frontend/src/components/dashboard/AccountCohorts.jsx:63:28",
         "frontend/src/components/dashboard/AccountCohorts.jsx:169:20",
@@ -11637,7 +11730,7 @@
       "componentImport": "@/pages/dashboard/OrganizationRooms",
       "redirect": null,
       "environment": "production-source",
-      "line": 249,
+      "line": 251,
       "column": 75,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -11757,7 +11850,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/dashboard/AccountCohorts.jsx:62:9",
         "frontend/src/components/dashboard/AccountCohorts.jsx:63:28",
         "frontend/src/components/dashboard/AccountCohorts.jsx:169:20",
@@ -11923,7 +12016,7 @@
       "componentImport": "@/pages/dashboard/OrganizationRooms",
       "redirect": null,
       "environment": "production-source",
-      "line": 249,
+      "line": 251,
       "column": 75,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -12043,7 +12136,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/dashboard/AccountCohorts.jsx:62:9",
         "frontend/src/components/dashboard/AccountCohorts.jsx:63:28",
         "frontend/src/components/dashboard/AccountCohorts.jsx:169:20",
@@ -12209,7 +12302,7 @@
       "componentImport": "@/pages/dashboard/OrganizationRooms",
       "redirect": null,
       "environment": "production-source",
-      "line": 249,
+      "line": 251,
       "column": 75,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -12329,7 +12422,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/dashboard/AccountCohorts.jsx:62:9",
         "frontend/src/components/dashboard/AccountCohorts.jsx:63:28",
         "frontend/src/components/dashboard/AccountCohorts.jsx:169:20",
@@ -12495,7 +12588,7 @@
       "componentImport": "@/pages/dashboard/AccountWorkspaceUpdates",
       "redirect": null,
       "environment": "production-source",
-      "line": 250,
+      "line": 252,
       "column": 11,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -12606,10 +12699,10 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/dashboard/AccountGuardian.jsx:32:7",
         "frontend/src/components/dashboard/AccountGuardian.jsx:44:27",
-        "frontend/src/components/dashboard/AccountGuardian.jsx:88:9",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:90:9",
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx:37:25",
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx:72:7",
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx:82:44",
@@ -12740,7 +12833,7 @@
       "componentImport": "@/pages/dashboard/AccountWorkspaceUpdates",
       "redirect": null,
       "environment": "production-source",
-      "line": 251,
+      "line": 253,
       "column": 11,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -12847,10 +12940,10 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/dashboard/AccountGuardian.jsx:32:7",
         "frontend/src/components/dashboard/AccountGuardian.jsx:44:27",
-        "frontend/src/components/dashboard/AccountGuardian.jsx:88:9",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:90:9",
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx:37:25",
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx:72:7",
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx:82:44",
@@ -12982,7 +13075,7 @@
       "componentImport": "@/pages/dashboard/AccountPreferences",
       "redirect": null,
       "environment": "production-source",
-      "line": 252,
+      "line": 254,
       "column": 11,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -13114,7 +13207,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/continuity/MigrationReview.jsx:207:7",
         "frontend/src/components/continuity/MigrationReview.jsx:220:9",
         "frontend/src/components/continuity/MigrationReview.jsx:292:18",
@@ -13240,7 +13333,7 @@
       "componentImport": "@/pages/dashboard/WorkspaceServiceRoom",
       "redirect": null,
       "environment": "production-source",
-      "line": 254,
+      "line": 256,
       "column": 13,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -13380,7 +13473,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/dashboard/AccountCohorts.jsx:62:9",
         "frontend/src/components/dashboard/AccountCohorts.jsx:63:28",
         "frontend/src/components/dashboard/AccountCohorts.jsx:169:20",
@@ -13605,7 +13698,7 @@
       "componentImport": "@/pages/dashboard/WorkspaceServiceRoom",
       "redirect": null,
       "environment": "production-source",
-      "line": 254,
+      "line": 256,
       "column": 13,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -13745,7 +13838,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/dashboard/AccountCohorts.jsx:62:9",
         "frontend/src/components/dashboard/AccountCohorts.jsx:63:28",
         "frontend/src/components/dashboard/AccountCohorts.jsx:169:20",
@@ -13971,7 +14064,7 @@
       "componentImport": "@/pages/dashboard/WorkspaceServiceRoom",
       "redirect": null,
       "environment": "production-source",
-      "line": 254,
+      "line": 256,
       "column": 13,
       "sourceFiles": [
         "frontend/src/api/firebase/authAdapter.js",
@@ -14114,7 +14207,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/components/dashboard/AccountCohorts.jsx:62:9",
         "frontend/src/components/dashboard/AccountCohorts.jsx:63:28",
         "frontend/src/components/dashboard/AccountCohorts.jsx:169:20",
@@ -14341,7 +14434,7 @@
       "componentImport": "@/lib/PageNotFound",
       "redirect": null,
       "environment": "production-source",
-      "line": 258,
+      "line": 260,
       "column": 5,
       "sourceFiles": [
         "frontend/src/lib/PageNotFound.jsx",
@@ -14361,7 +14454,7 @@
         "frontend/src/App.jsx:50:15",
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:265:7",
+        "frontend/src/App.jsx:267:7",
         "frontend/src/lib/PageNotFound.jsx:30:25"
       ],
       "operations": []
@@ -15041,6 +15134,42 @@
       "handler": "leave",
       "file": "backend/upstream/backend/src/workspaces/workspace-membership.controller.ts",
       "line": 14,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/admission/case",
+      "controller": "AdmissionController",
+      "handler": "open",
+      "file": "backend/upstream/backend/src/admission/admission.controller.ts",
+      "line": 44,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/admission/command",
+      "controller": "AdmissionController",
+      "handler": "command",
+      "file": "backend/upstream/backend/src/admission/admission.controller.ts",
+      "line": 60,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/admission/connections",
+      "controller": "AdmissionController",
+      "handler": "connections",
+      "file": "backend/upstream/backend/src/admission/admission.controller.ts",
+      "line": 28,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/admission/request",
+      "controller": "AdmissionController",
+      "handler": "request",
+      "file": "backend/upstream/backend/src/admission/admission.controller.ts",
+      "line": 21,
       "column": 3
     },
     {
@@ -16564,6 +16693,7 @@
         "/accessibility",
         "/cookies",
         "/onboarding",
+        "/onboarding/verification",
         "/dashboard",
         "/dashboard#index",
         "/dashboard/home",
@@ -16663,6 +16793,7 @@
         "/accessibility",
         "/cookies",
         "/onboarding",
+        "/onboarding/verification",
         "/dashboard",
         "/dashboard#index",
         "/dashboard/home",
@@ -16757,6 +16888,7 @@
         "/accessibility",
         "/cookies",
         "/onboarding",
+        "/onboarding/verification",
         "/dashboard",
         "/dashboard#index",
         "/dashboard/home",
@@ -16808,9 +16940,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/App.jsx:265:7",
+      "id": "frontend/src/App.jsx:267:7",
       "file": "frontend/src/App.jsx",
-      "line": 265,
+      "line": 267,
       "column": 7,
       "tag": "a",
       "events": [],
@@ -16852,6 +16984,7 @@
         "/accessibility",
         "/cookies",
         "/onboarding",
+        "/onboarding/verification",
         "/dashboard",
         "/dashboard#index",
         "/dashboard/home",
@@ -16920,6 +17053,7 @@
         "/reset-password",
         "/auth/action",
         "/onboarding",
+        "/onboarding/verification",
         "/dashboard#index",
         "/dashboard/home"
       ],
@@ -16957,6 +17091,7 @@
         "/reset-password",
         "/auth/action",
         "/onboarding",
+        "/onboarding/verification",
         "/dashboard#index",
         "/dashboard/home"
       ],
@@ -16994,6 +17129,7 @@
         "/reset-password",
         "/auth/action",
         "/onboarding",
+        "/onboarding/verification",
         "/dashboard#index",
         "/dashboard/home"
       ],
@@ -17041,6 +17177,7 @@
         "/reset-password",
         "/auth/action",
         "/onboarding",
+        "/onboarding/verification",
         "/dashboard#index",
         "/dashboard/home"
       ],
@@ -17078,6 +17215,7 @@
         "/reset-password",
         "/auth/action",
         "/onboarding",
+        "/onboarding/verification",
         "/dashboard#index",
         "/dashboard/home"
       ],
@@ -17117,6 +17255,7 @@
         "/reset-password",
         "/auth/action",
         "/onboarding",
+        "/onboarding/verification",
         "/dashboard#index",
         "/dashboard/home"
       ],
@@ -17164,6 +17303,7 @@
         "/reset-password",
         "/auth/action",
         "/onboarding",
+        "/onboarding/verification",
         "/dashboard#index",
         "/dashboard/home"
       ],
@@ -19627,9 +19767,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountGuardian.jsx:88:9",
+      "id": "frontend/src/components/dashboard/AccountGuardian.jsx:90:9",
       "file": "frontend/src/components/dashboard/AccountGuardian.jsx",
-      "line": 88,
+      "line": 90,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -51838,7 +51978,8 @@
       "disabled": null,
       "declarationSha256": "1227dbd7fe8f2593056d68a1012d036e8e793cfb7a69a2f8d24659393c646d21",
       "routeIds": [
-        "/onboarding"
+        "/onboarding",
+        "/onboarding/verification"
       ],
       "reviewProfile": "client-presentation",
       "state": "connected",
@@ -51867,7 +52008,8 @@
       "disabled": "disabled={isSubmitting || !canChangeAccount}",
       "declarationSha256": "66f7a0071f3d7a57559a53b09ff8b1479a8b15be6104c3c00683ca390bb13221",
       "routeIds": [
-        "/onboarding"
+        "/onboarding",
+        "/onboarding/verification"
       ],
       "reviewProfile": "client-presentation",
       "state": "connected",
@@ -51896,7 +52038,8 @@
       "disabled": "disabled={isSubmitting}",
       "declarationSha256": "32a1e9531535d5f7f907b1a914c229ee713927ca2ea02d1f2695ab5a03ac31e5",
       "routeIds": [
-        "/onboarding"
+        "/onboarding",
+        "/onboarding/verification"
       ],
       "reviewProfile": "client-presentation",
       "state": "connected",
@@ -51925,7 +52068,8 @@
       "disabled": "disabled={isSubmitting}",
       "declarationSha256": "f49735bf710b8943ad66a5e12693fda2e59111e7d6846ce0aff847dd4ede3a45",
       "routeIds": [
-        "/onboarding"
+        "/onboarding",
+        "/onboarding/verification"
       ],
       "reviewProfile": "client-presentation",
       "state": "connected",
@@ -51949,7 +52093,8 @@
       "disabled": "disabled={!canContinue || isSubmitting}",
       "declarationSha256": "db56cebeb85d764bbaa0ee3cb17d6575208dd1e7824b095636352b4ccee28077",
       "routeIds": [
-        "/onboarding"
+        "/onboarding",
+        "/onboarding/verification"
       ],
       "reviewProfile": "client-presentation",
       "state": "connected",
@@ -52125,10 +52270,10 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/onboarding/ProductSetupFields.jsx:28:37",
+      "id": "frontend/src/components/onboarding/ProductSetupFields.jsx:29:9",
       "file": "frontend/src/components/onboarding/ProductSetupFields.jsx",
-      "line": 28,
-      "column": 37,
+      "line": 29,
+      "column": 9,
       "tag": "Text",
       "events": [
         {
@@ -52156,10 +52301,10 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/onboarding/ProductSetupFields.jsx:29:7",
+      "id": "frontend/src/components/onboarding/ProductSetupFields.jsx:31:11",
       "file": "frontend/src/components/onboarding/ProductSetupFields.jsx",
-      "line": 29,
-      "column": 7,
+      "line": 31,
+      "column": 11,
       "tag": "Select",
       "events": [
         {
@@ -52187,9 +52332,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/onboarding/ProductSetupFields.jsx:33:7",
+      "id": "frontend/src/components/onboarding/ProductSetupFields.jsx:38:7",
       "file": "frontend/src/components/onboarding/ProductSetupFields.jsx",
-      "line": 33,
+      "line": 38,
       "column": 7,
       "tag": "ChoiceGrid",
       "events": [
@@ -52218,9 +52363,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/onboarding/ProductSetupFields.jsx:38:9",
+      "id": "frontend/src/components/onboarding/ProductSetupFields.jsx:43:9",
       "file": "frontend/src/components/onboarding/ProductSetupFields.jsx",
-      "line": 38,
+      "line": 43,
       "column": 9,
       "tag": "Select",
       "events": [
@@ -52249,9 +52394,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/onboarding/ProductSetupFields.jsx:39:36",
+      "id": "frontend/src/components/onboarding/ProductSetupFields.jsx:44:36",
       "file": "frontend/src/components/onboarding/ProductSetupFields.jsx",
-      "line": 39,
+      "line": 44,
       "column": 36,
       "tag": "Select",
       "events": [
@@ -52280,9 +52425,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/onboarding/ProductSetupFields.jsx:40:9",
+      "id": "frontend/src/components/onboarding/ProductSetupFields.jsx:45:9",
       "file": "frontend/src/components/onboarding/ProductSetupFields.jsx",
-      "line": 40,
+      "line": 45,
       "column": 9,
       "tag": "Select",
       "events": [
@@ -52311,9 +52456,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/onboarding/ProductSetupFields.jsx:42:50",
+      "id": "frontend/src/components/onboarding/ProductSetupFields.jsx:47:50",
       "file": "frontend/src/components/onboarding/ProductSetupFields.jsx",
-      "line": 42,
+      "line": 47,
       "column": 50,
       "tag": "Select",
       "events": [
@@ -52342,9 +52487,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/onboarding/ProductSetupFields.jsx:43:48",
+      "id": "frontend/src/components/onboarding/ProductSetupFields.jsx:48:48",
       "file": "frontend/src/components/onboarding/ProductSetupFields.jsx",
-      "line": 43,
+      "line": 48,
       "column": 48,
       "tag": "Text",
       "events": [
@@ -52373,9 +52518,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/onboarding/ProductSetupFields.jsx:44:51",
+      "id": "frontend/src/components/onboarding/ProductSetupFields.jsx:49:51",
       "file": "frontend/src/components/onboarding/ProductSetupFields.jsx",
-      "line": 44,
+      "line": 49,
       "column": 51,
       "tag": "Text",
       "events": [
@@ -52404,9 +52549,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/onboarding/ProductSetupFields.jsx:48:39",
+      "id": "frontend/src/components/onboarding/ProductSetupFields.jsx:53:39",
       "file": "frontend/src/components/onboarding/ProductSetupFields.jsx",
-      "line": 48,
+      "line": 53,
       "column": 39,
       "tag": "Select",
       "events": [
@@ -52435,9 +52580,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/onboarding/ProductSetupFields.jsx:50:9",
+      "id": "frontend/src/components/onboarding/ProductSetupFields.jsx:55:9",
       "file": "frontend/src/components/onboarding/ProductSetupFields.jsx",
-      "line": 50,
+      "line": 55,
       "column": 9,
       "tag": "Text",
       "events": [
@@ -52466,9 +52611,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/onboarding/ProductSetupFields.jsx:51:9",
+      "id": "frontend/src/components/onboarding/ProductSetupFields.jsx:56:9",
       "file": "frontend/src/components/onboarding/ProductSetupFields.jsx",
-      "line": 51,
+      "line": 56,
       "column": 9,
       "tag": "Select",
       "events": [
@@ -52497,9 +52642,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/onboarding/ProductSetupFields.jsx:54:44",
+      "id": "frontend/src/components/onboarding/ProductSetupFields.jsx:59:44",
       "file": "frontend/src/components/onboarding/ProductSetupFields.jsx",
-      "line": 54,
+      "line": 59,
       "column": 44,
       "tag": "Text",
       "events": [
@@ -53663,6 +53808,687 @@
         "PLAT-01"
       ],
       "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/AdmissionVerification.jsx:127:5",
+      "file": "frontend/src/pages/AdmissionVerification.jsx",
+      "line": 127,
+      "column": 5,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "6782bfadccff98b7fd6839d133dbe65eeb3b16c530bcaa206e5c2b7cdbb4083f",
+      "routeIds": [
+        "/onboarding/verification"
+      ],
+      "reviewProfile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Verified identity binds requests and saved connections. Reviewed age and relationship proofs and explicit guardian consent control student activation.",
+      "followUp": [
+        "DATA-09",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/admission/connections",
+        "POST /api/auth/admission/request",
+        "POST /api/auth/admission/case",
+        "POST /api/auth/admission/command"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/AdmissionVerification.jsx:137:11",
+      "file": "frontend/src/pages/AdmissionVerification.jsx",
+      "line": 137,
+      "column": 11,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => run(refresh)}"
+        }
+      ],
+      "calls": [
+        "run"
+      ],
+      "disabled": null,
+      "declarationSha256": "1afa60c4474ad3102c07a9eb1a3b9b86b19ff880cbb4a690e56c96f528509fe0",
+      "routeIds": [
+        "/onboarding/verification"
+      ],
+      "reviewProfile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Verified identity binds requests and saved connections. Reviewed age and relationship proofs and explicit guardian consent control student activation.",
+      "followUp": [
+        "DATA-09",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/admission/connections",
+        "POST /api/auth/admission/request",
+        "POST /api/auth/admission/case",
+        "POST /api/auth/admission/command"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/AdmissionVerification.jsx:140:11",
+      "file": "frontend/src/pages/AdmissionVerification.jsx",
+      "line": 140,
+      "column": 11,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{start}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "d97c88b74cfb7fefa18ff5c358cf6872ab49051aa44e1e36a2b13ac61a6a88bd",
+      "routeIds": [
+        "/onboarding/verification"
+      ],
+      "reviewProfile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Verified identity binds requests and saved connections. Reviewed age and relationship proofs and explicit guardian consent control student activation.",
+      "followUp": [
+        "DATA-09",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/admission/connections",
+        "POST /api/auth/admission/request",
+        "POST /api/auth/admission/case",
+        "POST /api/auth/admission/command"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/AdmissionVerification.jsx:146:9",
+      "file": "frontend/src/pages/AdmissionVerification.jsx",
+      "line": 146,
+      "column": 9,
+      "tag": "input",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{event => { setReference(event.target.value); setOpenCase(null); }}"
+        }
+      ],
+      "calls": [
+        "setOpenCase",
+        "setReference"
+      ],
+      "disabled": null,
+      "declarationSha256": "80db8e84bce122c9588f9c3d15000c73dd5ed6bcc1b7ee047b125827a2734415",
+      "routeIds": [
+        "/onboarding/verification"
+      ],
+      "reviewProfile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Verified identity binds requests and saved connections. Reviewed age and relationship proofs and explicit guardian consent control student activation.",
+      "followUp": [
+        "DATA-09",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/admission/connections",
+        "POST /api/auth/admission/request",
+        "POST /api/auth/admission/case",
+        "POST /api/auth/admission/command"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/AdmissionVerification.jsx:148:9",
+      "file": "frontend/src/pages/AdmissionVerification.jsx",
+      "line": 148,
+      "column": 9,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => open(reference.trim())}"
+        }
+      ],
+      "calls": [
+        "open",
+        "reference.trim"
+      ],
+      "disabled": "disabled={!referencePattern.test(reference.trim())}",
+      "declarationSha256": "344716675db628f87f9391db8e6df7fd8435fa45b669e8a8f6b514d7e417b7c4",
+      "routeIds": [
+        "/onboarding/verification"
+      ],
+      "reviewProfile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Verified identity binds requests and saved connections. Reviewed age and relationship proofs and explicit guardian consent control student activation.",
+      "followUp": [
+        "DATA-09",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/admission/connections",
+        "POST /api/auth/admission/request",
+        "POST /api/auth/admission/case",
+        "POST /api/auth/admission/command"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/AdmissionVerification.jsx:155:13",
+      "file": "frontend/src/pages/AdmissionVerification.jsx",
+      "line": 155,
+      "column": 13,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => open(row.reference)}"
+        }
+      ],
+      "calls": [
+        "open"
+      ],
+      "disabled": null,
+      "declarationSha256": "f762ecbf94ac61abcc661ec53df02be0fe109dd96fcbec098928b8e785941d21",
+      "routeIds": [
+        "/onboarding/verification"
+      ],
+      "reviewProfile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Verified identity binds requests and saved connections. Reviewed age and relationship proofs and explicit guardian consent control student activation.",
+      "followUp": [
+        "DATA-09",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/admission/connections",
+        "POST /api/auth/admission/request",
+        "POST /api/auth/admission/case",
+        "POST /api/auth/admission/command"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/AdmissionVerification.jsx:158:31",
+      "file": "frontend/src/pages/AdmissionVerification.jsx",
+      "line": 158,
+      "column": 31,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => run(() => loadConnections(connections.next))}"
+        }
+      ],
+      "calls": [
+        "loadConnections",
+        "run"
+      ],
+      "disabled": null,
+      "declarationSha256": "1b6989622b56363531c568f9f349ca5e31e7063ad75c65ebb0eaeea3cfcea7a2",
+      "routeIds": [
+        "/onboarding/verification"
+      ],
+      "reviewProfile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Verified identity binds requests and saved connections. Reviewed age and relationship proofs and explicit guardian consent control student activation.",
+      "followUp": [
+        "DATA-09",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/admission/connections",
+        "POST /api/auth/admission/request",
+        "POST /api/auth/admission/case",
+        "POST /api/auth/admission/command"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/AdmissionVerification.jsx:159:9",
+      "file": "frontend/src/pages/AdmissionVerification.jsx",
+      "line": 159,
+      "column": 9,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => run(() => loadConnections())}"
+        }
+      ],
+      "calls": [
+        "loadConnections",
+        "run"
+      ],
+      "disabled": null,
+      "declarationSha256": "817ab7a3cce5332d47def7859874a7b8ff997ebfeb16ad83905ac429c9bdc614",
+      "routeIds": [
+        "/onboarding/verification"
+      ],
+      "reviewProfile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Verified identity binds requests and saved connections. Reviewed age and relationship proofs and explicit guardian consent control student activation.",
+      "followUp": [
+        "DATA-09",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/admission/connections",
+        "POST /api/auth/admission/request",
+        "POST /api/auth/admission/case",
+        "POST /api/auth/admission/command"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/AdmissionVerification.jsx:166:24",
+      "file": "frontend/src/pages/AdmissionVerification.jsx",
+      "line": 166,
+      "column": 24,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => submit('link.request')}"
+        }
+      ],
+      "calls": [
+        "submit"
+      ],
+      "disabled": null,
+      "declarationSha256": "2cdb89aae1d8b041815fe2267b02cb5c9d17b07378b375f6bfed08f3e6c81abf",
+      "routeIds": [
+        "/onboarding/verification"
+      ],
+      "reviewProfile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Verified identity binds requests and saved connections. Reviewed age and relationship proofs and explicit guardian consent control student activation.",
+      "followUp": [
+        "DATA-09",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/admission/connections",
+        "POST /api/auth/admission/request",
+        "POST /api/auth/admission/case",
+        "POST /api/auth/admission/command"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/AdmissionVerification.jsx:169:11",
+      "file": "frontend/src/pages/AdmissionVerification.jsx",
+      "line": 169,
+      "column": 11,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => submit('link.confirm')}"
+        }
+      ],
+      "calls": [
+        "submit"
+      ],
+      "disabled": null,
+      "declarationSha256": "81da96aa9f1c7f8cb46ec4d4ecf5e3a85ec3a520183a410367c20028bbaf3f06",
+      "routeIds": [
+        "/onboarding/verification"
+      ],
+      "reviewProfile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Verified identity binds requests and saved connections. Reviewed age and relationship proofs and explicit guardian consent control student activation.",
+      "followUp": [
+        "DATA-09",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/admission/connections",
+        "POST /api/auth/admission/request",
+        "POST /api/auth/admission/case",
+        "POST /api/auth/admission/command"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/AdmissionVerification.jsx:174:13",
+      "file": "frontend/src/pages/AdmissionVerification.jsx",
+      "line": 174,
+      "column": 13,
+      "tag": "select",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{event => setAge(event.target.value)}"
+        }
+      ],
+      "calls": [
+        "setAge"
+      ],
+      "disabled": null,
+      "declarationSha256": "82024164860b0caac340ddb156fd26a41e8dd6ad41593e391a6028baa20d7ab2",
+      "routeIds": [
+        "/onboarding/verification"
+      ],
+      "reviewProfile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Verified identity binds requests and saved connections. Reviewed age and relationship proofs and explicit guardian consent control student activation.",
+      "followUp": [
+        "DATA-09",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/admission/connections",
+        "POST /api/auth/admission/request",
+        "POST /api/auth/admission/case",
+        "POST /api/auth/admission/command"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/AdmissionVerification.jsx:180:13",
+      "file": "frontend/src/pages/AdmissionVerification.jsx",
+      "line": 180,
+      "column": 13,
+      "tag": "input",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{event => setProof(event.target.value)}"
+        }
+      ],
+      "calls": [
+        "setProof"
+      ],
+      "disabled": null,
+      "declarationSha256": "d2109f5c18a7c09f9e6c01fcc877000e077d4b7c0d9de42f7fb7cc2ed4495809",
+      "routeIds": [
+        "/onboarding/verification"
+      ],
+      "reviewProfile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Verified identity binds requests and saved connections. Reviewed age and relationship proofs and explicit guardian consent control student activation.",
+      "followUp": [
+        "DATA-09",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/admission/connections",
+        "POST /api/auth/admission/request",
+        "POST /api/auth/admission/case",
+        "POST /api/auth/admission/command"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/AdmissionVerification.jsx:183:13",
+      "file": "frontend/src/pages/AdmissionVerification.jsx",
+      "line": 183,
+      "column": 13,
+      "tag": "input",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{event => setExpiration(event.target.value)}"
+        }
+      ],
+      "calls": [
+        "setExpiration"
+      ],
+      "disabled": null,
+      "declarationSha256": "357ea7fa1739877418eb8f8ab69b1560de4dc8f1c0ed21fb7f78adaa2330847b",
+      "routeIds": [
+        "/onboarding/verification"
+      ],
+      "reviewProfile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Verified identity binds requests and saved connections. Reviewed age and relationship proofs and explicit guardian consent control student activation.",
+      "followUp": [
+        "DATA-09",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/admission/connections",
+        "POST /api/auth/admission/request",
+        "POST /api/auth/admission/case",
+        "POST /api/auth/admission/command"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/AdmissionVerification.jsx:186:13",
+      "file": "frontend/src/pages/AdmissionVerification.jsx",
+      "line": 186,
+      "column": 13,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => submit('age.assure', { classification: age, ...proofPayload() })}"
+        }
+      ],
+      "calls": [
+        "proofPayload",
+        "submit"
+      ],
+      "disabled": "disabled={!proofReady || !age}",
+      "declarationSha256": "54b16c147c58230429389a8c2319833c3a4a50ad3f37b69e62632627aed1568a",
+      "routeIds": [
+        "/onboarding/verification"
+      ],
+      "reviewProfile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Verified identity binds requests and saved connections. Reviewed age and relationship proofs and explicit guardian consent control student activation.",
+      "followUp": [
+        "DATA-09",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/admission/connections",
+        "POST /api/auth/admission/request",
+        "POST /api/auth/admission/case",
+        "POST /api/auth/admission/command"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/AdmissionVerification.jsx:188:49",
+      "file": "frontend/src/pages/AdmissionVerification.jsx",
+      "line": 188,
+      "column": 49,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => submit('link.review', proofPayload())}"
+        }
+      ],
+      "calls": [
+        "proofPayload",
+        "submit"
+      ],
+      "disabled": "disabled={!proofReady}",
+      "declarationSha256": "2f2bd49b14e07b99ddbda5da9b84dd3cd9146a8cf11c4a55c9bd45ed62e7ee67",
+      "routeIds": [
+        "/onboarding/verification"
+      ],
+      "reviewProfile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Verified identity binds requests and saved connections. Reviewed age and relationship proofs and explicit guardian consent control student activation.",
+      "followUp": [
+        "DATA-09",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/admission/connections",
+        "POST /api/auth/admission/request",
+        "POST /api/auth/admission/case",
+        "POST /api/auth/admission/command"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/AdmissionVerification.jsx:190:38",
+      "file": "frontend/src/pages/AdmissionVerification.jsx",
+      "line": 190,
+      "column": 38,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => submit('age.revoke')}"
+        }
+      ],
+      "calls": [
+        "submit"
+      ],
+      "disabled": null,
+      "declarationSha256": "b9279586d61fa75a48eda644da82be8be3eba99600183e3a459c80df89db80c2",
+      "routeIds": [
+        "/onboarding/verification"
+      ],
+      "reviewProfile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Verified identity binds requests and saved connections. Reviewed age and relationship proofs and explicit guardian consent control student activation.",
+      "followUp": [
+        "DATA-09",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/admission/connections",
+        "POST /api/auth/admission/request",
+        "POST /api/auth/admission/case",
+        "POST /api/auth/admission/command"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/AdmissionVerification.jsx:195:11",
+      "file": "frontend/src/pages/AdmissionVerification.jsx",
+      "line": 195,
+      "column": 11,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => setWithdrawing(false)}"
+        }
+      ],
+      "calls": [
+        "setWithdrawing"
+      ],
+      "disabled": null,
+      "declarationSha256": "7461be0aadfd351fafbde7b68eff331aea13d6679eae95e037514cd45b644503",
+      "routeIds": [
+        "/onboarding/verification"
+      ],
+      "reviewProfile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Verified identity binds requests and saved connections. Reviewed age and relationship proofs and explicit guardian consent control student activation.",
+      "followUp": [
+        "DATA-09",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/admission/connections",
+        "POST /api/auth/admission/request",
+        "POST /api/auth/admission/case",
+        "POST /api/auth/admission/command"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/AdmissionVerification.jsx:196:11",
+      "file": "frontend/src/pages/AdmissionVerification.jsx",
+      "line": 196,
+      "column": 11,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => submit('link.revoke')}"
+        }
+      ],
+      "calls": [
+        "submit"
+      ],
+      "disabled": null,
+      "declarationSha256": "cb652ffb875fb8dab110e8154b75454488a184d93c038c634588e86e61d37889",
+      "routeIds": [
+        "/onboarding/verification"
+      ],
+      "reviewProfile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Verified identity binds requests and saved connections. Reviewed age and relationship proofs and explicit guardian consent control student activation.",
+      "followUp": [
+        "DATA-09",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/admission/connections",
+        "POST /api/auth/admission/request",
+        "POST /api/auth/admission/case",
+        "POST /api/auth/admission/command"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/AdmissionVerification.jsx:197:18",
+      "file": "frontend/src/pages/AdmissionVerification.jsx",
+      "line": 197,
+      "column": 18,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => setWithdrawing(true)}"
+        }
+      ],
+      "calls": [
+        "setWithdrawing"
+      ],
+      "disabled": null,
+      "declarationSha256": "3a47d5345ff31d51ba464e39f1b617e2e257c887243d44fff57a1f03b016c80f",
+      "routeIds": [
+        "/onboarding/verification"
+      ],
+      "reviewProfile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Verified identity binds requests and saved connections. Reviewed age and relationship proofs and explicit guardian consent control student activation.",
+      "followUp": [
+        "DATA-09",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/admission/connections",
+        "POST /api/auth/admission/request",
+        "POST /api/auth/admission/case",
+        "POST /api/auth/admission/command"
+      ],
       "hostedVerified": false
     },
     {
@@ -63052,10 +63878,50 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Onboarding.jsx:127:35",
+      "id": "frontend/src/pages/Onboarding.jsx:157:5",
       "file": "frontend/src/pages/Onboarding.jsx",
-      "line": 127,
-      "column": 35,
+      "line": 157,
+      "column": 5,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => verification(false)}"
+        }
+      ],
+      "calls": [
+        "verification"
+      ],
+      "disabled": null,
+      "declarationSha256": "962f251998e47f5eef1c146fb4c929861b31aef203b4d473891bec99981f34e3",
+      "routeIds": [
+        "/onboarding"
+      ],
+      "reviewProfile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "The authenticated setup page restores the current checkpoint from the account. Revisioned saves preserve edits across devices and provisioning confirms the personal workspace before handoff.",
+      "followUp": [
+        "SCOPE-07",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/csrf",
+        "POST /api/auth/logout",
+        "GET /api/auth/me",
+        "POST /api/auth/onboarding",
+        "POST /api/auth/onboarding/draft",
+        "POST /api/auth/onboarding/introduction",
+        "PATCH /api/auth/profile",
+        "POST /api/auth/session"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/Onboarding.jsx:159:51",
+      "file": "frontend/src/pages/Onboarding.jsx",
+      "line": 159,
+      "column": 51,
       "tag": "IdentitySelection",
       "events": [
         {
@@ -63093,9 +63959,43 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Onboarding.jsx:135:12",
+      "id": "frontend/src/pages/Onboarding.jsx:162:45",
       "file": "frontend/src/pages/Onboarding.jsx",
-      "line": 135,
+      "line": 162,
+      "column": 45,
+      "tag": "Link",
+      "events": [],
+      "calls": [],
+      "destination": "/onboarding/verification",
+      "disabled": null,
+      "declarationSha256": "88bf7c13b4e140f4c8ab04b02e1c85c6d90f064214d52d1953deb3df1049ce4c",
+      "routeIds": [
+        "/onboarding"
+      ],
+      "reviewProfile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "The authenticated setup page restores the current checkpoint from the account. Revisioned saves preserve edits across devices and provisioning confirms the personal workspace before handoff.",
+      "followUp": [
+        "SCOPE-07",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/csrf",
+        "POST /api/auth/logout",
+        "GET /api/auth/me",
+        "POST /api/auth/onboarding",
+        "POST /api/auth/onboarding/draft",
+        "POST /api/auth/onboarding/introduction",
+        "PATCH /api/auth/profile",
+        "POST /api/auth/session"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/Onboarding.jsx:172:12",
+      "file": "frontend/src/pages/Onboarding.jsx",
+      "line": 172,
       "column": 12,
       "tag": "OnboardingLayout",
       "events": [
@@ -63138,10 +64038,10 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Onboarding.jsx:138:50",
+      "id": "frontend/src/pages/Onboarding.jsx:175:67",
       "file": "frontend/src/pages/Onboarding.jsx",
-      "line": 138,
-      "column": 50,
+      "line": 175,
+      "column": 67,
       "tag": "button",
       "events": [
         {
@@ -63178,10 +64078,10 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Onboarding.jsx:138:197",
+      "id": "frontend/src/pages/Onboarding.jsx:175:215",
       "file": "frontend/src/pages/Onboarding.jsx",
-      "line": 138,
-      "column": 197,
+      "line": 175,
+      "column": 215,
       "tag": "button",
       "events": [
         {
@@ -63218,15 +64118,15 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Onboarding.jsx:143:10",
+      "id": "frontend/src/pages/Onboarding.jsx:180:10",
       "file": "frontend/src/pages/Onboarding.jsx",
-      "line": 143,
+      "line": 180,
       "column": 10,
       "tag": "OnboardingLayout",
       "events": [
         {
           "event": "onBack",
-          "expression": "{back}"
+          "expression": "{verifiedAge && index === 0 ? undefined : back}"
         },
         {
           "event": "onContinue",
@@ -63239,7 +64139,7 @@
       ],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "405624677de48890e33487224f33f37606d46e0319a528b9bfd07130e3984467",
+      "declarationSha256": "51607085c5e0d0f15e077a99ac56307ca95d016270dbab6239ea2518d8e69f27",
       "routeIds": [
         "/onboarding"
       ],
@@ -63264,9 +64164,49 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Onboarding.jsx:157:9",
+      "id": "frontend/src/pages/Onboarding.jsx:185:9",
       "file": "frontend/src/pages/Onboarding.jsx",
-      "line": 157,
+      "line": 185,
+      "column": 9,
+      "tag": "button",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => verification(true)}"
+        }
+      ],
+      "calls": [
+        "verification"
+      ],
+      "disabled": "disabled={draft.unsettled || draft.phase === 'conflict'}",
+      "declarationSha256": "858ba2e31e5140dadd771c9e7f6f7a4ed3f68c8033f807d96ce332335ee4b3f9",
+      "routeIds": [
+        "/onboarding"
+      ],
+      "reviewProfile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "The authenticated setup page restores the current checkpoint from the account. Revisioned saves preserve edits across devices and provisioning confirms the personal workspace before handoff.",
+      "followUp": [
+        "SCOPE-07",
+        "PLAT-01"
+      ],
+      "endpointEvidence": [
+        "GET /api/auth/csrf",
+        "POST /api/auth/logout",
+        "GET /api/auth/me",
+        "POST /api/auth/onboarding",
+        "POST /api/auth/onboarding/draft",
+        "POST /api/auth/onboarding/introduction",
+        "PATCH /api/auth/profile",
+        "POST /api/auth/session"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/Onboarding.jsx:207:9",
+      "file": "frontend/src/pages/Onboarding.jsx",
+      "line": 207,
       "column": 9,
       "tag": "button",
       "events": [
@@ -63304,9 +64244,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Onboarding.jsx:158:9",
+      "id": "frontend/src/pages/Onboarding.jsx:208:9",
       "file": "frontend/src/pages/Onboarding.jsx",
-      "line": 158,
+      "line": 208,
       "column": 9,
       "tag": "button",
       "events": [
@@ -63344,9 +64284,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Onboarding.jsx:162:7",
+      "id": "frontend/src/pages/Onboarding.jsx:212:7",
       "file": "frontend/src/pages/Onboarding.jsx",
-      "line": 162,
+      "line": 212,
       "column": 7,
       "tag": "button",
       "events": [
@@ -63382,9 +64322,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Onboarding.jsx:164:5",
+      "id": "frontend/src/pages/Onboarding.jsx:214:5",
       "file": "frontend/src/pages/Onboarding.jsx",
-      "line": 164,
+      "line": 214,
       "column": 5,
       "tag": "dialog",
       "events": [
@@ -63423,9 +64363,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Onboarding.jsx:169:9",
+      "id": "frontend/src/pages/Onboarding.jsx:219:9",
       "file": "frontend/src/pages/Onboarding.jsx",
-      "line": 169,
+      "line": 219,
       "column": 9,
       "tag": "button",
       "events": [
@@ -63463,9 +64403,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/Onboarding.jsx:170:9",
+      "id": "frontend/src/pages/Onboarding.jsx:220:9",
       "file": "frontend/src/pages/Onboarding.jsx",
-      "line": 170,
+      "line": 220,
       "column": 9,
       "tag": "button",
       "events": [
@@ -64499,7 +65439,7 @@
     },
     {
       "file": "frontend/src/api/firebase/serverAuth.js",
-      "sourceSha256": "037af7a73b27123c2f9a88f1b14286aeb1e0cb0b06dc828c6b4586f0b245ed75"
+      "sourceSha256": "7d420be62188542c06044676b61d71919587a5eda6ba82e95461be5119bd98ba"
     },
     {
       "file": "frontend/src/api/firebase/sessionSignal.js",
@@ -64515,7 +65455,7 @@
     },
     {
       "file": "frontend/src/App.jsx",
-      "sourceSha256": "c1cb5005c39bebb51f745ac2bc902e3128420580b5366620ec7ee44391f614c0"
+      "sourceSha256": "fc5aff9d1b13ca0274881792558917cfcc6692c3bf0e3b69ffaf899b71e18c7c"
     },
     {
       "file": "frontend/src/components/auth/AuthUI.jsx",
@@ -64551,7 +65491,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/AccountGuardian.jsx",
-      "sourceSha256": "92b3a6df97782c2987d1ed0e1988d433eee3185484271ceb8af0c796df76de82"
+      "sourceSha256": "7c2416187d68f5d7baf690287c1e3fd7d05665201e33d16b4033d4b1f3ed46d8"
     },
     {
       "file": "frontend/src/components/dashboard/AccountNotificationInbox.jsx",
@@ -65195,7 +66135,7 @@
     },
     {
       "file": "frontend/src/components/onboarding/ProductSetupFields.jsx",
-      "sourceSha256": "a69bd68289976a8c7afad60cad869aec3a49c10b15ccb548665878a43c490c4c"
+      "sourceSha256": "ae65cbe8736b92692ed203446740cec3406a8f5f421d03a3c94d06ade8e50f1f"
     },
     {
       "file": "frontend/src/components/onboarding/StarRating.jsx",
@@ -65339,7 +66279,7 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "029a3457ff2179eb5fdb7ce0b2b2596b0ad085f565f4c752b30192f87bea8518"
+      "sourceSha256": "efef2fc81e21d5b21597a33064fc88621e1e427dd14b504ffcb8e1ac976157a2"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
@@ -65455,7 +66395,7 @@
     },
     {
       "file": "frontend/src/lib/authErrors.js",
-      "sourceSha256": "11261d036e7931070310c00bbe7463bab3354d4af1b1cf8505fe866683bc23cf"
+      "sourceSha256": "6e6f898bf1ab79736ab3d81a269bc39f52693f4c1fdb793d5bdc124bfb859773"
     },
     {
       "file": "frontend/src/lib/authoredExamples.ts",
@@ -65463,7 +66403,7 @@
     },
     {
       "file": "frontend/src/lib/authReturnTo.js",
-      "sourceSha256": "52068ad6a892244a1fb1b7694288838f3e4a2175c2b39cc0ecbd1dbc5ba66a80"
+      "sourceSha256": "5a3100a839e43ea19ba354f4afa2481ce8165742805cdcd42f1dd35997a034da"
     },
     {
       "file": "frontend/src/lib/billingCopy.js",
@@ -65551,7 +66491,7 @@
     },
     {
       "file": "frontend/src/lib/fontSurface.js",
-      "sourceSha256": "075fdd015bf069428009d23b1b0b9fd890ac9260462d02b19ff19a42aa116f89"
+      "sourceSha256": "2e86e6de563c0fb0138f7e7a14a38513a09724d206381a54434be7717b5ee4ab"
     },
     {
       "file": "frontend/src/lib/gettingStartedCopy.js",
@@ -65675,7 +66615,7 @@
     },
     {
       "file": "frontend/src/lib/productSetup.js",
-      "sourceSha256": "cbf7343eba5631d986a98869e9c74f161b2f006a74c342d49bbc59800c93be0d"
+      "sourceSha256": "afcc3f2638982851b7d7a725c660a186b83bca4a019348a6ddedfaf4432f7ffb"
     },
     {
       "file": "frontend/src/lib/professionalCopy.js",
@@ -65784,6 +66724,10 @@
     {
       "file": "frontend/src/main.jsx",
       "sourceSha256": "535166e6f4b475b1ad1a8d3052ca0d66dde971362690aed4f6e0c5ceb07118f8"
+    },
+    {
+      "file": "frontend/src/pages/AdmissionVerification.jsx",
+      "sourceSha256": "0b01c1ed0435503478a3dc7684e30ec82f7b5ff8be6b107b69fa5152bb20b4a7"
     },
     {
       "file": "frontend/src/pages/AuthAction.jsx",
@@ -65979,7 +66923,7 @@
     },
     {
       "file": "frontend/src/pages/Onboarding.jsx",
-      "sourceSha256": "dae1efc811f40d3f36432262c17dff12ca8d529483f7c5c1df467e5c16b8e67f"
+      "sourceSha256": "aef041e4d23b8820a0f810a56139243caf420531e2aea5c4982c13242ba71719"
     },
     {
       "file": "frontend/src/pages/Register.jsx",
@@ -66212,16 +67156,20 @@
   ],
   "backendSources": [
     {
+      "file": "backend/upstream/backend/src/admission/admission.controller.ts",
+      "sourceSha256": "95d3e2184f184926d96bee8156cdaf02911715bc28da1be84725f6f73faab2b7"
+    },
+    {
       "file": "backend/upstream/backend/src/auth/firebase-product/account.controller.ts",
       "sourceSha256": "ee6270ae4bb3e751dd58eda36eca7d8f9bd32044014f23637195e4f63ae13f80"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "sourceSha256": "a0c927f9c8fe65324fecaaf6a0e74a485c5a4c0d6989ab6e93fd1426cce3e832"
+      "sourceSha256": "ac8d917745f6e756b3df3de127cbe5a669974628f4cc22336ee56f48856f98b8"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sourceSha256": "e2f81d1923bf51f1b6ad2aee5fe9fa3db68bf3b1e4a38a2961fea746083b3cdc"
+      "sourceSha256": "4e0bd24a3b3fb6f743206d05dbdd383c8600a9abd1ac9d543000a6ecf97912dd"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.controller.ts",
@@ -66425,7 +67373,7 @@
       "bn"
     ],
     "sourceLanguageQualification": "per published source/edition; no catalog coverage inferred",
-    "admission": "adult-only current server; guardian-first child admission pending",
+    "admission": "Guardian-first student activation uses current independent age and relationship verification and explicit guardian consent when configured. Hosted activation requires separate acceptance.",
     "files": {
       "frontend/src/components/dashboard/CareerEvidence.jsx": {
         "profile": "authenticated-account",
@@ -67788,6 +68736,22 @@
           "POST /api/auth/session"
         ]
       },
+      "frontend/src/pages/AdmissionVerification.jsx": {
+        "profile": "configured-account-flow",
+        "state": "connected",
+        "execution": "server",
+        "reason": "Verified identity binds requests and saved connections. Reviewed age and relationship proofs and explicit guardian consent control student activation.",
+        "followUp": [
+          "DATA-09",
+          "PLAT-01"
+        ],
+        "endpoints": [
+          "GET /api/auth/admission/connections",
+          "POST /api/auth/admission/request",
+          "POST /api/auth/admission/case",
+          "POST /api/auth/admission/command"
+        ]
+      },
       "frontend/src/pages/Onboarding.jsx": {
         "profile": "configured-account-flow",
         "state": "connected",
@@ -68969,18 +69933,25 @@
           "/register",
           "/auth/action",
           "/onboarding",
+          "/onboarding/verification",
           "/dashboard/profile"
         ],
         "files": [
+          "frontend/src/pages/AdmissionVerification.jsx",
           "frontend/src/api/firebase/serverAuth.js"
         ],
         "reason": "Firebase identity exchange and revocable sessions identify the account. Firestore restores the pending setup step and revision. Reviewed setup completes after the personal workspace is confirmed. Verified memberships and guardian eligibility retain their own authority.",
         "followUp": [
           "SCOPE-07",
           "DATA-04",
+          "DATA-09",
           "PLAT-01"
         ],
         "endpoints": [
+          "GET /api/auth/admission/connections",
+          "POST /api/auth/admission/request",
+          "POST /api/auth/admission/case",
+          "POST /api/auth/admission/command",
           "GET /api/auth/csrf",
           "POST /api/auth/logout",
           "GET /api/auth/me",
@@ -70183,13 +71154,13 @@
     }
   },
   "counts": {
-    "routes": 71,
-    "registeredEndpoints": 238,
-    "controlDeclarations": 1317,
-    "routeReachableDeclarations": 1264,
-    "controlFiles": 193,
+    "routes": 72,
+    "registeredEndpoints": 242,
+    "controlDeclarations": 1339,
+    "routeReachableDeclarations": 1286,
+    "controlFiles": 194,
     "states": {
-      "connected": 1181,
+      "connected": 1203,
       "preview": 18,
       "missing": 58,
       "intentionally-unreleased": 60

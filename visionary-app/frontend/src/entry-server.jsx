@@ -286,6 +286,9 @@ async function pageSession(url, read) {
     return { account: null, ...(error?.status !== 401 && { unavailable: true, requestId: requestReference(error?.requestId) }) };
   }
   const session = { account };
+  if (url.pathname === '/onboarding/verification' && account.account_features?.admission) {
+    session.admissionConnections = await read('/auth/admission/connections', { accountId: account.id }).catch(() => null);
+  }
   if (!account.onboarding_complete || !url.pathname.startsWith('/dashboard')) return session;
   session.path = url.pathname + url.search;
   const uid = account.id;
@@ -381,7 +384,7 @@ function routeStyles(matches, manifest, template) {
 
 export async function renderPage(template, url, read, manifest = {}) {
   const session = await pageSession(url, read);
-  const protectedPage = /^\/(dashboard(?:\/|$)|onboarding\/?$)/.test(url.pathname);
+  const protectedPage = /^\/(dashboard(?:\/|$)|onboarding(?:\/verification)?\/?$)/.test(url.pathname);
   if (protectedPage && !session.account && !session.unavailable) {
     return { status: 302, location: linkForDestination('/login', url.pathname + url.search) };
   }
@@ -398,7 +401,8 @@ export async function renderPage(template, url, read, manifest = {}) {
   }
   if ((['/login', '/register'].includes(url.pathname) && session.account) ||
       (['/', '/onboarding'].includes(url.pathname) && session.account?.onboarding_complete)) {
-    return { status: 302, location: session.account.onboarding_complete ? safeReturnTo(url) : authLink('/onboarding', url) };
+    const destination = safeReturnTo(url);
+    return { status: 302, location: session.account.onboarding_complete || destination === '/onboarding/verification' ? destination : authLink('/onboarding', url) };
   }
   const context = await handler.query(new Request(url));
   if (context instanceof Response) return { status: context.status, location: context.headers.get('Location') };

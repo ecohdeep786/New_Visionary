@@ -57,7 +57,8 @@ export class AdmissionRepository {
     return expiry;
   }
   private reviewer(uid: string, parties: string[]) { if (!this.reviewers.has(uid) || parties.includes(uid)) deny(); }
-  private async run<T>(subjectUid: string, actorUid: string, fn: (tx: Tx, link: GuardianAdmissionLink | null, now: Date) => Promise<T>): Promise<T> {
+  private async run<T>(subjectUid: string, actorUid: string, fn: (tx: Tx, link: GuardianAdmissionLink | null, now: Date) => Promise<T>,
+    register?: true): Promise<T> {
     if (!validUid(subjectUid) || !validUid(actorUid)) throw new AdmissionError('invalid_command');
     try {
       return await this.db.$transaction(async tx => {
@@ -73,6 +74,13 @@ export class AdmissionRepository {
                   WHEN c.relkind='S' THEN has_sequence_privilege(d.oid,c.oid,'USAGE,UPDATE') ELSE FALSE END)))) AS controls`);
         if (!identity || identity.role !== this.target.role || identity.schema !== this.target.schema || identity.database !== this.target.database ||
             identity.privileged || identity.controls) throw new AdmissionError('unavailable');
+        if (register) {
+          // A verified registration can create a SQL account anchor before any workspace exists.
+          await tx.$executeRaw`INSERT INTO persons (uid, "updatedAt")
+            SELECT ${actorUid}, clock_timestamp()
+            WHERE NOT EXISTS (SELECT 1 FROM deletion_tombstones WHERE uid=${actorUid} AND "resourceType"='person')
+            ON CONFLICT (uid) DO NOTHING`;
+        }
         const before = await tx.guardianAdmissionLink.findUnique({ where: { minorUid: subjectUid } });
         const required = [subjectUid, actorUid];
         // Even a revoked link can be re-established with the same guardian
@@ -93,28 +101,63 @@ export class AdmissionRepository {
       throw new AdmissionError('unavailable');
     }
   }
-  private async status(tx: Tx, uid: string, link: GuardianAdmissionLink | null, now: Date) {
+  private async eligibility(tx: Tx, uid: string, link: GuardianAdmissionLink | null, now: Date) {
     const proof = await tx.admissionAssurance.findUnique({ where: { uid } });
-    if (this.active(proof, 'adult', now)) return 'admitted' as const;
-    if (!this.active(proof, 'minor', now)) return 'blocked' as const;
+    const ageRevision = proof?.revision ?? 0;
+    if (this.active(proof, 'adult', now)) return { classification: 'adult', status: 'admitted', ageRevision } as const;
+    if (!this.active(proof, 'minor', now)) return { classification: null, status: 'blocked', ageRevision } as const;
     const guardian = link && await tx.admissionAssurance.findUnique({ where: { uid: link.guardianUid } });
-    if (link && await tx.deletionTombstone.findFirst({ where: { uid: link.guardianUid, resourceType: 'person' } })) return 'pending_guardian' as const;
-    if (link?.state === 'linked' && link.policy === ADMISSION_POLICY && link.confirmedAt && link.confirmedAt <= now &&
-        link.revokedAt === null && link.expiresAt && now < link.expiresAt && this.reviewers.has(link.reviewerUid) &&
-        link.reviewerUid !== uid && link.reviewerUid !== link.guardianUid &&
-        link.minorAssuranceRevision === proof.revision && this.active(guardian, 'adult', now) &&
-        link.guardianAssuranceRevision === guardian.revision) return 'admitted' as const;
-    return 'pending_guardian' as const;
+    const removed = link && await tx.deletionTombstone.findFirst({ where: { uid: link.guardianUid, resourceType: 'person' } });
+    const current = !!link && !removed && link.policy === ADMISSION_POLICY && link.revokedAt === null &&
+      link.minorAssuranceRevision === proof.revision && this.active(guardian, 'adult', now) &&
+      link.guardianAssuranceRevision === guardian.revision;
+    const reviewed = !!current && link.state !== 'requested' && link.expiresAt && now < link.expiresAt &&
+      this.reviewers.has(link.reviewerUid) && link.reviewerUid !== uid && link.reviewerUid !== link.guardianUid;
+    const admitted = reviewed && link.state === 'linked' && link.confirmedAt && link.confirmedAt <= now;
+    const linkState = !link ? null : link.state === 'revoked' ? 'revoked' : admitted ? 'linked'
+      : reviewed && link.state === 'approved' ? 'approved' : current && link.state === 'requested' ? 'requested' : 'renewal_required';
+    return { classification: 'minor', status: admitted ? 'admitted' : 'pending_guardian', ageRevision, linkState } as const;
   }
+
+  async register(verifiedUid: string) {
+    await this.run(verifiedUid, verifiedUid, async () => {}, true);
+  }
+
+  async inspect(verifiedUid: string, subjectUid = verifiedUid, offer = false) {
+    return this.run(subjectUid, verifiedUid, async (tx, link, now) => {
+      const relationship = link?.guardianUid === verifiedUid;
+      const state = await this.eligibility(tx, subjectUid, link, now);
+      if (verifiedUid !== subjectUid && !relationship && !this.reviewers.has(verifiedUid)) {
+        if (!offer || state.classification !== 'minor' || link && link.state !== 'revoked' ||
+            !this.active(await tx.admissionAssurance.findUnique({ where: { uid: verifiedUid } }), 'adult', now)) deny();
+        return { classification: null, status: 'offer' as const, ageRevision: 0, linkState: null,
+          linkRevision: link?.revision ?? 0, relationship, policy: ADMISSION_POLICY };
+      }
+      const formerState = link?.state === 'revoked' ? 'revoked' : link ? 'renewal_required' : null;
+      return { ...state, linkState: state.linkState ?? formerState, linkRevision: link?.revision ?? 0,
+        relationship, policy: ADMISSION_POLICY };
+    });
+  }
+  async guardianConnections(verifiedUid: string, after?: string) {
+    if (after && !validUid(after)) throw new AdmissionError('invalid_command');
+    return this.run(verifiedUid, verifiedUid, async tx => {
+      if (after && !await tx.guardianAdmissionLink.findFirst({ where: { minorUid: after, guardianUid: verifiedUid }, select: { minorUid: true } })) deny();
+      return tx.guardianAdmissionLink.findMany({
+        where: { guardianUid: verifiedUid, ...(after ? { minorUid: { gt: after } } : {}) },
+        orderBy: { minorUid: 'asc' }, select: { minorUid: true, state: true }, take: 21,
+      });
+    });
+  }
+
   async admission(verifiedUid: string) {
     return this.run(verifiedUid, verifiedUid, async (tx, link, now) =>
-      ({ uid: verifiedUid, status: await this.status(tx, verifiedUid, link, now), policy: ADMISSION_POLICY }));
+      ({ uid: verifiedUid, status: (await this.eligibility(tx, verifiedUid, link, now)).status, policy: ADMISSION_POLICY }));
   }
   /** DB-only callback must use this transaction. External effects require the
    * owning-domain outbox; holding a SQL lock cannot roll back a network send. */
   async withAdmission<T>(verifiedUid: string, operation: (tx: Tx) => Promise<T>): Promise<T> {
     return this.run(verifiedUid, verifiedUid, async (tx, link, now) => {
-      if (await this.status(tx, verifiedUid, link, now) !== 'admitted') deny();
+      if ((await this.eligibility(tx, verifiedUid, link, now)).status !== 'admitted') deny();
       return operation(tx);
     });
   }
@@ -184,9 +227,9 @@ export class AdmissionRepository {
           await tx.guardianAdmissionLink.update({ where: { minorUid: c.subjectUid }, data: { state: 'linked', confirmedAt: now, revision } });
         }
       }
-      await tx.auditEvent.create({ data: { uid: c.subjectUid, actorUid: verifiedActorUid, actorType: isAge || c.operation === 'link.review' ? 'operator' : 'user',
+      await tx.auditEvent.create({ select: { id: true }, data: { uid: c.subjectUid, actorUid: verifiedActorUid, actorType: isAge || c.operation === 'link.review' ? 'operator' : 'user',
         operation: 'admission.' + c.operation, resourceType: isAge ? 'admission-assurance' : 'guardian-admission-link', resourceId: c.subjectUid, outcome: 'SUCCESS' } });
-      await tx.outboxEvent.create({ data: { uid: c.subjectUid, topic: 'admission.changed', payload: { policy: ADMISSION_POLICY, revision, kind: isAge ? 'assurance' : 'guardian-link' } } });
+      await tx.outboxEvent.create({ select: { id: true }, data: { uid: c.subjectUid, topic: 'admission.changed', payload: { policy: ADMISSION_POLICY, revision, kind: isAge ? 'assurance' : 'guardian-link' } } });
       await tx.commandResult.create({ select: { id: true }, data: { uid: c.subjectUid, commandId: c.commandId, kind: 'admission.' + c.operation, payloadDigest: digest,
         // Retain minimal historical review metadata when current assurance is
         // superseded. No raw document/DOB is collected or returned to callers.

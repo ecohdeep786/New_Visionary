@@ -122,10 +122,12 @@ test('the 404 catch-all renders PageNotFound', () => {
 });
 
 test('onboarding and every dashboard route sit behind the auth and onboarding gates', () => {
-  const onboarding = routes.get('/onboarding');
-  assert.ok(onboarding, '/onboarding missing');
-  assert.equal(onboarding.auth, 'required');
-  assert.deepEqual(onboarding.guards, ['ProtectedRoute']);
+  for (const path of ['/onboarding', '/onboarding/verification']) {
+    const entry = routes.get(path);
+    assert.ok(entry, path + ' missing');
+    assert.equal(entry.auth, 'required');
+    assert.deepEqual(entry.guards, ['ProtectedRoute']);
+  }
   for (const [relative, expected] of Object.entries(DASHBOARD_ROUTES)) {
     const route = relative === 'index'
       ? graph.routes.find(r => r.id === '/dashboard#index')

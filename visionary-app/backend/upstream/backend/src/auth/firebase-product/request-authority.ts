@@ -22,15 +22,18 @@ export class ProductRequestAuthority {
     const settings = this.settings(), cookie = req.cookies?.[settings.csrf], header = req.get('X-CSRF-Token');
     if (req.get('Origin') !== settings.origin || typeof cookie !== 'string' || typeof header !== 'string' || !/^[a-f0-9]{64}$/.test(header) || cookie.length !== header.length || !timingSafeEqual(Buffer.from(cookie), Buffer.from(header))) throw new ForbiddenException('Reload this page before continuing.');
   }
-  protected current(req: Request, touch = true) { const settings = this.settings(); return this.service.authenticate(req.cookies?.[settings.session], req.cookies?.[settings.device], touch); }
+  protected current(req: Request, touch = true, access: 'workspace' | 'account' = 'workspace') {
+    const settings = this.settings();
+    return this.service.authenticate(req.cookies?.[settings.session], req.cookies?.[settings.device], touch, access);
+  }
   protected async invitationRecipient(req: Request) {
     this.csrf(req);
     const { uid } = await this.commandAccount(req, false);
     return this.service.currentVerifiedInvitationRecipient(uid);
   }
 
-  protected async commandAccount(req: Request, touch = true) {
-    const current = await this.current(req, touch);
+  protected async commandAccount(req: Request, touch = true, access: 'workspace' | 'account' = 'workspace') {
+    const current = await this.current(req, touch, access);
     if (req.get('X-Visionary-Account') !== current.uid) throw new ConflictException('The signed-in account changed. Reload your account before saving.');
     return current;
   }

@@ -6,7 +6,8 @@ export interface ProvisionTarget {
   firebaseProject: string; firebaseDatabase: string; firestoreMode: 'live' | 'emulator';
   sqlProject: string; region: string; instance: string; database: string; schema: string;
 }
-export interface ProvisionIdentity { uid: string; key: string; digest: string; targetKey: string; target: Readonly<ProvisionTarget>; }
+export type VerifiedStudentDraft = Readonly<{ reference: string; revision: number }>;
+export interface ProvisionIdentity { uid: string; key: string; digest: string; targetKey: string; target: Readonly<ProvisionTarget>; verifiedStudent?: VerifiedStudentDraft; }
 export class ProvisionError extends Error {
   constructor(readonly code: 'INVALID_COMMAND' | 'WRONG_OWNER' | 'GUARDIAN_REQUIRED' | 'CONFLICT' | 'UNAVAILABLE', readonly status: number) { super(code); }
 }

@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { useClassroomDraft as useServerDraft } from '@/hooks/useClassroomDraft';
 import { useAuth } from '@/lib/AuthContext';
@@ -13,21 +13,23 @@ import { authLink, safeReturnTo, setupRole } from '@/lib/authReturnTo';
 
 const emptySetup = { revision: 0, value: { step: 'identity', data: {} } };
 const saveable = value => Object.hasOwn(setupRoles, value.data.identity);
-function normalize(value) {
-  const fields = Object.entries(value.data).filter(([key]) => value.data.age_band === 'adult' || ['identity', 'age_band'].includes(key));
+function normalize(value, approved = false) {
+  const fields = Object.entries(value.data).filter(([key]) => approved || value.data.age_band === 'adult' || ['identity', 'age_band'].includes(key));
   return { step: value.step, data: Object.fromEntries(fields.sort(([left], [right]) => left.localeCompare(right))) };
 }
 function savedSetup(account) {
   const saved = account?.onboarding_draft;
-  return saved ? { revision: saved.revision, value: normalize(saved.value) } : emptySetup;
+  return saved ? { revision: saved.revision, value: normalize(saved.value, true) } : emptySetup;
 }
 
 export default function Onboarding() {
   const { account } = useAuth();
-  return <ProductSetup key={account?.id} />;
+  const decision = account?.admission?.purpose === 'learner' ? account.admission : null;
+  const verifiedAge = decision?.status === 'admitted' ? decision.classification : undefined;
+  return <ProductSetup key={`${account?.id}:${decision ? verifiedAge ?? 'waiting' : 'setup'}`} decision={decision} verifiedAge={verifiedAge} />;
 }
 
-function ProductSetup() {
+function ProductSetup({ decision, verifiedAge }) {
   const { account, checkUserAuth, completeOnboarding, logout } = useAuth();
   const navigate = useNavigate(), location = useLocation();
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
@@ -52,8 +54,10 @@ function ProductSetup() {
     return firebaseAuth.saveOnboardingDraft({ value, commandId, expectedRevision }, accountId);
   }, [accountId, read]);
   const initial = useMemo(() => savedSetup(account), [account]);
-  const draft = useServerDraft(initial, { read, write, normalize, validate: saveable, followSaved: true });
-  const { data, step } = draft.value;
+  const normalizeDraft = useCallback(value => normalize(value, Boolean(verifiedAge)), [verifiedAge]);
+  const draft = useServerDraft(initial, { read, write, normalize: normalizeDraft, validate: saveable, followSaved: true });
+  const { step } = draft.value;
+  const data = useMemo(() => verifiedAge ? { ...draft.value.data, age_band: verifiedAge } : draft.value.data, [draft.value.data, verifiedAge]);
   const steps = useMemo(() => productSetupSteps(data), [data]);
   const current = steps.find(candidate => candidate.id === step) || steps[0];
   const index = steps.indexOf(current), total = steps.length + 2;
@@ -66,7 +70,7 @@ function ProductSetup() {
   function updateData(field, value) {
     setError('');
     draft.setValue(previous => {
-      const details = previous.data;
+      const details = verifiedAge ? { ...previous.data, age_band: verifiedAge } : previous.data;
       if (field === 'age_band' && value !== 'adult') {
         const age = value === 'minor' ? { age_band: value } : {};
         return { ...previous, data: { identity: details.identity, ...age } };
@@ -80,7 +84,7 @@ function ProductSetup() {
     });
   }
   function next() {
-    if (setupStepReady(current, data)) move(steps[index + 1]?.id ?? 'review');
+    if (setupStepReady(current, data, verifiedAge)) move(steps[index + 1]?.id ?? 'review');
   }
   function back() {
     move(steps[index - 1]?.id ?? 'identity');
@@ -101,7 +105,7 @@ function ProductSetup() {
     onChangeAccount: switchAccount, canChangeAccount: !draft.unsettled,
     isSubmitting: busy || switchingAccount, isSwitchingAccount: switchingAccount,
   };
-  const readyToFinish = steps.every(candidate => setupStepReady(candidate, data)) && draft.saved.revision > 0 &&
+  const readyToFinish = steps.every(candidate => setupStepReady(candidate, data, verifiedAge)) && draft.saved.revision > 0 &&
     !draft.unsettled && draft.phase !== 'conflict';
   async function finish() {
     if (lock.current || !readyToFinish) return;
@@ -118,14 +122,47 @@ function ProductSetup() {
       else setError(authErrorMessage(failure, 'We couldn’t finish setting up Visionary. Review your details and try again.'));
     } finally { lock.current = false; setBusy(false); }
   }
+  async function verification(start) {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      if (start) await firebaseAuth.admission('request', { purpose: 'learner' }, accountId);
+      const saved = await checkUserAuth({ quiet: true, passive: true });
+      if (saved?.id !== accountId) throw authFlowError('auth/account-changed');
+      if (!saved.admission || saved.admission.status === 'unavailable') {
+        setError('We couldn’t check verification. Try again in a moment.');
+      }
+    } catch (failure) {
+      setError(authErrorMessage(failure, 'We couldn’t check verification. Try again in a moment.'));
+    } finally { lock.current = false; setBusy(false); }
+  }
+
   if (account?.onboarding_complete && !busy) return <Navigate to={safeReturnTo(location)} replace />;
   const accountEmail = account?.email || account?.phone_number;
   const alerts = <>
     {error && <p role="alert" className="mb-5 rounded-xl bg-[#fce8e6] p-4 text-sm leading-6 text-[#b3261e]">{error}</p>}
     <SetupSaveStatus draft={draft} />
   </>;
-  if (step === 'identity') return <IdentitySelection key={draft.restoration} onContinue={identity => move('about', changeOnboardingRole(data, identity))}
-    initialRole={data.identity ?? setupRole(location)} accountEmail={accountEmail} {...accountActions}>{alerts}</IdentitySelection>;
+  if (decision && !verifiedAge) return <OnboardingLayout title="Guardian verification" illustration="shield"
+    accountEmail={accountEmail} showNav={false} {...accountActions}>
+    {error && <p role="alert" className="mb-4 text-sm text-[#b3261e]">{error}</p>}
+    <p className="text-sm leading-6">{verificationMessage(decision)}</p>
+    {decision.reference && <div className="mt-5 rounded-xl bg-[#f5f5f7] p-4">
+      <p className="text-sm font-medium">Verification reference</p>
+      <p className="mt-1 break-all font-mono text-sm">{decision.reference}</p>
+      <p className="mt-2 text-xs text-[#6e6e73]">Share this reference privately with your guardian and designated reviewer.</p>
+    </div>}
+    <button type="button" onClick={() => verification(false)} className={statusButton + ' mt-3'}>Check status</button>
+  </OnboardingLayout>;
+  if (step === 'identity' && !verifiedAge) return <IdentitySelection key={draft.restoration} onContinue={identity => move('about', changeOnboardingRole(data, identity))}
+    initialRole={data.identity ?? setupRole(location)} accountEmail={accountEmail} {...accountActions}>
+    {alerts}
+    {account.account_features?.admission && <Link className={statusButton + ' mb-3 inline-flex items-center'} to="/onboarding/verification">
+      {account.account_features.admission_review ? 'Review student verification' : 'Verify a student account'}
+    </Link>}
+  </IdentitySelection>;
   if (step === 'review') {
     const payload = setupPayload(data);
     const rows = [['Using Visionary as', setupRoles[data.identity]], ['Name', data.full_name], ['Age range', data.age_band === 'adult' ? '18 or older' : data.age_band === 'minor' ? 'Under 18' : 'Choose your age range'], ['Learning language', payload.preferred_language],
@@ -135,15 +172,28 @@ function ProductSetup() {
     return <OnboardingLayout title="Ready to start with Visionary?" subtitle="Review the details for your personal workspace." step={total} totalSteps={total} stepLabels={labels} illustration="shield" accountEmail={accountEmail}
       onBack={() => move(steps.at(-1).id)} onContinue={finish} canContinue={readyToFinish} {...accountActions} continueLabel="Start using Visionary">
       {alerts}
-      <div className="mb-5 flex flex-wrap gap-4"><button type="button" onClick={() => move('identity')} className="min-h-11 text-sm font-medium text-[#0066cc] hover:underline">Change role</button><button type="button" onClick={() => move('about')} className="min-h-11 text-sm font-medium text-[#0066cc] hover:underline">Edit details</button></div>
+      <div className="mb-5 flex flex-wrap gap-4">{!verifiedAge && <button type="button" onClick={() => move('identity')} className="min-h-11 text-sm font-medium text-[#0066cc] hover:underline">Change role</button>}<button type="button" onClick={() => move('about')} className="min-h-11 text-sm font-medium text-[#0066cc] hover:underline">Edit details</button></div>
       <dl className="divide-y divide-[#d2d2d7]/60 text-sm">{rows.map(([label, value]) => <div key={label} className="grid gap-1 py-3 sm:grid-cols-2 sm:gap-4"><dt className="text-[#6e6e73]">{label}</dt><dd className="break-words font-medium leading-6">{value}</dd></div>)}</dl>
 
     </OnboardingLayout>;
   }
   return <OnboardingLayout step={index + 2} totalSteps={total} stepLabels={labels} title={current.title} subtitle={current.subtitle} illustration={current.illustration} accountEmail={accountEmail}
-    onBack={back} onContinue={next} canContinue={setupStepReady(current, data)} {...accountActions} optional={current.optional} onSkip={next}>
-    {alerts}<ProductSetupFields key={`${current.id}:${data.education_stage || ''}:${draft.restoration}`} step={current} data={data} updateData={updateData} />
+    onBack={verifiedAge && index === 0 ? undefined : back} onContinue={next} canContinue={setupStepReady(current, data, verifiedAge)}
+    {...accountActions} optional={current.optional} onSkip={next}>
+    {alerts}<ProductSetupFields key={`${current.id}:${data.education_stage || ''}:${draft.restoration}`} step={current} data={data}
+      verifiedAge={verifiedAge} updateData={updateData} guardianAction={account.account_features?.admission && data.identity === 'student' &&
+        <button type="button" disabled={draft.unsettled || draft.phase === 'conflict'} onClick={() => verification(true)}
+          className={statusButton + ' disabled:opacity-50'}>Request guardian verification</button>} />
   </OnboardingLayout>;
+}
+
+function verificationMessage(decision) {
+  if (decision.status === 'unavailable') return 'Verification is temporarily unavailable. Your saved work will be here when verification resumes.';
+  if (decision.status === 'blocked') return 'Your age range is waiting for independent review.';
+  if (decision.linkState === 'approved') return 'Your verified guardian can now confirm consent.';
+  if (decision.linkState === 'requested') return 'Your requested guardian connection is waiting for relationship review.';
+  if (['revoked', 'renewal_required'].includes(decision.linkState)) return 'Your guardian connection needs renewal before you can open your workspace.';
+  return 'Your guardian can enter this reference on the student verification page to request a connection.';
 }
 
 const statusButton = 'min-h-11 text-sm font-medium text-[#0066cc] hover:underline';

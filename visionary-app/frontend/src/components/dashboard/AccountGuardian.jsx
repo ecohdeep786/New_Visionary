@@ -80,6 +80,8 @@ function GuardianPage({ context: { personId, workspaceId, locale }, account, mod
       <h1 className="v-title">{headings[mode]}</h1>
       {descriptions[mode] && <p className="v-muted">{descriptions[mode]}</p>}
       {mode === 'reports' && <ProductAction variant="quiet" className="justify-self-start" to={guardianRoute('children')}>View children</ProductAction>}
+      {mode === 'links' && account.account_features?.admission && <ProductAction variant="quiet" className="justify-self-start"
+        to="/onboarding/verification">Verify a student account</ProductAction>}
     </header>
     {action.notice && <p role="alert" className="v-notice v-error">{action.notice}</p>}
     {!data && <ProductPanel className="grid gap-3" role="status">

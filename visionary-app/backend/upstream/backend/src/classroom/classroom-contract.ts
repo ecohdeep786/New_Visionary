@@ -34,10 +34,15 @@ export function classroomWorkspace(value: unknown) {
   return value;
 }
 
-type ClassroomProfile = { onboarding_complete?: boolean; age_band?: string; identity?: string; full_name?: string };
+type ClassroomProfile = { onboarding_complete?: boolean; age_band?: string; identity?: string; full_name?: string;
+  admission?: { status: string; classification: string | null } };
 
 export function classroomProfileRole(profile: ClassroomProfile): ClassroomActor['role'] | null {
-  if (profile.onboarding_complete !== true || profile.age_band !== 'adult') return null;
+  if (profile.onboarding_complete !== true) return null;
+  if (profile.age_band !== 'adult') {
+    return profile.identity === 'student' && profile.age_band === 'minor' && profile.admission?.status === 'admitted' &&
+      profile.admission.classification === 'minor' ? 'learner' : null;
+  }
   return profile.identity === 'teacher' ? 'teacher'
     : profile.identity === 'student' || profile.identity === 'professional' ? 'learner' : null;
 }

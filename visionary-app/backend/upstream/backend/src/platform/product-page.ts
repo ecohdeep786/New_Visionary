@@ -2,6 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import type { Request } from 'express';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { AdmissionController } from '../admission/admission.controller';
 import { FirebaseProductController } from '../auth/firebase-product/firebase-product.controller';
 import { ContinuityQueryController } from '../continuity/continuity-query.controller';
 import { PersonalCurriculumController } from '../learning/personal-curriculum.controller';
@@ -46,6 +47,7 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
   const { renderPage }: { renderPage: Renderer } = require(join(publicRoot, '..', 'server', 'entry-server.cjs'));
   if (typeof renderPage !== 'function') throw Error('The product page renderer is missing.');
   const accounts = app.get(FirebaseProductController);
+  const admission = app.get(AdmissionController);
   const overview = app.get(OverviewController);
   const preferences = app.get(AccountPreferenceController);
   const workspacePreferences = app.get(WorkspacePreferenceController);
@@ -95,6 +97,7 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
           headers: { value: { ...req.headers, 'x-visionary-account': account.id } },
           query: { value: query },
         });
+        if (path === '/auth/admission/connections') return admission.connections(scoped);
         if (path === '/auth/me?passive=1&projectFeatures=1') return await accounts.me(scoped, '1', undefined, '1');
         if (path === '/auth/me?passive=1&libraryFeatures=1') return await accounts.me(scoped, '1', '1');
         const libraryCatalog = /^\/workspaces\/([^/]+)\/classroom\/library$/.exec(resource.pathname);

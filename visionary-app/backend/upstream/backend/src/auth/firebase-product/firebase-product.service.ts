@@ -1,4 +1,4 @@
-import { Injectable, OnModuleDestroy, UnauthorizedException, ServiceUnavailableException, BadRequestException, HttpException, ConflictException } from '@nestjs/common';
+import { Injectable, OnModuleDestroy, UnauthorizedException, ServiceUnavailableException, BadRequestException, HttpException, ConflictException, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { getFirestore, Firestore, Timestamp } from 'firebase-admin/firestore';
@@ -11,12 +11,20 @@ import { accountDirectory, directoryDocument, directoryNeedsUpdate } from './acc
 import { admitProductIdentity } from './identity-admission';
 import { organizationExportsEnabled } from '../../organization/organization-export.contract';
 import { guardianReviewers } from '../../guardian/guardian.contract';
+import { admissionCaseOf, admissionRequired, admissionUnavailable, caseUnavailable, type AdmissionPurpose } from '../../admission/admission.contract';
+import { StudentAdmissionService } from '../../admission/student-admission.service';
+import type { VerifiedStudentDraft } from '../../workspaces/provision-types';
 import { SESSION_ABSOLUTE_MS as ABSOLUTE_MS, accountSessionPolicy, sessionVersion, sessionIsLive, globalLogoutEnabled } from './session-policy';
 
 // Durable device sign-in, bounded by Firebase's maximum session-cookie lifetime.
 // Passwords/SDK refresh tokens are never used as a browser-side login cache.
 const digest = (value: string) => createHash('sha256').update(value).digest('hex');
 const invalidAuth = new Set(['auth/argument-error', 'auth/invalid-argument', 'auth/invalid-id-token', 'auth/id-token-expired', 'auth/id-token-revoked', 'auth/invalid-session-cookie', 'auth/session-cookie-expired', 'auth/session-cookie-revoked', 'auth/user-disabled', 'auth/user-not-found']);
+const requiresAdmission = (data: Record<string, any>) =>
+  data.admissionCase?.purpose === 'learner' || data.profile?.age_band === 'minor';
+type AdmissionState = Awaited<ReturnType<StudentAdmissionService['inspect']>>;
+const admittedProfile = (data: Record<string, any>, state?: { status: string; classification: string | null }) =>
+  state?.status === 'admitted' && (state.classification === 'adult' || data.profile?.identity === 'student');
 const assertAccountUid = (uid: unknown) => {
   if (typeof uid !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(uid) || /^__.*__$/.test(uid)) throw new UnauthorizedException('This identity needs a supported account identifier.');
 };
@@ -26,15 +34,21 @@ export class FirebaseProductService implements OnModuleDestroy {
   private firestore?: Firestore;
   private databaseIdentity?: Promise<void>;
   private identityValidUntil = 0;
-  constructor(private readonly admin: FirebaseAdminService, private readonly config: ConfigService) {}
+  constructor(private readonly admin: FirebaseAdminService, private readonly config: ConfigService,
+    @Optional() private readonly admission?: StudentAdmissionService) {}
   signInMethods() {
     return { email: true, google: true, phone: this.config.get('AUTH_PHONE_SIGNIN_ENABLED') === 'true' };
   }
   private profile(uid: string, data: Record<string, any>) {
+    let reviewer = false;
+    try { reviewer = this.admission?.isReviewer(uid) === true; }
+    catch { /* An unavailable review configuration grants no reviewer controls. */ }
     const draft = data.onboarding?.status !== 'complete' && data.onboarding?.draft;
     return { ...publicProfile(uid, data), ...(draft ? { onboarding_draft: draftProjection(draft) } : {}),
       auth_features: { global_sign_out: globalLogoutEnabled(this.config.get('AUTH_GLOBAL_LOGOUT_ENABLED')) },
       account_features: {
+        admission: this.admission?.enabled() === true,
+        admission_review: reviewer,
         guardian: this.config.get('DATA_GUARDIAN_ENABLED') === 'true',
         guardian_review: this.config.get('DATA_GUARDIAN_ENABLED') === 'true' && guardianReviewers(this.config).has(uid),
         workspace_settings: this.config.get('DATA_WORKSPACE_SETTINGS_ENABLED') === 'true',
@@ -59,6 +73,34 @@ export class FirebaseProductService implements OnModuleDestroy {
         privacy_deletions: this.config.get('DATA_PRIVACY_DELETION_REQUESTS_ENABLED') === 'true',
       } };
   }
+  private async admittedSession(uid: string, data: Record<string, any>) {
+    const declaredMinor = data.onboarding?.draft?.value?.data?.age_band === 'minor';
+    if (!requiresAdmission(data) && !declaredMinor) return;
+    if (!this.admission || data.onboarding?.status !== 'complete' || !admissionCaseOf(data.admissionCase)) throw admissionRequired();
+    if (!admittedProfile(data, await this.admission.require(uid))) throw admissionRequired();
+  }
+
+  private async accountProfile(uid: string, data: Record<string, any>) {
+    const profile = this.profile(uid, data);
+    const record = admissionCaseOf(data.admissionCase);
+    const required = requiresAdmission(data);
+    if (!required && !record) return profile;
+    let state: AdmissionState | undefined;
+    if (this.admission?.enabled() && record) {
+      try { state = await this.admission.inspect(uid); }
+      catch { /* Keep account verification reachable during outages. */ }
+    }
+    const allowed = required && admittedProfile(data, state);
+    return { ...profile, onboarding_complete: profile.onboarding_complete && (!required || allowed),
+      ...(required && !allowed && { onboarding_draft: undefined }),
+      ...(allowed && { age_band: state.classification }), admission: {
+        reference: record?.reference ?? null, purpose: record?.purpose ?? 'learner',
+        status: state?.status ?? 'unavailable', classification: state?.classification ?? null,
+        linkState: state?.linkState ?? null, completedSetup: profile.onboarding_complete,
+      },
+    };
+  }
+
   private db() {
     const kind = this.config.get('FIREBASE_PROJECT_KIND') || 'production';
     const emulator = process.env.FIRESTORE_EMULATOR_HOST;
@@ -127,7 +169,7 @@ export class FirebaseProductService implements OnModuleDestroy {
     await this.rateLimit('session-uid', identity.uid, 10);
     const cookie = await this.verified(() => this.admin.getAuth().createSessionCookie(idToken, { expiresIn: ABSOLUTE_MS }));
     const device = randomBytes(32).toString('hex'), sessionId = digest(device);
-    const profile = await this.database(async () => {
+    const accountData = await this.database(async () => {
       const db = this.db(), account = db.collection('visionary_accounts').doc(identity.uid), session = db.collection('visionary_auth_sessions').doc(sessionId);
       return db.runTransaction(async tx => {
         const snapshot = await tx.get(account);
@@ -166,17 +208,18 @@ export class FirebaseProductService implements OnModuleDestroy {
           ip: metadata.ip.slice(0, 64), userAgent: metadata.userAgent.slice(0, 512), createdAt: Timestamp.fromMillis(now) };
         tx.create(event, eventData);
         tx.create(eventDocument(db, identity.uid, event.id.split('/').at(-1)), eventData);
-        return this.profile(identity.uid, refreshed);
+        return refreshed;
       });
     });
+    const profile = await this.accountProfile(identity.uid, accountData);
     return { cookie, device, profile, expiresIn: ABSOLUTE_MS };
   }
-  async authenticate(cookie: string, device: string, touch = true) {
+  async authenticate(cookie: string, device: string, touch = true, access: 'workspace' | 'account' = 'workspace') {
     if (!cookie || !/^[a-f0-9]{64}$/.test(device || '')) throw new UnauthorizedException('Sign in to continue.');
     const identity = await this.verified(() => this.admin.getAuth().verifySessionCookie(cookie, true));
     assertAccountUid(identity.uid);
     const sessionId = digest(device), now = Date.now();
-    const authSessionVersion = await this.database(async () => {
+    const session = await this.database(async () => {
       const ref = this.db().collection('visionary_auth_sessions').doc(sessionId);
       return this.db().runTransaction(async tx => {
         const snapshot = await tx.get(ref), data = snapshot.data();
@@ -189,10 +232,11 @@ export class FirebaseProductService implements OnModuleDestroy {
           tx.update(ref, { lastSeen: now });
           tx.set(deviceRef, deviceRecord(identity.uid, sessionId, { ...data, lastSeen: now }, savedDevice));
         }
-        return policy.version;
+        return { authSessionVersion: policy.version, account: account.data() };
       });
     });
-    return { uid: identity.uid, sessionId, authSessionVersion, authenticatedAt: identity.auth_time as number };
+    if (access === 'workspace') await this.admittedSession(identity.uid, session.account);
+    return { uid: identity.uid, sessionId, authSessionVersion: session.authSessionVersion, authenticatedAt: identity.auth_time as number };
   }
   async currentVerifiedInvitationRecipient(uid: string) {
     assertAccountUid(uid);
@@ -210,9 +254,60 @@ export class FirebaseProductService implements OnModuleDestroy {
     return this.database(async () => {
       const account = await this.db().collection('visionary_accounts').doc(uid).get();
       if (!account.exists) throw new ConflictException('Your account profile is missing. Sign in again to recover it.');
-      return this.profile(uid, account.data());
+      return this.accountProfile(uid, account.data());
     });
   }
+  async requestAdmission(uid: string, purpose: AdmissionPurpose, expectedSessionVersion: number) {
+    if (!this.admission?.enabled()) throw admissionUnavailable();
+    assertAccountUid(uid);
+    const admission = this.admission;
+    return this.database(async () => {
+      const ref = this.db().collection('visionary_accounts').doc(uid);
+      const allowed = (current: Record<string, any>) => {
+        const record = admissionCaseOf(current.admissionCase);
+        if (record && record.purpose !== purpose) throw new ConflictException('This account already has a verification case.');
+        const draft = current.onboarding?.draft?.value?.data;
+        if (purpose === 'learner' && !record && !(draft?.identity === 'student' && draft.age_band === 'minor')) throw admissionRequired();
+        if (purpose === 'guardian' && (requiresAdmission(current) || draft?.age_band === 'minor')) throw admissionRequired();
+        return record;
+      };
+      allowed(this.onboardingAccount((await ref.get()).data(), expectedSessionVersion));
+      await admission.register(uid);
+      const reference = 'admission_' + randomBytes(18).toString('base64url');
+      return this.db().runTransaction(async tx => {
+        const current = this.onboardingAccount((await tx.get(ref)).data(), expectedSessionVersion);
+        const existing = allowed(current);
+        if (existing) return existing;
+        const record = { reference, purpose };
+        tx.update(ref, { admissionCase: record });
+        return record;
+      });
+    });
+  }
+
+  async admissionReferences(uids: readonly string[]) {
+    if (!uids.length) return [];
+    return this.database(async () => {
+      const collection = this.db().collection('visionary_accounts');
+      const documents = await this.db().getAll(...uids.map(uid => collection.doc(uid)));
+      return documents.map(snapshot => {
+        const data = snapshot.data(), record = admissionCaseOf(data?.admissionCase);
+        return record?.purpose === 'learner' && data?.uid === snapshot.id ? record.reference : null;
+      });
+    });
+  }
+
+  async admissionSubject(reference: string) {
+    return this.database(async () => {
+      const matches = await this.db().collection('visionary_accounts').where('admissionCase.reference', '==', reference).limit(2).get();
+      if (matches.size !== 1) throw caseUnavailable();
+      const match = matches.docs[0], data = match.data();
+      const record = admissionCaseOf(data.admissionCase);
+      if (!record || record.reference !== reference || data.uid !== match.id || data.storageMigration?.status === 'copying') throw caseUnavailable();
+      return { uid: match.id, purpose: record.purpose };
+    });
+  }
+
   async accountDetails(uid: string) {
     return this.database(async () => {
       const snapshot = await this.db().collection('visionary_accounts').doc(uid).get();
@@ -220,7 +315,7 @@ export class FirebaseProductService implements OnModuleDestroy {
       const data = snapshot.data(), identity = data.identity || {}, onboarding = data.onboarding || {};
       if (data.uid && data.uid !== uid) throw new ConflictException('Your account identity needs recovery.');
       const iso = (value: any) => value?.toDate?.().toISOString() || null;
-      return { profile: this.profile(uid, data),
+      return { profile: await this.accountProfile(uid, data),
         identity: { uid, email: data.email || '', emailVerified: typeof identity.emailVerified === 'boolean' ? identity.emailVerified : null,
           displayName: identity.displayName || null, phoneNumber: identity.phoneNumber || null, photoURL: identity.photoURL || null,
           provider: identity.provider || null, providerIds: identity.providerIds || [], createdAt: iso(data.createdAt), lastSignInAt: iso(data.lastSignInAt), lastVerifiedAt: iso(identity.lastVerifiedAt) },
@@ -239,11 +334,22 @@ export class FirebaseProductService implements OnModuleDestroy {
 
   async saveOnboardingDraft(uid: string, input: unknown, expectedSessionVersion: number) {
     const command = onboardingDraftCommand(input);
+    const { data, step } = command.value;
+    const hold = data.age_band === 'minor' && ['about', 'identity'].includes(step) &&
+      Object.keys(data).every(key => key === 'age_band' || key === 'identity');
     return this.database(async () => {
       const ref = this.db().collection('visionary_accounts').doc(uid);
+      const before = this.onboardingAccount((await ref.get()).data(), expectedSessionVersion);
+      const review = requiresAdmission(before);
+      if (!hold && (review || data.age_band === 'minor')) {
+        if (!review && data.age_band === 'minor') throw new BadRequestException('Save the age range while guardian verification is pending.');
+        if (!this.admission || !data.age_band || data.identity !== 'student') throw admissionRequired();
+        await this.admission.require(uid, String(data.age_band));
+      }
+      if (step === 'review') onboardingProfile(data, data.age_band === 'minor' ? 'minor' : 'adult');
       return this.db().runTransaction(async tx => {
         const current = this.onboardingAccount((await tx.get(ref)).data(), expectedSessionVersion);
-        if (current.onboarding?.status === 'complete') throw onboardingChanged();
+        if (current.onboarding?.status === 'complete' || requiresAdmission(current) !== review) throw onboardingChanged();
         const saved: StoredOnboardingDraft | undefined = current.onboarding?.draft;
         if (saved?.lastCommand === command.commandId) {
           if (saved.fingerprint !== command.fingerprint) throw onboardingChanged();
@@ -258,34 +364,44 @@ export class FirebaseProductService implements OnModuleDestroy {
     });
   }
 
-  async completeOnboarding(uid: string, input: unknown, expectedSessionVersion?: number, provision?: () => Promise<unknown>) {
+  async completeOnboarding(uid: string, input: unknown, expectedSessionVersion?: number, provision?: (student?: VerifiedStudentDraft) => Promise<unknown>) {
     const revision = onboardingFinishRevision(input);
     const direct = revision === undefined ? onboardingProfile(input) : null;
-    const reviewedProfile = (current: Record<string, any>) => {
+    const reviewedProfile = (current: Record<string, any>, verifiedAge?: 'adult' | 'minor') => {
       const draft: StoredOnboardingDraft | undefined = current.onboarding?.draft;
-      if (direct && !draft) return direct;
+      if (direct && !draft && !requiresAdmission(current)) return direct;
       if (!draft || draft.revision !== revision || draft.value.step !== 'review') throw onboardingChanged();
-      return onboardingProfile(draft.value.data);
+      if (requiresAdmission(current) && (verifiedAge !== draft.value.data.age_band || draft.value.data.identity !== 'student')) throw admissionRequired();
+      return onboardingProfile(draft.value.data, verifiedAge ?? 'adult');
     };
     return this.database(async () => {
       const ref = this.db().collection('visionary_accounts').doc(uid);
+      let verifiedAge: 'adult' | 'minor' | undefined;
       if (revision !== undefined) {
         const current = this.onboardingAccount((await ref.get()).data(), expectedSessionVersion);
-        if (current.onboarding?.status === 'complete') return this.profile(uid, current);
-        reviewedProfile(current);
+        if (current.onboarding?.status === 'complete') return this.accountProfile(uid, current);
+        const record = admissionCaseOf(current.admissionCase);
+        if (requiresAdmission(current)) {
+          if (!this.admission || !record) throw admissionRequired();
+          verifiedAge = (await this.admission.require(uid)).classification;
+        }
+        reviewedProfile(current, verifiedAge);
         if (!provision) throw new ServiceUnavailableException('Workspace setup is temporarily unavailable.');
-        await provision();
+        await provision(verifiedAge === 'minor' && record ? { reference: record.reference, revision } : undefined);
+        // SQL consent and Firestore onboarding use separate transactions. Check
+        // consent again after the handoff and on every later product access.
+        if (verifiedAge) await this.admission.require(uid, verifiedAge);
       }
-      return this.db().runTransaction(async tx => {
+      const account = await this.db().runTransaction(async tx => {
         const current = this.onboardingAccount((await tx.get(ref)).data(), expectedSessionVersion);
-        // A repeated completion cannot replace the first completed profile.
-        if (current.onboarding?.status === 'complete') return this.profile(uid, current);
-        const profile = reviewedProfile(current);
+        if (current.onboarding?.status === 'complete') return current;
+        const profile = reviewedProfile(current, verifiedAge);
         const updated = { ...current, profile, full_name: profile.full_name, version: (current.version || 0) + 1,
           onboarding: { status: 'complete', completedAt: Timestamp.now(), version: 2, introduction: { status: 'pending' } } };
         tx.set(ref, updated);
-        return this.profile(uid, updated);
+        return updated;
       });
+      return this.accountProfile(uid, account);
     });
   }
   async updateProfile(uid: string, input: any, expectedSessionVersion?: number) {

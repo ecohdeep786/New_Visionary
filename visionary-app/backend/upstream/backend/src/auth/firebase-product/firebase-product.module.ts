@@ -1,3 +1,5 @@
+import { AdmissionController } from '../../admission/admission.controller';
+import { StudentAdmissionService } from '../../admission/student-admission.service';
 import { ActivityController } from '../../continuity/activity.controller';
 import { ActivityService } from '../../continuity/activity.service';
 import { ContinuityQueryController } from '../../continuity/continuity-query.controller';
@@ -106,14 +108,14 @@ import { ProductOverviewStore } from '../../overview/product-overview.store';
 @Module({
   imports: [ConfigModule.forRoot({ isGlobal: true }), FirebaseAdminModule],
   controllers: [
-    AccountPreferenceController, WorkspacePreferenceController, ActivityController, ContinuityQueryController, ProjectsController, WorkspaceMembershipController, OverviewController,
+    AdmissionController, AccountPreferenceController, WorkspacePreferenceController, ActivityController, ContinuityQueryController, ProjectsController, WorkspaceMembershipController, OverviewController,
     ProductConsentController, ProductInvitationController, PrivacyPolicyController, PrivacyJobsController, FirebaseProductController, BillingController,
     AccountController, FeedbackController, KnowledgeProjectionController, LearningController, LearningResumeController, LearningPracticeController, LearningExamplesController, VoiceController,
     LearningLibraryController, LearningHistoryController, LocalMigrationController, PersonalCurriculumController, PersonalWorkspaceController, PublishedLessonController, TutorController,
     GuideController, IntelligenceStatusController, ClassroomController, CareerController, PortfolioController, NotificationController, SupportController, OrganizationController, SeatRequestController, CohortController, OrganizationCurriculumController, OrganizationAnalyticsController, OrganizationNotificationsController, OrganizationExportController, GuardianController,
   ],
   providers: [
-    AccountPreferenceService, ActivityService, ContinuityQueryService, ProductProjects, WorkspaceRuntimeConnection, WorkspaceMembershipService, ProductOverviewStore,
+    StudentAdmissionService, AccountPreferenceService, ActivityService, ContinuityQueryService, ProductProjects, WorkspaceRuntimeConnection, WorkspaceMembershipService, ProductOverviewStore,
     { provide: OverviewService, useFactory: (store: ProductOverviewStore) => new OverviewService(store), inject: [ProductOverviewStore] },
     ProductConsentService, ProductInvitationService, PrivacyPolicyService, PrivacyJobsService, FirebaseProductService, BillingService, BillingRepository,
     RazorpayProvider, FeedbackService, KnowledgeProjectionService, LearningService, LearningWorkspaceAccess, PersonalCurriculumService, PublishedLessonSource, TutorService,

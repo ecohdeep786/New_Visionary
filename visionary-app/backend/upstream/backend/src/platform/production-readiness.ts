@@ -10,6 +10,8 @@ import { verifyOrganizationExportAccess } from '../organization/organization-exp
 import { verifyOrganizationAccess } from '../organization/organization.service';
 import { verifyCareerAccess } from '../career/career-database';
 import { guardianReviewers } from '../guardian/guardian.contract';
+import { admissionReviewers } from '../admission/admission.contract';
+import { verifyAdmissionAccess } from '../admission/admission-access';
 import { verifyGuardianAccess } from '../guardian/guardian.database';
 import { guardianLearningQueries } from '../learning/learning.service';
 import { verifyAccountUpdatesAccess } from '../notifications/account-updates.store';
@@ -313,6 +315,10 @@ export function productionReadiness(
         if (config.get('DATA_ORGANIZATION_NOTIFICATIONS_ENABLED') === 'true') await verifyOrganizationNotificationsAccess(tx);
         if (organizationExportsEnabled(config)) await verifyOrganizationExportAccess(tx);
         if (config.get('DATA_CAREER_ENABLED') === 'true') await verifyCareerAccess(tx);
+        if (config.get('DATA_ADMISSION_ENABLED') === 'true') {
+          admissionReviewers(config);
+          await verifyAdmissionAccess(tx);
+        }
         if (config.get('DATA_GUARDIAN_ENABLED') === 'true') {
           guardianReviewers(config);
           await verifyGuardianAccess(tx);
@@ -325,6 +331,9 @@ export function productionReadiness(
     async firestore() {
       await accounts.confirmDatabaseIdentity();
       const db = accounts.getDatabase();
+      if (config.get('DATA_ADMISSION_ENABLED') === 'true') {
+        await db.collection('visionary_accounts').where('admissionCase.reference', '==', 'admission_readiness_probe').limit(1).get();
+      }
       if (config.get('DATA_CONTINUITY_ENABLED') === 'true') await checkLearningIndexes(db);
       else await db.doc('visionary_operational_checks/readiness').get();
       if (config.get('DATA_GUARDIAN_ENABLED') === 'true') {

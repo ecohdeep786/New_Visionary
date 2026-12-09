@@ -43,6 +43,27 @@ test('unknown assurance and forged age/role/policy never establish admission', a
   await assert.rejects(repo.admission('unknown_uid'), denied);
   assert.equal(await f.db.admissionAssurance.count({ where: { uid } }), 0);
 });
+test('a registered identity has a case anchor before workspace activation and guardian offers hide proof', async () => {
+  const child = 'applicant_' + randomUUID().replaceAll('-', '');
+  await repo.register(child);
+  await otherRepo.register(child);
+  assert.equal(await f.db.person.count({ where: { uid: child } }), 1);
+  assert.equal(await f.db.workspace.count({ where: { uid: child } }), 0);
+  assert.equal((await repo.inspect(child)).status, 'blocked');
+  const guardian = await person('guardian'), outsider = await person('outsider');
+  await assure(child, 'minor');
+  await assure(guardian, 'adult');
+  await assert.rejects(repo.inspect(outsider, child, true), denied);
+  const offer = await repo.inspect(guardian, child, true);
+  assert.equal(offer.status, 'offer');
+  assert.equal(offer.classification, null);
+  assert.equal(offer.ageRevision, 0);
+  await repo.execute(guardian, command(child, 'link.request', offer.linkRevision));
+  assert.deepEqual(await repo.guardianConnections(guardian), [{ minorUid: child, state: 'requested' }]);
+  assert.deepEqual(await repo.guardianConnections(outsider), []);
+  assert.equal((await repo.inspect(child)).linkState, 'requested');
+});
+
 test('only configured independent reviewers can record current age assurance; caller cannot mutate trust', async () => {
   const uid = await person(), settings = new Set([reviewer]), pinned = new AdmissionRepository(f.runtime, target, settings);
   settings.add(uid);

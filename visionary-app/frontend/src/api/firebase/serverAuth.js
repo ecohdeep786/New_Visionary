@@ -17,6 +17,17 @@ export function createServerAuth({ request, identity, notify = () => {} }) {
     }
     profile = value; ++readSequence; return value;
   };
+  async function accountRequest(path, accountId, options = {}) {
+    const expected = generation;
+    const currentAccount = () => {
+      check(expected);
+      if (!accountId || profile?.id !== accountId) throw authFlowError('auth/account-changed');
+    };
+    currentAccount();
+    const result = await request(path, { ...options, accountId, beforeSend: currentAccount });
+    currentAccount();
+    return result;
+  }
   const transition = async (action, kind = 'identity') => {
     if (signingIn || pendingLogout) throw authFlowError('auth/operation-in-progress');
     const expected = ++generation;
@@ -134,17 +145,9 @@ export function createServerAuth({ request, identity, notify = () => {} }) {
         throw error;
       }
     }, 'phone'),
-    async saveOnboardingDraft(body, expectedAccountId) {
-      const expected = generation;
-      const currentAccount = () => {
-        check(expected);
-        if (profile?.id !== expectedAccountId) throw authFlowError('auth/account-changed');
-      };
-      currentAccount();
-      const receipt = await request('/onboarding/draft', { method: 'POST', body, accountId: expectedAccountId, beforeSend: currentAccount });
-      currentAccount();
-      return receipt;
-    },
+    saveOnboardingDraft: (body, accountId) => accountRequest('/onboarding/draft', accountId, { method: 'POST', body }),
+    admission: (action, body, accountId) => accountRequest('/admission/' + action, accountId, { method: 'POST', body }),
+    admissionConnections: (accountId, after) => accountRequest('/admission/connections' + (after ? '?after=' + encodeURIComponent(after) : ''), accountId),
     async completeOnboarding(data) {
       const expected = generation, accountId = profile?.id;
       if (!accountId) throw authFlowError('auth/profile-unavailable');

@@ -24,7 +24,11 @@ export class FirestoreProvisionLinks implements ProvisionLinkStore {
   private account(data: any, i: ProvisionIdentity) {
     if (!data || data.uid !== i.uid || data.identity?.uid !== i.uid || data.storageVersion !== 2) throw new ProvisionError('WRONG_OWNER', 403);
     if (data.storageMigration?.status === 'copying') throw new ProvisionError('UNAVAILABLE', 503);
-    if (data.onboarding?.draft?.value?.data?.age_band === 'minor') throw new ProvisionError('GUARDIAN_REQUIRED', 403);
+    const draft = data.onboarding?.draft;
+    const verified = i.verifiedStudent;
+    const reviewed = verified && data.admissionCase?.purpose === 'learner' && data.admissionCase?.reference === verified.reference &&
+      draft?.revision === verified.revision && draft?.value?.step === 'review' && draft.value.data.identity === 'student';
+    if (draft?.value?.data?.age_band === 'minor' && !reviewed) throw new ProvisionError('GUARDIAN_REQUIRED', 403);
   }
   async begin(i: ProvisionIdentity) {
     const r = this.refs(i);

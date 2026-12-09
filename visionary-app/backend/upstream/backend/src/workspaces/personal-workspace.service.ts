@@ -6,7 +6,7 @@ import { assertCloudSqlUrl, assertSyntheticUrl, quoteIdentifier } from '../data/
 import { FirestoreProvisionLinks } from './firestore-provision-links';
 import { PostgresProvisionStore } from './provision-store';
 import { WorkspaceProvisioner } from './workspace-provisioner';
-import { canonicalProvisionTarget } from './provision-types';
+import { canonicalProvisionTarget, type VerifiedStudentDraft } from './provision-types';
 import { workspaceCloudSqlTarget } from './workspace-sql-target';
 
 /** Explicit opt-in. Disabled installation starts no SQL pool and performs no
@@ -16,7 +16,7 @@ export class PersonalWorkspaceService implements OnModuleDestroy {
   private client?: PrismaClient;
   private provisioner?: WorkspaceProvisioner;
   constructor(private readonly accounts: FirebaseProductService, private readonly config: ConfigService) {}
-  async provision(uid: string, input: unknown) {
+  async provision(uid: string, input: unknown, verifiedStudent?: VerifiedStudentDraft) {
     if (this.config.get('DATA_WORKSPACE_PROVISIONING_ENABLED') !== 'true') throw new ServiceUnavailableException('Personal workspace provisioning is not enabled.');
     await this.accounts.rateLimit('personal-workspace-provision', uid, 10);
     if (!this.provisioner) {
@@ -47,7 +47,7 @@ export class PersonalWorkspaceService implements OnModuleDestroy {
         this.provisioner = new WorkspaceProvisioner(new PostgresProvisionStore(this.client, { role, schema }), links, target);
       } catch { throw new ServiceUnavailableException('Personal workspace configuration is unavailable.'); }
     }
-    return this.provisioner.provision(uid, input);
+    return this.provisioner.provision(uid, input, verifiedStudent);
   }
   async onModuleDestroy() { await this.client?.$disconnect(); }
 }

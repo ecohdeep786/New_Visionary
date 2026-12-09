@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
-import { onboardingProfile, onboardingRoles } from './profile';
+import { onboardingRoles } from './profile';
 
 const steps = ['identity', 'about', 'focus', 'context', 'preferences', 'review'] as const;
 const laterStudentSteps = ['focus', 'context'];
@@ -39,8 +39,8 @@ export function onboardingDraftCommand(input: unknown) {
   const data = input.value.data;
   if (typeof data.identity !== 'string' || !onboardingRoles.includes(data.identity) ||
       (data.age_band !== undefined && data.age_band !== 'adult' && data.age_band !== 'minor') ||
-      (data.age_band !== 'adult' &&
-        (Object.keys(data).some(key => key !== 'identity' && key !== 'age_band') || !['identity', 'about'].includes(step))) ||
+      (!data.age_band &&
+        (Object.keys(data).some(key => key !== 'identity') || !['identity', 'about'].includes(step))) ||
       (data.identity !== 'student' && laterStudentSteps.includes(step)) ||
       (data.identity === 'student' && (step === 'preferences' || step === 'context' && !stageOptions.includes(String(data.education_stage))))) {
     throw new BadRequestException('Review your role, age range and setup step.');
@@ -53,7 +53,6 @@ export function onboardingDraftCommand(input: unknown) {
       throw new BadRequestException('Send only the setup fields shown on this page.');
     }
   }
-  if (step === 'review') onboardingProfile(data);
   const value = { step, data: Object.fromEntries(Object.entries(data).sort(([left], [right]) => left.localeCompare(right))) };
   const expectedRevision = Number(input.expectedRevision);
   const fingerprint = createHash('sha256').update(JSON.stringify({ expectedRevision, value })).digest('hex');

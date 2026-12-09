@@ -1269,6 +1269,17 @@
       ],
       "state": "observed"
     },
+    "studentAdmission": {
+      "actor": "Verified device and account binding, exact Origin and CSRF for commands, dedicated reviewer allowlist",
+      "workspace": "Pending verified identity can request review before workspace provisioning",
+      "object": "Admission cases belong to the authenticated account. SQL binds age and relationship proof to current revisions and commits command, consent, audit and outbox together.",
+      "source": "A supplied case reference selects a record within reviewer or guardian authority.",
+      "consent": "Live age and relationship assurance and explicit guardian consent govern access, and expiration or revocation pauses product access.",
+      "stores": [
+        "auth"
+      ],
+      "state": "observed"
+    },
     "onboardingDraft": {
       "actor": "Verified device, expected account, exact Origin and CSRF with a per-account write budget",
       "workspace": "Pending account setup is separate from workspace membership",
@@ -1588,6 +1599,13 @@
       "profile": "accountSupport",
       "controller": "SupportController",
       "sourceFile": "backend/upstream/backend/src/notifications/support.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/auth/admission/connections",
+      "profile": "studentAdmission",
+      "controller": "AdmissionController",
+      "sourceFile": "backend/upstream/backend/src/admission/admission.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -2442,6 +2460,27 @@
       "profile": "workspaceLeave",
       "controller": "WorkspaceMembershipController",
       "sourceFile": "backend/upstream/backend/src/workspaces/workspace-membership.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/auth/admission/case",
+      "profile": "studentAdmission",
+      "controller": "AdmissionController",
+      "sourceFile": "backend/upstream/backend/src/admission/admission.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/auth/admission/command",
+      "profile": "studentAdmission",
+      "controller": "AdmissionController",
+      "sourceFile": "backend/upstream/backend/src/admission/admission.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/auth/admission/request",
+      "profile": "studentAdmission",
+      "controller": "AdmissionController",
+      "sourceFile": "backend/upstream/backend/src/admission/admission.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -3327,6 +3366,10 @@
       "currentAuthorityNotEstablishedByCheckpoint": true,
       "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
       "registeredRoutes": [
+        "GET /api/auth/admission/connections",
+        "POST /api/auth/admission/request",
+        "POST /api/auth/admission/case",
+        "POST /api/auth/admission/command",
         "GET /api/auth/csrf",
         "POST /api/auth/logout",
         "GET /api/auth/me",
@@ -3339,6 +3382,7 @@
       "followUpSourceIds": [
         "SCOPE-07",
         "DATA-04",
+        "DATA-09",
         "PLAT-01"
       ]
     },
@@ -4177,11 +4221,15 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "sha256Lf": "a0c927f9c8fe65324fecaaf6a0e74a485c5a4c0d6989ab6e93fd1426cce3e832"
+      "sha256Lf": "ac8d917745f6e756b3df3de127cbe5a669974628f4cc22336ee56f48856f98b8"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/account.controller.ts",
       "sha256Lf": "ee6270ae4bb3e751dd58eda36eca7d8f9bd32044014f23637195e4f63ae13f80"
+    },
+    {
+      "file": "backend/upstream/backend/src/admission/admission.controller.ts",
+      "sha256Lf": "95d3e2184f184926d96bee8156cdaf02911715bc28da1be84725f6f73faab2b7"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.controller.ts",
@@ -4325,15 +4373,15 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sha256Lf": "e2f81d1923bf51f1b6ad2aee5fe9fa3db68bf3b1e4a38a2961fea746083b3cdc"
+      "sha256Lf": "4e0bd24a3b3fb6f743206d05dbdd383c8600a9abd1ac9d543000a6ecf97912dd"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/request-authority.ts",
-      "sha256Lf": "07a570e900e8e7e7dbec28e4d3155462f35964f1a606758fc3cd92d3c98f08d3"
+      "sha256Lf": "40da0bcbcde0bd9c7ad5046ee00b622e176bfa51aaf5dc65f4b4e31a633f255b"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.service.ts",
-      "sha256Lf": "21a5b4c978ffaa640b74675a43082f4b5796159a37c9fff9fcb11ab788077df6"
+      "sha256Lf": "86d23b3507937c83ae9c74a92973aa07956a9f0d9ea73d6f29a66609164f3346"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/account-storage.ts",
@@ -4349,11 +4397,31 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/profile.ts",
-      "sha256Lf": "bd7c69e99e4989247dcdd2608e34dba5ced114cbc75767017a7317916088419b"
+      "sha256Lf": "9191083d17ecd2ffeb5c42783addd5d74700f8665cd1d54a5d9d776fcfe32c99"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/onboarding-draft.ts",
-      "sha256Lf": "aaf164437607b828b7f11b0986cf2225b10a0006295026919a8510cafa20b7e9"
+      "sha256Lf": "2b48b518b3eb36f7ecfb6f925c25d98025fadafcce55e65f97d849f91cfca46d"
+    },
+    {
+      "file": "backend/upstream/backend/src/admission/admission.repository.ts",
+      "sha256Lf": "02f24224a2724cd6376601d63cd1f0d642b4d25b17e46284f612f8d090a2b63f"
+    },
+    {
+      "file": "backend/upstream/backend/src/admission/admission.contract.ts",
+      "sha256Lf": "e853d128bfe22f5a994c279491e89cc2c7cb9323ecf2c6b333be51950c13e820"
+    },
+    {
+      "file": "backend/upstream/backend/src/admission/student-admission.service.ts",
+      "sha256Lf": "01d31b3bf05ecf3f7333cb4a98660f78df59300e67a10001f5d199938e17fe8a"
+    },
+    {
+      "file": "backend/upstream/backend/src/admission/admission-access.ts",
+      "sha256Lf": "6738b39a0eb812e8da17a64b90a187aebaacef676366133c6c9075c34c10d75b"
+    },
+    {
+      "file": "backend/upstream/backend/src/platform/production-readiness.ts",
+      "sha256Lf": "6b2ab494f87d706cb13f6e6fe3917bc6fbd06097aee87b7eb32132e9ea211378"
     },
     {
       "file": "backend/upstream/backend/src/continuity/activity.contract.ts",
@@ -4605,7 +4673,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-contract.ts",
-      "sha256Lf": "73bd10d40ddbdc684068c00d30c030dac14672b1a941050f9f6419461d944676"
+      "sha256Lf": "fe9ba610341465241a00c434c35aae36b6798acc49beb4f73144f948b3c715bf"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-database.ts",
@@ -4725,7 +4793,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspaces/personal-workspace.service.ts",
-      "sha256Lf": "926fb7c6d63f2db5179d147024705ef442ce36f1b2c93fa7d060456ef7273093"
+      "sha256Lf": "9af2d023bbdd71ee6fbbf5d30058cf597ea5c0853d00f514769aba438a735aed"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/workspace-sql-target.ts",
@@ -4949,7 +5017,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspaces/provision-types.ts",
-      "sha256Lf": "04ae0e452fde7e5e9afbf18d4f06ef1b24a28c7886c2e1e3028648ae922b4229"
+      "sha256Lf": "b9be5b9cfc5299f43e06a31e9951f5bedb935bde5fa3a94acc3ab684c16da0e7"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/provision-store.ts",
@@ -4957,7 +5025,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspaces/firestore-provision-links.ts",
-      "sha256Lf": "1f56fb331d19fcf724b1a85ba72a68b26741edbed66136d149b7b34eca02ddac"
+      "sha256Lf": "e14768bdcb21df35f1d640c29d08a4a5418d8d1c65efd9ca83b0c8b8557cff68"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/workspace-membership.service.ts",
@@ -4977,7 +5045,7 @@
     },
     {
       "file": "backend/upstream/backend/src/workspaces/workspace-provisioner.ts",
-      "sha256Lf": "56fc0ee56088552243e9519df145015b1ae9eb6d9f615c8ebcd669dd8fa6f10b"
+      "sha256Lf": "1df35f5b90fceba2708d55499ba8a27bb68c57df5b56ffaa2c79b524ab02d096"
     },
     {
       "file": "backend/upstream/backend/src/main-auth.ts",
@@ -4993,19 +5061,19 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "4507f6dd927bd91b904a16fd4455509b55870ec3af2a9b9aaa74ff862e3eeeae"
+      "sha256Lf": "6b2ab494f87d706cb13f6e6fe3917bc6fbd06097aee87b7eb32132e9ea211378"
     },
     {
       "file": "backend/upstream/backend/src/platform/product-page.ts",
-      "sha256Lf": "dec3c189de45017afff9719b65f0f6b14bf8ace85b5df3e35732f9c02a76d0af"
+      "sha256Lf": "98102158e9783eba660f6e06a818a738bd18348a83bac376e5b3dc7ed94df45b"
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "5808485a59ebd43086288759109b307f23c4cdcfa5d3760ed5927ec85f0a007e"
+      "sha256Lf": "e145f8b76d157547e9dfaaf7f7ca6f572104a735abb72819d8194253ec363422"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "2f6b9015ba16419035ccce4a58da85206a8a36bf7928a95f0635fa29bbb5d0d4"
+      "sha256Lf": "f4bd5619b5133a08263d8231da9db33b720488f5e7cfb818d39e38e72659b41e"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

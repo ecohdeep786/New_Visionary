@@ -2,7 +2,7 @@
 // New product screens should also declare data-font-surface="product".
 const productEntryPaths = new Set([
   '/signin', '/login', '/register', '/forgot-password',
-  '/forgot-user-id', '/reset-password', '/onboarding',
+  '/forgot-user-id', '/reset-password', '/onboarding', '/onboarding/verification',
 ]);
 
 export function fontSurfaceForPath(pathname) {

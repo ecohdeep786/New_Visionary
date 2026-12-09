@@ -72,22 +72,22 @@ export class FirebaseProductController extends ProductRequestAuthority {
       const accept = this.invitations ? await this.invitations.canAccept(uid) : false;
       return { ...profile, workspace_features: { accept_invitation: accept } };
     }
-    return this.service.me((await this.current(req, passive !== '1')).uid);
+    return this.service.me((await this.current(req, passive !== '1', 'account')).uid);
   }
   @Post('onboarding/draft')
   @Header('Cache-Control', 'no-store')
   async onboardingDraft(@Req() req: Request, @Body() body: unknown) {
     this.csrf(req);
-    const { uid, authSessionVersion } = await this.commandAccount(req, false);
+    const { uid, authSessionVersion } = await this.commandAccount(req, false, 'account');
     await this.service.rateLimit('onboarding-draft', uid, 120);
     return this.service.saveOnboardingDraft(uid, body, authSessionVersion);
   }
   @Post('onboarding') async onboarding(@Req() req: Request, @Body() body: unknown) {
     this.csrf(req);
-    const { uid, authSessionVersion } = await this.commandAccount(req);
+    const { uid, authSessionVersion } = await this.commandAccount(req, true, 'account');
     await this.service.rateLimit('profile', uid, 20);
     return this.service.completeOnboarding(uid, body, authSessionVersion,
-      this.personal && (() => this.personal.provision(uid, { commandId: 'onboarding-v1', payload: { source: 'onboarding' } })));
+      this.personal && (student => this.personal.provision(uid, { commandId: 'onboarding-v1', payload: { source: 'onboarding' } }, student)));
   }
   @Patch('profile') async profile(@Req() req: Request, @Body() body: unknown) {
     this.csrf(req); const { uid, authSessionVersion } = await this.commandAccount(req); await this.service.rateLimit('profile', uid, 20); return this.service.updateProfile(uid, body, authSessionVersion);

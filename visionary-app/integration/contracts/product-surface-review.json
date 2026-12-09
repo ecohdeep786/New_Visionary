@@ -31,7 +31,7 @@
     "bn"
   ],
   "sourceLanguageQualification": "per published source/edition; no catalog coverage inferred",
-  "admission": "adult-only current server; guardian-first child admission pending",
+  "admission": "Guardian-first student activation uses current independent age and relationship verification and explicit guardian consent when configured. Hosted activation requires separate acceptance.",
   "files": {
     "frontend/src/components/dashboard/CareerEvidence.jsx": {
       "profile": "authenticated-account",
@@ -1312,6 +1312,19 @@
         "POST /api/auth/session"
       ]
     },
+    "frontend/src/pages/AdmissionVerification.jsx": {
+      "profile": "configured-account-flow",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Verified identity binds requests and saved connections. Reviewed age and relationship proofs and explicit guardian consent control student activation.",
+      "followUp": ["DATA-09", "PLAT-01"],
+      "endpoints": [
+        "GET /api/auth/admission/connections",
+        "POST /api/auth/admission/request",
+        "POST /api/auth/admission/case",
+        "POST /api/auth/admission/command"
+      ]
+    },
     "frontend/src/pages/Onboarding.jsx": {
       "profile": "configured-account-flow",
       "state": "connected",
@@ -2403,18 +2416,25 @@
         "/register",
         "/auth/action",
         "/onboarding",
+        "/onboarding/verification",
         "/dashboard/profile"
       ],
       "files": [
+        "frontend/src/pages/AdmissionVerification.jsx",
         "frontend/src/api/firebase/serverAuth.js"
       ],
       "reason": "Firebase identity exchange and revocable sessions identify the account. Firestore restores the pending setup step and revision. Reviewed setup completes after the personal workspace is confirmed. Verified memberships and guardian eligibility retain their own authority.",
       "followUp": [
         "SCOPE-07",
         "DATA-04",
+        "DATA-09",
         "PLAT-01"
       ],
       "endpoints": [
+        "GET /api/auth/admission/connections",
+        "POST /api/auth/admission/request",
+        "POST /api/auth/admission/case",
+        "POST /api/auth/admission/command",
         "GET /api/auth/csrf",
         "POST /api/auth/logout",
         "GET /api/auth/me",

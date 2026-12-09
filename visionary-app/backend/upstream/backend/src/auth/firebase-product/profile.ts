@@ -22,7 +22,7 @@ function boundedValue(value: unknown, depth = 0): unknown {
   throw new BadRequestException('Unsupported profile value.');
 }
 
-export function onboardingProfile(input: unknown) {
+export function onboardingProfile(input: unknown, verifiedAge: 'adult' | 'minor' = 'adult') {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new BadRequestException('Enter your setup details.');
   if (JSON.stringify(input).length > 16000) throw new BadRequestException('Setup details are too large.');
   const profile: Record<string, any> = {};
@@ -36,7 +36,9 @@ export function onboardingProfile(input: unknown) {
   }
   if (!onboardingRoles.includes(profile.identity)) throw new BadRequestException('Choose a supported role.');
   if (!['minor', 'adult'].includes(profile.age_band)) throw new BadRequestException('Choose your age range.');
-  if (profile.age_band !== 'adult') throw new ForbiddenException('A verified guardian flow is required before an under-18 workspace can be activated.');
+  if (profile.age_band !== verifiedAge || (verifiedAge === 'minor' && profile.identity !== 'student')) {
+    throw new ForbiddenException('This account requires verified eligibility for the selected setup.');
+  }
   if (typeof profile.full_name !== 'string' || !profile.full_name || profile.full_name.length > 80) throw new BadRequestException('Enter a name of 1 to 80 characters.');
   if (profile.identity === 'student' && !['school', 'higher_ed', 'competitive', 'professional'].includes(profile.education_stage)) throw new BadRequestException('Choose your learning stage.');
   if (profile.identity === 'professional') profile.education_stage = 'professional';

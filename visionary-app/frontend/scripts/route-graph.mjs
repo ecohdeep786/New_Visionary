@@ -85,7 +85,7 @@ export function buildRouteGraph({ appText, routeMetaText, pageMetaText, sitemapX
     const redirect = route.redirect ?? null;
     const segment = redirect ? 'redirect'
       : route.path === '*' ? 'catch-all'
-      : route.path.startsWith('/dashboard') || route.path === '/onboarding' ? 'protected'
+      : route.path.startsWith('/dashboard') || route.path === '/onboarding' || route.path.startsWith('/onboarding/') ? 'protected'
       : AUTH_PATHS.includes(route.path) ? 'auth'
       : 'public';
     const auth = segment === 'protected' ? 'required' : 'public-or-provider-action';

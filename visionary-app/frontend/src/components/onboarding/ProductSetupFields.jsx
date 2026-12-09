@@ -18,16 +18,21 @@ function Subjects({ value, onChange }) {
   const [text, setText] = useState(() => (value || []).join(', '));
   return <Text label="Subjects or interests (optional)" value={text} maximum={500} placeholder="For example, mathematics, design" onChange={next => { setText(next); onChange([...new Set(next.split(',').map(item => item.trim().slice(0, 100)).filter(Boolean))].slice(0, 20)); }} />;
 }
-export default function ProductSetupFields({ step, data, updateData }) {
+export default function ProductSetupFields({ step, data, updateData, verifiedAge, guardianAction }) {
   // FAP-72: the full list is a saved content-interest preference, never a UI
   // switch — the honest note sits under it so no language is implied switchable.
   const language = <div><Select label="Preferred learning language" value={data.preferred_language || data.medium || 'English'} options={LANGUAGES} onChange={value => updateData('preferred_language', value)} /><p className="mt-1 text-xs leading-5 text-[#6e6e73]">{UI_LANGUAGE_NOTE}</p></div>;
   const subjectField = (field = 'subjects') => <Subjects value={data[field]} onChange={value => updateData(field, value)} />;
   return <div className="space-y-6">
     {step.id === 'about' && <>
-      {data.age_band !== 'minor' && <Text label="What should we call you?" value={data.full_name} onChange={value => updateData('full_name', value)} maximum={80} placeholder="Your name" />}
-      <Select label="Your age range" value={data.age_band} onChange={value => updateData('age_band', value)} options={[{ id: 'adult', label: '18 or older' }, { id: 'minor', label: 'Under 18' }]} />
-      {data.age_band === 'minor' && <p className="rounded-2xl bg-[#f5f5f7] p-4 text-sm leading-6">Under-18 workspace setup requires a verified guardian connection. Guardian verification is currently unavailable.</p>}
+      {(data.age_band !== 'minor' || verifiedAge) &&
+        <Text label="What should we call you?" value={data.full_name} onChange={value => updateData('full_name', value)} maximum={80} placeholder="Your name" />}
+      {verifiedAge ? <p className="text-sm leading-6">Verified age range · {verifiedAge === 'minor' ? 'Under 18' : '18 or older'}</p>
+        : <Select label="Your age range" value={data.age_band} onChange={value => updateData('age_band', value)} options={[{ id: 'adult', label: '18 or older' }, { id: 'minor', label: 'Under 18' }]} />}
+      {data.age_band === 'minor' && !verifiedAge && <div className="rounded-2xl bg-[#f5f5f7] p-4 text-sm leading-6">
+        <p>Under-18 workspace setup requires a verified guardian connection.</p>
+        {guardianAction || <p>Guardian verification is currently unavailable.</p>}
+      </div>}
     </>}
     {step.id === 'focus' && <>
       <ChoiceGrid options={[{ id: 'school', label: 'School', desc: 'Classes and school subjects' }, { id: 'higher_ed', label: 'Higher education', desc: 'College, university or diploma' }, { id: 'competitive', label: 'Exam preparation', desc: 'A specific entrance or competitive exam' }, { id: 'professional', label: 'Independent learning', desc: 'Skills, interests and personal projects' }]} value={data.education_stage} onChange={value => updateData('education_stage', value)} dense />
