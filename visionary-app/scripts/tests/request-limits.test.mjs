@@ -38,6 +38,7 @@ const controllerPaths = [
   'guide/guide.controller.ts',
   'guide/intelligence-status.controller.ts',
   'overview/overview.controller.ts',
+  'guardian/guardian.controller.ts',
 ];
 
 test('policy proposals remain distinct from observed enforcement and cover registered controllers', () => {
