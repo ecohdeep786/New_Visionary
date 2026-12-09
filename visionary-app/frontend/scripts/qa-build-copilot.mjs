@@ -240,9 +240,10 @@ try {
   gate = undefined;
   assert.equal(await worker.runOne(version), true);
   await copilot(second).getByText('Ready for review', { exact: true }).waitFor();
-  await copilot(second).getByText('index.html', { exact: true }).click();
-  await copilot(second).getByText('Before', { exact: true }).waitFor();
-  await copilot(second).getByText('After', { exact: true }).waitFor();
+  const htmlChange = copilot(second).locator('details').filter({ has: second.getByText('index.html', { exact: true }) });
+  await htmlChange.getByText('index.html', { exact: true }).click();
+  await htmlChange.getByText('Before', { exact: true }).waitFor();
+  await htmlChange.getByText('After', { exact: true }).waitFor();
   await second.screenshot({ path: join(evidence, 'copilot-review-mobile.png') });
   assert.equal(await second.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   const applyPath = copilotApi + '/runs/' + fresh.runId + '/apply';
