@@ -342,6 +342,69 @@ export function exportEarlierDeviceGuide(review: DeviceGuideReview) {
  return { version: 1, conversations };
 }
 
+const classworkSteps = ['understand', 'respond', 'review'] as const;
+const classworkStorageKey = (uid: string) => 'visionary_classwork_drafts_v1:' + uid;
+
+function reviewClassworkDraft(id: string, value: unknown) {
+ if (!tabId.test(id) || !object(value) ||
+     Object.keys(value).some(key => !['text', 'playerStage', 'answers', 'selfReview'].includes(key))) return null;
+ for (const field of [value.answers, value.selfReview]) {
+   if (field !== undefined && (!object(field) || Object.keys(field).length)) return null;
+ }
+ const answer = value.text === undefined ? '' : value.text;
+ if (typeof answer !== 'string' || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\p{Surrogate}]/u.test(answer) ||
+     documentEncoder.encode(answer).length > 12000) return null;
+ const step = value.playerStage === undefined ? 'understand' : classworkSteps.find(step => step === value.playerStage);
+ return step && (answer.length || step !== 'understand') ? { id, answer, step } : null;
+}
+
+/** Read only the signed-in learner's old response key after explicit review. */
+export function reviewDeviceClasswork(uid: string, role: 'student' | 'professional') {
+ const { sourceWorkspaceId, workspaceBytes, blocked } = approvedDeviceWorkspace(uid, role, 'classworkDrafts');
+ const empty = { sourceWorkspaceId, workspaceBytes, uid, classworkBytes: null as string | null, blocked,
+   rows: [] as NonNullable<ReturnType<typeof reviewClassworkDraft>>[] };
+ if (!workspaceBytes) return empty;
+ const classworkBytes = localStorage.getItem(classworkStorageKey(uid));
+ if (classworkBytes === null) return empty;
+ let value: unknown;
+ try { value = JSON.parse(classworkBytes); } catch { return { ...empty, classworkBytes, blocked: 1 }; }
+ if (!object(value)) return { ...empty, classworkBytes, blocked: 1 };
+ const result = { ...empty, classworkBytes };
+ for (const [id, draft] of Object.entries(value)) {
+   const row = reviewClassworkDraft(id, draft);
+   if (row) result.rows.push(row);
+   else result.blocked++;
+ }
+ return result;
+}
+
+export type DeviceClassworkReview = ReturnType<typeof reviewDeviceClasswork>;
+
+export function currentDeviceClassworkReview(review: DeviceClassworkReview) {
+ try {
+   return review.workspaceBytes !== null && review.classworkBytes !== null &&
+     localStorage.getItem(workspaceKey) === review.workspaceBytes && localStorage.getItem(classworkStorageKey(review.uid)) === review.classworkBytes;
+ } catch { return false; }
+}
+
+export function exportEarlierDeviceClasswork(review: DeviceClassworkReview) {
+ if (!currentDeviceClassworkReview(review)) throw Error('These device records changed.');
+ return review.classworkBytes!;
+}
+
+export function removeConfirmedDeviceClasswork(review: DeviceClassworkReview, transferredIds: string[]) {
+ if (!currentDeviceClassworkReview(review) ||
+     transferredIds.some(id => !review.rows.some(row => row.id === id))) return false;
+ try {
+   const remaining = JSON.parse(review.classworkBytes!);
+   for (const id of transferredIds) delete remaining[id];
+   const classworkKey = classworkStorageKey(review.uid);
+   if (Object.keys(remaining).length) localStorage.setItem(classworkKey, JSON.stringify(remaining));
+   else localStorage.removeItem(classworkKey);
+   return true;
+ } catch { return false; }
+}
+
 export function removeConfirmedDeviceGuide(review: DeviceGuideReview, transferredIds: string[]) {
  if (!review.workspaceBytes || !currentDeviceGuideReview(review) ||
      transferredIds.some(id => !review.rows.some(row => row.id === id))) return false;

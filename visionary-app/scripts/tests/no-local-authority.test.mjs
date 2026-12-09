@@ -25,6 +25,7 @@ const cleanupKeys = new Map([
   ['removeConfirmedDeviceLessons', 'learningKey'],
   ['removeConfirmedDeviceProjects', 'projectEditorKey'],
   ['removeConfirmedDeviceGuide', 'workspaceKey'],
+  ['removeConfirmedDeviceClasswork', 'classworkKey'],
 ]);
 
 function property(node) {

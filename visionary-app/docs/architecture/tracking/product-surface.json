@@ -8313,6 +8313,9 @@
         "frontend/src/services/accountDevices.js",
         "frontend/src/services/accountUpdatesClient.js",
         "frontend/src/services/billingClient.js",
+        "frontend/src/services/classroomAssessment.js",
+        "frontend/src/services/classroomClient.js",
+        "frontend/src/services/classroomCurriculum.js",
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
@@ -8351,11 +8354,12 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:265:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:180:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:191:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:249:18",
-        "frontend/src/components/continuity/MigrationReview.jsx:250:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:251:46",
+        "frontend/src/components/continuity/MigrationReview.jsx:207:7",
+        "frontend/src/components/continuity/MigrationReview.jsx:220:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:292:18",
+        "frontend/src/components/continuity/MigrationReview.jsx:293:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:294:46",
+        "frontend/src/components/continuity/MigrationReview.jsx:297:76",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
@@ -13048,6 +13052,9 @@
         "frontend/src/services/accountDevices.js",
         "frontend/src/services/accountUpdatesClient.js",
         "frontend/src/services/billingClient.js",
+        "frontend/src/services/classroomAssessment.js",
+        "frontend/src/services/classroomClient.js",
+        "frontend/src/services/classroomCurriculum.js",
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
@@ -13086,11 +13093,12 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:265:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:180:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:191:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:249:18",
-        "frontend/src/components/continuity/MigrationReview.jsx:250:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:251:46",
+        "frontend/src/components/continuity/MigrationReview.jsx:207:7",
+        "frontend/src/components/continuity/MigrationReview.jsx:220:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:292:18",
+        "frontend/src/components/continuity/MigrationReview.jsx:293:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:294:46",
+        "frontend/src/components/continuity/MigrationReview.jsx:297:76",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
@@ -14722,7 +14730,7 @@
       "controller": "LocalMigrationController",
       "handler": "batch",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 45,
+      "line": 53,
       "column": 3
     },
     {
@@ -14731,7 +14739,16 @@
       "controller": "LocalMigrationController",
       "handler": "commit",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 53,
+      "line": 61,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/account/migration/local/classroom-preview",
+      "controller": "LocalMigrationController",
+      "handler": "previewClassroom",
+      "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
+      "line": 39,
       "column": 3
     },
     {
@@ -14740,7 +14757,7 @@
       "controller": "LocalMigrationController",
       "handler": "begin",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 38,
+      "line": 46,
       "column": 3
     },
     {
@@ -14749,7 +14766,7 @@
       "controller": "LocalMigrationController",
       "handler": "status",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 31,
+      "line": 32,
       "column": 3
     },
     {
@@ -18087,9 +18104,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:180:7",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:207:7",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 180,
+      "line": 207,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -18124,9 +18141,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:191:9",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:220:9",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 191,
+      "line": 220,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -18159,9 +18176,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:249:18",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:292:18",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 249,
+      "line": 292,
       "column": 18,
       "tag": "ProductAction",
       "events": [
@@ -18194,9 +18211,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:250:9",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:293:9",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 250,
+      "line": 293,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -18229,9 +18246,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:251:46",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:294:46",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 251,
+      "line": 294,
       "column": 46,
       "tag": "ProductAction",
       "events": [
@@ -18243,6 +18260,41 @@
       "calls": [],
       "disabled": "disabled={busy}",
       "declarationSha256": "b3e9e3edba4e17a52f7dfc419b4ac0bfabd4d476a94602b62887a5030d4900e0",
+      "routeIds": [
+        "/dashboard/settings",
+        "/dashboard/personalization"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reviews compatible drafts from the signed-in person's older browser copy. Writes require the confirmed manifest, server membership and an immutable receipt before source cleanup.",
+      "followUp": [
+        "SYNC-02",
+        "SCOPE-04"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/migration/local/status",
+        "POST /api/account/migration/local/sessions",
+        "POST /api/account/migration/local/:migrationId/batches",
+        "POST /api/account/migration/local/:migrationId/commit"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:297:76",
+      "file": "frontend/src/components/continuity/MigrationReview.jsx",
+      "line": 297,
+      "column": 76,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{downloadClassworkBackup}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={busy}",
+      "declarationSha256": "5070258c3dd93431a4fb27dccdb678bda4bfa60afec88562a9b0c5564d7e7ea4",
       "routeIds": [
         "/dashboard/settings",
         "/dashboard/personalization"
@@ -64137,7 +64189,7 @@
     },
     {
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "sourceSha256": "18dcce09ec30b4442e08621d38bcc1555af66704f3e57726a7db6a22bb12a30a"
+      "sourceSha256": "6e7dcb53e9f32cda733239a3d06d32fc5cfde562df5ad2a4fe0916cf0e27131f"
     },
     {
       "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
@@ -65133,7 +65185,7 @@
     },
     {
       "file": "frontend/src/lib/deviceTransferCopy.js",
-      "sourceSha256": "3803e4984e9647bdab887f6e349da4ea4f60b3bf5360a9f04bcdc802d5de00d9"
+      "sourceSha256": "c6af3c0ea5741fd5c8d82bf6b01402f911f9c06ebe6fcd4a0cc47762598c553f"
     },
     {
       "file": "frontend/src/lib/downloadText.js",
@@ -65669,7 +65721,7 @@
     },
     {
       "file": "frontend/src/services/legacyStorageGuard.ts",
-      "sourceSha256": "e8bed0160d163d19b2c7f992fe8c58b22f60e8ac3f895f1a10183db48ab8e9a5"
+      "sourceSha256": "1a320f61c6b8105d487a7b974376d148546e3e00929f7c03ea7fa55da424e72b"
     },
     {
       "file": "frontend/src/services/lessonObjective.ts",
@@ -65693,11 +65745,11 @@
     },
     {
       "file": "frontend/src/services/localMigrationClient.ts",
-      "sourceSha256": "b6dcf5770d94648e7e8dcd5199a20f40a05168eb7727b2f38540a6b9842ce57c"
+      "sourceSha256": "33b55d5db19fe0bc4d5030b0cdc145a12a6b7b0e1ed12803350ad5d55b8c6af4"
     },
     {
       "file": "frontend/src/services/localMigrationService.ts",
-      "sourceSha256": "e0eb3dfb03fe87502ce482d34ecf4a000a3edc25e14da4da1267e23ae4ae133b"
+      "sourceSha256": "1f7ca05c6adfec9d7747bc0e98895ddbff4d24f2937cf8a2c8dec9b5836d5f25"
     },
     {
       "file": "frontend/src/services/organizationAnalyticsClient.js",
@@ -65907,7 +65959,7 @@
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "sourceSha256": "3eb7d32f384783b9ccf895ff118285ecd17165a9d1292e3f643339068e3b4e91"
+      "sourceSha256": "35a2ed6ccde17e183e6a6217cab3e79ff04bf337cddc23295e711a4422dc1460"
     },
     {
       "file": "backend/upstream/backend/src/notifications/notification.controller.ts",
@@ -69770,12 +69822,12 @@
   },
   "counts": {
     "routes": 71,
-    "registeredEndpoints": 236,
-    "controlDeclarations": 1308,
-    "routeReachableDeclarations": 1255,
+    "registeredEndpoints": 237,
+    "controlDeclarations": 1309,
+    "routeReachableDeclarations": 1256,
     "controlFiles": 193,
     "states": {
-      "connected": 1172,
+      "connected": 1173,
       "preview": 18,
       "missing": 58,
       "intentionally-unreleased": 60

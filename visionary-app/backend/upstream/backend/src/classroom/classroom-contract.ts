@@ -288,11 +288,13 @@ export function assignmentPublish(value: unknown) {
   return { commandId, expectedRevision: integer(row.expectedRevision, 1) };
 }
 
+export const classroomAnswer = (value: unknown) => text(value, 12000, true);
+
 export function workDraft(value: unknown) {
   const optional = optionalFields(value, ['editorPosition']);
   const { row, commandId } = command(value, ['expectedRevision', 'answer', 'step', ...optional]);
   if (!steps.includes(row.step as ClassroomStep)) throw invalid();
-  const answer = text(row.answer, 12000, true);
+  const answer = classroomAnswer(row.answer);
   return { commandId, expectedRevision: integer(row.expectedRevision, 1), answer, step: row.step as ClassroomStep,
     ...(optional.length && { editorPosition: editorPosition(row.editorPosition, answer.length) }) };
 }

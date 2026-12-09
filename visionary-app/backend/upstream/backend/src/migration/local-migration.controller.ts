@@ -3,8 +3,9 @@ import { ConfigService } from '@nestjs/config';
 import type { Request } from 'express';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
+import { classroomProfileRole } from '../classroom/classroom-contract';
 import { learningId } from '../learning/learning.contract';
-import { migrationBatch, migrationCommit, migrationSession, migrationStatusQuery } from './local-migration.contract';
+import { migrationBatch, migrationClassroomQuery, migrationCommit, migrationSession, migrationStatusQuery } from './local-migration.contract';
 import { LocalMigrationService } from './local-migration.service';
 
 @Controller('account/migration/local')
@@ -20,7 +21,7 @@ export class LocalMigrationController extends ProductRequestAuthority {
     await this.service.rateLimit('device-transfer-' + operation, uid, limit);
     const account = await this.service.me(uid);
     if (!account.onboarding_complete || !['student', 'professional'].includes(account.identity)) throw new NotFoundException('Device transfer is unavailable for this workspace.');
-    return { uid, role: account.identity };
+    return { uid, role: account.identity, classworkEligible: classroomProfileRole(account) === 'learner' };
   }
 
   private migrationId(value: string) {
@@ -31,30 +32,37 @@ export class LocalMigrationController extends ProductRequestAuthority {
   @Get('status')
   @Header('Cache-Control', 'no-store')
   async status(@Req() req: Request, @Query() query: Record<string, unknown>) {
-    const { uid, role } = await this.actor(req, 'status', 60);
-    return this.migrations.read(uid, role, migrationStatusQuery(query));
+    const { uid, role, classworkEligible } = await this.actor(req, 'status', 60);
+    return this.migrations.read(uid, role, migrationStatusQuery(query), classworkEligible);
+  }
+
+  @Get('classroom-preview')
+  @Header('Cache-Control', 'no-store')
+  async previewClassroom(@Req() req: Request, @Query() query: Record<string, unknown>) {
+    const { uid, classworkEligible } = await this.actor(req, 'classroom-preview', 60);
+    return this.migrations.previewClassroom(uid, migrationClassroomQuery(query), classworkEligible);
   }
 
   @Post('sessions')
   @Header('Cache-Control', 'no-store')
   async begin(@Req() req: Request, @Body() input: unknown) {
-    const { uid, role } = await this.actor(req, 'start', 12, true);
-    return this.migrations.begin(uid, migrationSession(input, uid, role));
+    const { uid, role, classworkEligible } = await this.actor(req, 'start', 12, true);
+    return this.migrations.begin(uid, migrationSession(input, uid, role), classworkEligible);
   }
 
   @Post(':migrationId/batches')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   async batch(@Req() req: Request, @Param('migrationId') migrationId: string, @Body() input: unknown) {
-    const { uid, role } = await this.actor(req, 'batch', 24, true);
-    return this.migrations.batch(uid, role, this.migrationId(migrationId), migrationBatch(input));
+    const { uid, role, classworkEligible } = await this.actor(req, 'batch', 24, true);
+    return this.migrations.batch(uid, role, this.migrationId(migrationId), migrationBatch(input), classworkEligible);
   }
 
   @Post(':migrationId/commit')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   async commit(@Req() req: Request, @Param('migrationId') migrationId: string, @Body() input: unknown) {
-    const { uid, role } = await this.actor(req, 'commit', 12, true);
-    return this.migrations.commit(uid, role, this.migrationId(migrationId), migrationCommit(input));
+    const { uid, role, classworkEligible } = await this.actor(req, 'commit', 12, true);
+    return this.migrations.commit(uid, role, this.migrationId(migrationId), migrationCommit(input), classworkEligible);
   }
 }

@@ -62,6 +62,7 @@ COPY backend/upstream/backend/prisma/migrations/20261209000057_published_topic_s
 COPY backend/upstream/backend/prisma/migrations/20261209000058_build_copilot/ ./prisma/migrations/20261209000058_build_copilot/
 COPY backend/upstream/backend/prisma/migrations/20261209000059_interactive_build_apps/ ./prisma/migrations/20261209000059_interactive_build_apps/
 COPY backend/upstream/backend/prisma/migrations/20261209000060_guide_voice_clips/ ./prisma/migrations/20261209000060_guide_voice_clips/
+COPY backend/upstream/backend/prisma/migrations/20261209000061_classwork_draft_transfer/ ./prisma/migrations/20261209000061_classwork_draft_transfer/
 COPY backend/upstream/backend/src/data/ ./src/data/
 COPY infrastructure/gcp/data-job/tsconfig.json ./tsconfig.json
 RUN ./node_modules/.bin/prisma generate && ./node_modules/.bin/tsc -p tsconfig.json && npm prune --omit=dev --ignore-scripts --no-audit --no-fund
@@ -133,6 +134,7 @@ COPY --from=build --chown=node:node /build/prisma/migrations/20261209000057_publ
 COPY --from=build --chown=node:node /build/prisma/migrations/20261209000058_build_copilot/ ./prisma/migrations/20261209000058_build_copilot/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261209000059_interactive_build_apps/ ./prisma/migrations/20261209000059_interactive_build_apps/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261209000060_guide_voice_clips/ ./prisma/migrations/20261209000060_guide_voice_clips/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261209000061_classwork_draft_transfer/ ./prisma/migrations/20261209000061_classwork_draft_transfer/
 USER node
 ENTRYPOINT ["node", "dist/src/data/migration-command.js"]
 CMD ["plan"]

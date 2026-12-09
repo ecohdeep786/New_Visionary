@@ -124,6 +124,7 @@ try {
     cpSync(join(root, 'backend/upstream/backend/prisma/migrations/20261209000058_build_copilot'), join(backend, 'prisma/migrations/20261209000058_build_copilot'), { recursive: true });
     cpSync(join(root, 'backend/upstream/backend/prisma/migrations/20261209000059_interactive_build_apps'), join(backend, 'prisma/migrations/20261209000059_interactive_build_apps'), { recursive: true });
     cpSync(join(root, 'backend/upstream/backend/prisma/migrations/20261209000060_guide_voice_clips'), join(backend, 'prisma/migrations/20261209000060_guide_voice_clips'), { recursive: true });
+    cpSync(join(root, 'backend/upstream/backend/prisma/migrations/20261209000061_classwork_draft_transfer'), join(backend, 'prisma/migrations/20261209000061_classwork_draft_transfer'), { recursive: true });
     for (const file of ['data-01/postgres-fixture.cjs', 'data-02/postgres-fixture.cjs', 'data-02/device-guide-transfer.test.mjs', 'data-02/guide-saved-view.test.mjs', 'data-02/guide-ask-runs.test.mjs', 'data-02/support-case-intake.test.mjs', 'data-02/family-home.test.mjs', 'data-02/privacy-saved-work.test.mjs', 'data-03/provisioning.test.mjs', 'data-07/workspace-leave.sql.test.mjs']) {
       const destination = join(testRoot, 'contracts', file); mkdirSync(dirname(destination), { recursive: true });
       cpSync(join(root, 'backend/tests/contracts', file), destination);

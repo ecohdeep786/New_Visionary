@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
+import { classroomAnswer, classroomId } from '../classroom/classroom-contract';
 import { learningId } from '../learning/learning.contract';
 import { lessonRepresentation, resumeWorkspaceId } from '../learning/learning-resume.contract';
 
@@ -8,9 +9,9 @@ export const migrationBatchLimit = 8;
 const reference = /^[A-Za-z0-9:._~-]{1,180}$/;
 const digest = /^sha256:[a-f0-9]{64}$/;
 const roles = ['student', 'professional'] as const;
-const recordKinds = ['learningUnits', 'projectDrafts', 'guideConversations'] as const;
+const recordKinds = ['learningUnits', 'projectDrafts', 'guideConversations', 'classworkDrafts'] as const;
 const migrationDomains = { learningUnits: 'legacy-learning-v1', projectDrafts: 'legacy-project-draft-v1',
-  guideConversations: 'legacy-guide-v1' } as const;
+  guideConversations: 'legacy-guide-v1', classworkDrafts: 'legacy-classwork-v1' } as const;
 const projectStatuses = ['draft', 'in-progress', 'completed'] as const;
 export type MigrationKind = typeof recordKinds[number];
 const stages = ['explain', 'check', 'practice', 'build', 'completed'] as const;
@@ -63,6 +64,14 @@ export function migrationStatusQuery(input: unknown) {
   const { workspaceId, sourceDigest } = fields(input, ['workspaceId'], ['sourceDigest']);
   return { workspaceId: id(workspaceId, resumeWorkspaceId),
     ...(sourceDigest === undefined ? {} : { sourceDigest: id(sourceDigest, digest) }) };
+}
+
+export function migrationClassroomQuery(input: unknown) {
+  const { workspaceId, assignments } = fields(input, ['workspaceId', 'assignments']);
+  if (typeof assignments !== 'string' || assignments.length > 40 * 37) throw invalid();
+  const assignmentIds = assignments.split(',').map(classroomId);
+  if (assignmentIds.length > 40 || new Set(assignmentIds).size !== assignmentIds.length) throw invalid();
+  return { workspaceId: id(workspaceId, resumeWorkspaceId), assignmentIds };
 }
 
 export function migrationSession(input: unknown, uid: string, profileRole: string) {
@@ -156,6 +165,13 @@ export function migrationGuideConversation(input: unknown) {
   return conversation;
 }
 
+export function migrationClassworkDraft(input: unknown) {
+  const value = fields(input, ['id', 'classId', 'assignmentVersion', 'answer', 'step']);
+  return { id: classroomId(value.id), classId: classroomId(value.classId),
+    assignmentVersion: integer(value.assignmentVersion, 1, 2147483646),
+    answer: classroomAnswer(value.answer), step: enumValue(value.step, ['understand', 'respond', 'review'] as const) };
+}
+
 export function migrationBatch(input: unknown) {
   const value = fields(input, ['version', 'commandId', 'batchIndex', 'sourceDigest', 'sourceWorkspaceId', 'targetWorkspaceId', 'records']);
   if (value.version !== 1) throw invalid();
@@ -171,6 +187,10 @@ export function migrationBatch(input: unknown) {
   if (Object.prototype.hasOwnProperty.call(records, 'guideConversations')) {
     if (!Array.isArray(records.guideConversations) || records.guideConversations.length !== 1) throw invalid();
     return { ...batch, kind: 'guideConversations' as const, conversations: records.guideConversations.map(migrationGuideConversation) };
+  }
+  if (Object.prototype.hasOwnProperty.call(records, 'classworkDrafts')) {
+    if (!Array.isArray(records.classworkDrafts) || records.classworkDrafts.length !== 1) throw invalid();
+    return { ...batch, kind: 'classworkDrafts' as const, classwork: records.classworkDrafts.map(migrationClassworkDraft) };
   }
   const { learningUnits } = records;
   if (!Array.isArray(learningUnits) || !learningUnits.length || learningUnits.length > migrationBatchSize) throw invalid();
@@ -188,6 +208,7 @@ export function migrationCommit(input: unknown) {
 export type LegacyLearningUnit = ReturnType<typeof migrationUnit>;
 export type LegacyProjectDraft = ReturnType<typeof migrationProjectDraft>;
 export type LegacyGuideConversation = ReturnType<typeof migrationGuideConversation>;
+export type LegacyClassworkDraft = ReturnType<typeof migrationClassworkDraft>;
 export type LocalMigrationPlan = ReturnType<typeof migrationSession>;
 export type LocalMigrationBatchCommand = ReturnType<typeof migrationBatch>;
 export type LocalMigrationCommit = ReturnType<typeof migrationCommit>;

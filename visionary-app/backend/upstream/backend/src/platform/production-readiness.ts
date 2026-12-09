@@ -147,7 +147,7 @@ export async function checkSettingsAccess(tx: Prisma.TransactionClient) {
   if (!access?.allowed) throw Error('Account settings storage is unavailable.');
 }
 
-export async function checkLocalMigrationAccess(tx: Prisma.TransactionClient, includeProjects = false, includeGuide = false) {
+export async function checkLocalMigrationAccess(tx: Prisma.TransactionClient, includeProjects = false, includeGuide = false, includeClasswork = false) {
   const [access] = await tx.$queryRaw<{ allowed: boolean }[]>`
     WITH tables(name) AS (VALUES ('local_migrations'), ('local_migration_batches'), ('local_migration_items')),
     writable(table_name, column_name) AS (VALUES ('local_migrations','commitCommandId'), ('local_migrations','receiptDigest'),
@@ -164,7 +164,10 @@ export async function checkLocalMigrationAccess(tx: Prisma.TransactionClient, in
         AND position('projectDrafts' IN pg_get_constraintdef(oid))>0))
       AND (NOT ${includeGuide} OR EXISTS (SELECT 1 FROM pg_constraint
         WHERE conrelid=to_regclass('local_migration_items') AND conname='local_migration_items_kind_check'
-        AND position('guideConversations' IN pg_get_constraintdef(oid))>0)) AS allowed`;
+        AND position('guideConversations' IN pg_get_constraintdef(oid))>0))
+      AND (NOT ${includeClasswork} OR EXISTS (SELECT 1 FROM pg_constraint
+        WHERE conrelid=to_regclass('local_migration_items') AND conname='local_migration_items_kind_check'
+        AND position('classworkDrafts' IN pg_get_constraintdef(oid))>0)) AS allowed`;
   if (!access?.allowed) throw Error('Device transfer is unavailable.');
 }
 
@@ -296,8 +299,8 @@ export function productionReadiness(
         await assertWorkspaceRuntimeIdentity(tx, identity);
         await checkWorkspacePreferenceAccess(tx);
         if (config.get('DATA_WORKSPACE_SETTINGS_ENABLED') === 'true') await checkSettingsAccess(tx);
-        if (transferEnabled) await checkLocalMigrationAccess(tx, projectTransfer, guideTransfer);
         const classroomEnabled = config.get('DATA_CLASSROOM_ENABLED') === 'true';
+        if (transferEnabled) await checkLocalMigrationAccess(tx, projectTransfer, guideTransfer, classroomEnabled);
         if (guideEnabled) await checkGuideAccess(tx, guideTransfer, guideAskEnabled(config));
         if (guideClipsEnabled(config)) await verifyGuideClipAccess(tx);
         if (classroomEnabled) await verifyClassroomAccess(tx);
