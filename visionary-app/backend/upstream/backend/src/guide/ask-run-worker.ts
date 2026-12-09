@@ -1,0 +1,183 @@
+import { Prisma, type PrismaClient } from '@prisma/client';
+import { createHash, randomUUID } from 'node:crypto';
+import { fileScope } from '../file/file-store.sql';
+import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-identity';
+import { askInput, type AskInput, type askResult } from './ask-adapter.contract';
+import { classworkGuideContext } from './classwork-guide-source';
+
+type Tx = Prisma.TransactionClient;
+type Identity = Parameters<typeof assertWorkspaceRuntimeIdentity>[1];
+type Reply = ReturnType<typeof askResult>;
+type RunRow = {
+  id: string;
+  conversationId: string;
+  uid: string;
+  workspaceId: string;
+  sourceRevision: string | null;
+  contextKind: string | null;
+  contextId: string | null;
+  archived: boolean;
+  adapterVersion: string;
+  requestDigest: string;
+  request: unknown;
+  draftRevision: number;
+  attempt: number;
+  cancelled: boolean;
+  expired: boolean;
+};
+type Claim = { id: string; token: string; adapterVersion: string; input: AskInput };
+type Adapter = { capability(signal?: AbortSignal): Promise<string | null>;
+  reply(input: AskInput, adapterVersion: string, signal?: AbortSignal): Promise<Reply> };
+const maximumAttempts = 3;
+
+const runFields = Prisma.sql`r.id, g.id AS "conversationId", g.uid, g."workspaceId", g."sourceRevision", g."contextKind",
+  g."contextId", g."archivedAt" IS NOT NULL AS archived, r."adapterVersion", r."requestDigest",
+  j.request, r."draftRevision", j.attempt, j.cancel_requested AS cancelled,
+  j.enqueued_at < clock_timestamp() - interval '10 minutes' AS expired`;
+
+async function event(tx: Tx, id: string, state: string) {
+  await tx.$executeRaw`INSERT INTO guide_run_events ("runId",sequence,state)
+    SELECT ${id}, COALESCE(max(sequence),0)+1, ${state} FROM guide_run_events WHERE "runId"=${id}`;
+}
+
+export class AskRunWorker {
+  constructor(private readonly db: PrismaClient, private readonly identity: Identity,
+    private readonly adapter: Adapter, private readonly classroomEnabled: boolean) {}
+
+  private async transaction<T>(change: (tx: Tx) => Promise<T>) {
+    return this.db.$transaction(async tx => {
+      await tx.$queryRaw`SELECT set_config('statement_timeout','3500',true)`;
+      await assertWorkspaceRuntimeIdentity(tx, this.identity);
+      return change(tx);
+    }, { maxWait: 1000, timeout: 5000 });
+  }
+
+  async probe(signal?: AbortSignal) {
+    const version = await this.adapter.capability(signal).catch(() => null);
+    if (!version) return null;
+    await this.transaction(async tx => {
+      await tx.$executeRaw`INSERT INTO guide_ask_worker_health (id, adapter_version, checked_at)
+        VALUES (true,${version},clock_timestamp())
+        ON CONFLICT (id) DO UPDATE SET adapter_version=EXCLUDED.adapter_version, checked_at=EXCLUDED.checked_at`;
+    });
+    return version;
+  }
+
+  private async allowed(tx: Tx, row: RunRow) {
+    if (row.archived) return false;
+    const [scope] = await tx.$queryRaw<{ allowed: boolean }[]>`SELECT
+      (${fileScope(Prisma.sql`${row.uid}::text`, Prisma.sql`${row.workspaceId}::text`)})
+      AND EXISTS (SELECT 1 FROM workspace_memberships WHERE uid=${row.uid} AND "workspaceId"=${row.workspaceId}
+        AND role IN ('OWNER','ADMIN','MEMBER')) AS allowed`;
+    if (!scope?.allowed) return false;
+    if (row.contextKind !== 'classwork') return true;
+    if (!this.classroomEnabled || !row.contextId || !row.sourceRevision) return false;
+    const linked = await classworkGuideContext(tx, { uid: row.uid, workspaceId: row.workspaceId }, row.contextId, row.sourceRevision);
+    return Boolean(linked && !linked.historical && linked.curriculum?.status !== 'unavailable');
+  }
+
+  private async terminal(tx: Tx, id: string, state: 'completed' | 'failed' | 'cancelled') {
+    await tx.$executeRaw`UPDATE guide_runs SET status=${state}, "updatedAt"=clock_timestamp() WHERE id=${id}`;
+    await event(tx, id, state);
+    await tx.$executeRaw`DELETE FROM guide_ask_jobs WHERE run_id=${id}`;
+  }
+
+  async claim(version: string | null): Promise<Claim | null> {
+    return this.transaction(async tx => {
+      const [row] = await tx.$queryRaw<RunRow[]>`SELECT ${runFields}
+        FROM guide_ask_jobs j JOIN guide_runs r ON r.id=j.run_id JOIN guide_conversations g ON g.id=r."conversationId"
+        WHERE r.status IN ('pending','running') AND
+          (j.cancel_requested OR
+            (j.enqueued_at < clock_timestamp() - interval '10 minutes' AND
+              (j.lease_until IS NULL OR j.lease_until <= clock_timestamp())) OR
+            (j.requested_at <= clock_timestamp() AND (j.lease_until IS NULL OR j.lease_until <= clock_timestamp()) AND
+              (${version}::text IS NOT NULL AND (${version}::text = r."adapterVersion" OR j.attempt >= ${maximumAttempts}))))
+        ORDER BY j.cancel_requested DESC, j.requested_at, j.run_id
+        LIMIT 1 FOR UPDATE OF j, r SKIP LOCKED`;
+      if (!row) return null;
+      if (row.cancelled || !await this.allowed(tx, row)) {
+        await this.terminal(tx, row.id, 'cancelled');
+        return null;
+      }
+      if (row.expired || row.attempt >= maximumAttempts) {
+        await this.terminal(tx, row.id, 'failed');
+        return null;
+      }
+      let input: AskInput;
+      try {
+        input = askInput(row.request);
+        if (input.runId !== row.id || input.uid !== row.uid || input.workspaceId !== row.workspaceId ||
+            input.sourceRevision !== row.sourceRevision || (input.context?.kind ?? null) !== row.contextKind ||
+            (input.context?.id ?? null) !== row.contextId ||
+            createHash('sha256').update(JSON.stringify([input])).digest('hex') !== row.requestDigest) throw Error();
+      } catch {
+        await this.terminal(tx, row.id, 'failed');
+        return null;
+      }
+      const [draft] = await tx.$queryRaw<{ revision: number; text: string }[]>`SELECT revision,"text" FROM guide_drafts
+        WHERE "conversationId"=${row.conversationId}`;
+      if (draft?.revision !== row.draftRevision || draft.text !== input.question) {
+        await this.terminal(tx, row.id, 'failed');
+        return null;
+      }
+      const token = randomUUID();
+      await tx.$executeRaw`UPDATE guide_ask_jobs SET attempt=attempt+1,
+        lease_token=${token}::uuid, lease_until=clock_timestamp() + interval '40 seconds' WHERE run_id=${row.id}`;
+      await tx.$executeRaw`UPDATE guide_runs SET status='running', "updatedAt"=clock_timestamp() WHERE id=${row.id}`;
+      await event(tx, row.id, 'running');
+      return { id: row.id, token, input, adapterVersion: row.adapterVersion };
+    });
+  }
+
+  async finish(claim: Claim, response: Reply | null) {
+    return this.transaction(async tx => {
+      const [row] = await tx.$queryRaw<RunRow[]>`SELECT ${runFields}
+        FROM guide_ask_jobs j JOIN guide_runs r ON r.id=j.run_id JOIN guide_conversations g ON g.id=r."conversationId"
+        WHERE r.id=${claim.id} AND r.status='running' AND j.lease_token=${claim.token}::uuid
+          AND j.lease_until > clock_timestamp() FOR UPDATE OF j, r`;
+      if (!row) return false;
+      if (row.cancelled || !await this.allowed(tx, row)) {
+        await this.terminal(tx, row.id, 'cancelled');
+        return false;
+      }
+      if (!response && !row.expired && row.attempt < maximumAttempts) {
+        await tx.$executeRaw`UPDATE guide_ask_jobs SET lease_token=NULL, lease_until=NULL,
+          requested_at=clock_timestamp() + (attempt * interval '5 seconds') WHERE run_id=${row.id}`;
+        await tx.$executeRaw`UPDATE guide_runs SET status='pending', "updatedAt"=clock_timestamp() WHERE id=${row.id}`;
+        await event(tx, row.id, 'pending');
+        return false;
+      }
+      if (!response || response.outcome !== 'answered' || row.expired) {
+        await this.terminal(tx, row.id, 'failed');
+        return false;
+      }
+      const updated = await tx.$executeRaw`UPDATE guide_drafts SET "text"='', revision=revision+1, "selectionStart"=0,
+        "selectionEnd"=0, "scrollTop"=0, "updatedAt"=clock_timestamp()
+        WHERE "conversationId"=${row.conversationId} AND revision=${row.draftRevision} AND "text"=${claim.input.question}`;
+      if (updated !== 1) {
+        await this.terminal(tx, row.id, 'failed');
+        return false;
+      }
+      const [turn] = await tx.$queryRaw<{ sequence: number }[]>`SELECT COALESCE(max(sequence),0)+1 AS sequence
+        FROM guide_turns WHERE "conversationId"=${row.conversationId}`;
+      await tx.$executeRaw`INSERT INTO guide_turns ("conversationId",sequence,role,"text",sources,cards,"runId")
+        VALUES (${row.conversationId},${turn.sequence},'user',${claim.input.question},'[]'::jsonb,NULL,${row.id}),
+          (${row.conversationId},${turn.sequence + 1},'guide',${response.answer},
+            ${JSON.stringify(response.sources)}::jsonb,${JSON.stringify(response.cards)}::jsonb,${row.id})`;
+      await tx.$executeRaw`UPDATE guide_conversations SET "updatedAt"=clock_timestamp() WHERE id=${row.conversationId}`;
+      const [fence] = await tx.$queryRaw<{ active: boolean }[]>`SELECT lease_until > clock_timestamp() AS active
+        FROM guide_ask_jobs WHERE run_id=${row.id} AND lease_token=${claim.token}::uuid`;
+      if (!fence?.active) throw Error('Guide run lease expired before the reply was committed.');
+      await this.terminal(tx, row.id, 'completed');
+      return true;
+    });
+  }
+
+  async runOne(version: string | null, signal?: AbortSignal) {
+    const claim = await this.claim(version);
+    if (!claim) return false;
+    const response = await this.adapter.reply(claim.input, claim.adapterVersion, signal).catch(() => null);
+    await this.finish(claim, response);
+    return true;
+  }
+}

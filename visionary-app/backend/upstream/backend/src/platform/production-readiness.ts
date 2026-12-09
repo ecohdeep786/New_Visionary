@@ -20,6 +20,7 @@ import type { WorkspaceRuntimeConnection } from '../overview/workspace-runtime-c
 import type { ProductProjects } from '../projects/product-projects';
 import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-identity';
 import { workspaceCloudSqlTarget } from '../workspaces/workspace-sql-target';
+import { guideAskEnabled } from '../guide/intelligence-gateway';
 
 type Dependency = 'cloudSql' | 'firestore' | 'cloudStorage' | 'projectSql';
 type Probe = (signal: AbortSignal) => Promise<void>;
@@ -187,7 +188,7 @@ export async function checkProjectContinuityAccess(tx: Prisma.TransactionClient,
   if (!access?.allowed) throw Error('Project continuity is unavailable.');
 }
 
-export async function checkGuideAccess(tx: Prisma.TransactionClient, includeDeviceTransfer = false) {
+export async function checkGuideAccess(tx: Prisma.TransactionClient, includeDeviceTransfer = false, includeAsk = false) {
   const [access] = await tx.$queryRaw<{ allowed: boolean }[]>`
     WITH mutable(name) AS (VALUES ('guide_conversations'), ('guide_drafts'), ('guide_workspace_views')),
     read_only(name) AS (VALUES ('guide_turns'), ('guide_runs'), ('guide_run_events')),
@@ -202,7 +203,7 @@ export async function checkGuideAccess(tx: Prisma.TransactionClient, includeDevi
     SELECT (SELECT bool_and(has_table_privilege(name,'SELECT') AND has_table_privilege(name,'INSERT')
       AND NOT has_table_privilege(name,'UPDATE,DELETE,TRUNCATE,TRIGGER')) FROM mutable)
       AND (SELECT bool_and(has_table_privilege(name,'SELECT') AND NOT has_table_privilege(name,'DELETE,TRUNCATE,TRIGGER')
-        AND NOT has_any_column_privilege(name,'INSERT,UPDATE')) FROM read_only)
+        AND ((${includeAsk} AND name<>'guide_turns') OR NOT has_any_column_privilege(name,'INSERT,UPDATE'))) FROM read_only)
       AND (SELECT bool_and(has_column_privilege(table_name,column_name,'UPDATE')) FROM writable)
       AND NOT EXISTS (SELECT 1 FROM mutable m JOIN pg_attribute a ON a.attrelid=m.name::regclass
         WHERE a.attnum>0 AND NOT a.attisdropped AND has_column_privilege(m.name,a.attname,'UPDATE')
@@ -219,6 +220,26 @@ export async function checkGuideAccess(tx: Prisma.TransactionClient, includeDevi
           FROM (VALUES ('conversationId'),('deviceFingerprint'),('sequence'),('role'),('text'),('createdAt')) AS columns(name)
       )) AS allowed`;
   if (!access?.allowed) throw Error('Guide continuity is unavailable.');
+  if (!includeAsk) return;
+  const [ask] = await tx.$queryRaw<{ allowed: boolean }[]>`
+    WITH tables(name) AS (VALUES ('guide_runs'), ('guide_run_events'), ('guide_ask_jobs'), ('guide_ask_worker_health')),
+    required(name,column_name,privilege) AS (VALUES
+      ('guide_runs','id','INSERT'),('guide_runs','conversationId','INSERT'),('guide_runs','status','INSERT'),
+      ('guide_runs','adapterVersion','INSERT'),('guide_runs','draftRevision','INSERT'),
+      ('guide_runs','requestDigest','INSERT'),
+      ('guide_runs','status','UPDATE'),('guide_runs','updatedAt','UPDATE'),
+      ('guide_run_events','runId','INSERT'),('guide_run_events','sequence','INSERT'),('guide_run_events','state','INSERT'),
+      ('guide_ask_jobs','run_id','SELECT'),('guide_ask_jobs','cancel_requested','SELECT'),
+      ('guide_ask_jobs','run_id','INSERT'),('guide_ask_jobs','request','INSERT'),('guide_ask_jobs','cancel_requested','UPDATE'))
+    SELECT NOT EXISTS (SELECT 1 FROM tables WHERE has_table_privilege(name,'DELETE,TRUNCATE,TRIGGER'))
+      AND NOT EXISTS (SELECT 1 FROM required WHERE NOT has_column_privilege(name,column_name,privilege))
+      AND NOT EXISTS (SELECT 1 FROM tables t JOIN pg_attribute a ON a.attrelid=t.name::regclass
+        CROSS JOIN (VALUES ('INSERT'),('UPDATE')) p(privilege)
+        WHERE a.attnum>0 AND NOT a.attisdropped AND has_column_privilege(t.name,a.attname,p.privilege)
+          AND NOT EXISTS (SELECT 1 FROM required r WHERE r.name=t.name AND r.column_name=a.attname AND r.privilege=p.privilege))
+      AND NOT has_column_privilege('guide_ask_jobs','request','SELECT')
+      AND has_table_privilege('guide_ask_worker_health','SELECT') AS allowed`;
+  if (!ask?.allowed) throw Error('Guide reply queue access could not be confirmed.');
 }
 
 export async function checkClassroomGuideSchema(tx: Prisma.TransactionClient) {
@@ -272,7 +293,7 @@ export function productionReadiness(
         if (config.get('DATA_WORKSPACE_SETTINGS_ENABLED') === 'true') await checkSettingsAccess(tx);
         if (transferEnabled) await checkLocalMigrationAccess(tx, projectTransfer, guideTransfer);
         const classroomEnabled = config.get('DATA_CLASSROOM_ENABLED') === 'true';
-        if (guideEnabled) await checkGuideAccess(tx, guideTransfer);
+        if (guideEnabled) await checkGuideAccess(tx, guideTransfer, guideAskEnabled(config));
         if (classroomEnabled) await verifyClassroomAccess(tx);
         if (guideEnabled && classroomEnabled) await checkClassroomGuideSchema(tx);
         if (config.get('DATA_ORGANIZATION_ENABLED') === 'true') await verifyOrganizationAccess(tx);

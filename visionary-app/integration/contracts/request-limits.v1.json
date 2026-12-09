@@ -300,6 +300,7 @@
     "POST /api/workspaces/:workspaceId/guide/view": "existing-json",
     "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/turns": "existing-json",
     "GET /api/workspaces/:workspaceId/guide/runs/:runId/events": "existing-json",
+    "POST /api/workspaces/:workspaceId/guide/runs/:runId/cancel": "existing-json",
     "POST /api/workspaces/:workspaceId/guide/transcriptions": "existing-json",
     "GET /api/system/intelligence/status": "existing-json",
     "POST /api/account/learning/examples": "existing-json",

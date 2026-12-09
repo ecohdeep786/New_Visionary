@@ -14,6 +14,25 @@ const historyCursor = value => typeof value === 'string' && value.length === 61 
   timestamp(value.slice(0, 24)) && reference(value.slice(25));
 const positive = value => counter(value) && value > 0;
 const positionNumber = value => counter(value) && value <= 1000000;
+const boundedText = (value, maximum) => typeof value === 'string' && value.trim() && value.length <= maximum;
+
+function citation(source) {
+  if (!source || typeof source.id !== 'string' || !node.test(source.id) || !boundedText(source.title, 300) ||
+      !boundedText(source.url, 2048)) return false;
+  try {
+    const url = new URL(source.url);
+    return url.protocol === 'https:' && !url.username && !url.password && url.href === source.url;
+  } catch {
+    return false;
+  }
+}
+
+function turnCards(turn) {
+  return turn.cards === undefined || turn.role === 'guide' && turn.origin === 'server' && reference(turn.runId) &&
+    Array.isArray(turn.cards) && turn.cards.length > 0 && turn.cards.length <= 6 &&
+    turn.cards.every(card => boundedText(card?.title, 240) && boundedText(card?.text, 2200)) &&
+    Array.isArray(turn.sources) && turn.sources.length <= 4 && turn.sources.every(citation);
+}
 
 export const guideHistoryKey = (uid, workspaceId, { archived, after, filter, resume, search }) =>
   ['account', uid, 'guide-history', workspaceId, archived, after, filter, resume, search];
@@ -148,12 +167,15 @@ export function guideClient(uid, workspaceId, currentAccount, transport = reques
           reply.turns.some((turn, index) => !counter(turn?.sequence) || turn.sequence < 1 ||
             (index > 0 && turn.sequence <= reply.turns[index - 1].sequence) || !['user', 'guide'].includes(turn.role) ||
             typeof turn.text !== 'string' || turn.text.length > 12000 ||
+            !turnCards(turn) ||
             (turn.origin !== undefined && !['server', 'device'].includes(turn.origin)) ||
             (turn.origin === 'device' && (turn.runId !== null || !Array.isArray(turn.sources) || turn.sources.length ||
               !timestamp(turn.createdAt)))) ||
           (reply.before !== null && (!counter(reply.before) || reply.before !== reply.turns[0]?.sequence)) ||
           (reply.run !== null && (!reference(reply.run?.id) || !runStates.includes(reply.run.status) ||
-            typeof reply.run.adapterVersion !== 'string' || !timestamp(reply.run.updatedAt)))) throw unconfirmed();
+            typeof reply.run.adapterVersion !== 'string' || !timestamp(reply.run.updatedAt) ||
+            (reply.run.draftRevision != null && !positive(reply.run.draftRevision)) ||
+            (reply.run.cancelling !== undefined && (reply.run.cancelling !== true || !['pending','running'].includes(reply.run.status)))))) throw unconfirmed();
       return { conversation, draft: reply.draft === null ? null : draftRecord(reply.draft), context: conversationContext(reply.context),
         turns: reply.turns, before: reply.before, run: reply.run };
     },
@@ -166,6 +188,17 @@ export function guideClient(uid, workspaceId, currentAccount, transport = reques
     },
     rename(id, command, signal) {
       return write(conversationPath(id) + '/title', id, command, 'guide.conversation.renamed', command.expectedRevision + 1, signal);
+    },
+    async submit(id, command, signal) {
+      const reply = await write(conversationPath(id) + '/turns', id, command, 'guide.turn.submitted', command.expectedRevision, signal);
+      if (!reference(reply.runId) || reply.runId !== (command.retryRunId ?? command.commandId)) throw unconfirmed();
+      return reply;
+    },
+    async cancelRun(conversationId, runId, command, signal) {
+      if (!reference(runId)) throw unconfirmed();
+      const reply = await write(guide + '/runs/' + runId + '/cancel', conversationId, command, 'guide.run.cancelled', 1, signal);
+      if (reply.runId !== runId) throw unconfirmed();
+      return reply;
     },
     async readView(signal) { return viewed((await send(guide + '/view', signal)).view); },
     saveView(command, signal) {

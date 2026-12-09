@@ -203,17 +203,29 @@
       "state": "observed"
     },
     "guideRuntime": {
-      "actor": "Current session and expected UID. Turn and voice commands require Origin and CSRF.",
-      "workspace": "Turn and voice attempts require current workspace membership. Turns additionally require the private conversation owner.",
+      "actor": "Current session and expected UID. Voice attempts require Origin and CSRF.",
+      "workspace": "Voice attempts require current workspace membership.",
       "object": "Capability observation and typed runtime unavailability preserve the existing draft.",
-      "source": "No source or audio is accepted by a disconnected runtime.",
-      "consent": "Provider, model consent and voice permissions remain separate activation requirements.",
+      "source": "No audio is accepted by a disconnected runtime.",
+      "consent": "Voice consent and microphone permission remain separate activation requirements.",
+      "stores": [
+        "auth",
+        "overview",
+        "continuity"
+      ],
+      "state": "observed"
+    },
+    "guideRunCommands": {
+      "actor": "Current session, expected UID, Origin and CSRF.",
+      "workspace": "Current workspace write membership, private conversation owner and authorized attached context.",
+      "object": "Revision-checked draft and scoped command receipt, with one active Guide run per conversation.",
+      "source": "The isolated worker verifies the stored request, model reply and live lease before committing turns.",
+      "consent": "Cloud Run worker health and the signed model adapter gate new requests. Failure and cancellation preserve the draft.",
       "stores": [
         "auth",
         "overview",
         "learning",
-        "continuity",
-        "projects"
+        "continuity"
       ],
       "state": "observed"
     },
@@ -2510,7 +2522,14 @@
     },
     {
       "route": "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/turns",
-      "profile": "guideRuntime",
+      "profile": "guideRunCommands",
+      "controller": "GuideController",
+      "sourceFile": "backend/upstream/backend/src/guide/guide.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/guide/runs/:runId/cancel",
+      "profile": "guideRunCommands",
       "controller": "GuideController",
       "sourceFile": "backend/upstream/backend/src/guide/guide.controller.ts",
       "exposure": "registered-controller"
@@ -3747,7 +3766,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "sha256Lf": "36400850c08b28f74272bf58842091c0de7bf4ecf7a416ccd19f64131decd3b3"
+      "sha256Lf": "8773eb51956b8857be6ca7cf7da8d177e990e5ad05416fa8b5b97275a0a752ee"
     },
     {
       "file": "backend/upstream/backend/src/guide/intelligence-status.controller.ts",
@@ -3963,11 +3982,11 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.contract.ts",
-      "sha256Lf": "a256531b36d62fd88c2644c2140ed55c028fc59cd2da0ff040bff9fc698bfcfe"
+      "sha256Lf": "5b6ccb35fe4655466a772c956ee6324d475450d3007136e0fc32f314475a12c1"
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.service.ts",
-      "sha256Lf": "11b17fcb0d58ca93364e07382e082ff215f835c319d54843888519bc12af442b"
+      "sha256Lf": "d672f691f9e0481d45fa7e6072f373e0da0682b5025f49f27035d9dd8fa3a9e2"
     },
     {
       "file": "backend/upstream/backend/src/guide/classwork-guide-source.ts",
@@ -3975,7 +3994,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/intelligence-gateway.ts",
-      "sha256Lf": "1a8a5a8a8b2a1d2558f9f367c37565f98cb2cdfdf5f41ec6afc89aad4a848b55"
+      "sha256Lf": "fb4de16390142f19c30a7468d0e847255d792a25e3dca56839c7cf2644aab99a"
     },
     {
       "file": "backend/upstream/backend/src/career/career-contract.ts",
@@ -4431,7 +4450,7 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "24de605b65e3cc51e42344b2399ea1339df8e3f34ab800edd5411f6d096fdde5"
+      "sha256Lf": "6a7194350166c4c7ccd6c0974f67b92c53434ab3215eabea0d757ab5a87e3342"
     },
     {
       "file": "integration/contracts/product-surface-review.json",
@@ -4439,7 +4458,7 @@
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "981ae6494d7e9e7e99d49e1cf7f5d79c2cc534894df2fe3e35f9f168a22031d5"
+      "sha256Lf": "c2cf9e246e689a688fe009cf70062928ec4796368befe2112df621647ab24846"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

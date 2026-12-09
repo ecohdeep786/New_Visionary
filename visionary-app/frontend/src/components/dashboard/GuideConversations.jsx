@@ -19,6 +19,28 @@ const onlineOnServer = () => true;
 const readPolicy = { retry: false, staleTime: 0, gcTime: 0, refetchOnWindowFocus: 'always', refetchOnReconnect: 'always' };
 const filterLabel = { all: 'All topics', general: 'General', lesson: 'Lesson', curriculum: 'Curriculum', classwork: 'Classwork' };
 
+function GuideReply({ turn, t }) {
+  if (!turn.cards) return <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{turn.text}</p>;
+  return <div className="grid min-w-0 gap-3">
+    <ol className="grid gap-3">
+      {turn.cards.map((card, index) => <li key={index} className="min-w-0 [overflow-wrap:anywhere]">
+        <p className="font-semibold">{card.title}</p>
+        <p className="mt-1 whitespace-pre-wrap">{card.text}</p>
+      </li>)}
+    </ol>
+    {turn.sources.length > 0 && <div className="grid gap-2">
+      <p className="text-sm font-medium">{t('Sources')}</p>
+      <ul className="grid gap-2">
+        {turn.sources.map(source => <li key={source.id} className="min-w-0">
+          <a className="underline [overflow-wrap:anywhere]" href={source.url} target="_blank" rel="noopener noreferrer">
+            {source.title}
+          </a>
+        </li>)}
+      </ul>
+    </div>}
+  </div>;
+}
+
 function GuideHistoryFilters({ scope, ready, t, apply }) {
   const [q, setQuery] = useState(scope.q);
   const [filter, setFilter] = useState(scope.filter);
@@ -131,7 +153,8 @@ export default function GuideConversations({ uid, workspaceId, locale, contextCa
     }
   }
 
-  const repliesUnavailable = liveList?.capabilities.find(item => item.capability === 'ask')?.state !== 'ready';
+  const ask = liveList?.capabilities.find(item => item.capability === 'ask');
+  const repliesUnavailable = ask?.state !== 'ready';
   const voiceUnavailable = liveList?.capabilities.find(item => item.capability === 'voice')?.state !== 'ready';
   const viewReady = ready && conversation.isSuccess && !conversation.isPaused;
   return <>
@@ -159,15 +182,18 @@ export default function GuideConversations({ uid, workspaceId, locale, contextCa
           <GuideConversationTitle key={id} conversation={detail.conversation} client={client} before={scope.before}
             onRead={onRead} editable={!detail.conversation.archivedAt && !detail.context?.historical}
             ready={viewReady} t={t} />
-          {['pending', 'running'].includes(detail.run?.status) && <p className="v-muted" role="status">{t('Guide is still working…')}</p>}
+          {['pending', 'running'].includes(detail.run?.status) && <p className="v-muted" role="status">
+            {t(detail.run.cancelling ? 'Cancelling the reply…' : 'Guide is still working…')}
+          </p>}
           {detail.run?.status === 'failed' && <p className="v-muted" role="status">{t('The last reply could not be completed.')}</p>}
+          {detail.run?.status === 'cancelled' && <p className="v-muted" role="status">{t('Reply cancelled. Your draft is saved.')}</p>}
           {detail.turns.length > 0 && <ol {...reading.thread} className="guide-thread-turns" tabIndex={0} aria-label={t('Guide conversation')}>
             {detail.turns.map(turn => <li key={turn.sequence} data-sequence={turn.sequence}>
               <div className="mb-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <p className="text-sm font-semibold">{turn.role === 'user' ? t('You') : turn.origin === 'device' ? t('Saved Guide message') : 'Visionary Guide'}</p>
                 {turn.origin === 'device' && <time dateTime={turn.createdAt} className="text-xs v-muted">{date.format(new Date(turn.createdAt))}</time>}
               </div>
-              <p className="[overflow-wrap:anywhere]">{turn.text}</p>
+              <GuideReply turn={turn} t={t} />
             </li>)}
           </ol>}
           {(detail.before || scope.before) && <nav className="my-3 flex flex-wrap gap-2" aria-label={t('Conversation pages')}>
@@ -175,7 +201,7 @@ export default function GuideConversations({ uid, workspaceId, locale, contextCa
             {scope.before && <ProductAction variant="quiet" to={guidePath({ ...scope, id, before: null })}>{t('Latest messages')}</ProductAction>}
           </nav>}
           {!scope.before && <GuideDraftComposer key={id} detail={detail} client={client} ready={viewReady} onRead={onRead}
-            onPending={setDraftPending} t={t} />}
+            askVersion={repliesUnavailable ? null : ask.adapterVersion} onPending={setDraftPending} t={t} />}
         </>}
         {!id && ready && <ProductPanel className="guide-thread-empty">
           <p>{t(liveList?.items.length ? 'Choose a conversation to open it.' : 'Start a conversation to save a question with your account.')}</p>

@@ -117,7 +117,8 @@ try {
     cpSync(join(root, 'backend/upstream/backend/prisma/migrations/20261209000053_support_case_intakes'), join(backend, 'prisma/migrations/20261209000053_support_case_intakes'), { recursive: true });
     cpSync(join(root, 'backend/upstream/backend/prisma/migrations/20261209000054_role_home_timestamps'), join(backend, 'prisma/migrations/20261209000054_role_home_timestamps'), { recursive: true });
     cpSync(join(root, 'backend/upstream/backend/prisma/migrations/20261209000055_project_learning_origin'), join(backend, 'prisma/migrations/20261209000055_project_learning_origin'), { recursive: true });
-    for (const file of ['data-01/postgres-fixture.cjs', 'data-02/postgres-fixture.cjs', 'data-02/device-guide-transfer.test.mjs', 'data-02/guide-saved-view.test.mjs', 'data-02/support-case-intake.test.mjs', 'data-02/family-home.test.mjs', 'data-02/privacy-saved-work.test.mjs', 'data-03/provisioning.test.mjs', 'data-07/workspace-leave.sql.test.mjs']) {
+    cpSync(join(root, 'backend/upstream/backend/prisma/migrations/20261209000056_guide_ask_runs'), join(backend, 'prisma/migrations/20261209000056_guide_ask_runs'), { recursive: true });
+    for (const file of ['data-01/postgres-fixture.cjs', 'data-02/postgres-fixture.cjs', 'data-02/device-guide-transfer.test.mjs', 'data-02/guide-saved-view.test.mjs', 'data-02/guide-ask-runs.test.mjs', 'data-02/support-case-intake.test.mjs', 'data-02/family-home.test.mjs', 'data-02/privacy-saved-work.test.mjs', 'data-03/provisioning.test.mjs', 'data-07/workspace-leave.sql.test.mjs']) {
       const destination = join(testRoot, 'contracts', file); mkdirSync(dirname(destination), { recursive: true });
       cpSync(join(root, 'backend/tests/contracts', file), destination);
     }
@@ -134,6 +135,7 @@ try {
   if (hasProvisioning) run(['--test', join(testRoot, 'contracts/data-07/workspace-leave.sql.test.mjs'),
     join(testRoot, 'contracts/data-02/device-guide-transfer.test.mjs'),
     join(testRoot, 'contracts/data-02/guide-saved-view.test.mjs'),
+    join(testRoot, 'contracts/data-02/guide-ask-runs.test.mjs'),
     join(testRoot, 'contracts/data-02/support-case-intake.test.mjs'),
     join(testRoot, 'contracts/data-02/family-home.test.mjs'),
     join(testRoot, 'contracts/data-02/privacy-saved-work.test.mjs')], root);

@@ -70,6 +70,14 @@ const messages = {
   'Latest messages': ['नवीनतम संदेश', 'সাম্প্রতিক বার্তা'],
   'Guide is still working…': ['Guide अभी काम कर रहा है…', 'Guide এখনও কাজ করছে…'],
   'The last reply could not be completed.': ['पिछला जवाब पूरा नहीं हो सका।', 'শেষ উত্তরটি সম্পূর্ণ হয়নি।'],
+  'Send question': ['सवाल भेजें', 'প্রশ্ন পাঠান'],
+  'Retry reply': ['जवाब के लिए फिर कोशिश करें', 'উত্তরের জন্য আবার চেষ্টা করুন'],
+  'Cancel reply': ['जवाब रद्द करें', 'উত্তর বাতিল করুন'],
+  'Cancelling the reply…': ['जवाब रद्द किया जा रहा है…', 'উত্তর বাতিল করা হচ্ছে…'],
+  'Reply cancelled. Your draft is saved.': ['जवाब रद्द हुआ। आपका मसौदा सहेजा गया है।', 'উত্তর বাতিল হয়েছে। আপনার খসড়া সংরক্ষিত আছে।'],
+  'Could not confirm cancellation.': ['रद्द होने की पुष्टि नहीं हुई।', 'বাতিলের বিষয়টি নিশ্চিত করা যায়নি।'],
+  'Could not confirm that the question was sent.': ['सवाल भेजे जाने की पुष्टि नहीं हुई।', 'প্রশ্ন পাঠানো হয়েছে কি না নিশ্চিত করা যায়নি।'],
+  'Sources': ['स्रोत', 'উৎস'],
 };
 
 export function guideContinuityCopy(locale) {

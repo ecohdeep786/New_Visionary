@@ -3,9 +3,9 @@ import { ConfigService } from '@nestjs/config';
 import type { Request } from 'express';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
-import { archiveInput, createConversation, draftInput, guideId, guideTitleInput, guideViewInput, guideWorkspace, historyQuery, sequenceQuery } from './guide.contract';
+import { archiveInput, cancelTurnInput, createConversation, draftInput, guideId, guideTitleInput, guideViewInput, guideWorkspace, historyQuery, sequenceQuery, turnInput } from './guide.contract';
 import { GuideService } from './guide.service';
-import { IntelligenceGateway } from './intelligence-gateway';
+import { guideAskEnabled, IntelligenceGateway } from './intelligence-gateway';
 
 @Controller('workspaces/:workspaceId/guide')
 export class GuideController extends ProductRequestAuthority {
@@ -27,7 +27,7 @@ export class GuideController extends ProductRequestAuthority {
   async list(@Req() req: Request, @Param('workspaceId') workspaceId: string, @Query() query: unknown) {
     const actor = await this.actor(req, workspaceId, 'history', 90);
     const view = await this.guide.list(actor, historyQuery(query));
-    return { ...view, intelligence: this.intelligence.status() };
+    return { ...view, intelligence: await this.intelligence.status() };
   }
 
   @Post('conversations')
@@ -80,15 +80,34 @@ export class GuideController extends ProductRequestAuthority {
   @Post('conversations/:conversationId/turns')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
-  async turn(@Req() req: Request, @Param('workspaceId') workspaceId: string, @Param('conversationId') id: string) {
-    await this.guide.requireWritable(await this.actor(req, workspaceId, 'turn', 20, true), guideId(id));
-    this.intelligence.unavailable('ask');
+  async turn(@Req() req: Request, @Param('workspaceId') workspaceId: string, @Param('conversationId') id: string, @Body() body: unknown) {
+    const actor = await this.actor(req, workspaceId, 'turn', 20, true);
+    const conversation = guideId(id);
+    if (!guideAskEnabled(this.config)) {
+      await this.guide.requireWritable(actor, conversation);
+      this.intelligence.unavailable('ask');
+    }
+    return this.guide.submitTurn(actor, conversation, turnInput(body), async () => {
+      const status = await this.intelligence.askStatus();
+      if (status.state !== 'ready') this.intelligence.unavailable('ask', status.state);
+      if (!status.adapterVersion) this.intelligence.unavailable('ask', 'degraded');
+      return { adapterVersion: status.adapterVersion, profile: await this.service.me(actor.uid) };
+    });
   }
 
   @Get('runs/:runId/events')
   @Header('Cache-Control', 'no-store')
   async events(@Req() req: Request, @Param('workspaceId') workspaceId: string, @Param('runId') id: string, @Query() query: unknown) {
     return this.guide.events(await this.actor(req, workspaceId, 'run', 120), guideId(id), sequenceQuery(query, 'after'));
+  }
+
+  @Post('runs/:runId/cancel')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async cancel(@Req() req: Request, @Param('workspaceId') workspaceId: string, @Param('runId') id: string, @Body() body: unknown) {
+    const actor = await this.actor(req, workspaceId, 'cancel', 20, true);
+    if (!guideAskEnabled(this.config)) this.intelligence.unavailable('ask');
+    return this.guide.cancelRun(actor, guideId(id), cancelTurnInput(body).commandId);
   }
 
   @Post('transcriptions')

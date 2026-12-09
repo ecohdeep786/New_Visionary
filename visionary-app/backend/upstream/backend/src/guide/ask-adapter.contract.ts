@@ -1,0 +1,117 @@
+import { learningId } from '../learning/learning.contract';
+import { resumeWorkspaceId } from '../learning/learning-resume.contract';
+
+const adapterVersion = /^[a-zA-Z0-9._-]{1,100}$/;
+const sourceId = /^[a-zA-Z0-9:._~-]{1,600}$/;
+const localeTag = /^[a-z]{2,3}(?:-[a-zA-Z0-9]{2,8}){0,3}$/;
+const categories = ['student', 'teacher', 'parent', 'professional', 'organization'] as const;
+const contextKinds = ['lesson', 'curriculum', 'classwork'] as const;
+const invalid = () => new Error('Invalid Ask model contract.');
+
+export type AskSource = { id: string; title: string; url: string };
+export type AskInput = {
+  version: 1;
+  requestId: string;
+  runId: string;
+  uid: string;
+  workspaceId: string;
+  category: typeof categories[number];
+  subcategory: string | null;
+  locale: string;
+  sourceRevision: string | null;
+  context: { kind: typeof contextKinds[number]; id: string; title: string } | null;
+  sources: AskSource[];
+  history: { role: 'user' | 'guide'; text: string }[];
+  question: string;
+};
+
+function exact(value: unknown, fields: string[]) {
+  if (!value || typeof value !== 'object' || Array.isArray(value) ||
+      Object.keys(value).length !== fields.length || fields.some(key => !Object.hasOwn(value, key))) throw invalid();
+  return value as Record<string, unknown>;
+}
+
+function token(value: unknown, expression: RegExp) {
+  if (typeof value !== 'string' || !expression.test(value)) throw invalid();
+  return value;
+}
+
+function text(value: unknown, limit: number) {
+  if (typeof value !== 'string' || !value.trim() || Buffer.byteLength(value) > limit ||
+      /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\p{Surrogate}]/u.test(value)) throw invalid();
+  return value;
+}
+
+function option<T extends string>(value: unknown, values: readonly T[]): T {
+  if (typeof value !== 'string' || !values.includes(value as T)) throw invalid();
+  return value as T;
+}
+
+export function askInput(value: unknown): AskInput {
+  const data = exact(value, ['version', 'requestId', 'runId', 'uid', 'workspaceId', 'category', 'subcategory', 'locale',
+    'sourceRevision', 'context', 'sources', 'history', 'question']);
+  if (data.version !== 1 || !Array.isArray(data.sources) || data.sources.length > 4 ||
+      !Array.isArray(data.history) || data.history.length > 8) throw invalid();
+  const sourceRevision = data.sourceRevision === null ? null : token(data.sourceRevision, sourceId);
+  const context = data.context === null ? null : exact(data.context, ['kind', 'id', 'title']);
+  if ((context === null) !== (sourceRevision === null) || !context && data.sources.length > 0) throw invalid();
+  const sources = data.sources.map(value => {
+    const item = exact(value, ['id', 'title', 'url']);
+    const url = new URL(text(item.url, 2048));
+    if (url.protocol !== 'https:' || url.username || url.password || url.href !== item.url) throw invalid();
+    return { id: token(item.id, sourceId), title: text(item.title, 300), url: url.href };
+  });
+  if (new Set(sources.map(source => source.id)).size !== sources.length) throw invalid();
+  const request: AskInput = { version: 1, requestId: token(data.requestId, learningId), runId: token(data.runId, learningId),
+    uid: token(data.uid, /^[^/\s\x00-\x1f\x7f]{1,128}$/), workspaceId: token(data.workspaceId, resumeWorkspaceId),
+    category: option(data.category, categories), subcategory: data.subcategory === null ? null : text(data.subcategory, 120),
+    locale: token(data.locale, localeTag), sourceRevision,
+    context: context && { kind: option(context.kind, contextKinds), id: token(context.id, sourceId), title: text(context.title, 600) },
+    sources, history: data.history.map(value => {
+      const turn = exact(value, ['role', 'text']);
+      return { role: option(turn.role, ['user', 'guide'] as const), text: text(turn.text, 4000) };
+    }), question: text(data.question, 12000) };
+  if (Buffer.byteLength(JSON.stringify(request)) > 48000) throw invalid();
+  return request;
+}
+
+export function askCapability(value: unknown) {
+  const data = exact(value, ['version', 'capabilities']);
+  if (data.version !== 1 || !Array.isArray(data.capabilities) || data.capabilities.length < 1 || data.capabilities.length > 5) throw invalid();
+  const seen = new Set<string>();
+  let ask: string | null = null;
+  for (const value of data.capabilities) {
+    const item = exact(value, ['capability', 'state', 'adapterVersion']);
+    const capability = option(item.capability, ['ask', 'tutor', 'voice', 'practice', 'build'] as const);
+    const state = option(item.state, ['ready', 'awaiting_model_runtime', 'degraded'] as const);
+    if (seen.has(capability)) throw invalid();
+    seen.add(capability);
+    const version = state === 'ready' ? token(item.adapterVersion, adapterVersion) : null;
+    if (state !== 'ready' && item.adapterVersion !== null) throw invalid();
+    if (capability === 'ask') ask = version;
+  }
+  return ask;
+}
+
+export function askResult(value: unknown, input: AskInput, expectedAdapter: string) {
+  const data = exact(value, ['version', 'runId', 'requestId', 'adapterVersion', 'sourceRevision', 'outcome', 'cards', 'citations']);
+  if (data.version !== 1 || data.runId !== input.runId || data.requestId !== input.requestId ||
+      data.adapterVersion !== expectedAdapter || data.sourceRevision !== input.sourceRevision ||
+      !Array.isArray(data.cards) || data.cards.length > 6 || !Array.isArray(data.citations) || data.citations.length > 4) throw invalid();
+  const outcome = option(data.outcome, ['answered', 'abstained'] as const);
+  if (outcome === 'abstained' ? data.cards.length !== 0 || data.citations.length !== 0 : data.cards.length === 0) throw invalid();
+  const cards = data.cards.map(value => {
+    const card = exact(value, ['title', 'text']);
+    return { title: text(card.title, 240), text: text(card.text, 2200) };
+  });
+  const sources = data.citations.map(id => {
+    const source = input.sources.find(item => item.id === id);
+    if (!source) throw invalid();
+    return source;
+  });
+  if (new Set(sources.map(source => source.id)).size !== sources.length ||
+      outcome === 'answered' && input.sources.length > 0 && sources.length === 0) throw invalid();
+  const answer = cards.map(card => card.title + '\n' + card.text).join('\n\n');
+  if (Buffer.byteLength(answer) > 12000 || Buffer.byteLength(JSON.stringify(sources)) > 3500) throw invalid();
+  return { outcome, cards, sources, answer };
+}

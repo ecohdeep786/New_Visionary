@@ -11,8 +11,10 @@ import { PersonalCurriculumService } from '../learning/personal-curriculum.servi
 import { WorkspaceRuntimeConnection } from '../overview/workspace-runtime-connection';
 import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-identity';
 import { classworkGuideContext, visibleGuideContext } from './classwork-guide-source';
+import { askInput, type AskSource } from './ask-adapter.contract';
+import { guideAskEnabled } from './intelligence-gateway';
 import { emptyGuidePosition, guideDraftTextLimit, historyCursor, readGuidePosition, type archiveInput, type createConversation,
-  type draftInput, type GuideContextInput, type GuidePosition, type guideTitleInput, type guideViewInput, type historyQuery } from './guide.contract';
+  type draftInput, type GuideContextInput, type GuidePosition, type guideTitleInput, type guideViewInput, type historyQuery, type turnInput } from './guide.contract';
 
 type Actor = { uid: string; workspaceId: string };
 type Tx = Prisma.TransactionClient;
@@ -21,13 +23,15 @@ const PAGE_SIZE = 20;
 const unavailable = () => new NotFoundException({ code: 'guide_unavailable', message: 'This conversation or workspace is unavailable.' });
 const changed = () => new ConflictException({ code: 'revision_conflict', message: 'This conversation changed on another device.' });
 const versionChanged = () => classroomConflict('study_version_changed', 'Open the current assignment version to continue in Ask.');
+const runActive = () => new ConflictException({ code: 'guide_run_active', message: 'Guide is already working on this question.' });
+const contextChanged = () => new ConflictException({ code: 'curriculum_source_changed', message: 'Open the current lesson to send a question about it.' });
 const hash = (parts: unknown[]) => createHash('sha256').update(JSON.stringify(parts)).digest('hex');
 
 type HistoryRow = Pick<GuideConversation, 'id' | 'title' | 'titleRevision' | 'contextKind' | 'createdAt' | 'updatedAt' | 'archivedAt'>;
 const runSelect = { id: true, status: true, adapterVersion: true, createdAt: true, updatedAt: true } satisfies Prisma.GuideRunSelect;
 const TURN_PAGE_SIZE = 8;
 
-function runView(run: Prisma.GuideRunGetPayload<{ select: typeof runSelect }> | null) {
+function runView(run: (Prisma.GuideRunGetPayload<{ select: typeof runSelect }> & { draftRevision?: number | null }) | null) {
   return run && { ...run, createdAt: run.createdAt.toISOString(), updatedAt: run.updatedAt.toISOString() };
 }
 
@@ -39,6 +43,31 @@ function item(row: HistoryRow) {
 
 function sourceTitle(title: string) {
   return title.replace(/\p{Cc}/gu, ' ').trim().normalize('NFC').slice(0, 180).replace(/\p{Surrogate}/gu, '').trim() || null;
+}
+
+function modelSource(id: string, title: string, officialUrl: string): AskSource {
+  try {
+    const url = new URL(officialUrl);
+    if (url.protocol !== 'https:' || url.username || url.password || url.href.length > 2048) throw Error();
+    return { id, title: [...title].slice(0, 75).join(''), url: url.href };
+  } catch {
+    throw contextChanged();
+  }
+}
+
+const learningLocales: Record<string, string> = { english: 'en', hindi: 'hi', bengali: 'bn', 'हिन्दी': 'hi', 'हिंदी': 'hi', 'বাংলা': 'bn' };
+const categoryFields: Record<string, string> = {
+  student: 'education_stage', teacher: 'teacher_category', professional: 'education_stage', parent: 'child_stage', organization: 'org_type',
+};
+
+function modelProfile(profile: Record<string, unknown>) {
+  const category = typeof profile.identity === 'string' ? profile.identity : '';
+  const subcategory = profile[categoryFields[category]];
+  const preference = profile.learning_language || profile.preferred_language;
+  const language = typeof preference === 'string' ? preference.trim().toLowerCase() : '';
+  const locale = Object.hasOwn(learningLocales, language) ? learningLocales[language]
+    : /^[a-z]{2,3}(?:-[a-z0-9]{2,8}){0,3}$/.test(language) ? language : 'en';
+  return { category, subcategory: typeof subcategory === 'string' && subcategory.trim() ? subcategory : null, locale };
 }
 
 async function authorize(tx: Tx, { uid, workspaceId }: Actor) {
@@ -84,19 +113,23 @@ export class GuideService {
     }
   }
 
-  private async context(actor: Actor, { kind, id }: GuideContextInput) {
+  private async context(actor: Actor, { kind, id }: GuideContextInput, forModel = false) {
     const { uid, workspaceId } = actor;
     if (kind === 'curriculum') {
       const view = await this.curriculum.node(uid, workspaceId, id);
-      return { kind, id, title: view.node.title, sourceRevision: view.release.id };
+      return { kind, id, title: view.node.title, sourceRevision: view.release.id,
+        source: forModel ? modelSource(view.source.sha256, view.source.provider, view.source.officialUrl) : null };
     }
     return this.learningAccess.withOwner(uid, workspaceId, async () => {
-      const { session } = await this.lessons.readResume(uid, workspaceId, id);
+      const lesson = await this.lessons.readResume(uid, workspaceId, id);
+      const { session } = lesson;
       const parts = typeof session.concept.conceptId === 'string' ? session.concept.conceptId.split(':').filter(Boolean) : [];
       const label = parts.at(-2) ?? parts[0];
       const generated = label?.replace(/[-_]+/g, ' ').replace(/\b[a-z]/g, letter => letter.toUpperCase()).trim().slice(0, 80);
       const title = session.title ?? (generated || 'Saved lesson');
-      return { kind, id, title, sourceRevision: session.concept.sourceVersion as string };
+      const material = forModel && 'publishedLesson' in lesson ? lesson.publishedLesson : null;
+      return { kind, id, title, sourceRevision: session.concept.sourceVersion as string,
+        source: material ? modelSource(material.pin.digest, material.source.provider, material.source.officialUrl) : null };
     });
   }
 
@@ -104,7 +137,9 @@ export class GuideService {
     if (!row.contextId || (row.contextKind !== 'lesson' && row.contextKind !== 'curriculum')) return null;
     try {
       const view = await this.context(actor, { kind: row.contextKind, id: row.contextId });
-      if (view.sourceRevision === row.sourceRevision) return { state: 'ready' as const, ...view };
+      if (view.sourceRevision === row.sourceRevision) return {
+        state: 'ready' as const, kind: view.kind, id: view.id, title: view.title, sourceRevision: view.sourceRevision,
+      };
     } catch {
       // A retired source or unreadable lesson cannot be used as context.
     }
@@ -193,20 +228,22 @@ export class GuideService {
   }
 
   async detail(actor: Actor, id: string, before: number | null) {
+    const runsEnabled = guideAskEnabled(this.config);
     const { row, classwork, ...view } = await this.scoped(actor, async tx => {
       const { row, classwork } = await this.conversation(tx, actor, id);
       const [draft, turns, run] = await Promise.all([
         tx.guideDraft.findUnique({ where: { conversationId: id },
           select: { text: true, revision: true, selectionStart: true, selectionEnd: true, scrollTop: true, updatedAt: true } }),
-        tx.$queryRaw<Array<{ sequence: number; role: string; text: string; origin: string; sources: Prisma.JsonValue; runId: string | null; createdAt: Date }>>`
+        tx.$queryRaw<Array<{ sequence: number; role: string; text: string; origin: string; sources: Prisma.JsonValue;
+          cards: Prisma.JsonValue; runId: string | null; createdAt: Date }>>`
           WITH earlier AS (
             SELECT sequence, role, text, "createdAt" FROM guide_device_turns WHERE "conversationId" = ${id}
           ), history AS (
-            SELECT sequence, role, text, "createdAt", 'device' AS origin, '[]'::jsonb AS sources, NULL::text AS "runId"
+            SELECT sequence, role, text, "createdAt", 'device' AS origin, '[]'::jsonb AS sources, NULL::jsonb AS cards, NULL::text AS "runId"
             FROM earlier
             UNION ALL
             SELECT t.sequence + COALESCE((SELECT max(sequence) FROM earlier), 0), t.role, t.text, t."createdAt",
-              'server', t.sources, t."runId"
+              'server', t.sources, ${runsEnabled ? Prisma.sql`t.cards` : Prisma.sql`NULL::jsonb`}, t."runId"
             FROM guide_turns t WHERE t."conversationId" = ${id}
           )
           SELECT * FROM history
@@ -214,11 +251,16 @@ export class GuideService {
           ORDER BY sequence DESC LIMIT ${TURN_PAGE_SIZE + 1}
         `,
         tx.guideRun.findFirst({ where: { conversationId: id }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-          select: runSelect }),
+          select: { ...runSelect, ...(runsEnabled && { draftRevision: true }) } }),
       ]);
-      const ordered = turns.slice(0, TURN_PAGE_SIZE).reverse().map(turn => ({ ...turn, createdAt: turn.createdAt.toISOString() }));
+      const ordered = turns.slice(0, TURN_PAGE_SIZE).reverse().map(({ cards, ...turn }) =>
+        ({ ...turn, ...(cards !== null && { cards }), createdAt: turn.createdAt.toISOString() }));
+      const [control] = runsEnabled && run && ['pending', 'running'].includes(run.status)
+        ? await tx.$queryRaw<{ cancelling: boolean }[]>`SELECT cancel_requested AS cancelling FROM guide_ask_jobs WHERE run_id=${run.id}`
+        : [];
       return { row, classwork, draft: draft && { ...draft, updatedAt: draft.updatedAt.toISOString() },
-        turns: ordered, before: turns.length > TURN_PAGE_SIZE ? ordered[0].sequence : null, run: runView(run) };
+        turns: ordered, before: turns.length > TURN_PAGE_SIZE ? ordered[0].sequence : null,
+        run: run && { ...runView(run), ...(control?.cancelling && { cancelling: true }) } };
     });
     const context = classwork ?? await this.savedContext(actor, row);
     if (context && !classwork) await this.scoped(actor, tx => this.conversation(tx, actor, id));
@@ -335,6 +377,8 @@ export class GuideService {
       if (prior) return prior;
       if (row.archivedAt) throw changed();
       if (classwork?.historical) throw versionChanged();
+      if (guideAskEnabled(this.config) && await tx.guideRun.findFirst({ where: { conversationId: id,
+        status: { in: ['pending', 'running'] } }, select: { id: true } })) throw runActive();
       const current = await tx.guideDraft.findUnique({ where: { conversationId: id }, select: { revision: true } });
       if ((current?.revision ?? 0) !== expectedRevision) throw changed();
       const updatedAt = new Date();
@@ -386,6 +430,95 @@ export class GuideService {
       if (classwork?.curriculum?.status === 'unavailable')
         throw classroomConflict('curriculum_source_changed', 'The pinned curriculum is unavailable for a new reply.');
     });
+  }
+
+  async submitTurn(actor: Actor, id: string, { commandId, expectedRevision, retryRunId }: ReturnType<typeof turnInput>,
+    runtime: () => Promise<{ adapterVersion: string; profile: Record<string, unknown> }>) {
+    const runId = retryRunId ?? commandId;
+    const command = this.newCommand(actor, 'guide.turn.submitted', id, commandId, { expectedRevision, retryRunId });
+    const initial = await this.scoped(actor, async tx => {
+      const { row, classwork } = await this.conversation(tx, actor, id, true);
+      const receipt = await this.prior(tx, command);
+      if (receipt) return { receipt };
+      if (row.archivedAt) throw changed();
+      if (classwork?.historical) throw versionChanged();
+      if (classwork?.curriculum?.status === 'unavailable') throw contextChanged();
+      return { row, classwork };
+    });
+    if (initial.receipt) return { ...initial.receipt, runId };
+    const { row, classwork } = initial;
+    const model = await runtime();
+    const context = classwork ?? (row.contextId && (row.contextKind === 'lesson' || row.contextKind === 'curriculum')
+      ? await this.context(actor, { kind: row.contextKind, id: row.contextId }, true) : null);
+    if ((context?.sourceRevision ?? null) !== row.sourceRevision) throw contextChanged();
+    const sources = context && 'source' in context && context.source ? [context.source] : [];
+    return this.scoped(actor, async tx => {
+      const current = await this.conversation(tx, actor, id, true);
+      const prior = await this.prior(tx, command);
+      if (prior) return { ...prior, runId };
+      if (current.row.archivedAt || current.row.contextKind !== row.contextKind || current.row.contextId !== row.contextId ||
+          current.row.sourceRevision !== row.sourceRevision || current.classwork?.historical ||
+          current.classwork?.curriculum?.status === 'unavailable') throw changed();
+      const [draft, active, history] = await Promise.all([
+        tx.guideDraft.findUnique({ where: { conversationId: id }, select: { text: true, revision: true } }),
+        tx.guideRun.findFirst({ where: { conversationId: id, status: { in: ['pending', 'running'] } }, select: { id: true } }),
+        tx.$queryRaw<{ role: string; text: string }[]>`SELECT role, "text" FROM guide_turns WHERE "conversationId"=${id}
+          AND "runId" IS NOT NULL ORDER BY sequence DESC LIMIT 8`,
+      ]);
+      if (!draft?.text.trim() || draft.revision !== expectedRevision) throw changed();
+      if (active) throw runActive();
+      const [membership] = await tx.$queryRaw<{ ok: boolean }[]>`SELECT EXISTS (
+        SELECT 1 FROM workspace_memberships WHERE uid=${actor.uid} AND "workspaceId"=${actor.workspaceId}
+          AND role IN ('OWNER','MEMBER','ADMIN')) AS ok`;
+      if (!membership?.ok) throw unavailable();
+      let snapshot;
+      try {
+        snapshot = askInput({ version: 1, requestId: runId, runId, ...actor,
+          ...modelProfile(model.profile), sourceRevision: row.sourceRevision,
+          context: context && { kind: context.kind, id: context.id, title: context.title }, sources,
+          history: history.reverse().map(turn => ({ role: turn.role, text: [...turn.text].slice(0, 1000).join('') })),
+          question: draft.text });
+      } catch {
+        throw new ServiceUnavailableException({ code: 'guide_context_unavailable', message: 'Your question is saved. The lesson scope could not be confirmed.' });
+      }
+      const digest = hash([snapshot]);
+      await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(current_schema() || ':guide-ask-admission', 0))`;
+      const [capacity] = await tx.$queryRaw<{ ok: boolean }[]>`SELECT count(*) < 3 AND
+        (SELECT count(run_id) < 80 FROM guide_ask_jobs) AS ok FROM guide_runs r
+        JOIN guide_conversations g ON g.id=r."conversationId"
+        WHERE g.uid=${actor.uid} AND r.status IN ('pending','running')`;
+      if (!capacity?.ok) throw runActive();
+      if (retryRunId) {
+        const changedRun = await tx.$executeRaw`UPDATE guide_runs SET status='pending', "updatedAt"=clock_timestamp()
+          WHERE id=${runId} AND "conversationId"=${id} AND "draftRevision"=${expectedRevision} AND "requestDigest"=${digest}
+            AND status='failed' AND "adapterVersion"=${model.adapterVersion} AND id=(
+              SELECT id FROM guide_runs WHERE "conversationId"=${id} ORDER BY "createdAt" DESC,id DESC LIMIT 1
+            )`;
+        if (!changedRun) throw changed();
+      } else {
+        await tx.$executeRaw`INSERT INTO guide_runs (id, "conversationId", status, "adapterVersion", "draftRevision", "requestDigest")
+          VALUES (${runId},${id},'pending',${model.adapterVersion},${expectedRevision},${digest})`;
+      }
+      await tx.$executeRaw`INSERT INTO guide_ask_jobs (run_id,request) VALUES (${runId},${JSON.stringify(snapshot)}::jsonb)`;
+      await tx.$executeRaw`INSERT INTO guide_run_events ("runId",sequence,state)
+        SELECT ${runId}, COALESCE(max(sequence),0)+1, 'pending' FROM guide_run_events WHERE "runId"=${runId}`;
+      const receipt = await this.commit(tx, command, expectedRevision);
+      return { ...receipt, runId };
+    }, true);
+  }
+
+  async cancelRun(actor: Actor, runId: string, commandId: string) {
+    return this.scoped(actor, async tx => {
+      const run = await tx.guideRun.findFirst({ where: { id: runId, conversation: actor }, select: { conversationId: true } });
+      if (!run) throw unavailable();
+      await this.conversation(tx, actor, run.conversationId);
+      const command = this.newCommand(actor, 'guide.run.cancelled', run.conversationId, commandId, runId);
+      const prior = await this.prior(tx, command);
+      if (prior) return { ...prior, runId };
+      const updated = await tx.$executeRaw`UPDATE guide_ask_jobs SET cancel_requested=true WHERE run_id=${runId}`;
+      if (!updated) throw changed();
+      return { ...await this.commit(tx, command, 1), runId };
+    }, true);
   }
 
   async requireWorkspace(actor: Actor) { await this.scoped(actor, async () => undefined); }

@@ -1,0 +1,55 @@
+diff --git a/visionary-app/backend/upstream/backend/prisma/schema.prisma b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+index a7bd70a5..3df4ae85 100644
+--- a/visionary-app/backend/upstream/backend/prisma/schema.prisma
++++ b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+@@ -1036,23 +1036,50 @@ model GuideRun {
+   conversationId String
+   status         String
+   adapterVersion String
++  draftRevision  Int?
++  requestDigest  String?
+   createdAt      DateTime @default(now())
+   updatedAt      DateTime @default(now())
+   conversation   GuideConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+   events         GuideRunEvent[]
+   turns          GuideTurn[]
++  askJob         GuideAskJob?
+ 
+   @@unique([conversationId, id])
+   @@index([conversationId, createdAt, id])
+   @@map("guide_runs")
+ }
+ 
++model GuideAskJob {
++  runId           String   @id @map("run_id")
++  request         Json
++  attempt         Int      @default(0)
++  leaseToken      String?  @db.Uuid @map("lease_token")
++  leaseUntil      DateTime? @db.Timestamptz(6) @map("lease_until")
++  enqueuedAt      DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6) @map("enqueued_at")
++  requestedAt     DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6) @map("requested_at")
++  cancelRequested Boolean  @default(false) @map("cancel_requested")
++  run             GuideRun @relation(fields: [runId], references: [id], onDelete: Cascade)
++
++  @@index([requestedAt, runId], map: "guide_ask_jobs_claim_idx")
++  @@map("guide_ask_jobs")
++}
++
++model GuideAskWorkerHealth {
++  id             Boolean  @id
++  adapterVersion String   @map("adapter_version")
++  checkedAt      DateTime @db.Timestamptz(6) @map("checked_at")
++
++  @@map("guide_ask_worker_health")
++}
++
+ model GuideTurn {
+   conversationId String
+   sequence       Int
+   role           String
+   text           String
+   sources        Json     @default("[]")
++  cards          Json?
+   runId          String?
+   createdAt      DateTime @default(now())
+   conversation   GuideConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)

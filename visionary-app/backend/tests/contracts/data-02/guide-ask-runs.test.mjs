@@ -1,0 +1,187 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import fixture from './postgres-fixture.cjs';
+
+const { backend, req, stagingDatabase } = fixture;
+const { PrismaClient } = req('@prisma/client');
+const { canonicalMigrations } = req('./dist/src/data/migration-registry.js');
+const { MigrationRunner } = req('./dist/src/data/migration-runner.js');
+const { checkGuideAccess } = req('./dist/src/platform/production-readiness.js');
+const { GuideService } = req('./dist/src/guide/guide.service.js');
+const { IntelligenceGateway } = req('./dist/src/guide/intelligence-gateway.js');
+const { AskRunWorker } = req('./dist/src/guide/ask-run-worker.js');
+const { AskIntelligenceAdapter } = req('./dist/src/guide/ask-intelligence-adapter.js');
+const { createConversation, draftInput, turnInput } = req('./dist/src/guide/guide.contract.js');
+
+const command = fields => ({ version: 1, commandId: randomUUID(), ...fields });
+const quote = value => '"' + value + '"';
+const adapterVersion = 'ask-contract-1';
+const modelOrigin = 'https://ask-contract.a.run.app';
+const authToken = 'Bearer contract.header.signature';
+const curriculum = {
+  async node(uid, workspaceId, id) {
+    assert.equal(uid, 'guide-ask-learner');
+    assert.equal(workspaceId, 'guide-ask-personal');
+    return { node: { title: 'Light exposure', id }, release: { id: 'guides-edition-1' },
+      source: { sha256: 'a'.repeat(64), provider: 'Published curriculum test edition', officialUrl: 'https://example.test/biology' } };
+  },
+};
+
+function modelContract() {
+  let outcome = 'answered';
+  let badCitation = false;
+  const transport = async (url, options) => {
+    assert.equal(options.headers.get('Authorization'), authToken);
+    assert.equal(options.redirect, 'error');
+    if (url === modelOrigin + '/ml/capabilities') {
+      assert.equal(options.method, 'GET');
+      return Response.json({ version: 1, capabilities: [{ capability: 'ask', state: 'ready', adapterVersion }] });
+    }
+    assert.equal(url, modelOrigin + '/ml/ask');
+    const input = JSON.parse(options.body);
+    assert.equal(options.headers.get('Idempotency-Key'), input.runId);
+    assert.equal(input.uid, 'guide-ask-learner');
+    assert.equal(input.workspaceId, 'guide-ask-personal');
+    assert.equal(input.locale, 'en');
+    assert.equal(input.category, 'student');
+    assert.equal(input.subcategory, 'school');
+    assert.equal(input.sourceRevision, 'guides-edition-1');
+    assert.equal(input.context.title, 'Light exposure');
+    return Response.json({ version: 1, requestId: input.requestId, runId: input.runId, adapterVersion,
+      sourceRevision: input.sourceRevision, outcome,
+      cards: outcome === 'answered' ? [{ title: 'Plan an observation', text: 'Compare two samples under the same conditions.' }] : [],
+      citations: outcome === 'answered' ? [badCitation ? 'foreign' : input.sources[0].id] : [] });
+  };
+  const adapter = new AskIntelligenceAdapter(modelOrigin, async audience => {
+    assert.equal(audience, modelOrigin);
+    return { Authorization: authToken };
+  }, transport);
+  return { adapter, change(next, invalid = false) {
+    outcome = next;
+    badCitation = invalid;
+  } };
+}
+
+test('Ask queues the confirmed draft, fences the worker, and reopens a committed reply under restricted grants', async t => {
+  const environment = await stagingDatabase();
+  const { admin, db, runtime, runtimeRole, schema } = environment;
+  const workerRole = 'guide_worker_' + randomUUID().replaceAll('-', '');
+  const workerUrl = new URL(environment.config.runtimeUrl);
+  workerUrl.username = workerRole;
+  const workerDb = new PrismaClient({ datasources: { db: { url: workerUrl.href } } });
+  let roleCreated = false;
+  t.after(async () => {
+    await workerDb.$disconnect();
+    await environment.close();
+    if (roleCreated) {
+      const cleanup = new PrismaClient({ datasources: { db: { url: process.env.DATA_TEST_DATABASE_URL } } });
+      try { await cleanup.$executeRawUnsafe('DROP ROLE ' + quote(workerRole)); }
+      finally { await cleanup.$disconnect(); }
+    }
+  });
+  await new MigrationRunner(environment.store(), canonicalMigrations(backend)).applyAll();
+  await admin.$executeRawUnsafe("CREATE ROLE " + quote(workerRole) + " LOGIN PASSWORD 'synthetic-local-only'");
+  roleCreated = true;
+  await db.$executeRawUnsafe('GRANT SELECT ON workspaces,workspace_memberships,deletion_tombstones TO ' + quote(runtimeRole));
+  for (const name of ['grants.sql', 'ask-product-grants.sql', 'ask-worker-grants.sql']) {
+    const grants = readFileSync('infrastructure/gcp/guide/' + name, 'utf8').replace(/^--.*$/gm, '');
+    for (const statement of grants.split(';').filter(part => part.trim())) {
+      await db.$executeRawUnsafe(statement.replaceAll('product.', quote(schema) + '.')
+        .replaceAll('SCHEMA product TO', 'SCHEMA ' + quote(schema) + ' TO')
+        .replaceAll('WORKSPACE_ROLE', quote(runtimeRole)).replaceAll('GUIDE_WORKER_ROLE', quote(workerRole)));
+    }
+  }
+  await runtime.$transaction(tx => checkGuideAccess(tx, false, true));
+  await assert.rejects(runtime.$queryRaw`SELECT request FROM guide_ask_jobs`, /permission denied/);
+  await assert.rejects(workerDb.$queryRaw`SELECT "createdAt" FROM persons`, /permission denied/);
+
+  const actor = { uid: 'guide-ask-learner', workspaceId: 'guide-ask-personal' };
+  const outsider = { uid: 'guide-ask-stranger', workspaceId: actor.workspaceId };
+  await db.person.createMany({ data: [actor, outsider].map(({ uid }) => ({ uid })) });
+  await db.workspace.create({ data: {
+    id: actor.workspaceId, uid: actor.uid, isPersonal: true, name: 'Learning', slug: actor.workspaceId,
+    memberships: { create: [{ uid: actor.uid, role: 'OWNER', source: 'direct' }, { uid: outsider.uid, role: 'MEMBER', source: 'direct' }] },
+  } });
+  const identity = { schema, database: workerUrl.pathname.slice(1) };
+  const connection = { connect: () => ({ client: runtime, identity: { ...identity, role: runtimeRole } }) };
+  const config = { get: key => ['DATA_GUIDE_ENABLED', 'DATA_GUIDE_RUNS_ENABLED'].includes(key) ? 'true' : undefined };
+  const guide = new GuideService(connection, null, null, curriculum, config);
+  const gateway = new IntelligenceGateway(config, connection);
+  const { adapter, ...model } = modelContract();
+  const worker = new AskRunWorker(workerDb, { ...identity, role: workerRole }, adapter, false);
+  assert.equal((await gateway.askStatus()).state, 'degraded');
+  assert.equal(await worker.probe(), adapterVersion);
+  assert.deepEqual(await gateway.askStatus(), { capability: 'ask', state: 'ready', adapterVersion });
+  const profile = { identity: 'student', education_stage: 'school', learning_language: 'English' };
+  const runtimeStatus = async () => ({ adapterVersion, profile });
+  const thread = randomUUID();
+  await guide.create(actor, createConversation(command({ conversationId: thread, context: { kind: 'curriculum', id: 'released-topic' } })));
+  const question = 'How can I compare two plants exposed to light?';
+  const draft = expectedRevision => draftInput(command({ expectedRevision, text: question, selectionStart: 0, selectionEnd: 0, scrollTop: 0 }));
+  await guide.save(actor, thread, draft(0));
+  const send = turnInput(command({ expectedRevision: 1 }));
+  const queued = await guide.submitTurn(actor, thread, send, runtimeStatus);
+  assert.equal(queued.runId, send.commandId);
+  assert.equal((await guide.submitTurn(actor, thread, send, () => { throw Error('A replay must not call the model.'); })).replayed, true);
+  await assert.rejects(guide.submitTurn(actor, thread, turnInput(command({ expectedRevision: 1 })), runtimeStatus), { status: 409 });
+  await assert.rejects(guide.save(actor, thread, draft(1)), { status: 409 });
+  await assert.rejects(guide.events(outsider, queued.runId, null), { status: 404 });
+  assert.equal((await guide.detail(actor, thread, null)).run.status, 'pending');
+
+  const old = await worker.claim(adapterVersion);
+  const running = await guide.detail(actor, thread, null);
+  assert.equal(running.run.id, queued.runId);
+  assert.equal(running.run.status, 'running');
+  assert.equal(running.draft.text, question);
+  assert.deepEqual(running.turns, []);
+  model.change('answered', true);
+  await assert.rejects(adapter.reply(old.input, old.adapterVersion), /Invalid Ask model contract/);
+  model.change('answered');
+  await db.$executeRaw`UPDATE guide_ask_jobs SET lease_until=clock_timestamp() - interval '1 second' WHERE run_id=${old.id}`;
+  const reclaimed = await worker.claim(adapterVersion);
+  assert.notEqual(reclaimed.token, old.token);
+  const result = await adapter.reply(reclaimed.input, reclaimed.adapterVersion);
+  assert.equal(await worker.finish(old, result), false);
+  assert.equal(await worker.finish(reclaimed, result), true);
+  assert.equal(await worker.finish(reclaimed, result), false);
+  const restored = await guide.detail(actor, thread, null);
+  assert.equal(restored.run.status, 'completed');
+  assert.equal(restored.draft.text, '');
+  assert.deepEqual(restored.turns.map(turn => [turn.sequence, turn.role]), [[1, 'user'], [2, 'guide']]);
+  assert.equal(restored.turns[1].cards[0].title, 'Plan an observation');
+  assert.equal(restored.turns[1].sources[0].url, 'https://example.test/biology');
+  assert.deepEqual((await guide.events(actor, queued.runId, 1)).items.map(item => item.state), ['running', 'running', 'completed']);
+  await assert.rejects(guide.detail(outsider, thread, null), { status: 404 });
+
+  await guide.save(actor, thread, draft(2));
+  const next = await guide.submitTurn(actor, thread, turnInput(command({ expectedRevision: 3 })), runtimeStatus);
+  const pending = await worker.claim(adapterVersion);
+  const cancellation = randomUUID();
+  assert.equal((await guide.cancelRun(actor, next.runId, cancellation)).runId, next.runId);
+  assert.equal((await guide.detail(actor, thread, null)).run.cancelling, true);
+  assert.equal(await worker.finish(pending, result), false);
+  assert.equal((await guide.cancelRun(actor, next.runId, cancellation)).replayed, true);
+  const cancelled = await guide.detail(actor, thread, null);
+  assert.equal(cancelled.draft.text, question);
+  assert.equal(cancelled.run.status, 'cancelled');
+  assert.equal(cancelled.turns.length, 2);
+
+  model.change('abstained');
+  const refused = await guide.submitTurn(actor, thread, turnInput(command({ expectedRevision: 3 })), runtimeStatus);
+  assert.equal(await worker.runOne(adapterVersion), true);
+  const failed = await guide.detail(actor, thread, null);
+  assert.equal(failed.run.status, 'failed');
+  assert.equal(failed.draft.text, question);
+  assert.equal(failed.turns.length, 2);
+  model.change('answered');
+  const retry = await guide.submitTurn(actor, thread, turnInput(command({ expectedRevision: 3, retryRunId: refused.runId })), runtimeStatus);
+  assert.equal(retry.runId, refused.runId);
+  assert.equal(await worker.runOne(adapterVersion), true);
+  const recovered = await guide.detail(actor, thread, null);
+  assert.equal(recovered.run.status, 'completed');
+  assert.equal(recovered.turns.length, 4);
+  assert.deepEqual((await guide.events(actor, retry.runId, null)).items.map(item => item.state),
+    ['pending', 'running', 'failed', 'pending', 'running', 'completed']);
+});

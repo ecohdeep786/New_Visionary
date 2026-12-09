@@ -17,6 +17,7 @@ assert.ok(databaseUrl, 'Use the disposable PostgreSQL test database.');
 const evidence = await mkdtemp(join(tmpdir(), 'visionary-guide-'));
 const commit = process.env.VISIONARY_GUIDE_QA_COMMIT ?? execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
 assert.match(commit, /^[a-f0-9]{40}$/);
+const checkRuns = process.env.VISIONARY_GUIDE_QA_RUNS === 'true';
 const result = { commit, environment: 'disposable PostgreSQL and Firebase emulators', passed: false, steps: [], screenshots: [] };
 const password = 'Guide-' + randomBytes(16).toString('hex');
 const desktop = { width: 1440, height: 950 };
@@ -85,17 +86,108 @@ async function privileges(fixture) {
   const role = '"' + fixture.runtimeRole + '"';
   const tables = ['guide_conversations', 'guide_drafts', 'guide_workspace_views', 'guide_turns', 'guide_runs', 'guide_run_events', 'guide_device_turns']
     .map(table => schema + '.' + table);
+  if (checkRuns) tables.push(schema + '.guide_ask_jobs', schema + '.guide_ask_worker_health');
   await fixture.admin.$executeRawUnsafe('REVOKE ALL ON ' + tables.join(', ') + ' FROM ' + role);
   await fixture.admin.$executeRawUnsafe('REVOKE ALL ON ' + schema + '.command_results FROM ' + role);
   const grants = await readFile(join(root, 'infrastructure/gcp/guide/grants.sql'), 'utf8');
   for (const sql of grants.replace(/^--.*$/gm, '').split(';').filter(text => text.trim())) {
     await fixture.admin.$executeRawUnsafe(sql.replaceAll('product.', schema + '.').replaceAll('WORKSPACE_ROLE', role));
   }
-  await fixture.runtime.$transaction(checkGuideAccess);
+  if (checkRuns) {
+    const replyGrants = await readFile(join(root, 'infrastructure/gcp/guide/ask-product-grants.sql'), 'utf8');
+    for (const sql of replyGrants.replace(/^--.*$/gm, '').split(';').filter(text => text.trim())) {
+      await fixture.admin.$executeRawUnsafe(sql.replaceAll('product.', schema + '.').replaceAll('WORKSPACE_ROLE', role));
+    }
+  }
+  const verify = tx => checkGuideAccess(tx, false, checkRuns);
+  await fixture.runtime.$transaction(verify);
   await fixture.admin.$executeRawUnsafe('REVOKE UPDATE ("text") ON ' + tables[1] + ' FROM ' + role);
-  await assert.rejects(fixture.runtime.$transaction(checkGuideAccess), /Guide continuity is unavailable/);
+  await assert.rejects(fixture.runtime.$transaction(verify), /Guide continuity is unavailable/);
   await fixture.admin.$executeRawUnsafe('GRANT UPDATE ("text") ON ' + tables[1] + ' TO ' + role);
   note('Guide reads and writes use the reviewed narrow PostgreSQL grants.');
+}
+
+async function proveAskRuns(me, topicId, openLearner, strangerPage, stranger) {
+  const { req } = backendFixture;
+  const { PrismaClient } = req('@prisma/client');
+  const { AskIntelligenceAdapter } = req('./dist/src/guide/ask-intelligence-adapter.js');
+  const { AskRunWorker } = req('./dist/src/guide/ask-run-worker.js');
+  const { f } = realm;
+  const role = 'guide_qa_worker_' + randomUUID().replaceAll('-', '');
+  const schema = '"' + f.schema + '"';
+  const url = new URL(f.config.runtimeUrl);
+  url.username = role;
+  const origin = 'https://ask-browser-contract.a.run.app';
+  const version = 'ask-browser-contract-1';
+  const adapter = new AskIntelligenceAdapter(origin, async () => ({ Authorization: 'Bearer contract.header.signature' }),
+    async (target, request) => {
+      if (target === origin + '/ml/capabilities') {
+        return Response.json({ version: 1, capabilities: [{ capability: 'ask', state: 'ready', adapterVersion: version }] });
+      }
+      assert.equal(target, origin + '/ml/ask');
+      const input = JSON.parse(request.body);
+      assert.equal(input.uid, me.personId);
+      assert.equal(input.workspaceId, me.workspaceId);
+      assert.equal(input.context.id, topicId);
+      assert.equal(input.sources.length, 1);
+      return Response.json({ version: 1, runId: input.runId, requestId: input.requestId,
+        adapterVersion: version, sourceRevision: input.sourceRevision, outcome: 'answered',
+        cards: [{ title: 'Contract fixture step', text: 'This controlled response exercises the verified worker contract.' }],
+        citations: input.sources.map(item => item.id),
+      });
+    });
+  await f.admin.$executeRawUnsafe('CREATE ROLE "' + role + '" LOGIN PASSWORD \'synthetic-local-only\'');
+  const workerDb = new PrismaClient({ datasources: { db: { url: url.href } } });
+  const worker = new AskRunWorker(workerDb, { role, schema: f.schema, database: url.pathname.slice(1) }, adapter, false);
+  try {
+    const grants = await readFile(join(root, 'infrastructure/gcp/guide/ask-worker-grants.sql'), 'utf8');
+    for (const sql of grants.replace(/^--.*$/gm, '').split(';').filter(text => text.trim())) {
+      await f.db.$executeRawUnsafe(sql.replaceAll('product.', schema + '.').replaceAll('SCHEMA product TO', 'SCHEMA ' + schema + ' TO')
+        .replaceAll('GUIDE_WORKER_ROLE', '"' + role + '"'));
+    }
+    await worker.probe();
+    const desktopPage = await openLearner(desktop);
+    const thread = randomUUID();
+    const path = ask + '?conversation=' + thread;
+    const endpoint = guide(me.workspaceId) + '/' + thread;
+    const begin = await api(desktopPage, guide(me.workspaceId), me.personId, command({
+      conversationId: thread, context: { kind: 'curriculum', id: topicId },
+    }));
+    assert.equal(begin.status, 200);
+    await desktopPage.goto(realm.base + path);
+    const draft = 'Which parts of the published description show how a cell is organized?';
+    await textarea(desktopPage).fill(draft);
+    await saved(desktopPage).waitFor();
+    await desktopPage.getByRole('button', { name: 'Send question', exact: true }).click();
+    await desktopPage.getByText('Guide is still working…', { exact: true }).waitFor();
+    const sent = (await api(desktopPage, endpoint, me.personId)).body;
+    assert.equal(sent.run.status, 'pending');
+    const foreign = '/api/workspaces/' + me.workspaceId + '/guide/runs/' + sent.run.id + '/events';
+    assert.equal((await api(strangerPage, foreign, stranger.personId)).status, 404);
+    await desktopPage.context().close();
+
+    const phonePage = await openLearner(phone);
+    const pendingDocument = await phonePage.goto(realm.base + path);
+    const onlyMarkup = text => text.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+    assert.match(onlyMarkup(await pendingDocument.text()), /Guide is still working/);
+    assert.equal(await textarea(phonePage).inputValue(), draft);
+    const claim = await worker.claim(version);
+    assert.equal(claim?.id, sent.run.id);
+    assert.equal(await worker.finish(claim, await adapter.reply(claim.input, claim.adapterVersion)), true);
+    await phonePage.getByText('Contract fixture step', { exact: true }).waitFor();
+    assert.equal(await textarea(phonePage).inputValue(), '');
+    await phonePage.getByRole('link', { name: claim.input.sources[0].title, exact: true }).waitFor();
+    const completedDocument = await phonePage.reload();
+    assert.match(onlyMarkup(await completedDocument.text()), /Contract fixture step/);
+    await layout(phonePage);
+    await phonePage.setViewportSize(phone);
+    await capture(phonePage, 'guide-run-contract-phone.png');
+    note('Separate sign-ins restored the same pending run in the document and rendered its stored cards and source after the worker committed. The test adapter was isolated from the running product.');
+  } finally {
+    await workerDb.$disconnect();
+    await f.admin.$executeRawUnsafe('DROP OWNED BY "' + role + '"');
+    await f.admin.$executeRawUnsafe('DROP ROLE "' + role + '"');
+  }
 }
 
 async function layout(page) {
@@ -115,6 +207,7 @@ async function layout(page) {
 
 try {
   process.env.DATA_GUIDE_ENABLED = 'true';
+  process.env.DATA_GUIDE_RUNS_ENABLED = checkRuns ? 'true' : 'false';
   process.env.DATA_CONTINUITY_ENABLED = 'true';
   const offset = Number(process.env.GUIDE_QA_OFFSET ?? 0);
   assert.ok(Number.isInteger(offset) && offset >= 0 && offset <= 1000);
@@ -262,10 +355,13 @@ try {
   const capability = await api(first, '/api/system/intelligence/status', me.personId);
   assert.equal(capability.status, 200);
   assert.equal(capability.body.capabilities.length, 5);
-  assert.ok(capability.body.capabilities.every(item => item.state === 'awaiting_model_runtime' && item.adapterVersion === null));
-  const unavailable = await api(first, endpoint + '/turns', me.personId, command());
+  const absent = checkRuns ? 'degraded' : 'awaiting_model_runtime';
+  assert.ok(capability.body.capabilities.every(item => item.state === (item.capability === 'ask' ? absent : 'awaiting_model_runtime') &&
+    item.adapterVersion === null));
+  const beforeTurn = await api(first, endpoint, me.personId);
+  const unavailable = await api(first, endpoint + '/turns', me.personId, command({ expectedRevision: beforeTurn.body.draft.revision }));
   assert.equal(unavailable.status, 503);
-  assert.equal(unavailable.body.code, 'awaiting_model_runtime');
+  assert.equal(unavailable.body.code, absent);
   const afterTurn = await api(first, endpoint, me.personId);
   assert.equal(afterTurn.body.draft.text, finalText);
   assert.deepEqual(afterTurn.body.turns, []);
@@ -393,6 +489,7 @@ try {
   await emptySearch.click();
   assert.equal((await api(strangerPage, ownViewRoute, stranger.personId)).body.view.revision, 0);
   note('An empty history search stays usable and leaves the unchanged account view at revision zero.');
+  if (checkRuns) await proveAskRuns(me, topic.id, viewport => open(viewport, email), strangerPage, stranger);
   result.passed = true;
 } catch (error) {
   console.error(error);

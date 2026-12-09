@@ -11,7 +11,7 @@ function sameField(left, right) {
     left.selectionEnd === right.selectionEnd && left.scrollTop === right.scrollTop;
 }
 
-export default function GuideDraftComposer({ client, detail, ready, onRead, onPending, t }) {
+export default function GuideDraftComposer({ client, detail, ready, askVersion, onRead, onPending, t }) {
   const id = detail.conversation.id;
   const archived = Boolean(detail.conversation.archivedAt);
   const historical = detail.context?.kind === 'classwork' && detail.context.historical;
@@ -22,22 +22,30 @@ export default function GuideDraftComposer({ client, detail, ready, onRead, onPe
   const [status, setStatus] = useState('idle');
   const [archiving, setArchiving] = useState(false);
   const [archiveFailed, setArchiveFailed] = useState(false);
+  const [runAction, setRunAction] = useState(null);
+  const [runError, setRunError] = useState(null);
   const field = useRef(null);
   const inflight = useRef(null);
   const draftAttempt = useRef(null);
   const archiveAttempt = useRef(null);
+  const runAttempt = useRef(null);
   const displayed = edits ?? saved;
   const dirty = Boolean(edits && !sameField(edits, saved));
   const unsaved = dirty || status === 'saving' || status === 'unconfirmed';
   const conflict = status === 'conflict' || Boolean(status === 'idle' && edits && edits.revision !== saved.revision);
+  const active = ['pending', 'running'].includes(detail.run?.status);
+  const retryRunId = detail.run?.status === 'failed' && detail.run.draftRevision === saved.revision &&
+    detail.run.adapterVersion === askVersion ? detail.run.id : undefined;
+  const canAsk = ready && askVersion && detail.context?.state !== 'unavailable' && !readOnly && !active &&
+    !unsaved && !conflict && !archiving && saved.revision > 0 && Boolean(saved.text.trim());
   const blocker = useBlocker(({ currentLocation, nextLocation }) => (unsaved || archiving) &&
     (currentLocation.pathname !== nextLocation.pathname || currentLocation.search !== nextLocation.search));
 
   useEffect(() => () => inflight.current?.abort(), []);
   useEffect(() => {
-    onPending?.(unsaved || archiving);
+    onPending?.(unsaved || archiving || runAction !== null);
     return () => onPending?.(false);
-  }, [archiving, onPending, unsaved]);
+  }, [archiving, onPending, runAction, unsaved]);
   useEffect(() => {
     if (edits || !field.current) return;
     field.current.setSelectionRange(saved.selectionStart, saved.selectionEnd);
@@ -48,7 +56,7 @@ export default function GuideDraftComposer({ client, detail, ready, onRead, onPe
   }, [archiving, blocker, unsaved]);
 
   const save = useCallback(async () => {
-    if (!ready || readOnly || inflight.current || conflict || (!dirty && !draftAttempt.current)) return;
+    if (!ready || readOnly || active || inflight.current || conflict || (!dirty && !draftAttempt.current)) return;
     const controller = new AbortController();
     inflight.current = controller;
     const attempt = draftAttempt.current ?? {
@@ -70,7 +78,7 @@ export default function GuideDraftComposer({ client, detail, ready, onRead, onPe
       setStatus('idle');
     } catch (error) {
       if (controller.signal.aborted) return;
-      const stale = error?.status === 409;
+      const stale = error?.status === 409 && error.code !== 'guide_run_active';
       if ([401, 403, 404, 409].includes(error?.status)) {
         try {
           await onRead(await client.detail(id, controller.signal));
@@ -84,7 +92,7 @@ export default function GuideDraftComposer({ client, detail, ready, onRead, onPe
     } finally {
       if (inflight.current === controller) inflight.current = null;
     }
-  }, [client, conflict, dirty, displayed, id, onRead, readOnly, ready]);
+  }, [active, client, conflict, dirty, displayed, id, onRead, readOnly, ready]);
 
   useEffect(() => {
     if (!unsaved && !archiving) return;
@@ -104,7 +112,8 @@ export default function GuideDraftComposer({ client, detail, ready, onRead, onPe
 
   function readField(event) {
     const target = event.currentTarget;
-    if (restoring || readOnly || archiving || !ready || (event.type === 'scroll' && target !== document.activeElement)) return;
+    if (restoring || readOnly || active || archiving || runAction || !ready ||
+      (event.type === 'scroll' && target !== document.activeElement)) return;
     const next = { text: target.value, selectionStart: target.selectionStart, selectionEnd: target.selectionEnd,
       scrollTop: Math.min(1000000, Math.max(0, Math.round(target.scrollTop))), revision: displayed.revision };
     if (!sameField(next, displayed)) setEdits(next);
@@ -118,7 +127,7 @@ export default function GuideDraftComposer({ client, detail, ready, onRead, onPe
   }
 
   async function archive() {
-    if (!ready || archived || unsaved || conflict || inflight.current) return;
+    if (!ready || archived || active || unsaved || conflict || inflight.current) return;
     const controller = new AbortController();
     inflight.current = controller;
     const attempt = archiveAttempt.current ?? { commandId: crypto.randomUUID(), expectedRevision: saved.revision };
@@ -145,6 +154,41 @@ export default function GuideDraftComposer({ client, detail, ready, onRead, onPe
     }
   }
 
+  async function changeRun(kind) {
+    const cancelling = kind === 'cancel';
+    const runId = cancelling ? detail.run?.id : retryRunId;
+    if (inflight.current || (cancelling ? !ready || !active || detail.run.cancelling : !canAsk)) return;
+    const previous = runAttempt.current;
+    const target = cancelling ? runId : JSON.stringify([saved.revision, runId ?? null]);
+    const commandId = previous?.kind === kind && previous.target === target ? previous.commandId : crypto.randomUUID();
+    runAttempt.current = { kind, target, commandId };
+    const controller = new AbortController();
+    inflight.current = controller;
+    setRunError(null);
+    setRunAction(kind);
+    try {
+      const receipt = cancelling
+        ? await client.cancelRun(id, runId, { commandId }, controller.signal)
+        : await client.submit(id, { commandId, expectedRevision: saved.revision, ...(runId && { retryRunId: runId }) }, controller.signal);
+      const confirmed = await onRead(await client.detail(id, controller.signal));
+      controller.signal.throwIfAborted();
+      if (confirmed.run?.id !== receipt.runId || cancelling && !confirmed.run.cancelling &&
+          confirmed.run.status !== 'cancelled') throw Error();
+      runAttempt.current = null;
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      if ([400, 401, 403, 404, 409].includes(error?.status)) {
+        runAttempt.current = null;
+        try { await onRead(await client.detail(id, controller.signal)); }
+        catch { /* Keep the saved draft available to the next authenticated read. */ }
+      }
+      if (!controller.signal.aborted) setRunError(kind);
+    } finally {
+      if (inflight.current === controller) inflight.current = null;
+      if (!controller.signal.aborted) setRunAction(null);
+    }
+  }
+
   const label = conflict ? 'Your draft changed on another device.'
     : status === 'unconfirmed' ? 'Draft save could not be confirmed.'
     : status === 'saving' ? 'Saving your draft…'
@@ -154,12 +198,13 @@ export default function GuideDraftComposer({ client, detail, ready, onRead, onPe
     <form onSubmit={event => { event.preventDefault(); void save(); }}>
       <div className="guide-draft-heading">
         <label id="guide-draft-label" className="font-semibold" htmlFor="guide-account-draft">{t('Question draft')}</label>
-        {!archived && <ProductAction variant="quiet" onClick={archive} disabled={!ready || unsaved || conflict} busy={archiving}>
+        {!archived && <ProductAction variant="quiet" onClick={archive}
+          disabled={!ready || active || unsaved || conflict || runAction !== null} busy={archiving}>
           <Archive size={16} aria-hidden="true" />{t('Archive conversation')}
         </ProductAction>}
       </div>
       <textarea id="guide-account-draft" ref={field} className="guide-draft-field" maxLength={4000} value={displayed.text} rows={6}
-        readOnly={restoring || !ready || readOnly || archiving} placeholder={t('Ask in your own words…')}
+        readOnly={restoring || !ready || readOnly || archiving || active || runAction !== null} placeholder={t('Ask in your own words…')}
         aria-describedby="guide-draft-status" onChange={readField} onSelect={readField} onScroll={readField}
         onBlur={() => { if (dirty && status === 'idle') void save(); }} />
       <div className="guide-draft-actions">
@@ -168,10 +213,20 @@ export default function GuideDraftComposer({ client, detail, ready, onRead, onPe
           {status === 'unconfirmed' && <CloudOff size={16} aria-hidden="true" />}
           {t(archived ? 'This conversation is archived.' : historical ? 'This draft is from an earlier assignment version.' : label)}
         </span>
-        {!readOnly && <ProductAction type="submit" variant="primary" disabled={!ready || conflict || (!dirty && status !== 'unconfirmed')} busy={status === 'saving'}>
+        {!readOnly && !active && <ProductAction type="submit" variant={askVersion ? 'secondary' : 'primary'}
+          disabled={!ready || conflict || runAction !== null || (!dirty && status !== 'unconfirmed')} busy={status === 'saving'}>
           {t(status === 'unconfirmed' ? 'Try again' : 'Save draft')}
         </ProductAction>}
+        {askVersion && !readOnly && !active && <ProductAction variant="primary" onClick={() => changeRun('send')}
+          disabled={restoring || !canAsk || runAction !== null} busy={runAction === 'send'}>
+          {t(retryRunId ? 'Retry reply' : 'Send question')}
+        </ProductAction>}
+        {active && !detail.run.cancelling && <ProductAction variant="quiet" onClick={() => changeRun('cancel')}
+          disabled={!ready || runAction !== null} busy={runAction === 'cancel'}>{t('Cancel reply')}</ProductAction>}
       </div>
+      {runError && <p className="mt-3 v-muted text-sm" role="alert">
+        {t(runError === 'cancel' ? 'Could not confirm cancellation.' : 'Could not confirm that the question was sent.')}
+      </p>}
       {conflict && <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={t('Your draft changed on another device.')}>
         <ProductAction onClick={() => resolveConflict(false)} disabled={!ready}>{t('Use saved draft')}</ProductAction>
         {!readOnly && <ProductAction onClick={() => resolveConflict(true)} disabled={!ready}>{t('Keep my edit')}</ProductAction>}

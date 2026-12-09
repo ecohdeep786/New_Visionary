@@ -71,7 +71,7 @@
 .guide-history-notice > .v-button { justify-self: start; }
 .guide-thread-turns { display: grid; gap: 12px; list-style: none; padding: 0; max-height: clamp(15rem, 48dvh, 32rem); overflow-y: auto; }
 .guide-thread-turns:focus-visible, .guide-account-history-list:focus-visible { outline: 2px solid var(--v-action); outline-offset: 2px; }
-.guide-thread-turns li { padding: 12px 16px; border-radius: 12px; background: var(--v-soft); white-space: pre-wrap; }
+.guide-thread-turns > li { min-width: 0; padding: 12px 16px; border-radius: 12px; background: var(--v-soft); }
 .guide-leave-notice { margin-top: 12px; border-top: 1px solid var(--v-border); padding-top: 12px; }
 @media (min-width: 1120px) {
   .guide-account-columns { grid-template-columns: minmax(224px, 29%) minmax(0, 1fr); grid-template-areas: "history thread"; }

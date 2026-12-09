@@ -65,6 +65,16 @@ export function archiveInput(input: unknown) {
   return { ...command(value), expectedRevision: integer(value.expectedRevision, 0, revisionMax) };
 }
 
+export function turnInput(input: unknown) {
+  const value = record(input, ['version', 'commandId', 'expectedRevision', 'retryRunId']);
+  return { ...command(value), expectedRevision: integer(value.expectedRevision, 1, revisionMax - 1),
+    retryRunId: value.retryRunId === undefined ? null : guideId(value.retryRunId) };
+}
+
+export function cancelTurnInput(input: unknown) {
+  return command(record(input, ['version', 'commandId']));
+}
+
 export function historyCursor(after: unknown) {
   if (after === null || after === undefined) return null;
   if (typeof after !== 'string' || after.length !== 61 || after[24] !== '~') throw invalid();

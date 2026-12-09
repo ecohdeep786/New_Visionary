@@ -980,6 +980,22 @@
           "afterSha256": "1677facaf5c89c05256ac5391781582978da605f28a01ecc488b30fcabfaf6a2"
         }
       ]
+    },
+    {
+      "id": "2026-12-09-guide-ask-runs",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, WP-03 and §6.13.",
+      "reason": "Record the exact draft revision and leased worker request behind the existing Guide run.",
+      "diff": "integration/upstream-patches/2026-12-09-guide-ask-runs.patch",
+      "diffSha256": "03c9433af2fb5ced6d861d8760c5e2e64ee39a9a2c844f7806ea7a9daae33865",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "1677facaf5c89c05256ac5391781582978da605f28a01ecc488b30fcabfaf6a2",
+          "afterSha256": "f031b0c3273a4da2f80487affbcb9d78aa20e76f8068d0fe56de5c9213501ad4"
+        }
+      ]
     }
   ]
 }

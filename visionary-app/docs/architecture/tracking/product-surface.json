@@ -7160,28 +7160,31 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
-        "frontend/src/components/dashboard/GuideConversations.jsx:28:10",
-        "frontend/src/components/dashboard/GuideConversations.jsx:34:7",
-        "frontend/src/components/dashboard/GuideConversations.jsx:39:7",
-        "frontend/src/components/dashboard/GuideConversations.jsx:148:72",
-        "frontend/src/components/dashboard/GuideConversations.jsx:156:76",
-        "frontend/src/components/dashboard/GuideConversations.jsx:159:11",
-        "frontend/src/components/dashboard/GuideConversations.jsx:177:29",
+        "frontend/src/components/dashboard/GuideConversations.jsx:35:11",
+        "frontend/src/components/dashboard/GuideConversations.jsx:50:10",
+        "frontend/src/components/dashboard/GuideConversations.jsx:56:7",
+        "frontend/src/components/dashboard/GuideConversations.jsx:61:7",
+        "frontend/src/components/dashboard/GuideConversations.jsx:171:72",
+        "frontend/src/components/dashboard/GuideConversations.jsx:179:76",
         "frontend/src/components/dashboard/GuideConversations.jsx:182:11",
-        "frontend/src/components/dashboard/GuideConversations.jsx:194:18",
-        "frontend/src/components/dashboard/GuideConversations.jsx:229:11",
+        "frontend/src/components/dashboard/GuideConversations.jsx:203:29",
+        "frontend/src/components/dashboard/GuideConversations.jsx:208:11",
+        "frontend/src/components/dashboard/GuideConversations.jsx:220:18",
+        "frontend/src/components/dashboard/GuideConversations.jsx:255:11",
         "frontend/src/components/dashboard/GuideConversationTitle.jsx:68:29",
         "frontend/src/components/dashboard/GuideConversationTitle.jsx:70:7",
         "frontend/src/components/dashboard/GuideConversationTitle.jsx:75:33",
         "frontend/src/components/dashboard/GuideConversationTitle.jsx:79:9",
         "frontend/src/components/dashboard/GuideConversationTitle.jsx:81:15",
-        "frontend/src/components/dashboard/GuideDraftComposer.jsx:154:5",
-        "frontend/src/components/dashboard/GuideDraftComposer.jsx:157:23",
-        "frontend/src/components/dashboard/GuideDraftComposer.jsx:161:7",
-        "frontend/src/components/dashboard/GuideDraftComposer.jsx:176:9",
-        "frontend/src/components/dashboard/GuideDraftComposer.jsx:177:23",
-        "frontend/src/components/dashboard/GuideDraftComposer.jsx:183:11",
-        "frontend/src/components/dashboard/GuideDraftComposer.jsx:184:11",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:198:5",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:201:23",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:206:7",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:220:48",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:224:46",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:231:9",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:232:23",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:238:11",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:239:11",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:118:17",
@@ -15348,12 +15351,21 @@
       "column": 3
     },
     {
+      "method": "POST",
+      "path": "/api/workspaces/:workspaceId/guide/runs/:runId/cancel",
+      "controller": "GuideController",
+      "handler": "cancel",
+      "file": "backend/upstream/backend/src/guide/guide.controller.ts",
+      "line": 104,
+      "column": 3
+    },
+    {
       "method": "GET",
       "path": "/api/workspaces/:workspaceId/guide/runs/:runId/events",
       "controller": "GuideController",
       "handler": "events",
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "line": 88,
+      "line": 98,
       "column": 3
     },
     {
@@ -15362,7 +15374,7 @@
       "controller": "GuideController",
       "handler": "transcribe",
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "line": 94,
+      "line": 113,
       "column": 3
     },
     {
@@ -35498,9 +35510,38 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:28:10",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:35:11",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 28,
+      "line": 35,
+      "column": 11,
+      "tag": "a",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "3a0259e29c1a01578b9e2b787f22695c04ab89ea57190656798873162886077b",
+      "routeIds": [
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guide/conversations",
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
+        "POST /api/workspaces/:workspaceId/guide/conversations",
+        "GET /api/workspaces/:workspaceId/guide/view",
+        "POST /api/workspaces/:workspaceId/guide/view"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:50:10",
+      "file": "frontend/src/components/dashboard/GuideConversations.jsx",
+      "line": 50,
       "column": 10,
       "tag": "form",
       "events": [
@@ -35536,9 +35577,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:34:7",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:56:7",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 34,
+      "line": 56,
       "column": 7,
       "tag": "input",
       "events": [
@@ -35572,9 +35613,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:39:7",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:61:7",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 39,
+      "line": 61,
       "column": 7,
       "tag": "select",
       "events": [
@@ -35608,9 +35649,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:148:72",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:171:72",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 148,
+      "line": 171,
       "column": 72,
       "tag": "ProductAction",
       "events": [
@@ -35644,9 +35685,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:156:76",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:179:76",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 156,
+      "line": 179,
       "column": 76,
       "tag": "ProductAction",
       "events": [
@@ -35680,9 +35721,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:159:11",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:182:11",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 159,
+      "line": 182,
       "column": 11,
       "tag": "GuideConversationTitle",
       "events": [
@@ -35714,9 +35755,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:177:29",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:203:29",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 177,
+      "line": 203,
       "column": 29,
       "tag": "GuideDraftComposer",
       "events": [
@@ -35731,7 +35772,7 @@
       ],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "e0311b8ff34f346674d27129e6907a0e6ab34ef759ddaea2729e1c100e0829a0",
+      "declarationSha256": "f55656437f03e4162f7b7f1b94982140132a2ab07898e7c35b5e3ebac5534ce3",
       "routeIds": [
         "/dashboard/ask"
       ],
@@ -35752,9 +35793,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:182:11",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:208:11",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 182,
+      "line": 208,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -35786,9 +35827,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:194:18",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:220:18",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 194,
+      "line": 220,
       "column": 18,
       "tag": "ProductAction",
       "events": [
@@ -35820,9 +35861,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:229:11",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:255:11",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 229,
+      "line": 255,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -36013,9 +36054,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:154:5",
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:198:5",
       "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
-      "line": 154,
+      "line": 198,
       "column": 5,
       "tag": "form",
       "events": [
@@ -36048,9 +36089,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:157:23",
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:201:23",
       "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
-      "line": 157,
+      "line": 201,
       "column": 23,
       "tag": "ProductAction",
       "events": [
@@ -36060,8 +36101,8 @@
         }
       ],
       "calls": [],
-      "disabled": "disabled={!ready || unsaved || conflict}",
-      "declarationSha256": "375f5f2d8f984a69fb6e632d1a1edec42cfeceadb142e77db6bea06f812e6622",
+      "disabled": "disabled={!ready || active || unsaved || conflict || runAction !== null}",
+      "declarationSha256": "af929ef20dd321005aa2a1d1dea0e4d01bb990f87bdade7d86a057171a2e22a7",
       "routeIds": [
         "/dashboard/ask"
       ],
@@ -36080,9 +36121,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:161:7",
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:206:7",
       "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
-      "line": 161,
+      "line": 206,
       "column": 7,
       "tag": "textarea",
       "events": [
@@ -36107,7 +36148,7 @@
         "save"
       ],
       "disabled": null,
-      "declarationSha256": "1d325996c5a4b8cb4aaa7a2673a14e4e9d0a8b802a9f371011b76c0875159817",
+      "declarationSha256": "5d151986edd52f31cda26e812d154b2c532299e66454f02c71f874cdedbf9ba0",
       "routeIds": [
         "/dashboard/ask"
       ],
@@ -36126,9 +36167,77 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:176:9",
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:220:48",
       "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
-      "line": 176,
+      "line": 220,
+      "column": 48,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => changeRun('send')}"
+        }
+      ],
+      "calls": [
+        "changeRun"
+      ],
+      "disabled": "disabled={restoring || !canAsk || runAction !== null}",
+      "declarationSha256": "6ffd912028585852713f7d5df985033c592953e6666cc38c2ba5ee40a72bf34a",
+      "routeIds": [
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores question text and selection and confirms draft or archive commands by reading back the server record.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/archive",
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:224:46",
+      "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
+      "line": 224,
+      "column": 46,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => changeRun('cancel')}"
+        }
+      ],
+      "calls": [
+        "changeRun"
+      ],
+      "disabled": "disabled={!ready || runAction !== null}",
+      "declarationSha256": "e024d6bd50c408017d271d011b6de5cab7c5d59b0061a8704c5d2cc296717c18",
+      "routeIds": [
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores question text and selection and confirms draft or archive commands by reading back the server record.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/draft",
+        "POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/archive",
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:231:9",
+      "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
+      "line": 231,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -36160,9 +36269,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:177:23",
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:232:23",
       "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
-      "line": 177,
+      "line": 232,
       "column": 23,
       "tag": "ProductAction",
       "events": [
@@ -36194,9 +36303,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:183:11",
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:238:11",
       "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
-      "line": 183,
+      "line": 238,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -36228,9 +36337,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:184:11",
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:239:11",
       "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
-      "line": 184,
+      "line": 239,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -61408,7 +61517,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "sourceSha256": "87604e8f33cc201f3085e5811e3ab23bba0c2d50e2998a1b5da0b306a8dbd22f"
+      "sourceSha256": "5537bded46426ec640eb480aee801258de96e5cad48562de5b021b281f173e3f"
     },
     {
       "file": "frontend/src/components/dashboard/GuideConversationTitle.jsx",
@@ -61416,7 +61525,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
-      "sourceSha256": "a1ff960b6240307fee3ccedbfbd22c0dbee4e2cc6a01bc52d62afa2981fc74f2"
+      "sourceSha256": "2d5178378cb1cfede43809f744df40f27e2fabf2daf74a0f2a6930c628f76322"
     },
     {
       "file": "frontend/src/components/dashboard/guideIdentity.js",
@@ -62196,7 +62305,7 @@
     },
     {
       "file": "frontend/src/lib/guideContinuityCopy.js",
-      "sourceSha256": "5e068d5ef28733fa40209fed50a9e27e46116c00e721b9b5d058c9c6c33977b9"
+      "sourceSha256": "ee15089dc825008d9c1488cf6842a481cc2b220c4bffd0d48ed535dded6fc157"
     },
     {
       "file": "frontend/src/lib/guideCopy.js",
@@ -62672,7 +62781,7 @@
     },
     {
       "file": "frontend/src/services/guideClient.js",
-      "sourceSha256": "7254d9aac19f9894f22a91b74929a487072773c67244fa7b172298f84cfd3988"
+      "sourceSha256": "26f93084fda29e4e1f49eea6edbe2356fa463a0c7c95746bf0fc5fe892c64e8a"
     },
     {
       "file": "frontend/src/services/journeyEligibility.ts",
@@ -62858,7 +62967,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
-      "sourceSha256": "36400850c08b28f74272bf58842091c0de7bf4ecf7a416ccd19f64131decd3b3"
+      "sourceSha256": "8773eb51956b8857be6ca7cf7da8d177e990e5ad05416fa8b5b97275a0a752ee"
     },
     {
       "file": "backend/upstream/backend/src/guide/intelligence-status.controller.ts",
@@ -66520,12 +66629,12 @@
   },
   "counts": {
     "routes": 71,
-    "registeredEndpoints": 217,
-    "controlDeclarations": 1245,
-    "routeReachableDeclarations": 1192,
+    "registeredEndpoints": 218,
+    "controlDeclarations": 1248,
+    "routeReachableDeclarations": 1195,
     "controlFiles": 186,
     "states": {
-      "connected": 1109,
+      "connected": 1112,
       "preview": 18,
       "missing": 58,
       "intentionally-unreleased": 60
