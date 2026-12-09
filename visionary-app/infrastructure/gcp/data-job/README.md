@@ -13,6 +13,13 @@ also has saved workspace selection, Guide and Build drafts. The test compares
 the records and prior migration receipts after apply, replay and denied rollback.
 Production-mode verification uses the exact pinned staging receipt from that
 rehearsal. Hosted Cloud SQL still requires its own verification and release approval.
+
+The shared private staging schema also has an established Prisma ledger. Its
+observed baseline is recorded in the [product upgrade evidence](../../../docs/architecture/reviews/VISIONARY_LIVE_PRODUCT_PLAN.md#upgrade-from-the-hosted-prisma-history).
+Use the curriculum job's explicit `migrate` command for that established
+Prisma history. It checks the existing entries against the packaged SQL before
+running Prisma deploy and verifies the completed ledger afterwards. The
+curriculum publisher uses its own command and reviewed source bundle.
 The trusted main workflow publishes its immutable digest in
 `published-data-job.json`; it does not deploy or execute a database job.
 

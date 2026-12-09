@@ -6,13 +6,18 @@ import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync } fro
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import fixture from '../data-01/postgres-fixture.cjs';
+import { verifyPrismaLedger } from '../../../../infrastructure/gcp/curriculum-job/migration-ledger.mjs';
 
 const { backend, client, req, testUrl } = fixture;
 const prismaCli = req.resolve('prisma/build/index.js');
 const migrations = resolve(backend, 'prisma/migrations');
 const names = readdirSync(migrations).filter(name => /^\d{14}_/.test(name)).sort();
-assert.equal(names.at(-2), '20261202000023_personal_curriculum');
-assert.equal(names.at(-1), '20261204000024_curriculum_provenance_integrity');
+const provenance = '20261204000024_curriculum_provenance_integrity';
+const curriculumMigrations = names.filter(name => name <= provenance);
+const hostedStagingMigrations = names.filter(name => name < provenance ||
+  name === '20261207000025_continuity_kernel' || name === '20261208000027_account_workspace_preference');
+assert.equal(curriculumMigrations.at(-2), '20261202000023_personal_curriculum');
+assert.equal(curriculumMigrations.at(-1), provenance);
 
 function deploy(directory, url) {
   const result = spawnSync(process.execPath, [prismaCli, 'migrate', 'deploy', '--schema', join(directory, 'prisma/schema.prisma')], {
@@ -69,16 +74,16 @@ async function verifyIdentityConstraint(db) {
 }
 
 test('fresh PostgreSQL databases migrate to the complete seven-field source identity', async () => disposable(async ({ db, directory, schema, url }) => {
-  copyMigrations(directory, () => true);
+  copyMigrations(directory, name => curriculumMigrations.includes(name));
   deploy(directory, url);
   await identityIndex(db, schema);
   await db.curriculumSource.create({ data: source('original') });
   await verifyIdentityConstraint(db);
-  assert.equal(await db.$queryRawUnsafe('SELECT count(*)::int AS count FROM "_prisma_migrations"').then(rows => rows[0].count), names.length);
+  assert.equal(await db.$queryRawUnsafe('SELECT count(*)::int AS count FROM "_prisma_migrations"').then(rows => rows[0].count), curriculumMigrations.length);
 }));
 
 test('populated migration 23 databases upgrade additively without rewriting source rows', async () => disposable(async ({ db, directory, schema, url }) => {
-  copyMigrations(directory, name => name !== '20261204000024_curriculum_provenance_integrity');
+  copyMigrations(directory, name => name < provenance);
   deploy(directory, url);
   const original = await db.curriculumSource.create({ data: source('original') });
   const before = await db.$queryRawUnsafe('SELECT indexname FROM pg_indexes WHERE schemaname=$1 AND tablename=$2', schema, 'curriculum_sources');
@@ -90,5 +95,55 @@ test('populated migration 23 databases upgrade additively without rewriting sour
   assert.deepEqual(await db.curriculumSource.findUnique({ where: { id: original.id } }), original);
   await identityIndex(db, schema);
   await verifyIdentityConstraint(db);
-  assert.equal(await db.$queryRawUnsafe('SELECT count(*)::int AS count FROM "_prisma_migrations"').then(rows => rows[0].count), names.length);
+  assert.equal(await db.$queryRawUnsafe('SELECT count(*)::int AS count FROM "_prisma_migrations"').then(rows => rows[0].count), curriculumMigrations.length);
+}));
+
+test('the hosted Prisma history upgrades every role and retains existing curriculum and account work', async () => disposable(async ({ db, directory, url }) => {
+  copyMigrations(directory, name => hostedStagingMigrations.includes(name));
+  deploy(directory, url);
+  const uid = 'retained-student';
+  const workspaceId = 'retained-workspace';
+  const activityId = 'retained-lesson';
+  await db.person.create({ data: { uid } });
+  await db.workspace.create({ data: { id: workspaceId, uid, name: 'My workspace', slug: workspaceId, isPersonal: true } });
+  await db.workspaceMembership.create({ data: { uid, workspaceId, role: 'OWNER', source: 'direct' } });
+  await db.activity.create({ data: { id: activityId, uid, workspaceId, kind: 'LEARN',
+    objectType: 'lesson', objectId: 'fixture-lesson', route: '/dashboard/learn',
+    title: 'Fixture lesson', currentStep: 'check', revision: 3 } });
+  const draft = await db.activityDraft.create({ data: { activityId, uid, workspaceId, kind: 'answer',
+    content: { answer: 'My saved answer' }, contentDigest: 'd'.repeat(64), revision: 3 } });
+  const settings = await db.accountPreference.create({ data: { uid, lastWorkspaceId: workspaceId, revision: 7 } });
+  const publishedSource = await db.curriculumSource.create({ data: source('retained-source') });
+  const receipts = () => db.$queryRaw`SELECT migration_name AS name, checksum, id, finished_at
+    FROM "_prisma_migrations" ORDER BY migration_name`;
+  const prior = await receipts();
+  assert.deepEqual(prior.map(row => row.name), hostedStagingMigrations);
+
+  copyMigrations(directory, () => true);
+  const artifact = join(directory, 'prisma/migrations');
+  const before = await verifyPrismaLedger(db, artifact);
+  assert.deepEqual(before.pending, names.filter(name => !hostedStagingMigrations.includes(name)));
+  assert.ok(before.pending.includes(provenance));
+  assert.ok(before.pending.includes('20261208000026_library_reading_positions'));
+  await assert.rejects(verifyPrismaLedger(db, artifact, true), /missing release migrations/);
+  deploy(directory, url);
+  assert.deepEqual(await verifyPrismaLedger(db, artifact, true), { applied: names, pending: [] });
+  assert.deepEqual((await receipts()).filter(row => hostedStagingMigrations.includes(row.name)), prior);
+  assert.deepEqual(await db.curriculumSource.findUnique({ where: { id: publishedSource.id } }), publishedSource);
+  assert.deepEqual(await db.activityDraft.findUnique({ where: { activityId } }), draft);
+  const actual = await db.accountPreference.findUnique({ where: { uid } });
+  assert.deepEqual({ lastWorkspaceId: actual.lastWorkspaceId, revision: actual.revision }, {
+    lastWorkspaceId: settings.lastWorkspaceId, revision: settings.revision,
+  });
+  assert.equal(await db.workspaceMembership.count({ where: { uid, workspaceId, role: 'OWNER' } }), 1);
+
+  for (const table of ['classrooms', 'guardian_links', 'career_goals', 'organization_cohorts', 'organization_notification_reads']) {
+    const [row] = await db.$queryRaw`SELECT to_regclass(${table}) IS NOT NULL AS present`;
+    assert.equal(row.present, true, `Missing release table ${table}`);
+  }
+  const upgraded = await receipts();
+  deploy(directory, url);
+  assert.deepEqual(await receipts(), upgraded);
+  await db.$executeRaw`UPDATE "_prisma_migrations" SET checksum = 'changed' WHERE migration_name = ${provenance}`;
+  await assert.rejects(verifyPrismaLedger(db, artifact), /differs from the release artifact/);
 }));
