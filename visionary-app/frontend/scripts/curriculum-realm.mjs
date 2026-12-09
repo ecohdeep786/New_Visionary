@@ -194,6 +194,13 @@ export async function startCurriculumRealm({ root, workDir, config: override = {
     app, admin, f, bundles, importCurriculumBundle, base, apiPort,
     logs: () => ({ previewLog, emulatorLog }),
     async close() {
+      if (app && config.syntheticBuildAppRuntime) {
+        // Drain the compiled HTTP handlers before closing their Firestore client.
+        const server = app.getHttpServer();
+        const deadline = setTimeout(() => server.closeAllConnections(), 7500);
+        try { await new Promise(resolve => server.close(resolve)); }
+        finally { clearTimeout(deadline); }
+      }
       if (preview) spawnSync('taskkill', ['/PID', String(preview.pid), '/T', '/F'], { windowsHide: true });
       if (app) await app.close().catch(() => {});
       if (emulators) spawnSync('taskkill', ['/PID', String(emulators.pid), '/T', '/F'], { windowsHide: true });

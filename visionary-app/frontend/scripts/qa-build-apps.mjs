@@ -225,6 +225,8 @@ try {
 
   await first.goto(realm.base + runRoute);
   await samples(first, 4);
+  await frame(first).getByLabel('Sample quantity').press('Enter');
+  await samples(first, 5);
   await button(first, 'Review & deploy').click();
   const review = first.getByRole('dialog');
   await frame(review, 'Artifact to deploy').getByText('Samples: 0', { exact: true }).waitFor();
@@ -249,9 +251,10 @@ try {
   assert.equal(release.deployment.artifactDigest, digest(release.artifactHtml));
   proof.release = { revision: release.deployment.projectRevision, artifactDigest: release.deployment.artifactDigest };
   await first.goto(realm.base + runRoute);
-  await samples(first, 4);
+  await samples(first, 5);
   await first.screenshot({ path: join(evidence, 'interactive-preview-desktop.png') });
   note('Reviewed publication pinned the initial artifact. Its independent app state reopened on a second device while the saved run retained its own state.');
+  await Promise.all([first, second, other, releasePage].map(page => page.waitForLoadState('networkidle')));
   proof.passed = true;
 
   if (process.env.VISIONARY_BUILD_APP_QA_PREVIEW === 'true') {
@@ -266,6 +269,7 @@ try {
   console.error(error);
   throw error;
 } finally {
+  await writeFile(join(evidence, 'release-evidence.json'), JSON.stringify(proof, null, 2));
   await browser?.close();
   await running?.catch(() => undefined);
   await pool?.end();
@@ -277,6 +281,5 @@ try {
   await realm?.close();
   actionServer.close();
   actionServer.closeAllConnections();
-  await writeFile(join(evidence, 'release-evidence.json'), JSON.stringify(proof, null, 2));
   console.log('Evidence directory', evidence);
 }
