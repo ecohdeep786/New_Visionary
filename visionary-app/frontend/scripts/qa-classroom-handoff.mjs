@@ -1,0 +1,173 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { mkdtemp, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+import { startCurriculumRealm } from './curriculum-realm.mjs';
+import { liveIdentity, loginViaUi } from './qa-session.mjs';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const databaseUrl = process.env.DATA_TEST_DATABASE_URL;
+assert.ok(databaseUrl, 'Use a disposable PostgreSQL database.');
+const workDir = await mkdtemp(join(tmpdir(), 'visionary-classroom-handoff-'));
+const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+const reviewerUid = 'qa-reviewer-' + randomUUID();
+const password = 'Classroom-' + randomBytes(18).toString('hex');
+const proof = { commit, environment: 'Compiled SSR with disposable PostgreSQL and Firebase emulators', assertions: [], passed: false };
+const note = message => { proof.assertions.push(message); console.log(message); };
+const listeners = await Promise.all(Array.from({ length: 5 }, async () => {
+  const listener = createServer();
+  await new Promise((resolve, reject) => listener.once('error', reject).listen(0, '127.0.0.1', resolve));
+  return listener;
+}));
+const [pagePort, apiPort, authPort, firestorePort, hubPort] = listeners.map(listener => listener.address().port);
+await Promise.all(listeners.map(listener => new Promise(resolve => listener.close(resolve))));
+const base = 'http://127.0.0.1:' + pagePort;
+const insights = '/classroom/insights';
+const insightsPage = '/dashboard/insights';
+let realm, browser;
+
+async function request(page, uid, path, data, status = 200) {
+  const headers = { Accept: 'application/json', 'X-Visionary-Account': uid };
+  const response = data === undefined ? await page.request.get(base + path, { headers }) : await page.request.post(base + path, {
+    headers: { ...headers, Origin: base, 'X-CSRF-Token': (await (await page.request.get(base + '/api/auth/csrf')).json()).token }, data,
+  });
+  const body = await response.json();
+  assert.equal(response.status(), status, body.message ?? path);
+  if (data === undefined && path.startsWith('/api/workspaces/') && status === 200) assert.match(response.headers()['cache-control'], /no-store/);
+  return body;
+}
+
+const profiles = {
+  teacher: { teacher_category: 'school', board: 'CBSE', medium: 'English', teacher_role: 'subject_teacher' },
+  student: { education_stage: 'school', board: 'CBSE', grade_level: 'Class 9', medium: 'English' },
+  parent: { parent_relation: 'guardian', child_stage: 'school', board: 'CBSE', grade_level: 'Class 9', medium: 'English' },
+};
+
+async function signIn(email) {
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await loginViaUi(page, base, { email, password });
+  return page;
+}
+
+async function account(role, name, uid = randomUUID()) {
+  const email = uid + '@example.test';
+  await realm.admin.createUser({ uid, email, password, emailVerified: true });
+  const page = await signIn(email);
+  await request(page, uid, '/api/auth/onboarding',
+    { full_name: name, age_band: 'adult', identity: role, preferred_language: 'en', ...profiles[role] }, 201);
+  await request(page, uid, '/api/auth/onboarding/introduction', {}, 201);
+  await request(page, uid, '/api/account/workspace/provision', { commandId: randomUUID(), payload: { source: 'manual' } }, 201);
+  await page.goto(base + '/dashboard/home', { waitUntil: 'domcontentloaded' });
+  await page.locator('.workspace-shell').waitFor();
+  const identity = await liveIdentity(page);
+  assert.ok(identity?.workspaceId);
+  assert.equal(identity.personId, uid);
+  assert.equal(identity.role, role);
+  return { page, uid, email, workspaceId: identity.workspaceId };
+}
+
+const workPath = (actor, path) => '/api/workspaces/' + actor.workspaceId + path;
+const read = (actor, path, status) => request(actor.page, actor.uid, workPath(actor, path), undefined, status);
+const command = (actor, path, input, versioned = true) => request(actor.page, actor.uid, workPath(actor, path),
+  { ...(versioned ? { version: 1 } : {}), commandId: randomUUID(), ...input });
+async function serverMarkup(page, path) {
+  const response = await page.request.get('http://127.0.0.1:' + apiPort + path);
+  assert.equal(response.status(), 200);
+  assert.equal(response.headers()['x-visionary-revision'], commit);
+  assert.match(response.headers()['cache-control'], /no-store/);
+  return (await response.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+}
+
+try {
+  Object.assign(process.env, { DATA_CLASSROOM_ENABLED: 'true', DATA_GUARDIAN_ENABLED: 'true', DATA_GUARDIAN_REVIEWER_UIDS: reviewerUid });
+  realm = await startCurriculumRealm({ root, workDir, databaseUrl, note, config: { base, apiPort,
+    authHost: '127.0.0.1:' + authPort, firestoreHost: '127.0.0.1:' + firestorePort, hubPort,
+    isolatedFrontendBuild: true, productionDocumentsCommit: commit } });
+  browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--no-proxy-server'] });
+  const teacher = await account('teacher', 'Mathematics teacher');
+  const learner = await account('student', 'Mathematics learner');
+  const parent = await account('parent', 'Verified guardian');
+  const reviewer = await account('teacher', 'Authorized reviewer', reviewerUid);
+  const className = 'Fractions workshop';
+  const { id: classId } = await command(teacher, '/classes', { name: className, subject: 'Mathematics' });
+  const classPath = '/classes/' + classId;
+  await command(learner, '/classes/join', { code: (await read(teacher, classPath)).classroom.joinCode });
+  const title = 'Explain equivalent fractions';
+  const answer = 'Four quarters cover the same area as two halves.';
+  const feedback = 'Your drawing explains why the whole stays the same.';
+  const assignment = await command(teacher, classPath + '/assignments', { title, instructions: 'Compare the two diagrams.', maxPoints: 10 });
+  const assignmentPath = '/assignments/' + assignment.id;
+  await command(teacher, assignmentPath + '/publish', { expectedRevision: assignment.revision });
+  const { id: submissionId } = await command(learner, assignmentPath + '/submissions', {});
+  const submissionPath = '/submissions/' + submissionId;
+  const draft = await command(learner, submissionPath + '/draft', { expectedRevision: 1, step: 'review', answer });
+  assert.deepEqual((await read(teacher, insights)).totals, { classes: 1, learners: 1, assignments: 1, pendingReviews: 0 });
+  await read(learner, insights, 404);
+  assert.deepEqual((await read(reviewer, insights)).totals, { classes: 0, learners: 0, assignments: 0, pendingReviews: 0 });
+  await request(reviewer.page, reviewer.uid, workPath(teacher, insights), undefined, 404);
+  await read(reviewer, insights + '?after=' + classId, 404);
+  assert.ok(!(await serverMarkup(reviewer.page, insightsPage)).includes(className));
+
+  await command(learner, submissionPath + '/revisions', { expectedRevision: draft.revision });
+  const report = await read(teacher, insights);
+  assert.deepEqual(report.totals, { classes: 1, learners: 1, assignments: 1, pendingReviews: 1 });
+  assert.deepEqual(report.items, [{ classId, name: className, subject: 'Mathematics', learners: 1, assignments: 1, pendingReviews: 1 }]);
+  const secondTeacher = await signIn(teacher.email);
+  const html = await serverMarkup(secondTeacher, insightsPage);
+  assert.ok(html.includes(className) && html.includes('Submissions awaiting review 1') && !html.includes(answer));
+  await secondTeacher.goto(base + insightsPage, { waitUntil: 'domcontentloaded' });
+  await secondTeacher.getByRole('link', { name: 'Review submissions 1', exact: true }).click();
+  await secondTeacher.getByRole('heading', { name: 'Review queue', exact: true }).waitFor();
+  await secondTeacher.getByText(title, { exact: true }).first().waitFor();
+  assert.equal((await read(teacher, classPath + '/review-queue')).items[0].submissionId, submissionId);
+  note('Teacher Insights SSR and review links tracked the learner’s current submission. Another teacher and the learner could not read the private report.');
+
+  const review = await command(teacher, submissionPath + '/reviews', { expectedRevision: 0, submissionRevision: 1, feedback, points: 8 });
+  assert.equal((await read(teacher, insights)).totals.pendingReviews, 1);
+  assert.ok(!JSON.stringify(await read(learner, submissionPath)).includes(feedback));
+  await command(teacher, submissionPath + '/finalize', { expectedRevision: review.revision, submissionRevision: 1 });
+  assert.equal((await read(teacher, insights)).totals.pendingReviews, 0);
+  const graded = await read(learner, submissionPath);
+  assert.equal(graded.state, 'graded');
+  assert.equal(graded.history[0].review.feedback, feedback);
+  assert.equal(graded.history[0].review.points, 8);
+  note('A private review left the item pending. Releasing the grade cleared Insights and made the released feedback and score available to the learner.');
+
+  const link = (actor, input) => command(actor, '/guardian/links', input, false);
+  const { id: linkId } = await link(learner, { action: 'invite' });
+  const claimed = await link(parent, { action: 'claim', linkId });
+  const reportPath = '/guardian/children/' + linkId + '/reports';
+  assert.equal((await read(parent, reportPath)).report, null);
+  const day = offset => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+  const verified = await link(reviewer, { action: 'review', linkId, expectedRevision: claimed.revision,
+    expires: day(30), proofRef: 'proof_' + randomUUID().replaceAll('-', '') });
+  const consent = await link(learner, { action: 'consent', linkId, expectedRevision: verified.revision, from: day(-7),
+    to: day(0), expires: day(21), name: 'Mathematics learner' });
+  const snapshot = await read(parent, reportPath);
+  assert.equal(snapshot.report.reviews, 1);
+  for (const privateText of [title, answer, feedback]) assert.ok(!JSON.stringify(snapshot).includes(privateText));
+  const parentUrl = '/dashboard/reports?' + new URLSearchParams({ child: linkId, period: snapshot.report.id, section: 'updates' });
+  const parentHtml = await serverMarkup(parent.page, parentUrl);
+  assert.ok(parentHtml.includes('Teacher updates') && parentHtml.includes('Released classroom reviews') && !parentHtml.includes(feedback));
+  await command(learner, '/guardian/links/' + linkId + '/revoke', { expectedRevision: consent.revision }, false);
+  assert.equal((await read(parent, reportPath)).report, null);
+  assert.ok(!(await serverMarkup(parent.page, parentUrl)).includes('Released classroom reviews'));
+  note('The guardian received one released review in the fixed, consented aggregate. Private responses and feedback stayed with the classroom, and revocation removed the report from SSR.');
+
+  const enrollment = (await read(teacher, classPath + '/roster')).items[0];
+  await command(teacher, classPath + '/roster/' + enrollment.enrollmentId + '/revoke', {});
+  assert.deepEqual((await read(teacher, insights)).totals, { classes: 1, learners: 0, assignments: 1, pendingReviews: 0 });
+  proof.passed = true;
+} finally {
+  const evidence = join(workDir, 'proof.json');
+  await writeFile(evidence, JSON.stringify(proof, null, 2) + '\n');
+  console.log('Evidence ' + evidence);
+  await browser?.close();
+  await realm?.close();
+}

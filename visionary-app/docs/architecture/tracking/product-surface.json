@@ -11518,6 +11518,7 @@
         "frontend/src/components/dashboard/GuideMark.jsx",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
+        "frontend/src/components/dashboard/TeacherInsights.jsx",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx",
         "frontend/src/components/dashboard/WorkspaceEmptyState.jsx",
         "frontend/src/components/dashboard/WorkspaceIntro.jsx",
@@ -11744,6 +11745,7 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:78:7",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:84:25",
+        "frontend/src/components/dashboard/TeacherInsights.jsx:42:9",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
@@ -11754,10 +11756,10 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:25:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:27:35",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:28:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:44:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:27:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:29:35",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:30:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:47:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -11804,6 +11806,7 @@
         "frontend/src/components/dashboard/GuideMark.jsx",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
+        "frontend/src/components/dashboard/TeacherInsights.jsx",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx",
         "frontend/src/components/dashboard/WorkspaceEmptyState.jsx",
         "frontend/src/components/dashboard/WorkspaceIntro.jsx",
@@ -12030,6 +12033,7 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:78:7",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:84:25",
+        "frontend/src/components/dashboard/TeacherInsights.jsx:42:9",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
@@ -12040,10 +12044,10 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:25:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:27:35",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:28:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:44:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:27:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:29:35",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:30:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:47:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -12090,6 +12094,7 @@
         "frontend/src/components/dashboard/GuideMark.jsx",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
+        "frontend/src/components/dashboard/TeacherInsights.jsx",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx",
         "frontend/src/components/dashboard/WorkspaceEmptyState.jsx",
         "frontend/src/components/dashboard/WorkspaceIntro.jsx",
@@ -12316,6 +12321,7 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:78:7",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:84:25",
+        "frontend/src/components/dashboard/TeacherInsights.jsx:42:9",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
@@ -12326,10 +12332,10 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:25:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:27:35",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:28:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:44:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:27:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:29:35",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:30:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:47:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -12376,6 +12382,7 @@
         "frontend/src/components/dashboard/GuideMark.jsx",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
+        "frontend/src/components/dashboard/TeacherInsights.jsx",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx",
         "frontend/src/components/dashboard/WorkspaceEmptyState.jsx",
         "frontend/src/components/dashboard/WorkspaceIntro.jsx",
@@ -12602,6 +12609,7 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:78:7",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:84:25",
+        "frontend/src/components/dashboard/TeacherInsights.jsx:42:9",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
@@ -12612,10 +12620,10 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:25:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:27:35",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:28:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:44:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:27:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:29:35",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:30:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:47:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -13414,6 +13422,7 @@
         "frontend/src/components/dashboard/OrganizationReportExport.jsx",
         "frontend/src/components/dashboard/PortfolioVersion.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
+        "frontend/src/components/dashboard/TeacherInsights.jsx",
         "frontend/src/components/dashboard/UnavailableRecord.jsx",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx",
         "frontend/src/components/dashboard/WorkspaceEmptyState.jsx",
@@ -13694,6 +13703,7 @@
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:78:7",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:84:25",
         "frontend/src/components/dashboard/PortfolioVersion.jsx:16:7",
+        "frontend/src/components/dashboard/TeacherInsights.jsx:42:9",
         "frontend/src/components/dashboard/UnavailableRecord.jsx:16:5",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
@@ -13715,10 +13725,10 @@
         "frontend/src/pages/dashboard/AccountCareer.jsx:169:20",
         "frontend/src/pages/dashboard/AccountCareer.jsx:191:7",
         "frontend/src/pages/dashboard/AccountCareer.jsx:211:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:25:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:27:35",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:28:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:44:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:27:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:29:35",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:30:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:47:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9",
         "frontend/src/pages/dashboard/TeachingRooms.jsx:29:7",
@@ -13779,6 +13789,7 @@
         "frontend/src/components/dashboard/OrganizationReportExport.jsx",
         "frontend/src/components/dashboard/PortfolioVersion.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
+        "frontend/src/components/dashboard/TeacherInsights.jsx",
         "frontend/src/components/dashboard/UnavailableRecord.jsx",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx",
         "frontend/src/components/dashboard/WorkspaceEmptyState.jsx",
@@ -14059,6 +14070,7 @@
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:78:7",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:84:25",
         "frontend/src/components/dashboard/PortfolioVersion.jsx:16:7",
+        "frontend/src/components/dashboard/TeacherInsights.jsx:42:9",
         "frontend/src/components/dashboard/UnavailableRecord.jsx:16:5",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
@@ -14080,10 +14092,10 @@
         "frontend/src/pages/dashboard/AccountCareer.jsx:169:20",
         "frontend/src/pages/dashboard/AccountCareer.jsx:191:7",
         "frontend/src/pages/dashboard/AccountCareer.jsx:211:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:25:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:27:35",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:28:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:44:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:27:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:29:35",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:30:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:47:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9",
         "frontend/src/pages/dashboard/TeachingRooms.jsx:29:7",
@@ -14145,6 +14157,7 @@
         "frontend/src/components/dashboard/OrganizationReportExport.jsx",
         "frontend/src/components/dashboard/PortfolioVersion.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
+        "frontend/src/components/dashboard/TeacherInsights.jsx",
         "frontend/src/components/dashboard/UnavailableRecord.jsx",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx",
         "frontend/src/components/dashboard/WorkspaceEmptyState.jsx",
@@ -14428,6 +14441,7 @@
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:78:7",
         "frontend/src/components/dashboard/OrganizationReportExport.jsx:84:25",
         "frontend/src/components/dashboard/PortfolioVersion.jsx:16:7",
+        "frontend/src/components/dashboard/TeacherInsights.jsx:42:9",
         "frontend/src/components/dashboard/UnavailableRecord.jsx:16:5",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
@@ -14449,10 +14463,10 @@
         "frontend/src/pages/dashboard/AccountCareer.jsx:169:20",
         "frontend/src/pages/dashboard/AccountCareer.jsx:191:7",
         "frontend/src/pages/dashboard/AccountCareer.jsx:211:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:25:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:27:35",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:28:7",
-        "frontend/src/pages/dashboard/OrganizationRooms.jsx:44:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:27:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:29:35",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:30:7",
+        "frontend/src/pages/dashboard/OrganizationRooms.jsx:47:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9",
         "frontend/src/pages/dashboard/TeachingRooms.jsx:29:7",
@@ -15624,7 +15638,7 @@
       "controller": "ClassroomController",
       "handler": "assignment",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 126,
+      "line": 132,
       "column": 3
     },
     {
@@ -15633,7 +15647,7 @@
       "controller": "ClassroomController",
       "handler": "draftAssignment",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 132,
+      "line": 138,
       "column": 3
     },
     {
@@ -15642,7 +15656,7 @@
       "controller": "ClassroomController",
       "handler": "publish",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 139,
+      "line": 145,
       "column": 3
     },
     {
@@ -15651,7 +15665,7 @@
       "controller": "ClassroomController",
       "handler": "startSubmission",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 146,
+      "line": 152,
       "column": 3
     },
     {
@@ -15777,7 +15791,7 @@
       "controller": "ClassroomController",
       "handler": "create",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 67,
+      "line": 73,
       "column": 3
     },
     {
@@ -15786,7 +15800,7 @@
       "controller": "ClassroomController",
       "handler": "detail",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 81,
+      "line": 87,
       "column": 3
     },
     {
@@ -15795,7 +15809,7 @@
       "controller": "ClassroomController",
       "handler": "createAssignment",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 118,
+      "line": 124,
       "column": 3
     },
     {
@@ -15804,7 +15818,7 @@
       "controller": "ClassroomController",
       "handler": "gradebook",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 103,
+      "line": 109,
       "column": 3
     },
     {
@@ -15813,7 +15827,7 @@
       "controller": "ClassroomController",
       "handler": "saveGradebook",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 110,
+      "line": 116,
       "column": 3
     },
     {
@@ -15822,7 +15836,7 @@
       "controller": "ClassroomController",
       "handler": "classLibrary",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 60,
+      "line": 66,
       "column": 3
     },
     {
@@ -15831,7 +15845,7 @@
       "controller": "ClassroomController",
       "handler": "reviewQueue",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 53,
+      "line": 59,
       "column": 3
     },
     {
@@ -15840,7 +15854,7 @@
       "controller": "ClassroomController",
       "handler": "roster",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 88,
+      "line": 94,
       "column": 3
     },
     {
@@ -15849,7 +15863,7 @@
       "controller": "ClassroomController",
       "handler": "revoke",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 95,
+      "line": 101,
       "column": 3
     },
     {
@@ -15858,7 +15872,16 @@
       "controller": "ClassroomController",
       "handler": "join",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 74,
+      "line": 80,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspaces/:workspaceId/classroom/insights",
+      "controller": "ClassroomController",
+      "handler": "insights",
+      "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
+      "line": 47,
       "column": 3
     },
     {
@@ -16101,7 +16124,7 @@
       "controller": "ClassroomController",
       "handler": "learners",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 47,
+      "line": 53,
       "column": 3
     },
     {
@@ -16587,7 +16610,7 @@
       "controller": "ClassroomController",
       "handler": "submission",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 153,
+      "line": 159,
       "column": 3
     },
     {
@@ -16596,7 +16619,7 @@
       "controller": "ClassroomController",
       "handler": "adopt",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 204,
+      "line": 210,
       "column": 3
     },
     {
@@ -16605,7 +16628,7 @@
       "controller": "ClassroomController",
       "handler": "draftSubmission",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 197,
+      "line": 203,
       "column": 3
     },
     {
@@ -16614,7 +16637,7 @@
       "controller": "ClassroomController",
       "handler": "finalize",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 232,
+      "line": 238,
       "column": 3
     },
     {
@@ -16623,7 +16646,7 @@
       "controller": "ClassroomController",
       "handler": "returnWork",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 225,
+      "line": 231,
       "column": 3
     },
     {
@@ -16632,7 +16655,7 @@
       "controller": "ClassroomController",
       "handler": "draftReview",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 218,
+      "line": 224,
       "column": 3
     },
     {
@@ -16641,7 +16664,7 @@
       "controller": "ClassroomController",
       "handler": "submit",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 211,
+      "line": 217,
       "column": 3
     },
     {
@@ -16650,7 +16673,7 @@
       "controller": "ClassroomController",
       "handler": "study",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 159,
+      "line": 165,
       "column": 3
     },
     {
@@ -16659,7 +16682,7 @@
       "controller": "ClassroomController",
       "handler": "saveStudy",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 166,
+      "line": 172,
       "column": 3
     },
     {
@@ -16668,7 +16691,7 @@
       "controller": "ClassroomController",
       "handler": "answerStudy",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 173,
+      "line": 179,
       "column": 3
     },
     {
@@ -16677,7 +16700,7 @@
       "controller": "ClassroomController",
       "handler": "openStudyGuide",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 180,
+      "line": 186,
       "column": 3
     },
     {
@@ -16686,7 +16709,7 @@
       "controller": "ClassroomController",
       "handler": "retryStudy",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "line": 190,
+      "line": 196,
       "column": 3
     },
     {
@@ -45837,6 +45860,47 @@
       "hostedVerified": false
     },
     {
+      "id": "frontend/src/components/dashboard/TeacherInsights.jsx:42:9",
+      "file": "frontend/src/components/dashboard/TeacherInsights.jsx",
+      "line": 42,
+      "column": 9,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => insights.refetch()}"
+        }
+      ],
+      "calls": [
+        "insights.refetch"
+      ],
+      "disabled": null,
+      "declarationSha256": "cd6262ded80dcec9e3d7c8463d99b691a60b0d3ffcdfd8211ca332bbc8d9909a",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reads class, active learner, assignment and review totals for the current teacher workspace and links to the review queue.",
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/classroom/insights",
+        "GET /api/workspaces/:workspaceId/classes/:classId/review-queue"
+      ],
+      "hostedVerified": false
+    },
+    {
       "id": "frontend/src/components/dashboard/TutorScene.jsx:56:5",
       "file": "frontend/src/components/dashboard/TutorScene.jsx",
       "line": 56,
@@ -57438,9 +57502,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/OrganizationRooms.jsx:25:7",
+      "id": "frontend/src/pages/dashboard/OrganizationRooms.jsx:27:7",
       "file": "frontend/src/pages/dashboard/OrganizationRooms.jsx",
-      "line": 25,
+      "line": 27,
       "column": 7,
       "tag": "button",
       "events": [],
@@ -57468,9 +57532,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/OrganizationRooms.jsx:27:35",
+      "id": "frontend/src/pages/dashboard/OrganizationRooms.jsx:29:35",
       "file": "frontend/src/pages/dashboard/OrganizationRooms.jsx",
-      "line": 27,
+      "line": 29,
       "column": 35,
       "tag": "input",
       "events": [],
@@ -57498,9 +57562,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/OrganizationRooms.jsx:28:7",
+      "id": "frontend/src/pages/dashboard/OrganizationRooms.jsx:30:7",
       "file": "frontend/src/pages/dashboard/OrganizationRooms.jsx",
-      "line": 28,
+      "line": 30,
       "column": 7,
       "tag": "select",
       "events": [],
@@ -57528,9 +57592,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/OrganizationRooms.jsx:44:7",
+      "id": "frontend/src/pages/dashboard/OrganizationRooms.jsx:47:7",
       "file": "frontend/src/pages/dashboard/OrganizationRooms.jsx",
-      "line": 44,
+      "line": 47,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -66239,6 +66303,10 @@
       "sourceSha256": "c89f90dae726e17d90545eee2db41646f3dfa90736530c0c6a0b98da32627f62"
     },
     {
+      "file": "frontend/src/components/dashboard/TeacherInsights.jsx",
+      "sourceSha256": "a5b0dca74ddc0e5e22d29fe7af9cdca5f6abc391093838613e59bf669558f4f0"
+    },
+    {
       "file": "frontend/src/components/dashboard/TutorScene.jsx",
       "sourceSha256": "fc160adedd4fe5ee70ff67f26222cc215d048192457600901569bc3369d05a78"
     },
@@ -66668,7 +66736,7 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "1e09a2f1dabec4a12c6d9e9d20ddbe8e55712b123be164a05ea78dad3507a2a1"
+      "sourceSha256": "c95f289903ba63cf9e6a63eeb7ade8382e6a093cd93c85db7437c6ed379f1d50"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
@@ -66996,7 +67064,7 @@
     },
     {
       "file": "frontend/src/lib/primaryWorkspaceCopy.js",
-      "sourceSha256": "142d5922b1dbc185264cb08a41ad31fda14e30b415a3679a9a4f5ce5a52876b3"
+      "sourceSha256": "b18d4dcb8e14c180bbfa460d7a3bebb0c99f9fc67c79d960b8702eb8f203b94d"
     },
     {
       "file": "frontend/src/lib/privacyCopy.js",
@@ -67176,7 +67244,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/OrganizationRooms.jsx",
-      "sourceSha256": "10f1ee388918b725a2d52cd0014c2638ca5198ecca86fa14c46f23bc8e853703"
+      "sourceSha256": "003c79837a6a48bc63249bad9d8882deb7a6368dee91f3380d54c853706d1e7a"
     },
     {
       "file": "frontend/src/pages/dashboard/Plans.jsx",
@@ -67344,7 +67412,7 @@
     },
     {
       "file": "frontend/src/services/classroomClient.js",
-      "sourceSha256": "3bcf922695069a1276efa178ab37ab6d5e9e995ff7ef06248a6d1ad71a0291a8"
+      "sourceSha256": "85652c85d0cb2d452da8ff958948d15d0c1cfbea71fad319bf17c1d341a3aa21"
     },
     {
       "file": "frontend/src/services/classroomCurriculum.js",
@@ -67574,7 +67642,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "sourceSha256": "f51ce1e199dce15ea79d187d97f26993622d047a091ae6b5d31d2f6035dcf6d7"
+      "sourceSha256": "95c0217c0bcffb8331074660eb2788e7bbe840c071f558741f750788af4f9467"
     },
     {
       "file": "backend/upstream/backend/src/consent/product-consent.controller.ts",
@@ -69760,6 +69828,21 @@
           "POST /api/workspaces/:workspaceId/submissions/:submissionId/reviews"
         ]
       },
+      "frontend/src/components/dashboard/TeacherInsights.jsx": {
+        "profile": "authenticated-account",
+        "state": "connected",
+        "execution": "server",
+        "reason": "Reads class, active learner, assignment and review totals for the current teacher workspace and links to the review queue.",
+        "followUp": [
+          "ROLE-01",
+          "ROLE-02",
+          "SYNC-02"
+        ],
+        "endpoints": [
+          "GET /api/workspaces/:workspaceId/classroom/insights",
+          "GET /api/workspaces/:workspaceId/classes/:classId/review-queue"
+        ]
+      },
       "frontend/src/pages/dashboard/AccountLearners.jsx": {
         "profile": "authenticated-account",
         "state": "connected",
@@ -71154,6 +71237,7 @@
           "GET /api/workspaces/:workspaceId/classes/:classId/library",
           "GET /api/workspaces/:workspaceId/classes/:classId/review-queue",
           "GET /api/workspaces/:workspaceId/learners",
+          "GET /api/workspaces/:workspaceId/classroom/insights",
           "GET /api/workspaces/:workspaceId/classroom/library",
           "GET /api/workspaces/:workspaceId/assignments/:assignmentId",
           "GET /api/workspaces/:workspaceId/submissions/:submissionId",
@@ -71576,12 +71660,12 @@
   },
   "counts": {
     "routes": 72,
-    "registeredEndpoints": 245,
-    "controlDeclarations": 1348,
-    "routeReachableDeclarations": 1295,
-    "controlFiles": 196,
+    "registeredEndpoints": 246,
+    "controlDeclarations": 1349,
+    "routeReachableDeclarations": 1296,
+    "controlFiles": 197,
     "states": {
-      "connected": 1212,
+      "connected": 1213,
       "preview": 18,
       "missing": 58,
       "intentionally-unreleased": 60

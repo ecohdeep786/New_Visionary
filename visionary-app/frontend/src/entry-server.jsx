@@ -25,7 +25,7 @@ import { sourceRevisionParameter } from './services/projectSourceClient';
 import { preloadProjectRuns } from './services/projectRunClient';
 import { deploymentAddress, readProjectRelease } from './services/projectDeploymentClient';
 import { copilotAddress } from './services/projectCopilotClient';
-import { classroomClient, classroomRole, classroomSelection, learnerDirectorySelection, loadClassroomPage } from './services/classroomClient';
+import { classroomClient, classroomRole, classroomSelection, learnerDirectorySelection, loadClassroomPage, teachingInsightsAfter } from './services/classroomClient';
 import { curriculumCatalogSelection } from './services/classroomCurriculum';
 import { createLearningClosure, listPracticeQueue, listPracticeTracks, listRecentLearning, listSavedLearning } from './services/connectedLearning';
 import { chapterStudyPage, chapterStudyPositionsKey, learningResumeClient, publishedStudyPositionKey, readChapterStudyPositions,
@@ -207,6 +207,11 @@ async function learningPage(url, account, workspace, read, preference) {
   }
   const share = /^\/dashboard\/portfolio\/([^/]+)$/.exec(pathname);
   if (share) addQuery(portfolioKey(uid, share[1]), readPortfolio(uid, share[1], currentAccount, read));
+  if (pathname === '/dashboard/insights' && account.identity === 'teacher') {
+    const after = teachingInsightsAfter(searchParams);
+    const teaching = classroomClient({ personId: uid, workspaceId, role: account.identity }, () => true, currentAccount, read);
+    add('teaching-insights', [after], teaching.insights(after));
+  }
   if (home || (ask && !sessionId)) add('learning-overview', [], history());
   if (home || practice) {
     add('practice-queue', [], listPracticeQueue(uid, { workspaceId, currentAccount, request })

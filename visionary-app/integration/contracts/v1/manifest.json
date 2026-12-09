@@ -199,6 +199,7 @@
     "GET /api/workspaces/:workspaceId/classes/:classId/library": "existing-json",
     "GET /api/workspaces/:workspaceId/classes/:classId/review-queue": "existing-json",
     "GET /api/workspaces/:workspaceId/learners": "existing-json",
+    "GET /api/workspaces/:workspaceId/classroom/insights": "existing-json",
     "GET /api/workspaces/:workspaceId/classroom/library": "existing-json",
     "GET /api/workspaces/:workspaceId/assignments/:assignmentId": "existing-json",
     "GET /api/workspaces/:workspaceId/submissions/:submissionId": "existing-json",

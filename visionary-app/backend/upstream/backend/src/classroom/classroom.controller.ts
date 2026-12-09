@@ -44,6 +44,12 @@ export class ClassroomController extends ProductRequestAuthority {
     return this.curriculum.browse(await this.actor(req, workspace), classroomCurriculumQuery(query));
   }
 
+  @Get('classroom/insights')
+  @Header('Cache-Control', 'no-store')
+  async insights(@Req() req: Request, @Param('workspaceId') workspace: string, @Query() query: Record<string, unknown>) {
+    return this.teaching.insights(await this.actor(req, workspace), classroomPage(query));
+  }
+
   @Get('learners')
   @Header('Cache-Control', 'no-store')
   async learners(@Req() req: Request, @Param('workspaceId') workspace: string, @Query() query: Record<string, unknown>) {

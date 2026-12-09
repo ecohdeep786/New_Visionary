@@ -73,6 +73,8 @@ export const reviewParams = filters => ({
   ...(filters?.after && { after: filters.after }),
 });
 
+export const teachingInsightsAfter = params => params.get('after');
+
 export const learnerDirectorySelection = params => ({
   classId: params.get('class'), query: (params.get('q') ?? '').trim(), after: params.get('after'),
 });
@@ -187,6 +189,15 @@ export function classroomClient(scope, active, currentAccount, request = transpo
       const reply = await send(classPath(classId) + '/roster' + query(after), { signal });
       if (role !== 'teacher' || reply.classId !== classId) throw unconfirmed();
       return page(reply, reply.items, item => classroomId(item?.enrollmentId) && valid(item.name, 1, 100) && date(item.joinedAt));
+    },
+    async insights(after, signal) {
+      if (role !== 'teacher') throw unavailable();
+      const reply = await send('/classroom/insights' + query(after), { signal });
+      const totals = reply.totals;
+      const counts = row => number(row?.learners, 0) && number(row?.assignments, 0) && number(row?.pendingReviews, 0);
+      if (!number(totals?.classes, 0) || !counts(totals)) throw unconfirmed();
+      return page(reply, reply.items, row => classroomId(row?.classId) && valid(row.name, 1, 100) &&
+        valid(row.subject, 0, 100) && counts(row));
     },
     async learners(selection, signal) {
       if (role !== 'teacher') throw unavailable();

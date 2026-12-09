@@ -1870,6 +1870,21 @@
         "POST /api/workspaces/:workspaceId/submissions/:submissionId/reviews"
       ]
     },
+    "frontend/src/components/dashboard/TeacherInsights.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Reads class, active learner, assignment and review totals for the current teacher workspace and links to the review queue.",
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/classroom/insights",
+        "GET /api/workspaces/:workspaceId/classes/:classId/review-queue"
+      ]
+    },
     "frontend/src/pages/dashboard/AccountLearners.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
@@ -3115,6 +3130,7 @@
         "GET /api/workspaces/:workspaceId/classes/:classId/library",
         "GET /api/workspaces/:workspaceId/classes/:classId/review-queue",
         "GET /api/workspaces/:workspaceId/learners",
+        "GET /api/workspaces/:workspaceId/classroom/insights",
         "GET /api/workspaces/:workspaceId/classroom/library",
         "GET /api/workspaces/:workspaceId/assignments/:assignmentId",
         "GET /api/workspaces/:workspaceId/submissions/:submissionId",

@@ -6,6 +6,9 @@ import { classEnvelope, classRole, enrollmentAuthority, scopedClassroom } from '
 
 const pageSize = 20;
 
+type TeachingTotals = { classes: number; learners: number; assignments: number; pendingReviews: number };
+type TeachingClass = Omit<TeachingTotals, 'classes'> & { classId: string; name: string; subject: string };
+
 type LearnerRow = { enrollmentId: string; name: string; classId: string; className: string; joinedAt: Date };
 type QueueRow = {
   submissionId: string; assignmentId: string; enrollmentId: string; learnerName: string;
@@ -17,6 +20,49 @@ const activeEnrollment = Prisma.sql`e.revoked_at IS NULL AND (${enrollmentAuthor
 @Injectable()
 export class ClassroomTeachingService {
   constructor(private readonly db: ClassroomDatabase) {}
+
+  insights(actor: ClassroomActor, after: string | null) {
+    classRole(actor, 'teacher');
+    return this.db.transaction(async tx => {
+      await lockClassroomScopes(tx, [actor]);
+      const owned = Prisma.sql`c.workspace_id=${actor.workspaceId} AND c.teacher_uid=${actor.uid}`;
+      const [boundary] = after ? await tx.$queryRaw<{ createdAt: string }[]>`
+        SELECT c.created_at::text AS "createdAt" FROM classrooms c WHERE ${owned} AND c.id=${after}::uuid` : [];
+      if (after && !boundary) throw classroomUnavailable();
+
+      const [{ totals, items }] = await tx.$queryRaw<{ totals: TeachingTotals; items: TeachingClass[] }[]>`
+        WITH owned_classes AS MATERIALIZED (
+          SELECT c.id,c.name,c.subject,c.created_at FROM classrooms c WHERE ${owned}
+        ), active_learners AS MATERIALIZED (
+          SELECT e.classroom_id,e.learner_uid,e.learner_workspace_id
+          FROM classroom_enrollments e JOIN owned_classes c ON c.id=e.classroom_id
+          WHERE ${activeEnrollment}
+        ), awaiting_review AS MATERIALIZED (
+          SELECT s.classroom_id,s.id FROM submissions s
+          JOIN active_learners e ON e.classroom_id=s.classroom_id AND e.learner_uid=s.learner_uid
+            AND e.learner_workspace_id=s.learner_workspace_id
+          JOIN submission_revisions r ON r.submission_id=s.id AND r.revision_no=s.current_revision
+          WHERE s.state='submitted'
+        ), class_page AS (
+          SELECT c.id AS "classId",c.name,c.subject,c.created_at,
+            (SELECT count(*)::int FROM active_learners e WHERE e.classroom_id=c.id) AS learners,
+            (SELECT count(*)::int FROM assignments a WHERE a.classroom_id=c.id) AS assignments,
+            (SELECT count(*)::int FROM awaiting_review r WHERE r.classroom_id=c.id) AS "pendingReviews"
+          FROM owned_classes c
+          ${boundary ? Prisma.sql`WHERE (c.created_at,c.id)<(${boundary.createdAt}::timestamptz,${after}::uuid)` : Prisma.empty}
+          ORDER BY c.created_at DESC,c.id DESC LIMIT ${pageSize + 1}
+        )
+        SELECT jsonb_build_object(
+          'classes',(SELECT count(*)::int FROM owned_classes),
+          'learners',(SELECT count(DISTINCT learner_uid)::int FROM active_learners),
+          'assignments',(SELECT count(*)::int FROM assignments a JOIN owned_classes c ON c.id=a.classroom_id),
+          'pendingReviews',(SELECT count(*)::int FROM awaiting_review)
+        ) AS totals, COALESCE((SELECT jsonb_agg(to_jsonb(p) - 'created_at' ORDER BY p.created_at DESC,p."classId" DESC)
+          FROM class_page p),'[]'::jsonb) AS items`;
+      return { ...classEnvelope(actor), totals, items: items.slice(0, pageSize),
+        nextAfter: items.length > pageSize ? items[pageSize - 1].classId : null };
+    });
+  }
 
   learners(actor: ClassroomActor, input: ReturnType<typeof learnerDirectoryQuery>) {
     classRole(actor, 'teacher');

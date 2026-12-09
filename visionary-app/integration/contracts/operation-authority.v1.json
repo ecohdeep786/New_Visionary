@@ -149,7 +149,7 @@
     "classroomTeachingRead": {
       "actor": "Current verified expected account, onboarded adult teacher, classroom runtime enabled and per-account read budget",
       "workspace": "Current teacher workspace, SQL class ownership and active learner enrollment with membership and deletion checks",
-      "object": "Learner directory pages contain the enrollment display name and class. Review queue pages contain pending submissions and whether a review draft exists",
+      "object": "Learner directory pages contain the enrollment display name and class. Review queue pages contain pending submissions and whether a review draft exists. Insights count owned classes, active learners, assignments and pending reviews",
       "source": "Submission titles and timestamps come from the immutable submitted revision",
       "consent": "Class membership permits teacher review of assigned submissions within the owned class. Private responses and study stay outside the directory and queue",
       "stores": [
@@ -1863,6 +1863,13 @@
     {
       "route": "GET /api/workspaces/:workspaceId/classes/:classId/roster",
       "profile": "classroomRead",
+      "controller": "ClassroomController",
+      "sourceFile": "backend/upstream/backend/src/classroom/classroom.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/classroom/insights",
+      "profile": "classroomTeachingRead",
       "controller": "ClassroomController",
       "sourceFile": "backend/upstream/backend/src/classroom/classroom.controller.ts",
       "exposure": "registered-controller"
@@ -3938,6 +3945,7 @@
         "GET /api/workspaces/:workspaceId/classes/:classId/library",
         "GET /api/workspaces/:workspaceId/classes/:classId/review-queue",
         "GET /api/workspaces/:workspaceId/learners",
+        "GET /api/workspaces/:workspaceId/classroom/insights",
         "GET /api/workspaces/:workspaceId/classroom/library",
         "GET /api/workspaces/:workspaceId/assignments/:assignmentId",
         "GET /api/workspaces/:workspaceId/submissions/:submissionId",
@@ -4371,7 +4379,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
-      "sha256Lf": "f51ce1e199dce15ea79d187d97f26993622d047a091ae6b5d31d2f6035dcf6d7"
+      "sha256Lf": "95c0217c0bcffb8331074660eb2788e7bbe840c071f558741f750788af4f9467"
     },
     {
       "file": "backend/upstream/backend/src/career/career.controller.ts",
@@ -4751,7 +4759,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-teaching.service.ts",
-      "sha256Lf": "ccb2cb34bb46a47c76d5b5f84d491d1047b0966097c3679575298f5e25cd7847"
+      "sha256Lf": "52da2dcb0bb7c088d7353061aba70a08fd8ece752ef3331723eaf11f78239878"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.service.ts",
@@ -5107,15 +5115,15 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/product-page.ts",
-      "sha256Lf": "ca9685b926fab9d51c674be9dfc31ce4b9dc51d4187b97885d3f24c9aa4aa1e4"
+      "sha256Lf": "087934a56c4583d4af25e44edabe69e16560f741f1097ab1feef683573b3c94d"
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "dc3412957059c127f333ecec1279f99b1dbd4cc1593a41af0df077c2bc63df39"
+      "sha256Lf": "2729140965495a19c0dce7877ba9f2e62812042cbc1474e9f2a542bedb242c22"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "991edaff7dcb4f9e478cd2e7dd7cf50a75ee7ddf6dcb59d1e5cdf191b32f17e4"
+      "sha256Lf": "f2dd7b0e77134b401f024a83ce98b211a3c8d0361d124402282cdf6f7cb9f962"
     },
     {
       "file": "integration/contracts/v1/openapi.json",
