@@ -222,6 +222,131 @@ async function verifyEarlierStudy(learner, freshSignIn, teacher, other) {
   return detailPath;
 }
 
+async function verifyTeacherTransfer({ teacher, teacherEmail, learner, classId, assignmentId, submissionId, newerAssignmentId, newerSubmissionId }) {
+  const { page, uid, workspaceId } = teacher;
+  const originalFeedback = 'Compare the units in both diagrams.\nExplain which whole you used.';
+  const saved = { attempt: 1, grade: '7', feedback: originalFeedback };
+  const retained = { [randomUUID()]: { attempt: 2, grade: '', feedback: 'An unmatched review.' } };
+  const key = 'visionary_review_drafts_v1:' + uid + ':teacher:' + assignmentId;
+  const newerKey = 'visionary_review_drafts_v1:' + uid + ':teacher:' + newerAssignmentId;
+  const foreignKey = 'visionary_review_drafts_v1:' + learner.uid + ':teacher:' + assignmentId;
+  const originalBytes = JSON.stringify({ [submissionId]: saved, ...retained });
+  const newerBytes = JSON.stringify({ [newerSubmissionId]: { ...saved, feedback: 'The earlier review must not replace newer work.' } });
+  const foreignBytes = JSON.stringify({ [submissionId]: { ...saved, feedback: 'A different account draft.' } });
+  const detail = '/submissions/' + submissionId;
+  const newerDetail = '/submissions/' + newerSubmissionId;
+  for (const path of [detail, newerDetail]) {
+    const work = await expectStatus(await read(learner, path));
+    await write(learner, path + '/revisions', { expectedRevision: work.draft.revision });
+  }
+  const newerFeedback = 'A newer review from another signed-in browser.';
+  await write(teacher, newerDetail + '/reviews', { submissionRevision: 1, expectedRevision: 0, feedback: newerFeedback, points: 8 });
+  await page.evaluate(({ uid, entries }) => {
+    const workspace = { id: uid + ':teacher', personId: uid, role: 'teacher' };
+    localStorage.setItem('visionary_workspace_v2', JSON.stringify({ version: 2, people: [{ id: uid, roles: ['teacher'] }],
+      workspaces: [workspace], data: {}, relationships: [] }));
+    for (const [key, value] of entries) localStorage.setItem(key, value);
+  }, { uid, entries: [[key, originalBytes], [newerKey, newerBytes], [foreignKey, foreignBytes]] });
+  const preview = (workspaceId, id) => transfer + '/teacher-review-preview?' + new URLSearchParams({ workspaceId, submissions: id });
+  const matches = await expectStatus(await request(page, preview(workspaceId, submissionId), uid));
+  assert.equal(matches.matches[0].assignmentId, assignmentId);
+  assert.ok(!Object.hasOwn(matches.matches[0], 'feedback'));
+  await expectStatus(await request(learner.page, preview(learner.workspaceId, submissionId), learner.uid), 404);
+  const outsiderEmail = randomUUID() + '@example.test';
+  await realm.admin.createUser({ email: outsiderEmail, password, emailVerified: true });
+  const outsider = await newDevice(outsiderEmail, 'teacher');
+  assert.deepEqual((await expectStatus(await request(outsider.page, preview(outsider.workspaceId, submissionId), outsider.uid))).matches, []);
+  await expectStatus(await request(outsider.page, preview(workspaceId, submissionId), outsider.uid), 404);
+  assert.equal((await read(outsider, detail)).status(), 404);
+  await outsider.page.context().close();
+
+  const readDeviceCopy = key => page.evaluate(key => localStorage.getItem(key), key);
+  const failed = () => text(page, 'The transfer was interrupted. Retry to continue. Your device copy is still here.').waitFor();
+  const batchPath = '**/api/account/migration/local/*/batches';
+  async function review() {
+    await button(page, 'Review device records').click();
+    const list = page.getByRole('list', { name: 'Teacher review drafts' });
+    await text(list, 'Explain equivalent fractions').waitFor();
+    assert.equal(await list.getByRole('listitem').count(), 1);
+    await text(list, '7 draft points').waitFor();
+    await text(page, '2 teacher drafts stay on this device.').waitFor();
+  }
+  await page.goto(settings, { waitUntil: 'domcontentloaded' });
+  await review();
+  assert.equal((await expectStatus(await read(teacher, detail))).reviewDraft.revision, 0);
+  const download = page.waitForEvent('download');
+  await button(page, 'Download teacher review draft backup').click();
+  const archive = JSON.parse(await readFile(await (await download).path(), 'utf8'));
+  assert.deepEqual(archive.drafts, { [key]: originalBytes, [newerKey]: newerBytes });
+
+  let lostReceipt, lostCommand;
+  await page.route(batchPath, async route => {
+    lostCommand = route.request().postDataJSON();
+    const written = await route.fetch();
+    lostReceipt = await written.json();
+    await route.abort('failed');
+    assert.equal(written.status(), 200);
+  }, { times: 1 });
+  await button(page, 'Move reviewed records').click();
+  await failed();
+  assert.equal(lostReceipt.mapping[submissionId], submissionId);
+  assert.equal(await readDeviceCopy(key), originalBytes);
+  const changed = structuredClone(lostCommand);
+  changed.records.reviewDrafts[0].feedback = 'A changed replay.';
+  await expectStatus(await request(page, transfer + '/' + lostReceipt.migrationId + '/batches', uid, changed), 409);
+  const learnerBefore = await expectStatus(await read(learner, detail));
+  assert.equal(learnerBefore.reviewDraft, null);
+  assert.equal(learnerBefore.history[0].review, null);
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await review();
+  await page.route('**' + pathFor(teacher, detail), route => route.fulfill({ status: 503, json: { message: 'Synthetic missing readback' } }), { times: 1 });
+  const replayResponse = page.waitForResponse(response => response.url().endsWith('/batches'));
+  await button(page, 'Move reviewed records').click();
+  const replayed = await expectStatus(await replayResponse);
+  assert.deepEqual(replayed.mapping, lostReceipt.mapping);
+  assert.equal(replayed.replayed, true);
+  await failed();
+  assert.equal(await readDeviceCopy(key), originalBytes);
+  await button(page, 'Try again').click();
+  await text(page, 'Moved one teacher review draft to your account.').waitFor();
+  assert.deepEqual(JSON.parse(await readDeviceCopy(key)), retained);
+  assert.equal(await readDeviceCopy(newerKey), newerBytes);
+  assert.equal(await readDeviceCopy(foreignKey), foreignBytes);
+  assert.equal((await expectStatus(await read(teacher, newerDetail))).reviewDraft.feedback, newerFeedback);
+  const applied = await realm.f.db.localMigrationItem.findMany({ where: { migrationId: lostReceipt.migrationId } });
+  assert.equal(applied.length, 1);
+  assert.equal(applied[0].objectId, submissionId);
+  assert.equal(await realm.f.db.auditEvent.count({ where: { operation: 'device_transfer.batch_applied', resourceId: lostReceipt.migrationId } }), 1);
+
+  const phone = await newDevice(teacherEmail, 'teacher', { width: 390, height: 844 });
+  const home = await phone.page.request.get('http://127.0.0.1:' + apiPort + '/dashboard/settings');
+  assert.equal(home.status(), 200);
+  const document = markup(await home.text());
+  assert.ok(document.includes('Moved one teacher review draft to your account.') && document.includes('Open the saved review draft'));
+  const reviewPath = '/dashboard/class/' + classId + '?' + new URLSearchParams({ tab: 'review', assignment: assignmentId, submission: submissionId, step: 'review' });
+  const response = await phone.page.request.get('http://127.0.0.1:' + apiPort + reviewPath);
+  assert.equal(response.status(), 200);
+  assert.equal(response.headers()['x-visionary-revision'], commit);
+  assert.match(response.headers()['cache-control'], /no-store/);
+  assert.match(markup(await response.text()), /Compare the units in both diagrams/);
+  await phone.page.goto(settings, { waitUntil: 'domcontentloaded' });
+  await phone.page.getByRole('link', { name: 'Open the saved review draft', exact: true }).click();
+  await phone.page.waitForURL(base + reviewPath);
+  assert.equal(await phone.page.getByRole('textbox', { name: 'Feedback', exact: true }).inputValue(), originalFeedback);
+  assert.equal(await phone.page.getByRole('spinbutton', { name: 'Points', exact: true }).inputValue(), '7');
+  await phone.page.screenshot({ path: join(evidence, 'resumed-teacher-review.png'), animations: 'disabled' });
+  const returned = phone.page.waitForResponse(response => new URL(response.url()).pathname === pathFor(teacher, detail + '/return'));
+  await button(phone.page, 'Return for revision').click();
+  await expectStatus(await returned);
+  const learnerAfter = await expectStatus(await read(learner, detail));
+  assert.equal(learnerAfter.draft.step, 'revise');
+  assert.equal(learnerAfter.history[0].answer, learnerBefore.history[0].answer);
+  assert.equal(learnerAfter.history[0].review.feedback, originalFeedback);
+  await phone.page.context().close();
+  note('Teacher review transfer matched the exact current submission and guarded a newer review and a foreign account. A lost write response replayed once, and a failed readback kept the device copy. A fresh teacher sign-in restored the exact private feedback and points in the production document. Returning work released the feedback and preserved the learner’s original submission.');
+}
+
 try {
   Object.assign(process.env, { DATA_LOCAL_MIGRATION_ENABLED: 'true', DATA_CLASSROOM_ENABLED: 'true' });
   realm = await startCurriculumRealm({ root, workDir: evidence, databaseUrl, note,
@@ -376,6 +501,8 @@ try {
   const backup = await downloading;
   assert.deepEqual(JSON.parse(await readFile(await backup.path(), 'utf8')), retained);
   const earlierStudy = await verifyEarlierStudy(learner, deviceB, teacher, other);
+  await verifyTeacherTransfer({ teacher, teacherEmail, learner, classId: home.id, assignmentId: freshId, submissionId: submission,
+    newerAssignmentId: emptyId, newerSubmissionId: openEmpty.id });
   proof.passed = true;
   proof.preview = base + earlierStudy;
   await writeFile(evidenceFile, JSON.stringify(proof, null, 2) + '\n');

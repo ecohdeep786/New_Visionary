@@ -68,7 +68,7 @@ function reviewLesson(value: unknown) {
    ...(representation ? { representation } : {}) };
 }
 
-function approvedDeviceWorkspace(uid: string, role: 'student' | 'professional', kind: DeviceCopyKind) {
+function approvedDeviceWorkspace(uid: string, role: 'student' | 'professional' | 'teacher', kind: DeviceCopyKind) {
  const sourceWorkspaceId = uid + ':' + role;
  const empty = { sourceWorkspaceId, blocked: 0, workspaceBytes: null, data: null };
  if (deviceCopyQuarantined(sourceWorkspaceId, kind)) return empty;
@@ -401,6 +401,89 @@ export function removeConfirmedDeviceClasswork(review: DeviceClassworkReview, tr
    const classworkKey = classworkStorageKey(review.uid);
    if (Object.keys(remaining).length) localStorage.setItem(classworkKey, JSON.stringify(remaining));
    else localStorage.removeItem(classworkKey);
+   return true;
+ } catch { return false; }
+}
+
+
+const reviewDraftPrefix = 'visionary_review_drafts_v1:';
+const reviewKeyPrefix = (sourceWorkspaceId: string) => reviewDraftPrefix + sourceWorkspaceId + ':';
+
+function deviceReviewDraft(id: string, assignmentId: string, value: unknown) {
+ if (!tabId.test(id) || !tabId.test(assignmentId) || !object(value) ||
+     Object.keys(value).some(key => !['attempt', 'grade', 'feedback', 'criterionFeedback', 'reviewRevision'].includes(key)) ||
+     !boundedInteger(value.attempt, 1, 2147483646) || typeof value.grade !== 'string' ||
+     value.reviewRevision !== undefined && typeof value.reviewRevision !== 'string') return null;
+ if (value.criterionFeedback !== undefined && (!object(value.criterionFeedback) || Object.keys(value.criterionFeedback).length)) return null;
+ const { grade, feedback } = value;
+ if (grade !== '' && !/^(0|[1-9][0-9]{0,4})$/.test(grade) || typeof feedback !== 'string' ||
+     /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\p{Surrogate}]/u.test(feedback) || documentEncoder.encode(feedback).length > 6000) return null;
+ const points = grade === '' ? null : Number(grade);
+ if (points !== null && points > 10000 || points === null && !feedback.length) return null;
+ return { id, assignmentId, submissionRevision: value.attempt, feedback, points };
+}
+
+export function reviewDeviceTeacherDrafts(uid: string) {
+ const { sourceWorkspaceId, workspaceBytes, blocked } = approvedDeviceWorkspace(uid, 'teacher', 'reviewDrafts');
+ const result = { sourceWorkspaceId, workspaceBytes, blocked, copies: new Map<string, string>(),
+   rows: [] as NonNullable<ReturnType<typeof deviceReviewDraft>>[] };
+ if (!workspaceBytes) return result;
+ const prefix = reviewKeyPrefix(sourceWorkspaceId);
+ const seen = new Set<string>();
+ const duplicates = new Set<string>();
+ for (let index = 0; index < localStorage.length; index++) {
+   const key = localStorage.key(index);
+   if (!key?.startsWith(prefix)) continue;
+   const raw = localStorage.getItem(key);
+   if (raw === null) continue;
+   result.copies.set(key, raw);
+   let drafts: unknown;
+   try { drafts = JSON.parse(raw); } catch { result.blocked++; continue; }
+   if (!object(drafts)) { result.blocked++; continue; }
+   for (const [id, source] of Object.entries(drafts)) {
+     if (seen.has(id)) duplicates.add(id);
+     seen.add(id);
+     const row = deviceReviewDraft(id, key.slice(prefix.length), source);
+     if (row) result.rows.push(row);
+     else result.blocked++;
+   }
+ }
+ const unique = result.rows.filter(row => !duplicates.has(row.id)).sort((first, second) => first.id < second.id ? -1 : 1);
+ return { ...result, rows: unique, blocked: result.blocked + result.rows.length - unique.length };
+}
+
+export type DeviceTeacherReview = ReturnType<typeof reviewDeviceTeacherDrafts>;
+
+export function currentDeviceTeacherReview(review: DeviceTeacherReview) {
+ if (deviceCopyQuarantined(review.sourceWorkspaceId, 'reviewDrafts')) return false;
+ try {
+   return review.workspaceBytes !== null && localStorage.getItem(workspaceKey) === review.workspaceBytes &&
+     [...review.copies].every(([key, raw]) => localStorage.getItem(key) === raw);
+ } catch { return false; }
+}
+
+export function exportEarlierTeacherReviews(review: DeviceTeacherReview) {
+ if (!currentDeviceTeacherReview(review)) throw Error('Review this device again before downloading.');
+ return { version: 1, drafts: Object.fromEntries(review.copies) };
+}
+
+export function removeConfirmedTeacherReviews(review: DeviceTeacherReview, transferredIds: string[]) {
+ const transferred = new Set(transferredIds);
+ if (!currentDeviceTeacherReview(review) || transferred.size !== transferredIds.length ||
+     transferredIds.some(id => !review.rows.some(row => row.id === id))) return false;
+ try {
+   const updated = new Map<string, Record<string, unknown>>();
+   for (const row of review.rows) {
+     if (!transferred.has(row.id)) continue;
+     const key = reviewKeyPrefix(review.sourceWorkspaceId) + row.assignmentId;
+     const drafts = updated.get(key) ?? JSON.parse(review.copies.get(key)!);
+     delete drafts[row.id];
+     updated.set(key, drafts);
+   }
+   for (const [reviewKey, drafts] of updated) {
+     if (Object.keys(drafts).length) localStorage.setItem(reviewKey, JSON.stringify(drafts));
+     else localStorage.removeItem(reviewKey);
+   }
    return true;
  } catch { return false; }
 }

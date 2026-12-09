@@ -3,7 +3,7 @@ const movedProjectAccounts = new Set<string>();
 const movedGuideAccounts = new Set<string>();
 const quarantinedDeviceCopies = new Set<string>();
 
-export type DeviceCopyKind = 'learningUnits' | 'projectDrafts' | 'guideConversations' | 'classworkDrafts' | 'classworkStudies';
+export type DeviceCopyKind = 'learningUnits' | 'projectDrafts' | 'guideConversations' | 'classworkDrafts' | 'classworkStudies' | 'reviewDrafts';
 
 const deviceKey = (sourceWorkspaceId: string, kind: DeviceCopyKind) => `visionary:device-quarantine:${sourceWorkspaceId}:${kind}`;
 

@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
-import { classroomAnswer, classroomId } from '../classroom/classroom-contract';
+import { classroomAnswer, classroomId, reviewDraft } from '../classroom/classroom-contract';
 import { learningId } from '../learning/learning.contract';
 import { lessonRepresentation, resumeWorkspaceId } from '../learning/learning-resume.contract';
 
@@ -8,10 +8,11 @@ export const migrationBatchSize = 5;
 export const migrationBatchLimit = 8;
 const reference = /^[A-Za-z0-9:._~-]{1,180}$/;
 const digest = /^sha256:[a-f0-9]{64}$/;
-const roles = ['student', 'professional'] as const;
-const recordKinds = ['learningUnits', 'projectDrafts', 'guideConversations', 'classworkDrafts', 'classworkStudies'] as const;
+const roles = ['student', 'professional', 'teacher'] as const;
+const recordKinds = ['learningUnits', 'projectDrafts', 'guideConversations', 'classworkDrafts', 'classworkStudies', 'reviewDrafts'] as const;
 const migrationDomains = { learningUnits: 'legacy-learning-v1', projectDrafts: 'legacy-project-draft-v1',
-  guideConversations: 'legacy-guide-v1', classworkDrafts: 'legacy-classwork-v1', classworkStudies: 'legacy-classwork-study-v1' } as const;
+  guideConversations: 'legacy-guide-v1', classworkDrafts: 'legacy-classwork-v1', classworkStudies: 'legacy-classwork-study-v1',
+  reviewDrafts: 'legacy-teacher-review-v1' } as const;
 const projectStatuses = ['draft', 'in-progress', 'completed'] as const;
 export type MigrationKind = typeof recordKinds[number];
 const stages = ['explain', 'check', 'practice', 'build', 'completed'] as const;
@@ -74,6 +75,14 @@ export function migrationClassroomQuery(input: unknown) {
   return { workspaceId: id(workspaceId, resumeWorkspaceId), assignmentIds };
 }
 
+export function migrationReviewQuery(input: unknown) {
+  const { workspaceId, submissions } = fields(input, ['workspaceId', 'submissions']);
+  if (typeof submissions !== 'string' || submissions.length > 40 * 37) throw invalid();
+  const submissionIds = submissions.split(',').map(classroomId);
+  if (submissionIds.length > 40 || new Set(submissionIds).size !== submissionIds.length) throw invalid();
+  return { workspaceId: id(workspaceId, resumeWorkspaceId), submissionIds };
+}
+
 export function migrationStudyQuery(input: unknown) {
   const { workspaceId, study, after } = fields(input, ['workspaceId'], ['study', 'after']);
   if (study !== undefined && after !== undefined) throw invalid();
@@ -94,6 +103,7 @@ export function migrationSession(input: unknown, uid: string, profileRole: strin
     const entry = fields(row, ['batchIndex', 'digest', 'count'], ['kind']);
     if (entry.batchIndex !== index) throw invalid();
     const kind = entry.kind === undefined ? undefined : enumValue(entry.kind, recordKinds);
+    if ((role === 'teacher') !== (kind === 'reviewDrafts')) throw invalid();
     return migrationManifestEntry({ batchIndex: index, digest: id(entry.digest, digest),
       count: integer(entry.count, 1, kind === undefined || kind === 'learningUnits' ? migrationBatchSize : 1), kind });
   });
@@ -207,6 +217,18 @@ export function migrationClassworkStudy(input: unknown) {
   return study;
 }
 
+function migrationTeacherReview(input: unknown, commandId: string) {
+  const value = fields(input, ['id', 'classId', 'assignmentId', 'assignmentVersion', 'submissionRevision', 'feedback', 'points']);
+  const { submissionRevision, feedback, points } = reviewDraft({
+    commandId, expectedRevision: 0, submissionRevision: value.submissionRevision, feedback: value.feedback, points: value.points,
+  });
+  if (!feedback.length && points === null) throw invalid();
+  return { id: classroomId(value.id), classId: classroomId(value.classId), assignmentId: classroomId(value.assignmentId),
+    assignmentVersion: integer(value.assignmentVersion, 1, 2147483646), submissionRevision, feedback, points };
+}
+
+export type LegacyTeacherReview = ReturnType<typeof migrationTeacherReview>;
+
 export function migrationBatch(input: unknown) {
   const value = fields(input, ['version', 'commandId', 'batchIndex', 'sourceDigest', 'sourceWorkspaceId', 'targetWorkspaceId', 'records']);
   if (value.version !== 1) throw invalid();
@@ -230,6 +252,10 @@ export function migrationBatch(input: unknown) {
   if (Object.prototype.hasOwnProperty.call(records, 'classworkStudies')) {
     if (!Array.isArray(records.classworkStudies) || records.classworkStudies.length !== 1) throw invalid();
     return { ...batch, kind: 'classworkStudies' as const, studies: [migrationClassworkStudy(records.classworkStudies[0])] };
+  }
+  if (Object.hasOwn(records, 'reviewDrafts')) {
+    if (!Array.isArray(records.reviewDrafts) || records.reviewDrafts.length !== 1) throw invalid();
+    return { ...batch, kind: 'reviewDrafts' as const, reviews: [migrationTeacherReview(records.reviewDrafts[0], batch.commandId)] };
   }
   const { learningUnits } = records;
   if (!Array.isArray(learningUnits) || !learningUnits.length || learningUnits.length > migrationBatchSize) throw invalid();

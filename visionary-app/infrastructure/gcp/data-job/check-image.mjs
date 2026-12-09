@@ -16,7 +16,7 @@ target.DATA_MIGRATION_DATABASE_URL=url(target.DATA_MIGRATION_ROLE);target.DATA_R
 const envArgs=Object.entries(target).flatMap(([k,v])=>['--env',k+'='+v]);
 // No socket/network is supplied: plan must load the real compiled artifact without connecting.
 const plan=JSON.parse(execFileSync('docker',['run','--rm','--network=none',...envArgs,image,'plan'],{encoding:'utf8',timeout:20000}));
-assert.equal(plan.command,'plan');assert.deepEqual(plan.versions,[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65]);assert.match(plan.registryDigest,/^[a-f0-9]{64}$/);
+assert.equal(plan.command,'plan');assert.deepEqual(plan.versions,[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66]);assert.match(plan.registryDigest,/^[a-f0-9]{64}$/);
 const denied=spawnSync('docker',['run','--rm','--network=none',...envArgs,image,'apply'],{encoding:'utf8',timeout:20000});
 assert.notEqual(denied.status,0);assert.match(denied.stderr,/Migration command failed/);
 assert.ok(!denied.stderr.includes(target.DATA_MIGRATION_DATABASE_URL));
@@ -158,6 +158,9 @@ try{
   assert.ok(versions.split(/\r?\n/).some(line=>line.trim()===plan.versions.join(',')));
   const transferKinds=psql('visionary_product_image', "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid='product.local_migration_items'::regclass AND conname='local_migration_items_kind_check';");
   assert.match(transferKinds, /'classworkDrafts'/);
+  assert.match(transferKinds, /'reviewDrafts'/);
+  const transferRoles = psql('visionary_product_image', "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid='product.local_migrations'::regclass AND conname='local_migrations_role_check' AND convalidated;");
+  assert.match(transferRoles, /'teacher'/);
   const topicReference = psql('visionary_product_image', `SELECT pg_get_constraintdef(oid)
     FROM pg_constraint WHERE conrelid='product.organization_curriculum_assignments'::regclass
     AND conname='organization_curriculum_topic_reference_check' AND convalidated;`);

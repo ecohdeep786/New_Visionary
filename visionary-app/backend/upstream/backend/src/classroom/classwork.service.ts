@@ -25,7 +25,7 @@ async function learnerDraft(tx: ClassroomTx, id: string) {
   return row;
 }
 
-async function teacherDraft(tx: ClassroomTx, id: string, revision: number) {
+export async function teacherDraft(tx: ClassroomTx, id: string, revision: number) {
   const [row] = await tx.$queryRaw<ReviewRow[]>`SELECT revision,feedback,points,rubric_scores,editor_position,updated_at FROM submission_review_drafts
     WHERE submission_id=${id}::uuid AND submission_revision=${revision}`;
   return row;
@@ -42,6 +42,26 @@ function scoresForRubric(rubric: RubricCriterion[], scores: RubricScore[]) {
     const score = byId.get(criterion.id);
     return score ? [{ criterionId: score.criterionId, points: score.points }] : [];
   });
+}
+
+export async function saveLockedReviewDraft(tx: ClassroomTx, submission: SubmissionRow, input: Omit<ReturnType<typeof reviewDraft>, 'commandId'>) {
+  const id = submission.id;
+  if (submission.state !== 'submitted' || submission.current_revision !== input.submissionRevision) throw unavailableState();
+  const version = await assignmentVersion(tx, submission.assignment_id, submission.assignment_version);
+  if (version.rubric.length && input.points !== null)
+    throw classroomConflict('rubric_scores_invalid', 'Score the published criteria to calculate the grade.');
+  if (input.points !== null && input.points > version.maxPoints)
+    throw classroomConflict('review_points_invalid', 'Points exceed the published maximum.');
+  const prior = await teacherDraft(tx, id, submission.current_revision);
+  if ((prior?.revision ?? 0) !== input.expectedRevision) throw classroomRevisionConflict();
+  const scores = scoresForRubric(version.rubric, input.rubricScores ?? prior?.rubric_scores ?? []);
+  const revision = input.expectedRevision + 1;
+  const position = storedEditorPosition(input.editorPosition, input.feedback, prior?.feedback ?? '', prior?.editor_position ?? null);
+  await tx.$executeRaw`INSERT INTO submission_review_drafts(submission_id,submission_revision,revision,feedback,points,rubric_scores,editor_position)
+    VALUES (${id}::uuid,${submission.current_revision},${revision},${input.feedback},${input.points}::integer,${JSON.stringify(scores)}::jsonb,${position}::jsonb)
+    ON CONFLICT(submission_id,submission_revision) DO UPDATE SET revision=EXCLUDED.revision,feedback=EXCLUDED.feedback,
+      points=EXCLUDED.points,rubric_scores=EXCLUDED.rubric_scores,editor_position=EXCLUDED.editor_position,updated_at=clock_timestamp()`;
+  return { id, revision };
 }
 
 function releasedReview(row: HistoryRow) {
@@ -181,24 +201,7 @@ export class ClassworkService {
     classRole(actor, 'teacher');
     return this.db.transaction(async tx => {
       const { submission } = await scopedSubmission(tx, actor, id, true);
-      return classroomCommand(tx, actor, 'save_review', id, input, async () => {
-        if (submission.state !== 'submitted' || submission.current_revision !== input.submissionRevision) throw unavailableState();
-        const version = await assignmentVersion(tx, submission.assignment_id, submission.assignment_version);
-        if (version.rubric.length && input.points !== null)
-          throw classroomConflict('rubric_scores_invalid', 'Score the published criteria to calculate the grade.');
-        if (input.points !== null && input.points > version.maxPoints)
-          throw classroomConflict('review_points_invalid', 'Points exceed the published maximum.');
-        const prior = await teacherDraft(tx, id, submission.current_revision);
-        if ((prior?.revision ?? 0) !== input.expectedRevision) throw classroomRevisionConflict();
-        const scores = scoresForRubric(version.rubric, input.rubricScores ?? prior?.rubric_scores ?? []);
-        const revision = input.expectedRevision + 1;
-        const position = storedEditorPosition(input.editorPosition, input.feedback, prior?.feedback ?? '', prior?.editor_position ?? null);
-        await tx.$executeRaw`INSERT INTO submission_review_drafts(submission_id,submission_revision,revision,feedback,points,rubric_scores,editor_position)
-          VALUES (${id}::uuid,${submission.current_revision},${revision},${input.feedback},${input.points}::integer,${JSON.stringify(scores)}::jsonb,${position}::jsonb)
-          ON CONFLICT(submission_id,submission_revision) DO UPDATE SET revision=EXCLUDED.revision,feedback=EXCLUDED.feedback,
-            points=EXCLUDED.points,rubric_scores=EXCLUDED.rubric_scores,editor_position=EXCLUDED.editor_position,updated_at=clock_timestamp()`;
-        return { id, revision };
-      });
+      return classroomCommand(tx, actor, 'save_review', id, input, () => saveLockedReviewDraft(tx, submission, input));
     });
   }
 

@@ -5,7 +5,7 @@ import { FirebaseProductService } from '../auth/firebase-product/firebase-produc
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
 import { classroomProfileRole } from '../classroom/classroom-contract';
 import { learningId } from '../learning/learning.contract';
-import { migrationBatch, migrationClassroomQuery, migrationCommit, migrationSession, migrationStatusQuery, migrationStudyQuery } from './local-migration.contract';
+import { migrationBatch, migrationClassroomQuery, migrationCommit, migrationReviewQuery, migrationSession, migrationStatusQuery, migrationStudyQuery } from './local-migration.contract';
 import { LocalMigrationService } from './local-migration.service';
 
 @Controller('account/migration/local')
@@ -20,8 +20,11 @@ export class LocalMigrationController extends ProductRequestAuthority {
     const { uid } = await this.commandAccount(req, write);
     await this.service.rateLimit('device-transfer-' + operation, uid, limit);
     const account = await this.service.me(uid);
-    if (!account.onboarding_complete || !['student', 'professional'].includes(account.identity)) throw new NotFoundException('Device transfer is unavailable for this workspace.');
-    return { uid, role: account.identity, classworkEligible: classroomProfileRole(account) === 'learner' };
+    const classroomRole = classroomProfileRole(account);
+    if (!account.onboarding_complete || !(['student', 'professional'].includes(account.identity) || classroomRole === 'teacher')) {
+      throw new NotFoundException('Device transfer is unavailable for this workspace.');
+    }
+    return { uid, role: account.identity, classworkEligible: classroomRole === 'learner' };
   }
 
   private migrationId(value: string) {
@@ -41,6 +44,13 @@ export class LocalMigrationController extends ProductRequestAuthority {
   async previewClassroom(@Req() req: Request, @Query() query: Record<string, unknown>) {
     const { uid, classworkEligible } = await this.actor(req, 'classroom-preview', 60);
     return this.migrations.previewClassroom(uid, migrationClassroomQuery(query), classworkEligible);
+  }
+
+  @Get('teacher-review-preview')
+  @Header('Cache-Control', 'no-store')
+  async previewReviews(@Req() req: Request, @Query() query: Record<string, unknown>) {
+    const { uid, role } = await this.actor(req, 'teacher-review-preview', 60);
+    return this.migrations.previewReviews(uid, role, migrationReviewQuery(query));
   }
 
   @Get('classroom-studies')

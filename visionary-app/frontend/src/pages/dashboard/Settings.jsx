@@ -40,7 +40,7 @@ function LegacySettings() {
       <AccountPreferences embedded />
       {!organization && <AccountAppearance key={scope.ctx.personId} locale={locale} />}
       <ConnectedAccountSecurity embedded />
-      {active?.isPersonal && active.role === 'OWNER' && ['student', 'professional'].includes(ctx.role) &&
+      {active?.isPersonal && active.role === 'OWNER' && ['student', 'professional', 'teacher'].includes(ctx.role) &&
         <MigrationReview key={JSON.stringify([ctx.personId, active.id])} accountId={ctx.personId} role={ctx.role} workspace={active} locale={locale} />}
     </div>
   </div>;

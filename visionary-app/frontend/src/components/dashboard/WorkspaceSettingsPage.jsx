@@ -51,7 +51,7 @@ export default function WorkspaceSettingsPage({ personalization = false }) {
   const action = useSettingsAction();
   const [intent, setIntent] = useState(null);
   const lastChange = useRef(null);
-  const legacy = active.isPersonal && active.role === 'OWNER' && ['student', 'professional'].includes(role);
+  const legacy = active.isPersonal && active.role === 'OWNER' && ['student', 'professional', 'teacher'].includes(role);
   const sectionsHere = sections.filter(item => item.key !== 'legacy' || legacy).map(item => ({ ...item, label: t(item.label) }));
   const select = async payload => {
     lastChange.current = payload;

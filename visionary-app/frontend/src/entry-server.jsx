@@ -267,7 +267,7 @@ async function learningPage(url, account, workspace, read, preference) {
     }
   }
   if (home) add('recent-curriculum-reading', [], curriculum.progress(uid, workspaceId, undefined, { includeRecent: true }));
-  if (personalOwner && ['/dashboard/settings', '/dashboard/personalization'].includes(pathname) && ['student', 'professional'].includes(account.identity)) {
+  if (personalOwner && ['/dashboard/settings', '/dashboard/personalization'].includes(pathname) && ['student', 'professional', 'teacher'].includes(account.identity)) {
     const transfer = localMigrationClient(uid, workspaceId, currentAccount, (path, options) => read('/account/migration/local' + path, options));
     add('device-transfer', [], transfer.status());
   }
