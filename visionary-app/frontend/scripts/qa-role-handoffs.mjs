@@ -31,10 +31,10 @@ const insights = '/classroom/insights';
 const insightsPage = '/dashboard/insights';
 let realm, browser;
 
-async function request(page, uid, path, data, status = 200) {
+async function request(page, uid, path, data, status = 200, method = 'POST') {
   const headers = { Accept: 'application/json', 'X-Visionary-Account': uid };
-  const response = data === undefined ? await page.request.get(base + path, { headers }) : await page.request.post(base + path, {
-    headers: { ...headers, Origin: base, 'X-CSRF-Token': (await (await page.request.get(base + '/api/auth/csrf')).json()).token }, data,
+  const response = data === undefined ? await page.request.get(base + path, { headers }) : await page.request.fetch(base + path, {
+    method, headers: { ...headers, Origin: base, 'X-CSRF-Token': (await (await page.request.get(base + '/api/auth/csrf')).json()).token }, data,
   });
   const body = await response.json();
   assert.equal(response.status(), status, body.message ?? path);
@@ -46,6 +46,8 @@ const profiles = {
   teacher: { teacher_category: 'school', board: 'CBSE', medium: 'English', teacher_role: 'subject_teacher' },
   student: { education_stage: 'school', board: 'CBSE', grade_level: 'Class 9', medium: 'English' },
   parent: { parent_relation: 'guardian', child_stage: 'school', board: 'CBSE', grade_level: 'Class 9', medium: 'English' },
+  professional: { career_goal: 'Prepare a portfolio', medium: 'English' },
+  organization: { org_type: 'school', org_name: 'Curriculum test school', org_board: 'CBSE', org_medium: ['English'] },
 };
 
 async function signIn(email) {
@@ -84,8 +86,96 @@ async function serverMarkup(page, path) {
   return (await response.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
 }
 
+async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }) {
+  const organization = await account('organization', 'Curriculum administrator');
+  const professional = await account('professional', 'Professional learner');
+  const workspaceId = randomUUID();
+  const approvalId = randomUUID();
+  const store = realm.f.db;
+  await store.workspace.create({ data: { id: workspaceId, uid: organization.uid, isPersonal: false,
+    slug: 'curriculum-test-' + workspaceId, name: 'Curriculum test school' } });
+  const membershipIds = new Map();
+  for (const actor of [organization, teacher, learner, professional, parent]) {
+    const { id } = await store.workspaceMembership.create({ data: { uid: actor.uid, workspaceId,
+      role: actor === organization ? 'OWNER' : 'MEMBER', source: 'direct' } });
+    membershipIds.set(actor.uid, id);
+  }
+  await store.institutionApproval.create({ data: { id: approvalId, workspaceId, administratorUid: organization.uid, reviewerUid: reviewer.uid,
+    policy: 'institution-invitations-v1', evidenceRef: 'proof_curriculum_delivery_test',
+    approvedAt: new Date(), expiresAt: new Date(Date.now() + 14 * 86400000) } });
+  const admin = { ...organization, workspaceId };
+  const audiences = [teacher, learner, professional].map(actor => ({ ...actor, workspaceId }));
+  const cohorts = '/organization/cohorts', curriculum = '/organization/curriculum', memberRoute = '/cohorts';
+  const cohortName = 'Mathematics cohort';
+  const draft = await command(admin, cohorts, { action: 'draft', expectedRevision: 0,
+    value: { name: cohortName, purpose: 'Explore the reviewed mathematics outline.', cohortId: null, baseRevision: null } });
+  const { cohortId } = await command(admin, cohorts, { action: 'save', expectedRevision: draft.revision, confirmed: true });
+  const cohortQuery = '?' + new URLSearchParams({ cohortId });
+  assert.deepEqual((await read(audiences[0], memberRoute)).cohorts, []);
+  await read(audiences[0], memberRoute + cohortQuery, 404);
+  await read({ ...parent, workspaceId }, memberRoute, 404);
+  await read({ ...reviewer, workspaceId }, memberRoute, 404);
+  await read(learner, memberRoute, 404);
+  await read(audiences[0], '/organization/people', 404);
+
+  const people = (await read(admin, '/organization/people')).entries;
+  const addOrRemove = async (actor, add) => {
+    const { revision } = (await read(admin, cohorts + cohortQuery)).selected;
+    const memberId = membershipIds.get(actor.uid);
+    assert.ok(people.some(person => person.id === memberId && person.role === 'MEMBER'));
+    return command(admin, cohorts, { action: 'member', expectedRevision: revision, cohortId, memberId, add });
+  };
+  for (const actor of audiences) await addOrRemove(actor, true);
+  const catalogue = await read(admin, curriculum + cohortQuery);
+  const release = catalogue.catalogue.releases[0].id;
+  const topicPage = await read(admin, curriculum + '?' + new URLSearchParams({ cohortId, release }));
+  const topic = topicPage.catalogue.topics[0];
+  const { material } = (await read(admin, curriculum + '?' + new URLSearchParams({ cohortId, release, topic: topic.id }))).catalogue;
+  const plan = await command(admin, curriculum, { action: 'draft', expectedRevision: catalogue.draft.revision,
+    value: { cohortId, cohortRevision: catalogue.selectedCohort.revision, reference: material.reference } });
+  const { assignmentId } = await command(admin, curriculum, { action: 'assign', expectedRevision: plan.revision, confirmed: true });
+  const assignmentQuery = '?' + new URLSearchParams({ cohortId, assignmentId });
+  const sourcePage = '/dashboard/cohorts' + assignmentQuery;
+  for (const actor of audiences) {
+    const cohortsList = await read(actor, memberRoute);
+    assert.deepEqual(cohortsList.cohorts, [{ id: cohortId, name: cohortName }]);
+    const details = await read(actor, memberRoute + assignmentQuery);
+    assert.deepEqual(details.items, [{ id: assignmentId, title: topic.title }]);
+    assert.deepEqual(details.selected.source.reference, material.reference);
+    assert.deepEqual(details.selected.source.source, material.source);
+    await read(actor, curriculum, 404);
+    const preferences = await request(actor.page, actor.uid, '/api/account/preferences');
+    await request(actor.page, actor.uid, '/api/account/preferences', { version: 1, commandId: randomUUID(),
+      expectedRevision: preferences.revision, payload: { lastWorkspaceId: workspaceId } }, 200, 'PATCH');
+    const html = await serverMarkup(actor.page, sourcePage);
+    assert.ok(html.includes('Assigned topic') && html.includes(material.source.officialUrl), 'The official topic should appear in initial HTML.');
+  }
+  const returningProfessional = await signIn(professional.email);
+  const html = await serverMarkup(returningProfessional, sourcePage);
+  assert.ok(html.includes('Curriculum test school') && html.includes(material.source.officialUrl));
+  await returningProfessional.goto(base + '/dashboard/home', { waitUntil: 'domcontentloaded' });
+  await returningProfessional.getByRole('link', { name: 'Open your cohorts', exact: true }).click();
+  await returningProfessional.getByRole('link', { name: cohortName, exact: true }).click();
+  await returningProfessional.getByRole('link', { name: topic.title, exact: true }).click();
+  await returningProfessional.getByRole('heading', { name: 'Assigned topic', exact: true }).waitFor();
+  note('One organization assignment reached the enrolled Student, Teacher and Professional in SSR. A returning sign-in restored the selected organization workspace and opened the same edition from Home.');
+
+  await addOrRemove(audiences[1], false);
+  await read(audiences[1], memberRoute + assignmentQuery, 404);
+  assert.ok(!(await serverMarkup(learner.page, sourcePage)).includes(material.source.officialUrl));
+  assert.equal((await read(audiences[2], memberRoute + assignmentQuery)).selected.id, assignmentId);
+  await command(admin, curriculum, { action: 'withdraw', expectedRevision: 1, assignmentId, confirmed: true });
+  await read(audiences[2], memberRoute + assignmentQuery, 404);
+  assert.deepEqual((await read(audiences[2], memberRoute + cohortQuery)).items, []);
+  await store.institutionApproval.update({ where: { id: approvalId }, data: { revokedAt: new Date() } });
+  await read(audiences[2], memberRoute, 404);
+  assert.ok(!(await serverMarkup(returningProfessional, sourcePage)).includes(material.source.officialUrl));
+  note('Roster removal, assignment withdrawal and approval revocation each closed access on the next authorized read. Member accounts could not open organization administration.');
+}
+
 try {
-  Object.assign(process.env, { DATA_CLASSROOM_ENABLED: 'true', DATA_GUARDIAN_ENABLED: 'true', DATA_GUARDIAN_REVIEWER_UIDS: reviewerUid });
+  Object.assign(process.env, { DATA_CLASSROOM_ENABLED: 'true', DATA_GUARDIAN_ENABLED: 'true', DATA_GUARDIAN_REVIEWER_UIDS: reviewerUid,
+    DATA_ORGANIZATION_ENABLED: 'true', DATA_ORGANIZATION_COHORTS_ENABLED: 'true', DATA_ORGANIZATION_CURRICULUM_ENABLED: 'true' });
   realm = await startCurriculumRealm({ root, workDir, databaseUrl, note, config: { base, apiPort,
     authHost: '127.0.0.1:' + authPort, firestoreHost: '127.0.0.1:' + firestorePort, hubPort,
     isolatedFrontendBuild: true, productionDocumentsCommit: commit } });
@@ -136,7 +226,7 @@ try {
   await command(teacher, submissionPath + '/finalize', { expectedRevision: review.revision, submissionRevision: 1 });
   assert.equal((await read(teacher, insights)).totals.pendingReviews, 0);
   const graded = await read(learner, submissionPath);
-  assert.equal(graded.state, 'graded');
+  assert.equal(graded.submission.state, 'graded');
   assert.equal(graded.history[0].review.feedback, feedback);
   assert.equal(graded.history[0].review.points, 8);
   note('A private review left the item pending. Releasing the grade cleared Insights and made the released feedback and score available to the learner.');
@@ -165,6 +255,7 @@ try {
   const enrollment = (await read(teacher, classPath + '/roster')).items[0];
   await command(teacher, classPath + '/roster/' + enrollment.enrollmentId + '/revoke', {});
   assert.deepEqual((await read(teacher, insights)).totals, { classes: 1, learners: 0, assignments: 1, pendingReviews: 0 });
+  await verifyOrganizationDelivery({ teacher, learner, parent, reviewer });
   proof.passed = true;
 } finally {
   const evidence = join(workDir, 'proof.json');

@@ -10,6 +10,7 @@ import { workspaceSettingsKey } from './services/settingsPreferences';
 import { privacyRequestsClient, privacyRequestsKey } from './services/privacyRequestsClient';
 import { seatHistoryCursor, seatRequestsClient, seatRequestsKey } from './services/seatRequestsClient';
 import { cohortSelection, cohortsClient, cohortsKey } from './services/organizationCohortsClient';
+import { memberCohortSelection, memberCohortsClient, memberCohortsEnabled, memberCohortsKey } from './services/memberCohortsClient';
 import { organizationCurriculumClient, organizationCurriculumKey, organizationCurriculumSelection } from './services/organizationCurriculumClient';
 import { organizationAnalyticsClient, organizationAnalyticsKey, organizationAnalyticsSelection } from './services/organizationAnalyticsClient';
 import { organizationExportClient, organizationExportKey } from './services/organizationExportClient';
@@ -128,6 +129,11 @@ async function learningPage(url, account, workspace, read, preference) {
     const client = continuityClient({ accountId: uid, workspaceId, identity: account.identity }, currentAccount,
       (path, options) => read('/workspaces' + path, options));
     add('continuity-next', [account.identity], client.next());
+  }
+  if (pathname === '/dashboard/cohorts' && memberCohortsEnabled(account, workspace)) {
+    const selection = memberCohortSelection(searchParams);
+    const client = memberCohortsClient(uid, workspaceId, currentAccount, read);
+    addQuery(memberCohortsKey(uid, workspaceId, selection), client.list(selection));
   }
   if (account.identity === 'organization' && account.account_features?.organization && !workspace.isPersonal) {
     const client = organizationClient(uid, workspaceId, currentAccount, read);

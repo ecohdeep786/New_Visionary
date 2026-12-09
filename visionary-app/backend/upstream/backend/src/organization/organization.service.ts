@@ -4,9 +4,11 @@ import { Prisma } from '@prisma/client';
 import { createHash } from 'node:crypto';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { accountDocument } from '../auth/firebase-product/account-storage';
+import { classroomProfileRole } from '../classroom/classroom-contract';
 import { INSTITUTION_INVITATION_POLICY } from '../invitations/institution-approval';
 import { WorkspaceRuntimeConnection } from '../overview/workspace-runtime-connection';
 import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-identity';
+import { cohortUnavailable } from './cohort.contract';
 import { changedAudit, initialAuditPosition, OrganizationAuditCursor, organizationId, type AuditPosition, type OrganizationRole } from './organization.contract';
 
 type Tx = Prisma.TransactionClient;
@@ -21,6 +23,7 @@ type View = AuditPosition & { revision: number; approval: string };
 const pageSize = 20;
 const dayMs = 86400000;
 type Scope = OrganizationScope;
+type CurriculumAudience = Pick<Scope, 'id' | 'membership' | 'approval'> & { role: 'ADMIN' | 'MEMBER' };
 const topics = {
   'invitation.issued': 'membership', 'invitation.accepted': 'membership', 'invitation.accept': 'membership',
   'invitation.revoked': 'membership', 'invitation.expired': 'membership', 'workspace.membership.left': 'membership',
@@ -37,7 +40,8 @@ const topics = {
 const topicSQL = Prisma.join(Object.entries(topics).map(([operation, source]) => Prisma.sql`(${operation}, ${source})`));
 const digest = (parts: unknown[]) => createHash('sha256').update(JSON.stringify(parts)).digest('hex');
 const noAccess = () => new NotFoundException('Choose an approved organization workspace with administrator access.');
-const sameApproval = (first: Scope | null, latest: Scope | null) =>
+type ApprovalKey = { membership: string; approval: string; role: string };
+const sameApproval = (first: ApprovalKey | null, latest: ApprovalKey | null) =>
   first?.membership === latest?.membership && first?.approval === latest?.approval && first?.role === latest?.role;
 
 export async function verifyOrganizationAccess(tx: Tx) {
@@ -59,7 +63,9 @@ export class OrganizationService {
   constructor(private readonly config: ConfigService, private readonly accounts: FirebaseProductService,
     private readonly connection: WorkspaceRuntimeConnection) {}
 
-  private approvedScopes(uid: string) {
+  private approvedScopes(uid: string, audience: 'administrator' | 'curriculum' = 'administrator') {
+    const membership = audience === 'curriculum' ? Prisma.sql`m.role IN ('ADMIN','MEMBER')`
+      : Prisma.sql`((w.uid=${uid} AND m.role='OWNER') OR (w.uid<>${uid} AND m.role='ADMIN'))`;
     return Prisma.sql`
       SELECT w.id, w.name, w.uid AS owner, m.id AS membership, a.id AS approval, m.role::text AS role
       FROM workspaces w
@@ -73,7 +79,7 @@ export class OrganizationService {
         ORDER BY s."approvedAt" DESC, s.id DESC LIMIT 1
       ) a ON true
       WHERE NOT w."isPersonal"
-        AND ((w.uid=${uid} AND m.role='OWNER') OR (w.uid<>${uid} AND m.role='ADMIN'))
+        AND ${membership}
         AND NOT EXISTS (SELECT 1 FROM deletion_tombstones t WHERE
           (t."resourceType"='workspace' AND t."resourceId"=w.id)
           OR (t."resourceType"='person' AND t.uid IN (w.uid,${uid})))`;
@@ -95,6 +101,19 @@ export class OrganizationService {
     });
   }
 
+  withCurriculumAudience<T>(uid: string, workspaceId: string, work: (tx: Tx, scope: CurriculumAudience) => Promise<T>) {
+    if (!organizationId.test(workspaceId)) throw cohortUnavailable();
+    return this.authorized(uid, async tx => {
+      const audience = () => tx.$queryRaw<CurriculumAudience[]>`${this.approvedScopes(uid, 'curriculum')} AND w.id=${workspaceId}`;
+      const [scope] = await audience();
+      if (!scope) throw cohortUnavailable();
+      const value = await work(tx, scope);
+      const [latest] = await audience();
+      if (!latest || !sameApproval(scope, latest)) throw cohortUnavailable();
+      return value;
+    }, 'curriculum');
+  }
+
   withHomeApproval<T>(uid: string, workspaceId: string,
     read: (tx: Tx, active: Scope | null, approvals: Prisma.Sql) => Promise<{ value: T; target: Scope | null }>) {
     return this.authorized(uid, async tx => {
@@ -106,10 +125,12 @@ export class OrganizationService {
     });
   }
 
-  private async authorized<T>(uid: string, read: (tx: Tx) => Promise<T>) {
-    if (this.config.get('DATA_ORGANIZATION_ENABLED') !== 'true') throw noAccess();
+  private async authorized<T>(uid: string, read: (tx: Tx) => Promise<T>, audience: 'administrator' | 'curriculum' = 'administrator') {
+    const denied = audience === 'curriculum' ? cohortUnavailable : noAccess;
+    if (this.config.get('DATA_ORGANIZATION_ENABLED') !== 'true') throw denied();
     try {
-      if ((await this.accounts.me(uid)).identity !== 'organization') throw noAccess();
+      const profile = await this.accounts.me(uid);
+      if (audience === 'curriculum' ? !classroomProfileRole(profile) : profile.identity !== 'organization') throw denied();
       const { client, identity } = this.connection.connect();
       return await client.$transaction(async tx => {
         await assertWorkspaceRuntimeIdentity(tx, identity);

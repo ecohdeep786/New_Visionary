@@ -71,6 +71,14 @@ export function cohortQuery(query: unknown) {
   return { view, membersAfter: membersAfter === undefined ? null : id(membersAfter, organizationId) };
 }
 
+export function memberCohortQuery(query: unknown) {
+  const value = fields(query ?? {}, ['cohortId', 'assignmentId', 'after']);
+  const cohortId = value.cohortId === undefined ? null : id(value.cohortId);
+  const assignmentId = value.assignmentId === undefined ? null : id(value.assignmentId);
+  if (assignmentId && !cohortId) throw invalid();
+  return { cohortId, assignmentId, after: value.after === undefined ? null : id(value.after) };
+}
+
 export function cohortCommand(input: unknown): CohortCommand {
   const common = ['version', 'commandId', 'expectedRevision', 'action'];
   const value = fields(input, [...common, 'value', 'cohortId', 'memberId', 'add', 'archived', 'confirmed']);

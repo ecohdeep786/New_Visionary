@@ -28,6 +28,7 @@ import { NotificationController } from '../notifications/notification.controller
 import { SupportController } from '../notifications/support.controller';
 import { SeatRequestController } from '../organization/seat-request.controller';
 import { CohortController } from '../organization/cohort.controller';
+import { MemberCohortController } from '../organization/member-cohort.controller';
 import { OrganizationCurriculumController } from '../organization/organization-curriculum.controller';
 import { OrganizationAnalyticsController } from '../organization/organization-analytics.controller';
 import { OrganizationNotificationsController } from '../organization/organization-notifications.controller';
@@ -75,6 +76,7 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
   const organization = app.get(OrganizationController);
   const seatRequests = app.get(SeatRequestController);
   const cohorts = app.get(CohortController);
+  const memberCohorts = app.get(MemberCohortController);
   const organizationCurriculum = app.get(OrganizationCurriculumController);
   const organizationAnalytics = app.get(OrganizationAnalyticsController);
   const organizationNotifications = app.get(OrganizationNotificationsController);
@@ -179,6 +181,8 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
         if (seatRequestPath) return await seatRequests.list(scoped, seatRequestPath[1], query);
         const orgCurriculumPath = /^\/workspaces\/([A-Za-z0-9_-]+)\/organization\/curriculum$/.exec(resource.pathname);
         if (orgCurriculumPath) return await organizationCurriculum.list(scoped, orgCurriculumPath[1], query);
+        const memberCohortPath = /^\/workspaces\/([A-Za-z0-9_-]+)\/cohorts$/.exec(resource.pathname);
+        if (memberCohortPath) return await memberCohorts.list(scoped, memberCohortPath[1], query);
         const cohortPath = /^\/workspaces\/([A-Za-z0-9_-]+)\/organization\/cohorts$/.exec(resource.pathname);
         if (cohortPath) return await cohorts.list(scoped, cohortPath[1], query);
         const analyticsPath = /^\/workspaces\/([A-Za-z0-9_-]+)\/organization\/(analytics|insights)$/.exec(resource.pathname);

@@ -1209,6 +1209,20 @@
       ],
       "state": "observed"
     },
+    "memberCohorts": {
+      "actor": "Verified expected account with eligible student, teacher or professional onboarding and a per-account read budget",
+      "workspace": "Current membership in an approved organization workspace with membership and approval rechecked after the read",
+      "object": "Returns active cohorts containing the caller and active topic assignments issued under the current approval",
+      "source": "Topic detail verifies the assigned published edition and source digest before returning official source metadata",
+      "consent": "Explicit cohort enrollment grants only the assigned curriculum projection",
+      "stores": [
+        "organizationCohorts",
+        "organizationCurriculum",
+        "curriculum",
+        "auth"
+      ],
+      "state": "observed"
+    },
     "organizationCohorts": {
       "actor": "Current verified organization account with expected-session account match. Commands require exact Origin and CSRF.",
       "workspace": "Current owner or administrator membership in an approved non-personal workspace grants academic access.",
@@ -1879,6 +1893,13 @@
       "profile": "classroomCurriculumRead",
       "controller": "ClassroomController",
       "sourceFile": "backend/upstream/backend/src/classroom/classroom.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/cohorts",
+      "profile": "memberCohorts",
+      "controller": "MemberCohortController",
+      "sourceFile": "backend/upstream/backend/src/organization/member-cohort.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -4342,6 +4363,10 @@
       "sha256Lf": "1c41f21af662f2671ae3206a090b026affb2fd003c909353cfb65b8359ddb85b"
     },
     {
+      "file": "backend/upstream/backend/src/organization/member-cohort.controller.ts",
+      "sha256Lf": "a265182139396f2cddd3a203d17346bdd0f3edd05fb8298774dbe90c53a23547"
+    },
+    {
       "file": "backend/upstream/backend/src/organization/organization-curriculum.controller.ts",
       "sha256Lf": "cc54fe7e631e6776282386d181ac21c2a34fb7da2967bc48c30250475bc4971a"
     },
@@ -4419,7 +4444,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sha256Lf": "4e0bd24a3b3fb6f743206d05dbdd383c8600a9abd1ac9d543000a6ecf97912dd"
+      "sha256Lf": "6364732ade9239a8c8cdecd94932dadfc336ea9e225580a3a6972daf3388ff0e"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/request-authority.ts",
@@ -4759,7 +4784,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-teaching.service.ts",
-      "sha256Lf": "52da2dcb0bb7c088d7353061aba70a08fd8ece752ef3331723eaf11f78239878"
+      "sha256Lf": "1b2624c6346b787b9427ddd4b4edb04386ff70d495cdf2972295e5a518536be0"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.service.ts",
@@ -4971,7 +4996,7 @@
     },
     {
       "file": "backend/upstream/backend/src/organization/organization.service.ts",
-      "sha256Lf": "679b5eb8cf4ecbe7cd769bfaedb1ebd74b1560318aaa1764254811a993395191"
+      "sha256Lf": "7e2f49ec0ca72c1764e57fb6e894e441db7faa77eecdb01b231c146f040beeaf"
     },
     {
       "file": "backend/upstream/backend/src/organization/seat-request.contract.ts",
@@ -4983,7 +5008,7 @@
     },
     {
       "file": "backend/upstream/backend/src/organization/cohort.contract.ts",
-      "sha256Lf": "be4a05079c23f5ec5991ad610825f0fdfb5692740069441cd0d7183d82c7e943"
+      "sha256Lf": "23cf59876effc42677c9f3b0d695dfc84a776da7acad9b297633e764d97559e3"
     },
     {
       "file": "backend/upstream/backend/src/organization/cohort.service.ts",
@@ -4995,7 +5020,7 @@
     },
     {
       "file": "backend/upstream/backend/src/organization/organization-curriculum.service.ts",
-      "sha256Lf": "c7a0df1b4562a99f32f413a104e085c9acea9761a22d949c84c7aa1520247182"
+      "sha256Lf": "3846b630a4852dcbda5c0a93a6a920edd5c7589e624ac695aa9d1f52d792c47b"
     },
     {
       "file": "backend/upstream/backend/src/organization/organization-analytics.contract.ts",
@@ -5115,15 +5140,15 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/product-page.ts",
-      "sha256Lf": "087934a56c4583d4af25e44edabe69e16560f741f1097ab1feef683573b3c94d"
+      "sha256Lf": "4f502b936f8220acb18bafd4a5b77b2238da2ed0dc1883d543d7bc29569886f1"
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "2729140965495a19c0dce7877ba9f2e62812042cbc1474e9f2a542bedb242c22"
+      "sha256Lf": "d7bb9961441ee29c72b917cbe908f20008e05d831b39e391abe1b5934e895a39"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "f2dd7b0e77134b401f024a83ce98b211a3c8d0361d124402282cdf6f7cb9f962"
+      "sha256Lf": "3fa67a727f1cd7fe94cbeb12c0a92f92702d7674b96164a3891fd2e78a3ae47c"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

@@ -1,5 +1,18 @@
 import {organizationCopy} from './organizationCopy.js';
 const entries=[
+ ['Your cohorts','आपके समूह','আপনার দলগুলি'],
+ ['All your cohorts','आपके सभी समूह','আপনার সব দল'],
+ ['Open your cohorts','अपने समूह खोलें','আপনার দলগুলি খুলুন'],
+ ['Current memberships','मौजूदा सदस्यताएँ','বর্তমান সদস্যপদ'],
+ ['Assigned topic','सौंपा गया विषय','নির্ধারিত বিষয়'],
+ ['Cohort pages','समूह के पृष्ठ','দলের পৃষ্ঠাগুলি'],
+ ['Opening your cohorts…','आपके समूह खोल रहे हैं…','আপনার দলগুলি খোলা হচ্ছে…'],
+ ['Reconnect to check your cohorts.','अपने समूह देखने के लिए फिर जुड़ें।','আপনার দলগুলি দেখতে আবার সংযোগ করুন।'],
+ ['Your cohort records could not be opened.','आपके समूह नहीं खुल सके।','আপনার দলের রেকর্ড খোলা যায়নি।'],
+ ['This cohort or topic is no longer shared with you.','यह समूह या विषय अब आपके साथ साझा नहीं है।','এই দল বা বিষয়টি আপনার সঙ্গে আর ভাগ করা নেই।'],
+ ['No cohorts are shared with you on this page.','इस पृष्ठ पर आपके साथ कोई समूह साझा नहीं है।','এই পৃষ্ঠায় আপনার সঙ্গে কোনো দল ভাগ করা নেই।'],
+ ['No topics are assigned on this page.','इस पृष्ठ पर कोई विषय नहीं सौंपा गया है।','এই পৃষ্ঠায় কোনো বিষয় নির্ধারিত হয়নি।'],
+ ['The assigned source is unavailable.','सौंपा गया स्रोत उपलब्ध नहीं है।','নির্ধারিত উৎসটি অনুপলব্ধ।'],
  ['Roster unavailable','सदस्य सूची उपलब्ध नहीं','সদস্য তালিকা অনুপলব্ধ'],
  ['Cohorts','समूह','দল'],['Create cohort','समूह बनाएँ','দল তৈরি করুন'],['Edit cohort','समूह बदलें','দল সম্পাদনা করুন'],['Opening organization…','संगठन खोल रहे हैं…','প্রতিষ্ঠান খোলা হচ্ছে…'],
  ['Give a connected group a shared purpose, without merging their personal work.','जुड़े हुए समूह को साझा उद्देश्य दें, निजी काम अलग रखें।','সংযুক্ত দলকে একটি যৌথ উদ্দেশ্য দিন, ব্যক্তিগত কাজ আলাদা রাখুন।'],

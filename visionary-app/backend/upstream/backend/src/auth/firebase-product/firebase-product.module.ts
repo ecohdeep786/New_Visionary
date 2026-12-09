@@ -33,6 +33,7 @@ import { OrganizationHomeService } from '../../organization/organization-home.se
 import { SeatRequestController } from '../../organization/seat-request.controller';
 import { SeatRequestService } from '../../organization/seat-request.service';
 import { CohortController } from '../../organization/cohort.controller';
+import { MemberCohortController } from '../../organization/member-cohort.controller';
 import { CohortService } from '../../organization/cohort.service';
 import { OrganizationCurriculumController } from '../../organization/organization-curriculum.controller';
 import { OrganizationCurriculumService } from '../../organization/organization-curriculum.service';
@@ -112,7 +113,7 @@ import { ProductOverviewStore } from '../../overview/product-overview.store';
     ProductConsentController, ProductInvitationController, PrivacyPolicyController, PrivacyJobsController, FirebaseProductController, BillingController,
     AccountController, FeedbackController, KnowledgeProjectionController, LearningController, LearningResumeController, LearningPracticeController, LearningExamplesController, VoiceController,
     LearningLibraryController, LearningHistoryController, LocalMigrationController, PersonalCurriculumController, PersonalWorkspaceController, PublishedLessonController, TutorController,
-    GuideController, IntelligenceStatusController, ClassroomController, CareerController, PortfolioController, NotificationController, SupportController, OrganizationController, SeatRequestController, CohortController, OrganizationCurriculumController, OrganizationAnalyticsController, OrganizationNotificationsController, OrganizationExportController, GuardianController,
+    GuideController, IntelligenceStatusController, ClassroomController, CareerController, PortfolioController, NotificationController, SupportController, OrganizationController, SeatRequestController, CohortController, MemberCohortController, OrganizationCurriculumController, OrganizationAnalyticsController, OrganizationNotificationsController, OrganizationExportController, GuardianController,
   ],
   providers: [
     StudentAdmissionService, AccountPreferenceService, ActivityService, ContinuityQueryService, ProductProjects, WorkspaceRuntimeConnection, WorkspaceMembershipService, ProductOverviewStore,

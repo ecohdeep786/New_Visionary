@@ -4,6 +4,8 @@ import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { useContinuityNext } from '@/hooks/useContinuityNext';
 import { homeCopy } from '@/lib/homeCopy';
+import { cohortCopy } from '@/lib/cohortCopy';
+import { memberCohortLink, memberCohortsEnabled } from '@/services/memberCohortsClient';
 import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { workspacePresentationCopy } from '@/lib/workspacePresentationCopy';
 import { roomCopy } from '@/lib/roomCopy';
@@ -99,6 +101,9 @@ export default function AccountRoleHome() {
       </div>
       <div className="v-home-header-tools"><GettingStarted /></div>
     </header>
+    {memberCohortsEnabled(account, active) && <ProductAction to={memberCohortLink()}>
+      {cohortCopy(locale)('Open your cohorts')}
+    </ProductAction>}
     <ContinueCard role={role} locale={locale} priority={priority} recommendation={recommendation} />
     {personalStudent && <ConnectedStudentHome account={account} active={active} locale={locale} recommendation={recommendation} />}
     {role === 'student' && !personalStudent && <PersonalLearningWorkspace locale={locale} />}

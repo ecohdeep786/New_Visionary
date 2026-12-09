@@ -7,6 +7,7 @@ import DashboardTopbar from "./DashboardTopbar";
 import RoleAreaUnavailable from '@/pages/dashboard/RoleAreaUnavailable';
 import { canAccessDashboardPath } from '@/lib/dashboardNavigation';
 import { organizationSectionKind } from '@/services/organizationPolicy';
+import { memberCohortsEnabled } from '@/services/memberCohortsClient';
 import { useAuth } from "@/lib/AuthContext";
 import { ThemeColorProvider } from "@/hooks/useThemeColor";
 import { useWorkspaceAppearance } from '@/hooks/useWorkspaceAppearance';
@@ -171,7 +172,8 @@ function ConnectedWorkspaceShell() {
   }
   const organizationInsights = role === 'organization' && location.pathname === '/dashboard/insights' &&
     user.account_features?.organization_analytics === true;
-  const permitted = (canAccessDashboardPath(role, location.pathname) || organizationInsights) &&
+  const sharedCohorts = location.pathname === '/dashboard/cohorts' && memberCohortsEnabled(user, active);
+  const permitted = (canAccessDashboardPath(role, location.pathname) || organizationInsights || sharedCohorts) &&
     (role !== 'organization' || organizationSectionKind(location.pathname) !== 'personal');
   return shellFor(<div className="workspace-surface min-h-full overflow-hidden">
     {permitted ? <Outlet key={active.id} /> : <RoleAreaUnavailable />}

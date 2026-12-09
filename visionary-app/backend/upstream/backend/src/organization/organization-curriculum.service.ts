@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
 import { createHash, randomUUID } from 'node:crypto';
 import { assignedCurriculum, browsePublishedCurriculum, publishedCurriculumTopic, sameCurriculumReference } from '../classroom/classroom-curriculum';
+import { cohortUnavailable, type memberCohortQuery } from './cohort.contract';
 import { organizationCohortLockKey } from './cohort.service';
 import { OrganizationService, type OrganizationScope } from './organization.service';
 import { curriculumConflict, curriculumDraftChanged, curriculumUnavailable, emptyCurriculumDraft, initialCatalogue, initialCurriculumView,
@@ -16,6 +17,8 @@ type Assignment = {
   releaseId: string; releaseRevision: number; topicId: string; digest: string; title: string;
   revision: number; assignedAt: Date; withdrawnAt: Date | null;
 };
+type MemberCohort = { id: string; name: string };
+type MemberAssignment = Pick<Assignment, 'id' | 'releaseId' | 'topicId' | 'digest' | 'title'>;
 type Receipt = { version: 1; uid: string; workspaceId: string; commandId: string; revision: number;
   action: CurriculumCommand['action']; assignmentId: string | null; replayed: boolean };
 
@@ -24,7 +27,7 @@ const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(va
 const changed = () => curriculumConflict('curriculum_assignment_changed', 'The curriculum assignment changed. Review the latest record.');
 const viewChanged = () => curriculumConflict('curriculum_view_changed', 'The saved curriculum view changed.');
 const cohortChanged = () => curriculumConflict('curriculum_cohort_changed', 'The cohort changed. Choose the current cohort to continue.');
-const referenceOf = (row: Assignment) => ({ releaseId: row.releaseId, topicId: row.topicId, digest: row.digest });
+const referenceOf = (row: Pick<Assignment, 'releaseId' | 'topicId' | 'digest'>) => ({ releaseId: row.releaseId, topicId: row.topicId, digest: row.digest });
 const viewOf = (row: Assignment) => ({ id: row.id, cohortId: row.cohortId, cohortName: row.cohortName,
   cohortRevision: row.cohortRevision, cohortArchived: row.cohortArchived, releaseRevision: row.releaseRevision, title: row.title,
   reference: referenceOf(row), revision: row.revision, assignedAt: row.assignedAt.toISOString(),
@@ -137,6 +140,41 @@ export class OrganizationCurriculumService {
         sourceReset: catalogue === null, page, targets: await this.targets(tx, scope, query.targetAfter),
         draftCohort, draftSource, selectedCohort,
         selected: selected ? { ...viewOf(selected), source: await assignedCurriculum(tx, referenceOf(selected)) } : null };
+    });
+  }
+
+  memberCohorts(uid: string, workspaceId: string, query: ReturnType<typeof memberCohortQuery>) {
+    if (this.config.get('DATA_ORGANIZATION_COHORTS_ENABLED') !== 'true' ||
+        this.config.get('DATA_ORGANIZATION_CURRICULUM_ENABLED') !== 'true') throw cohortUnavailable();
+    return this.organization.withCurriculumAudience(uid, workspaceId, async (tx, scope) => {
+      await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock_shared(hashtextextended(${organizationCohortLockKey(scope.id)},0))`;
+      const { cohortId, assignmentId, after } = query;
+      const envelope = { version: 1, uid, workspaceId };
+      const enrolled = Prisma.sql`FROM organization_cohort_members m JOIN organization_cohorts c
+        ON c.id=m.cohort_id AND c.workspace_id=m.workspace_id
+        WHERE m.member_uid=${uid} AND m.workspace_id=${scope.id} AND c.archived_at IS NULL`;
+      if (!cohortId) {
+        const cohorts = await tx.$queryRaw<MemberCohort[]>`SELECT c.id::text,c.name ${enrolled}
+          ${after ? Prisma.sql`AND c.id>${after}::uuid AND EXISTS (SELECT 1 ${enrolled} AND c.id=${after}::uuid)` : Prisma.empty}
+          ORDER BY c.id LIMIT ${pageSize + 1}`;
+        return { ...envelope, cohorts: cohorts.slice(0, pageSize), cohort: null, items: [], selected: null,
+          nextAfter: cohorts.length > pageSize ? cohorts[pageSize - 1].id : null };
+      }
+      const [cohort] = await tx.$queryRaw<MemberCohort[]>`SELECT c.id::text,c.name ${enrolled} AND c.id=${cohortId}::uuid`;
+      if (!cohort) throw cohortUnavailable();
+      const assigned = Prisma.sql`FROM organization_curriculum_assignments a WHERE a.workspace_id=${scope.id}
+        AND a.cohort_id=${cohortId}::uuid AND a.approval_id=${scope.approval} AND a.withdrawn_at IS NULL`;
+      const [selected] = assignmentId ? await tx.$queryRaw<MemberAssignment[]>`
+        SELECT a.id::text,a.topic_title AS title,a.release_id AS "releaseId",a.topic_id AS "topicId",a.source_digest AS digest
+        ${assigned} AND a.id=${assignmentId}::uuid` : [];
+      if (assignmentId && !selected) throw cohortUnavailable();
+      const items = await tx.$queryRaw<Pick<MemberAssignment, 'id' | 'title'>[]>`
+        SELECT a.id::text,a.topic_title AS title ${assigned}
+        ${after ? Prisma.sql`AND a.id>${after}::uuid AND EXISTS (SELECT 1 ${assigned} AND a.id=${after}::uuid)` : Prisma.empty}
+        ORDER BY a.id LIMIT ${pageSize + 1}`;
+      return { ...envelope, cohort, cohorts: [], items: items.slice(0, pageSize),
+        selected: selected ? { id: selected.id, title: selected.title, source: await assignedCurriculum(tx, referenceOf(selected)) } : null,
+        nextAfter: items.length > pageSize ? items[pageSize - 1].id : null };
     });
   }
 

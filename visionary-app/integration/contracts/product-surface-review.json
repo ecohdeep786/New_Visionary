@@ -266,6 +266,14 @@
       "followUp": ["SCOPE-06", "SYNC-02"],
       "endpoints": ["GET /api/workspaces/:workspaceId/organization/curriculum", "POST /api/workspaces/:workspaceId/organization/curriculum"]
     },
+    "frontend/src/components/dashboard/MemberCohorts.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "The current member opens assigned published topics in an approved workspace through an active cohort membership.",
+      "followUp": ["ROLE-01", "ROLE-02", "SYNC-02"],
+      "endpoints": ["GET /api/workspaces/:workspaceId/cohorts"]
+    },
     "frontend/src/components/dashboard/AccountCohorts.jsx": {
       "profile": "authenticated-account",
       "state": "connected",

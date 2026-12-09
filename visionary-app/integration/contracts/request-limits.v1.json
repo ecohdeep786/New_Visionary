@@ -385,6 +385,7 @@
     "POST /api/workspaces/:workspaceId/organization/notifications": "existing-json",
     "GET /api/workspaces/:workspaceId/organization/curriculum": "existing-json",
     "POST /api/workspaces/:workspaceId/organization/curriculum": "existing-json",
+    "GET /api/workspaces/:workspaceId/cohorts": "existing-json",
     "GET /api/workspaces/:workspaceId/organization/cohorts": "existing-json",
     "POST /api/workspaces/:workspaceId/organization/cohorts": "existing-json",
     "GET /api/workspaces/:workspaceId/organization/billing/seat-requests": "existing-json",
