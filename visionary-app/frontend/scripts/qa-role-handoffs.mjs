@@ -378,7 +378,7 @@ async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }
   const reissued = await request(admin.page, admin.uid, invitationBase + '/issue',
     { workspaceId, email: professional.email, role: 'MEMBER' }, 201);
   await request(returningProfessional, professional.uid, invitationBase + '/accept', { token: reissued.token }, 201);
-  await returningProfessional.goto(base + '/dashboard/workspaces', { waitUntil: 'domcontentloaded' });
+  await returningProfessional.goto(base + '/dashboard/workspaces', { waitUntil: 'networkidle' });
   await returningProfessional.getByRole('button', { name: 'Leave Curriculum test school', exact: true }).click();
   const leave = returningProfessional.getByRole('dialog', { name: 'Leave Curriculum test school?' });
   await leave.getByRole('button', { name: 'Leave workspace', exact: true }).click();
@@ -398,7 +398,7 @@ async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }
 try {
   Object.assign(process.env, { DATA_CLASSROOM_ENABLED: 'true', DATA_GUARDIAN_ENABLED: 'true', DATA_GUARDIAN_REVIEWER_UIDS: reviewerUid,
     DATA_ORGANIZATION_ENABLED: 'true', DATA_ORGANIZATION_COHORTS_ENABLED: 'true', DATA_ORGANIZATION_CURRICULUM_ENABLED: 'true',
-    DATA_ORGANIZATION_NOTIFICATIONS_ENABLED: 'true', DATA_ADMISSION_ENABLED: 'true',
+    DATA_ORGANIZATION_NOTIFICATIONS_ENABLED: 'true', DATA_WORKSPACE_SELF_LEAVE_ENABLED: 'true', DATA_ADMISSION_ENABLED: 'true',
     DATA_ADMISSION_REVIEWER_UIDS: reviewerUid + ',' + verifierUid, DATA_INSTITUTION_INVITATIONS_ENABLED: 'true',
     DATA_INSTITUTION_REVIEWER_UIDS: reviewerUid, DATA_PRIVACY_CONTROL_NAMESPACE: privacyNamespace, DATA_PRIVACY_APPROVER_UIDS: verifierUid });
   realm = await startCurriculumRealm({ root, workDir, databaseUrl, note, config: { base, apiPort,
