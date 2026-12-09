@@ -20,6 +20,7 @@ test('Guide titles and snapshots replay under scoped grants and restore only pri
   const { db, runtime, runtimeRole, schema } = environment;
   await new MigrationRunner(environment.store(), canonicalMigrations(backend)).applyAll();
   await db.$executeRawUnsafe('GRANT SELECT ON workspaces,workspace_memberships,deletion_tombstones TO ' + quote(runtimeRole));
+  await db.$executeRawUnsafe('GRANT SELECT (uid) ON persons TO ' + quote(runtimeRole));
   const guideGrants = readFileSync('infrastructure/gcp/guide/grants.sql', 'utf8').replace(/^--.*$/gm, '');
   for (const statement of guideGrants.split(';').filter(part => part.trim())) {
     await db.$executeRawUnsafe(statement.replaceAll('product.', quote(schema) + '.').replaceAll('WORKSPACE_ROLE', quote(runtimeRole)));
@@ -70,6 +71,24 @@ test('Guide titles and snapshots replay under scoped grants and restore only pri
   assert.deepEqual(restored.items.map(row => [row.id, row.title]), [[thread, 'Growth at 50%']]);
   assert.deepEqual((await guide.list(other, historyQuery({ resume: '1' }))).items.map(row => row.id), [foreign]);
   assert.deepEqual((await guide.detail(owner, thread, position.before)).turns.map(turn => turn.sequence), [1, 2, 3, 4, 5, 6, 7, 8]);
+
+  const remote = { uid: owner.uid, workspaceId: 'guide-shared-workspace' };
+  await db.workspace.create({ data: { id: remote.workspaceId, uid: other.uid, name: 'Study group', slug: remote.workspaceId,
+    memberships: { create: [{ uid: other.uid, role: 'OWNER', source: 'direct' }, { uid: owner.uid, role: 'MEMBER', source: 'direct' }] } } });
+  const remoteThread = randomUUID();
+  await db.guideConversation.create({ data: { ...remote, id: remoteThread, title: 'Group notes', updatedAt: new Date('2030-01-01T10:00:00Z') } });
+  const workingDraft = id => ({ conversationId: id, text: 'My saved question', revision: 1, selectionStart: 0, selectionEnd: 0, scrollTop: 0 });
+  await db.guideDraft.createMany({ data: [thread, foreign, remoteThread].map(workingDraft) });
+  assert.equal((await guide.latestDraft(owner)).id, thread);
+  await db.guideDraft.update({ where: { conversationId: thread }, data: { text: '' } });
+  const continuation = await guide.latestDraft(owner);
+  assert.equal(continuation.id, remoteThread);
+  assert.equal(continuation.workspaceId, remote.workspaceId);
+  assert.equal((await guide.latestDraft({ uid: other.uid, workspaceId: remote.workspaceId })).id, foreign);
+  await db.workspaceMembership.update({ where: { uid_workspaceId: remote }, data: { role: 'GUEST' } });
+  assert.equal(await guide.latestDraft(owner), null);
+  await db.workspaceMembership.delete({ where: { uid_workspaceId: remote } });
+  await assert.rejects(guide.detail(remote, remoteThread, null), { status: 404 });
 
   await db.workspaceMembership.deleteMany({ where: { workspaceId: owner.workspaceId, uid: owner.uid } });
   await assert.rejects(guide.readView(owner), { status: 404 });

@@ -7,7 +7,7 @@ type Actor = { uid: string; workspaceId: string };
 type Source = { classId: string; assignmentId: string; assignmentVersion: number; activeVersion: number;
   title: string; curriculumReference: CurriculumReference | null };
 
-function versionScope(actor: Actor, submission: Prisma.Sql, revision: Prisma.Sql) {
+function versionScope(actor: Actor, submission: Prisma.Sql, revision: Prisma.Sql, workspace = Prisma.sql`${actor.workspaceId}`) {
   return Prisma.sql`FROM submissions s
     JOIN classrooms c ON c.id=s.classroom_id
     JOIN classroom_enrollments e ON e.classroom_id=s.classroom_id AND e.learner_uid=s.learner_uid
@@ -15,17 +15,17 @@ function versionScope(actor: Actor, submission: Prisma.Sql, revision: Prisma.Sql
     JOIN assignment_versions v ON v.assignment_id=s.assignment_id AND v.version_no::text=${revision}
       AND v.version_no<=s.assignment_version
     WHERE s.id=${submission}
-      AND s.learner_uid=${actor.uid} AND s.learner_workspace_id=${actor.workspaceId}
+      AND s.learner_uid=${actor.uid} AND s.learner_workspace_id=${workspace}
       AND ${classHostAuthority} AND ${enrollmentAuthority}`;
 }
 
 // Used by both Guide discovery and Home. Invalidated class links cannot become continuation targets.
-export function visibleGuideContext(actor: Actor, classroomEnabled: boolean, activeVersionOnly = false) {
+export function visibleGuideContext(actor: Actor, classroomEnabled: boolean, activeVersionOnly = false, workspace?: Prisma.Sql) {
   const otherContext = Prisma.sql`g."contextKind" IS DISTINCT FROM 'classwork'`;
   if (!classroomEnabled) return otherContext;
   const submission = Prisma.sql`CASE WHEN g."contextKind"='classwork' THEN g."contextId"::uuid END`;
   return Prisma.sql`(${otherContext} OR EXISTS (SELECT 1
-    ${versionScope(actor, submission, Prisma.sql`g."sourceRevision"`)}
+    ${versionScope(actor, submission, Prisma.sql`g."sourceRevision"`, workspace)}
     ${activeVersionOnly ? Prisma.sql`AND v.version_no=s.assignment_version` : Prisma.empty}))`;
 }
 

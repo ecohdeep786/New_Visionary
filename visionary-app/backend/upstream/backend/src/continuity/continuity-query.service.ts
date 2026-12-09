@@ -1,4 +1,4 @@
-import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { HttpException, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { LearningService } from '../learning/learning.service';
 import { LearningWorkspaceAccess } from '../learning/learning-workspace-access';
@@ -24,6 +24,9 @@ type HomeOptions = { includeProjects: boolean; includeCareer?: boolean; identity
   includeGuardian?: boolean; includeOrganization?: boolean };
 
 const firstStep = (route: string) => ({ activityId: null, kind: 'FIRST_STEP', route, updatedAt: null });
+const targetWorkspace = (current: string, target?: string | null) =>
+  target && target !== current ? { targetWorkspaceId: target } : {};
+const workspaceEnded = (error: unknown) => error instanceof HttpException && [403, 404].includes(error.getStatus());
 
 function recentOrder(left: { targetWorkspaceId?: string; updatedAt: string }, right: typeof left) {
   return Number(Boolean(left.targetWorkspaceId)) - Number(Boolean(right.targetWorkspaceId)) ||
@@ -79,52 +82,80 @@ export class ContinuityQueryService {
       try { run = projectRunPosition((project?.checkpoint?.position as { run?: unknown } | null)?.run); }
       catch { throw new ServiceUnavailableException('Your project run position could not be checked.'); }
     }
-    const lessonAction = (lesson: NonNullable<typeof lessons>['active'], kind: 'LEARN' | 'PRACTICE') => {
+    const lessonAction = (lesson: NonNullable<typeof lessons>['active'], kind: 'LEARN' | 'PRACTICE', target?: string | null) => {
       if (!lesson) return null;
       const { session, effectiveStep } = lesson;
       return { activityId: session.sessionId, kind, title: session.title ?? lessonTitle(session.concept.conceptId), step: effectiveStep,
         route: '/dashboard/learn?' + new URLSearchParams({ session: session.sessionId, step: effectiveStep }),
         reason: kind === 'LEARN' ? 'Your place is saved.' : 'Your lesson is ready for review.',
-        primaryLabel: kind === 'LEARN' ? 'Continue' : 'Review lesson', updatedAt: session.updatedAt };
+        primaryLabel: kind === 'LEARN' ? 'Continue' : 'Review lesson', updatedAt: session.updatedAt,
+        ...targetWorkspace(workspaceId, target) };
     };
     const projectAction = project && { activityId: project.activity?.id ?? null, kind: 'BUILD', title: project.object.title,
       step: projectStep, objectId: project.object.id,
       ...(run && { runId: run.runId, projectRevision: run.revision }),
-      ...(project.workspaceId === workspaceId ? {} : { targetWorkspaceId: project.workspaceId }),
+      ...targetWorkspace(workspaceId, project.workspaceId),
       route: '/dashboard/build?' + new URLSearchParams({ artifact: project.object.id,
         ...(project.activity && { activity: project.activity.id, step: projectStep }),
         ...(run && { run: run.runId, revision: String(run.revision) }) }),
       reason: 'Your place is saved.', primaryLabel: 'Continue', updatedAt: project.openedAt.toISOString() };
     const askAction = draft && { activityId: draft.id, kind: 'ASK', title: 'Ask draft', step: 'composer',
       route: '/dashboard/ask?' + new URLSearchParams({ conversation: draft.id }),
-      reason: 'Your place is saved.', primaryLabel: 'Continue draft', updatedAt: draft.updatedAt.toISOString() };
+      reason: 'Your place is saved.', primaryLabel: 'Continue draft', updatedAt: draft.updatedAt.toISOString(),
+      ...targetWorkspace(workspaceId, draft.workspaceId) };
     const recent = [lessonAction(lessons?.active ?? null, 'LEARN'), projectAction, askAction, classroom?.recent ?? null, career];
+    let personalWorkspace = scope === 'personal' ? workspaceId : null;
+    let personalLessons = lessons;
+    if (!personalWorkspace && options.identity === 'student' && !recent.some(value => value && !value.targetWorkspaceId)) {
+      personalWorkspace = await this.access.ownedPersonalWorkspace(uid, workspaceId);
+      if (personalWorkspace) {
+        const target = personalWorkspace;
+        try {
+          personalLessons = await this.access.withOwner(uid, target, () => this.learning.latestResume(uid, target));
+        } catch (error) {
+          if (!workspaceEnded(error)) throw error;
+          personalWorkspace = null;
+        }
+        if (personalLessons?.incomplete) throw new ServiceUnavailableException('Your recent lesson could not be confirmed.');
+        recent.push(lessonAction(personalLessons?.active ?? null, 'LEARN', personalWorkspace));
+      }
+    }
     const latest = recent.filter(value => value !== null).sort(recentOrder)[0];
     const queue = classroom?.queue ?? [];
-    const next = latest ?? (options.identity === 'teacher' ? queue[0] : null) ?? lessonAction(lessons?.due ?? null, 'PRACTICE')
+    const next = latest ?? (options.identity === 'teacher' ? queue[0] : null) ?? lessonAction(personalLessons?.due ?? null, 'PRACTICE', personalWorkspace)
       ?? queue.find(item => item.kind === 'CLASSROOM_ASSIGNMENT' && item.dueSoon)
-      ?? await this.startingPoint(uid, workspaceId, scope === 'personal', options.identity);
+      ?? await this.startingPoint(uid, workspaceId, personalWorkspace, options.identity);
+    if ('targetWorkspaceId' in next && next.targetWorkspaceId) {
+      const target = await this.access.currentScope(uid, next.targetWorkspaceId).catch(error => {
+        if (!workspaceEnded(error)) throw error;
+        return null;
+      });
+      if (!target || target === 'guest' || (['LEARN', 'PRACTICE', 'CURRICULUM'].includes(next.kind) && target !== 'personal')) {
+        throw new ServiceUnavailableException('Your saved workspace could not be opened. Check your saved activities again.');
+      }
+    }
     await confirmScope();
     const secondary = queue.filter(item => item.route !== next.route).slice(0, 4);
-    return { ...base, next, secondary, teaching: classroom?.teaching ?? null, ...(career && { career }) };
+    return { ...base, next, secondary, teaching: classroom?.teaching ?? null, ...(career && !career.targetWorkspaceId && { career }) };
   }
 
-  private async startingPoint(uid: string, workspaceId: string, personal: boolean, identity?: string) {
+  private async startingPoint(uid: string, workspaceId: string, personalWorkspace: string | null, identity?: string) {
     if (identity === 'teacher') {
       return { activityId: null, kind: 'FIRST_STEP', title: 'Prepare your next lesson', route: '/dashboard/prepare', updatedAt: null };
     }
     if (identity === 'professional') {
       return { activityId: null, kind: 'FIRST_STEP', title: 'Set a skill goal', route: '/dashboard/career', updatedAt: null };
     }
-    if (personal) {
+    if (personalWorkspace) {
       if (this.config.get('DATA_PERSONAL_CURRICULUM_ENABLED') !== 'true') {
         throw new ServiceUnavailableException('Your curriculum place could not be checked.');
       }
-      const { progress } = await this.curriculum.progress(uid, workspaceId);
+      const { progress } = await this.curriculum.progress(uid, personalWorkspace);
       if (progress) {
         return { activityId: progress.nodeId, kind: 'CURRICULUM', title: progress.title,
           subtitle: progress.trail.map(item => item.title).join(' › '),
           route: '/dashboard/learn?' + new URLSearchParams({ node: progress.nodeId }),
+          ...targetWorkspace(workspaceId, personalWorkspace),
           reason: 'Your place is saved.', primaryLabel: 'Continue', updatedAt: progress.updatedAt };
       }
     }

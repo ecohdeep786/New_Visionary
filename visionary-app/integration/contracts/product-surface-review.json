@@ -3244,7 +3244,7 @@
         "frontend/src/services/continuityClient.js",
         "frontend/src/services/projectPositionClient.js"
       ],
-      "reason": "Learner, professional and teacher Home restore the newest authorized lesson, Ask draft, Build work or classroom edit. Classroom summaries keep draft contents private. Failed reads show a retry state.",
+      "reason": "Learner, professional and teacher Home restore the newest authorized lesson, Ask draft, Build work, career goal or Classroom edit. Work in the active workspace takes priority. Home confirms access before offering another workspace and withholds private draft contents. Failed reads show a retry state.",
       "followUp": ["SYNC-02", "LEARN-10"],
       "endpoints": ["GET /api/workspaces/:workspaceId/continuity/next"]
     },

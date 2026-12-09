@@ -47,6 +47,28 @@ test('Home keeps the calendar date and admits urgency only for a published assig
   await assert.rejects(next('student', { ...work, dueDate: published.dueDate, dueSoon: true }), { status: 503 });
 });
 
+test('Home preserves the workspace on a private continuation and rejects a foreign summary link', async () => {
+  const targetWorkspaceId = 'previous-workspace';
+  const updatedAt = work.updatedAt;
+  const records = [
+    { kind: 'LEARN', step: 'check', route: '/dashboard/learn?' + new URLSearchParams({ session: activityId, step: 'check' }) },
+    { kind: 'PRACTICE', step: 'review', route: '/dashboard/learn?' + new URLSearchParams({ session: activityId, step: 'review' }) },
+    { kind: 'CURRICULUM', subtitle: 'Science › Biology', route: '/dashboard/learn?' + new URLSearchParams({ node: activityId }) },
+    { kind: 'ASK', step: 'composer', route: '/dashboard/ask?' + new URLSearchParams({ conversation: activityId }) },
+    { kind: 'CAREER', step: 'review', route: '/dashboard/career?' + new URLSearchParams({ goal: activityId, step: 'review' }) },
+  ];
+  for (const record of records) {
+    const identity = record.kind === 'CAREER' ? 'professional' : 'student';
+    const action = { ...record, title: 'Saved activity', activityId, updatedAt, targetWorkspaceId };
+    const restored = await next(identity, action);
+    assert.equal(restored.targetWorkspaceId, targetWorkspaceId);
+    assert.equal(restored.route, record.route);
+    await assert.rejects(next(identity, { ...action, targetWorkspaceId: workspaceId }), { status: 503 });
+    await assert.rejects(next(identity, { ...action, route: record.route + '&unexpected=1' }), { status: 503 });
+    if (record.kind === 'CAREER') await assert.rejects(next(identity, action, { career: action }), { status: 503 });
+  }
+});
+
 test('Family Home confirms the child, report period, exact section and saved question together', async () => {
   const report = { kind: 'FAMILY_REPORT', activityId: assignmentId, linkId: classId, questionId: activityId,
     title: 'Jamie', step: 'practice', saved: true, updatedAt: null, period: { from: '2026-12-01', to: '2026-12-07' },

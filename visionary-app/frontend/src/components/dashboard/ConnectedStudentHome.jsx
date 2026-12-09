@@ -95,7 +95,7 @@ export default function ConnectedStudentHome({ account, active, locale, recommen
       : practice.hasNextPage ? t('At least {count} lessons are ready for review.', { count: practiceDue })
         : t(practiceDue === 1 ? '1 lesson is ready for review.' : '{count} lessons are ready for review.', { count: practiceDue });
   const retryStats = () => { void Promise.all([sessions.refetch(), practice.refetch()]); };
-  const action = recommendation.isError || recommendation.isPaused ? null : recommendation.data;
+  const action = recommendation.isError || recommendation.isPaused || recommendation.data?.targetWorkspaceId ? null : recommendation.data;
   const lesson = action?.kind === 'LEARN' || action?.kind === 'PRACTICE';
   const askHref = lesson ? `/dashboard/ask?learning=${encodeURIComponent(action.activityId)}`
     : action?.kind === 'ASK' ? action.route : '/dashboard/ask';

@@ -87,7 +87,7 @@ function confirmedAction(action, scope) {
   if (classroomHomeKinds.includes(kind)) return classroomAction(action, scope);
   if ((kind === 'LEARN' || kind === 'PRACTICE') && sessionReference.test(activityId) && learningViews.includes(step) &&
       route === '/dashboard/learn?' + new URLSearchParams({ session: activityId, step })) {
-    return { kind, activityId, title, route, step, updatedAt };
+    return { kind, activityId, title, route, step, updatedAt, ...workspaceTarget(action, scope.workspaceId) };
   }
   const objectId = action.objectId;
   const { runId, projectRevision } = action;
@@ -102,14 +102,16 @@ function confirmedAction(action, scope) {
   }
   if (kind === 'CURRICULUM' && nodeReference.test(activityId) && validText(subtitle, 3000) &&
       route === '/dashboard/learn?' + new URLSearchParams({ node: activityId })) {
-    return { kind, title, subtitle, route, updatedAt };
+    return { kind, title, subtitle, route, updatedAt, ...workspaceTarget(action, scope.workspaceId) };
   }
   if (kind === 'ASK' && sessionReference.test(activityId) && step === 'composer' &&
       route === '/dashboard/ask?' + new URLSearchParams({ conversation: activityId })) {
-    return { kind, activityId, title, route, step, updatedAt };
+    return { kind, activityId, title, route, step, updatedAt, ...workspaceTarget(action, scope.workspaceId) };
   }
   if (kind === 'CAREER' && scope.identity === 'professional' && sessionReference.test(activityId) &&
-      careerSteps.includes(step) && route === careerURL(activityId, step)) return { kind, activityId, title, route, step, updatedAt };
+      careerSteps.includes(step) && route === careerURL(activityId, step)) {
+    return { kind, activityId, title, route, step, updatedAt, ...workspaceTarget(action, scope.workspaceId) };
+  }
   throw unconfirmed();
 }
 
@@ -127,7 +129,7 @@ function confirmedHome(reply, scope) {
   if (teaching && (scope.identity !== 'teacher' || ![teaching.activeClasses, teaching.pendingReviews]
     .every(count => Number.isSafeInteger(count) && count >= 0))) throw unconfirmed();
   const career = reply.career === undefined ? null : confirmedAction(reply.career, scope);
-  if (career && career.kind !== 'CAREER') throw unconfirmed();
+  if (career && (career.kind !== 'CAREER' || career.targetWorkspaceId)) throw unconfirmed();
   const organization = reply.organization ?? null;
   if (organization !== null && (typeof organization !== 'object' || scope.identity !== 'organization' ||
       (organization.unread !== null && !(Number.isSafeInteger(organization.unread) && organization.unread >= 0)) ||

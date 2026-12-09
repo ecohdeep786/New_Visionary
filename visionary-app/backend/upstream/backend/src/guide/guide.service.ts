@@ -4,6 +4,7 @@ import { Prisma, type GuideConversation } from '@prisma/client';
 import { createHash, randomUUID } from 'node:crypto';
 import { classroomConflict, classroomRevisionConflict, type ClassroomActor, type studyGuide } from '../classroom/classroom-contract';
 import { assignmentVersion, classRole, classroomCommand, scopedSubmission } from '../classroom/classroom-scope';
+import { fileScope } from '../file/file-store.sql';
 import { LearningWorkspaceAccess } from '../learning/learning-workspace-access';
 import { LearningService } from '../learning/learning.service';
 import { PersonalCurriculumService } from '../learning/personal-curriculum.service';
@@ -240,12 +241,16 @@ export class GuideService {
 
   latestDraft(actor: Actor) {
     return this.scoped(actor, async tx => {
-      const [row] = await tx.$queryRaw<{ id: string; updatedAt: Date }[]>`
-        SELECT g.id, g."updatedAt" FROM guide_conversations g
+      const workspace = Prisma.sql`g."workspaceId"`;
+      const [row] = await tx.$queryRaw<{ id: string; workspaceId: string; updatedAt: Date }[]>`
+        SELECT g.id, g."workspaceId", g."updatedAt" FROM guide_conversations g
         JOIN guide_drafts d ON d."conversationId"=g.id
-        WHERE g.uid=${actor.uid} AND g."workspaceId"=${actor.workspaceId} AND g."archivedAt" IS NULL
-          AND d.text ~ '[^[:space:]]' AND ${visibleGuideContext(actor, this.classroomEnabled, true)}
-        ORDER BY g."updatedAt" DESC, g.id DESC LIMIT 1`;
+        JOIN workspaces w ON w.id=g."workspaceId"
+        JOIN workspace_memberships m ON m."workspaceId"=g."workspaceId" AND m.uid=g.uid
+          AND ((w.uid=g.uid AND m.role='OWNER') OR (w.uid<>g.uid AND m.role IN ('ADMIN','MEMBER')))
+        WHERE g.uid=${actor.uid} AND g."archivedAt" IS NULL AND ${fileScope(Prisma.sql`g.uid`, workspace)}
+          AND d.text ~ '[^[:space:]]' AND ${visibleGuideContext(actor, this.classroomEnabled, true, workspace)}
+        ORDER BY (g."workspaceId"=${actor.workspaceId}) DESC, g."updatedAt" DESC, g.id DESC LIMIT 1`;
       return row ?? null;
     });
   }

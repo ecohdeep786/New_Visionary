@@ -1,4 +1,6 @@
 import { ForbiddenException, HttpException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { fileScope } from '../file/file-store.sql';
 import { OverviewPolicyError } from '../overview/overview.service';
 import { ProductOverviewStore } from '../overview/product-overview.store';
 
@@ -20,6 +22,18 @@ export class LearningWorkspaceAccess {
       if (error instanceof OverviewPolicyError) throw new ForbiddenException('This account is unavailable.');
       throw new ServiceUnavailableException('Your learning workspace could not be confirmed.');
     }
+  }
+
+  async ownedPersonalWorkspace(uid: string, fromWorkspaceId: string) {
+    return this.workspaces.withWorkspace(uid, fromWorkspaceId, async (tx, role) => {
+      if (!role) throw new NotFoundException('This learning workspace is unavailable.');
+      const rows = await tx.$queryRaw<{ id: string }[]>`
+        SELECT w.id FROM workspaces w JOIN workspace_memberships m ON m."workspaceId"=w.id AND m.uid=${uid}
+        WHERE w.uid=${uid} AND w."isPersonal" AND m.role='OWNER' AND ${fileScope(Prisma.sql`${uid}`, Prisma.sql`w.id`)}
+        LIMIT 2`;
+      if (rows.length > 1) throw new ServiceUnavailableException('Your personal learning workspace could not be confirmed.');
+      return rows[0]?.id ?? null;
+    });
   }
 
   private async confirm(uid: string, workspaceId: string) {

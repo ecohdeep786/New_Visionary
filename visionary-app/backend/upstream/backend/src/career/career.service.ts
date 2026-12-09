@@ -6,7 +6,7 @@ import { LearningWorkspaceAccess } from '../learning/learning-workspace-access';
 import { LearningService } from '../learning/learning.service';
 import { ProductProjects } from '../projects/product-projects';
 import { ProjectError } from '../projects/project-types';
-import { CareerDatabase, type CareerTx } from './career-database';
+import { CareerDatabase, careerWorkspaceAuthority, type CareerTx } from './career-database';
 import { careerChanged, careerUnavailable, goalData, type CareerActor, type EvidenceSource, type GoalDraft, type ProjectPin,
   type evidenceCommand, type goalCommand, type goalQuery, type pinQuery, type reviewCommand } from './career-contract';
 
@@ -56,12 +56,15 @@ export class CareerService {
 
   latest(actor: CareerActor) {
     return this.db.scoped(actor, async tx => {
-      const [row] = await tx.$queryRaw<Goal[]>`SELECT ${goalColumns} FROM career_goals
-        WHERE uid=${actor.uid} AND workspace_id=${actor.workspaceId} ORDER BY updated_at DESC,id DESC LIMIT 1`;
+      const [row] = await tx.$queryRaw<Array<Goal & { workspaceId: string }>>`
+        SELECT ${goalColumns},workspace_id AS "workspaceId" FROM career_goals
+        WHERE uid=${actor.uid} AND ${careerWorkspaceAuthority(Prisma.sql`career_goals.uid`, Prisma.sql`career_goals.workspace_id`)}
+        ORDER BY (workspace_id=${actor.workspaceId}) DESC,updated_at DESC,id DESC LIMIT 1`;
       if (!row) return null;
       const view = careerGoalView(row);
       return { activityId: view.id, kind: 'CAREER' as const, title: view.data.title, step: view.data.step, updatedAt: view.updatedAt,
-        route: careerRoute(view.id, view.data.step), reason: 'Your career goal is saved.', primaryLabel: 'Continue career goal' };
+        route: careerRoute(view.id, view.data.step), reason: 'Your career goal is saved.', primaryLabel: 'Continue career goal',
+        ...(row.workspaceId !== actor.workspaceId && { targetWorkspaceId: row.workspaceId }) };
     });
   }
 

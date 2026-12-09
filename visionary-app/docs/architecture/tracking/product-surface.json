@@ -81513,7 +81513,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-      "sourceSha256": "6f183e185e61d6c4126a512146880e3556166666b14dce5ab8ed3004cc75dd0d"
+      "sourceSha256": "f51f72da4634e5bdefc22be167ef1552a1a4289a191b1f0e74823cf0c18fa55a"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx",
@@ -83053,7 +83053,7 @@
     },
     {
       "file": "frontend/src/services/continuityClient.js",
-      "sourceSha256": "8b760bd8e5ca0eb0a85fad00137878ada9d0c94d5830e21f809198a456bebeb6"
+      "sourceSha256": "35f174ece99ea3574ec976ada494deea9b730d6279793fd441cd905b6113717c"
     },
     {
       "file": "frontend/src/services/curriculumBridgeService.ts",
@@ -86871,7 +86871,7 @@
           "frontend/src/services/continuityClient.js",
           "frontend/src/services/projectPositionClient.js"
         ],
-        "reason": "Learner, professional and teacher Home restore the newest authorized lesson, Ask draft, Build work or classroom edit. Classroom summaries keep draft contents private. Failed reads show a retry state.",
+        "reason": "Learner, professional and teacher Home restore the newest authorized lesson, Ask draft, Build work, career goal or Classroom edit. Work in the active workspace takes priority. Home confirms access before offering another workspace and withholds private draft contents. Failed reads show a retry state.",
         "followUp": [
           "SYNC-02",
           "LEARN-10"

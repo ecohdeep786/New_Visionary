@@ -139,6 +139,54 @@ test('Home chooses an approaching assignment after saved work and due practice',
   assert.equal((await service.next(uid, workspaceId, options)).next.kind, 'FIRST_STEP');
 });
 
+test('Home selects an authorized workspace before reopening an unfinished lesson or draft', async () => {
+  const { ContinuityQueryService } = req('./dist/src/continuity/continuity-query.service.js');
+  const { NotFoundException } = req('@nestjs/common');
+  const personal = 'personal-saved-work', shared = 'shared-saved-work', guideSpace = 'guide-saved-work';
+  let personalReads = 0;
+  let guideAllowed = true;
+  let lesson = { session: { sessionId: 'saved-lesson', title: 'Saved topic', updatedAt: '2026-12-08T12:00:00Z' }, effectiveStep: 'check' };
+  let draft = { id: 'saved-question', workspaceId: shared, updatedAt: new Date('2026-12-08T10:00:00Z') };
+  const service = new ContinuityQueryService({
+    currentScope: async (_uid, id) => {
+      if (id === guideSpace && !guideAllowed) throw new NotFoundException();
+      return id === personal ? 'personal' : 'member';
+    },
+    ownedPersonalWorkspace: async (account, from) => {
+      assert.equal(account, uid);
+      assert.equal(from, shared);
+      return personal;
+    },
+    withOwner: (_uid, id, call) => { assert.equal(id, personal); return call(); },
+  }, {
+    latestResume: async (_uid, id) => {
+      assert.equal(id, personal);
+      personalReads++;
+      return { active: lesson, due: null, incomplete: false };
+    },
+  }, { progress: async (_uid, id) => {
+    assert.equal(id, personal);
+    return { progress: { nodeId: 'current-topic', title: 'Published topic',
+      trail: [{ title: 'Science' }], updatedAt: '2026-12-08T09:00:00Z' } };
+  } }, { get: () => 'true' }, {}, { latestDraft: async () => draft });
+  const options = { includeProjects: false, identity: 'student' };
+  assert.equal((await service.next(uid, shared, options)).next.activityId, draft.id);
+  assert.equal(personalReads, 0);
+  draft = { ...draft, workspaceId: guideSpace };
+  const resumed = (await service.next(uid, shared, options)).next;
+  assert.equal(resumed.targetWorkspaceId, personal);
+  assert.equal(resumed.route, '/dashboard/learn?session=saved-lesson&step=check');
+  draft.updatedAt = new Date('2026-12-08T14:00:00Z');
+  assert.equal((await service.next(uid, shared, options)).next.targetWorkspaceId, guideSpace);
+  guideAllowed = false;
+  await assert.rejects(service.next(uid, shared, options), rejectsStatus(503));
+  draft = null;
+  lesson = null;
+  const curriculum = (await service.next(uid, shared, options)).next;
+  assert.equal(curriculum.targetWorkspaceId, personal);
+  assert.equal(curriculum.route, '/dashboard/learn?node=current-topic');
+});
+
 test('assignment commands validate calendar dates and reject duplicate or out-of-shape scores', () => {
   const { assignmentDraft, completeRubric, reviewDraft } = req('./dist/src/classroom/classroom-contract.js');
   const rubric = [{ id: randomUUID(), label: 'Observation', description: '', maxPoints: 10 }];
