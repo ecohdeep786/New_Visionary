@@ -4099,6 +4099,11 @@
         "GET /api/workspaces/:workspaceId/learners",
         "GET /api/workspaces/:workspaceId/classroom/insights",
         "GET /api/workspaces/:workspaceId/classroom/library",
+        "GET /api/workspaces/:workspaceId/classroom/preparations",
+        "GET /api/workspaces/:workspaceId/classroom/preparations/:preparationId",
+        "POST /api/workspaces/:workspaceId/classroom/preparations",
+        "POST /api/workspaces/:workspaceId/classroom/preparations/:preparationId",
+        "POST /api/workspaces/:workspaceId/classroom/preparations/:preparationId/assignment",
         "GET /api/workspaces/:workspaceId/assignments/:assignmentId",
         "GET /api/workspaces/:workspaceId/submissions/:submissionId",
         "POST /api/workspaces/:workspaceId/classes",
@@ -5284,7 +5289,7 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "d9a0b808998982c0dca2bb5d140bf16983cf6296cb67f9417edc5d415747ebc9"
+      "sha256Lf": "d8c50926d981d1f940eb580a61c96f8b352f122ea56f202ddf4a7d639fd090cf"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",

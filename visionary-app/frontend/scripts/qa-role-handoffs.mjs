@@ -172,8 +172,11 @@ async function verifyPrivatePreparation(outsider) {
   await command(learner, '/classes/join', { code: classView.classroom.joinCode });
   await request(page, uid, workPath(owner, detail + '/assignment'),
     { version: 1, commandId: randomUUID(), expectedRevision: original.draft.revision - 1, classId }, 409);
+  const classChoice = await serverMarkup(other, lessonUrl);
+  assert.ok(classChoice.includes('value="' + classId + '">Preparation workshop</option>'),
+    'The current class must be offered in the server-rendered lesson editor.');
   await other.reload({ waitUntil: 'networkidle' });
-  await lessonPanel(other).getByLabel('Choose a class', { exact: true }).selectOption(classId);
+  await lessonPanel(other).getByRole('combobox', { name: 'Choose a class', exact: true }).selectOption(classId);
   let lost, sent, copyStatus;
   await other.route(url => url.pathname === workPath(owner, detail + '/assignment'), async route => {
     sent = route.request().postDataJSON();
