@@ -1,4 +1,5 @@
 import { createAuthTransport } from '../api/firebase/authTransport.js';
+import { guideClient } from './guideClient.js';
 
 const request = createAuthTransport({ basePath: '/api' });
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
@@ -89,12 +90,23 @@ export function careerClient(uid, workspaceId, currentAccount, transport = reque
     async goals(id, after, signal) {
       if (id !== null) validId(id);
       const reply = await scoped(withQuery('/goals', { goal: id, after }), signal);
-      if (typeof reply.personal !== 'boolean' || !Array.isArray(reply.items) || reply.items.length > 20 ||
+      if (typeof reply.personal !== 'boolean' || (reply.mentoring !== undefined && typeof reply.mentoring !== 'boolean') || !Array.isArray(reply.items) || reply.items.length > 20 ||
           !reply.items.every(counter) || !optionalId(reply.next) || (reply.selected !== null && !goal(reply.selected)) ||
           (id && reply.selected?.id !== id)) throw unconfirmed();
       return reply;
     },
     saveGoal: (command, signal) => save('/goals', command, command.id, signal),
+    async openMentoring(goalId, command, signal) {
+      const reply = await scoped(goalPath(goalId) + '/mentoring', signal, { version: 1, ...command });
+      if (!knownId(reply.id) || reply.commandId !== command.commandId) throw unconfirmed();
+      const guide = guideClient(uid, workspaceId, currentAccount, (path, options) => transport('/workspaces' + path, options));
+      const confirmed = await guide.detail(reply.id, signal);
+      if (confirmed.context?.kind !== 'career' || confirmed.context.id !== goalId) throw unconfirmed();
+      if (confirmed.conversation.archivedAt || confirmed.context.state !== 'ready') {
+        throw Object.assign(Error('Open the current saved goal to continue.'), { status: 409 });
+      }
+      return confirmed.conversation.id;
+    },
     evidence: (id, after, signal) => page(withQuery(goalPath(id) + '/evidence', { after }), id, evidence, signal),
     addEvidence: (id, command, signal) => save(goalPath(id) + '/evidence', command, undefined, signal),
     async review(id, signal) {

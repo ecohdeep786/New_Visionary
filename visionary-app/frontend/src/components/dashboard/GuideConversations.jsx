@@ -22,7 +22,7 @@ const subscribeOnline = callback => onlineManager.subscribe(callback);
 const isOnline = () => onlineManager.isOnline();
 const onlineOnServer = () => true;
 const readPolicy = { retry: false, staleTime: 0, gcTime: 0, refetchOnWindowFocus: 'always', refetchOnReconnect: 'always' };
-const filterLabel = { all: 'All topics', general: 'General', lesson: 'Lesson', curriculum: 'Curriculum', classwork: 'Classwork' };
+const filterLabel = { all: 'All topics', general: 'General', lesson: 'Lesson', curriculum: 'Curriculum', classwork: 'Classwork', career: 'Career' };
 
 function GuideAttachment({ attachment, modelView, changeModel, ready, locale, t }) {
   if (!attachment) return null;
@@ -189,6 +189,7 @@ export default function GuideConversations({ uid, workspaceId, locale, contextCa
   const repliesUnavailable = ask?.state !== 'ready';
   const voiceUnavailable = liveList?.capabilities.find(item => item.capability === 'voice')?.state !== 'ready';
   const viewReady = ready && conversation.isSuccess && !conversation.isPaused;
+  const historical = detail?.context?.historical || detail?.context?.kind === 'career' && detail.context.state === 'unavailable';
   const clipProps = detail?.voiceClips ? { detail, client, locale, ready: viewReady, onRead, draftPending } : null;
   return <>
     <div className="guide-account-summary">
@@ -216,12 +217,12 @@ export default function GuideConversations({ uid, workspaceId, locale, contextCa
         </ProductPanel>}
         {detail && <>
           <GuideConversationTitle key={id} conversation={detail.conversation} client={client} before={scope.before}
-            onRead={onRead} editable={!detail.conversation.archivedAt && !detail.context?.historical}
+            onRead={onRead} editable={!detail.conversation.archivedAt && !historical}
             ready={viewReady} t={t} />
-          {!scope.before && !detail.conversation.archivedAt && !detail.context?.historical &&
+          {!scope.before && !detail.conversation.archivedAt && !historical &&
             <LiveVoiceControls key={'guide-' + id} uid={uid} workspaceId={workspaceId} sessionId={'guide-' + id}
               locale={locale} enabled={viewReady} clipProps={clipProps} onTurn={() => { void conversation.refetch(); }} />}
-          {!scope.before && clipProps && (detail.conversation.archivedAt || detail.context?.historical) && detail.voiceClips.clip &&
+          {!scope.before && clipProps && (detail.conversation.archivedAt || historical) && detail.voiceClips.clip &&
             <GuideClipComposer key={'archived-clip-' + id} {...clipProps} readOnly />}
           {['pending', 'running'].includes(detail.run?.status) && <p className="v-muted" role="status">
             {t(detail.run.cancelling ? 'Cancelling the reply…' : 'Guide is still working…')}

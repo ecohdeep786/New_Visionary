@@ -17,7 +17,7 @@ export const careerWorkspaceAuthority = (uid: Prisma.Sql, workspace: Prisma.Sql)
     WHERE cw.id=${workspace} AND ((cw.uid=${uid} AND cm.role='OWNER') OR
       (cw.uid<>${uid} AND NOT cw."isPersonal" AND cm.role IN ('MEMBER','ADMIN'))))`;
 
-export async function verifyCareerAccess(tx: CareerTx) {
+export async function verifyCareerAccess(tx: CareerTx, mentoring = false) {
   const [schema] = await tx.$queryRaw<{ allowed: boolean }[]>`
     WITH access(name) AS (VALUES ('career_goals'),('career_evidence'),('self_reviews'),('portfolio_shares'),('career_commands')),
     writes(name,col) AS (VALUES ('career_goals','data'),('career_goals','revision'),('career_goals','updated_at'),
@@ -29,6 +29,12 @@ export async function verifyCareerAccess(tx: CareerTx) {
         WHERE c.attnum>0 AND NOT c.attisdropped AND has_column_privilege(a.name,c.attname,'UPDATE')
           AND NOT EXISTS (SELECT 1 FROM writes w WHERE w.name=a.name AND w.col=c.attname)) AS allowed`;
   if (!schema?.allowed) throw Error('Career workspace access is unavailable.');
+  if (mentoring) {
+    const [access] = await tx.$queryRaw<{ allowed: boolean }[]>`
+      SELECT has_column_privilege('career_goals','mentoring_source_revision','SELECT')
+        AND to_regclass('guide_conversations_active_career_goal_idx') IS NOT NULL AS allowed`;
+    if (!access?.allowed) throw Error('Career mentoring storage is unavailable.');
+  }
 }
 
 @Injectable()

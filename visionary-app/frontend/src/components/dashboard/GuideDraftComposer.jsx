@@ -15,7 +15,8 @@ export default function GuideDraftComposer({ client, detail, ready, askVersion, 
   const id = detail.conversation.id;
   const archived = Boolean(detail.conversation.archivedAt);
   const historical = detail.context?.kind === 'classwork' && detail.context.historical;
-  const readOnly = archived || historical;
+  const changedGoal = detail.context?.kind === 'career' && detail.context.state === 'unavailable';
+  const readOnly = archived || historical || changedGoal;
   const restoring = useIsRestoring();
   const saved = detail.draft ?? blank;
   const [edits, setEdits] = useState(null);
@@ -211,7 +212,9 @@ export default function GuideDraftComposer({ client, detail, ready, askVersion, 
         <span className="v-muted text-sm flex items-center gap-2" id="guide-draft-status" role="status">
           {ready && saved.revision > 0 && !unsaved && !conflict && <CircleCheck size={16} aria-hidden="true" />}
           {status === 'unconfirmed' && <CloudOff size={16} aria-hidden="true" />}
-          {t(archived ? 'This conversation is archived.' : historical ? 'This draft is from an earlier assignment version.' : label)}
+          {t(archived ? 'This conversation is archived.'
+            : historical ? 'This draft is from an earlier assignment version.'
+            : changedGoal ? 'This draft belongs to an earlier goal direction.' : label)}
         </span>
         {!readOnly && !active && <ProductAction type="submit" variant={askVersion ? 'secondary' : 'primary'}
           disabled={!ready || conflict || runAction !== null || (!dirty && status !== 'unconfirmed')} busy={status === 'saving'}>

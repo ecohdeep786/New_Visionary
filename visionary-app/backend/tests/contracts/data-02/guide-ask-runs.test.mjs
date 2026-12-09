@@ -13,7 +13,9 @@ const { GuideService } = req('./dist/src/guide/guide.service.js');
 const { IntelligenceGateway } = req('./dist/src/guide/intelligence-gateway.js');
 const { AskRunWorker } = req('./dist/src/guide/ask-run-worker.js');
 const { AskIntelligenceAdapter } = req('./dist/src/guide/ask-intelligence-adapter.js');
-const { createConversation, draftInput, turnInput } = req('./dist/src/guide/guide.contract.js');
+const { createConversation, draftInput, historyQuery, turnInput } = req('./dist/src/guide/guide.contract.js');
+const { CareerDatabase, verifyCareerAccess } = req('./dist/src/career/career-database.js');
+const { CareerService } = req('./dist/src/career/career.service.js');
 
 const command = fields => ({ version: 1, commandId: randomUUID(), ...fields });
 const quote = value => '"' + value + '"';
@@ -64,7 +66,7 @@ function modelContract() {
   } };
 }
 
-test('Ask queues the confirmed draft, fences the worker, and reopens a committed reply under restricted grants', async t => {
+async function guideFixture(t) {
   const environment = await stagingDatabase();
   const { admin, db, runtime, runtimeRole, schema } = environment;
   const workerRole = 'guide_worker_' + randomUUID().replaceAll('-', '');
@@ -85,14 +87,22 @@ test('Ask queues the confirmed draft, fences the worker, and reopens a committed
   await admin.$executeRawUnsafe("CREATE ROLE " + quote(workerRole) + " LOGIN PASSWORD 'synthetic-local-only'");
   roleCreated = true;
   await db.$executeRawUnsafe('GRANT SELECT ON workspaces,workspace_memberships,deletion_tombstones TO ' + quote(runtimeRole));
-  for (const name of ['grants.sql', 'ask-product-grants.sql', 'ask-worker-grants.sql']) {
-    const grants = readFileSync('infrastructure/gcp/guide/' + name, 'utf8').replace(/^--.*$/gm, '');
+  async function applyGrants(path) {
+    const grants = readFileSync('infrastructure/gcp/' + path, 'utf8').replace(/^--.*$/gm, '');
     for (const statement of grants.split(';').filter(part => part.trim())) {
       await db.$executeRawUnsafe(statement.replaceAll('product.', quote(schema) + '.')
         .replaceAll('SCHEMA product TO', 'SCHEMA ' + quote(schema) + ' TO')
         .replaceAll('WORKSPACE_ROLE', quote(runtimeRole)).replaceAll('GUIDE_WORKER_ROLE', quote(workerRole)));
     }
   }
+  for (const name of ['grants.sql', 'ask-product-grants.sql', 'ask-worker-grants.sql']) await applyGrants('guide/' + name);
+  const identity = { schema, database: workerUrl.pathname.slice(1) };
+  const connection = { connect: () => ({ client: runtime, identity: { ...identity, role: runtimeRole } }) };
+  return { db, runtime, workerDb, workerRole, identity, connection, applyGrants };
+}
+
+test('Ask queues the confirmed draft, fences the worker, and reopens a committed reply under restricted grants', async t => {
+  const { db, runtime, workerDb, workerRole, identity, connection } = await guideFixture(t);
   await runtime.$transaction(tx => checkGuideAccess(tx, false, true));
   await assert.rejects(runtime.$queryRaw`SELECT request FROM guide_ask_jobs`, /permission denied/);
   await assert.rejects(workerDb.$queryRaw`SELECT "createdAt" FROM persons`, /permission denied/);
@@ -104,8 +114,6 @@ test('Ask queues the confirmed draft, fences the worker, and reopens a committed
     id: actor.workspaceId, uid: actor.uid, isPersonal: true, name: 'Learning', slug: actor.workspaceId,
     memberships: { create: [{ uid: actor.uid, role: 'OWNER', source: 'direct' }, { uid: outsider.uid, role: 'MEMBER', source: 'direct' }] },
   } });
-  const identity = { schema, database: workerUrl.pathname.slice(1) };
-  const connection = { connect: () => ({ client: runtime, identity: { ...identity, role: runtimeRole } }) };
   const config = { get: key => ['DATA_GUIDE_ENABLED', 'DATA_GUIDE_RUNS_ENABLED'].includes(key) ? 'true' : undefined };
   const guide = new GuideService(connection, null, null, curriculum, config);
   const gateway = new IntelligenceGateway(config, connection);
@@ -184,4 +192,108 @@ test('Ask queues the confirmed draft, fences the worker, and reopens a committed
   assert.equal(recovered.turns.length, 4);
   assert.deepEqual((await guide.events(actor, retry.runId, null)).items.map(item => item.state),
     ['pending', 'running', 'failed', 'pending', 'running', 'completed']);
+});
+
+test('an adult professional resumes the same private goal in text and voice, with changed directions fenced from the model', async t => {
+  const { db, runtime, workerDb, workerRole, identity, connection, applyGrants } = await guideFixture(t);
+  await applyGrants('career/grants.sql');
+  await applyGrants('guide/ask-worker-career-grants.sql');
+  await runtime.$transaction(tx => verifyCareerAccess(tx, true));
+  await assert.rejects(workerDb.$queryRaw`SELECT data FROM career_goals`, /permission denied/);
+  const actor = { uid: 'career-professional', workspaceId: 'career-personal' };
+  const outsider = { uid: 'career-colleague', workspaceId: actor.workspaceId };
+  const company = { ...actor, workspaceId: 'career-company' };
+  await db.person.createMany({ data: [actor, outsider].map(({ uid }) => ({ uid })) });
+  for (const workspace of [
+    { id: actor.workspaceId, owner: actor.uid, member: outsider.uid, personal: true },
+    { id: company.workspaceId, owner: outsider.uid, member: actor.uid, personal: false },
+  ]) {
+    await db.workspace.create({ data: { id: workspace.id, uid: workspace.owner, isPersonal: workspace.personal,
+      name: workspace.id, slug: workspace.id, memberships: { create: [
+        { uid: workspace.owner, role: 'OWNER', source: 'direct' }, { uid: workspace.member, role: 'MEMBER', source: 'direct' },
+      ] } } });
+  }
+  const config = { get: key => ['DATA_GUIDE_ENABLED', 'DATA_GUIDE_RUNS_ENABLED', 'DATA_CAREER_ENABLED'].includes(key) ? 'true' : undefined };
+  const profile = { identity: 'professional', age_band: 'adult', onboarding_complete: true, learning_language: 'English' };
+  const accounts = { me: async uid => uid === actor.uid ? profile : { ...profile } };
+  const career = new CareerService(new CareerDatabase(connection), config, null, null, null);
+  const makeGuide = () => new GuideService(connection, null, null, null, config, accounts);
+  const guide = makeGuide();
+  const goalId = randomUUID();
+  const data = { title: 'Build a clear sales dashboard', category: 'Analytics', skill: 'Data presentation',
+    outcome: 'Deliver a weekly dashboard for managers.', step: 'direction',
+    evidence: { source: null, note: 'A private evidence draft' }, portfolio: null, recipient: 'recipient@example.invalid' };
+  await career.save(actor, command({ expectedRevision: 0, id: goalId, data }));
+  const open = command({ expectedRevision: 1 });
+  const [opened, repeated] = await Promise.all([
+    career.openMentoring(actor, goalId, open), career.openMentoring(actor, goalId, command({ expectedRevision: 1 })),
+  ]);
+  assert.equal(repeated.id, opened.id);
+  assert.equal((await career.openMentoring(actor, goalId, open)).id, opened.id);
+  const id = opened.id;
+  assert.equal((await makeGuide().list(actor, historyQuery({ filter: 'career' }))).items[0].id, id);
+  await assert.rejects(career.openMentoring(company, goalId, command({ expectedRevision: 1 })), { status: 404 });
+  await assert.rejects(guide.detail(company, id, null), { status: 404 });
+  await assert.rejects(guide.detail(outsider, id, null), { status: 404 });
+  const question = 'How should I get feedback on a first draft?';
+  const draft = expectedRevision => draftInput(command({ expectedRevision, text: question, selectionStart: 0, selectionEnd: 0, scrollTop: 0 }));
+  await guide.save(actor, id, draft(0));
+  const fresh = await makeGuide().detail(actor, id, null);
+  assert.equal(fresh.draft.text, question);
+  assert.deepEqual(fresh.context, { state: 'ready', kind: 'career', id: goalId, title: data.title,
+    sourceRevision: await guide.voiceContext(actor, id) });
+
+  const requests = [];
+  const adapter = new AskIntelligenceAdapter(modelOrigin, async () => ({ Authorization: authToken }), async (url, options) => {
+    if (url.endsWith('/ml/capabilities')) {
+      return Response.json({ version: 1, capabilities: [{ capability: 'ask', state: 'ready', adapterVersion }] });
+    }
+    const input = JSON.parse(options.body);
+    requests.push(input);
+    assert.equal(input.uid, actor.uid);
+    assert.equal(input.workspaceId, actor.workspaceId);
+    assert.equal(input.category, 'professional');
+    assert.equal(input.sourceRevision, fresh.context.sourceRevision);
+    assert.deepEqual(input.context, { kind: 'career', id: goalId, title: data.title, category: data.category,
+      skill: data.skill, outcome: data.outcome });
+    assert.deepEqual(input.sources, []);
+    assert.doesNotMatch(options.body, /private evidence draft|recipient@example/);
+    return Response.json({ version: 1, requestId: input.requestId, runId: input.runId, adapterVersion,
+      sourceRevision: input.sourceRevision, outcome: 'answered',
+      cards: [{ title: 'Ask for a walkthrough', text: 'Ask a manager to narrate how they find one metric.' }], citations: [] });
+  });
+  const worker = new AskRunWorker(workerDb, { ...identity, role: workerRole }, adapter, false, true);
+  assert.equal(await worker.probe(), adapterVersion);
+  const model = async () => ({ adapterVersion, profile });
+  await guide.submitTurn(actor, id, turnInput(command({ expectedRevision: 1 })), model);
+  assert.equal(await worker.runOne(adapterVersion), true);
+  assert.equal((await makeGuide().detail(actor, id, null)).turns[1].cards[0].title, 'Ask for a walkthrough');
+
+  await career.save(actor, command({ expectedRevision: 1, id: goalId, data: { ...data, step: 'review' } }));
+  assert.equal((await career.openMentoring(actor, goalId, command({ expectedRevision: 2 }))).id, id);
+  const spoken = randomUUID();
+  await guide.submitVoiceTurn(actor, id, spoken, 'What should I ask the manager?', fresh.context.sourceRevision, model);
+  assert.equal(await worker.runOne(adapterVersion), true);
+  assert.match((await makeGuide().voiceAnswer(actor, id, spoken)).text, /find one metric/);
+  assert.deepEqual(requests.map(request => request.question), [question, 'What should I ask the manager?']);
+
+  await guide.save(actor, id, draft(2));
+  await guide.submitTurn(actor, id, turnInput(command({ expectedRevision: 3 })), model);
+  const claimed = await worker.claim(adapterVersion);
+  const reply = await adapter.reply(claimed.input, claimed.adapterVersion);
+  await career.save(actor, command({ expectedRevision: 2, id: goalId,
+    data: { ...data, outcome: 'Prepare a dashboard for a new audience.' } }));
+  assert.equal(await worker.finish(claimed, reply), false);
+  const retained = await makeGuide().detail(actor, id, null);
+  assert.deepEqual(retained.context, { state: 'unavailable', kind: 'career', id: goalId });
+  assert.equal(retained.draft.text, question);
+  assert.equal(retained.run.status, 'cancelled');
+  assert.equal(retained.turns.length, 4);
+  await assert.rejects(guide.voiceContext(actor, id), { status: 409 });
+  await assert.rejects(guide.save(actor, id, draft(3)), { status: 409 });
+  assert.notEqual((await career.openMentoring(actor, goalId, command({ expectedRevision: 3 }))).id, id);
+
+  profile.identity = 'teacher';
+  assert.deepEqual((await makeGuide().list(actor, historyQuery({ filter: 'career' }))).items, []);
+  await assert.rejects(guide.detail(actor, id, null), { status: 404 });
 });

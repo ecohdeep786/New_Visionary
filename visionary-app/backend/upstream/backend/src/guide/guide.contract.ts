@@ -6,7 +6,7 @@ import { tutorCursor } from '../learning/tutor.contract';
 const nodeId = /^[A-Za-z0-9_:.~-]{1,600}$/;
 const revisionMax = 2147483647;
 export const guideDraftTextLimit = 4000;
-const historyFilters = ['all', 'general', 'lesson', 'curriculum', 'classwork'] as const;
+const historyFilters = ['all', 'general', 'lesson', 'curriculum', 'classwork', 'career'] as const;
 export type GuideHistoryFilter = typeof historyFilters[number];
 const invalid = () => new BadRequestException('Invalid Guide request.');
 

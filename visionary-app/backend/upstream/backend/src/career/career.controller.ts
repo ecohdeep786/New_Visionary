@@ -4,7 +4,7 @@ import type { Request } from 'express';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
 import { careerEligible, careerId, careerUnavailable, careerWorkspace, evidenceCommand, goalCommand, goalQuery, pageQuery, pinQuery,
-  reviewCommand, revokeCommand, scopeQuery, shareCommand, sourceQuery } from './career-contract';
+  mentoringCommand, reviewCommand, revokeCommand, scopeQuery, shareCommand, sourceQuery } from './career-contract';
 import { CareerService } from './career.service';
 import { PortfolioService } from './portfolio.service';
 
@@ -31,6 +31,13 @@ export class CareerController extends ProductRequestAuthority {
   @HttpCode(200)
   async save(@Req() req: Request, @Param('workspaceId') workspace: string, @Body() input: unknown) {
     return this.career.save(await this.actor(req, workspace, true), goalCommand(input));
+  }
+
+  @Post('goals/:goalId/mentoring')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async mentoring(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('goalId') goal: string, @Body() input: unknown) {
+    return this.career.openMentoring(await this.actor(req, workspace, true), careerId(goal), mentoringCommand(input));
   }
 
   @Get('goals/:goalId/evidence')

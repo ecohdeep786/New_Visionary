@@ -90,6 +90,44 @@ async function serverMarkup(page, path) {
   return (await response.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
 }
 
+async function verifyCareerMentoring(professional, outsider) {
+  const goalId = randomUUID();
+  const title = 'Build a useful demand dashboard';
+  const question = 'How should I test whether the first screen is useful?';
+  const goal = { title, category: 'Analytics', skill: 'Dashboard design',
+    outcome: 'Give the team one dependable view of weekly demand.', step: 'direction',
+    evidence: { source: null, note: 'A private evidence note' }, portfolio: null, recipient: '' };
+  await command(professional, '/career/goals', { id: goalId, expectedRevision: 0, data: goal });
+  const career = '/dashboard/career?goal=' + goalId;
+  const initial = await serverMarkup(professional.page, career);
+  assert.ok(initial.includes(title) && initial.includes('Ask about this goal'));
+  await professional.page.goto(base + career, { waitUntil: 'networkidle' });
+  await professional.page.getByRole('button', { name: 'Ask about this goal', exact: true }).click();
+  await professional.page.waitForURL(/\/dashboard\/ask\?conversation=/);
+  const id = new URL(professional.page.url()).searchParams.get('conversation');
+  const path = '/guide/conversations/' + id;
+  const ask = '/dashboard/ask?conversation=' + id;
+  await professional.page.getByLabel('Question draft', { exact: true }).fill(question);
+  await professional.page.getByText('Draft saved to your account', { exact: true }).waitFor();
+  const confirmed = await read(professional, path);
+  assert.equal(confirmed.context.id, goalId);
+  assert.equal(confirmed.draft.text, question);
+  assert.ok(!JSON.stringify(confirmed).includes(goal.evidence.note));
+
+  const second = await signIn(professional.email);
+  await second.goto(base + career, { waitUntil: 'networkidle' });
+  await second.getByRole('button', { name: 'Ask about this goal', exact: true }).click();
+  await second.waitForURL(base + ask);
+  const restored = await serverMarkup(second, ask);
+  assert.ok(restored.includes(title) && restored.includes(question));
+  await request(outsider.page, outsider.uid, workPath(professional, path), undefined, 404);
+  assert.ok(!(await serverMarkup(outsider.page, ask)).includes(question));
+  await second.getByRole('link', { name: 'Back to saved goal', exact: true }).click();
+  await second.waitForURL(base + career);
+  await second.close();
+  note('Career opened one goal-bound Ask thread. A fresh sign-in resumed the saved question in the initial HTML, and a different professional could not open it.');
+}
+
 async function verifyMembershipRevocation({ admin, professional, returningProfessional, cohortId, assignmentId, sourcePage, material }) {
   const workspaceId = admin.workspaceId;
   const formerMember = { ...professional, page: returningProfessional, workspaceId };
@@ -277,6 +315,7 @@ async function verifyInvitations({ admin, organization, professional, parent, re
 async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }) {
   const organization = await account('organization', 'Curriculum administrator');
   const professional = await account('professional', 'Professional learner');
+  await verifyCareerMentoring(professional, await account('professional', 'Independent analyst'));
   const learn = '/dashboard/learn';
   assert.match(await serverMarkup(professional.page, learn), /pc-preparing-title/);
   const selection = '/api/account/learning/curriculum?' + new URLSearchParams({ workspaceId: professional.workspaceId });
@@ -402,6 +441,7 @@ async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }
 
 try {
   Object.assign(process.env, { DATA_CLASSROOM_ENABLED: 'true', DATA_GUARDIAN_ENABLED: 'true', DATA_GUARDIAN_REVIEWER_UIDS: reviewerUid,
+    DATA_CAREER_ENABLED: 'true', DATA_GUIDE_ENABLED: 'true',
     DATA_ORGANIZATION_ENABLED: 'true', DATA_ORGANIZATION_COHORTS_ENABLED: 'true', DATA_ORGANIZATION_CURRICULUM_ENABLED: 'true',
     DATA_ORGANIZATION_NOTIFICATIONS_ENABLED: 'true', DATA_WORKSPACE_SELF_LEAVE_ENABLED: 'true', DATA_ADMISSION_ENABLED: 'true',
     DATA_ADMISSION_REVIEWER_UIDS: reviewerUid + ',' + verifierUid, DATA_INSTITUTION_INVITATIONS_ENABLED: 'true',

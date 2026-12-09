@@ -33,3 +33,9 @@ Ask records up to 15 seconds of mono PCM in the foreground. **Transcribe clip** 
 - Add [the clip export read grant](../privacy/guide-clip-export-grants.sql) to the dedicated saved-work export role and enable `DATA_GUIDE_CLIPS_ENABLED` on that existing job when clips are active. The archive includes personal conversation transcripts awaiting review.
 - Check a queued clip across independent sign-ins, recording replay, provider disconnect, discard, source permissions and the revision-checked draft change in the approved hosted realm.
 - Run the Guide browser rehearsal with `VISIONARY_GUIDE_QA_RUNS=true` for the disposable adapter contract and cross-device flow. Use the existing staging jobs for hosted SQL and readiness verification.
+
+## Career mentoring
+
+Migration 65 adds the saved-goal direction fingerprint and one active Ask thread per owning account, workspace and goal direction. The fingerprint updates with the goal details and stays stable while the account changes its saved step or evidence. A new direction opens a new thread. Earlier messages and questions remain readable by the owner.
+
+The product uses the existing Career and Guide grants when both features are enabled. Apply the [Career worker grants](ask-worker-career-grants.sql) to the existing Guide worker role and set `DATA_CAREER_ENABLED=true` on that worker. Its role can read the current goal fingerprint, owner and workspace. The scoped model request carries the saved goal title, professional category, skill and outcome through the existing Guide adapter. Text and voice requests use the same conversation and check the current goal direction before committing a response.

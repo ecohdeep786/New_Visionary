@@ -5,5 +5,6 @@ entries.push(['Text alternative','पाठ विकल्प','পাঠ্য
 entries.push(['Parent','अभिभावक','অভিভাবক'],['Professional','पेशेवर','পেশাদার'],['Organization','संगठन','প্রতিষ্ঠান']);
 entries.push(['Local preview','स्थानीय पूर्वावलोकन','স্থানীয় প্রিভিউ']);
 entries.push(['Your question is saved · no model answer yet','आपका प्रश्न सहेजा गया · मॉडल उत्तर अभी नहीं','প্রশ্ন সংরক্ষিত · মডেল উত্তর এখনও নেই'],['Try an example lesson','उदाहरण पाठ आज़माएँ','উদাহরণ পাঠ চেষ্টা করুন'],['Return Home','होम पर लौटें','হোমে ফিরে যান']);
+entries.push(['Career','करियर','কর্মজীবন'],['This draft belongs to an earlier goal direction.','यह मसौदा लक्ष्य की पिछली दिशा से जुड़ा है।','এই খসড়াটি লক্ষ্যের আগের দিকের জন্য সংরক্ষিত।']);
 const map=Object.fromEntries(entries.map(([en,hi,bn])=>[en,{en,hi,bn}]));
 export const guideCopy=locale=>(key,params={})=>(map[key]?.[locale]||classTabCopy(locale)(key)).replace(/\{(\w+)\}/g,(match,name)=>String(params[name]??match));

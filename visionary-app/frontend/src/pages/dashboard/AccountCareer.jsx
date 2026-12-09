@@ -7,6 +7,7 @@ import { useCareerAction } from '@/hooks/useCareerAction';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { careerCopy } from '@/lib/careerCopy';
 import { careerAccessLost, careerClient, careerKey, careerSelection, careerSteps, careerURL, loadCareerPage } from '@/services/careerClient';
+import { guidePath } from '@/services/guideClient';
 import ProductAction from '@/components/ui/ProductAction';
 import ClassroomDraftStatus from '@/components/dashboard/ClassroomDraftStatus';
 import CareerEvidence from '@/components/dashboard/CareerEvidence';
@@ -78,7 +79,8 @@ function CareerPage({ context: { personId, workspaceId, locale }, active, growth
         {creating || !goal
           ? <NewGoal key={page ?? 'latest'} client={client} t={t} scope={scope} path={path} cancel={goal ? careerURL(goal.id, null, path) : null} />
           : <CareerGoal key={JSON.stringify([goal.id, visible.step, epoch])} goal={goal} step={visible.step}
-            client={client} scope={scope} panel={visible.panel} t={t} path={path} showGoal={showGoal} reload={reload} />}
+            client={client} scope={scope} panel={visible.panel} t={t} path={path} showGoal={showGoal} reload={reload}
+            mentoring={visible.goals.mentoring === true} />}
       </section>
     </div>}
   </div>;
@@ -132,7 +134,7 @@ function NewGoal({ client, t, scope, path, cancel }) {
   </form>;
 }
 
-function CareerGoal({ goal, step, client, scope, panel, t, path, showGoal, reload }) {
+function CareerGoal({ goal, step, client, scope, panel, t, path, showGoal, reload, mentoring }) {
   const [record, setRecord] = useState(goal);
   const [failed, setFailed] = useState(false);
   const draftCommand = useRef(null);
@@ -169,11 +171,11 @@ function CareerGoal({ goal, step, client, scope, panel, t, path, showGoal, reloa
         {failed && <ProductAction className="justify-self-start" onClick={() => { setFailed(false); setRetry(value => value + 1); }}>{t('Try again')}</ProductAction>}
       </div>
       : step === 'review' ? <SelfReview id={goal.id} client={client} saved={panel.draft} t={t} />
-      : <GoalDraft record={record} client={client} step={step} scope={scope} panel={panel} t={t} showGoal={showGoal} reload={reload} />}
+      : <GoalDraft record={record} client={client} step={step} scope={scope} panel={panel} t={t} showGoal={showGoal} reload={reload} mentoring={mentoring} />}
   </>;
 }
 
-function GoalDraft({ record, client, step, scope, panel, t, showGoal, reload }) {
+function GoalDraft({ record, client, step, scope, panel, t, showGoal, reload, mentoring }) {
   const seed = { revision: record.revision, value: record.data };
   const draft = useServerDraft(seed, {
     write: (value, commandId, expectedRevision) => client.saveGoal({ id: record.id, commandId, expectedRevision, data: value }),
@@ -189,11 +191,34 @@ function GoalDraft({ record, client, step, scope, panel, t, showGoal, reload }) 
     {step === 'direction' && <section className="v-card grid gap-4">
       <h2 className="text-lg font-semibold">{t('Goal details')}</h2>
       <DirectionFields value={draft.value} t={t} onChange={next => draft.setValue(current => ({ ...current, ...next }))} />
+      {mentoring && <MentoringAction client={client} id={record.id} revision={draft.saved.revision} ready={ready} t={t} />}
     </section>}
     {step === 'evidence' && <CareerEvidence {...props} />}
     {step === 'portfolio' && <CareerPortfolio {...props} />}
     <DraftStatus draft={draft} t={t} />
   </>;
+}
+
+function MentoringAction({ client, id, revision, ready, t }) {
+  const navigate = useNavigate();
+  const action = useCareerAction();
+  const active = useRef(null);
+  useEffect(() => () => active.current?.abort(), []);
+  function open() {
+    if (!ready) return;
+    return action.run(JSON.stringify([id, revision]), async commandId => {
+      const controller = new AbortController();
+      active.current = controller;
+      try {
+        const conversation = await client.openMentoring(id, { commandId, expectedRevision: revision }, controller.signal);
+        if (!controller.signal.aborted) navigate(guidePath({ id: conversation }));
+      } finally { active.current = null; }
+    });
+  }
+  return <div className="grid justify-items-start gap-2">
+    <ProductAction busy={action.pending} disabled={!ready} onClick={open}>{t('Ask about this goal')}</ProductAction>
+    {action.notice && <p role="alert">{t(action.notice)}</p>}
+  </div>;
 }
 
 function SelfReview({ id, client, saved, t }) {

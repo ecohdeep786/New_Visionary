@@ -1403,7 +1403,7 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace.",
+      "reason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -1411,6 +1411,7 @@
       "endpoints": [
         "GET /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
         "POST /api/workspaces/:workspaceId/career/self-reviews"
       ]
@@ -3217,7 +3218,7 @@
         "frontend/src/components/dashboard/CareerPortfolio.jsx",
         "frontend/src/pages/dashboard/AccountPortfolio.jsx"
       ],
-      "reason": "Professional goals and reviews are owner bound. Evidence uses exact source revisions. Portfolio links share a frozen preview with one verified recipient and enforce revocation.",
+      "reason": "Professional goals and reviews are owner bound. Evidence uses exact source revisions. A saved goal opens private Ask mentoring in its owning workspace. Portfolio links share a frozen preview with one verified recipient and enforce revocation.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -3225,6 +3226,7 @@
       "endpoints": [
         "GET /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/goals/:goalId/evidence",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/evidence",
         "GET /api/workspaces/:workspaceId/career/self-reviews",

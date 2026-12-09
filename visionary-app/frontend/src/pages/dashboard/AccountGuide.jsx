@@ -17,6 +17,8 @@ import { conceptLabel, phaseKey } from '@/lib/learningSessionPresentation';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
 import { classroomLink } from '@/services/classroomClient';
+import { careerURL } from '@/services/careerClient';
+import { careerCopy } from '@/lib/careerCopy';
 
 export default function AccountGuide() {
   const { ctx: { locale, workspaceId }, active } = useWorkspace();
@@ -80,6 +82,18 @@ export default function AccountGuide() {
     : latest ? { kind: 'lesson', id: latest.id } : null;
   function renderContext(attached) {
     if (attached === null) return null;
+    if (attached?.kind === 'career') {
+      const career = careerCopy(locale);
+      return <ProductPanel variant="soft" className="guide-context-card" aria-labelledby="guide-context-title">
+        <p className="v-section-label">{career('Career goal')}</p>
+        <h2 id="guide-context-title" className="mt-2 text-xl font-semibold">
+          {attached.state === 'ready' ? attached.title : career('The saved goal direction changed.')}
+        </h2>
+        <div className="mt-4">
+          <ProductAction to={careerURL(attached.id)}>{career('Back to saved goal')}<ArrowUpRight size={16} aria-hidden="true" /></ProductAction>
+        </div>
+      </ProductPanel>;
+    }
     if (attached?.kind === 'classwork') {
       const to = classroomLink(attached.classId, { assignment: attached.assignmentId, submission: attached.id,
         step: 'study', studyVersion: attached.assignmentVersion });

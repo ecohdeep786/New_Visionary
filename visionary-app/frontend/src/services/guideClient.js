@@ -15,7 +15,7 @@ export const guideClipSeconds = 15;
 export const guideClipPacketBytes = 640;
 export const guideClipMinimumBytes = 6400;
 export const guideClipConsent = 'guide-clip-v1';
-export const guideHistoryFilters = ['all', 'general', 'lesson', 'curriculum', 'classwork'];
+export const guideHistoryFilters = ['all', 'general', 'lesson', 'curriculum', 'classwork', 'career'];
 const historyCursor = value => typeof value === 'string' && value.length === 61 && value[24] === '~' &&
   timestamp(value.slice(0, 24)) && reference(value.slice(25));
 const positive = value => counter(value) && value > 0;
@@ -139,6 +139,12 @@ function clipState(voiceClips) {
 }
 
 function conversationContext(value) {
+  if (value?.kind === 'career') {
+    if (!reference(value.id) || value.state !== 'unavailable' && (value.state !== 'ready' ||
+        !boundedText(value.title, 180) || typeof value.sourceRevision !== 'string' ||
+        !/^[a-f0-9]{64}$/.test(value.sourceRevision))) throw unconfirmed();
+    return value;
+  }
   if (value === null || value?.state === 'unavailable') return value;
   if (value?.kind === 'classwork') {
     if (value.state !== 'ready' || !reference(value.id) || !reference(value.classId) || !reference(value.assignmentId) ||

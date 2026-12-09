@@ -74,6 +74,10 @@ export function goalCommand(input: unknown) {
   const value = record(input, ['version','commandId','id','expectedRevision','data']);
   return { commandId: command(value), id: careerId(value.id), expectedRevision: revision(value.expectedRevision, 0), data: goalData(value.data) };
 }
+export function mentoringCommand(input: unknown) {
+  const value = record(input, ['version','commandId','expectedRevision']);
+  return { commandId: command(value), expectedRevision: revision(value.expectedRevision) };
+}
 export function evidenceCommand(input: unknown) {
   const value = record(input, ['version','commandId','expectedRevision','source','note']);
   return { commandId: command(value), expectedRevision: revision(value.expectedRevision), source: evidenceSource(value.source),

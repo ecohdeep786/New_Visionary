@@ -5236,278 +5236,7 @@
         "frontend/src/services/continuityClient.js",
         "frontend/src/services/feedbackClient.js",
         "frontend/src/services/guardianClient.js",
-        "frontend/src/services/learningResumeClient.js",
-        "frontend/src/services/lessonTutorClient.js",
-        "frontend/src/services/memberCohortsClient.js",
-        "frontend/src/services/organizationClient.js",
-        "frontend/src/services/organizationNotificationsClient.js",
-        "frontend/src/services/organizationPolicy.js",
-        "frontend/src/services/personalCurriculum.js",
-        "frontend/src/services/projectPositionClient.js",
-        "frontend/src/services/projectRunClient.js",
-        "frontend/src/services/settingsPreferences.js"
-      ],
-      "roles": [
-        "student",
-        "teacher",
-        "parent",
-        "professional",
-        "organization"
-      ],
-      "auth": "required",
-      "authority": "Navigation allowlist only; server-owned object/membership/source permission remains required.",
-      "categoryScope": "Applicable permitted roles; category/source coverage is not inferred from route availability.",
-      "controlIds": [
-        "frontend/src/App.jsx:50:15",
-        "frontend/src/App.jsx:57:15",
-        "frontend/src/App.jsx:67:17",
-        "frontend/src/App.jsx:267:7",
-        "frontend/src/components/auth/AuthUI.jsx:35:7",
-        "frontend/src/components/auth/AuthUI.jsx:41:5",
-        "frontend/src/components/auth/AuthUI.jsx:98:9",
-        "frontend/src/components/auth/AuthUI.jsx:110:9",
-        "frontend/src/components/auth/AuthUI.jsx:154:7",
-        "frontend/src/components/auth/AuthUI.jsx:159:9",
-        "frontend/src/components/auth/AuthUI.jsx:201:7",
-        "frontend/src/components/continuity/ContinueCard.jsx:44:7",
-        "frontend/src/components/continuity/ContinueCard.jsx:55:9",
-        "frontend/src/components/continuity/ContinueCard.jsx:68:7",
-        "frontend/src/components/continuity/ContinueCard.jsx:69:7",
-        "frontend/src/components/continuity/ContinueCard.jsx:81:9",
-        "frontend/src/components/continuity/ContinueCard.jsx:88:9",
-        "frontend/src/components/continuity/ContinueCard.jsx:178:13",
-        "frontend/src/components/continuity/ContinueCard.jsx:179:13",
-        "frontend/src/components/continuity/ContinueCard.jsx:190:13",
-        "frontend/src/components/continuity/ContinueCard.jsx:194:62",
-        "frontend/src/components/continuity/ContinueCard.jsx:199:50",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:64:57",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:111:7",
-        "frontend/src/components/dashboard/ClassroomAssessment.jsx:16:5",
-        "frontend/src/components/dashboard/ClassroomAssessment.jsx:32:5",
-        "frontend/src/components/dashboard/ClassroomAssessment.jsx:40:39",
-        "frontend/src/components/dashboard/ClassroomAssessment.jsx:42:41",
-        "frontend/src/components/dashboard/ClassroomAssessment.jsx:47:50",
-        "frontend/src/components/dashboard/ClassroomAssessment.jsx:49:9",
-        "frontend/src/components/dashboard/ClassroomAssessment.jsx:53:7",
-        "frontend/src/components/dashboard/ClassroomAssessment.jsx:76:11",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:35:76",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:42:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:46:11",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:60:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:66:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:79:7",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:110:9",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:123:187",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:136:11",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:140:11",
-        "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:128:9",
-        "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:129:9",
-        "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:132:51",
-        "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:133:11",
-        "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:134:13",
-        "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:141:15",
-        "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:146:311",
-        "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:146:584",
-        "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:158:63",
-        "frontend/src/components/dashboard/DashboardSidebar.jsx:25:12",
-        "frontend/src/components/dashboard/DashboardSidebar.jsx:43:13",
-        "frontend/src/components/dashboard/DashboardTopbar.jsx:36:10",
-        "frontend/src/components/dashboard/DashboardTopbar.jsx:79:5",
-        "frontend/src/components/dashboard/DashboardTopbar.jsx:80:5",
-        "frontend/src/components/dashboard/DashboardTopbar.jsx:83:7",
-        "frontend/src/components/dashboard/DashboardTopbar.jsx:87:38",
-        "frontend/src/components/dashboard/DashboardTopbar.jsx:88:120",
-        "frontend/src/components/dashboard/DashboardTopbar.jsx:93:7",
-        "frontend/src/components/dashboard/DashboardTopbar.jsx:93:36",
-        "frontend/src/components/dashboard/DashboardTopbar.jsx:97:9",
-        "frontend/src/components/dashboard/DashboardTopbar.jsx:98:46",
-        "frontend/src/components/dashboard/DashboardTopbar.jsx:99:9",
-        "frontend/src/components/dashboard/DashboardTopbar.jsx:102:9",
-        "frontend/src/components/dashboard/DashboardTopbar.jsx:103:9",
-        "frontend/src/components/dashboard/DashboardTopbar.jsx:104:9",
-        "frontend/src/components/dashboard/DashboardTopbar.jsx:105:9",
-        "frontend/src/components/dashboard/DashboardTopbar.jsx:106:9",
-        "frontend/src/components/dashboard/DashboardTopbar.jsx:108:9",
-        "frontend/src/components/dashboard/DashboardTopbar.jsx:111:5",
-        "frontend/src/components/dashboard/DashboardTopbar.jsx:112:7",
-        "frontend/src/components/dashboard/DashboardTopbar.jsx:119:9",
-        "frontend/src/components/dashboard/DashboardTopbar.jsx:127:9",
-        "frontend/src/components/dashboard/DashboardTopbar.jsx:135:101",
-        "frontend/src/components/dashboard/FeedbackPrompt.jsx:36:14",
-        "frontend/src/components/dashboard/FeedbackPrompt.jsx:38:51",
-        "frontend/src/components/dashboard/FeedbackPrompt.jsx:39:11",
-        "frontend/src/components/dashboard/FeedbackPrompt.jsx:42:206",
-        "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
-        "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
-        "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
-        "frontend/src/components/dashboard/StagePresentationSummary.jsx:20:3",
-        "frontend/src/components/dashboard/StagePresentationSummary.jsx:23:3",
-        "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
-        "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
-        "frontend/src/components/dashboard/WorkspaceListbox.jsx:118:17",
-        "frontend/src/components/dashboard/WorkspaceSwitcher.jsx:19:5",
-        "frontend/src/components/onboarding/GettingStarted.jsx:66:10",
-        "frontend/src/components/onboarding/GettingStarted.jsx:67:5",
-        "frontend/src/components/onboarding/GettingStarted.jsx:67:29",
-        "frontend/src/components/onboarding/GettingStarted.jsx:70:7",
-        "frontend/src/components/onboarding/GettingStarted.jsx:72:207",
-        "frontend/src/components/onboarding/GettingStarted.jsx:91:361",
-        "frontend/src/components/onboarding/GettingStarted.jsx:93:696",
-        "frontend/src/components/onboarding/GettingStarted.jsx:99:25",
-        "frontend/src/components/onboarding/GettingStarted.jsx:99:206",
-        "frontend/src/components/onboarding/GettingStarted.jsx:100:11",
-        "frontend/src/components/ui/dropdown-menu.jsx:20:3",
-        "frontend/src/components/ui/dropdown-menu.jsx:63:3",
-        "frontend/src/components/ui/dropdown-menu.jsx:75:3",
-        "frontend/src/components/ui/dropdown-menu.jsx:95:3",
-        "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
-        "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
-      ],
-      "operations": [
-        "auth-session-profile",
-        "school-guardian-admission",
-        "test-invoice-and-family",
-        "feedback-receipt",
-        "workspace-role-switching",
-        "student-home-next-action",
-        "recent-learning-history",
-        "learning-practice-queue",
-        "adaptive-practice",
-        "learning-resume-position",
-        "private-project-runs",
-        "classroom-assignment-submission",
-        "personal-curriculum"
-      ]
-    },
-    {
-      "id": "/dashboard/home",
-      "path": "/dashboard/home",
-      "index": false,
-      "component": "RoleHome",
-      "componentImport": "@/components/dashboard/AccountRoleHome",
-      "redirect": null,
-      "environment": "production-source",
-      "line": 226,
-      "column": 11,
-      "sourceFiles": [
-        "frontend/src/api/firebase/authAdapter.js",
-        "frontend/src/api/firebase/authTransport.js",
-        "frontend/src/api/firebase/client.js",
-        "frontend/src/api/firebase/config.js",
-        "frontend/src/api/firebase/serverAuth.js",
-        "frontend/src/api/firebase/sessionSignal.js",
-        "frontend/src/api/firebase/signInMethods.js",
-        "frontend/src/components/VisionaryLogo.jsx",
-        "frontend/src/components/auth/AuthUI.jsx",
-        "frontend/src/components/continuity/ContinueCard.jsx",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx",
-        "frontend/src/components/dashboard/ClassroomAssessment.jsx",
-        "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
-        "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
-        "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx",
-        "frontend/src/components/dashboard/DashboardLayout.jsx",
-        "frontend/src/components/dashboard/DashboardSidebar.jsx",
-        "frontend/src/components/dashboard/DashboardTopbar.jsx",
-        "frontend/src/components/dashboard/FeedbackPrompt.jsx",
-        "frontend/src/components/dashboard/GuideMark.jsx",
-        "frontend/src/components/dashboard/PersonalLearningWorkspace.jsx",
-        "frontend/src/components/dashboard/QueryProvider.jsx",
-        "frontend/src/components/dashboard/StagePresentationSummary.jsx",
-        "frontend/src/components/dashboard/WorkspaceListbox.jsx",
-        "frontend/src/components/dashboard/WorkspaceOpening.jsx",
-        "frontend/src/components/dashboard/WorkspaceSwitcher.jsx",
-        "frontend/src/components/dashboard/guideIdentity.js",
-        "frontend/src/components/dashboard/shellCopy.js",
-        "frontend/src/components/dashboard/visionaryBotIcon.js",
-        "frontend/src/components/landing/SpotIllustration/index.jsx",
-        "frontend/src/components/landing/SpotIllustration/palette.jsx",
-        "frontend/src/components/landing/SpotIllustration/scenes-academic.jsx",
-        "frontend/src/components/landing/SpotIllustration/scenes-portraits.jsx",
-        "frontend/src/components/landing/SpotIllustration/scenes-primary.jsx",
-        "frontend/src/components/landing/SpotIllustration/scenes-wide.jsx",
-        "frontend/src/components/onboarding/GettingStarted.jsx",
-        "frontend/src/components/ui/ProductAction.jsx",
-        "frontend/src/components/ui/ProductPanel.jsx",
-        "frontend/src/components/ui/ProductState.jsx",
-        "frontend/src/components/ui/RequestReference.jsx",
-        "frontend/src/components/ui/dialog.jsx",
-        "frontend/src/components/ui/dropdown-menu.jsx",
-        "frontend/src/components/ui/sheet.jsx",
-        "frontend/src/components/ui/use-toast.jsx",
-        "frontend/src/domain/curriculumTemplate.ts",
-        "frontend/src/domain/lessonObjective.ts",
-        "frontend/src/domain/workspace.ts",
-        "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
-        "frontend/src/hooks/useConnectedLearningOverview.js",
-        "frontend/src/hooks/useContinuityNext.js",
-        "frontend/src/hooks/useCurriculumProgress.js",
-        "frontend/src/hooks/usePracticeQueue.js",
-        "frontend/src/hooks/useThemeColor.jsx",
-        "frontend/src/hooks/useWorkspace.js",
-        "frontend/src/hooks/useWorkspaceAppearance.js",
-        "frontend/src/lib/AuthContext.jsx",
-        "frontend/src/lib/accountUpdatesCopy.js",
-        "frontend/src/lib/auth-context.js",
-        "frontend/src/lib/authErrors.js",
-        "frontend/src/lib/authReturnTo.js",
-        "frontend/src/lib/billingIntent.js",
-        "frontend/src/lib/careerCopy.js",
-        "frontend/src/lib/classTabCopy.js",
-        "frontend/src/lib/classroomCopy.js",
-        "frontend/src/lib/classworkCopy.js",
-        "frontend/src/lib/cohortCopy.js",
-        "frontend/src/lib/connectedSurfaceCopy.js",
-        "frontend/src/lib/connectionAvailability.js",
-        "frontend/src/lib/dashboardNavigation.js",
-        "frontend/src/lib/datetime.js",
-        "frontend/src/lib/feedbackCopy.js",
-        "frontend/src/lib/gettingStartedCopy.js",
-        "frontend/src/lib/guideContinuityCopy.js",
-        "frontend/src/lib/guideCopy.js",
-        "frontend/src/lib/homeCopy.js",
-        "frontend/src/lib/learningCopy.js",
-        "frontend/src/lib/learningProgressCopy.js",
-        "frontend/src/lib/learningSessionPresentation.js",
-        "frontend/src/lib/legacyLearningCopy.js",
-        "frontend/src/lib/lessonReadingPosition.js",
-        "frontend/src/lib/navigationPresentation.js",
-        "frontend/src/lib/notificationCopy.js",
-        "frontend/src/lib/onboardingLearningContext.js",
-        "frontend/src/lib/organizationCopy.js",
-        "frontend/src/lib/personalCurriculumCopy.js",
-        "frontend/src/lib/primaryWorkspaceCopy.js",
-        "frontend/src/lib/privacyCopy.js",
-        "frontend/src/lib/productSetup.js",
-        "frontend/src/lib/professionalCopy.js",
-        "frontend/src/lib/projectCopy.js",
-        "frontend/src/lib/projectSourceCopy.js",
-        "frontend/src/lib/query-client.js",
-        "frontend/src/lib/queryClientSetup.js",
-        "frontend/src/lib/requestReference.js",
-        "frontend/src/lib/roleMentorCopy.js",
-        "frontend/src/lib/roleNotificationCopy.js",
-        "frontend/src/lib/roomCopy.js",
-        "frontend/src/lib/settingsCopy.js",
-        "frontend/src/lib/stageProfile.ts",
-        "frontend/src/lib/teacherCopy.js",
-        "frontend/src/lib/utils.js",
-        "frontend/src/lib/workspaceCommands.js",
-        "frontend/src/lib/workspacePresentationCopy.js",
-        "frontend/src/lib/workspaceStrings.js",
-        "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx",
-        "frontend/src/services/accountUpdatesClient.js",
-        "frontend/src/services/billingClient.js",
-        "frontend/src/services/careerClient.js",
-        "frontend/src/services/classroomAssessment.js",
-        "frontend/src/services/classroomClient.js",
-        "frontend/src/services/classroomCurriculum.js",
-        "frontend/src/services/connectedLearning.js",
-        "frontend/src/services/connectedWorkspaceContext.js",
-        "frontend/src/services/connectedWorkspaces.js",
-        "frontend/src/services/continuityClient.js",
-        "frontend/src/services/feedbackClient.js",
-        "frontend/src/services/guardianClient.js",
+        "frontend/src/services/guideClient.js",
         "frontend/src/services/learningResumeClient.js",
         "frontend/src/services/lessonTutorClient.js",
         "frontend/src/services/memberCohortsClient.js",
@@ -5648,6 +5377,282 @@
         "adaptive-practice",
         "learning-resume-position",
         "guide-conversation-continuity",
+        "guide-voice-clips",
+        "private-project-runs",
+        "classroom-assignment-submission",
+        "personal-curriculum"
+      ]
+    },
+    {
+      "id": "/dashboard/home",
+      "path": "/dashboard/home",
+      "index": false,
+      "component": "RoleHome",
+      "componentImport": "@/components/dashboard/AccountRoleHome",
+      "redirect": null,
+      "environment": "production-source",
+      "line": 226,
+      "column": 11,
+      "sourceFiles": [
+        "frontend/src/api/firebase/authAdapter.js",
+        "frontend/src/api/firebase/authTransport.js",
+        "frontend/src/api/firebase/client.js",
+        "frontend/src/api/firebase/config.js",
+        "frontend/src/api/firebase/serverAuth.js",
+        "frontend/src/api/firebase/sessionSignal.js",
+        "frontend/src/api/firebase/signInMethods.js",
+        "frontend/src/components/VisionaryLogo.jsx",
+        "frontend/src/components/auth/AuthUI.jsx",
+        "frontend/src/components/continuity/ContinueCard.jsx",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx",
+        "frontend/src/components/dashboard/ClassroomAssessment.jsx",
+        "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx",
+        "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx",
+        "frontend/src/components/dashboard/DashboardLayout.jsx",
+        "frontend/src/components/dashboard/DashboardSidebar.jsx",
+        "frontend/src/components/dashboard/DashboardTopbar.jsx",
+        "frontend/src/components/dashboard/FeedbackPrompt.jsx",
+        "frontend/src/components/dashboard/GuideMark.jsx",
+        "frontend/src/components/dashboard/PersonalLearningWorkspace.jsx",
+        "frontend/src/components/dashboard/QueryProvider.jsx",
+        "frontend/src/components/dashboard/StagePresentationSummary.jsx",
+        "frontend/src/components/dashboard/WorkspaceListbox.jsx",
+        "frontend/src/components/dashboard/WorkspaceOpening.jsx",
+        "frontend/src/components/dashboard/WorkspaceSwitcher.jsx",
+        "frontend/src/components/dashboard/guideIdentity.js",
+        "frontend/src/components/dashboard/shellCopy.js",
+        "frontend/src/components/dashboard/visionaryBotIcon.js",
+        "frontend/src/components/landing/SpotIllustration/index.jsx",
+        "frontend/src/components/landing/SpotIllustration/palette.jsx",
+        "frontend/src/components/landing/SpotIllustration/scenes-academic.jsx",
+        "frontend/src/components/landing/SpotIllustration/scenes-portraits.jsx",
+        "frontend/src/components/landing/SpotIllustration/scenes-primary.jsx",
+        "frontend/src/components/landing/SpotIllustration/scenes-wide.jsx",
+        "frontend/src/components/onboarding/GettingStarted.jsx",
+        "frontend/src/components/ui/ProductAction.jsx",
+        "frontend/src/components/ui/ProductPanel.jsx",
+        "frontend/src/components/ui/ProductState.jsx",
+        "frontend/src/components/ui/RequestReference.jsx",
+        "frontend/src/components/ui/dialog.jsx",
+        "frontend/src/components/ui/dropdown-menu.jsx",
+        "frontend/src/components/ui/sheet.jsx",
+        "frontend/src/components/ui/use-toast.jsx",
+        "frontend/src/domain/curriculumTemplate.ts",
+        "frontend/src/domain/lessonObjective.ts",
+        "frontend/src/domain/workspace.ts",
+        "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
+        "frontend/src/hooks/useConnectedLearningOverview.js",
+        "frontend/src/hooks/useContinuityNext.js",
+        "frontend/src/hooks/useCurriculumProgress.js",
+        "frontend/src/hooks/usePracticeQueue.js",
+        "frontend/src/hooks/useThemeColor.jsx",
+        "frontend/src/hooks/useWorkspace.js",
+        "frontend/src/hooks/useWorkspaceAppearance.js",
+        "frontend/src/lib/AuthContext.jsx",
+        "frontend/src/lib/accountUpdatesCopy.js",
+        "frontend/src/lib/auth-context.js",
+        "frontend/src/lib/authErrors.js",
+        "frontend/src/lib/authReturnTo.js",
+        "frontend/src/lib/billingIntent.js",
+        "frontend/src/lib/careerCopy.js",
+        "frontend/src/lib/classTabCopy.js",
+        "frontend/src/lib/classroomCopy.js",
+        "frontend/src/lib/classworkCopy.js",
+        "frontend/src/lib/cohortCopy.js",
+        "frontend/src/lib/connectedSurfaceCopy.js",
+        "frontend/src/lib/connectionAvailability.js",
+        "frontend/src/lib/dashboardNavigation.js",
+        "frontend/src/lib/datetime.js",
+        "frontend/src/lib/feedbackCopy.js",
+        "frontend/src/lib/gettingStartedCopy.js",
+        "frontend/src/lib/guideContinuityCopy.js",
+        "frontend/src/lib/guideCopy.js",
+        "frontend/src/lib/homeCopy.js",
+        "frontend/src/lib/learningCopy.js",
+        "frontend/src/lib/learningProgressCopy.js",
+        "frontend/src/lib/learningSessionPresentation.js",
+        "frontend/src/lib/legacyLearningCopy.js",
+        "frontend/src/lib/lessonReadingPosition.js",
+        "frontend/src/lib/navigationPresentation.js",
+        "frontend/src/lib/notificationCopy.js",
+        "frontend/src/lib/onboardingLearningContext.js",
+        "frontend/src/lib/organizationCopy.js",
+        "frontend/src/lib/personalCurriculumCopy.js",
+        "frontend/src/lib/primaryWorkspaceCopy.js",
+        "frontend/src/lib/privacyCopy.js",
+        "frontend/src/lib/productSetup.js",
+        "frontend/src/lib/professionalCopy.js",
+        "frontend/src/lib/projectCopy.js",
+        "frontend/src/lib/projectSourceCopy.js",
+        "frontend/src/lib/query-client.js",
+        "frontend/src/lib/queryClientSetup.js",
+        "frontend/src/lib/requestReference.js",
+        "frontend/src/lib/roleMentorCopy.js",
+        "frontend/src/lib/roleNotificationCopy.js",
+        "frontend/src/lib/roomCopy.js",
+        "frontend/src/lib/settingsCopy.js",
+        "frontend/src/lib/stageProfile.ts",
+        "frontend/src/lib/teacherCopy.js",
+        "frontend/src/lib/utils.js",
+        "frontend/src/lib/workspaceCommands.js",
+        "frontend/src/lib/workspacePresentationCopy.js",
+        "frontend/src/lib/workspaceStrings.js",
+        "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx",
+        "frontend/src/services/accountUpdatesClient.js",
+        "frontend/src/services/billingClient.js",
+        "frontend/src/services/careerClient.js",
+        "frontend/src/services/classroomAssessment.js",
+        "frontend/src/services/classroomClient.js",
+        "frontend/src/services/classroomCurriculum.js",
+        "frontend/src/services/connectedLearning.js",
+        "frontend/src/services/connectedWorkspaceContext.js",
+        "frontend/src/services/connectedWorkspaces.js",
+        "frontend/src/services/continuityClient.js",
+        "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/guardianClient.js",
+        "frontend/src/services/guideClient.js",
+        "frontend/src/services/learningResumeClient.js",
+        "frontend/src/services/lessonTutorClient.js",
+        "frontend/src/services/memberCohortsClient.js",
+        "frontend/src/services/organizationClient.js",
+        "frontend/src/services/organizationNotificationsClient.js",
+        "frontend/src/services/organizationPolicy.js",
+        "frontend/src/services/personalCurriculum.js",
+        "frontend/src/services/projectPositionClient.js",
+        "frontend/src/services/projectRunClient.js",
+        "frontend/src/services/settingsPreferences.js"
+      ],
+      "roles": [
+        "student",
+        "teacher",
+        "parent",
+        "professional",
+        "organization"
+      ],
+      "auth": "required",
+      "authority": "Navigation allowlist only; server-owned object/membership/source permission remains required.",
+      "categoryScope": "Applicable permitted roles; category/source coverage is not inferred from route availability.",
+      "controlIds": [
+        "frontend/src/App.jsx:50:15",
+        "frontend/src/App.jsx:57:15",
+        "frontend/src/App.jsx:67:17",
+        "frontend/src/App.jsx:267:7",
+        "frontend/src/components/auth/AuthUI.jsx:35:7",
+        "frontend/src/components/auth/AuthUI.jsx:41:5",
+        "frontend/src/components/auth/AuthUI.jsx:98:9",
+        "frontend/src/components/auth/AuthUI.jsx:110:9",
+        "frontend/src/components/auth/AuthUI.jsx:154:7",
+        "frontend/src/components/auth/AuthUI.jsx:159:9",
+        "frontend/src/components/auth/AuthUI.jsx:201:7",
+        "frontend/src/components/continuity/ContinueCard.jsx:44:7",
+        "frontend/src/components/continuity/ContinueCard.jsx:55:9",
+        "frontend/src/components/continuity/ContinueCard.jsx:68:7",
+        "frontend/src/components/continuity/ContinueCard.jsx:69:7",
+        "frontend/src/components/continuity/ContinueCard.jsx:81:9",
+        "frontend/src/components/continuity/ContinueCard.jsx:88:9",
+        "frontend/src/components/continuity/ContinueCard.jsx:178:13",
+        "frontend/src/components/continuity/ContinueCard.jsx:179:13",
+        "frontend/src/components/continuity/ContinueCard.jsx:190:13",
+        "frontend/src/components/continuity/ContinueCard.jsx:194:62",
+        "frontend/src/components/continuity/ContinueCard.jsx:199:50",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:64:57",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:111:7",
+        "frontend/src/components/dashboard/ClassroomAssessment.jsx:16:5",
+        "frontend/src/components/dashboard/ClassroomAssessment.jsx:32:5",
+        "frontend/src/components/dashboard/ClassroomAssessment.jsx:40:39",
+        "frontend/src/components/dashboard/ClassroomAssessment.jsx:42:41",
+        "frontend/src/components/dashboard/ClassroomAssessment.jsx:47:50",
+        "frontend/src/components/dashboard/ClassroomAssessment.jsx:49:9",
+        "frontend/src/components/dashboard/ClassroomAssessment.jsx:53:7",
+        "frontend/src/components/dashboard/ClassroomAssessment.jsx:76:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:35:76",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:42:7",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:46:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:60:7",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:66:7",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:79:7",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:110:9",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:123:187",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:136:11",
+        "frontend/src/components/dashboard/ConnectedStudentHome.jsx:140:11",
+        "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:128:9",
+        "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:129:9",
+        "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:132:51",
+        "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:133:11",
+        "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:134:13",
+        "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:141:15",
+        "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:146:311",
+        "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:146:584",
+        "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:158:63",
+        "frontend/src/components/dashboard/DashboardSidebar.jsx:25:12",
+        "frontend/src/components/dashboard/DashboardSidebar.jsx:43:13",
+        "frontend/src/components/dashboard/DashboardTopbar.jsx:36:10",
+        "frontend/src/components/dashboard/DashboardTopbar.jsx:79:5",
+        "frontend/src/components/dashboard/DashboardTopbar.jsx:80:5",
+        "frontend/src/components/dashboard/DashboardTopbar.jsx:83:7",
+        "frontend/src/components/dashboard/DashboardTopbar.jsx:87:38",
+        "frontend/src/components/dashboard/DashboardTopbar.jsx:88:120",
+        "frontend/src/components/dashboard/DashboardTopbar.jsx:93:7",
+        "frontend/src/components/dashboard/DashboardTopbar.jsx:93:36",
+        "frontend/src/components/dashboard/DashboardTopbar.jsx:97:9",
+        "frontend/src/components/dashboard/DashboardTopbar.jsx:98:46",
+        "frontend/src/components/dashboard/DashboardTopbar.jsx:99:9",
+        "frontend/src/components/dashboard/DashboardTopbar.jsx:102:9",
+        "frontend/src/components/dashboard/DashboardTopbar.jsx:103:9",
+        "frontend/src/components/dashboard/DashboardTopbar.jsx:104:9",
+        "frontend/src/components/dashboard/DashboardTopbar.jsx:105:9",
+        "frontend/src/components/dashboard/DashboardTopbar.jsx:106:9",
+        "frontend/src/components/dashboard/DashboardTopbar.jsx:108:9",
+        "frontend/src/components/dashboard/DashboardTopbar.jsx:111:5",
+        "frontend/src/components/dashboard/DashboardTopbar.jsx:112:7",
+        "frontend/src/components/dashboard/DashboardTopbar.jsx:119:9",
+        "frontend/src/components/dashboard/DashboardTopbar.jsx:127:9",
+        "frontend/src/components/dashboard/DashboardTopbar.jsx:135:101",
+        "frontend/src/components/dashboard/FeedbackPrompt.jsx:36:14",
+        "frontend/src/components/dashboard/FeedbackPrompt.jsx:38:51",
+        "frontend/src/components/dashboard/FeedbackPrompt.jsx:39:11",
+        "frontend/src/components/dashboard/FeedbackPrompt.jsx:42:206",
+        "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
+        "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
+        "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
+        "frontend/src/components/dashboard/StagePresentationSummary.jsx:20:3",
+        "frontend/src/components/dashboard/StagePresentationSummary.jsx:23:3",
+        "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
+        "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
+        "frontend/src/components/dashboard/WorkspaceListbox.jsx:118:17",
+        "frontend/src/components/dashboard/WorkspaceSwitcher.jsx:19:5",
+        "frontend/src/components/onboarding/GettingStarted.jsx:66:10",
+        "frontend/src/components/onboarding/GettingStarted.jsx:67:5",
+        "frontend/src/components/onboarding/GettingStarted.jsx:67:29",
+        "frontend/src/components/onboarding/GettingStarted.jsx:70:7",
+        "frontend/src/components/onboarding/GettingStarted.jsx:72:207",
+        "frontend/src/components/onboarding/GettingStarted.jsx:91:361",
+        "frontend/src/components/onboarding/GettingStarted.jsx:93:696",
+        "frontend/src/components/onboarding/GettingStarted.jsx:99:25",
+        "frontend/src/components/onboarding/GettingStarted.jsx:99:206",
+        "frontend/src/components/onboarding/GettingStarted.jsx:100:11",
+        "frontend/src/components/ui/dropdown-menu.jsx:20:3",
+        "frontend/src/components/ui/dropdown-menu.jsx:63:3",
+        "frontend/src/components/ui/dropdown-menu.jsx:75:3",
+        "frontend/src/components/ui/dropdown-menu.jsx:95:3",
+        "frontend/src/components/ui/ProductAction.jsx:37:10",
+        "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
+        "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
+      ],
+      "operations": [
+        "auth-session-profile",
+        "school-guardian-admission",
+        "test-invoice-and-family",
+        "feedback-receipt",
+        "workspace-role-switching",
+        "student-home-next-action",
+        "recent-learning-history",
+        "learning-practice-queue",
+        "adaptive-practice",
+        "learning-resume-position",
+        "guide-conversation-continuity",
+        "guide-voice-clips",
         "ask-guide-model-turn",
         "private-project-source-drafts",
         "private-project-runs",
@@ -7514,6 +7519,7 @@
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx",
         "frontend/src/services/accountUpdatesClient.js",
         "frontend/src/services/billingClient.js",
+        "frontend/src/services/careerClient.js",
         "frontend/src/services/classroomAssessment.js",
         "frontend/src/services/classroomClient.js",
         "frontend/src/services/classroomCurriculum.js",
@@ -7602,28 +7608,28 @@
         "frontend/src/components/dashboard/GuideConversations.jsx:81:10",
         "frontend/src/components/dashboard/GuideConversations.jsx:87:7",
         "frontend/src/components/dashboard/GuideConversations.jsx:92:7",
-        "frontend/src/components/dashboard/GuideConversations.jsx:206:72",
-        "frontend/src/components/dashboard/GuideConversations.jsx:215:76",
-        "frontend/src/components/dashboard/GuideConversations.jsx:218:11",
-        "frontend/src/components/dashboard/GuideConversations.jsx:222:13",
-        "frontend/src/components/dashboard/GuideConversations.jsx:244:29",
-        "frontend/src/components/dashboard/GuideConversations.jsx:249:11",
-        "frontend/src/components/dashboard/GuideConversations.jsx:261:18",
-        "frontend/src/components/dashboard/GuideConversations.jsx:296:11",
+        "frontend/src/components/dashboard/GuideConversations.jsx:207:72",
+        "frontend/src/components/dashboard/GuideConversations.jsx:216:76",
+        "frontend/src/components/dashboard/GuideConversations.jsx:219:11",
+        "frontend/src/components/dashboard/GuideConversations.jsx:223:13",
+        "frontend/src/components/dashboard/GuideConversations.jsx:245:29",
+        "frontend/src/components/dashboard/GuideConversations.jsx:250:11",
+        "frontend/src/components/dashboard/GuideConversations.jsx:262:18",
+        "frontend/src/components/dashboard/GuideConversations.jsx:297:11",
         "frontend/src/components/dashboard/GuideConversationTitle.jsx:68:29",
         "frontend/src/components/dashboard/GuideConversationTitle.jsx:70:7",
         "frontend/src/components/dashboard/GuideConversationTitle.jsx:75:33",
         "frontend/src/components/dashboard/GuideConversationTitle.jsx:79:9",
         "frontend/src/components/dashboard/GuideConversationTitle.jsx:81:15",
-        "frontend/src/components/dashboard/GuideDraftComposer.jsx:198:5",
-        "frontend/src/components/dashboard/GuideDraftComposer.jsx:201:23",
-        "frontend/src/components/dashboard/GuideDraftComposer.jsx:206:7",
-        "frontend/src/components/dashboard/GuideDraftComposer.jsx:220:48",
-        "frontend/src/components/dashboard/GuideDraftComposer.jsx:224:46",
-        "frontend/src/components/dashboard/GuideDraftComposer.jsx:231:9",
-        "frontend/src/components/dashboard/GuideDraftComposer.jsx:232:23",
-        "frontend/src/components/dashboard/GuideDraftComposer.jsx:238:11",
-        "frontend/src/components/dashboard/GuideDraftComposer.jsx:239:11",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:199:5",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:202:23",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:207:7",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:223:48",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:227:46",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:234:9",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:235:23",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:241:11",
+        "frontend/src/components/dashboard/GuideDraftComposer.jsx:242:11",
         "frontend/src/components/dashboard/LiveVoiceControls.jsx:82:30",
         "frontend/src/components/dashboard/LiveVoiceControls.jsx:83:52",
         "frontend/src/components/dashboard/LiveVoiceControls.jsx:84:62",
@@ -7645,7 +7651,7 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountGuide.jsx:111:25",
+        "frontend/src/pages/dashboard/AccountGuide.jsx:125:25",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -10576,6 +10582,8 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/guideClient.js",
+        "frontend/src/services/lessonTutorClient.js",
         "frontend/src/services/memberCohortsClient.js",
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationNotificationsClient.js",
@@ -10676,16 +10684,17 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:64:25",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:90:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:94:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:97:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:101:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:124:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:126:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:169:20",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:191:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:211:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:65:25",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:92:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:96:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:99:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:103:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:126:10",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:128:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:171:20",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:193:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:219:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:236:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -10695,6 +10704,8 @@
         "test-invoice-and-family",
         "feedback-receipt",
         "workspace-role-switching",
+        "guide-conversation-continuity",
+        "guide-voice-clips",
         "classroom-assignment-submission",
         "professional-career-and-portfolio"
       ]
@@ -10790,6 +10801,8 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/guideClient.js",
+        "frontend/src/services/lessonTutorClient.js",
         "frontend/src/services/memberCohortsClient.js",
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationNotificationsClient.js",
@@ -10871,6 +10884,8 @@
         "test-invoice-and-family",
         "feedback-receipt",
         "workspace-role-switching",
+        "guide-conversation-continuity",
+        "guide-voice-clips",
         "professional-career-and-portfolio"
       ]
     },
@@ -13743,6 +13758,8 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/guideClient.js",
+        "frontend/src/services/lessonTutorClient.js",
         "frontend/src/services/memberCohortsClient.js",
         "frontend/src/services/organizationAnalyticsClient.js",
         "frontend/src/services/organizationClient.js",
@@ -13949,16 +13966,17 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:64:25",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:90:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:94:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:97:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:101:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:124:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:126:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:169:20",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:191:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:211:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:65:25",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:92:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:96:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:99:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:103:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:126:10",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:128:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:171:20",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:193:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:219:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:236:7",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:29:7",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:31:35",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:32:7",
@@ -13980,6 +13998,8 @@
         "workspace-role-switching",
         "recent-learning-history",
         "learning-practice-queue",
+        "guide-conversation-continuity",
+        "guide-voice-clips",
         "classroom-assignment-submission",
         "professional-career-and-portfolio"
       ]
@@ -14115,6 +14135,8 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/guideClient.js",
+        "frontend/src/services/lessonTutorClient.js",
         "frontend/src/services/memberCohortsClient.js",
         "frontend/src/services/organizationAnalyticsClient.js",
         "frontend/src/services/organizationClient.js",
@@ -14321,16 +14343,17 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:64:25",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:90:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:94:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:97:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:101:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:124:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:126:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:169:20",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:191:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:211:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:65:25",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:92:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:96:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:99:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:103:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:126:10",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:128:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:171:20",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:193:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:219:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:236:7",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:29:7",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:31:35",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:32:7",
@@ -14352,6 +14375,8 @@
         "workspace-role-switching",
         "recent-learning-history",
         "learning-practice-queue",
+        "guide-conversation-continuity",
+        "guide-voice-clips",
         "teacher-private-growth",
         "classroom-assignment-submission",
         "professional-career-and-portfolio"
@@ -14488,6 +14513,8 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/guideClient.js",
+        "frontend/src/services/lessonTutorClient.js",
         "frontend/src/services/memberCohortsClient.js",
         "frontend/src/services/organizationAnalyticsClient.js",
         "frontend/src/services/organizationClient.js",
@@ -14697,16 +14724,17 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:64:25",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:90:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:94:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:97:9",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:101:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:124:10",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:126:5",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:169:20",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:191:7",
-        "frontend/src/pages/dashboard/AccountCareer.jsx:211:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:65:25",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:92:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:96:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:99:9",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:103:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:126:10",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:128:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:171:20",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:193:7",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:219:5",
+        "frontend/src/pages/dashboard/AccountCareer.jsx:236:7",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:29:7",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:31:35",
         "frontend/src/pages/dashboard/OrganizationRooms.jsx:32:7",
@@ -14730,6 +14758,8 @@
         "recent-learning-history",
         "learning-practice-queue",
         "durable-teaching-loop-sessions",
+        "guide-conversation-continuity",
+        "guide-voice-clips",
         "classroom-assignment-submission",
         "professional-career-and-portfolio"
       ]
@@ -15945,7 +15975,7 @@
       "controller": "CareerController",
       "handler": "evidence",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 36,
+      "line": 43,
       "column": 3
     },
     {
@@ -15954,7 +15984,16 @@
       "controller": "CareerController",
       "handler": "addEvidence",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 42,
+      "line": 49,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
+      "controller": "CareerController",
+      "handler": "mentoring",
+      "file": "backend/upstream/backend/src/career/career.controller.ts",
+      "line": 36,
       "column": 3
     },
     {
@@ -15963,7 +16002,7 @@
       "controller": "CareerController",
       "handler": "preview",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 72,
+      "line": 79,
       "column": 3
     },
     {
@@ -15972,7 +16011,7 @@
       "controller": "CareerController",
       "handler": "shares",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 81,
+      "line": 88,
       "column": 3
     },
     {
@@ -15981,7 +16020,7 @@
       "controller": "CareerController",
       "handler": "share",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 88,
+      "line": 95,
       "column": 3
     },
     {
@@ -15990,7 +16029,7 @@
       "controller": "CareerController",
       "handler": "revoke",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 94,
+      "line": 101,
       "column": 3
     },
     {
@@ -15999,7 +16038,7 @@
       "controller": "CareerController",
       "handler": "review",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 48,
+      "line": 55,
       "column": 3
     },
     {
@@ -16008,7 +16047,7 @@
       "controller": "CareerController",
       "handler": "saveReview",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 54,
+      "line": 61,
       "column": 3
     },
     {
@@ -16017,7 +16056,7 @@
       "controller": "CareerController",
       "handler": "sources",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 60,
+      "line": 67,
       "column": 3
     },
     {
@@ -16026,7 +16065,7 @@
       "controller": "CareerController",
       "handler": "revisions",
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "line": 66,
+      "line": 73,
       "column": 3
     },
     {
@@ -37916,9 +37955,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:206:72",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:207:72",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 206,
+      "line": 207,
       "column": 72,
       "tag": "ProductAction",
       "events": [
@@ -37952,9 +37991,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:215:76",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:216:76",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 215,
+      "line": 216,
       "column": 76,
       "tag": "ProductAction",
       "events": [
@@ -37988,9 +38027,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:218:11",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:219:11",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 218,
+      "line": 219,
       "column": 11,
       "tag": "GuideConversationTitle",
       "events": [
@@ -38001,7 +38040,7 @@
       ],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "5024cb430869dfa81f5bb644971fe946248e1f6c77be397539efc1a8765c2a2b",
+      "declarationSha256": "398c829be0ec7df1689d02d00866c49b2ce1fb987357b215882486bd3b980d15",
       "routeIds": [
         "/dashboard/ask"
       ],
@@ -38022,9 +38061,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:222:13",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:223:13",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 222,
+      "line": 223,
       "column": 13,
       "tag": "LiveVoiceControls",
       "events": [
@@ -38058,9 +38097,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:244:29",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:245:29",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 244,
+      "line": 245,
       "column": 29,
       "tag": "GuideDraftComposer",
       "events": [
@@ -38096,9 +38135,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:249:11",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:250:11",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 249,
+      "line": 250,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -38130,9 +38169,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:261:18",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:262:18",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 261,
+      "line": 262,
       "column": 18,
       "tag": "ProductAction",
       "events": [
@@ -38164,9 +38203,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:296:11",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:297:11",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 296,
+      "line": 297,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -38357,9 +38396,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:198:5",
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:199:5",
       "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
-      "line": 198,
+      "line": 199,
       "column": 5,
       "tag": "form",
       "events": [
@@ -38392,9 +38431,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:201:23",
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:202:23",
       "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
-      "line": 201,
+      "line": 202,
       "column": 23,
       "tag": "ProductAction",
       "events": [
@@ -38424,9 +38463,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:206:7",
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:207:7",
       "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
-      "line": 206,
+      "line": 207,
       "column": 7,
       "tag": "textarea",
       "events": [
@@ -38470,9 +38509,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:220:48",
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:223:48",
       "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
-      "line": 220,
+      "line": 223,
       "column": 48,
       "tag": "ProductAction",
       "events": [
@@ -38504,9 +38543,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:224:46",
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:227:46",
       "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
-      "line": 224,
+      "line": 227,
       "column": 46,
       "tag": "ProductAction",
       "events": [
@@ -38538,9 +38577,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:231:9",
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:234:9",
       "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
-      "line": 231,
+      "line": 234,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -38572,9 +38611,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:232:23",
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:235:23",
       "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
-      "line": 232,
+      "line": 235,
       "column": 23,
       "tag": "ProductAction",
       "events": [
@@ -38606,9 +38645,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:238:11",
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:241:11",
       "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
-      "line": 238,
+      "line": 241,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -38640,9 +38679,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:239:11",
+      "id": "frontend/src/components/dashboard/GuideDraftComposer.jsx:242:11",
       "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
-      "line": 239,
+      "line": 242,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -56131,9 +56170,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:64:25",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:65:25",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 64,
+      "line": 65,
       "column": 25,
       "tag": "ProductAction",
       "events": [
@@ -56156,7 +56195,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace.",
+      "classificationReason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -56164,15 +56203,16 @@
       "endpointEvidence": [
         "GET /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
         "POST /api/workspaces/:workspaceId/career/self-reviews"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:90:7",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:92:7",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 90,
+      "line": 92,
       "column": 7,
       "tag": "input",
       "events": [
@@ -56195,7 +56235,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace.",
+      "classificationReason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -56203,15 +56243,16 @@
       "endpointEvidence": [
         "GET /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
         "POST /api/workspaces/:workspaceId/career/self-reviews"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:94:9",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:96:9",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 94,
+      "line": 96,
       "column": 9,
       "tag": "input",
       "events": [
@@ -56234,7 +56275,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace.",
+      "classificationReason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -56242,15 +56283,16 @@
       "endpointEvidence": [
         "GET /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
         "POST /api/workspaces/:workspaceId/career/self-reviews"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:97:9",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:99:9",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 97,
+      "line": 99,
       "column": 9,
       "tag": "input",
       "events": [
@@ -56273,7 +56315,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace.",
+      "classificationReason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -56281,15 +56323,16 @@
       "endpointEvidence": [
         "GET /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
         "POST /api/workspaces/:workspaceId/career/self-reviews"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:101:7",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:103:7",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 101,
+      "line": 103,
       "column": 7,
       "tag": "textarea",
       "events": [
@@ -56312,7 +56355,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace.",
+      "classificationReason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -56320,15 +56363,16 @@
       "endpointEvidence": [
         "GET /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
         "POST /api/workspaces/:workspaceId/career/self-reviews"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:124:10",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:126:10",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 124,
+      "line": 126,
       "column": 10,
       "tag": "form",
       "events": [
@@ -56349,7 +56393,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace.",
+      "classificationReason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -56357,15 +56401,16 @@
       "endpointEvidence": [
         "GET /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
         "POST /api/workspaces/:workspaceId/career/self-reviews"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:126:5",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:128:5",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 126,
+      "line": 128,
       "column": 5,
       "tag": "DirectionFields",
       "events": [
@@ -56388,7 +56433,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace.",
+      "classificationReason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -56396,15 +56441,16 @@
       "endpointEvidence": [
         "GET /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
         "POST /api/workspaces/:workspaceId/career/self-reviews"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:169:20",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:171:20",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 169,
+      "line": 171,
       "column": 20,
       "tag": "ProductAction",
       "events": [
@@ -56428,7 +56474,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace.",
+      "classificationReason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -56436,15 +56482,16 @@
       "endpointEvidence": [
         "GET /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
         "POST /api/workspaces/:workspaceId/career/self-reviews"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:191:7",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:193:7",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 191,
+      "line": 193,
       "column": 7,
       "tag": "DirectionFields",
       "events": [
@@ -56467,7 +56514,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace.",
+      "classificationReason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -56475,15 +56522,54 @@
       "endpointEvidence": [
         "GET /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
         "POST /api/workspaces/:workspaceId/career/self-reviews"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:211:7",
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:219:5",
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "line": 211,
+      "line": 219,
+      "column": 5,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{open}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={!ready}",
+      "declarationSha256": "6bbeb08e6a3ffe1c68f23df506fdb97cb159b847b314010e163d4a72bb8d4107",
+      "routeIds": [
+        "/dashboard/career",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
+      "followUp": [
+        "ROLE-07",
+        "BUILD-06"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
+        "GET /api/workspaces/:workspaceId/career/self-reviews",
+        "POST /api/workspaces/:workspaceId/career/self-reviews"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/pages/dashboard/AccountCareer.jsx:236:7",
+      "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
+      "line": 236,
       "column": 7,
       "tag": "textarea",
       "events": [
@@ -56506,7 +56592,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace.",
+      "classificationReason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
       "followUp": [
         "ROLE-07",
         "BUILD-06"
@@ -56514,6 +56600,7 @@
       "endpointEvidence": [
         "GET /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
         "POST /api/workspaces/:workspaceId/career/self-reviews"
       ],
@@ -57580,9 +57667,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:111:25",
+      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:125:25",
       "file": "frontend/src/pages/dashboard/AccountGuide.jsx",
-      "line": 111,
+      "line": 125,
       "column": 25,
       "tag": "ProductAction",
       "events": [
@@ -67184,7 +67271,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "sourceSha256": "9228d06498166bb2a122930f1171af464a07a1059dfd2fe4d5a15e18f8ece974"
+      "sourceSha256": "b93cca0439cee808803956d8f904f30df4b20444b69173c98a6d372b1abc667b"
     },
     {
       "file": "frontend/src/components/dashboard/GuideConversationTitle.jsx",
@@ -67192,7 +67279,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/GuideDraftComposer.jsx",
-      "sourceSha256": "2d5178378cb1cfede43809f744df40f27e2fabf2daf74a0f2a6930c628f76322"
+      "sourceSha256": "4cc635fe067c78d7db69fb6e24bf78993fd1dba927a4fd157d579b98447cd6bb"
     },
     {
       "file": "frontend/src/components/dashboard/guideIdentity.js",
@@ -67936,7 +68023,7 @@
     },
     {
       "file": "frontend/src/lib/careerCopy.js",
-      "sourceSha256": "fcb6452b4347afe82dfc4c26d32ebadd481fc35e57d78b2995b7fd9c7db83735"
+      "sourceSha256": "87ed9bc48a387fc5bc8047b8845a81bcb3593085df302bc37359799f8f4c56a2"
     },
     {
       "file": "frontend/src/lib/classAssessment.js",
@@ -68024,7 +68111,7 @@
     },
     {
       "file": "frontend/src/lib/guideCopy.js",
-      "sourceSha256": "daa04251daf20bfd2338798350202a42683414a976815bf2c29cd3c209156655"
+      "sourceSha256": "0cf99b20f16d5b43bc02d18b7fde9b3ac14dcf84995296bb6f57bb3cc97bc8bb"
     },
     {
       "file": "frontend/src/lib/heroVariants.js",
@@ -68260,7 +68347,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
-      "sourceSha256": "599a9404c1c6273f9fe6625eaf9e80ebcec8020fcaa12828fcf946586b390e32"
+      "sourceSha256": "82cdc8ff25eb46fe6e8c96bf9ef2e4cf67c7f3a0220cf889a675898cf40d924e"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountClassroom.jsx",
@@ -68268,7 +68355,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountGuide.jsx",
-      "sourceSha256": "d91b023739d2c42829c07acb5be54e45097d893d81eac687c6ced15da5466561"
+      "sourceSha256": "966fca6defce94080e2abf73987ad3c6cef046f287a0b0f7471042681592cd0d"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountLearners.jsx",
@@ -68468,7 +68555,7 @@
     },
     {
       "file": "frontend/src/services/careerClient.js",
-      "sourceSha256": "c73415f1eb99bd37a64638493cf1a7bf771c28316200bff61e0ba2dc63e0ed00"
+      "sourceSha256": "edf5fa0b102574ec0c7a3c0ee1abae02e5a4041069a49c599feb96bf3ddd4da3"
     },
     {
       "file": "frontend/src/services/classroomAssessment.js",
@@ -68516,7 +68603,7 @@
     },
     {
       "file": "frontend/src/services/guideClient.js",
-      "sourceSha256": "709551af1462dbbf5570d7c9ff25e97409dc6a61cc2f23383c644075be8f768f"
+      "sourceSha256": "945c917132c14725928d7979817fae5c65430c2e853bc702ef3982957a824a60"
     },
     {
       "file": "frontend/src/services/journeyEligibility.ts",
@@ -68706,7 +68793,7 @@
     },
     {
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "sourceSha256": "7b3927616d975df299b8602eb6e824bb9fec23c0d713253b1a4b94325493096b"
+      "sourceSha256": "8c3e1753df145f4233ba2789dd1836fcf65fec05a9bf2e4d959020bec84bcf4b"
     },
     {
       "file": "backend/upstream/backend/src/career/portfolio.controller.ts",
@@ -70378,7 +70465,7 @@
         "profile": "authenticated-account",
         "state": "connected",
         "execution": "server",
-        "reason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace.",
+        "reason": "Resumes adult professionals' career goals, private drafts and exact evidence in the current workspace. Opens the private Ask thread for the confirmed goal direction.",
         "followUp": [
           "ROLE-07",
           "BUILD-06"
@@ -70386,6 +70473,7 @@
         "endpoints": [
           "GET /api/workspaces/:workspaceId/career/goals",
           "POST /api/workspaces/:workspaceId/career/goals",
+          "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
           "GET /api/workspaces/:workspaceId/career/self-reviews",
           "POST /api/workspaces/:workspaceId/career/self-reviews"
         ]
@@ -72415,7 +72503,7 @@
           "frontend/src/components/dashboard/CareerPortfolio.jsx",
           "frontend/src/pages/dashboard/AccountPortfolio.jsx"
         ],
-        "reason": "Professional goals and reviews are owner bound. Evidence uses exact source revisions. Portfolio links share a frozen preview with one verified recipient and enforce revocation.",
+        "reason": "Professional goals and reviews are owner bound. Evidence uses exact source revisions. A saved goal opens private Ask mentoring in its owning workspace. Portfolio links share a frozen preview with one verified recipient and enforce revocation.",
         "followUp": [
           "ROLE-07",
           "BUILD-06"
@@ -72423,6 +72511,7 @@
         "endpoints": [
           "GET /api/workspaces/:workspaceId/career/goals",
           "POST /api/workspaces/:workspaceId/career/goals",
+          "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
           "GET /api/workspaces/:workspaceId/career/goals/:goalId/evidence",
           "POST /api/workspaces/:workspaceId/career/goals/:goalId/evidence",
           "GET /api/workspaces/:workspaceId/career/self-reviews",
@@ -72767,12 +72856,12 @@
   },
   "counts": {
     "routes": 72,
-    "registeredEndpoints": 249,
-    "controlDeclarations": 1368,
-    "routeReachableDeclarations": 1315,
+    "registeredEndpoints": 250,
+    "controlDeclarations": 1369,
+    "routeReachableDeclarations": 1316,
     "controlFiles": 199,
     "states": {
-      "connected": 1232,
+      "connected": 1233,
       "preview": 18,
       "missing": 58,
       "intentionally-unreleased": 60

@@ -190,7 +190,7 @@
       "actor": "Current device session, expected account and bounded history request.",
       "workspace": "Scope requires current account and workspace membership including deletion checks. Classwork also requires active enrollment and class host scope.",
       "object": "Read bounded, owner-only conversations, immutable turns and run events from the bound SQL workspace.",
-      "source": "Pinned context is checked against its owning lesson, published curriculum or assignment version.",
+      "source": "Pinned context is checked against its owning lesson, published curriculum, assignment version or professional goal.",
       "consent": "Membership never shares another person’s conversation.",
       "stores": [
         "auth",
@@ -659,6 +659,19 @@
         "career",
         "projects",
         "learning",
+        "auth"
+      ],
+      "state": "observed"
+    },
+    "careerMentoring": {
+      "actor": "Verified adult professional with exact Origin and CSRF and a bounded command budget",
+      "workspace": "Current owning career workspace checked under its membership lock",
+      "object": "Opens one private Ask conversation for the confirmed saved goal direction",
+      "source": "The goal direction fingerprint binds title, category, skill and intended outcome",
+      "consent": "The command returns the owning thread reference. Model work checks the direction again before accepting a reply",
+      "stores": [
+        "career",
+        "overview",
         "auth"
       ],
       "state": "observed"
@@ -2756,6 +2769,13 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
+      "profile": "careerMentoring",
+      "controller": "CareerController",
+      "sourceFile": "backend/upstream/backend/src/career/career.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "POST /api/workspaces/:workspaceId/career/portfolio/shares",
       "profile": "portfolioWrite",
       "controller": "CareerController",
@@ -4056,6 +4076,7 @@
       "registeredRoutes": [
         "GET /api/workspaces/:workspaceId/career/goals",
         "POST /api/workspaces/:workspaceId/career/goals",
+        "POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring",
         "GET /api/workspaces/:workspaceId/career/goals/:goalId/evidence",
         "POST /api/workspaces/:workspaceId/career/goals/:goalId/evidence",
         "GET /api/workspaces/:workspaceId/career/self-reviews",
@@ -4435,7 +4456,7 @@
     },
     {
       "file": "backend/upstream/backend/src/career/career.controller.ts",
-      "sha256Lf": "7b3927616d975df299b8602eb6e824bb9fec23c0d713253b1a4b94325493096b"
+      "sha256Lf": "8c3e1753df145f4233ba2789dd1836fcf65fec05a9bf2e4d959020bec84bcf4b"
     },
     {
       "file": "backend/upstream/backend/src/career/portfolio.controller.ts",
@@ -4519,7 +4540,7 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "f83b0f1d3d1ba6e1d08a4a8d59d6b3e6d9fac876e2403c941d1ad90dc3d161c4"
+      "sha256Lf": "cce7a3496d633a9e593d25af44c6267616899f81a202f55529e2962a54aa2f7a"
     },
     {
       "file": "backend/upstream/backend/src/continuity/activity.contract.ts",
@@ -4571,11 +4592,11 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.contract.ts",
-      "sha256Lf": "be68ae2903cf1e0d67d8dab0feaeba98a51cdda69fe8b596f38d6a91ec79c230"
+      "sha256Lf": "c2ccbac8a5bc4a4b167459f1f5c887ee851471a17664b0478e1501fbc8c24771"
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.service.ts",
-      "sha256Lf": "ff874d883b4eced1e42b41add35e3125b2b1f5086971c5f53ae23657f2d90fbc"
+      "sha256Lf": "d729f4d99eb99d487b9bdc3ee82b07e137c05ff1f8901c960f9f32da46b92d76"
     },
     {
       "file": "backend/upstream/backend/src/guide/classwork-guide-source.ts",
@@ -4603,15 +4624,15 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/guide-clip-worker.ts",
-      "sha256Lf": "f265753d746c2caa468f04e8574cb628185788e6be3c0454f8ba57eb869464eb"
+      "sha256Lf": "7e0b0cb961e2c200968135e9f4cc4072c37a012c656a126d6c4ec3910234d128"
     },
     {
       "file": "backend/upstream/backend/src/guide/main-ask-worker.ts",
-      "sha256Lf": "2b36ebb05493539f51fdce1ed389f296c741d16e956e222975ef1d82ed23f2ef"
+      "sha256Lf": "910dbd05cd7562f4c92c5caeeb7f25b7359168fa73d6c75cadc066d34400f1e6"
     },
     {
       "file": "backend/upstream/backend/src/guide/ask-run-worker.ts",
-      "sha256Lf": "7a3e3ff01241782e79198e6b9de9e31454a7ae18369cfa23df20d8cade80dcd8"
+      "sha256Lf": "b2ca5e4080a131906618a817511ddb69f2c58c6783c7a6e9711e396eb4ce45ad"
     },
     {
       "file": "backend/upstream/backend/src/learning/tutor.contract.ts",
@@ -4659,15 +4680,19 @@
     },
     {
       "file": "backend/upstream/backend/src/career/career-contract.ts",
-      "sha256Lf": "f814c6d68afaea976586d864bafbdda2f52a331221e60b646dcf9dc3eb4d07da"
+      "sha256Lf": "6edfeaa2c78a69252a41ed1ef760a9cedbb31343ad6d139c2729b9aaba903c93"
     },
     {
       "file": "backend/upstream/backend/src/career/career-database.ts",
-      "sha256Lf": "9a2bcbdc675e47520b49be0159c3e4517828ff25b9ade5b563047a05dd89381f"
+      "sha256Lf": "99de514d452ecbd621e3c68cf1d13302ec7558f88d5220178a4853fa20ae8b97"
+    },
+    {
+      "file": "backend/upstream/backend/src/career/career-mentoring.ts",
+      "sha256Lf": "5669c7c2a4288bc3883a1136136a9b6a2ce6dea2b1b1925828e002d587b5c00b"
     },
     {
       "file": "backend/upstream/backend/src/career/career.service.ts",
-      "sha256Lf": "69662fa7d59e7154d19264017fe248e47fc425330873214f9b8cd82723c86649"
+      "sha256Lf": "8e05b0202e31e91d037699765bcced70a7497429293e8d818d37f720e7cef2b8"
     },
     {
       "file": "backend/upstream/backend/src/career/portfolio.service.ts",
@@ -5163,7 +5188,7 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "f83b0f1d3d1ba6e1d08a4a8d59d6b3e6d9fac876e2403c941d1ad90dc3d161c4"
+      "sha256Lf": "cce7a3496d633a9e593d25af44c6267616899f81a202f55529e2962a54aa2f7a"
     },
     {
       "file": "backend/upstream/backend/src/platform/product-page.ts",
@@ -5171,11 +5196,11 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "f496f8fdb057801c6e8b5ca2933c176623019235077048cc67ecde3b71f1f669"
+      "sha256Lf": "a6be1fb8736194ef5d16a1f3ff55cd0f578fc0cf6598ea4b16aa33ed23f6586f"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "4985db772e35949600116399a0b4cf0dc21598477bd2fd155ad4af83e1ed52f6"
+      "sha256Lf": "d0e6968bd413d4e73ba0ac8bd1c67137402f59c03b55ba63d104284bce24e989"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

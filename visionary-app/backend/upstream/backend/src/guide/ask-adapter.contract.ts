@@ -10,6 +10,8 @@ const contextKinds = ['lesson', 'curriculum', 'classwork'] as const;
 const invalid = () => new Error('Invalid Ask model contract.');
 
 export type AskSource = { id: string; title: string; url: string };
+type AskContext = { kind: typeof contextKinds[number]; id: string; title: string } |
+  { kind: 'career'; id: string; title: string; category: string; skill: string; outcome: string };
 export type AskInput = {
   version: 1;
   requestId: string;
@@ -20,7 +22,7 @@ export type AskInput = {
   subcategory: string | null;
   locale: string;
   sourceRevision: string | null;
-  context: { kind: typeof contextKinds[number]; id: string; title: string } | null;
+  context: AskContext | null;
   sources: AskSource[];
   history: { role: 'user' | 'guide'; text: string }[];
   question: string;
@@ -37,8 +39,8 @@ function token(value: unknown, expression: RegExp) {
   return value;
 }
 
-function text(value: unknown, limit: number) {
-  if (typeof value !== 'string' || !value.trim() || Buffer.byteLength(value) > limit ||
+function text(value: unknown, limit: number, allowEmpty = false) {
+  if (typeof value !== 'string' || !allowEmpty && !value.trim() || Buffer.byteLength(value) > limit ||
       /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\p{Surrogate}]/u.test(value)) throw invalid();
   return value;
 }
@@ -48,14 +50,27 @@ function option<T extends string>(value: unknown, values: readonly T[]): T {
   return value as T;
 }
 
+function askContext(value: unknown): AskContext | null {
+  if (value === null) return null;
+  if (value && typeof value === 'object' && (value as { kind?: unknown }).kind === 'career') {
+    const goal = exact(value, ['kind', 'id', 'title', 'category', 'skill', 'outcome']);
+    return { kind: 'career', id: token(goal.id, learningId), title: text(goal.title, 180),
+      category: text(goal.category, 100), skill: text(goal.skill, 160), outcome: text(goal.outcome, 6000, true) };
+  }
+  const context = exact(value, ['kind', 'id', 'title']);
+  return { kind: option(context.kind, contextKinds), id: token(context.id, sourceId), title: text(context.title, 600) };
+}
+
 export function askInput(value: unknown): AskInput {
   const data = exact(value, ['version', 'requestId', 'runId', 'uid', 'workspaceId', 'category', 'subcategory', 'locale',
     'sourceRevision', 'context', 'sources', 'history', 'question']);
   if (data.version !== 1 || !Array.isArray(data.sources) || data.sources.length > 4 ||
       !Array.isArray(data.history) || data.history.length > 8) throw invalid();
   const sourceRevision = data.sourceRevision === null ? null : token(data.sourceRevision, sourceId);
-  const context = data.context === null ? null : exact(data.context, ['kind', 'id', 'title']);
+  const context = askContext(data.context);
   if ((context === null) !== (sourceRevision === null) || !context && data.sources.length > 0) throw invalid();
+  if (context?.kind === 'career' &&
+      (data.category !== 'professional' || !/^[a-f0-9]{64}$/.test(sourceRevision ?? '') || data.sources.length)) throw invalid();
   const sources = data.sources.map(value => {
     const item = exact(value, ['id', 'title', 'url']);
     const url = new URL(text(item.url, 2048));
@@ -67,7 +82,7 @@ export function askInput(value: unknown): AskInput {
     uid: token(data.uid, /^[^/\s\x00-\x1f\x7f]{1,128}$/), workspaceId: token(data.workspaceId, resumeWorkspaceId),
     category: option(data.category, categories), subcategory: data.subcategory === null ? null : text(data.subcategory, 120),
     locale: token(data.locale, localeTag), sourceRevision,
-    context: context && { kind: option(context.kind, contextKinds), id: token(context.id, sourceId), title: text(context.title, 600) },
+    context,
     sources, history: data.history.map(value => {
       const turn = exact(value, ['role', 'text']);
       return { role: option(turn.role, ['user', 'guide'] as const), text: text(turn.text, 4000) };

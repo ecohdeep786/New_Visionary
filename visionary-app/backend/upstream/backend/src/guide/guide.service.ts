@@ -2,9 +2,12 @@ import { ConflictException, HttpException, Injectable, NotFoundException, Servic
 import { ConfigService } from '@nestjs/config';
 import { Prisma, type GuideConversation } from '@prisma/client';
 import { createHash, randomUUID } from 'node:crypto';
+import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
+import { careerEligible } from '../career/career-contract';
+import { careerMentoringEnabled, careerMentoringGoal, visibleCareerMentoring } from '../career/career-mentoring';
 import { classroomConflict, classroomRevisionConflict, type ClassroomActor, type studyGuide } from '../classroom/classroom-contract';
 import { assignmentVersion, classRole, classroomCommand, scopedSubmission } from '../classroom/classroom-scope';
-import { fileScope } from '../file/file-store.sql';
+import { fileScope, lockWorkspaceWriteScope } from '../file/file-store.sql';
 import { LearningWorkspaceAccess } from '../learning/learning-workspace-access';
 import { LearningService } from '../learning/learning.service';
 import { PersonalCurriculumService } from '../learning/personal-curriculum.service';
@@ -28,6 +31,7 @@ const changed = () => new ConflictException({ code: 'revision_conflict', message
 const versionChanged = () => classroomConflict('study_version_changed', 'Open the current assignment version to continue in Ask.');
 const runActive = () => new ConflictException({ code: 'guide_run_active', message: 'Guide is already working on this question.' });
 const contextChanged = () => new ConflictException({ code: 'curriculum_source_changed', message: 'Open the current lesson to send a question about it.' });
+const careerContextChanged = () => new ConflictException({ code: 'career_goal_changed', message: 'Open the saved goal to continue mentoring with its current direction.' });
 const hash = (parts: unknown[]) => createHash('sha256').update(JSON.stringify(parts)).digest('hex');
 
 type HistoryRow = Pick<GuideConversation, 'id' | 'title' | 'titleRevision' | 'contextKind' | 'createdAt' | 'updatedAt' | 'archivedAt'>;
@@ -82,7 +86,16 @@ async function canSpeak(tx: Tx, { uid, workspaceId }: Actor) {
 export class GuideService {
   constructor(private readonly connection: WorkspaceRuntimeConnection, private readonly lessons: LearningService,
     private readonly learningAccess: LearningWorkspaceAccess, private readonly curriculum: PersonalCurriculumService,
-    private readonly config: ConfigService) {}
+    private readonly config: ConfigService, private readonly accounts?: FirebaseProductService) {}
+
+  private async mentoringAllowed(actor: Actor) {
+    return careerMentoringEnabled(this.config) && !!this.accounts && careerEligible(await this.accounts.me(actor.uid));
+  }
+
+  private visibility(actor: Actor, mentoring: boolean, activeVersionOnly = false, workspace?: Prisma.Sql) {
+    return Prisma.sql`${visibleGuideContext(actor, this.classroomEnabled, activeVersionOnly, workspace)}
+      AND ${visibleCareerMentoring(actor, mentoring, activeVersionOnly, workspace)}`;
+  }
 
   private get classroomEnabled() { return this.config.get('DATA_CLASSROOM_ENABLED') === 'true'; }
 
@@ -144,16 +157,23 @@ export class GuideService {
   private async conversation(tx: Tx, actor: Actor, id: string, write = false) {
     const row = await tx.guideConversation.findFirst({ where: { ...actor, id } });
     if (!row) throw unavailable();
-    if (row.contextKind !== 'classwork') return { row, classwork: null };
+    if (row.contextKind === 'career') {
+      if (!row.contextId || !row.sourceRevision || !await this.mentoringAllowed(actor) ||
+          write && !await lockWorkspaceWriteScope(tx, actor.uid, actor.workspaceId)) throw unavailable();
+      const career = await careerMentoringGoal(tx, actor, row.contextId);
+      if (!career) throw unavailable();
+      return { row, classwork: null, career };
+    }
+    if (row.contextKind !== 'classwork') return { row, classwork: null, career: null };
     if (!this.classroomEnabled || !row.contextId || !row.sourceRevision) throw unavailable();
     // Admission requires a learner profile. Subsequent access is tied to the owner and active enrollment.
     if (write) await scopedSubmission(tx, { ...actor, role: 'learner', name: '' }, row.contextId, true);
     const classwork = await classworkGuideContext(tx, actor, row.contextId, row.sourceRevision);
     if (!classwork) throw unavailable();
-    return { row, classwork };
+    return { row, classwork, career: null };
   }
 
-  private async savedView(tx: Tx, actor: Actor) {
+  private async savedView(tx: Tx, actor: Actor, mentoring: boolean) {
     const row = await tx.guideWorkspaceView.findUnique({ where: { uid_workspaceId: actor },
       select: { revision: true, position: true } });
     if (!row) return { revision: 0, position: emptyGuidePosition() };
@@ -165,7 +185,7 @@ export class GuideService {
       const [visible] = await tx.$queryRaw<{ id: string }[]>`
         SELECT g.id FROM guide_conversations g WHERE g.id=${position.conversationId}
           AND g.uid=${actor.uid} AND g."workspaceId"=${actor.workspaceId}
-          AND ${visibleGuideContext(actor, this.classroomEnabled)}`;
+          AND ${this.visibility(actor, mentoring)}`;
       if (!visible) {
         delete position.modelView;
         position = { ...position, conversationId: null, before: null, anchor: null, offset: 0 };
@@ -174,8 +194,9 @@ export class GuideService {
     return { revision: row.revision, position };
   }
 
-  readView(actor: Actor) {
-    return this.scoped(actor, async tx => ({ version: 1, ...actor, view: await this.savedView(tx, actor) }));
+  async readView(actor: Actor) {
+    const mentoring = await this.mentoringAllowed(actor);
+    return this.scoped(actor, async tx => ({ version: 1, ...actor, view: await this.savedView(tx, actor, mentoring) }));
   }
 
   saveView(actor: Actor, { commandId, expectedRevision, position }: ReturnType<typeof guideViewInput>) {
@@ -218,9 +239,10 @@ export class GuideService {
     }, true);
   }
 
-  list(actor: Actor, query: ReturnType<typeof historyQuery>) {
+  async list(actor: Actor, query: ReturnType<typeof historyQuery>) {
+    const mentoring = await this.mentoringAllowed(actor);
     return this.scoped(actor, async tx => {
-      const view = await this.savedView(tx, actor);
+      const view = await this.savedView(tx, actor, mentoring);
       const { cursor, archived, filter } = query.resume
         ? { cursor: historyCursor(view.position.after), archived: view.position.archived, filter: view.position.filter } : query;
       const q = query.resume || query.search ? view.position.q : '';
@@ -229,7 +251,7 @@ export class GuideService {
         SELECT g.id, g."title", g."titleRevision", g."contextKind", g."createdAt", g."updatedAt", g."archivedAt"
         FROM guide_conversations g WHERE g.uid=${actor.uid} AND g."workspaceId"=${actor.workspaceId}
           AND ${archived ? Prisma.sql`g."archivedAt" IS NOT NULL` : Prisma.sql`g."archivedAt" IS NULL`}
-          AND ${visibleGuideContext(actor, this.classroomEnabled)}
+          AND ${this.visibility(actor, mentoring)}
           ${q ? Prisma.sql`AND strpos(lower(COALESCE(g.title,'')),lower(${q}))>0` : Prisma.empty}
           ${filter !== 'all' ? Prisma.sql`AND g."contextKind" IS NOT DISTINCT FROM ${filter === 'general' ? null : filter}::text` : Prisma.empty}
           ${cursor ? Prisma.sql`AND (g."updatedAt", g.id)<(${boundary}::timestamp, ${cursor.id})` : Prisma.empty}
@@ -242,8 +264,8 @@ export class GuideService {
 
   async detail(actor: Actor, id: string, before: number | null) {
     const runsEnabled = guideAskEnabled(this.config);
-    const { row, classwork, ...view } = await this.scoped(actor, async tx => {
-      const { row, classwork } = await this.conversation(tx, actor, id);
+    const { row, classwork, career, ...view } = await this.scoped(actor, async tx => {
+      const { row, classwork, career } = await this.conversation(tx, actor, id);
       const [draft, turns, run] = await Promise.all([
         tx.guideDraft.findUnique({ where: { conversationId: id },
           select: { text: true, revision: true, selectionStart: true, selectionEnd: true, scrollTop: true, updatedAt: true } }),
@@ -274,13 +296,16 @@ export class GuideService {
       const voiceClips = !before && guideClipsEnabled(this.config) && await canSpeak(tx, actor)
         ? { ...await guideClipAvailability(tx), clip: guideClipView(await guideClipRead(tx, id)) }
         : null;
-      return { row, classwork, draft: draft && { ...draft, updatedAt: draft.updatedAt.toISOString() },
+      return { row, classwork, career, draft: draft && { ...draft, updatedAt: draft.updatedAt.toISOString() },
         turns: ordered, before: turns.length > TURN_PAGE_SIZE ? ordered[0].sequence : null,
         run: run && { ...runView(run), ...(control?.cancelling && { cancelling: true }) },
         ...(voiceClips && { voiceClips }) };
     });
-    const context = classwork ?? await this.savedContext(actor, row);
-    if (context && !classwork) await this.scoped(actor, tx => this.conversation(tx, actor, id));
+    const context = career ? (career.sourceRevision === row.sourceRevision
+      ? { state: 'ready' as const, kind: career.kind, id: career.id, title: career.title, sourceRevision: career.sourceRevision }
+      : { state: 'unavailable' as const, kind: career.kind, id: career.id })
+      : classwork ?? await this.savedContext(actor, row);
+    if (context && !classwork && !career) await this.scoped(actor, tx => this.conversation(tx, actor, id));
     return { version: 1, ...actor, conversation: item(row), context, ...view };
   }
 
@@ -298,7 +323,8 @@ export class GuideService {
     });
   }
 
-  latestDraft(actor: Actor) {
+  async latestDraft(actor: Actor) {
+    const mentoring = await this.mentoringAllowed(actor);
     return this.scoped(actor, async tx => {
       const workspace = Prisma.sql`g."workspaceId"`;
       const [row] = await tx.$queryRaw<{ id: string; workspaceId: string; updatedAt: Date }[]>`
@@ -308,7 +334,7 @@ export class GuideService {
         JOIN workspace_memberships m ON m."workspaceId"=g."workspaceId" AND m.uid=g.uid
           AND ((w.uid=g.uid AND m.role='OWNER') OR (w.uid<>g.uid AND m.role IN ('ADMIN','MEMBER')))
         WHERE g.uid=${actor.uid} AND g."archivedAt" IS NULL AND ${fileScope(Prisma.sql`g.uid`, workspace)}
-          AND d.text ~ '[^[:space:]]' AND ${visibleGuideContext(actor, this.classroomEnabled, true, workspace)}
+          AND d.text ~ '[^[:space:]]' AND ${this.visibility(actor, mentoring, true, workspace)}
         ORDER BY (g."workspaceId"=${actor.workspaceId}) DESC, g."updatedAt" DESC, g.id DESC LIMIT 1`;
       return row ?? null;
     });
@@ -389,10 +415,11 @@ export class GuideService {
   save(actor: Actor, id: string, { commandId, expectedRevision, ...draft }: ReturnType<typeof draftInput>) {
     const command = this.newCommand(actor, 'guide.draft.saved', id, commandId, { expectedRevision, ...draft });
     return this.scoped(actor, async tx => {
-      const { row, classwork } = await this.conversation(tx, actor, id, true);
+      const { row, classwork, career } = await this.conversation(tx, actor, id, true);
       const prior = await this.prior(tx, command);
       if (prior) return prior;
       if (row.archivedAt) throw changed();
+      if (career && career.sourceRevision !== row.sourceRevision) throw careerContextChanged();
       if (classwork?.historical) throw versionChanged();
       if (guideAskEnabled(this.config) && await tx.guideRun.findFirst({ where: { conversationId: id,
         status: { in: ['pending', 'running'] } }, select: { id: true } })) throw runActive();
@@ -417,7 +444,8 @@ export class GuideService {
     const profile = modelProfile(account);
     guideClipModelContext(actor, upload.conversationId, upload.clipId, source, profile);
     return this.scoped(actor, async tx => {
-      const { row, classwork } = await this.conversation(tx, actor, upload.conversationId, true);
+      const { row, classwork, career } = await this.conversation(tx, actor, upload.conversationId, true);
+      if (career && career.sourceRevision !== source) throw careerContextChanged();
       if (!await canSpeak(tx, actor) || row.archivedAt || classwork?.historical) throw unavailable();
       if (row.sourceRevision !== source || classwork?.curriculum?.status === 'unavailable') throw contextChanged();
       return { version: 1, ...actor, conversationId: row.id,
@@ -430,7 +458,7 @@ export class GuideService {
     const source = decision === 'apply' ? await this.voiceContext(actor, id) : null;
     const command = this.newCommand(actor, 'guide.clip.' + decision, id, commandId, [clipId, expectedRevision]);
     return this.scoped(actor, async tx => {
-      const { row, classwork } = await this.conversation(tx, actor, id, true);
+      const { row, classwork, career } = await this.conversation(tx, actor, id, true);
       if (!await canSpeak(tx, actor)) throw unavailable();
       const prior = await this.prior(tx, command);
       if (prior) return { ...prior, clipId };
@@ -439,6 +467,7 @@ export class GuideService {
       let revision = 1;
       if (decision === 'apply') {
         if (row.archivedAt || classwork?.historical) throw changed();
+        if (career && career.sourceRevision !== source) throw careerContextChanged();
         if (clip.source_revision !== source || row.sourceRevision !== source) throw contextChanged();
         if (clip.status !== 'ready' || !clip.transcript) throw changed();
         if (guideAskEnabled(this.config) && await tx.guideRun.findFirst({ where: { conversationId: id,
@@ -477,10 +506,11 @@ export class GuideService {
   rename(actor: Actor, id: string, { commandId, expectedRevision, title }: ReturnType<typeof guideTitleInput>) {
     const command = this.newCommand(actor, 'guide.conversation.renamed', id, commandId, { expectedRevision, title });
     return this.scoped(actor, async tx => {
-      const { row, classwork } = await this.conversation(tx, actor, id, true);
+      const { row, classwork, career } = await this.conversation(tx, actor, id, true);
       const prior = await this.prior(tx, command);
       if (prior) return prior;
       if (row.archivedAt || row.titleRevision !== expectedRevision) throw changed();
+      if (career && career.sourceRevision !== row.sourceRevision) throw careerContextChanged();
       if (classwork?.historical) throw versionChanged();
       const revision = expectedRevision + 1;
       await tx.guideConversation.update({ where: { id }, data: { title, titleRevision: revision }, select: { id: true } });
@@ -490,7 +520,8 @@ export class GuideService {
 
   async requireWritable(actor: Actor, id: string) {
     await this.scoped(actor, async tx => {
-      const { row, classwork } = await this.conversation(tx, actor, id);
+      const { row, classwork, career } = await this.conversation(tx, actor, id);
+      if (career && career.sourceRevision !== row.sourceRevision) throw careerContextChanged();
       if (row.archivedAt) throw changed();
       if (classwork?.historical) throw versionChanged();
       if (classwork?.curriculum?.status === 'unavailable')
@@ -499,18 +530,20 @@ export class GuideService {
   }
 
   async voiceContext(actor: Actor, id: string) {
-    const { row, classwork } = await this.scoped(actor, async tx => {
+    const { row, classwork, career } = await this.scoped(actor, async tx => {
       if (!await canSpeak(tx, actor)) throw unavailable();
       return this.conversation(tx, actor, id, true);
     });
     if (row.archivedAt || classwork?.historical || classwork?.curriculum?.status === 'unavailable') throw unavailable();
-    if (row.sourceRevision && !classwork && (await this.savedContext(actor, row))?.state !== 'ready') throw contextChanged();
+    if (career && career.sourceRevision !== row.sourceRevision) throw careerContextChanged();
+    if (row.sourceRevision && !classwork && !career && (await this.savedContext(actor, row))?.state !== 'ready') throw contextChanged();
     return row.sourceRevision;
   }
 
   async voiceAnswer(actor: Actor, id: string, runId: string) {
     return this.scoped(actor, async tx => {
-      const { row, classwork } = await this.conversation(tx, actor, id, true);
+      const { row, classwork, career } = await this.conversation(tx, actor, id, true);
+      if (career && career.sourceRevision !== row.sourceRevision) throw careerContextChanged();
       if (row.archivedAt || classwork?.historical || classwork?.curriculum?.status === 'unavailable') throw unavailable();
       const run = await tx.guideRun.findFirst({ where: { id: runId, conversationId: id, draftRevision: null },
         select: { status: true } });
@@ -542,19 +575,20 @@ export class GuideService {
     const command = this.newCommand(actor, voice ? 'guide.voice.submitted' : 'guide.turn.submitted', id, commandId,
       voice ? { ...voice, ...(retryRunId && { retryRunId }) } : { expectedRevision, retryRunId });
     const initial = await this.scoped(actor, async tx => {
-      const { row, classwork } = await this.conversation(tx, actor, id, true);
+      const { row, classwork, career } = await this.conversation(tx, actor, id, true);
       const receipt = await this.prior(tx, command);
       if (receipt) return { receipt };
       if (row.archivedAt) throw changed();
+      if (career && career.sourceRevision !== row.sourceRevision) throw careerContextChanged();
       if (voice && voice.sourceRevision !== row.sourceRevision) throw contextChanged();
       if (classwork?.historical) throw versionChanged();
       if (classwork?.curriculum?.status === 'unavailable') throw contextChanged();
-      return { row, classwork };
+      return { row, classwork, career };
     });
     if (initial.receipt) return { ...initial.receipt, runId };
-    const { row, classwork } = initial;
+    const { row, classwork, career } = initial;
     const model = await runtime();
-    const context = classwork ?? (row.contextId && (row.contextKind === 'lesson' || row.contextKind === 'curriculum')
+    const context = classwork ?? career ?? (row.contextId && (row.contextKind === 'lesson' || row.contextKind === 'curriculum')
       ? await this.context(actor, { kind: row.contextKind, id: row.contextId }, true) : null);
     if ((context?.sourceRevision ?? null) !== row.sourceRevision) throw contextChanged();
     const sources = context && 'source' in context && context.source ? [context.source] : [];
@@ -562,6 +596,7 @@ export class GuideService {
       const current = await this.conversation(tx, actor, id, true);
       const prior = await this.prior(tx, command);
       if (prior) return { ...prior, runId };
+      if (current.career && current.career.sourceRevision !== row.sourceRevision) throw careerContextChanged();
       if (current.row.archivedAt || current.row.contextKind !== row.contextKind || current.row.contextId !== row.contextId ||
           current.row.sourceRevision !== row.sourceRevision || current.classwork?.historical ||
           current.classwork?.curriculum?.status === 'unavailable') throw changed();
@@ -582,11 +617,12 @@ export class GuideService {
       try {
         snapshot = askInput({ version: 1, requestId: runId, runId, ...actor,
           ...modelProfile(model.profile), sourceRevision: row.sourceRevision,
-          context: context && { kind: context.kind, id: context.id, title: context.title }, sources,
+          context: context && { kind: context.kind, id: context.id, title: context.title,
+            ...(context.kind === 'career' && { category: context.category, skill: context.skill, outcome: context.outcome }) }, sources,
           history: history.reverse().map(turn => ({ role: turn.role, text: [...turn.text].slice(0, 1000).join('') })),
           question });
       } catch {
-        throw new ServiceUnavailableException({ code: 'guide_context_unavailable', message: 'Your question is saved. The lesson scope could not be confirmed.' });
+        throw new ServiceUnavailableException({ code: 'guide_context_unavailable', message: 'Your question is saved. The conversation context could not be confirmed.' });
       }
       const digest = hash(voice ? [snapshot, 'voice'] : [snapshot]);
       await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(current_schema() || ':guide-ask-admission', 0))`;

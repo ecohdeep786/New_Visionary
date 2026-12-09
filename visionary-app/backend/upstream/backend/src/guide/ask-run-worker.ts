@@ -1,5 +1,6 @@
 import { Prisma, type PrismaClient } from '@prisma/client';
 import { createHash, randomUUID } from 'node:crypto';
+import { currentCareerMentoringGoal } from '../career/career-mentoring';
 import { fileScope } from '../file/file-store.sql';
 import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-identity';
 import { askInput, type AskInput, type askResult } from './ask-adapter.contract';
@@ -42,13 +43,17 @@ async function event(tx: Tx, id: string, state: string) {
 
 type GuideWorkScope = Pick<RunRow, 'uid' | 'workspaceId' | 'archived' | 'contextKind' | 'contextId' | 'sourceRevision'>;
 
-export async function guideWorkerScope(tx: Tx, row: GuideWorkScope, classroomEnabled: boolean) {
+export async function guideWorkerScope(tx: Tx, row: GuideWorkScope, classroomEnabled: boolean, careerEnabled = false) {
   if (row.archived) return false;
   const [scope] = await tx.$queryRaw<{ allowed: boolean }[]>`SELECT
     (${fileScope(Prisma.sql`${row.uid}::text`, Prisma.sql`${row.workspaceId}::text`)})
     AND EXISTS (SELECT 1 FROM workspace_memberships WHERE uid=${row.uid} AND "workspaceId"=${row.workspaceId}
       AND role IN ('OWNER','ADMIN','MEMBER')) AS allowed`;
   if (!scope?.allowed) return false;
+  if (row.contextKind === 'career') {
+    return !!(careerEnabled && row.contextId && row.sourceRevision &&
+      await currentCareerMentoringGoal(tx, row, row.contextId, row.sourceRevision));
+  }
   if (row.contextKind !== 'classwork') return true;
   if (!classroomEnabled || !row.contextId || !row.sourceRevision) return false;
   const linked = await classworkGuideContext(tx, { uid: row.uid, workspaceId: row.workspaceId }, row.contextId, row.sourceRevision);
@@ -57,7 +62,7 @@ export async function guideWorkerScope(tx: Tx, row: GuideWorkScope, classroomEna
 
 export class AskRunWorker {
   constructor(private readonly db: PrismaClient, private readonly identity: Identity,
-    private readonly adapter: Adapter, private readonly classroomEnabled: boolean) {}
+    private readonly adapter: Adapter, private readonly classroomEnabled: boolean, private readonly careerEnabled = false) {}
 
   private async transaction<T>(change: (tx: Tx) => Promise<T>) {
     return this.db.$transaction(async tx => {
@@ -97,7 +102,7 @@ export class AskRunWorker {
         ORDER BY j.cancel_requested DESC, j.requested_at, j.run_id
         LIMIT 1 FOR UPDATE OF j, r SKIP LOCKED`;
       if (!row) return null;
-      if (row.cancelled || !await guideWorkerScope(tx, row, this.classroomEnabled)) {
+      if (row.cancelled || !await guideWorkerScope(tx, row, this.classroomEnabled, this.careerEnabled)) {
         await this.terminal(tx, row.id, 'cancelled');
         return null;
       }
@@ -140,7 +145,7 @@ export class AskRunWorker {
         WHERE r.id=${claim.id} AND r.status='running' AND j.lease_token=${claim.token}::uuid
           AND j.lease_until > clock_timestamp() FOR UPDATE OF j, r`;
       if (!row) return false;
-      if (row.cancelled || !await guideWorkerScope(tx, row, this.classroomEnabled)) {
+      if (row.cancelled || !await guideWorkerScope(tx, row, this.classroomEnabled, this.careerEnabled)) {
         await this.terminal(tx, row.id, 'cancelled');
         return false;
       }

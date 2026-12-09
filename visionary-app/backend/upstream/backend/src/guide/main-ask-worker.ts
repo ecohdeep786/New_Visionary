@@ -21,9 +21,10 @@ async function main() {
   const db = new PrismaClient({ datasources: { db: { url: url.href } } });
   const identity = { role, schema, database: url.pathname.slice(1) };
   const classroom = config.get('DATA_CLASSROOM_ENABLED') === 'true';
-  const worker = new AskRunWorker(db, identity, model, classroom);
+  const career = config.get('DATA_CAREER_ENABLED') === 'true';
+  const worker = new AskRunWorker(db, identity, model, classroom, career);
   const clips = config.get('GUIDE_CLIP_WORKER_ENABLED') === 'true'
-    ? new GuideClipWorker(db, identity, new GuideClipAdapter(config.get<string>('VOICE_MODEL_ORIGIN') ?? ''), classroom)
+    ? new GuideClipWorker(db, identity, new GuideClipAdapter(config.get<string>('VOICE_MODEL_ORIGIN') ?? ''), classroom, career)
     : null;
   const stop = new AbortController();
   const interrupt = () => stop.abort();

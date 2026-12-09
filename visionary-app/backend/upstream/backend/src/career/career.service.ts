@@ -8,7 +8,8 @@ import { ProductProjects } from '../projects/product-projects';
 import { ProjectError } from '../projects/project-types';
 import { CareerDatabase, careerWorkspaceAuthority, type CareerTx } from './career-database';
 import { careerChanged, careerUnavailable, goalData, type CareerActor, type EvidenceSource, type GoalDraft, type ProjectPin,
-  type evidenceCommand, type goalCommand, type goalQuery, type pinQuery, type reviewCommand } from './career-contract';
+  type evidenceCommand, type goalCommand, type goalQuery, type mentoringCommand, type pinQuery, type reviewCommand } from './career-contract';
+import { careerMentoringEnabled, careerMentoringGoal } from './career-mentoring';
 
 type Goal = { id: string; revision: number; data: GoalDraft; updatedAt: Date };
 type Evidence = { id: string; kind: string; sourceId: string; sourceRevision: string; title: string; note: string; createdAt: Date };
@@ -47,7 +48,8 @@ export class CareerService {
           ${anchor ? Prisma.sql`AND (updated_at,id)<(${anchor.updatedAt},${anchor.id}::uuid)` : Prisma.empty}
         ORDER BY updated_at DESC,id DESC LIMIT 21`;
       const selected = goal ? await ownedGoal(tx, actor, goal) : rows[0];
-      return { ...careerEnvelope(actor), personal: workspace.personal, selected: selected ? careerGoalView(selected) : null,
+      return { ...careerEnvelope(actor), personal: workspace.personal, mentoring: careerMentoringEnabled(this.config),
+        selected: selected ? careerGoalView(selected) : null,
         items: rows.slice(0, 20).map(row => ({ id: row.id, title: row.data.title, category: row.data.category,
           skill: row.data.skill, step: row.data.step, updatedAt: row.updatedAt.toISOString() })),
         next: rows.length > 20 ? rows[19].id : null };
@@ -85,6 +87,20 @@ export class CareerService {
           updated_at=clock_timestamp() WHERE id=${id}::uuid`;
       }
       return { id, revision };
+    });
+  }
+
+  openMentoring(actor: CareerActor, goalId: string, input: ReturnType<typeof mentoringCommand>) {
+    if (!careerMentoringEnabled(this.config)) throw careerUnavailable();
+    const command = { ...input, goalId };
+    return this.db.command(actor, 'open_mentoring', command, async tx => {
+      const goal = await careerMentoringGoal(tx, actor, goalId);
+      if (!goal) throw careerUnavailable();
+      if (goal.revision !== input.expectedRevision) throw careerChanged();
+      const scope = { ...actor, contextKind: goal.kind, contextId: goal.id, sourceRevision: goal.sourceRevision };
+      const existing = await tx.guideConversation.findFirst({ where: { ...scope, archivedAt: null }, select: { id: true } });
+      if (existing) return existing;
+      return tx.guideConversation.create({ data: { ...scope, id: randomUUID(), title: goal.title }, select: { id: true } });
     });
   }
 

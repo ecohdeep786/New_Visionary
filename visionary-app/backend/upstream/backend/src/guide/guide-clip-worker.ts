@@ -24,7 +24,7 @@ type Claim = { clip: Row; token: string; context: ReturnType<typeof guideClipMod
 
 export class GuideClipWorker {
   constructor(private readonly db: PrismaClient, private readonly identity: Identity,
-    private readonly adapter: Adapter, private readonly classroomEnabled: boolean) {}
+    private readonly adapter: Adapter, private readonly classroomEnabled: boolean, private readonly careerEnabled = false) {}
 
   private async transaction<T>(run: (tx: Tx) => Promise<T>) {
     return this.db.$transaction(async tx => {
@@ -44,7 +44,7 @@ export class GuideClipWorker {
   }
 
   private allowed(tx: Tx, row: Row) {
-    return row.conversationSource === row.sourceRevision && guideWorkerScope(tx, row, this.classroomEnabled);
+    return row.conversationSource === row.sourceRevision && guideWorkerScope(tx, row, this.classroomEnabled, this.careerEnabled);
   }
 
   private async terminal(tx: Tx, row: Row, state: 'ready' | 'failed' | 'discarded', transcript: string | null = null) {
