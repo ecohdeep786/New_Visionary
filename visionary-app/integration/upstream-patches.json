@@ -1088,6 +1088,38 @@
           "afterSha256": "0e54f27af65c6cff7a4123bf52907febf5097ec375f6fccfbe510e5ba8339019"
         }
       ]
+    },
+    {
+      "id": "2026-12-10-earlier-seat-request-schema",
+      "date": "2026-12-10",
+      "decision": "Visionary master blueprint, WP-08 and WP-11.",
+      "reason": "Record typed, immutable earlier seat request history scoped to the verified organization owner.",
+      "diff": "integration/upstream-patches/2026-12-10-earlier-seat-request-schema.patch",
+      "diffSha256": "92004add594df29e6fc9524981804b5282f8be0c6f3e6095a97766a8ccaece84",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "0e54f27af65c6cff7a4123bf52907febf5097ec375f6fccfbe510e5ba8339019",
+          "afterSha256": "0d300cf6a9aec4fcfa9c00d0d5a32b802a95b6d4d1f671983b868eeddbef9992"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-10-teacher-preparation-schema",
+      "date": "2026-12-10",
+      "decision": "Visionary master blueprint, §5.4 and WP-05.",
+      "reason": "Add scoped teaching resources and private, revisioned lesson drafts with editor position and an optional pinned curriculum reference.",
+      "diff": "integration/upstream-patches/2026-12-10-teacher-preparation-schema.patch",
+      "diffSha256": "0dc42d7ad9826a2388cdaf08f61d1e27ab23f8a0bf153967b73178e1bb503db4",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "0d300cf6a9aec4fcfa9c00d0d5a32b802a95b6d4d1f671983b868eeddbef9992",
+          "afterSha256": "523f41540fd4136f01081f4692ce3be9f71bbad5c674f51814a96bfb6d4d469f"
+        }
+      ]
     }
   ]
 }

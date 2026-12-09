@@ -1,0 +1,36 @@
+diff --git a/visionary-app/backend/upstream/backend/prisma/schema.prisma b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+index aa7cce5b9..e80260069 100644
+--- a/visionary-app/backend/upstream/backend/prisma/schema.prisma
++++ b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+@@ -464,0 +465 @@ model Person {
++  resources Resource[]
+@@ -504,0 +506 @@ model Workspace {
++  resources Resource[]
+@@ -558,0 +561,27 @@ model AccountPreference {
++model Resource {
++  id          String @id @db.Uuid
++  uid         String
++  workspaceId String @map("workspace_id")
++  kind        String
++  createdAt   DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
++  owner       Person @relation(fields: [uid], references: [uid], onDelete: Cascade)
++  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
++  draft       ResourceDraft?
++
++  @@index([uid, workspaceId, id], map: "resources_owner_workspace")
++  @@map("resources")
++}
++
++model ResourceDraft {
++  resourceId     String @id @db.Uuid @map("resource_id")
++  revision       Int @default(1)
++  title          String
++  instructions   String
++  curriculumLink Json? @map("curriculum_link")
++  editorPosition Json? @map("editor_position")
++  updatedAt      DateTime @default(now()) @db.Timestamptz(3) @map("updated_at")
++  resource       Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
++
++  @@map("resource_drafts")
++}
++
