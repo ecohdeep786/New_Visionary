@@ -16,6 +16,7 @@ import { sample } from '@/lib/authoredExamples';
 import { sameAnswerDraft, samePracticeProgress, sameRepresentation } from '@/services/learningResumeClient';
 import LearningRepresentation from '@/components/dashboard/LearningRepresentation';
 import { LessonDoubt, LiveLessonTutor, TutorSaveNotice } from '@/components/dashboard/LessonTutor';
+import LiveVoiceControls from '@/components/dashboard/LiveVoiceControls';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
 import ProductState from '@/components/ui/ProductState';
@@ -520,6 +521,9 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
         {t(lessonStepLabel[item.id])}
       </ProductAction>)}
     </div>}
+    {published && !closed && <LiveVoiceControls uid={scope.accountId} workspaceId={workspaceId}
+      sessionId={'lesson-' + session.id} locale={locale} enabled={!stale && !restoring}
+      onTurn={() => { void read.refetch(); }} />}
     {doubtOpen && <LessonDoubt tutor={tutor} heading={doubtHeading} disabled={stale || restoring} t={t} />}
     {!doubtOpen && <section ref={anchor} aria-labelledby="resume-view-title" className="mt-5 rounded-2xl bg-[var(--v-soft)] p-4 sm:p-5">
       <h3 id="resume-view-title" ref={resultHeading} tabIndex={-1} className="text-lg font-medium">{t(lessonStepLabel[view.id])}</h3>

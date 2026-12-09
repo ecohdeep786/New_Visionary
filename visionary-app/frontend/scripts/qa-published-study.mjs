@@ -11,6 +11,7 @@ import { startCurriculumRealm } from './curriculum-realm.mjs';
 import { liveIdentity, loginViaUi } from './qa-session.mjs';
 import { verifyStudyTutor } from './qa-study-tutor.mjs';
 import { adaptiveStudyQuestions, verifyAdaptivePractice } from './qa-study-practice.mjs';
+import { verifyStudyVoice } from './qa-study-voice.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const databaseUrl = process.env.DATA_TEST_DATABASE_URL;
@@ -32,6 +33,7 @@ const desktop = { width: 1440, height: 960 };
 const phone = { width: 390, height: 844 };
 const checkTutor = process.env.VISIONARY_STUDY_QA_TUTOR === 'true';
 const checkPractice = process.env.VISIONARY_STUDY_QA_PRACTICE === 'true';
+const checkVoice = process.env.VISIONARY_STUDY_QA_VOICE === 'true';
 let realm, browser;
 
 async function publish(revision) {
@@ -66,6 +68,20 @@ async function publish(revision) {
 
 async function login(learn, viewport) {
   const context = await browser.newContext({ viewport, reducedMotion: 'reduce' });
+  if (checkVoice) {
+    await context.grantPermissions(['microphone'], { origin: realm.base });
+    await context.addInitScript(() => {
+      window.voiceQaTracks = [];
+      if (navigator.mediaDevices?.getUserMedia) {
+        const getUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+        navigator.mediaDevices.getUserMedia = async options => {
+          const stream = await getUserMedia(options);
+          window.voiceQaTracks.push(...stream.getTracks());
+          return stream;
+        };
+      }
+    });
+  }
   const page = await context.newPage();
   page.setDefaultTimeout(30000);
   await loginViaUi(page, realm.base, learn);
@@ -119,16 +135,20 @@ async function document(page, route, expected) {
 
 try {
   process.env.DATA_CONTINUITY_ENABLED = 'true';
-  process.env.DATA_LESSON_TUTOR_ENABLED = checkTutor ? 'true' : 'false';
+  process.env.DATA_LESSON_TUTOR_ENABLED = checkTutor || checkVoice ? 'true' : 'false';
   process.env.DATA_ADAPTIVE_PRACTICE_ENABLED = checkPractice ? 'true' : 'false';
+  if (checkVoice) Object.assign(process.env, {
+    DATA_LIVE_VOICE_ENABLED: 'true', DATA_GUIDE_ENABLED: 'true', DATA_GUIDE_RUNS_ENABLED: 'true',
+  });
   realm = await startCurriculumRealm({ root, workDir: evidence, databaseUrl, note,
     config: { base: 'http://127.0.0.1:' + (4296 + offset), apiPort: 3096 + offset,
       authHost: '127.0.0.1:' + (59396 + offset), firestoreHost: '127.0.0.1:' + (58396 + offset),
-      hubPort: 44396 + offset, isolatedFrontendBuild: true, productionDocumentsCommit: commit } });
+      hubPort: 44396 + offset, isolatedFrontendBuild: true, productionDocumentsCommit: commit, liveVoice: checkVoice } });
   const topicId = await publish(3);
   const identity = { email: randomUUID() + '@example.test', password: 'Study-' + randomBytes(16).toString('hex') };
   await realm.admin.createUser({ ...identity, emailVerified: true });
-  browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--no-proxy-server'] });
+  browser = await chromium.launch({ channel: 'msedge', headless: true,
+    args: ['--no-proxy-server', ...(checkVoice ? ['--use-fake-device-for-media-stream'] : [])] });
   let first = await login(identity, desktop);
   const me = await onboard(first);
   const scope = new URLSearchParams({ workspaceId: me.workspaceId });
@@ -146,6 +166,9 @@ try {
   assert.doesNotMatch(JSON.stringify(outline.body), /answerIndex|answerKeySalt|Which ratio/);
   if (checkTutor) {
     first = await verifyStudyTutor({ realm, first, login, identity, phone, me, lesson, api, read, document, note, evidence });
+  }
+  if (checkVoice) {
+    first = await verifyStudyVoice({ realm, first, login, identity, desktop, phone, me, lesson, api, read, document, note, evidence });
   }
   await first.getByRole('button', { name: 'Check', exact: true }).click();
   await first.getByRole('group', { name: checkPrompt }).waitFor();

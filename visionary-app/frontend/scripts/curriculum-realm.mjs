@@ -133,11 +133,16 @@ export async function startCurriculumRealm({ root, workDir, config: override = {
     configureProductionHttp(app, { publicRoot, origin, trustedProxyHops: 1,
       render: productPage(app, publicRoot, origin), releaseCommit: config.productionDocumentsCommit,
       firebaseAuthDomain: buildEnv.VITE_FIREBASE_AUTH_DOMAIN,
+      microphone: config.liveVoice === true,
       readiness: productionReadiness(app.get(ConfigService), app.get(WorkspaceRuntimeConnection), app.get(FirebaseProductService), app.get(ProductProjects)),
     });
   } else {
     app.use(req('cookie-parser')());
     app.setGlobalPrefix('api');
+  }
+  if (config.liveVoice) {
+    const { VoiceSocket } = req('./dist/src/voice/voice-socket.js');
+    app.get(VoiceSocket).attach(app.getHttpServer());
   }
   await app.listen(apiPort, '127.0.0.1');
   preview = spawn(process.execPath, [vite, 'preview', '--host', new URL(base).hostname, '--port', String(new URL(base).port), '--strictPort', ...output], {

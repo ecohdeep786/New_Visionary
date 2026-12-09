@@ -215,6 +215,20 @@
       ],
       "state": "observed"
     },
+    "liveVoice": {
+      "actor": "Current verified device and expected account, exact Origin and CSRF for commands, one-use device-bound socket ticket",
+      "workspace": "Checks Guide writer or published personal lesson authority and rechecks membership and source while streaming",
+      "object": "An owner-owned Firestore preference and connection lease fence the latest finalized transcript and spoken position",
+      "source": "Validated finalized speech enters the existing Guide or Tutor workflow. PCM stays within the admitted transport",
+      "consent": "Explicit foreground voice consent and browser microphone permission",
+      "stores": [
+        "auth",
+        "overview",
+        "learning",
+        "continuity"
+      ],
+      "state": "observed"
+    },
     "guideRunCommands": {
       "actor": "Current session, expected UID, Origin and CSRF.",
       "workspace": "Current workspace write membership, private conversation owner and authorized attached context.",
@@ -1975,6 +1989,13 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "GET /api/workspaces/:workspaceId/voice/sessions/:sessionId",
+      "profile": "liveVoice",
+      "controller": "VoiceController",
+      "sourceFile": "backend/upstream/backend/src/voice/voice.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "PATCH /api/account/preferences",
       "profile": "workspacePreference",
       "controller": "AccountPreferenceController",
@@ -2822,11 +2843,33 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "POST /api/workspaces/:workspaceId/voice/sessions/:sessionId/connect",
+      "profile": "liveVoice",
+      "controller": "VoiceController",
+      "sourceFile": "backend/upstream/backend/src/voice/voice.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/voice/sessions/:sessionId/mode",
+      "profile": "liveVoice",
+      "controller": "VoiceController",
+      "sourceFile": "backend/upstream/backend/src/voice/voice.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "PUT /api/workspaces/:workspaceId/projects/:id/assets/uploads/:uploadId/parts/:offset",
       "profile": "projectUploadWrite",
       "controller": "ProjectsController",
       "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
       "exposure": "registered-controller"
+    }
+  ],
+  "registeredUpgrades": [
+    {
+      "route": "WS /api/workspaces/:workspaceId/voice/sessions/:sessionId",
+      "profile": "liveVoice",
+      "sourceFile": "backend/upstream/backend/src/voice/voice-socket.ts",
+      "exposure": "device-bound-websocket"
     }
   ],
   "infrastructure": [
@@ -3421,6 +3464,23 @@
       ]
     },
     {
+      "id": "live-voice",
+      "profile": "liveVoice",
+      "datedCheckpointClassification": "connected",
+      "currentAuthorityNotEstablishedByCheckpoint": true,
+      "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
+      "registeredRoutes": [
+        "GET /api/workspaces/:workspaceId/voice/sessions/:sessionId",
+        "POST /api/workspaces/:workspaceId/voice/sessions/:sessionId/mode",
+        "POST /api/workspaces/:workspaceId/voice/sessions/:sessionId/connect"
+      ],
+      "followUpSourceIds": [
+        "AI-16",
+        "AI-17",
+        "SYNC-02"
+      ]
+    },
+    {
       "id": "ask-guide-model-turn",
       "profile": "domain",
       "datedCheckpointClassification": "missing",
@@ -3884,6 +3944,10 @@
       "sha256Lf": "10a3b2ece49ead85a787964b3ea05a2a15d035f0c6863aab3e7de32ae16fccdc"
     },
     {
+      "file": "backend/upstream/backend/src/voice/voice.controller.ts",
+      "sha256Lf": "c017ea7acd2bcfcf8c45f842f0c4282758e943470e97e1000d0927f667ede9a3"
+    },
+    {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
       "sha256Lf": "3b608e43db44a3f07b05c32d679be102b9c4f796d16a0fc436f3d7ae33cd57d5"
     },
@@ -4033,7 +4097,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sha256Lf": "8093c4da2442ffbf2a73ab6a28229892dd16cf254cdbfb802b19ad231e43db64"
+      "sha256Lf": "e2f81d1923bf51f1b6ad2aee5fe9fa3db68bf3b1e4a38a2961fea746083b3cdc"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/request-authority.ts",
@@ -4101,7 +4165,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.service.ts",
-      "sha256Lf": "7142a47891c6f43607fef3f075efbb6bbe2171208249e3770cfa0d8dca26dad9"
+      "sha256Lf": "28931a8961518af7d3cd674aa814feaf76bfa8efa37a37a5190a722f19253ef2"
     },
     {
       "file": "backend/upstream/backend/src/guide/classwork-guide-source.ts",
@@ -4109,11 +4173,11 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/intelligence-gateway.ts",
-      "sha256Lf": "85fd71877f1278aa7bfce86ad75d51cef7bbd326211e5efceea6d1bc8e843cbe"
+      "sha256Lf": "39fa8c38854a3963d4619c4ebba3eecb4ed5bc212bdbceb35e0d886f87472440"
     },
     {
       "file": "backend/upstream/backend/src/guide/cloud-run-intelligence-client.ts",
-      "sha256Lf": "550170e674e699519b8955a5e3a698e668f5751ab433b185e2776c039f30f450"
+      "sha256Lf": "4621a77e67a50f96e8911fe91a7301127acee6b0e8eb874eb63ab8afa1a4d24a"
     },
     {
       "file": "backend/upstream/backend/src/learning/tutor.contract.ts",
@@ -4121,7 +4185,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/tutor.service.ts",
-      "sha256Lf": "137409b42a3fec25d4849963f93e55384f9695744da723330947d0db990052ee"
+      "sha256Lf": "d36f2f11c707baf45d6388fcd212cdc5450f28a7d04e7909ac4991d52a25b8cf"
     },
     {
       "file": "backend/upstream/backend/src/learning/tutor-state.ts",
@@ -4134,6 +4198,30 @@
     {
       "file": "backend/upstream/backend/src/learning/main-tutor-worker.ts",
       "sha256Lf": "e0d45d9ff0f6a6ea5591a46f093b391c343ad1898836561904ac27ea43372056"
+    },
+    {
+      "file": "backend/upstream/backend/src/voice/voice.contract.ts",
+      "sha256Lf": "1eba1a2c530780ee27b0773318fd174aacf6fb13e1f6b70d62656e6725ef9f9d"
+    },
+    {
+      "file": "backend/upstream/backend/src/voice/voice-state.ts",
+      "sha256Lf": "4a2aa4516a4a7066aa6738c366f9479e8666d68f73b95ef3e370f2a0d8a70a2d"
+    },
+    {
+      "file": "backend/upstream/backend/src/voice/voice-socket.ts",
+      "sha256Lf": "16b0858c377cfd1c4e39d3ee42287181c2b01d95d68e61235c8719de706fd121"
+    },
+    {
+      "file": "backend/upstream/backend/src/voice/voice-topics.ts",
+      "sha256Lf": "83d836afc841463f268a6b8a45e7122efc51158857e1a6039b47353da5283c65"
+    },
+    {
+      "file": "backend/upstream/backend/src/voice/live-voice.ts",
+      "sha256Lf": "2503f872d6b2ba5d45b0ca9bd2164086cd9e4501b08dfc61294a9a0358d1efe6"
+    },
+    {
+      "file": "backend/upstream/backend/src/voice/voice-intelligence.ts",
+      "sha256Lf": "a1c48269ac757079476c04cca221aae1bfb9fcf0e2cd5ce10b3077c93c5e0b43"
     },
     {
       "file": "backend/upstream/backend/src/career/career-contract.ts",
@@ -4589,11 +4677,11 @@
     },
     {
       "file": "backend/upstream/backend/src/main-product.ts",
-      "sha256Lf": "78c5286de8fcc0be3156b926f43ce2d8ce8b2b4ef9dde7f1a1c4288b6fb77a6d"
+      "sha256Lf": "f2c2bc87c325b6e9568b7ec630d3f4755f2634266b4d274555862c5d73ff893b"
     },
     {
       "file": "backend/upstream/backend/src/platform/production-http.ts",
-      "sha256Lf": "b4d1b587639c283a677ff6615e4b81cb5019806443971076c6a3217f264e963f"
+      "sha256Lf": "3262e115b51a5a24221d452d9b7f50038295fb7923a9bda3b03d04b4b9d712f8"
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
@@ -4601,11 +4689,11 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "992e1200183f8260c1309b0290875b4a96fa486e0517f7a5e0890e19c64280d8"
+      "sha256Lf": "56a3f80fcdfd8c5a790527db70c619a7041d0ddc9d32053498bf6512a287eb98"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "6b416e37932082548c0577a79a1f0a03576600a4cdd3b68af117f439bbe04d78"
+      "sha256Lf": "197414e26b2ab79e49293b92cb369aec6cba966a2e055e191dcab7c4ab54707e"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

@@ -29,8 +29,16 @@ export class TutorService {
     }
   }
 
-  private async save(uid: string, sessionId: string, command: Command) {
-    const lesson = await this.lessons.readResume(uid, command.workspaceId, sessionId);
+  async speakDoubt(uid: string, workspaceId: string, sessionId: string, sourceVersion: string, commandId: string, question: string) {
+    const lesson = await this.lessons.readResume(uid, workspaceId, sessionId);
+    if (!lesson.resume) throw unavailable();
+    return this.save(uid, sessionId, { workspaceId, commandId, sourceVersion, expectedRevision: lesson.tutor?.revision ?? 0,
+      expectedPositionRevision: lesson.resume.revision, expectedTeachingRevision: lesson.session.revision,
+      action: { kind: 'ask' } }, lesson, question);
+  }
+
+  private async save(uid: string, sessionId: string, command: Command, prepared?: Lesson, spokenQuestion?: string) {
+    const lesson = prepared ?? await this.lessons.readResume(uid, command.workspaceId, sessionId);
     const material = lesson.publishedLesson;
     if (!material || lesson.session.status !== 'active') throw unavailable();
     if (command.sourceVersion !== material.pin.digest) throw new PublishedSourceChanged();
@@ -39,7 +47,9 @@ export class TutorService {
     const positionRef = session.collection('resume').doc('current');
     const stateRef = tutorReference(session);
     const receiptRef = db.collection(`${accountPath(uid)}/learningCommands`).doc(command.commandId);
-    const fingerprint = createHash('sha256').update(JSON.stringify(['tutor', sessionId, command])).digest('hex');
+    const fingerprint = createHash('sha256').update(JSON.stringify(spokenQuestion
+      ? ['spoken-doubt', sessionId, command.workspaceId, command.sourceVersion, command.commandId, spokenQuestion]
+      : ['tutor', sessionId, command])).digest('hex');
     const action = command.action;
     const startsRun = action.kind === 'start' || action.kind === 'ask';
     const capability = startsRun ? await this.gateway.tutorStatus() : null;
@@ -54,7 +64,7 @@ export class TutorService {
       if (receipt.exists) {
         const saved = receipt.data();
         if (saved?.kind !== 'tutor' || saved.uid !== uid || saved.sessionId !== sessionId || saved.fingerprint !== fingerprint ||
-            saved.revision !== command.expectedRevision + 1) throw changed();
+            (spokenQuestion ? !Number.isSafeInteger(saved.revision) : saved.revision !== command.expectedRevision + 1)) throw changed();
         return { version: 1, uid, workspaceId: command.workspaceId, sessionId, revision: saved.revision, commandId: command.commandId };
       }
       const state = readTutorState(storedState.data(), command.sourceVersion);
@@ -88,9 +98,12 @@ export class TutorService {
           capability?.state === 'degraded' ? 'degraded' : 'awaiting_model_runtime');
         if (action.kind === 'start' && (state.doubt.open || state.explanation && state.explanation.status !== 'failed' ||
             lesson.effectiveStep !== 'explain')) throw changed();
-        if (action.kind === 'ask' && (!state.doubt.open || !state.doubt.question.trim() ||
+        if (spokenQuestion) {
+          if (state.doubt.open && (state.doubt.question !== spokenQuestion || state.doubt.run?.status !== 'failed')) throw changed();
+          next.doubt = { open: true, question: spokenQuestion, run: null };
+        } else if (action.kind === 'ask' && (!state.doubt.open || !state.doubt.question.trim() ||
             state.doubt.run && state.doubt.run.status !== 'failed')) throw changed();
-        const request = this.input(lesson, material, state, uid, sessionId, command, profile);
+        const request = this.input(lesson, material, next, uid, sessionId, command, profile);
         const run = newTutorRun(command.commandId);
         if (request.kind === 'doubt') next.doubt.run = run;
         else next.explanation = run;

@@ -49,12 +49,14 @@ function cspForRealm(headers, firebase) {
       .replaceAll('https://visionary-research.firebaseapp.com', 'https://' + firebase.VITE_FIREBASE_AUTH_DOMAIN) };
   }
   const origin = new URL(emulatorUrl).origin
+  const voice = process.env.DATA_LIVE_VOICE_ENABLED === 'true';
   return {
     ...headers,
+    ...(voice && { 'Permissions-Policy': 'camera=(), geolocation=(), microphone=(self)' }),
     'Content-Security-Policy': headers['Content-Security-Policy']
       .split('; ')
       .map(directive => {
-        if (directive.startsWith('connect-src ')) return `${directive} ${origin}`
+        if (directive.startsWith('connect-src ')) return `${directive} ${origin}${voice ? ' ws://127.0.0.1:* ws://localhost:*' : ''}`
         // The Google popup returns its result through this Firebase emulator helper.
         if (directive.startsWith('frame-src ')) return `${directive} ${origin}/emulator/auth/iframe`
         return directive
@@ -62,6 +64,11 @@ function cspForRealm(headers, firebase) {
       .join('; '),
   }
 }
+
+const apiProxy = target => ({
+  '^/api/workspaces/[^/]+/voice/sessions/[^/?]+$': { target, changeOrigin: false, ws: true },
+  '/api': { target, changeOrigin: false },
+});
 
 export default defineConfig(({ mode, isSsrBuild }) => {
   const isProd = mode === 'production'
@@ -77,7 +84,7 @@ export default defineConfig(({ mode, isSsrBuild }) => {
     server: {
       host: '0.0.0.0',
       headers: securityHeaders,
-      proxy: { '/api': { target: authApiTarget, changeOrigin: false } },
+      proxy: apiProxy(authApiTarget),
       watch: {
         // Rename-on-save editors race chokidar's fs.watch on Windows: the
         // watch lands on a file mid-replace and the server dies with EBUSY.
@@ -95,7 +102,7 @@ export default defineConfig(({ mode, isSsrBuild }) => {
       headers: cspForRealm(productionSecurityHeaders, firebase),
       // The invitation-realm journey gate runs a second registered backend on
       // 3002; previews default to the production test app on 3001.
-      proxy: { '/api': { target: process.env.VITE_PREVIEW_API_TARGET || authApiTarget, changeOrigin: false } },
+      proxy: apiProxy(process.env.VITE_PREVIEW_API_TARGET || authApiTarget),
     },
     build: {
       manifest: !isSsrBuild,

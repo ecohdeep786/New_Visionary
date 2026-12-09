@@ -32,6 +32,7 @@ import { localMigrationClient } from './services/localMigrationClient';
 import { createLearningLibrary, createReadingPositionClient } from './services/learningLibrary';
 import { accountLocale, workspaceErrorCopy } from './hooks/ConnectedWorkspaceProvider';
 import { guideClient, guideConversationKey, guideHistoryKey, guideSelection, resolvedGuideSelection } from './services/guideClient';
+import { liveVoiceClient, voiceScopeKey } from './services/liveVoiceClient';
 import { guardianClient, guardianKey, guardianMode, guardianSelection, loadGuardianPage } from './services/guardianClient';
 
 const handler = createStaticHandler(productRoutes);
@@ -205,6 +206,10 @@ async function learningPage(url, account, workspace, read, preference) {
   if (learn || practice || progress) add('saved-learning', [null], history());
   if (practice || progress) add('practice-tracks', [], listPracticeTracks(uid, { workspaceId, currentAccount, request })
     .then(page => ({ pages: [page], pageParams: [null] })));
+  function addVoice(id, context, allowed) {
+    const client = liveVoiceClient(uid, workspaceId, id, currentAccount, (path, options) => read('/workspaces' + path, options));
+    addQuery(voiceScopeKey(uid, workspaceId, id), context.then(value => allowed(value) ? client.read() : null));
+  }
   if (sessionId && (learn || ask || build)) {
     const lesson = learningResumeClient({ accountId: uid, workspaceId, sessionId }, currentAccount, request).read();
     add('lesson-position', [sessionId], lesson);
@@ -212,6 +217,7 @@ async function learningPage(url, account, workspace, read, preference) {
       addQuery(['account', uid, 'learning-intelligence'], lesson.then(view => view.publishedLesson
         ? readLearningIntelligence(uid, currentAccount, undefined, (path, options) => read('/system' + path, options))
         : null));
+      addVoice('lesson-' + sessionId, lesson, value => value.publishedLesson && value.session.status === 'active');
     }
   }
   if (home || (learn && !sessionId && account.identity === 'student')) {
@@ -230,7 +236,11 @@ async function learningPage(url, account, workspace, read, preference) {
     const list = client.list(scope);
     addQuery(guideHistoryKey(uid, workspaceId, scope), list);
     const { id, before } = resolvedGuideSelection(scope, await list.catch(() => null));
-    if (id) addQuery(guideConversationKey(uid, workspaceId, id, before), client.detail(id, undefined, before));
+    if (id) {
+      const detail = client.detail(id, undefined, before);
+      addQuery(guideConversationKey(uid, workspaceId, id, before), detail);
+      if (!before) addVoice('guide-' + id, detail, value => !value.conversation.archivedAt && !value.context?.historical);
+    }
   }
   if (library || explore) {
     const locale = accountLocale(account, preference);

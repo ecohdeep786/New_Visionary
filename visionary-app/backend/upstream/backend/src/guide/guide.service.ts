@@ -418,15 +418,57 @@ export class GuideService {
     });
   }
 
-  async submitTurn(actor: Actor, id: string, { commandId, expectedRevision, retryRunId }: ReturnType<typeof turnInput>,
+  async voiceContext(actor: Actor, id: string) {
+    const { row, classwork } = await this.scoped(actor, async tx => {
+      const [membership] = await tx.$queryRaw<{ ok: boolean }[]>`SELECT EXISTS (
+        SELECT 1 FROM workspace_memberships WHERE uid=${actor.uid} AND "workspaceId"=${actor.workspaceId}
+          AND role IN ('OWNER','MEMBER','ADMIN')) AS ok`;
+      if (!membership?.ok) throw unavailable();
+      return this.conversation(tx, actor, id, true);
+    });
+    if (row.archivedAt || classwork?.historical || classwork?.curriculum?.status === 'unavailable') throw unavailable();
+    if (row.sourceRevision && !classwork && (await this.savedContext(actor, row))?.state !== 'ready') throw contextChanged();
+    return row.sourceRevision;
+  }
+
+  async voiceAnswer(actor: Actor, id: string, runId: string) {
+    return this.scoped(actor, async tx => {
+      const { row, classwork } = await this.conversation(tx, actor, id, true);
+      if (row.archivedAt || classwork?.historical || classwork?.curriculum?.status === 'unavailable') throw unavailable();
+      const run = await tx.guideRun.findFirst({ where: { id: runId, conversationId: id, draftRevision: null },
+        select: { status: true } });
+      if (!run) return null;
+      if (run.status !== 'completed') return { status: run.status, text: null };
+      const [reply] = await tx.$queryRaw<{ text: string }[]>`SELECT "text" FROM guide_turns
+        WHERE "conversationId"=${id} AND "runId"=${runId} AND role='guide'`;
+      if (!reply?.text) throw unavailable();
+      return { status: run.status, text: reply.text };
+    });
+  }
+
+  submitVoiceTurn(actor: Actor, id: string, commandId: string, question: string, sourceRevision: string | null,
     runtime: () => Promise<{ adapterVersion: string; profile: Record<string, unknown> }>) {
+    return this.submit(actor, id, { commandId, expectedRevision: null, retryRunId: null }, runtime, { question, sourceRevision });
+  }
+
+  submitTurn(actor: Actor, id: string, input: ReturnType<typeof turnInput>,
+    runtime: () => Promise<{ adapterVersion: string; profile: Record<string, unknown> }>) {
+    return this.submit(actor, id, input, runtime);
+  }
+
+  private async submit(actor: Actor, id: string, { commandId, expectedRevision, retryRunId }:
+    Omit<ReturnType<typeof turnInput>, 'expectedRevision'> & { expectedRevision: number | null },
+    runtime: () => Promise<{ adapterVersion: string; profile: Record<string, unknown> }>,
+    voice?: { question: string; sourceRevision: string | null }) {
     const runId = retryRunId ?? commandId;
-    const command = this.newCommand(actor, 'guide.turn.submitted', id, commandId, { expectedRevision, retryRunId });
+    const command = this.newCommand(actor, voice ? 'guide.voice.submitted' : 'guide.turn.submitted', id, commandId,
+      voice ?? { expectedRevision, retryRunId });
     const initial = await this.scoped(actor, async tx => {
       const { row, classwork } = await this.conversation(tx, actor, id, true);
       const receipt = await this.prior(tx, command);
       if (receipt) return { receipt };
       if (row.archivedAt) throw changed();
+      if (voice && voice.sourceRevision !== row.sourceRevision) throw contextChanged();
       if (classwork?.historical) throw versionChanged();
       if (classwork?.curriculum?.status === 'unavailable') throw contextChanged();
       return { row, classwork };
@@ -451,7 +493,8 @@ export class GuideService {
         tx.$queryRaw<{ role: string; text: string }[]>`SELECT role, "text" FROM guide_turns WHERE "conversationId"=${id}
           AND "runId" IS NOT NULL ORDER BY sequence DESC LIMIT 8`,
       ]);
-      if (!draft?.text.trim() || draft.revision !== expectedRevision) throw changed();
+      const question = voice?.question ?? draft?.text;
+      if (!question?.trim() || !voice && draft?.revision !== expectedRevision) throw changed();
       if (active) throw runActive();
       const [membership] = await tx.$queryRaw<{ ok: boolean }[]>`SELECT EXISTS (
         SELECT 1 FROM workspace_memberships WHERE uid=${actor.uid} AND "workspaceId"=${actor.workspaceId}
@@ -463,11 +506,11 @@ export class GuideService {
           ...modelProfile(model.profile), sourceRevision: row.sourceRevision,
           context: context && { kind: context.kind, id: context.id, title: context.title }, sources,
           history: history.reverse().map(turn => ({ role: turn.role, text: [...turn.text].slice(0, 1000).join('') })),
-          question: draft.text });
+          question });
       } catch {
         throw new ServiceUnavailableException({ code: 'guide_context_unavailable', message: 'Your question is saved. The lesson scope could not be confirmed.' });
       }
-      const digest = hash([snapshot]);
+      const digest = hash(voice ? [snapshot, 'voice'] : [snapshot]);
       await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(current_schema() || ':guide-ask-admission', 0))`;
       const [capacity] = await tx.$queryRaw<{ ok: boolean }[]>`SELECT count(*) < 3 AND
         (SELECT count(run_id) < 80 FROM guide_ask_jobs) AS ok FROM guide_runs r
@@ -488,7 +531,7 @@ export class GuideService {
       await tx.$executeRaw`INSERT INTO guide_ask_jobs (run_id,request) VALUES (${runId},${JSON.stringify(snapshot)}::jsonb)`;
       await tx.$executeRaw`INSERT INTO guide_run_events ("runId",sequence,state)
         SELECT ${runId}, COALESCE(max(sequence),0)+1, 'pending' FROM guide_run_events WHERE "runId"=${runId}`;
-      const receipt = await this.commit(tx, command, expectedRevision);
+      const receipt = await this.commit(tx, command, expectedRevision ?? 1);
       return { ...receipt, runId };
     }, true);
   }

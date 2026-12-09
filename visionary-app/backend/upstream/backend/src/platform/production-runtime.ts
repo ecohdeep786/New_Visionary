@@ -46,13 +46,14 @@ export function boundProductionHttp(server: Server) {
   server.setTimeout(30000, socket => socket.destroy());
 }
 
-export function installProductionShutdown(server: Server, closeApplication: () => Promise<void>) {
+export function installProductionShutdown(server: Server, closeApplication: () => Promise<void>, drain?: () => void) {
   let stopping = false;
   const shutdown = async () => {
     if (stopping) return;
     stopping = true;
     const deadline = setTimeout(() => server.closeAllConnections(), 7500);
     try {
+      drain?.();
       // Finish active responses before Nest destroys their backing services.
       await new Promise<void>((resolve, reject) => {
         server.close(error => error ? reject(error) : resolve());

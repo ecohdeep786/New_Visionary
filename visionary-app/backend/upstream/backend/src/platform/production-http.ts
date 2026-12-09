@@ -26,6 +26,7 @@ export function configureProductionHttp(app: any, options: {
   readiness: () => Promise<boolean>;
   render?: (request: Request) => Promise<RenderedPage>;
   globalLogoutEnabled?: boolean;
+  microphone?: boolean;
   requestTelemetry?: (event: RequestTelemetry) => void;
 }) {
   const url = new URL(options.origin);
@@ -54,9 +55,11 @@ export function configureProductionHttp(app: any, options: {
     });
   }
   const csp = ["default-src 'self'", "base-uri 'self'", "object-src 'none'", "frame-ancestors 'none'", "form-action 'self'", "manifest-src 'self'", "img-src 'self' data: https://storage.googleapis.com", "font-src 'self'", "style-src 'self' 'unsafe-inline'", "script-src 'self' https://apis.google.com https://checkout.razorpay.com https://cdn.razorpay.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/", `frame-src https://${options.firebaseAuthDomain} https://api.razorpay.com https://checkout.razorpay.com https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/`, `connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://${options.firebaseAuthDomain} https://api.razorpay.com https://checkout.razorpay.com https://lumberjack.razorpay.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/`].join('; ');
-  app.use((_req: any, res: any, next: any) => {
+  const voiceCsp = options.microphone ? csp.replace("connect-src 'self'", "connect-src 'self' " + options.origin.replace(/^https:/, 'wss:')) : csp;
+  app.use((req: Request, res: Response, next: NextFunction) => {
     res.setHeader('X-Visionary-Revision', options.releaseCommit);
-    res.set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Permissions-Policy': 'camera=(), geolocation=(), microphone=()', 'Cross-Origin-Opener-Policy': 'same-origin-allow-popups', 'Cross-Origin-Resource-Policy': 'same-origin', 'Content-Security-Policy': csp, 'Strict-Transport-Security': 'max-age=31536000' }); next();
+    const microphone = options.microphone && /^\/dashboard(?:\/|$)/.test(req.path) ? '(self)' : '()';
+    res.set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Permissions-Policy': 'camera=(), geolocation=(), microphone=' + microphone, 'Cross-Origin-Opener-Policy': 'same-origin-allow-popups', 'Cross-Origin-Resource-Policy': 'same-origin', 'Content-Security-Policy': microphone === '(self)' ? voiceCsp : csp, 'Strict-Transport-Security': 'max-age=31536000' }); next();
   });
   app.use('/api/billing/webhooks/razorpay', raw({ type: 'application/json', limit: '256kb' }));
   app.use(productJson); app.use(cookieParser());

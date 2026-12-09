@@ -5544,6 +5544,7 @@
         "frontend/src/components/dashboard/GuideMark.jsx",
         "frontend/src/components/dashboard/LearningRepresentation.jsx",
         "frontend/src/components/dashboard/LessonTutor.jsx",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx",
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx",
         "frontend/src/components/dashboard/PersonalLearningWorkspace.jsx",
@@ -5574,6 +5575,7 @@
         "frontend/src/hooks/useCurriculumProgress.js",
         "frontend/src/hooks/useLearningResume.js",
         "frontend/src/hooks/useLessonTutor.js",
+        "frontend/src/hooks/useLiveVoice.js",
         "frontend/src/hooks/usePracticeQueue.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
@@ -5637,6 +5639,9 @@
         "frontend/src/services/journeys.ts",
         "frontend/src/services/learningResumeClient.js",
         "frontend/src/services/lessonTutorClient.js",
+        "frontend/src/services/liveVoiceAudio.js",
+        "frontend/src/services/liveVoiceClient.js",
+        "frontend/src/services/liveVoiceWorklet.js",
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationNotificationsClient.js",
         "frontend/src/services/organizationPolicy.js",
@@ -5666,27 +5671,28 @@
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:128:13",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:129:13",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:134:48",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:90:7",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:108:20",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:122:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:126:66",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:131:7",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:135:7",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:137:30",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:274:17",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:506:48",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:517:32",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:532:11",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:536:29",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:538:36",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:549:15",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:561:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:570:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:575:34",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:594:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:595:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:598:19",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:605:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:91:7",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:109:20",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:123:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:127:66",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:132:7",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:136:7",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:138:30",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:275:17",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:507:48",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:518:32",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:524:30",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:536:11",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:540:29",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:542:36",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:553:15",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:565:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:574:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:579:34",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:598:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:599:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:602:19",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:609:9",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:37:16",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:44:16",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:60:65",
@@ -5758,6 +5764,14 @@
         "frontend/src/components/dashboard/LessonTutor.jsx:77:7",
         "frontend/src/components/dashboard/LessonTutor.jsx:82:5",
         "frontend/src/components/dashboard/LessonTutor.jsx:95:74",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:79:30",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:80:52",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:81:62",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:91:57",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:92:78",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:95:54",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:96:35",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:98:46",
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx:5:896",
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx:5:1365",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:44:5",
@@ -5805,6 +5819,7 @@
         "adaptive-practice",
         "learning-resume-position",
         "durable-teaching-loop-sessions",
+        "live-voice",
         "voice-and-visual-learning",
         "offline-and-two-device-learning",
         "personal-curriculum"
@@ -6033,6 +6048,7 @@
         "frontend/src/components/dashboard/GuideMark.jsx",
         "frontend/src/components/dashboard/LearningRepresentation.jsx",
         "frontend/src/components/dashboard/LessonTutor.jsx",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx",
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx",
         "frontend/src/components/dashboard/PersonalLearningWorkspace.jsx",
@@ -6063,6 +6079,7 @@
         "frontend/src/hooks/useCurriculumProgress.js",
         "frontend/src/hooks/useLearningResume.js",
         "frontend/src/hooks/useLessonTutor.js",
+        "frontend/src/hooks/useLiveVoice.js",
         "frontend/src/hooks/usePracticeQueue.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
@@ -6126,6 +6143,9 @@
         "frontend/src/services/journeys.ts",
         "frontend/src/services/learningResumeClient.js",
         "frontend/src/services/lessonTutorClient.js",
+        "frontend/src/services/liveVoiceAudio.js",
+        "frontend/src/services/liveVoiceClient.js",
+        "frontend/src/services/liveVoiceWorklet.js",
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationNotificationsClient.js",
         "frontend/src/services/organizationPolicy.js",
@@ -6155,27 +6175,28 @@
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:128:13",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:129:13",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:134:48",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:90:7",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:108:20",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:122:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:126:66",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:131:7",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:135:7",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:137:30",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:274:17",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:506:48",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:517:32",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:532:11",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:536:29",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:538:36",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:549:15",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:561:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:570:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:575:34",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:594:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:595:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:598:19",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:605:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:91:7",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:109:20",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:123:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:127:66",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:132:7",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:136:7",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:138:30",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:275:17",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:507:48",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:518:32",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:524:30",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:536:11",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:540:29",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:542:36",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:553:15",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:565:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:574:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:579:34",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:598:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:599:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:602:19",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:609:9",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:37:16",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:44:16",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:60:65",
@@ -6247,6 +6268,14 @@
         "frontend/src/components/dashboard/LessonTutor.jsx:77:7",
         "frontend/src/components/dashboard/LessonTutor.jsx:82:5",
         "frontend/src/components/dashboard/LessonTutor.jsx:95:74",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:79:30",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:80:52",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:81:62",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:91:57",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:92:78",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:95:54",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:96:35",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:98:46",
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx:5:896",
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx:5:1365",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:44:5",
@@ -6294,6 +6323,7 @@
         "adaptive-practice",
         "learning-resume-position",
         "durable-teaching-loop-sessions",
+        "live-voice",
         "voice-and-visual-learning",
         "personal-curriculum"
       ]
@@ -6331,6 +6361,7 @@
         "frontend/src/components/dashboard/GuideMark.jsx",
         "frontend/src/components/dashboard/LearningRepresentation.jsx",
         "frontend/src/components/dashboard/LessonTutor.jsx",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx",
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx",
         "frontend/src/components/dashboard/PersonalLearningWorkspace.jsx",
@@ -6361,6 +6392,7 @@
         "frontend/src/hooks/useCurriculumProgress.js",
         "frontend/src/hooks/useLearningResume.js",
         "frontend/src/hooks/useLessonTutor.js",
+        "frontend/src/hooks/useLiveVoice.js",
         "frontend/src/hooks/usePracticeQueue.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
@@ -6424,6 +6456,9 @@
         "frontend/src/services/journeys.ts",
         "frontend/src/services/learningResumeClient.js",
         "frontend/src/services/lessonTutorClient.js",
+        "frontend/src/services/liveVoiceAudio.js",
+        "frontend/src/services/liveVoiceClient.js",
+        "frontend/src/services/liveVoiceWorklet.js",
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationNotificationsClient.js",
         "frontend/src/services/organizationPolicy.js",
@@ -6453,27 +6488,28 @@
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:128:13",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:129:13",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:134:48",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:90:7",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:108:20",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:122:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:126:66",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:131:7",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:135:7",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:137:30",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:274:17",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:506:48",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:517:32",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:532:11",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:536:29",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:538:36",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:549:15",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:561:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:570:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:575:34",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:594:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:595:9",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:598:19",
-        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:605:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:91:7",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:109:20",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:123:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:127:66",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:132:7",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:136:7",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:138:30",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:275:17",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:507:48",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:518:32",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:524:30",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:536:11",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:540:29",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:542:36",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:553:15",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:565:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:574:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:579:34",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:598:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:599:9",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:602:19",
+        "frontend/src/components/dashboard/ConnectedLessonResume.jsx:609:9",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:37:16",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:44:16",
         "frontend/src/components/dashboard/ConnectedPracticeQueue.jsx:60:65",
@@ -6545,6 +6581,14 @@
         "frontend/src/components/dashboard/LessonTutor.jsx:77:7",
         "frontend/src/components/dashboard/LessonTutor.jsx:82:5",
         "frontend/src/components/dashboard/LessonTutor.jsx:95:74",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:79:30",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:80:52",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:81:62",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:91:57",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:92:78",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:95:54",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:96:35",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:98:46",
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx:5:896",
         "frontend/src/components/dashboard/NumberLineRepresentation.jsx:5:1365",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:44:5",
@@ -6591,6 +6635,7 @@
         "adaptive-practice",
         "learning-resume-position",
         "durable-teaching-loop-sessions",
+        "live-voice",
         "voice-and-visual-learning",
         "personal-curriculum"
       ]
@@ -7123,6 +7168,7 @@
         "frontend/src/components/dashboard/GuideConversations.jsx",
         "frontend/src/components/dashboard/GuideDraftComposer.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx",
         "frontend/src/components/dashboard/WorkspaceOpening.jsx",
@@ -7144,6 +7190,7 @@
         "frontend/src/hooks/useCurriculumProgress.js",
         "frontend/src/hooks/useGuideView.js",
         "frontend/src/hooks/useLearningResume.js",
+        "frontend/src/hooks/useLiveVoice.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
         "frontend/src/hooks/useWorkspaceAppearance.js",
@@ -7199,6 +7246,9 @@
         "frontend/src/services/guideClient.js",
         "frontend/src/services/learningResumeClient.js",
         "frontend/src/services/lessonTutorClient.js",
+        "frontend/src/services/liveVoiceAudio.js",
+        "frontend/src/services/liveVoiceClient.js",
+        "frontend/src/services/liveVoiceWorklet.js",
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationNotificationsClient.js",
         "frontend/src/services/organizationPolicy.js",
@@ -7260,17 +7310,18 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
-        "frontend/src/components/dashboard/GuideConversations.jsx:35:11",
-        "frontend/src/components/dashboard/GuideConversations.jsx:50:10",
-        "frontend/src/components/dashboard/GuideConversations.jsx:56:7",
-        "frontend/src/components/dashboard/GuideConversations.jsx:61:7",
-        "frontend/src/components/dashboard/GuideConversations.jsx:171:72",
-        "frontend/src/components/dashboard/GuideConversations.jsx:179:76",
-        "frontend/src/components/dashboard/GuideConversations.jsx:182:11",
-        "frontend/src/components/dashboard/GuideConversations.jsx:203:29",
-        "frontend/src/components/dashboard/GuideConversations.jsx:208:11",
-        "frontend/src/components/dashboard/GuideConversations.jsx:220:18",
-        "frontend/src/components/dashboard/GuideConversations.jsx:255:11",
+        "frontend/src/components/dashboard/GuideConversations.jsx:36:11",
+        "frontend/src/components/dashboard/GuideConversations.jsx:51:10",
+        "frontend/src/components/dashboard/GuideConversations.jsx:57:7",
+        "frontend/src/components/dashboard/GuideConversations.jsx:62:7",
+        "frontend/src/components/dashboard/GuideConversations.jsx:173:72",
+        "frontend/src/components/dashboard/GuideConversations.jsx:181:76",
+        "frontend/src/components/dashboard/GuideConversations.jsx:184:11",
+        "frontend/src/components/dashboard/GuideConversations.jsx:188:13",
+        "frontend/src/components/dashboard/GuideConversations.jsx:208:29",
+        "frontend/src/components/dashboard/GuideConversations.jsx:213:11",
+        "frontend/src/components/dashboard/GuideConversations.jsx:225:18",
+        "frontend/src/components/dashboard/GuideConversations.jsx:260:11",
         "frontend/src/components/dashboard/GuideConversationTitle.jsx:68:29",
         "frontend/src/components/dashboard/GuideConversationTitle.jsx:70:7",
         "frontend/src/components/dashboard/GuideConversationTitle.jsx:75:33",
@@ -7285,6 +7336,14 @@
         "frontend/src/components/dashboard/GuideDraftComposer.jsx:232:23",
         "frontend/src/components/dashboard/GuideDraftComposer.jsx:238:11",
         "frontend/src/components/dashboard/GuideDraftComposer.jsx:239:11",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:79:30",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:80:52",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:81:62",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:91:57",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:92:78",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:95:54",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:96:35",
+        "frontend/src/components/dashboard/LiveVoiceControls.jsx:98:46",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:118:17",
@@ -7309,6 +7368,7 @@
         "adaptive-practice",
         "learning-resume-position",
         "guide-conversation-continuity",
+        "live-voice",
         "ask-guide-model-turn",
         "voice-and-visual-learning",
         "personal-curriculum"
@@ -16092,6 +16152,33 @@
       "handler": "retryStudy",
       "file": "backend/upstream/backend/src/classroom/classroom.controller.ts",
       "line": 190,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspaces/:workspaceId/voice/sessions/:sessionId",
+      "controller": "VoiceController",
+      "handler": "read",
+      "file": "backend/upstream/backend/src/voice/voice.controller.ts",
+      "line": 16,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/:workspaceId/voice/sessions/:sessionId/connect",
+      "controller": "VoiceController",
+      "handler": "connect",
+      "file": "backend/upstream/backend/src/voice/voice.controller.ts",
+      "line": 46,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/:workspaceId/voice/sessions/:sessionId/mode",
+      "controller": "VoiceController",
+      "handler": "mode",
+      "file": "backend/upstream/backend/src/voice/voice.controller.ts",
+      "line": 32,
       "column": 3
     }
   ],
@@ -29178,9 +29265,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:90:7",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:91:7",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 90,
+      "line": 91,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -29212,9 +29299,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:108:20",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:109:20",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 108,
+      "line": 109,
       "column": 20,
       "tag": "ProductAction",
       "events": [
@@ -29248,9 +29335,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:122:9",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:123:9",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 122,
+      "line": 123,
       "column": 9,
       "tag": "input",
       "events": [
@@ -29284,9 +29371,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:126:66",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:127:66",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 126,
+      "line": 127,
       "column": 66,
       "tag": "PracticeHints",
       "events": [
@@ -29320,9 +29407,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:131:7",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:132:7",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 131,
+      "line": 132,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -29356,9 +29443,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:135:7",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:136:7",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 135,
+      "line": 136,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -29392,9 +29479,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:137:30",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:138:30",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 137,
+      "line": 138,
       "column": 30,
       "tag": "ProductAction",
       "events": [
@@ -29428,9 +29515,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:274:17",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:275:17",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 274,
+      "line": 275,
       "column": 17,
       "tag": "ProductAction",
       "events": [
@@ -29464,9 +29551,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:506:48",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:507:48",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 506,
+      "line": 507,
       "column": 48,
       "tag": "ProductAction",
       "events": [
@@ -29498,9 +29585,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:517:32",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:518:32",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 517,
+      "line": 518,
       "column": 32,
       "tag": "ProductAction",
       "events": [
@@ -29534,9 +29621,45 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:532:11",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:524:30",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 532,
+      "line": 524,
+      "column": 30,
+      "tag": "LiveVoiceControls",
+      "events": [
+        {
+          "event": "onTurn",
+          "expression": "{() => { void read.refetch(); }}"
+        }
+      ],
+      "calls": [
+        "read.refetch"
+      ],
+      "disabled": null,
+      "declarationSha256": "d37a9bf2682ccf5d952c9af3c0cb1f23f59bd07bc3f357c6a104e27f38d01a0d",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores the owner's saved lesson, view, answer draft and confirmed feedback. Authored examples remain in emulator tests.",
+      "followUp": [
+        "SCOPE-06"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/sessions/:sessionId/resume",
+        "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
+        "POST /api/account/learning/sessions/:sessionId/resume/assessments"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:536:11",
+      "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
+      "line": 536,
       "column": 11,
       "tag": "input",
       "events": [
@@ -29570,9 +29693,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:536:29",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:540:29",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 536,
+      "line": 540,
       "column": 29,
       "tag": "ProductAction",
       "events": [
@@ -29606,9 +29729,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:538:36",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:542:36",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 538,
+      "line": 542,
       "column": 36,
       "tag": "LessonPractice",
       "events": [
@@ -29647,9 +29770,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:549:15",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:553:15",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 549,
+      "line": 553,
       "column": 15,
       "tag": "summary",
       "events": [],
@@ -29676,9 +29799,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:561:9",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:565:9",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 561,
+      "line": 565,
       "column": 9,
       "tag": "summary",
       "events": [],
@@ -29705,9 +29828,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:570:9",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:574:9",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 570,
+      "line": 574,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -29742,9 +29865,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:575:34",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:579:34",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 575,
+      "line": 579,
       "column": 34,
       "tag": "LearningRepresentation",
       "events": [
@@ -29779,9 +29902,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:594:9",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:598:9",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 594,
+      "line": 598,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -29815,9 +29938,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:595:9",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:599:9",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 595,
+      "line": 599,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -29851,9 +29974,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:598:19",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:602:19",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 598,
+      "line": 602,
       "column": 19,
       "tag": "ProductAction",
       "events": [
@@ -29887,9 +30010,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:605:9",
+      "id": "frontend/src/components/dashboard/ConnectedLessonResume.jsx:609:9",
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "line": 605,
+      "line": 609,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -35992,9 +36115,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:35:11",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:36:11",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 35,
+      "line": 36,
       "column": 11,
       "tag": "a",
       "events": [],
@@ -36021,9 +36144,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:50:10",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:51:10",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 50,
+      "line": 51,
       "column": 10,
       "tag": "form",
       "events": [
@@ -36059,9 +36182,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:56:7",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:57:7",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 56,
+      "line": 57,
       "column": 7,
       "tag": "input",
       "events": [
@@ -36095,9 +36218,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:61:7",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:62:7",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 61,
+      "line": 62,
       "column": 7,
       "tag": "select",
       "events": [
@@ -36131,9 +36254,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:171:72",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:173:72",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 171,
+      "line": 173,
       "column": 72,
       "tag": "ProductAction",
       "events": [
@@ -36167,9 +36290,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:179:76",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:181:76",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 179,
+      "line": 181,
       "column": 76,
       "tag": "ProductAction",
       "events": [
@@ -36203,9 +36326,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:182:11",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:184:11",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 182,
+      "line": 184,
       "column": 11,
       "tag": "GuideConversationTitle",
       "events": [
@@ -36237,9 +36360,45 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:203:29",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:188:13",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 203,
+      "line": 188,
+      "column": 13,
+      "tag": "LiveVoiceControls",
+      "events": [
+        {
+          "event": "onTurn",
+          "expression": "{() => { void conversation.refetch(); }}"
+        }
+      ],
+      "calls": [
+        "conversation.refetch"
+      ],
+      "disabled": null,
+      "declarationSha256": "306d85eae226c0669f1a1665426f9d70c850815cbf4bc81352e68575fd5bd687",
+      "routeIds": [
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Searches private conversation history by saved title and context, restores the selected message page, and confirms updates to the account's reading position.",
+      "followUp": [
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guide/conversations",
+        "GET /api/workspaces/:workspaceId/guide/conversations/:conversationId",
+        "POST /api/workspaces/:workspaceId/guide/conversations",
+        "GET /api/workspaces/:workspaceId/guide/view",
+        "POST /api/workspaces/:workspaceId/guide/view"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:208:29",
+      "file": "frontend/src/components/dashboard/GuideConversations.jsx",
+      "line": 208,
       "column": 29,
       "tag": "GuideDraftComposer",
       "events": [
@@ -36275,9 +36434,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:208:11",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:213:11",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 208,
+      "line": 213,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -36309,9 +36468,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:220:18",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:225:18",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 220,
+      "line": 225,
       "column": 18,
       "tag": "ProductAction",
       "events": [
@@ -36343,9 +36502,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/GuideConversations.jsx:255:11",
+      "id": "frontend/src/components/dashboard/GuideConversations.jsx:260:11",
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "line": 255,
+      "line": 260,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -38560,6 +38719,343 @@
         "POST /api/account/learning/sessions/:sessionId/step-stream",
         "POST /api/account/learning/sessions/:sessionId/doubt",
         "POST /api/account/learning/sessions/:sessionId/tutor/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/LiveVoiceControls.jsx:79:30",
+      "file": "frontend/src/components/dashboard/LiveVoiceControls.jsx",
+      "line": 79,
+      "column": 30,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => voice.setMode('hands_free')}"
+        }
+      ],
+      "calls": [
+        "voice.setMode"
+      ],
+      "disabled": null,
+      "declarationSha256": "fe9c1ae09cb10d1af987d4a0326ece680701cc766585644a53b112dc5b553b6d",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice",
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores the owner's saved voice choice and turn, and requests microphone access after product consent and runtime admission.",
+      "followUp": [
+        "AI-16",
+        "AI-17",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/voice/sessions/:sessionId",
+        "POST /api/workspaces/:workspaceId/voice/sessions/:sessionId/mode",
+        "POST /api/workspaces/:workspaceId/voice/sessions/:sessionId/connect"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/LiveVoiceControls.jsx:80:52",
+      "file": "frontend/src/components/dashboard/LiveVoiceControls.jsx",
+      "line": 80,
+      "column": 52,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => voice.setMode('push_to_talk')}"
+        }
+      ],
+      "calls": [
+        "voice.setMode"
+      ],
+      "disabled": "disabled={pending}",
+      "declarationSha256": "e2e86f41e8ba6794bbbccbc87f9e664fd842e22f11e20c2d9c787ed1e7686960",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice",
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores the owner's saved voice choice and turn, and requests microphone access after product consent and runtime admission.",
+      "followUp": [
+        "AI-16",
+        "AI-17",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/voice/sessions/:sessionId",
+        "POST /api/workspaces/:workspaceId/voice/sessions/:sessionId/mode",
+        "POST /api/workspaces/:workspaceId/voice/sessions/:sessionId/connect"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/LiveVoiceControls.jsx:81:62",
+      "file": "frontend/src/components/dashboard/LiveVoiceControls.jsx",
+      "line": 81,
+      "column": 62,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onPointerDown",
+          "expression": "{event => { event.currentTarget.setPointerCapture(event.pointerId); void voice.press(true); }}"
+        },
+        {
+          "event": "onPointerUp",
+          "expression": "{() => void voice.press(false)}"
+        },
+        {
+          "event": "onPointerCancel",
+          "expression": "{() => void voice.press(false)}"
+        },
+        {
+          "event": "onBlur",
+          "expression": "{() => void voice.press(false)}"
+        },
+        {
+          "event": "onKeyDown",
+          "expression": "{event => { if ([' ', 'Enter'].includes(event.key)) { event.preventDefault(); if (!event.repeat) void voice.press(true); } }}"
+        },
+        {
+          "event": "onKeyUp",
+          "expression": "{event => { if ([' ', 'Enter'].includes(event.key)) { event.preventDefault(); void voice.press(false); } }}"
+        },
+        {
+          "event": "onClick",
+          "expression": "{event => { if (event.detail === 0) void voice.press(!voice.pressing); }}"
+        }
+      ],
+      "calls": [
+        "[' ', 'Enter'].includes",
+        "event.currentTarget.setPointerCapture",
+        "event.preventDefault",
+        "voice.press"
+      ],
+      "disabled": null,
+      "declarationSha256": "d2f90cb8b911a758d904527d7a49502c100911d74d35694d24c6911ad6219815",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice",
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores the owner's saved voice choice and turn, and requests microphone access after product consent and runtime admission.",
+      "followUp": [
+        "AI-16",
+        "AI-17",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/voice/sessions/:sessionId",
+        "POST /api/workspaces/:workspaceId/voice/sessions/:sessionId/mode",
+        "POST /api/workspaces/:workspaceId/voice/sessions/:sessionId/connect"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/LiveVoiceControls.jsx:91:57",
+      "file": "frontend/src/components/dashboard/LiveVoiceControls.jsx",
+      "line": 91,
+      "column": 57,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => voice.control('interrupt')}"
+        }
+      ],
+      "calls": [
+        "voice.control"
+      ],
+      "disabled": null,
+      "declarationSha256": "2bf44e7ba7f6d0f52ee8ca1058365aca30472ada69ae11c7aedbc517f7170dfa",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice",
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores the owner's saved voice choice and turn, and requests microphone access after product consent and runtime admission.",
+      "followUp": [
+        "AI-16",
+        "AI-17",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/voice/sessions/:sessionId",
+        "POST /api/workspaces/:workspaceId/voice/sessions/:sessionId/mode",
+        "POST /api/workspaces/:workspaceId/voice/sessions/:sessionId/connect"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/LiveVoiceControls.jsx:92:78",
+      "file": "frontend/src/components/dashboard/LiveVoiceControls.jsx",
+      "line": 92,
+      "column": 78,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => voice.control('retry')}"
+        }
+      ],
+      "calls": [
+        "voice.control"
+      ],
+      "disabled": null,
+      "declarationSha256": "13c1bdfb9fc2c682d97735642ac65818cee66a1bdc235a80bfc27acd90303294",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice",
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores the owner's saved voice choice and turn, and requests microphone access after product consent and runtime admission.",
+      "followUp": [
+        "AI-16",
+        "AI-17",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/voice/sessions/:sessionId",
+        "POST /api/workspaces/:workspaceId/voice/sessions/:sessionId/mode",
+        "POST /api/workspaces/:workspaceId/voice/sessions/:sessionId/connect"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/LiveVoiceControls.jsx:95:54",
+      "file": "frontend/src/components/dashboard/LiveVoiceControls.jsx",
+      "line": 95,
+      "column": 54,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => voice.setMode('paused')}"
+        }
+      ],
+      "calls": [
+        "voice.setMode"
+      ],
+      "disabled": null,
+      "declarationSha256": "3b4514e091f300232e53812c9e2581864f752b4850660353cce1d7e19f927894",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice",
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores the owner's saved voice choice and turn, and requests microphone access after product consent and runtime admission.",
+      "followUp": [
+        "AI-16",
+        "AI-17",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/voice/sessions/:sessionId",
+        "POST /api/workspaces/:workspaceId/voice/sessions/:sessionId/mode",
+        "POST /api/workspaces/:workspaceId/voice/sessions/:sessionId/connect"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/LiveVoiceControls.jsx:96:35",
+      "file": "frontend/src/components/dashboard/LiveVoiceControls.jsx",
+      "line": 96,
+      "column": 35,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => voice.setMode('text')}"
+        }
+      ],
+      "calls": [
+        "voice.setMode"
+      ],
+      "disabled": "disabled={voice.saving}",
+      "declarationSha256": "947247ce13e5cccdf192e1c04f4af2a8177a72d0ea3b7a66a15c6b3b7a331be1",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice",
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores the owner's saved voice choice and turn, and requests microphone access after product consent and runtime admission.",
+      "followUp": [
+        "AI-16",
+        "AI-17",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/voice/sessions/:sessionId",
+        "POST /api/workspaces/:workspaceId/voice/sessions/:sessionId/mode",
+        "POST /api/workspaces/:workspaceId/voice/sessions/:sessionId/connect"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/LiveVoiceControls.jsx:98:46",
+      "file": "frontend/src/components/dashboard/LiveVoiceControls.jsx",
+      "line": 98,
+      "column": 46,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{voice.reconnect}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "2962c88d98bfd8cfd4c438607adb3447a00018b685e666dae360ea22d046ad1e",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice",
+        "/dashboard/ask"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores the owner's saved voice choice and turn, and requests microphone access after product consent and runtime admission.",
+      "followUp": [
+        "AI-16",
+        "AI-17",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/voice/sessions/:sessionId",
+        "POST /api/workspaces/:workspaceId/voice/sessions/:sessionId/mode",
+        "POST /api/workspaces/:workspaceId/voice/sessions/:sessionId/connect"
       ],
       "hostedVerified": false
     },
@@ -62473,7 +62969,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedLessonResume.jsx",
-      "sourceSha256": "aa6ee8cd9b651e745eb785fc4f407fcaccc3468f247b7127bd6a4bf05f61cd63"
+      "sourceSha256": "f431e18b5df448454e91100d0967767fe57e7db58d060e1db68a2a5025183fb6"
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
@@ -62545,7 +63041,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/GuideConversations.jsx",
-      "sourceSha256": "b9c12163381a2272542c7c5105f4c88f327dd7f3afd3ebad7910d60d94ed2610"
+      "sourceSha256": "9ca1b51cf420ee2da1d6288f747d013e337be449230c902d5f35c6bafdbaf467"
     },
     {
       "file": "frontend/src/components/dashboard/GuideConversationTitle.jsx",
@@ -62602,6 +63098,10 @@
     {
       "file": "frontend/src/components/dashboard/LessonTutor.jsx",
       "sourceSha256": "9aa756936d7d4ffeb4a026cbf85c1de559b0c8323c6e7a710a322c39b8c6219b"
+    },
+    {
+      "file": "frontend/src/components/dashboard/LiveVoiceControls.jsx",
+      "sourceSha256": "ee58d38f42e5d5c38aab8e6dec5b8c5dea2bdba32d43a154da13840ed5db9d73"
     },
     {
       "file": "frontend/src/components/dashboard/NumberLineRepresentation.jsx",
@@ -63129,7 +63629,7 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "1da1d1655dea4406852c62f2aa4a2f600f927ad6e3e6d3234da370d309755bf5"
+      "sourceSha256": "749cff24a21026b7743fce31c1165a6a62d69bc4697af032a6866a9e0a224b96"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
@@ -63186,6 +63686,10 @@
     {
       "file": "frontend/src/hooks/useLessonTutor.js",
       "sourceSha256": "d6601622b718ab925c89756f7bb04641e041c03c6491f8f157e31a58b460ea96"
+    },
+    {
+      "file": "frontend/src/hooks/useLiveVoice.js",
+      "sourceSha256": "c355f7a9a575b3c7b5aecafb10f3a773c32479b0a8fd964013561f0a1fc95b77"
     },
     {
       "file": "frontend/src/hooks/usePracticeQueue.js",
@@ -63864,6 +64368,18 @@
       "sourceSha256": "90a8a1f544f9f2ea82fb3b25eb19322623972d26e3ce8d102fd3b53a3653e8f9"
     },
     {
+      "file": "frontend/src/services/liveVoiceAudio.js",
+      "sourceSha256": "335c99e5fa14b3e3fb408e3c22bb9a57b9d00d236275a5ccf6f97aeaffb952a1"
+    },
+    {
+      "file": "frontend/src/services/liveVoiceClient.js",
+      "sourceSha256": "65af5e80e5d86f4cf2d2b70cc133941d033536acf729e0c6b50161d1f352c375"
+    },
+    {
+      "file": "frontend/src/services/liveVoiceWorklet.js",
+      "sourceSha256": "f4411c284dc0782dff04e0dd36feb5f046109e90f4ce363be33d17d06f3224ff"
+    },
+    {
       "file": "frontend/src/services/localMigrationClient.ts",
       "sourceSha256": "b6dcf5770d94648e7e8dcd5199a20f40a05168eb7727b2f38540a6b9842ce57c"
     },
@@ -63975,7 +64491,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sourceSha256": "8093c4da2442ffbf2a73ab6a28229892dd16cf254cdbfb802b19ad231e43db64"
+      "sourceSha256": "e2f81d1923bf51f1b6ad2aee5fe9fa3db68bf3b1e4a38a2961fea746083b3cdc"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.controller.ts",
@@ -64132,6 +64648,10 @@
     {
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
       "sourceSha256": "27057d9045cc888cfdfeb1a6fd279e5771e393c5615906dc448f8afb4d3b2896"
+    },
+    {
+      "file": "backend/upstream/backend/src/voice/voice.controller.ts",
+      "sourceSha256": "c017ea7acd2bcfcf8c45f842f0c4282758e943470e97e1000d0927f667ede9a3"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/personal-workspace.controller.ts",
@@ -65644,6 +66164,22 @@
           "POST /api/workspaces/:workspaceId/guide/view"
         ]
       },
+      "frontend/src/components/dashboard/LiveVoiceControls.jsx": {
+        "profile": "authenticated-account",
+        "state": "connected",
+        "execution": "server",
+        "reason": "Restores the owner's saved voice choice and turn, and requests microphone access after product consent and runtime admission.",
+        "followUp": [
+          "AI-16",
+          "AI-17",
+          "SYNC-02"
+        ],
+        "endpoints": [
+          "GET /api/workspaces/:workspaceId/voice/sessions/:sessionId",
+          "POST /api/workspaces/:workspaceId/voice/sessions/:sessionId/mode",
+          "POST /api/workspaces/:workspaceId/voice/sessions/:sessionId/connect"
+        ]
+      },
       "frontend/src/components/dashboard/GuideConversationTitle.jsx": {
         "profile": "authenticated-account",
         "state": "connected",
@@ -67116,6 +67652,32 @@
         ]
       },
       {
+        "id": "live-voice",
+        "state": "connected",
+        "execution": "server",
+        "routes": [
+          "/dashboard/learn",
+          "/dashboard/ask"
+        ],
+        "files": [
+          "frontend/src/components/dashboard/LiveVoiceControls.jsx",
+          "frontend/src/hooks/useLiveVoice.js",
+          "frontend/src/services/liveVoiceClient.js",
+          "frontend/src/services/liveVoiceAudio.js"
+        ],
+        "reason": "The verified browser session opens a bounded full-duplex connection. Validated transcripts enter the existing Guide and tutor workers, and saved voice mode and turn position restore across devices.",
+        "followUp": [
+          "AI-16",
+          "AI-17",
+          "SYNC-02"
+        ],
+        "endpoints": [
+          "GET /api/workspaces/:workspaceId/voice/sessions/:sessionId",
+          "POST /api/workspaces/:workspaceId/voice/sessions/:sessionId/mode",
+          "POST /api/workspaces/:workspaceId/voice/sessions/:sessionId/connect"
+        ]
+      },
+      {
         "id": "ask-guide-model-turn",
         "state": "missing",
         "execution": "unconnected-adapter",
@@ -67772,12 +68334,12 @@
   },
   "counts": {
     "routes": 71,
-    "registeredEndpoints": 224,
-    "controlDeclarations": 1271,
-    "routeReachableDeclarations": 1218,
-    "controlFiles": 189,
+    "registeredEndpoints": 227,
+    "controlDeclarations": 1281,
+    "routeReachableDeclarations": 1228,
+    "controlFiles": 190,
     "states": {
-      "connected": 1135,
+      "connected": 1145,
       "preview": 18,
       "missing": 58,
       "intentionally-unreleased": 60

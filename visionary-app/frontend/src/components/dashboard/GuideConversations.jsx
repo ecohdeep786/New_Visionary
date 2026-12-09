@@ -8,6 +8,7 @@ import { guideAccessLost, guideClient, guideConversationKey, guideHistoryFilters
   guideSelection, resolvedGuideSelection } from '@/services/guideClient';
 import { useGuideReadingPosition, useSaveGuideView } from '@/hooks/useGuideView';
 import GuideDraftComposer from '@/components/dashboard/GuideDraftComposer';
+import LiveVoiceControls from '@/components/dashboard/LiveVoiceControls';
 import GuideConversationTitle from '@/components/dashboard/GuideConversationTitle';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
@@ -162,7 +163,8 @@ export default function GuideConversations({ uid, workspaceId, locale, contextCa
       {liveList && repliesUnavailable && <p className="v-muted text-sm flex gap-2 items-start" role="status">
         <Info size={17} className="shrink-0" aria-hidden="true" />{t('Guide replies are unavailable. You can still save your question.')}
       </p>}
-      {liveList && voiceUnavailable && <span className="guide-text-mode"><VolumeX size={16} aria-hidden="true" />{t('Text mode · Live voice unavailable')}</span>}
+      {liveList && voiceUnavailable && (!detail || detail.conversation.archivedAt || scope.before) &&
+        <span className="guide-text-mode"><VolumeX size={16} aria-hidden="true" />{t('Text mode · Live voice unavailable')}</span>}
     </div>
     {!ready && <div className="v-product-notice" role="status">
       <Info size={18} aria-hidden="true" />
@@ -182,6 +184,9 @@ export default function GuideConversations({ uid, workspaceId, locale, contextCa
           <GuideConversationTitle key={id} conversation={detail.conversation} client={client} before={scope.before}
             onRead={onRead} editable={!detail.conversation.archivedAt && !detail.context?.historical}
             ready={viewReady} t={t} />
+          {!scope.before && !detail.conversation.archivedAt && !detail.context?.historical &&
+            <LiveVoiceControls key={'guide-' + id} uid={uid} workspaceId={workspaceId} sessionId={'guide-' + id}
+              locale={locale} enabled={viewReady} onTurn={() => { void conversation.refetch(); }} />}
           {['pending', 'running'].includes(detail.run?.status) && <p className="v-muted" role="status">
             {t(detail.run.cancelling ? 'Cancelling the reply…' : 'Guide is still working…')}
           </p>}

@@ -11,7 +11,7 @@ export function modelServiceOrigin(value: string): string {
   return url.origin;
 }
 
-function cloudRunHeaders(): IdentityHeaders {
+export function cloudRunHeaders(): IdentityHeaders {
   const auth = new GoogleAuth();
   return async audience => {
     const client = await auth.getIdTokenClient(audience);
@@ -19,7 +19,7 @@ function cloudRunHeaders(): IdentityHeaders {
   };
 }
 
-async function withinDeadline<T>(promise: Promise<T>, signal: AbortSignal) {
+export async function withinDeadline<T>(promise: Promise<T>, signal: AbortSignal) {
   signal.throwIfAborted();
   return new Promise<T>((resolve, reject) => {
     const abort = () => reject(signal.reason);

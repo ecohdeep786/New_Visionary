@@ -17,6 +17,7 @@ import { LearningHistoryController } from '../learning/learning-history.controll
 import { LocalMigrationController } from '../migration/local-migration.controller';
 import { LearningLibraryController } from '../learning/library.controller';
 import { GuideController } from '../guide/guide.controller';
+import { VoiceController } from '../voice/voice.controller';
 import { ClassroomController } from '../classroom/classroom.controller';
 import { CareerController } from '../career/career.controller';
 import { PortfolioController } from '../career/portfolio.controller';
@@ -58,6 +59,7 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
   const migration = app.get(LocalMigrationController);
   const library = app.get(LearningLibraryController);
   const guide = app.get(GuideController);
+  const voice = app.get(VoiceController);
   const classrooms = app.get(ClassroomController);
   const career = app.get(CareerController);
   const portfolio = app.get(PortfolioController);
@@ -133,6 +135,8 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
         if (conversation) return conversation[2]
           ? await guide.detail(scoped, conversation[1], conversation[2], query)
           : await guide.list(scoped, conversation[1], query);
+        const voiceSession = /^\/workspaces\/([^/]+)\/voice\/sessions\/((?:guide|lesson)-[a-f\d-]+)$/.exec(resource.pathname);
+        if (voiceSession) return await voice.read(scoped, decodeURIComponent(voiceSession[1]), voiceSession[2]);
         const careerPath = /^\/workspaces\/([^/]+)\/career\/(.+)$/.exec(resource.pathname);
         if (careerPath) {
           const workspace = decodeURIComponent(careerPath[1]);

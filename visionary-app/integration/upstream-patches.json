@@ -1018,6 +1018,28 @@
           "afterSha256": "8ceb261af9b05104bd76aca64a504af62358caa012c35a93c2265bf53b240e14"
         }
       ]
+    },
+    {
+      "id": "2026-12-09-live-voice-transport",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, WP-02/WP-03 and §6.13.",
+      "reason": "Pin the bounded WebSocket library used by the authenticated live voice transport.",
+      "diff": "integration/upstream-patches/2026-12-09-live-voice-transport.patch",
+      "diffSha256": "eb22ba2cd9a08807c90127ff00416834722cac216e682c6ab5aecc9a3ea19f5a",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/package.json",
+          "beforeSha256": "6a50e66adfa117f44018a8617930aba2b94e63463ac3800380a60a410f8dc432",
+          "afterSha256": "bc61cb2e1cd0ccc88bef6f3254436a76d86e43962e2e97c983602d59d0c20024"
+        },
+        {
+          "source": "backend",
+          "path": "backend/package-lock.json",
+          "beforeSha256": "1133dd8fa3709b8aca676b18178bc550c8805c5459b8d13c476f686eaf87761d",
+          "afterSha256": "43a5b7b0437fbcde9fbd71f684cc3cea4c7f388789db9986a664679f26b66982"
+        }
+      ]
     }
   ]
 }

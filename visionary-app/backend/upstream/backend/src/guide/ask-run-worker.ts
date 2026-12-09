@@ -20,7 +20,7 @@ type RunRow = {
   adapterVersion: string;
   requestDigest: string;
   request: unknown;
-  draftRevision: number;
+  draftRevision: number | null;
   attempt: number;
   cancelled: boolean;
   expired: boolean;
@@ -109,16 +109,18 @@ export class AskRunWorker {
         if (input.runId !== row.id || input.uid !== row.uid || input.workspaceId !== row.workspaceId ||
             input.sourceRevision !== row.sourceRevision || (input.context?.kind ?? null) !== row.contextKind ||
             (input.context?.id ?? null) !== row.contextId ||
-            createHash('sha256').update(JSON.stringify([input])).digest('hex') !== row.requestDigest) throw Error();
+            createHash('sha256').update(JSON.stringify(row.draftRevision === null ? [input, 'voice'] : [input])).digest('hex') !== row.requestDigest) throw Error();
       } catch {
         await this.terminal(tx, row.id, 'failed');
         return null;
       }
-      const [draft] = await tx.$queryRaw<{ revision: number; text: string }[]>`SELECT revision,"text" FROM guide_drafts
-        WHERE "conversationId"=${row.conversationId}`;
-      if (draft?.revision !== row.draftRevision || draft.text !== input.question) {
-        await this.terminal(tx, row.id, 'failed');
-        return null;
+      if (row.draftRevision !== null) {
+        const [draft] = await tx.$queryRaw<{ revision: number; text: string }[]>`SELECT revision,"text" FROM guide_drafts
+          WHERE "conversationId"=${row.conversationId}`;
+        if (draft?.revision !== row.draftRevision || draft.text !== input.question) {
+          await this.terminal(tx, row.id, 'failed');
+          return null;
+        }
       }
       const token = randomUUID();
       await tx.$executeRaw`UPDATE guide_ask_jobs SET attempt=attempt+1,
@@ -151,12 +153,14 @@ export class AskRunWorker {
         await this.terminal(tx, row.id, 'failed');
         return false;
       }
-      const updated = await tx.$executeRaw`UPDATE guide_drafts SET "text"='', revision=revision+1, "selectionStart"=0,
-        "selectionEnd"=0, "scrollTop"=0, "updatedAt"=clock_timestamp()
-        WHERE "conversationId"=${row.conversationId} AND revision=${row.draftRevision} AND "text"=${claim.input.question}`;
-      if (updated !== 1) {
-        await this.terminal(tx, row.id, 'failed');
-        return false;
+      if (row.draftRevision !== null) {
+        const updated = await tx.$executeRaw`UPDATE guide_drafts SET "text"='', revision=revision+1, "selectionStart"=0,
+          "selectionEnd"=0, "scrollTop"=0, "updatedAt"=clock_timestamp()
+          WHERE "conversationId"=${row.conversationId} AND revision=${row.draftRevision} AND "text"=${claim.input.question}`;
+        if (updated !== 1) {
+          await this.terminal(tx, row.id, 'failed');
+          return false;
+        }
       }
       const [turn] = await tx.$queryRaw<{ sequence: number }[]>`SELECT COALESCE(max(sequence),0)+1 AS sequence
         FROM guide_turns WHERE "conversationId"=${row.conversationId}`;

@@ -79,6 +79,11 @@ import { PublishedLessonController } from '../../learning/published-lesson.contr
 import { TutorController } from '../../learning/tutor.controller';
 import { TutorService } from '../../learning/tutor.service';
 import { PracticeIntelligence } from '../../learning/practice-guidance';
+import { VoiceIntelligence } from '../../voice/voice-intelligence';
+import { VoiceController } from '../../voice/voice.controller';
+import { VoiceState } from '../../voice/voice-state';
+import { VoiceTopics } from '../../voice/voice-topics';
+import { VoiceSocket } from '../../voice/voice-socket';
 import { KnowledgeProjectionController } from '../../learning/knowledge-projection.controller';
 import { KnowledgeProjectionService } from '../../learning/knowledge-projection.service';
 import { WorkspaceRuntimeConnection } from '../../overview/workspace-runtime-connection';
@@ -103,7 +108,7 @@ import { ProductOverviewStore } from '../../overview/product-overview.store';
   controllers: [
     AccountPreferenceController, WorkspacePreferenceController, ActivityController, ContinuityQueryController, ProjectsController, WorkspaceMembershipController, OverviewController,
     ProductConsentController, ProductInvitationController, PrivacyPolicyController, PrivacyJobsController, FirebaseProductController, BillingController,
-    AccountController, FeedbackController, KnowledgeProjectionController, LearningController, LearningResumeController, LearningPracticeController, LearningExamplesController,
+    AccountController, FeedbackController, KnowledgeProjectionController, LearningController, LearningResumeController, LearningPracticeController, LearningExamplesController, VoiceController,
     LearningLibraryController, LearningHistoryController, LocalMigrationController, PersonalCurriculumController, PersonalWorkspaceController, PublishedLessonController, TutorController,
     GuideController, IntelligenceStatusController, ClassroomController, CareerController, PortfolioController, NotificationController, SupportController, OrganizationController, SeatRequestController, CohortController, OrganizationCurriculumController, OrganizationAnalyticsController, OrganizationNotificationsController, OrganizationExportController, GuardianController,
   ],
@@ -112,7 +117,7 @@ import { ProductOverviewStore } from '../../overview/product-overview.store';
     { provide: OverviewService, useFactory: (store: ProductOverviewStore) => new OverviewService(store), inject: [ProductOverviewStore] },
     ProductConsentService, ProductInvitationService, PrivacyPolicyService, PrivacyJobsService, FirebaseProductService, BillingService, BillingRepository,
     RazorpayProvider, FeedbackService, KnowledgeProjectionService, LearningService, LearningWorkspaceAccess, PersonalCurriculumService, PublishedLessonSource, TutorService,
-    PracticeIntelligence,
+    PracticeIntelligence, VoiceIntelligence, VoiceState, VoiceTopics, VoiceSocket,
     LocalMigrationService, DeviceProjectTransfer, PersonalWorkspaceService, GuideService, IntelligenceGateway, ClassroomDatabase, ClassroomService, ClassworkService, ClassroomHomeService,
     ClassroomGradebookService, ClassworkStudyService, ClassroomCurriculumService, ClassroomTeachingService,
     CareerDatabase, CareerService, PortfolioService, AccountUpdatesStore, NotificationService, SupportService, OrganizationService, OrganizationHomeService, SeatRequestService, CohortService, OrganizationCurriculumService, OrganizationAnalyticsService, OrganizationNotificationsService, OrganizationExportService, GuardianDatabase, GuardianService,

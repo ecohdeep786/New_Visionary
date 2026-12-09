@@ -1416,6 +1416,16 @@
         "POST /api/workspaces/:workspaceId/guide/view"
       ]
     },
+    "frontend/src/components/dashboard/LiveVoiceControls.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Restores the owner's saved voice choice and turn, and requests microphone access after product consent and runtime admission.",
+      "followUp": ["AI-16", "AI-17", "SYNC-02"],
+      "endpoints": ["GET /api/workspaces/:workspaceId/voice/sessions/:sessionId",
+        "POST /api/workspaces/:workspaceId/voice/sessions/:sessionId/mode",
+        "POST /api/workspaces/:workspaceId/voice/sessions/:sessionId/connect"]
+    },
     "frontend/src/components/dashboard/GuideConversationTitle.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
@@ -2738,6 +2748,19 @@
         "GET /api/workspaces/:workspaceId/guide/view",
         "POST /api/workspaces/:workspaceId/guide/view"
       ]
+    },
+    {
+      "id": "live-voice",
+      "state": "connected",
+      "execution": "server",
+      "routes": ["/dashboard/learn", "/dashboard/ask"],
+      "files": ["frontend/src/components/dashboard/LiveVoiceControls.jsx", "frontend/src/hooks/useLiveVoice.js",
+        "frontend/src/services/liveVoiceClient.js", "frontend/src/services/liveVoiceAudio.js"],
+      "reason": "The verified browser session opens a bounded full-duplex connection. Validated transcripts enter the existing Guide and tutor workers, and saved voice mode and turn position restore across devices.",
+      "followUp": ["AI-16", "AI-17", "SYNC-02"],
+      "endpoints": ["GET /api/workspaces/:workspaceId/voice/sessions/:sessionId",
+        "POST /api/workspaces/:workspaceId/voice/sessions/:sessionId/mode",
+        "POST /api/workspaces/:workspaceId/voice/sessions/:sessionId/connect"]
     },
     {
       "id": "ask-guide-model-turn",
