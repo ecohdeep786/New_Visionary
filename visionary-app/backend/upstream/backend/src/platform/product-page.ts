@@ -106,6 +106,7 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
         if (path === '/auth/admission/connections') return await admission.connections(scoped);
         if (path === '/auth/me?passive=1&projectFeatures=1') return await accounts.me(scoped, '1', undefined, '1');
         if (path === '/auth/me?passive=1&libraryFeatures=1') return await accounts.me(scoped, '1', '1');
+        if (path === '/auth/me?passive=1&workspaceFeatures=1') return await accounts.me(scoped, '1', undefined, undefined, '1');
         const libraryCatalog = /^\/workspaces\/([^/]+)\/classroom\/library$/.exec(resource.pathname);
         if (libraryCatalog) return await classrooms.library(scoped, decodeURIComponent(libraryCatalog[1]), query);
         const teachingInsights = /^\/workspaces\/([^/]+)\/classroom\/insights$/.exec(resource.pathname);

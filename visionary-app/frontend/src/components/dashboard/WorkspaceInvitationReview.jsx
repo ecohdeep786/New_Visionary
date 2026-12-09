@@ -12,6 +12,14 @@ const privacyLabels = {
   pilot_feedback: 'Pilot feedback',
 };
 
+const accessLabels = { owner: 'Account owner', operator: 'Authorized operator', service: 'Authorized service' };
+const retentionLabels = {
+  owner_controlled: 'Owner-controlled retention',
+  ephemeral: 'Temporary processing',
+  bounded_days: 'Retention period of {days} days',
+  legal_hold: 'Legal hold',
+};
+
 export default function WorkspaceInvitationReview({ access, operation, t, onCheck, onRequest, onAcknowledge }) {
   if (access.state === 'verify_email') {
     return <div className="membership-invite-status space-y-3">
@@ -24,7 +32,7 @@ export default function WorkspaceInvitationReview({ access, operation, t, onChec
       <h2 id="workspace-age-review" className="font-medium">{t('Adult verification')}</h2>
       {access.reference ? <>
         <p>{t('Give your designated reviewer this reference to complete verification.')}</p>
-        <p className="break-all font-mono" aria-label={t('Verification reference')}>{access.reference}</p>
+        <dl><dt>{t('Verification reference')}</dt><dd className="break-all font-mono">{access.reference}</dd></dl>
         <ProductAction onClick={onCheck} disabled={Boolean(operation)}>{t('Check verification status')}</ProductAction>
       </> : <>
         <p>{t('A reviewer must confirm that you are 18 or older before you can use workspace invitations.')}</p>
@@ -36,12 +44,15 @@ export default function WorkspaceInvitationReview({ access, operation, t, onChec
   const { policy } = access;
   return <section className="membership-invite-status space-y-4" aria-labelledby="workspace-policy-review">
     <h2 id="workspace-policy-review" className="font-medium">{t('Review the approved privacy policy')}</h2>
-    <p>{t('Policy version {version}', { version: policy.policyVersion })}</p>
-    <dl className="space-y-4">
+    <p className="break-words">{t('Policy version {version}', { version: policy.policyVersion })}</p>
+    <p>{t('Self-service invitation access requires an age of {age} or older.', { age: policy.admission.minimumSelfServeAge })}</p>
+    <dl className="space-y-4 break-words">
       {policy.classes.map(item => <div key={item.dataClass}>
         <dt className="font-medium">{t(privacyLabels[item.dataClass] || item.dataClass)}</dt>
         <dd>{item.purpose}</dd>
-        <dd>{item.retention.rationale}</dd>
+        <dd>{t('Access')} · {t(accessLabels[item.access])}</dd>
+        <dd>{t(retentionLabels[item.retention.mode], { days: item.retention.days })} · {item.retention.rationale}</dd>
+        {item.retention.mode === 'legal_hold' && <dd>{t('Authority reference')} · {item.retention.authorityRef}</dd>}
         <dd>{t('Recorded fields')} · {item.permittedFields.join(', ')}</dd>
       </div>)}
     </dl>

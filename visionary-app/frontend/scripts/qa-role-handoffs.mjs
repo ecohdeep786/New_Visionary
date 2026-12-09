@@ -238,7 +238,9 @@ async function verifyInvitations({ admin, organization, professional, parent, re
   const capabilityPath = '/api/auth/me?passive=1&workspaceFeatures=1';
   const verifiedPolicyText = 'Authenticate and secure the owning account.';
   const currentPolicy = { policyVersion: draft.policy.policyVersion, policyDigest, expectedRevision: 0 };
-  assert.ok((await serverMarkup(admin.page, workspacesPage)).includes(verifiedPolicyText));
+  const renderedReview = await serverMarkup(admin.page, workspacesPage);
+  assert.ok(renderedReview.includes(verifiedPolicyText) && renderedReview.includes('Owner-controlled retention'),
+    'The installed policy purpose and retention must appear in the initial Workspaces document.');
   await admin.page.goto(base + workspacesPage, { waitUntil: 'networkidle' });
   await admin.page.getByRole('button', { name: 'Acknowledge privacy policy', exact: true }).click();
   await admin.page.getByText('Privacy acknowledgement saved to your account.', { exact: true }).waitFor();
@@ -298,7 +300,7 @@ async function verifyInvitations({ admin, organization, professional, parent, re
   await professional.page.getByText('Have an invitation?', { exact: true }).click();
   await professional.page.waitForURL(base + workspacesPage);
   await professional.page.getByRole('button', { name: 'Request age verification', exact: true }).click();
-  const reviewReference = professional.page.getByLabel('Verification reference', { exact: true });
+  const reviewReference = professional.page.getByText(/^admission_[A-Za-z0-9_-]{24}$/);
   await reviewReference.waitFor();
   const reference = await reviewReference.innerText();
   assert.match(reference, /^admission_[A-Za-z0-9_-]{24}$/);

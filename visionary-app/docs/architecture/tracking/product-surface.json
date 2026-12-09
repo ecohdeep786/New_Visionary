@@ -9095,10 +9095,10 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
-        "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx:19:7",
-        "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx:28:9",
-        "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx:31:9",
-        "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx:48:5",
+        "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx:27:7",
+        "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx:36:9",
+        "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx:39:9",
+        "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx:59:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:118:17",
@@ -47281,9 +47281,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx:19:7",
+      "id": "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx:27:7",
       "file": "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx",
-      "line": 19,
+      "line": 27,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -47314,9 +47314,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx:28:9",
+      "id": "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx:36:9",
       "file": "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx",
-      "line": 28,
+      "line": 36,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -47347,9 +47347,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx:31:9",
+      "id": "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx:39:9",
       "file": "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx",
-      "line": 31,
+      "line": 39,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -47380,9 +47380,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx:48:5",
+      "id": "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx:59:5",
       "file": "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx",
-      "line": 48,
+      "line": 59,
       "column": 5,
       "tag": "ProductAction",
       "events": [
@@ -67712,7 +67712,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/WorkspaceInvitationReview.jsx",
-      "sourceSha256": "a15ed260af41a677e9834efdf26750c6f00d08e031ad16f957f1c6ffc75d6c44"
+      "sourceSha256": "3c7ac2baeffdd80e3c108dd7088d32a13637f595f1cd3a048ae562bf22d2c35b"
     },
     {
       "file": "frontend/src/components/dashboard/WorkspaceListbox.jsx",
@@ -68812,7 +68812,7 @@
     },
     {
       "file": "frontend/src/services/connectedWorkspaces.js",
-      "sourceSha256": "20fe226c708c823965aa32382b8d35c3f7983714a043096d2e47e29ab1558c44"
+      "sourceSha256": "bd90f6adb3fd0e5a713ef0218051a249499ee8ff7299b79ef66bf8ce40034887"
     },
     {
       "file": "frontend/src/services/consentClient.js",

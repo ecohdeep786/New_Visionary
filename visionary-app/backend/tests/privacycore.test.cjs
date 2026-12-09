@@ -72,7 +72,6 @@ for (const [label, change] of [
 ]) test('admission denies ' + label + ' acknowledgement', async () => { const f = await fixture(); await f.root.collection('acknowledgements').doc(digest(f.uid)).update(change); assert.equal((await f.core.admission(f.uid)).allowed, false); });
 test('an invitation acknowledgement binds the installed policy, the current session and the independent review expiry', async () => {
   const f = await fixture();
-  const current = control => control.collection('policies').doc('current');
   const ack = f.root.collection('acknowledgements').doc(digest(f.uid));
   await ack.delete();
   const review = await f.core.invitationPolicyReview(f.uid);
@@ -84,14 +83,14 @@ test('an invitation acknowledgement binds the installed policy, the current sess
   const written = await f.core.acknowledgeInvitationPolicy(f.uid, input, authority);
   assert.equal(written.revision, 1);
   assert.equal(written.replay, false);
-  assert.equal((await ack.get()).data().expiresAt, future);
+  assert.equal((await ack.get()).data().expiresAt, authority.ageVerificationExpiresAt.toISOString());
   assert.equal((await f.core.invitationPolicyReview(f.uid)).state, 'ready');
   await denies(() => f.core.acknowledgeInvitationPolicy(f.uid, { ...input, expectedRevision: 1 }, authority), 'conflict');
   const next = snapshot();
   next.policy.policyVersion = 'priv-review-v2';
   next.approval.policyVersion = next.policy.policyVersion;
   next.approval.policyDigest = digest(next.policy);
-  await current(f.root).set(next);
+  await f.root.collection('policies').doc('current').set(next);
   assert.equal((await f.core.invitationPolicyReview(f.uid)).revision, 1);
   assert.equal((await f.core.admission(f.uid)).allowed, false);
   await denies(() => f.core.acknowledgeInvitationPolicy(f.uid, { ...input, commandId: randomUUID(), expectedRevision: 1 }, authority), 'conflict');

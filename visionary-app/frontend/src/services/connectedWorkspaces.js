@@ -134,8 +134,12 @@ export function createConnectedWorkspaces(getAccountId, transport = request) {
             typeof policy?.policyVersion === 'string' && policyVersionPattern.test(policy.policyVersion) &&
             policy.admission?.minimumSelfServeAge === 18 && Array.isArray(policy.classes) && policy.classes.length === 9 &&
             policy.classes.every(item => typeof item?.dataClass === 'string' && typeof item.purpose === 'string' &&
-              typeof item.retention?.rationale === 'string' && Array.isArray(item.permittedFields) &&
-              item.permittedFields.length > 0 && item.permittedFields.every(field => typeof field === 'string'))) return review;
+              ['owner', 'operator', 'service'].includes(item.access) && typeof item.retention?.rationale === 'string' &&
+              ['owner_controlled', 'ephemeral', 'bounded_days', 'legal_hold'].includes(item.retention.mode) &&
+              (item.retention.mode !== 'bounded_days' || Number.isSafeInteger(item.retention.days) && item.retention.days > 0) &&
+              (item.retention.mode !== 'legal_hold' || typeof item.retention.authorityRef === 'string') &&
+              Array.isArray(item.permittedFields) && item.permittedFields.length > 0 &&
+              item.permittedFields.every(field => typeof field === 'string'))) return review;
       }
       throw new Error('Invitation requirements could not be confirmed.');
     },

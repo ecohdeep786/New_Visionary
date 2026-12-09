@@ -5211,7 +5211,7 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/product-page.ts",
-      "sha256Lf": "11fcdc11ee62c4c8e612768b3f77e7da29abb9b28606ea9520c7ac214e4cd77f"
+      "sha256Lf": "ef8a626b4fd74c7f6b0d0f63f07549f4fdf3add068e33b0655c933be1300c602"
     },
     {
       "file": "integration/contracts/product-surface-review.json",
