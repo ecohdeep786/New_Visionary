@@ -249,7 +249,9 @@ async function verifyInvitations({ admin, organization, professional, parent, re
     reference, commandId: randomUUID(), operation: 'age.assure', expectedRevision: 0,
     payload: { classification: 'adult', evidenceRef: 'proof_professional_verified_adult', expiresAt: expiresAt.toISOString() },
   });
-  await professional.page.goto(base + '/dashboard/workspaces', { waitUntil: 'domcontentloaded' });
+  const capability = await request(professional.page, professional.uid, '/api/auth/me?passive=1&workspaceFeatures=1');
+  assert.equal(capability.workspace_features.accept_invitation, true);
+  await professional.page.goto(base + '/dashboard/workspaces', { waitUntil: 'networkidle' });
   await professional.page.getByText('Have an invitation?', { exact: true }).click();
   await professional.page.getByLabel('Invitation code', { exact: true }).fill(token);
   const accepted = professional.page.waitForResponse(response => new URL(response.url()).pathname === invitationBase + '/accept');

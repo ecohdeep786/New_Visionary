@@ -9039,22 +9039,22 @@
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:146:311",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:146:584",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:158:63",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:235:7",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:254:11",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:263:28",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:269:17",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:270:22",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:271:40",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:273:47",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:274:7",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:276:150",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:241:7",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:260:11",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:269:28",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:275:17",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:276:22",
         "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:277:40",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:280:11",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:283:11",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:289:5",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:290:23",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:297:11",
-        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:298:11",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:279:47",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:280:7",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:282:150",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:283:40",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:286:11",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:289:11",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:295:5",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:296:23",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:303:11",
+        "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:304:11",
         "frontend/src/components/dashboard/DashboardSidebar.jsx:25:12",
         "frontend/src/components/dashboard/DashboardSidebar.jsx:43:13",
         "frontend/src/components/dashboard/DashboardTopbar.jsx:36:10",
@@ -32868,9 +32868,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:235:7",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:241:7",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 235,
+      "line": 241,
       "column": 7,
       "tag": "button",
       "events": [
@@ -32905,9 +32905,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:254:11",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:260:11",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 254,
+      "line": 260,
       "column": 11,
       "tag": "button",
       "events": [
@@ -32944,9 +32944,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:263:28",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:269:28",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 263,
+      "line": 269,
       "column": 28,
       "tag": "button",
       "events": [
@@ -32983,9 +32983,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:269:17",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:275:17",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 269,
+      "line": 275,
       "column": 17,
       "tag": "button",
       "events": [
@@ -33022,9 +33022,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:270:22",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:276:22",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 270,
+      "line": 276,
       "column": 22,
       "tag": "button",
       "events": [
@@ -33061,9 +33061,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:271:40",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:277:40",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 271,
+      "line": 277,
       "column": 40,
       "tag": "button",
       "events": [
@@ -33098,9 +33098,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:273:47",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:279:47",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 273,
+      "line": 279,
       "column": 47,
       "tag": "details",
       "events": [
@@ -33111,7 +33111,7 @@
       ],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "df27df107cded381f382e86f54a0c0e7f80b6b269a9cf0e734e18a10c957c1da",
+      "declarationSha256": "235c34d438fbccf86f08be084e678985bd1505d2f06d2e7469bb4222313a5692",
       "routeIds": [
         "/dashboard/workspaces"
       ],
@@ -33135,9 +33135,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:274:7",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:280:7",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 274,
+      "line": 280,
       "column": 7,
       "tag": "summary",
       "events": [],
@@ -33167,9 +33167,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:276:150",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:282:150",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 276,
+      "line": 282,
       "column": 150,
       "tag": "button",
       "events": [
@@ -33207,9 +33207,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:277:40",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:283:40",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 277,
+      "line": 283,
       "column": 40,
       "tag": "form",
       "events": [
@@ -33244,9 +33244,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:280:11",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:286:11",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 280,
+      "line": 286,
       "column": 11,
       "tag": "input",
       "events": [
@@ -33285,9 +33285,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:283:11",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:289:11",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 283,
+      "line": 289,
       "column": 11,
       "tag": "button",
       "events": [],
@@ -33317,9 +33317,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:289:5",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:295:5",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 289,
+      "line": 295,
       "column": 5,
       "tag": "Dialog",
       "events": [
@@ -33356,9 +33356,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:290:23",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:296:23",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 290,
+      "line": 296,
       "column": 23,
       "tag": "DialogContent",
       "events": [
@@ -33401,9 +33401,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:297:11",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:303:11",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 297,
+      "line": 303,
       "column": 11,
       "tag": "button",
       "events": [
@@ -33440,9 +33440,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:298:11",
+      "id": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx:304:11",
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "line": 298,
+      "line": 304,
       "column": 11,
       "tag": "button",
       "events": [
@@ -67136,7 +67136,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ConnectedWorkspaces.jsx",
-      "sourceSha256": "33473b9f528e01c3798b5ed852c7fa8f7c22c03508d111dffad490f072fd5bd8"
+      "sourceSha256": "88ed21dc24010cf314462f584e9382e9c6656a2cb1d740f34ee0f8ce75033420"
     },
     {
       "file": "frontend/src/components/dashboard/CriterionFeedback.jsx",

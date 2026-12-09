@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { Check, ChevronDown, ChevronRight, Mail, RefreshCw, UserRound, Users } from 'lucide-react';
@@ -43,6 +43,7 @@ export default function ConnectedWorkspaces() {
   const leaveTrigger = useRef(null);
   const cancelLeave = useRef(null);
   const pageHeading = useRef(null);
+  const invitationDetails = useRef(null);
   const invitationSummary = useRef(null);
   const input = useRef(null);
   const command = useRef(null);
@@ -52,7 +53,7 @@ export default function ConnectedWorkspaces() {
     mounted.current = true;
     return () => { mounted.current = false; };
   }, []);
-  const current = () => mounted.current && firebaseAuth.currentProfile()?.id === accountId;
+  const current = useCallback(() => mounted.current && firebaseAuth.currentProfile()?.id === accountId, [accountId]);
   const personalId = memberships?.find(row => row.isPersonal && row.role === 'OWNER')?.id || null;
   const query = useQuery({
     // A direct visit can reach the overview before the shell provisions the
@@ -186,7 +187,7 @@ export default function ConnectedWorkspaces() {
     } finally { finish(); }
   }
 
-  async function checkInvitations() {
+  const checkInvitations = useCallback(async () => {
     const request = ++availabilityRequest.current;
     setAvailability('loading');
     try {
@@ -195,7 +196,12 @@ export default function ConnectedWorkspaces() {
     } catch {
       if (current() && request === availabilityRequest.current) setAvailability('error');
     }
-  }
+  }, [accountId, current]);
+
+  useEffect(() => {
+    // The native disclosure can open before React has attached its toggle handler.
+    if (invitationDetails.current?.open && availabilityRequest.current === 0) checkInvitations();
+  }, [checkInvitations]);
 
   function toggleInvitation(event) {
     if (event.currentTarget.open) {
@@ -270,7 +276,7 @@ export default function ConnectedWorkspaces() {
       {page?.next && <button type="button" onClick={() => setAfter(page.next)} disabled={Boolean(operation)}>{t('Next page')}</button>}
       {canProvision && !unconfirmed && <button type="button" onClick={provision} disabled={Boolean(operation) || query.isFetching}>{t(operation === 'setup' ? 'Setting up…' : 'Set up personal workspace')}</button>}
     </div>}
-    {(page || mayNeedSetup || unconfirmed) && <details className="membership-invite" onToggle={toggleInvitation}>
+    {(page || mayNeedSetup || unconfirmed) && <details ref={invitationDetails} className="membership-invite" onToggle={toggleInvitation}>
       <summary ref={invitationSummary}><Mail size={20} strokeWidth={1.6} aria-hidden="true" />{t('Have an invitation?')}<ChevronDown size={17} aria-hidden="true" /></summary>
       {availability === 'loading' && <p role="status" className="membership-invite-status">{t('Checking invitation availability…')}</p>}
       {availability === 'error' && <div className="membership-invite-status"><p role="alert">{t('Invitation availability could not be checked.')}</p><button type="button" className="membership-refresh" onClick={() => { invitationSummary.current?.focus(); checkInvitations(); }}>{t('Try again')}</button></div>}
