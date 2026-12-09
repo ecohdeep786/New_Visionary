@@ -24,9 +24,18 @@ const fromRecord = (r) => r.head?.payload ?? empty(r.project.title);
 
 const savedFileIds = record => (record?.head?.files ?? []).map(file => file.uploadId);
 
-function editorLocation({ pathname, search }) {
+function editorLocation({ pathname, search }, ignoreRun = false) {
   const params = new URLSearchParams(search);
   params.delete('review');
+  if (ignoreRun) {
+    const id = params.get('project') ?? params.get('artifact');
+    params.delete('project');
+    params.delete('artifact');
+    params.delete('run');
+    params.delete('revision');
+    if (id) params.set('project', id);
+    params.sort();
+  }
   return pathname + '?' + params;
 }
 
@@ -165,12 +174,15 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
     }
     setDraftLoaded(true);
   }, [client, record, position, positionState, draftLoaded, committedSignature]);
-  const unsaved = Boolean(pending || newer || sourceState?.unsaved ||
-    (client.position && position?.open !== false ? draftNeedsSave || viewNeedsSave : documentDirty));
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) =>
-      unsaved && editorLocation(currentLocation) !== editorLocation(nextLocation),
-  );
+  const tracksPosition = client.position && position?.open !== false;
+  const unsavedDocument = Boolean(pending || newer || sourceState?.unsaved || (tracksPosition ? draftNeedsSave : documentDirty));
+  const unsaved = unsavedDocument || Boolean(tracksPosition && viewNeedsSave);
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => {
+    if (!unsaved || editorLocation(currentLocation) === editorLocation(nextLocation)) return false;
+    const openingRun = new URLSearchParams(nextLocation.search).has('run') &&
+      editorLocation(currentLocation, true) === editorLocation(nextLocation, true);
+    return unsavedDocument || !openingRun;
+  });
   const leaveDialog = useRef(null);
   useEffect(() => {
     if (blocker.state === 'blocked' && !leaveDialog.current?.open) leaveDialog.current?.showModal();
