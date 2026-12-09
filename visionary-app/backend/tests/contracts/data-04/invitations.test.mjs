@@ -237,16 +237,27 @@ test('wrong SQL identity and privileged migration client are rejected without wr
 function pauseActual(modelName, method, matches = () => true) {
   let reached, release, paused = false;
   const ready = new Promise(r => { reached = r; }), wait = new Promise(r => { release = r; });
+  const intercept = target => async (...args) => {
+    const result = await target[method](...args);
+    if (!paused && matches(args[0])) {
+      paused = true;
+      reached(result);
+      await wait;
+    }
+    return result;
+  };
   const db = { $transaction: (work, options) => env.runtime.$transaction(tx => work(new Proxy(tx, { get(t, k) {
+    if (modelName === null && k === method) return intercept(t);
     if (k === modelName) return new Proxy(t[k], { get(model, key) {
+      if (key === method) return intercept(model);
       const value = model[key];
-      if (key === method) return async args => { const row = await value.call(model, args); if (!paused && matches(args)) { paused = true; reached(row); await wait; } return row; };
       return typeof value === 'function' ? value.bind(model) : value;
     } });
     const value = t[k]; return typeof value === 'function' ? value.bind(t) : value;
   } })), options) };
   return { db, ready, release };
 }
+const pauseOutbox = () => pauseActual(null, '$executeRaw', template => template[0].startsWith('INSERT INTO outbox_events'));
 test('owner-scoped workspace erasure denies every command/read, not only recipient-scoped markers', async () => {
   const x = await setup(), i = await invite(x);
   await env.db.deletionTombstone.create({ data: { uid: x.owner, resourceType: 'workspace', resourceId: x.ws, reason: 'synthetic owner erasure' } });
@@ -267,7 +278,7 @@ test('database clock rejects expiry during SQL lookup even when injected caller 
 test('expiry during the last outbox write rolls back membership, token, receipt, audit and outbox', { timeout: 15000 }, async () => {
   const x = await setup(), i = await invite(x), expires = new Date(Date.now() + 1800);
   await env.db.invitation.update({ where: { id: i.invitationId }, data: { expiresAt: expires } });
-  const pause = pauseActual('outboxEvent', 'create');
+  const pause = pauseOutbox();
   const pending = fresh(pause.db).accept(x.user, i.token, 'synthetic@example.invalid');
   try { await Promise.race([pause.ready, pending]); await new Promise(r => setTimeout(r, Math.max(0, expires.getTime() - Date.now()) + 80)); } finally { pause.release(); }
   await assert.rejects(pending, code('expired')); assert.equal(await membership(x), null);
@@ -288,17 +299,18 @@ test('canonical UID anchor fences outbox allocation across distinct workspaces u
   const x = await setup(), other = await env.db.workspace.create({ data: { uid: x.owner, slug: randomUUID(), name: 'Synthetic second workspace' } });
   await env.db.workspaceMembership.create({ data: { uid: x.owner, workspaceId: other.id, role: 'OWNER', source: 'direct' } });
   await approve(other.id, x.owner);
-  const pause = pauseActual('outboxEvent', 'create');
+  const pause = pauseOutbox();
   const first = fresh(pause.db).invite(x.owner, x.ws, { role: 'MEMBER', email: 'first@example.invalid' });
-  const row = await Promise.race([pause.ready, first]);
+  const where = { uid: x.owner, topic: 'invitation.issued' };
   let second;
   try {
+    await Promise.race([pause.ready, first.then(() => assert.fail('The first outbox insert was not paused.'))]);
     second = service.invite(x.owner, other.id, { role: 'MEMBER', email: 'second@example.invalid' });
     await new Promise(r => setTimeout(r, 250));
-    assert.equal(await env.db.outboxEvent.count({ where: { uid: x.owner, cursor: { gte: row.cursor } } }), 0);
+    assert.equal(await env.db.outboxEvent.count({ where }), 0);
   } finally { pause.release(); }
   await first; await second;
-  const saved = await env.db.outboxEvent.findMany({ where: { uid: x.owner, cursor: { gte: row.cursor } }, orderBy: { cursor: 'asc' } });
+  const saved = await env.db.outboxEvent.findMany({ where, orderBy: { cursor: 'asc' } });
   assert.equal(saved.length, 2); assert.equal(saved[0].workspaceId, x.ws); assert.equal(saved[1].workspaceId, other.id);
 });
 
