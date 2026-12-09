@@ -162,7 +162,7 @@ export class PostgresInvitationStore implements InvitationStore {
       const pending = await tx.$queryRawUnsafe<any[]>('SELECT "id" FROM "invitations" WHERE "workspaceId"=$1 AND lower("email")=lower($2) AND "status" IN (\'PENDING\',\'ISSUED\') LIMIT 1', input.workspaceId, input.email);
       if (pending.length) throw new InvitationPolicyError('conflict');
       const i = await tx.invitation.create({ data: { id: input.id, workspaceId: input.workspaceId, email: input.email, institutionApprovalId: approval.id,
-        role: input.role, tokenHash: input.tokenHash, status: 'PENDING', issuedAt: input.at, expiresAt: input.expiresAt } });
+        role: input.role, tokenHash: input.tokenHash, status: 'PENDING', issuedAt: clock.current, expiresAt: input.expiresAt } });
       const result = this.view(i);
       await this.record(tx, input.actorUid, i, 'issued', result);
       await this.lockApproval(tx, workspace, approval.id);
@@ -194,6 +194,15 @@ export class PostgresInvitationStore implements InvitationStore {
       }
       if (i.status !== 'PENDING') throw new InvitationPolicyError('conflict');
       if (workspace.uid === uid) throw new InvitationPolicyError('unauthorized');
+      // A pending token issued before a completed removal cannot re-create the grant.
+      const issuedAt = (i.issuedAt ?? i.createdAt).toISOString();
+      const [removal] = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM audit_events
+        WHERE uid=${uid} AND "workspaceId"=${workspace.id} AND operation='workspace.membership.revoked'
+          AND "resourceType"='membership' AND outcome='SUCCESS'
+          AND "createdAt">=(${issuedAt}::timestamptz AT TIME ZONE current_setting('TimeZone'))
+        LIMIT 1`;
+      if (removal) throw new InvitationPolicyError('revoked');
       await this.unexpired(tx, i.expiresAt, at);
       const issued = await tx.auditEvent.findMany({ where: { workspaceId: i.workspaceId, resourceType: 'invitation', resourceId: i.id, operation: 'invitation.issued', outcome: 'SUCCESS' }, take: 2 });
       if (issued.length !== 1 || !issued[0].actorUid) throw new InvitationPolicyError('unauthorized');

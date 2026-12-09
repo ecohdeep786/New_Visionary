@@ -86,6 +86,69 @@ async function serverMarkup(page, path) {
   return (await response.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
 }
 
+async function verifyMembershipRevocation({ admin, professional, returningProfessional, cohortId, assignmentId, sourcePage, material }) {
+  const workspaceId = admin.workspaceId;
+  const formerMember = { ...professional, page: returningProfessional, workspaceId };
+  const directory = '/organization/people';
+  const grant = (await read(admin, directory)).entries.find(row => row.name === 'Professional learner');
+  assert.match(grant?.membershipRevision, /^[a-f0-9]{64}$/);
+  assert.equal((await read(admin, directory)).entries.find(row => row.currentAccount).membershipRevision, undefined);
+  const route = directory + '/' + grant.id + '/revoke';
+  const scopedRoute = workPath(admin, route);
+  const command = { version: 1, commandId: randomUUID(), expectedMembershipRevision: grant.membershipRevision, confirmed: true };
+  await request(returningProfessional, professional.uid, scopedRoute, command, 404);
+  await request(admin.page, admin.uid, scopedRoute, { ...command, confirmed: false }, 400);
+  const preferences = await request(admin.page, admin.uid, '/api/account/preferences');
+  await request(admin.page, admin.uid, '/api/account/preferences', { version: 1, commandId: randomUUID(),
+    expectedRevision: preferences.revision, payload: { lastWorkspaceId: workspaceId } }, 200, 'PATCH');
+  const peoplePage = '/dashboard/people';
+  const rendered = await serverMarkup(admin.page, peoplePage);
+  assert.ok(rendered.includes('Remove access for Professional learner'));
+
+  await admin.page.goto(base + peoplePage, { waitUntil: 'domcontentloaded' });
+  const remove = admin.page.getByRole('button', { name: 'Remove access for Professional learner', exact: true });
+  const review = admin.page.getByRole('dialog', { name: 'Remove access for Professional learner?' });
+  const confirm = review.getByRole('button', { name: 'Confirm removal', exact: true });
+  await remove.click();
+  await review.getByRole('button', { name: 'Cancel', exact: true }).click();
+  assert.equal((await read(formerMember, '/cohorts?' + new URLSearchParams({ cohortId, assignmentId }))).selected.id, assignmentId);
+
+  let firstBody, firstReceipt;
+  await admin.page.route(response => response.pathname === scopedRoute, async route => {
+    firstBody = route.request().postDataJSON();
+    const applied = await route.fetch();
+    assert.equal(applied.status(), 200);
+    firstReceipt = await applied.json();
+    await route.abort('failed');
+  }, { times: 1 });
+  await remove.click();
+  await confirm.click();
+  await review.getByRole('alert').filter({ hasText: 'The change could not be confirmed.' }).waitFor();
+  assert.equal(firstReceipt.replayed, false);
+  const responsePromise = admin.page.waitForResponse(response => new URL(response.url()).pathname === scopedRoute);
+  await review.getByRole('button', { name: 'Retry confirmation', exact: true }).click();
+  const response = await responsePromise;
+  assert.deepEqual(response.request().postDataJSON(), firstBody);
+  assert.deepEqual(await response.json(), { ...firstReceipt, replayed: true });
+  await admin.page.getByText('Workspace access removed for Professional learner.', { exact: true }).waitFor();
+  assert.ok(!(await read(admin, directory)).entries.some(row => row.id === grant.id));
+  await read(formerMember, '/cohorts?' + new URLSearchParams({ cohortId, assignmentId }), 404);
+  const current = await request(returningProfessional, professional.uid, '/api/account/preferences');
+  assert.equal(current.lastWorkspaceId, null);
+  assert.ok(!(await serverMarkup(returningProfessional, sourcePage)).includes(material.source.officialUrl));
+  await returningProfessional.goto(base + '/dashboard/home', { waitUntil: 'domcontentloaded' });
+  assert.equal((await liveIdentity(returningProfessional)).workspaceId, professional.workspaceId);
+  assert.match(await serverMarkup(returningProfessional, '/dashboard/learn'), /Preparation request saved/);
+
+  const operation = 'workspace.membership.revoked';
+  const audit = (await read(admin, '/organization/audit?period=7&source=membership')).entries;
+  assert.equal(audit.filter(row => row.operation === operation && row.reference === grant.id).length, 1);
+  const notices = (await read(admin, '/organization/notifications')).items;
+  assert.equal(notices.filter(row => row.operation === operation && row.targetId === grant.id).length, 1);
+  assert.equal(await realm.f.db.outboxEvent.count({ where: { topic: operation, uid: professional.uid, workspaceId } }), 1);
+  note('An owner confirmed removal in People. A lost response retried the same receipt, while a former member’s still-signed-in browser lost the assigned topic and reopened its own saved Learn workspace. One audit entry and one organization update recorded the change.');
+}
+
 async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }) {
   const organization = await account('organization', 'Curriculum administrator');
   const professional = await account('professional', 'Professional learner');
@@ -190,18 +253,20 @@ async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }
   await read(audiences[1], memberRoute + assignmentQuery, 404);
   assert.ok(!(await serverMarkup(learner.page, sourcePage)).includes(material.source.officialUrl));
   assert.equal((await read(audiences[2], memberRoute + assignmentQuery)).selected.id, assignmentId);
+  await verifyMembershipRevocation({ admin, professional, returningProfessional, cohortId, assignmentId, sourcePage, material });
   await command(admin, curriculum, { action: 'withdraw', expectedRevision: 1, assignmentId, confirmed: true });
-  await read(audiences[2], memberRoute + assignmentQuery, 404);
-  assert.deepEqual((await read(audiences[2], memberRoute + cohortQuery)).items, []);
+  await read(audiences[0], memberRoute + assignmentQuery, 404);
+  assert.deepEqual((await read(audiences[0], memberRoute + cohortQuery)).items, []);
   await store.institutionApproval.update({ where: { id: approvalId }, data: { revokedAt: new Date(), revokedByUid: reviewer.uid } });
-  await read(audiences[2], memberRoute, 404);
-  assert.ok(!(await serverMarkup(returningProfessional, sourcePage)).includes(material.source.officialUrl));
+  await read(audiences[0], memberRoute, 404);
+  assert.ok(!(await serverMarkup(teacher.page, sourcePage)).includes(material.source.officialUrl));
   note('Roster removal, assignment withdrawal and approval revocation each closed access on the next authorized read. Member accounts could not open organization administration.');
 }
 
 try {
   Object.assign(process.env, { DATA_CLASSROOM_ENABLED: 'true', DATA_GUARDIAN_ENABLED: 'true', DATA_GUARDIAN_REVIEWER_UIDS: reviewerUid,
-    DATA_ORGANIZATION_ENABLED: 'true', DATA_ORGANIZATION_COHORTS_ENABLED: 'true', DATA_ORGANIZATION_CURRICULUM_ENABLED: 'true' });
+    DATA_ORGANIZATION_ENABLED: 'true', DATA_ORGANIZATION_COHORTS_ENABLED: 'true', DATA_ORGANIZATION_CURRICULUM_ENABLED: 'true',
+    DATA_ORGANIZATION_NOTIFICATIONS_ENABLED: 'true' });
   realm = await startCurriculumRealm({ root, workDir, databaseUrl, note, config: { base, apiPort,
     authHost: '127.0.0.1:' + authPort, firestoreHost: '127.0.0.1:' + firestorePort, hubPort,
     isolatedFrontendBuild: true, productionDocumentsCommit: commit } });

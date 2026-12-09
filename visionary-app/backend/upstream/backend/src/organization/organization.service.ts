@@ -1,15 +1,17 @@
-import { HttpException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { ConflictException, HttpException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { accountDocument } from '../auth/firebase-product/account-storage';
 import { classroomProfileRole } from '../classroom/classroom-contract';
 import { INSTITUTION_INVITATION_POLICY } from '../invitations/institution-approval';
 import { WorkspaceRuntimeConnection } from '../overview/workspace-runtime-connection';
+import { lockAccountWorkspacePreference } from '../preferences/account-preference.store';
+import { membershipRevision } from '../workspaces/membership-revision';
 import { assertWorkspaceRuntimeIdentity } from '../workspaces/workspace-runtime-identity';
 import { cohortUnavailable } from './cohort.contract';
-import { changedAudit, initialAuditPosition, OrganizationAuditCursor, organizationId, type AuditPosition, type OrganizationRole } from './organization.contract';
+import { changedAudit, initialAuditPosition, OrganizationAuditCursor, organizationId, type AuditPosition, type memberRevocation, type OrganizationRole } from './organization.contract';
 
 type Tx = Prisma.TransactionClient;
 type AccountProfile = Awaited<ReturnType<FirebaseProductService['me']>>;
@@ -19,7 +21,8 @@ type AuditRow = {
   actorKind: 'you' | 'owner' | 'member' | 'reviewer' | 'system' | 'former'; actor: string | null;
   resourceType: string; resourceId: string | null; at: Date;
 };
-type Member = { id: string; uid: string; role: OrganizationRole; joinedAt: Date };
+type Grant = { id: string; uid: string; role: OrganizationRole; rowVersion: string; updatedAt: Date };
+type Member = Grant & { joinedAt: Date };
 type View = AuditPosition & { revision: number; approval: string };
 const pageSize = 20;
 const dayMs = 86400000;
@@ -28,6 +31,7 @@ type CurriculumAudience = Pick<Scope, 'id' | 'membership' | 'approval'> & { role
 const topics = {
   'invitation.issued': 'membership', 'invitation.accepted': 'membership', 'invitation.accept': 'membership',
   'invitation.revoked': 'membership', 'invitation.expired': 'membership', 'workspace.membership.left': 'membership',
+  'workspace.membership.revoked': 'membership',
   'workspace.create': 'workspace', 'institution.approved': 'workspace', 'institution.revoked': 'workspace',
   'organization.seats.submitted': 'billing', 'organization.seats.withdrawn': 'billing',
   'organization.cohort.created': 'workspace', 'organization.cohort.updated': 'workspace',
@@ -41,6 +45,9 @@ const topics = {
 const topicSQL = Prisma.join(Object.entries(topics).map(([operation, source]) => Prisma.sql`(${operation}, ${source})`));
 const digest = (parts: unknown[]) => createHash('sha256').update(JSON.stringify(parts)).digest('hex');
 const noAccess = () => new NotFoundException('Choose an approved organization workspace with administrator access.');
+const memberChanged = () => new ConflictException('The workspace membership changed. Refresh People before confirming.');
+const removableGrant = (owner: string, row: Grant) => row.uid !== owner && ['ADMIN', 'MEMBER', 'GUEST'].includes(row.role);
+const grantRevision = (row: Grant) => membershipRevision(row.id, row.rowVersion, row.updatedAt, row.role);
 type ApprovalKey = { membership: string; approval: string; role: string };
 const sameApproval = (first: ApprovalKey | null, latest: ApprovalKey | null) =>
   first?.membership === latest?.membership && first?.approval === latest?.approval && first?.role === latest?.role;
@@ -55,7 +62,15 @@ export async function verifyOrganizationAccess(tx: Tx) {
       AND NOT has_table_privilege('organization_audit_positions', 'DELETE')
       AND NOT has_any_column_privilege('audit_events', 'UPDATE')
       AND NOT has_table_privilege('audit_events', 'DELETE')
-      AND NOT has_table_privilege('audit_events', 'TRUNCATE') AS safe`;
+      AND NOT has_table_privilege('audit_events', 'TRUNCATE')
+      AND has_table_privilege('workspace_memberships', 'DELETE')
+      AND has_column_privilege('persons', 'updatedAt', 'UPDATE')
+      AND has_column_privilege('workspaces', 'updatedAt', 'UPDATE')
+      AND has_column_privilege('workspace_memberships', 'updatedAt', 'UPDATE')
+      AND has_column_privilege('account_preferences', 'lastWorkspaceId', 'UPDATE')
+      AND has_column_privilege('audit_events', 'resourceId', 'INSERT')
+      AND has_column_privilege('command_results', 'resultJson', 'INSERT')
+      AND has_column_privilege('outbox_events', 'payload', 'INSERT') AS safe`;
   if (!result?.safe) throw Error('Organization data access is unavailable.');
 }
 
@@ -165,12 +180,12 @@ export class OrganizationService {
     return this.withApproval(uid, workspaceId, 'workspace', async (tx, scope) => {
       const rows = await tx.$queryRaw<Member[]>`
         WITH roster AS NOT MATERIALIZED (
-          SELECT m.id, m.uid, m.role::text, m."joinedAt" FROM workspace_memberships m
+          SELECT m.id, m.uid, m.role::text, m."joinedAt", m."updatedAt", m.xmin::text AS "rowVersion" FROM workspace_memberships m
           WHERE m."workspaceId"=${scope.id} AND (${role}='all' OR m.role::text=${role})
             AND ((m.role='OWNER' AND m.uid=${scope.owner}) OR m.role<>'OWNER')
             AND NOT EXISTS (SELECT 1 FROM deletion_tombstones d WHERE d.uid=m.uid AND d."resourceType"='person')
         )
-        SELECT id, uid, role, "joinedAt" FROM roster
+        SELECT id, uid, role, "joinedAt", "updatedAt", "rowVersion" FROM roster
         WHERE (${after}::text IS NULL OR (id>${after} AND EXISTS (SELECT 1 FROM roster WHERE id=${after})))
         ORDER BY id ASC LIMIT ${pageSize + 1}`;
       if (after && !rows.length) throw new NotFoundException('Refresh People to open the current membership list.');
@@ -178,9 +193,58 @@ export class OrganizationService {
       const names = await this.displayNames(page.map(row => row.uid));
       return { version: 1, uid, workspaceId, workspaceName: scope.name, role, after,
         entries: page.map(row => ({ id: row.id, role: row.role, name: names.get(row.uid) ?? null,
-          currentAccount: row.uid === uid, joinedAt: row.joinedAt.toISOString() })),
+          currentAccount: row.uid === uid, joinedAt: row.joinedAt.toISOString(),
+          ...(scope.role === 'OWNER' && removableGrant(scope.owner, row) && { membershipRevision: grantRevision(row) }) })),
         nextCursor: rows.length > pageSize ? page[pageSize - 1].id : null,
       };
+    });
+  }
+
+  revokeMember(uid: string, workspaceId: string, command: ReturnType<typeof memberRevocation>) {
+    return this.withApproval(uid, workspaceId, 'workspace', async (tx, scope) => {
+      if (scope.role !== 'OWNER') throw noAccess();
+      const { membershipId, expectedMembershipRevision, commandId } = command;
+      const [candidate] = await tx.$queryRaw<{ uid: string }[]>`
+        SELECT uid FROM workspace_memberships WHERE id=${membershipId} AND "workspaceId"=${scope.id}`;
+      // An account preference write takes this advisory lock before its foreign keys.
+      // Person, workspace and membership locks then follow the invitation order.
+      if (candidate && candidate.uid !== uid) await lockAccountWorkspacePreference(tx, candidate.uid);
+      const actors = [...new Set(candidate ? [uid, candidate.uid] : [uid])];
+      const people = await tx.$queryRaw<{ uid: string }[]>`
+        SELECT uid FROM persons WHERE uid IN (${Prisma.join(actors)}) ORDER BY uid FOR UPDATE`;
+      if (people.length !== actors.length) throw memberChanged();
+      const [workspace] = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM workspaces WHERE id=${scope.id} AND uid=${uid} AND NOT "isPersonal" FOR UPDATE`;
+      if (!workspace || !sameApproval(scope, await this.scope(tx, uid, workspaceId))) throw noAccess();
+
+      const kind = 'workspace.membership.revoked';
+      const key = 'org-member-v1-' + digest([uid, commandId]);
+      const payloadDigest = digest([scope.id, scope.membership, scope.approval, membershipId, expectedMembershipRevision]);
+      const result = { version: 1, uid, workspaceId, commandId, membershipId, membershipRevision: expectedMembershipRevision, state: 'revoked' };
+      const prior = await tx.commandResult.findUnique({ where: { commandId: key },
+        select: { uid: true, workspaceId: true, kind: true, status: true, payloadDigest: true } });
+      if (prior) {
+        if (prior.uid !== uid || prior.workspaceId !== workspaceId || prior.kind !== kind ||
+            prior.status !== 'COMMITTED' || prior.payloadDigest !== payloadDigest) throw memberChanged();
+        return { ...result, replayed: true };
+      }
+
+      const [grant] = await tx.$queryRaw<Grant[]>`
+        SELECT id, uid, role::text, xmin::text AS "rowVersion", "updatedAt" FROM workspace_memberships
+        WHERE id=${membershipId} AND "workspaceId"=${scope.id} FOR UPDATE`;
+      if (!grant || grant.uid !== candidate?.uid || !removableGrant(scope.owner, grant) ||
+          grantRevision(grant) !== expectedMembershipRevision) throw memberChanged();
+      await tx.$executeRaw`DELETE FROM workspace_memberships WHERE id=${grant.id}`;
+      await tx.$executeRaw`UPDATE account_preferences SET "lastWorkspaceId"=NULL, revision=LEAST(revision::bigint+1,2147483647)::int, "updatedAt"=CURRENT_TIMESTAMP
+        ${this.config.get('DATA_WORKSPACE_SETTINGS_ENABLED') === 'true' ? Prisma.sql`, "lastActivityId"=NULL` : Prisma.empty}
+        WHERE uid=${grant.uid} AND "lastWorkspaceId"=${scope.id}`;
+      await tx.$executeRaw`INSERT INTO command_results(id,uid,"workspaceId","commandId",kind,"payloadDigest",status,"committedAt","resultJson")
+        VALUES (${randomUUID()},${uid},${scope.id},${key},${kind},${payloadDigest},'COMMITTED',CURRENT_TIMESTAMP,${JSON.stringify(result)}::jsonb)`;
+      await tx.$executeRaw`INSERT INTO audit_events(id,uid,"workspaceId",operation,"actorType","actorUid","resourceType","resourceId",outcome,"createdAt")
+        VALUES (${randomUUID()},${grant.uid},${scope.id},${kind},'user',${uid},'membership',${grant.id},'SUCCESS',date_trunc('milliseconds',clock_timestamp())::timestamp)`;
+      await tx.$executeRaw`INSERT INTO outbox_events(id,uid,"workspaceId",topic,payload)
+        VALUES (${randomUUID()},${grant.uid},${scope.id},${kind},${JSON.stringify({ membershipId: grant.id })}::jsonb)`;
+      return { ...result, replayed: false };
     });
   }
 

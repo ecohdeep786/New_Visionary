@@ -20,7 +20,9 @@ const column=async(f,name)=>(await f.db.$queryRawUnsafe('SELECT column_name FROM
 
 test('view migrations require invoker privileges and one transactional statement',()=>{
   assert.doesNotThrow(()=>assertTransactionalStatement('CREATE VIEW scoped_feed WITH (security_invoker=true) AS SELECT id FROM audit_events'));
+  assert.doesNotThrow(()=>assertTransactionalStatement('CREATE OR REPLACE VIEW scoped_feed WITH (security_invoker=true) AS SELECT id FROM audit_events'));
   for(const statement of ['CREATE VIEW broad_feed AS SELECT id FROM audit_events',
+    'CREATE OR REPLACE VIEW broad_feed AS SELECT id FROM audit_events',
     'CREATE VIEW broad_feed WITH (security_invoker=false) AS SELECT id FROM audit_events',
     'CREATE VIEW scoped_feed WITH (security_invoker=true) AS SELECT id FROM audit_events; COMMIT']){
     assert.throws(()=>assertTransactionalStatement(statement),/UNSUPPORTED_MIGRATION_STATEMENT/);
@@ -115,7 +117,7 @@ test('continuity and reading positions upgrade a populated domain ledger and ret
   assert.equal((await f.db.$queryRawUnsafe('SELECT count(*) AS count FROM library_reading_positions'))[0].count,0n);
   assert.equal((await readingRunner.applyAll()).applied,0);
   assert.equal((await readingRunner.verify()).consistent,true);
-  const preferences=new MigrationRunner(store,registry);
+  const preferences=new MigrationRunner(store,registry.filter(migration=>migration.version<=27));
   assert.equal((await preferences.applyAll()).applied,1);
   assert.equal(await f.db.accountPreference.count(),0);
   assert.equal((await preferences.applyAll()).applied,0);

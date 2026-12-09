@@ -1139,6 +1139,19 @@
       ],
       "state": "observed"
     },
+    "organizationMembershipRevocation": {
+      "actor": "Current verified organization owner with expected-session binding, Origin, CSRF and a bounded command budget",
+      "workspace": "Current approved non-personal workspace owner. People provides a revision for each removable grant.",
+      "object": "The command locks and checks the exact grant and commits removal, preference cleanup, the receipt and audit event together.",
+      "source": "Only the current workspace membership and its dependent access are used.",
+      "consent": "Replaying a receipt cannot remove a replacement membership. Personal workspace access is evaluated independently.",
+      "stores": [
+        "organizationAudit",
+        "overview",
+        "auth"
+      ],
+      "state": "observed"
+    },
     "organizationAnalytics": {
       "actor": "Current verified organization account with expected-session account match. Capture and position commands require exact Origin and CSRF.",
       "workspace": "Current owner or administrator membership and institution approval grant access to this organization snapshot.",
@@ -2939,6 +2952,13 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "POST /api/workspaces/:workspaceId/organization/people/:membershipId/revoke",
+      "profile": "organizationMembershipRevocation",
+      "controller": "OrganizationController",
+      "sourceFile": "backend/upstream/backend/src/organization/organization.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "POST /api/workspaces/:workspaceId/projects",
       "profile": "projectWrite",
       "controller": "ProjectsController",
@@ -4352,7 +4372,7 @@
     },
     {
       "file": "backend/upstream/backend/src/organization/organization.controller.ts",
-      "sha256Lf": "901b9d4126ec716825bfb58b4c9644e3200745a9fd01a87cdbfde788a3ca2e51"
+      "sha256Lf": "885c38d942bf79749807d2ebe892726006c9523a1914ae7177af5b9019371b18"
     },
     {
       "file": "backend/upstream/backend/src/organization/seat-request.controller.ts",
@@ -4520,7 +4540,7 @@
     },
     {
       "file": "backend/upstream/backend/src/preferences/account-preference.store.ts",
-      "sha256Lf": "b34ade395e3a7dd4651c4064e94abb5542dcc651d5358a4bc928fbed72a6247b"
+      "sha256Lf": "0988e704473f7a25828c8ba59dd65209085a968ed9e8286f1451ddd3b09407f3"
     },
     {
       "file": "backend/upstream/backend/src/preferences/preference-contract.ts",
@@ -4984,7 +5004,7 @@
     },
     {
       "file": "backend/upstream/backend/src/invitations/invitation-store.ts",
-      "sha256Lf": "40e9ec01f501b8c1dc9339b93d2c976fc451ffa738cce0b83e048ee58107bb63"
+      "sha256Lf": "824c3a91dd2e8c4e938aabcee06882e12efb19996cd958014a749ea741d2ea9f"
     },
     {
       "file": "backend/upstream/backend/src/invitations/institution-approval.ts",
@@ -4992,11 +5012,11 @@
     },
     {
       "file": "backend/upstream/backend/src/organization/organization.contract.ts",
-      "sha256Lf": "6c6dc6923334a6c2bab2131bb1bc25ae9fe3a00a72a4b77504f9343d4ce64195"
+      "sha256Lf": "f7e56dd0ac1a3df9ed8cbb8a7db008e0bd6b8ca18ed2878fe1a1ac90a2f1eebb"
     },
     {
       "file": "backend/upstream/backend/src/organization/organization.service.ts",
-      "sha256Lf": "9281c41ddee03b267fab8fc94c869a7b115da3c0d7e6110b7b48b9d0b09a935d"
+      "sha256Lf": "2f15bab17a2c76ba3c79907f143e651daefa0c19f266e6a23fc0c1017be68633"
     },
     {
       "file": "backend/upstream/backend/src/organization/seat-request.contract.ts",
@@ -5036,7 +5056,7 @@
     },
     {
       "file": "backend/upstream/backend/src/organization/organization-notifications.service.ts",
-      "sha256Lf": "7a61d59737d9ff8a9ba4bd5faa80eeda665aa1cbbcb487227b6e3d78cb1b06b9"
+      "sha256Lf": "f66132a50704115bef386d882a123cfea6a8d0b9c790c64b2607b191c1f0b239"
     },
     {
       "file": "backend/upstream/backend/src/organization/organization-export.contract.ts",
@@ -5144,11 +5164,11 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "c5be7b887176c7d5ed7bfa79871e3950bfe5f364fdac8fdc2032996a8486d09c"
+      "sha256Lf": "f8470ce57d748675277cd0d4c9f16b4d378626adb83d4ece484daf6352eb431f"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "3fa67a727f1cd7fe94cbeb12c0a92f92702d7674b96164a3891fd2e78a3ae47c"
+      "sha256Lf": "d142db4c6c63654022b7a184656fc45c1da0dd1aeea142493679e063d4c397b3"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

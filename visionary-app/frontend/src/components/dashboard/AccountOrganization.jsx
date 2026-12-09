@@ -9,6 +9,7 @@ import { auditActions, auditPeriods, auditSelection, auditSources, firstAuditPos
   organizationRoles, orgAuditKey, orgAuditURL, orgPeopleKey, orgPeopleURL, peopleSelection } from '@/services/organizationClient';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 
 const roleNames = { OWNER: 'Owner', ADMIN: 'Administrator', MEMBER: 'Member', GUEST: 'Guest' };
 const sourceNames = { all: 'All sources', membership: 'Membership', workspace: 'Workspace changes', billing: 'Billing', curriculum: 'Curriculum' };
@@ -53,12 +54,51 @@ function OrganizationPage({ area, title, locale, personId, workspaceId, billing,
 
 function People({ client, personId, workspaceId, locale, title, t, view }) {
   const navigate = useNavigate();
+  const cache = useQueryClient();
   const query = useQuery({ queryKey: orgPeopleKey(personId, workspaceId, view),
     queryFn: ({ signal }) => client.people(view, signal), retry: false, retryOnMount: false });
-  if (query.isError) return <Unavailable {...{ title, locale }} description={t(denied(query.error)
-    ? 'Choose an approved organization workspace with administrator access.' : 'Organization records are currently unavailable.')}
-    action={<ProductAction className="mt-4" onClick={() => view.after ? navigate(orgPeopleURL({ ...view, after: null })) : query.refetch()}>{t('Refresh people')}</ProductAction>} />;
+  const [review, setReview] = useState(null);
+  const [removing, setRemoving] = useState(false);
+  const [error, setError] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const operation = useRef(null);
+  useEffect(() => () => operation.current?.abort(), []);
+
+  function changeReview(next) {
+    if (operation.current) return;
+    setReview(next);
+    setError(null);
+    setNotice(null);
+  }
+
+  async function confirmRemoval() {
+    if (!review || operation.current || error === 'changed') return;
+    const controller = new AbortController();
+    operation.current = controller;
+    setRemoving(true);
+    setError(null);
+    try {
+      await client.revokeMember(review.member, review.commandId, controller.signal);
+      if (controller.signal.aborted) return;
+      setReview(null);
+      setNotice(t('Workspace access removed for {name}.', { name: review.name }));
+      await cache.invalidateQueries({ queryKey: ['account', personId, 'organization', workspaceId] });
+    } catch (failure) {
+      if (controller.signal.aborted) return;
+      const changed = [400, 403, 404, 409].includes(failure?.status);
+      setError(changed ? 'changed' : 'retry');
+      if (changed) cache.invalidateQueries({ queryKey: ['account', personId, 'organization', workspaceId, 'people'] });
+    } finally {
+      if (operation.current === controller) operation.current = null;
+      if (!controller.signal.aborted) setRemoving(false);
+    }
+  }
+
   const value = query.data;
+  function refreshPeople() {
+    if (view.after) navigate(orgPeopleURL({ ...view, after: null }), { replace: true });
+    else query.refetch();
+  }
   return <div className="v-page" lang={locale}>
     <header><h1 className="v-title">{title}</h1>{value && <p className="v-muted mt-2">{value.workspaceName}</p>}</header>
     <ProductPanel className="v-filter-bar">
@@ -71,12 +111,25 @@ function People({ client, personId, workspaceId, locale, title, t, view }) {
       </div>
     </ProductPanel>
     {query.isPending && <p className="v-muted" role="status">{t('Loading organization records…')}</p>}
-    {value && <ProductPanel aria-labelledby="organization-members">
+    {notice && <p role="status" className="v-notice">{notice}</p>}
+    {query.isError && <ProductPanel>
+      <p role="alert">{t(denied(query.error) ? 'Choose an approved organization workspace with administrator access.'
+        : 'Organization records are currently unavailable.')}</p>
+      <ProductAction className="mt-3" onClick={refreshPeople}>{t('Refresh people')}</ProductAction>
+    </ProductPanel>}
+    {value && !query.isError && <ProductPanel aria-labelledby="organization-members">
       <h2 className="text-lg font-medium mb-4" id="organization-members">{t('Workspace members')}</h2>
       {value.entries.length ? <table className="w-full text-left text-sm">
         <thead><tr className="v-muted"><th scope="col" className="pb-3 pr-3">{t('Name')}</th><th scope="col" className="pb-3 pr-3">{t('Role')}</th><th scope="col" className="pb-3">{t('Joined')}</th></tr></thead>
         <tbody>{value.entries.map(row => <tr key={row.id} className="border-t">
-          <th scope="row" className="py-3 pr-3 break-words font-medium">{row.name || t(roleNames[row.role])}{row.currentAccount && <span className="v-muted ml-2">{t('You')}</span>}</th>
+          <th scope="row" className="py-3 pr-3 break-words font-medium">{row.name || t(roleNames[row.role])}{row.currentAccount && <span className="v-muted ml-2">{t('You')}</span>}
+            {row.membershipRevision && <div className="mt-2">
+              <ProductAction aria-label={t('Remove access for {name}', { name: row.name || t(roleNames[row.role]) })}
+                onClick={() => changeReview({ member: row, name: row.name || t(roleNames[row.role]), commandId: crypto.randomUUID() })}>
+                {t('Remove access')}
+              </ProductAction>
+            </div>}
+          </th>
           <td className="py-3 pr-3">{t(roleNames[row.role])}</td><td className="py-3"><time dateTime={row.joinedAt}>{dateLabel(locale, row.joinedAt)}</time></td>
         </tr>)}</tbody>
       </table> : <p className="v-muted">{t('No members match this role.')}</p>}
@@ -85,6 +138,20 @@ function People({ client, personId, workspaceId, locale, title, t, view }) {
         {value.nextCursor && <ProductAction to={orgPeopleURL({ ...view, after: value.nextCursor })}>{t('Next page')}</ProductAction>}
       </nav>}
     </ProductPanel>}
+    <Dialog open={!!review} onOpenChange={open => { if (!open) changeReview(null); }}>
+      {review && <DialogContent lang={locale}>
+        <DialogTitle>{t('Remove access for {name}?', { name: review.name })}</DialogTitle>
+        <DialogDescription>{t('Their access to this workspace and its cohorts ends when you confirm.')}</DialogDescription>
+        {error && <p role="alert">{t(error === 'changed' ? 'The membership changed. Refresh People to review it again.'
+          : 'The change could not be confirmed. Retry to check the same request.')}</p>}
+        <div className="flex flex-wrap gap-2">
+          <ProductAction onClick={() => changeReview(null)} disabled={removing}>{t('Cancel')}</ProductAction>
+          <ProductAction variant="primary" busy={removing} disabled={error === 'changed'} onClick={confirmRemoval}>
+            {error === 'retry' ? t('Retry confirmation') : t('Confirm removal')}
+          </ProductAction>
+        </div>
+      </DialogContent>}
+    </Dialog>
   </div>;
 }
 

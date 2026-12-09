@@ -30,7 +30,8 @@ const noticeColumns = Prisma.sql`n.id,n.operation,n.section,n.target_id AS "targ
 
 export async function verifyOrganizationNotificationsAccess(tx: Tx) {
   const [result] = await tx.$queryRaw<{ safe: boolean }[]>`
-    SELECT has_table_privilege('organization_notifications','SELECT')
+    SELECT strpos(pg_get_viewdef(to_regclass('organization_notifications')), 'workspace.membership.revoked') > 0
+      AND has_table_privilege('organization_notifications','SELECT')
       AND NOT has_any_column_privilege('organization_notifications','INSERT,UPDATE')
       AND NOT has_table_privilege('organization_notifications','DELETE,TRUNCATE,TRIGGER')
       AND has_table_privilege('organization_notification_reads','SELECT')

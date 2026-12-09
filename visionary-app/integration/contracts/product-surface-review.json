@@ -183,7 +183,7 @@
       "execution": "server",
       "reason": "Approves organization roster and audit reads against the current institution and workspace membership. Saves audit filters and page position with revision checks.",
       "followUp": ["SCOPE-06", "SYNC-02"],
-      "endpoints": ["GET /api/workspaces/:workspaceId/organization/people","GET /api/workspaces/:workspaceId/organization/audit","POST /api/workspaces/:workspaceId/organization/audit/position"]
+      "endpoints": ["GET /api/workspaces/:workspaceId/organization/people","POST /api/workspaces/:workspaceId/organization/people/:membershipId/revoke","GET /api/workspaces/:workspaceId/organization/audit","POST /api/workspaces/:workspaceId/organization/audit/position"]
     },
     "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx": {
       "profile": "authenticated-account",

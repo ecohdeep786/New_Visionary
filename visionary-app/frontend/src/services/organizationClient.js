@@ -21,6 +21,7 @@ export const auditActions = {
   'organization.report_export.failed': 'Report export failed',
   'organization.report_export.download_authorized': 'Report download authorized',
   'invitation.revoked': 'Invitation revoked', 'invitation.expired': 'Invitation expired', 'workspace.membership.left': 'Member left',
+  'workspace.membership.revoked': 'Workspace access removed',
 };
 
 const malformed = () => Object.assign(new Error('Organization records could not be confirmed.'), { status: 503 });
@@ -29,6 +30,7 @@ const optional = (value, valid) => value === null || valid(value);
 const iso = value => typeof value === 'string' && value.length === 24 && Number.isFinite(Date.parse(value));
 const text = (value, limit) => typeof value === 'string' && value.trim().length > 0 && value.length <= limit;
 const cursor = value => typeof value === 'string' && cursorToken.test(value);
+const membershipRevision = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 const revision = value => Number.isInteger(value) && value >= 0 && value <= 2147483647;
 
 export function auditSelection(params) {
@@ -80,7 +82,18 @@ export function organizationClient(uid, workspaceId, currentAccount, request = t
           !optional(result.nextCursor, id) || result.nextCursor === view.after && result.nextCursor !== null ||
           !Array.isArray(result.entries) || result.entries.length > 20 ||
           result.entries.some(row => !id(row?.id) || !optional(row.name, name => text(name, 120)) ||
-            !organizationRoles.includes(row.role) || typeof row.currentAccount !== 'boolean' || !iso(row.joinedAt))) throw malformed();
+            !organizationRoles.includes(row.role) || typeof row.currentAccount !== 'boolean' || !iso(row.joinedAt) ||
+            row.membershipRevision !== undefined && (row.currentAccount || row.role === 'OWNER' ||
+              !membershipRevision(row.membershipRevision)))) throw malformed();
+      return result;
+    },
+    async revokeMember(member, commandId, signal) {
+      if (!id(member?.id) || !membershipRevision(member.membershipRevision)) throw malformed();
+      const result = await send('/people/' + encodeURIComponent(member.id) + '/revoke', signal,
+        { version: 1, commandId, expectedMembershipRevision: member.membershipRevision, confirmed: true });
+      if (result.commandId !== commandId || result.membershipId !== member.id ||
+          result.membershipRevision !== member.membershipRevision || result.state !== 'revoked' ||
+          typeof result.replayed !== 'boolean') throw malformed();
       return result;
     },
     async audit(view, signal) {

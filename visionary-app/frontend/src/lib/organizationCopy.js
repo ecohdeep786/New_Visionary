@@ -1,6 +1,15 @@
 import {roleNotificationCopy} from './roleNotificationCopy.js';
 
 const entries = [
+ ["Remove access", "पहुँच हटाएँ", "প্রবেশাধিকার সরান"],
+ ["Remove access for {name}", "{name} की पहुँच हटाएँ", "{name}-এর প্রবেশাধিকার সরান"],
+ ["Remove access for {name}?", "{name} की पहुँच हटाएँ?", "{name}-এর প্রবেশাধিকার সরাবেন?"],
+ ["Their access to this workspace and its cohorts ends when you confirm.", "पुष्टि करते ही इस कार्यक्षेत्र और इसके समूहों तक उनकी पहुँच समाप्त हो जाएगी।", "নিশ্চিত করলে এই কর্মক্ষেত্র ও এর দলগুলিতে তাঁদের প্রবেশাধিকার শেষ হবে।"],
+ ["Confirm removal", "हटाने की पुष्टि करें", "সরানোর বিষয়টি নিশ্চিত করুন"],
+ ["Workspace access removed", "कार्यक्षेत्र की पहुँच हटाई गई", "কর্মক্ষেত্রের প্রবেশাধিকার সরানো হয়েছে"],
+ ["Workspace access removed for {name}.", "{name} की कार्यक्षेत्र तक पहुँच हटा दी गई।", "{name}-এর কর্মক্ষেত্রের প্রবেশাধিকার সরানো হয়েছে।"],
+ ["The membership changed. Refresh People to review it again.", "सदस्यता बदल गई है। फिर से देखने के लिए लोग सूची रीफ़्रेश करें।", "সদস্যপদ বদলেছে। আবার দেখতে সদস্য তালিকা হালনাগাদ করুন।"],
+ ["The change could not be confirmed. Retry to check the same request.", "बदलाव की पुष्टि नहीं हो सकी। उसी अनुरोध को जाँचने के लिए फिर प्रयास करें।", "পরিবর্তন নিশ্চিত করা যায়নি। একই অনুরোধ যাচাই করতে আবার চেষ্টা করুন।"],
  ['Report export','रिपोर्ट का निर्यात','প্রতিবেদন রপ্তানি'],
  ['Prepare report export','रिपोर्ट निर्यात तैयार करें','প্রতিবেদন রপ্তানির জন্য প্রস্তুত করুন'],
  ['Export queued.','निर्यात कतार में है।','রপ্তানি সারিতে আছে।'],

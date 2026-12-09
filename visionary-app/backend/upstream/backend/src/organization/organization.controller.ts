@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import type { Request } from 'express';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
-import { auditQuery, peopleQuery, positionCommand } from './organization.contract';
+import { auditQuery, memberRevocation, peopleQuery, positionCommand } from './organization.contract';
 import { OrganizationService } from './organization.service';
 
 @Controller('workspaces/:workspaceId/organization')
@@ -18,6 +18,18 @@ export class OrganizationController extends ProductRequestAuthority {
     const { uid } = await this.commandAccount(req, false);
     await this.service.rateLimit('organization-people', uid, 45);
     return this.organization.people(uid, workspaceId, peopleQuery(query));
+  }
+
+  @Post('people/:membershipId/revoke')
+  @HttpCode(200)
+  @Header('Cache-Control', 'private, no-store')
+  async revokeMember(@Req() req: Request, @Param('workspaceId') workspaceId: string, @Param('membershipId') id: string,
+    @Body() input: unknown) {
+    this.csrf(req);
+    const { uid } = await this.commandAccount(req, false);
+    const command = memberRevocation(id, input);
+    await this.service.rateLimit('organization-member-revocation', uid, 15);
+    return this.organization.revokeMember(uid, workspaceId, command);
   }
 
   @Get('audit')

@@ -8792,17 +8792,21 @@
         "frontend/src/components/dashboard/AccountGuardian.jsx:32:7",
         "frontend/src/components/dashboard/AccountGuardian.jsx:44:27",
         "frontend/src/components/dashboard/AccountGuardian.jsx:90:9",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:60:13",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:67:9",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:158:7",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:163:7",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:165:11",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:169:11",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:174:9",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:179:27",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:192:36",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:202:25",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:203:25",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:107:9",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:118:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:127:15",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:141:5",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:148:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:149:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:225:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:230:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:232:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:236:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:241:9",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:246:27",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:259:36",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:269:25",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:270:25",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
@@ -9620,17 +9624,21 @@
         "frontend/src/components/dashboard/AccountGuardian.jsx:32:7",
         "frontend/src/components/dashboard/AccountGuardian.jsx:44:27",
         "frontend/src/components/dashboard/AccountGuardian.jsx:90:9",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:60:13",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:67:9",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:158:7",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:163:7",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:165:11",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:169:11",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:174:9",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:179:27",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:192:36",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:202:25",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:203:25",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:107:9",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:118:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:127:15",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:141:5",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:148:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:149:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:225:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:230:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:232:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:236:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:241:9",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:246:27",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:259:36",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:269:25",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:270:25",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
@@ -9858,17 +9866,21 @@
         "frontend/src/components/dashboard/AccountGuardian.jsx:32:7",
         "frontend/src/components/dashboard/AccountGuardian.jsx:44:27",
         "frontend/src/components/dashboard/AccountGuardian.jsx:90:9",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:60:13",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:67:9",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:158:7",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:163:7",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:165:11",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:169:11",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:174:9",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:179:27",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:192:36",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:202:25",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:203:25",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:107:9",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:118:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:127:15",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:141:5",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:148:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:149:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:225:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:230:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:232:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:236:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:241:9",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:246:27",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:259:36",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:269:25",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:270:25",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
@@ -10096,17 +10108,21 @@
         "frontend/src/components/dashboard/AccountGuardian.jsx:32:7",
         "frontend/src/components/dashboard/AccountGuardian.jsx:44:27",
         "frontend/src/components/dashboard/AccountGuardian.jsx:90:9",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:60:13",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:67:9",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:158:7",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:163:7",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:165:11",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:169:11",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:174:9",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:179:27",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:192:36",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:202:25",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:203:25",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:107:9",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:118:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:127:15",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:141:5",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:148:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:149:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:225:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:230:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:232:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:236:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:241:9",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:246:27",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:259:36",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:269:25",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:270:25",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
@@ -12876,17 +12892,21 @@
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx:84:5",
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx:96:13",
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx:100:29",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:60:13",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:67:9",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:158:7",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:163:7",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:165:11",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:169:11",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:174:9",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:179:27",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:192:36",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:202:25",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:203:25",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:107:9",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:118:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:127:15",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:141:5",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:148:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:149:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:225:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:230:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:232:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:236:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:241:9",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:246:27",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:259:36",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:269:25",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:270:25",
         "frontend/src/components/dashboard/AccountOrganizationNotifications.jsx:55:15",
         "frontend/src/components/dashboard/AccountOrganizationNotifications.jsx:160:41",
         "frontend/src/components/dashboard/AccountOrganizationNotifications.jsx:166:7",
@@ -13121,17 +13141,21 @@
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx:84:5",
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx:96:13",
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx:100:29",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:60:13",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:67:9",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:158:7",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:163:7",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:165:11",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:169:11",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:174:9",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:179:27",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:192:36",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:202:25",
-        "frontend/src/components/dashboard/AccountOrganization.jsx:203:25",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:107:9",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:118:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:127:15",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:141:5",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:148:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:149:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:225:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:230:7",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:232:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:236:11",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:241:9",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:246:27",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:259:36",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:269:25",
+        "frontend/src/components/dashboard/AccountOrganization.jsx:270:25",
         "frontend/src/components/dashboard/AccountOrganizationNotifications.jsx:55:15",
         "frontend/src/components/dashboard/AccountOrganizationNotifications.jsx:160:41",
         "frontend/src/components/dashboard/AccountOrganizationNotifications.jsx:166:7",
@@ -16317,7 +16341,7 @@
       "controller": "OrganizationController",
       "handler": "audit",
       "file": "backend/upstream/backend/src/organization/organization.controller.ts",
-      "line": 23,
+      "line": 35,
       "column": 3
     },
     {
@@ -16326,7 +16350,7 @@
       "controller": "OrganizationController",
       "handler": "position",
       "file": "backend/upstream/backend/src/organization/organization.controller.ts",
-      "line": 31,
+      "line": 43,
       "column": 3
     },
     {
@@ -16426,6 +16450,15 @@
       "handler": "people",
       "file": "backend/upstream/backend/src/organization/organization.controller.ts",
       "line": 15,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/:workspaceId/organization/people/:membershipId/revoke",
+      "controller": "OrganizationController",
+      "handler": "revokeMember",
+      "file": "backend/upstream/backend/src/organization/organization.controller.ts",
+      "line": 23,
       "column": 3
     },
     {
@@ -20317,51 +20350,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:60:13",
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:107:9",
       "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
-      "line": 60,
-      "column": 13,
-      "tag": "ProductAction",
-      "events": [
-        {
-          "event": "onClick",
-          "expression": "{() => view.after ? navigate(orgPeopleURL({ ...view, after: null })) : query.refetch()}"
-        }
-      ],
-      "calls": [
-        "navigate",
-        "orgPeopleURL",
-        "query.refetch"
-      ],
-      "disabled": null,
-      "declarationSha256": "832247dce570bdd498a114bcb172b2832beaee1acf32b33743f9d0da61bc9742",
-      "routeIds": [
-        "/dashboard/connections",
-        "/dashboard/child",
-        "/dashboard/reports",
-        "/dashboard/people",
-        "/dashboard/notifications",
-        "/dashboard/audit"
-      ],
-      "reviewProfile": "authenticated-account",
-      "state": "connected",
-      "execution": "server",
-      "classificationReason": "Approves organization roster and audit reads against the current institution and workspace membership. Saves audit filters and page position with revision checks.",
-      "followUp": [
-        "SCOPE-06",
-        "SYNC-02"
-      ],
-      "endpointEvidence": [
-        "GET /api/workspaces/:workspaceId/organization/people",
-        "GET /api/workspaces/:workspaceId/organization/audit",
-        "POST /api/workspaces/:workspaceId/organization/audit/position"
-      ],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:67:9",
-      "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
-      "line": 67,
+      "line": 107,
       "column": 9,
       "tag": "select",
       "events": [
@@ -20394,15 +20385,219 @@
       ],
       "endpointEvidence": [
         "GET /api/workspaces/:workspaceId/organization/people",
+        "POST /api/workspaces/:workspaceId/organization/people/:membershipId/revoke",
         "GET /api/workspaces/:workspaceId/organization/audit",
         "POST /api/workspaces/:workspaceId/organization/audit/position"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:158:7",
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:118:7",
       "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
-      "line": 158,
+      "line": 118,
+      "column": 7,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{refreshPeople}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "7392d88cafa6f1a00ddccc51f8d37bbb2cc87bb38f2666d7efa02cf2538d46ac",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Approves organization roster and audit reads against the current institution and workspace membership. Saves audit filters and page position with revision checks.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/people",
+        "POST /api/workspaces/:workspaceId/organization/people/:membershipId/revoke",
+        "GET /api/workspaces/:workspaceId/organization/audit",
+        "POST /api/workspaces/:workspaceId/organization/audit/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:127:15",
+      "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
+      "line": 127,
+      "column": 15,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => changeReview({ member: row, name: row.name || t(roleNames[row.role]), commandId: crypto.randomUUID() })}"
+        }
+      ],
+      "calls": [
+        "changeReview",
+        "crypto.randomUUID",
+        "t"
+      ],
+      "disabled": null,
+      "declarationSha256": "7e5b597cd8aa937412d877e9f7923b2259290877170cd1262681dfe1bf921d6c",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Approves organization roster and audit reads against the current institution and workspace membership. Saves audit filters and page position with revision checks.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/people",
+        "POST /api/workspaces/:workspaceId/organization/people/:membershipId/revoke",
+        "GET /api/workspaces/:workspaceId/organization/audit",
+        "POST /api/workspaces/:workspaceId/organization/audit/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:141:5",
+      "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
+      "line": 141,
+      "column": 5,
+      "tag": "Dialog",
+      "events": [
+        {
+          "event": "onOpenChange",
+          "expression": "{open => { if (!open) changeReview(null); }}"
+        }
+      ],
+      "calls": [
+        "changeReview"
+      ],
+      "disabled": null,
+      "declarationSha256": "eca1f306e07afa9658e21df4ee1a2e2ae02ea76cd3ddc275ce2e278b9f050529",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Approves organization roster and audit reads against the current institution and workspace membership. Saves audit filters and page position with revision checks.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/people",
+        "POST /api/workspaces/:workspaceId/organization/people/:membershipId/revoke",
+        "GET /api/workspaces/:workspaceId/organization/audit",
+        "POST /api/workspaces/:workspaceId/organization/audit/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:148:11",
+      "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
+      "line": 148,
+      "column": 11,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => changeReview(null)}"
+        }
+      ],
+      "calls": [
+        "changeReview"
+      ],
+      "disabled": "disabled={removing}",
+      "declarationSha256": "f591ed6842051f5fd630d5c65756d8c42f3be2c6e6e667b6acf5cca66fd5e908",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Approves organization roster and audit reads against the current institution and workspace membership. Saves audit filters and page position with revision checks.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/people",
+        "POST /api/workspaces/:workspaceId/organization/people/:membershipId/revoke",
+        "GET /api/workspaces/:workspaceId/organization/audit",
+        "POST /api/workspaces/:workspaceId/organization/audit/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:149:11",
+      "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
+      "line": 149,
+      "column": 11,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{confirmRemoval}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={error === 'changed'}",
+      "declarationSha256": "7a34ceb1f1afa1c255cc753c050efaec6899cf999e3598a02a92cc4ce9d2d74a",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Approves organization roster and audit reads against the current institution and workspace membership. Saves audit filters and page position with revision checks.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/people",
+        "POST /api/workspaces/:workspaceId/organization/people/:membershipId/revoke",
+        "GET /api/workspaces/:workspaceId/organization/audit",
+        "POST /api/workspaces/:workspaceId/organization/audit/position"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:225:7",
+      "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
+      "line": 225,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -20435,15 +20630,16 @@
       ],
       "endpointEvidence": [
         "GET /api/workspaces/:workspaceId/organization/people",
+        "POST /api/workspaces/:workspaceId/organization/people/:membershipId/revoke",
         "GET /api/workspaces/:workspaceId/organization/audit",
         "POST /api/workspaces/:workspaceId/organization/audit/position"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:163:7",
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:230:7",
       "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
-      "line": 163,
+      "line": 230,
       "column": 7,
       "tag": "form",
       "events": [
@@ -20473,15 +20669,16 @@
       ],
       "endpointEvidence": [
         "GET /api/workspaces/:workspaceId/organization/people",
+        "POST /api/workspaces/:workspaceId/organization/people/:membershipId/revoke",
         "GET /api/workspaces/:workspaceId/organization/audit",
         "POST /api/workspaces/:workspaceId/organization/audit/position"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:165:11",
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:232:11",
       "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
-      "line": 165,
+      "line": 232,
       "column": 11,
       "tag": "select",
       "events": [],
@@ -20506,15 +20703,16 @@
       ],
       "endpointEvidence": [
         "GET /api/workspaces/:workspaceId/organization/people",
+        "POST /api/workspaces/:workspaceId/organization/people/:membershipId/revoke",
         "GET /api/workspaces/:workspaceId/organization/audit",
         "POST /api/workspaces/:workspaceId/organization/audit/position"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:169:11",
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:236:11",
       "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
-      "line": 169,
+      "line": 236,
       "column": 11,
       "tag": "select",
       "events": [],
@@ -20539,15 +20737,16 @@
       ],
       "endpointEvidence": [
         "GET /api/workspaces/:workspaceId/organization/people",
+        "POST /api/workspaces/:workspaceId/organization/people/:membershipId/revoke",
         "GET /api/workspaces/:workspaceId/organization/audit",
         "POST /api/workspaces/:workspaceId/organization/audit/position"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:174:9",
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:241:9",
       "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
-      "line": 174,
+      "line": 241,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -20579,15 +20778,16 @@
       ],
       "endpointEvidence": [
         "GET /api/workspaces/:workspaceId/organization/people",
+        "POST /api/workspaces/:workspaceId/organization/people/:membershipId/revoke",
         "GET /api/workspaces/:workspaceId/organization/audit",
         "POST /api/workspaces/:workspaceId/organization/audit/position"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:179:27",
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:246:27",
       "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
-      "line": 179,
+      "line": 246,
       "column": 27,
       "tag": "ProductAction",
       "events": [
@@ -20619,15 +20819,16 @@
       ],
       "endpointEvidence": [
         "GET /api/workspaces/:workspaceId/organization/people",
+        "POST /api/workspaces/:workspaceId/organization/people/:membershipId/revoke",
         "GET /api/workspaces/:workspaceId/organization/audit",
         "POST /api/workspaces/:workspaceId/organization/audit/position"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:192:36",
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:259:36",
       "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
-      "line": 192,
+      "line": 259,
       "column": 36,
       "tag": "ProductAction",
       "events": [
@@ -20659,15 +20860,16 @@
       ],
       "endpointEvidence": [
         "GET /api/workspaces/:workspaceId/organization/people",
+        "POST /api/workspaces/:workspaceId/organization/people/:membershipId/revoke",
         "GET /api/workspaces/:workspaceId/organization/audit",
         "POST /api/workspaces/:workspaceId/organization/audit/position"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:202:25",
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:269:25",
       "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
-      "line": 202,
+      "line": 269,
       "column": 25,
       "tag": "ProductAction",
       "events": [
@@ -20699,15 +20901,16 @@
       ],
       "endpointEvidence": [
         "GET /api/workspaces/:workspaceId/organization/people",
+        "POST /api/workspaces/:workspaceId/organization/people/:membershipId/revoke",
         "GET /api/workspaces/:workspaceId/organization/audit",
         "POST /api/workspaces/:workspaceId/organization/audit/position"
       ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:203:25",
+      "id": "frontend/src/components/dashboard/AccountOrganization.jsx:270:25",
       "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
-      "line": 203,
+      "line": 270,
       "column": 25,
       "tag": "ProductAction",
       "events": [
@@ -20739,6 +20942,7 @@
       ],
       "endpointEvidence": [
         "GET /api/workspaces/:workspaceId/organization/people",
+        "POST /api/workspaces/:workspaceId/organization/people/:membershipId/revoke",
         "GET /api/workspaces/:workspaceId/organization/audit",
         "POST /api/workspaces/:workspaceId/organization/audit/position"
       ],
@@ -66161,7 +66365,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
-      "sourceSha256": "eeac17b6ee5745ae581e265c78134d692776e8b5bdb14a62c4fc9e767c4c7ea4"
+      "sourceSha256": "ea1bffd38fce2be7c2397f30459bd2afd9dfbb8a097e9edb577f307f2f100459"
     },
     {
       "file": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
@@ -67261,7 +67465,7 @@
     },
     {
       "file": "frontend/src/lib/organizationCopy.js",
-      "sourceSha256": "019f2199ef90345d2723dfa7f4a4da749bb437ec2dc9481a7f74bcd8cabd04ee"
+      "sourceSha256": "dcc07ad722c577e76ac9de05b3e53c6cf080d96fe9884402b637129d8998c13a"
     },
     {
       "file": "frontend/src/lib/PageMeta.jsx",
@@ -67741,7 +67945,7 @@
     },
     {
       "file": "frontend/src/services/organizationClient.js",
-      "sourceSha256": "9fdb11b43d639ff0576667a60e8e5079456d3f7c0877ab97cffb287654ba09e7"
+      "sourceSha256": "e4b4512a9ea0475760f5a888a2c2a30dce3414b4b8f7a4b38ea4cb6409ea5c04"
     },
     {
       "file": "frontend/src/services/organizationCohortsClient.js",
@@ -67983,7 +68187,7 @@
     },
     {
       "file": "backend/upstream/backend/src/organization/organization.controller.ts",
-      "sourceSha256": "901b9d4126ec716825bfb58b4c9644e3200745a9fd01a87cdbfde788a3ca2e51"
+      "sourceSha256": "885c38d942bf79749807d2ebe892726006c9523a1914ae7177af5b9019371b18"
     },
     {
       "file": "backend/upstream/backend/src/organization/seat-request.controller.ts",
@@ -68231,6 +68435,7 @@
         ],
         "endpoints": [
           "GET /api/workspaces/:workspaceId/organization/people",
+          "POST /api/workspaces/:workspaceId/organization/people/:membershipId/revoke",
           "GET /api/workspaces/:workspaceId/organization/audit",
           "POST /api/workspaces/:workspaceId/organization/audit/position"
         ]
@@ -71903,12 +72108,12 @@
   },
   "counts": {
     "routes": 72,
-    "registeredEndpoints": 247,
-    "controlDeclarations": 1351,
-    "routeReachableDeclarations": 1298,
+    "registeredEndpoints": 248,
+    "controlDeclarations": 1355,
+    "routeReachableDeclarations": 1302,
     "controlFiles": 198,
     "states": {
-      "connected": 1215,
+      "connected": 1219,
       "preview": 18,
       "missing": 58,
       "intentionally-unreleased": 60

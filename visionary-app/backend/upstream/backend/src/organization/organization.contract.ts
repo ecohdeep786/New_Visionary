@@ -57,6 +57,17 @@ export function peopleQuery(input: unknown) {
   return { role: role as OrganizationRole | 'all', after: after as string | null };
 }
 
+export function memberRevocation(membershipId: string, body: unknown) {
+  const { version, commandId, expectedMembershipRevision, confirmed } =
+    object(body, ['version', 'commandId', 'expectedMembershipRevision', 'confirmed']);
+  if (!organizationId.test(membershipId) || version !== 1 || confirmed !== true ||
+      typeof commandId !== 'string' || !/^[A-Za-z0-9_-]{16,100}$/.test(commandId) ||
+      typeof expectedMembershipRevision !== 'string' || !/^[a-f0-9]{64}$/.test(expectedMembershipRevision)) {
+    throw new BadRequestException('Confirm the current workspace membership before removing access.');
+  }
+  return { membershipId, commandId, expectedMembershipRevision };
+}
+
 export class OrganizationAuditCursor {
   constructor(private readonly secret: string, private readonly scope: readonly string[], private readonly position: AuditPosition) {
     if (secret.length < 32) throw Error('Organization cursor identity is unavailable.');

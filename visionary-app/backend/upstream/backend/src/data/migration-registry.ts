@@ -26,7 +26,7 @@ export function assertTransactionalStatement(sql:string):void {
   }
   // Read views inherit only the caller's privileges. Default-owner views
   // would let a runtime read audit fields outside its grants.
-  const invokerView=/^CREATE\s+VIEW\s+[A-Za-z_][A-Za-z0-9_]*\s+WITH\s*\(\s*security_invoker\s*=\s*true\s*\)\s+AS\s+SELECT\b/i;
+  const invokerView=/^CREATE\s+(?:OR\s+REPLACE\s+)?VIEW\s+[A-Za-z_][A-Za-z0-9_]*\s+WITH\s*\(\s*security_invoker\s*=\s*true\s*\)\s+AS\s+SELECT\b/i;
   if(!invokerView.test(prefix)&&!/^(?:CREATE\s+(?:UNIQUE\s+)?(?:TABLE|INDEX|TYPE)\b|ALTER\s+TABLE\b|DROP\s+(?:TABLE|INDEX|TYPE)\b|INSERT\s+INTO\b)/i.test(prefix))
     throw Error('UNSUPPORTED_MIGRATION_STATEMENT');
 }
@@ -111,7 +111,8 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
   const classworkDraftTransfer=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261209000061_classwork_draft_transfer/migration.sql'),'utf8'));
   const classworkStudyTransfer=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261209000062_classwork_study_transfer/migration.sql'),'utf8'));
   const organizationTopicReference=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261209000063_organization_topic_reference/migration.sql'),'utf8'));
-  for (const statements of [organizationTopicReference, classworkStudyTransfer, classworkDraftTransfer, guideVoiceClips, publishedStudies, guideAskRuns, projectLearningOrigin, roleHomeTimestamps, supportIntakes, guideSavedView, classroomEditorPositions, guideConversationTransfer, projectDraftTransfer, guardianReports, continuity, accountPreference, localLearning, guide, projectSources, classworkStudy, classroomCurriculum, classroomAssessment, classroomGuide, career, accountUpdates, settings, organizationNotifications, organizationReportExports]) {
+  const organizationMembershipEvents=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261209000064_organization_membership_events/migration.sql'),'utf8'));
+  for (const statements of [organizationMembershipEvents, organizationTopicReference, classworkStudyTransfer, classworkDraftTransfer, guideVoiceClips, publishedStudies, guideAskRuns, projectLearningOrigin, roleHomeTimestamps, supportIntakes, guideSavedView, classroomEditorPositions, guideConversationTransfer, projectDraftTransfer, guardianReports, continuity, accountPreference, localLearning, guide, projectSources, classworkStudy, classroomCurriculum, classroomAssessment, classroomGuide, career, accountUpdates, settings, organizationNotifications, organizationReportExports]) {
     if (statements[0]?.trim() !== 'BEGIN' || statements.at(-1)?.trim() !== 'COMMIT') throw Error('INVALID_SQL_ARTIFACT');
   }
   return [registerMigration({version:1,name:'data-01-workspace-domain',requires:[],statements:splitSql(sql),reversible:false}),
@@ -175,5 +176,6 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
     registerMigration({version:60,name:'guide-voice-clips',requires:[56],statements:guideVoiceClips.slice(1,-1),reversible:false}),
     registerMigration({version:61,name:'classwork-draft-transfer',requires:[50,51],statements:classworkDraftTransfer.slice(1,-1),reversible:false}),
     registerMigration({version:62,name:'classwork-study-transfer',requires:[61],statements:classworkStudyTransfer.slice(1,-1),reversible:false}),
-    registerMigration({version:63,name:'organization-topic-reference',requires:[44],statements:organizationTopicReference.slice(1,-1),reversible:false})];
+    registerMigration({version:63,name:'organization-topic-reference',requires:[44],statements:organizationTopicReference.slice(1,-1),reversible:false}),
+    registerMigration({version:64,name:'organization-membership-events',requires:[46],statements:organizationMembershipEvents.slice(1,-1),reversible:false})];
 }

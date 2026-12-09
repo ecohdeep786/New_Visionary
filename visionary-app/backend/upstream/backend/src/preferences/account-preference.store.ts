@@ -34,10 +34,14 @@ async function preference(tx: Tx, uid: string) {
   return row;
 }
 
-async function lockPreference(tx: Tx, uid: string) {
-  // One lock also serializes first writes with the original workspace picker.
+export async function lockAccountWorkspacePreference(tx: Tx, uid: string) {
   await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(
     hashtextextended('account-workspace-preference:' || ${uid}::text, 0))`;
+}
+
+async function lockPreference(tx: Tx, uid: string) {
+  // One lock also serializes first writes with the original workspace picker.
+  await lockAccountWorkspacePreference(tx, uid);
   await account(tx, uid);
 }
 
