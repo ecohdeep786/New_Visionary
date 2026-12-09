@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import fixture from './postgres-fixture.cjs';
+
+const { backend, req, stagingDatabase } = fixture;
+const { canonicalMigrations, splitSql } = req('./dist/src/data/migration-registry.js');
+const { MigrationRunner } = req('./dist/src/data/migration-runner.js');
+const { GuardianDatabase, verifyGuardianAccess } = req('./dist/src/guardian/guardian.database.js');
+const { GuardianService } = req('./dist/src/guardian/guardian.service.js');
+
+test('Family Home restores an older saved report and hides it when consent ends', async t => {
+  const environment = await stagingDatabase();
+  t.after(() => environment.close());
+  const { db, runtime, config, runtimeRole, schema } = environment;
+  const migrations = canonicalMigrations(backend);
+  await new MigrationRunner(environment.store(), migrations.filter(migration => migration.version < 54)).applyAll();
+  const role = '"' + runtimeRole + '"';
+  await db.$executeRawUnsafe('GRANT SELECT ON persons,workspaces,workspace_memberships,deletion_tombstones TO ' + role);
+  for (const [table, column] of [['persons', 'uid'], ['workspaces', 'id'], ['workspace_memberships', 'id']]) {
+    await db.$executeRawUnsafe('GRANT UPDATE (' + column + ') ON ' + table + ' TO ' + role);
+  }
+  const grants = async directory => {
+    const sql = readFileSync('infrastructure/gcp/' + directory + '/grants.sql', 'utf8');
+    for (const statement of splitSql(sql.replace(/^--.*$/gm, ''))) {
+      await db.$executeRawUnsafe(statement.replaceAll('product.', '"' + schema + '".').replaceAll('WORKSPACE_ROLE', role));
+    }
+  };
+  await grants('guardian-reports');
+
+  const guardian = { uid: 'test-report-guardian', workspaceId: 'test-guardian-space', role: 'guardian' };
+  const learner = { uid: 'test-report-learner', workspaceId: 'test-learner-space' };
+  for (const account of [guardian, learner]) {
+    await db.person.create({ data: { uid: account.uid } });
+    await db.workspace.create({ data: { id: account.workspaceId, uid: account.uid, name: 'Personal workspace',
+      slug: account.workspaceId, isPersonal: true, memberships: { create: { uid: account.uid, role: 'OWNER', source: 'direct' } } } });
+  }
+  const reviewer = 'test-report-reviewer';
+  const report = (offset, title) => ({ linkId: randomUUID(), snapshotId: randomUUID(), offset, title });
+  const first = report(30, 'Saved report name');
+  const latest = report(1, 'Newest report name');
+  const others = Array.from({ length: 20 }, (_, offset) => report(offset + 2, 'Other report'));
+  for (const { linkId, snapshotId, offset, title } of [first, latest, ...others]) {
+    await db.$executeRaw`INSERT INTO guardian_links
+      (id,learner_uid,learner_workspace,guardian_uid,guardian_workspace,guardian_name,learner_name,reviewer_uid,
+      proof_ref,verified_until,consented_at,consent_until,period_from,period_to,created_at)
+      VALUES (${linkId}::uuid,${learner.uid},${learner.workspaceId},${guardian.uid},${guardian.workspaceId},'Guardian',${title},
+      ${reviewer},'proof_disposable_family_home',now()+interval '30 days',now()-interval '1 day',now()+interval '15 days',
+      current_date-7,current_date-1,now()-${offset}::int*interval '1 day')`;
+    await db.$executeRaw`INSERT INTO guardian_report_snapshots
+      (id,link_id,period_from,period_to,lesson_count,passed_count,review_count,captured_at)
+      VALUES (${snapshotId}::uuid,${linkId}::uuid,current_date-7,current_date-1,1,0,0,now()-${offset}::int*interval '1 day')`;
+  }
+  await db.$executeRaw`INSERT INTO guardian_report_positions(uid,workspace_id,link_id,snapshot_id,section,scroll_top)
+    VALUES (${guardian.uid},${guardian.workspaceId},${first.linkId}::uuid,${first.snapshotId}::uuid,'practice',180)`;
+
+  await new MigrationRunner(environment.store(), migrations).applyAll();
+  await grants('role-home');
+  await runtime.$transaction(verifyGuardianAccess);
+  const identity = { role: runtimeRole, schema, database: new URL(config.runtimeUrl).pathname.slice(1) };
+  const service = new GuardianService({ get: () => reviewer },
+    new GuardianDatabase({ connect: () => ({ client: runtime, identity }) }), {});
+  const listing = await service.links(guardian, null, true);
+  assert.ok(listing.next);
+  assert.ok(!listing.items.some(item => item.id === first.linkId));
+  const legacy = await service.home(guardian);
+  assert.equal(legacy.linkId, first.linkId);
+  assert.equal(legacy.step, 'practice');
+  assert.equal(legacy.saved, true);
+  assert.equal(legacy.updatedAt, null);
+
+  const asked = await service.ask(guardian, first.linkId, { commandId: randomUUID(), snapshotId: first.snapshotId, prompt: 'updates' });
+  const saved = await service.home(guardian);
+  assert.equal(saved.route, '/dashboard/reports?' + new URLSearchParams({ child: first.linkId, period: first.snapshotId,
+    section: 'practice', question: asked.id }));
+  assert.ok(Date.parse(saved.updatedAt));
+  await db.$executeRaw`UPDATE guardian_links SET revoked_at=now() WHERE id=${first.linkId}::uuid`;
+  const next = await service.home(guardian);
+  assert.equal(next.linkId, latest.linkId);
+  assert.equal(next.saved, false);
+  assert.equal(next.questionId, null);
+  assert.equal(next.step, 'learning');
+});
