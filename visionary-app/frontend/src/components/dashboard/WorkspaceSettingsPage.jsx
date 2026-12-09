@@ -51,7 +51,8 @@ export default function WorkspaceSettingsPage({ personalization = false }) {
   const action = useSettingsAction();
   const [intent, setIntent] = useState(null);
   const lastChange = useRef(null);
-  const legacy = active.isPersonal && active.role === 'OWNER' && ['student', 'professional', 'teacher'].includes(role);
+  const legacy = active.role === 'OWNER' && (active.isPersonal && ['student', 'professional', 'teacher'].includes(role) ||
+    !active.isPersonal && role === 'organization' && account.account_features?.organization_seat_requests);
   const sectionsHere = sections.filter(item => item.key !== 'legacy' || legacy).map(item => ({ ...item, label: t(item.label) }));
   const select = async payload => {
     lastChange.current = payload;
@@ -107,7 +108,8 @@ export default function WorkspaceSettingsPage({ personalization = false }) {
       <SaveNotice action={action} retry={lastChange.current ? () => select(lastChange.current) : undefined} t={t} />
       <DefaultWorkspace scope={scope} t={t} />
       <WorkspaceOptions key={JSON.stringify([personId, active.id])} scope={scope} t={t} />
-      {legacy && <MigrationReview key={JSON.stringify([personId, active.id])} accountId={personId} role={role} workspace={active} locale={locale} />}
+      {legacy && <MigrationReview key={JSON.stringify([personId, active.id])} accountId={personId} accountEmail={account.email}
+        role={role} workspace={active} locale={locale} />}
       <ConnectedAccountSecurity embedded />
     </div>
   </div>;

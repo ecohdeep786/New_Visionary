@@ -463,6 +463,7 @@ enum JobStatus {
 /// hashes, payment secrets, or billing authority.
 model Person {
   requestedOrganizationSeats BillingSeatRequest[]
+  earlierOrganizationSeatRequests EarlierBillingSeatRequest[]
   classrooms Classroom[]
   classroomEnrollments ClassroomEnrollment[]
   classroomCommands ClassroomCommand[]
@@ -501,6 +502,7 @@ model Person {
 /// A workspace owned by one UID and shared with members via memberships.
 /// The owning UID is authoritative; memberships carry per-member roles/purposes.
 model Workspace {
+  earlierSeatRequests EarlierBillingSeatRequest[]
   organizationAnalyticsSnapshots OrganizationAnalyticsSnapshot[]
   organizationCohorts OrganizationCohort[]
   billingSeatRequests BillingSeatRequest[]
@@ -674,6 +676,7 @@ model Invitation {
 }
 
 model InstitutionApproval {
+  earlierSeatRequests EarlierBillingSeatRequest[]
   organizationNotificationReads OrganizationNotificationRead[]
   organizationNotificationPositions OrganizationNotificationPosition[]
   organizationAnalyticsSnapshots OrganizationAnalyticsSnapshot[]
@@ -903,6 +906,26 @@ model BillingSeatRequest {
   requester    Person? @relation(fields: [requestedBy], references: [uid], onDelete: SetNull)
 
   @@map("billing_seat_requests")
+}
+
+model EarlierBillingSeatRequest {
+  id            String @id @db.Uuid
+  workspaceId   String @map("workspace_id")
+  approvalId    String @map("approval_id")
+  requestedBy   String @map("requested_by")
+  seats         Int
+  purpose       String
+  earlierStatus String @map("earlier_status")
+  requestedAt   DateTime @db.Timestamptz(3) @map("requested_at")
+  statusAt      DateTime? @db.Timestamptz(3) @map("status_at")
+  recordedAt    DateTime @default(now()) @db.Timestamptz(3) @map("recorded_at")
+  fingerprint   String
+  workspace     Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  approval      InstitutionApproval @relation(fields: [approvalId, workspaceId], references: [id, workspaceId], onDelete: NoAction)
+  requester     Person @relation(fields: [requestedBy], references: [uid], onDelete: Cascade)
+
+  @@index([workspaceId, requestedBy, requestedAt(sort: Desc), id(sort: Desc)], map: "billing_earlier_seat_requests_history")
+  @@map("billing_earlier_seat_requests")
 }
 
 enum InvitationStatus {

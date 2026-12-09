@@ -173,9 +173,9 @@
     },
     "deviceTransfer": {
       "actor": "Verified device session, expected UID, consented manifest and request budgets. Writes require exact Origin and CSRF.",
-      "workspace": "The transfer checks current personal workspace ownership and the account role before writes and readback.",
+      "workspace": "The transfer checks personal workspace ownership or a uniquely matched approved organization owner before writes and readback.",
       "object": "Batches reserve fixed digests and stable object IDs. Only the account can read its transfer and copied drafts. Build commits the original version, working draft and import proof in one project transaction.",
-      "source": "Private drafts retain supported fields. Classroom reviews require the exact submitted attempt and the current reviewing teacher. Build keeps the saved base with the working draft.",
+      "source": "Private drafts retain supported fields. Classroom reviews require the exact attempt and reviewing teacher. Build preserves the saved base. Earlier seat requests preserve their prior status in billing history.",
       "consent": "Explicit review and transfer to the same authenticated owner. Cloud readback is required before device cleanup.",
       "stores": [
         "auth",
@@ -183,7 +183,8 @@
         "learning",
         "continuity",
         "projects",
-        "classroom"
+        "classroom",
+        "organization"
       ],
       "state": "observed"
     },
@@ -1593,6 +1594,13 @@
     },
     {
       "route": "GET /api/account/migration/local/classroom-studies",
+      "profile": "deviceTransfer",
+      "controller": "LocalMigrationController",
+      "sourceFile": "backend/upstream/backend/src/migration/local-migration.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/account/migration/local/seat-requests",
       "profile": "deviceTransfer",
       "controller": "LocalMigrationController",
       "sourceFile": "backend/upstream/backend/src/migration/local-migration.controller.ts",
@@ -3708,6 +3716,7 @@
         "GET /api/account/migration/local/classroom-preview",
         "GET /api/account/migration/local/teacher-review-preview",
         "GET /api/account/migration/local/classroom-studies",
+        "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
         "POST /api/account/migration/local/:migrationId/batches",
         "POST /api/account/migration/local/:migrationId/commit"
@@ -4348,7 +4357,7 @@
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "sha256Lf": "95b54ac612c90171d8e93b0dff3d8ff05eaab0fa2ff6c4f6b8f2758a5c834a76"
+      "sha256Lf": "2238cd604f8fc3bb5ce9f76e43b6b8e2558fdec5e173bf7d05d40e28322f553c"
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
@@ -4528,7 +4537,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.service.ts",
-      "sha256Lf": "14116d45700960008f081d45ce8ae887fa84f370affef27b00090cdbc860397a"
+      "sha256Lf": "c0822988b231b924d56dbaf469998f5ab3370cc87a176a4ce3e3c721c9967c05"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/account-storage.ts",
@@ -4568,7 +4577,7 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "fe9b418435ffb068ab749e2f48215317e91ec08ba8fff5e36f21760e6a014272"
+      "sha256Lf": "0b81d47cf13f17983bd471c1a2b70ad89beb53ff9b016dfd367d1ac269216b52"
     },
     {
       "file": "backend/upstream/backend/src/continuity/activity.contract.ts",
@@ -4604,11 +4613,11 @@
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.contract.ts",
-      "sha256Lf": "d002b3a47e9704ad6d0a60cabdece3357ef5be0c2dc3d2bf79fc3f7c9c9b5f3f"
+      "sha256Lf": "74347a1741dac889438c6753557bbc8f4c76e0552fda51d7b925e8b72acb0e7a"
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.service.ts",
-      "sha256Lf": "146cf86e979096191b6fecc989822b33f4b68873066ac8da1b3098823f9e7811"
+      "sha256Lf": "c1152e5d3b7ecc3c0671fa6f489aa05894fc781caa276430fff36f11782551c4"
     },
     {
       "file": "backend/upstream/backend/src/migration/device-classwork-transfer.ts",
@@ -5080,7 +5089,7 @@
     },
     {
       "file": "backend/upstream/backend/src/organization/organization.service.ts",
-      "sha256Lf": "2f15bab17a2c76ba3c79907f143e651daefa0c19f266e6a23fc0c1017be68633"
+      "sha256Lf": "e484b4233c2b9671332bf24c1a818976ebf84ec4734a600ea51ce50294a5dc94"
     },
     {
       "file": "backend/upstream/backend/src/organization/seat-request.contract.ts",
@@ -5088,7 +5097,7 @@
     },
     {
       "file": "backend/upstream/backend/src/organization/seat-request.service.ts",
-      "sha256Lf": "9eceb3a4ed2305a949fea536116d5442da51bb76674cbf3498dd796bd01e786c"
+      "sha256Lf": "9a23be0e261e64038356d6cb37de147c625e6de5cddc440d85c20ba46eb54020"
     },
     {
       "file": "backend/upstream/backend/src/organization/cohort.contract.ts",
@@ -5220,7 +5229,7 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "fe9b418435ffb068ab749e2f48215317e91ec08ba8fff5e36f21760e6a014272"
+      "sha256Lf": "0b81d47cf13f17983bd471c1a2b70ad89beb53ff9b016dfd367d1ac269216b52"
     },
     {
       "file": "backend/upstream/backend/src/platform/product-page.ts",
@@ -5228,11 +5237,11 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "ac101e55f8a56faab4656727caed71bce557769f44e6cad883e51fd38bbff864"
+      "sha256Lf": "91a36a0ffaa2b96af667a11bf3958a10e5ec5d7f0356cd52d23e4b4a89a95cec"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "9878c694e0168e2b69e555b6b6ebe1a12a550a39b2c4c25f0c52f03831b3fbe7"
+      "sha256Lf": "e4f4874ebbd6b644505d0babdd095f25596392d2454fa6fe2e5f9cd749e1d53c"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

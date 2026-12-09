@@ -244,14 +244,18 @@ export class FirebaseProductService implements OnModuleDestroy {
     if (access === 'workspace') await this.admittedSession(identity.uid, session.account);
     return { uid: identity.uid, sessionId, authSessionVersion: session.authSessionVersion, authenticatedAt: identity.auth_time as number };
   }
-  async currentVerifiedInvitationRecipient(uid: string) {
+  currentVerifiedInvitationRecipient(uid: string) {
+    return this.currentVerifiedAccountEmail(uid, 'Verify your current email before accepting an invitation.');
+  }
+
+  async currentVerifiedAccountEmail(uid: string, message = 'Verify your current email to continue.') {
     assertAccountUid(uid);
     // Session email claims are snapshots. Resolve the current address for the
-    // same UID through the identity provider before accepting an invitation.
+    // same UID before reconciling email-addressed records.
     const identity = await this.verified(() => this.admin.getAuth().getUser(uid));
     if (identity?.uid !== uid || identity.disabled || identity.emailVerified !== true ||
         typeof identity.email !== 'string' || !identity.email) {
-      throw new UnauthorizedException('Verify your current email before accepting an invitation.');
+      throw new UnauthorizedException(message);
     }
     return { uid, verifiedEmail: identity.email };
   }

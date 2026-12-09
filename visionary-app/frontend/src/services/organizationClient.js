@@ -11,6 +11,7 @@ export const auditActions = {
   'workspace.create': 'Workspace created', 'institution.approved': 'Institution approved', 'institution.revoked': 'Institution approval revoked',
   'invitation.issued': 'Invitation issued', 'invitation.accepted': 'Invitation accepted', 'invitation.accept': 'Invitation accepted',
   'organization.seats.submitted': 'Seat request submitted', 'organization.seats.withdrawn': 'Seat request withdrawn',
+  'organization.seats.transferred': 'Earlier seat request moved',
   'organization.cohort.created': 'Cohort created', 'organization.cohort.updated': 'Cohort updated.',
   'organization.cohort.archived': 'Cohort archived', 'organization.cohort.restored': 'Cohort restored',
   'organization.cohort.member_added': 'Member added to cohort', 'organization.cohort.member_removed': 'Member removed from cohort',

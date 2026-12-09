@@ -10,6 +10,11 @@ import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
 
 const accessChanged = cause => [401, 403, 404].includes(cause?.status);
+const earlierStatus = {
+  pending: 'Pending on the earlier device',
+  acknowledged: 'Acknowledged on the earlier device',
+  cancelled: 'Cancelled on the earlier device',
+};
 
 function SeatUnavailable({ copy: t, disabled = false }) {
   return <ProductPanel id="plan-seats" aria-labelledby="seat-heading">
@@ -54,6 +59,7 @@ function SeatEditor({ uid, workspaceId, client, after, locale, params, copy: t, 
   const [dialogError, setDialogError] = useState('');
   const operation = useRef(null);
   const dialog = useRef(null);
+  const seatsInput = useRef(null);
   useEffect(() => () => operation.current?.abort(), []);
 
   // Read back using the displayed history cursor so autosave can refresh the
@@ -118,6 +124,14 @@ function SeatEditor({ uid, workspaceId, client, after, locale, params, copy: t, 
   }
   const dateLabel = at => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(at));
   const showDraftStatus = draft.dirty || draft.saved.revision > 0 || draft.phase !== 'ready';
+  const canReuse = !uncertain && !pending && ['ready', 'saved'].includes(draft.phase) && !draft.dirty &&
+    !draft.value.seats && !draft.value.purpose && value.pending === null;
+  function reuseEarlier(row) {
+    if (!canReuse) return;
+    draft.setValue({ seats: String(row.seats), purpose: row.purpose });
+    seatsInput.current?.focus();
+  }
+
   const reviewDisabled = uncertain || value.pending !== null || draft.dirty || ['saving', 'retry', 'conflict'].includes(draft.phase) ||
     !completeSeatDraft(draft.saved.value) || draft.saved.revision < 1 || pending;
   return <>
@@ -128,7 +142,7 @@ function SeatEditor({ uid, workspaceId, client, after, locale, params, copy: t, 
       <form className="mt-4 grid max-w-xl gap-4" onSubmit={event => { event.preventDefault(); if (!reviewDisabled) begin('submit'); }}>
         <div>
           <label htmlFor="organization-seat-count" className="block text-sm font-medium">{t('Requested seats')}</label>
-          <input id="organization-seat-count" className="v-field mt-2" inputMode="numeric" maxLength={6}
+          <input id="organization-seat-count" ref={seatsInput} className="v-field mt-2" inputMode="numeric" maxLength={6}
             value={draft.value.seats} disabled={pending} aria-describedby="organization-seat-limit"
             onChange={event => draft.setValue({ ...draft.value, seats: event.target.value.replace(/[^0-9]/g, '').slice(0, 6) })} />
           <p className="v-muted text-sm mt-2" id="organization-seat-limit">{t('Enter a whole number from 1 to 100,000.')}</p>
@@ -157,9 +171,19 @@ function SeatEditor({ uid, workspaceId, client, after, locale, params, copy: t, 
       <h2 id="seat-history-title" className="text-lg font-medium">{t('Request history')}</h2>
       {value.history.length ? <ul className="mt-4 space-y-4">
         {value.history.map(row => <li key={row.id} className="border-t pt-4">
-          <p className="font-medium">{t('{count} requested seats', { count: row.seats })} <span className="v-muted font-normal">{t('Withdrawn')}</span></p>
+          <p className="font-medium">{t('{count} requested seats', { count: row.seats })}{' '}
+            <span className="v-muted font-normal">{t(row.status === 'earlier' ? earlierStatus[row.earlierStatus] : 'Withdrawn')}</span>
+          </p>
           <p className="v-muted mt-2 whitespace-pre-wrap break-words">{row.purpose}</p>
-          <p className="v-muted mt-2">{t('Withdrawn {date} UTC', { date: dateLabel(row.withdrawnAt) })}</p>
+          <p className="v-muted mt-2">{row.status === 'earlier'
+            ? t('Recorded {date} UTC', { date: dateLabel(row.submittedAt) })
+            : t('Withdrawn {date} UTC', { date: dateLabel(row.withdrawnAt) })}</p>
+          {row.status === 'earlier' && row.earlierStatusAt && <p className="v-muted mt-2">
+            {t('Status recorded {date} UTC', { date: dateLabel(row.earlierStatusAt) })}
+          </p>}
+          {row.status === 'earlier' && row.earlierStatus === 'pending' && canReuse && <ProductAction className="mt-3" onClick={() => reuseEarlier(row)}>
+            {t('Use in a new draft')}
+          </ProductAction>}
         </li>)}
       </ul> : <p className="v-muted mt-3">{t('No past seat requests.')}</p>}
       {(value.next || after) && <nav aria-label={t('Request history')} className="mt-4 flex flex-wrap gap-3">

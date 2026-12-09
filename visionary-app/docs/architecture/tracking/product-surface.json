@@ -7796,15 +7796,16 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:267:7",
-        "frontend/src/components/dashboard/AccountSeatRequests.jsx:42:7",
-        "frontend/src/components/dashboard/AccountSeatRequests.jsx:43:17",
-        "frontend/src/components/dashboard/AccountSeatRequests.jsx:128:7",
-        "frontend/src/components/dashboard/AccountSeatRequests.jsx:131:11",
-        "frontend/src/components/dashboard/AccountSeatRequests.jsx:138:11",
-        "frontend/src/components/dashboard/AccountSeatRequests.jsx:153:7",
-        "frontend/src/components/dashboard/AccountSeatRequests.jsx:171:5",
-        "frontend/src/components/dashboard/AccountSeatRequests.jsx:178:9",
-        "frontend/src/components/dashboard/AccountSeatRequests.jsx:179:9",
+        "frontend/src/components/dashboard/AccountSeatRequests.jsx:47:7",
+        "frontend/src/components/dashboard/AccountSeatRequests.jsx:48:17",
+        "frontend/src/components/dashboard/AccountSeatRequests.jsx:142:7",
+        "frontend/src/components/dashboard/AccountSeatRequests.jsx:145:11",
+        "frontend/src/components/dashboard/AccountSeatRequests.jsx:152:11",
+        "frontend/src/components/dashboard/AccountSeatRequests.jsx:167:7",
+        "frontend/src/components/dashboard/AccountSeatRequests.jsx:184:87",
+        "frontend/src/components/dashboard/AccountSeatRequests.jsx:195:5",
+        "frontend/src/components/dashboard/AccountSeatRequests.jsx:202:9",
+        "frontend/src/components/dashboard/AccountSeatRequests.jsx:203:9",
         "frontend/src/components/dashboard/BillingInvoice.jsx:22:10",
         "frontend/src/components/dashboard/BillingInvoice.jsx:23:5",
         "frontend/src/components/dashboard/BillingInvoice.jsx:27:34",
@@ -8541,14 +8542,15 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:267:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:247:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:264:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:363:18",
-        "frontend/src/components/continuity/MigrationReview.jsx:364:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:365:46",
-        "frontend/src/components/continuity/MigrationReview.jsx:368:76",
-        "frontend/src/components/continuity/MigrationReview.jsx:371:72",
-        "frontend/src/components/continuity/MigrationReview.jsx:374:92",
+        "frontend/src/components/continuity/MigrationReview.jsx:273:7",
+        "frontend/src/components/continuity/MigrationReview.jsx:292:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:403:18",
+        "frontend/src/components/continuity/MigrationReview.jsx:404:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:405:46",
+        "frontend/src/components/continuity/MigrationReview.jsx:408:76",
+        "frontend/src/components/continuity/MigrationReview.jsx:411:72",
+        "frontend/src/components/continuity/MigrationReview.jsx:414:51",
+        "frontend/src/components/continuity/MigrationReview.jsx:417:92",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
@@ -8610,17 +8612,17 @@
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:118:17",
         "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:40:15",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:71:9",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:79:9",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:86:13",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:97:11",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:102:11",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:132:5",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:148:21",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:189:9",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:196:9",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:205:7",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:207:24",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:72:9",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:80:9",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:87:13",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:98:11",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:103:11",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:134:5",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:150:21",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:191:9",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:198:9",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:207:7",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:209:24",
         "frontend/src/components/dashboard/WorkspaceSwitcher.jsx:19:5",
         "frontend/src/components/ui/dropdown-menu.jsx:20:3",
         "frontend/src/components/ui/dropdown-menu.jsx:63:3",
@@ -8633,13 +8635,13 @@
         "frontend/src/pages/dashboard/AccountPreferences.jsx:43:7",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9",
-        "frontend/src/pages/dashboard/Settings.jsx:35:7",
-        "frontend/src/pages/dashboard/Settings.jsx:36:25",
-        "frontend/src/pages/dashboard/Settings.jsx:37:7",
-        "frontend/src/pages/dashboard/Settings.jsx:82:10",
-        "frontend/src/pages/dashboard/Settings.jsx:88:9",
-        "frontend/src/pages/dashboard/Settings.jsx:94:5",
-        "frontend/src/pages/dashboard/Settings.jsx:96:149"
+        "frontend/src/pages/dashboard/Settings.jsx:38:7",
+        "frontend/src/pages/dashboard/Settings.jsx:39:25",
+        "frontend/src/pages/dashboard/Settings.jsx:40:7",
+        "frontend/src/pages/dashboard/Settings.jsx:85:10",
+        "frontend/src/pages/dashboard/Settings.jsx:91:9",
+        "frontend/src/pages/dashboard/Settings.jsx:97:5",
+        "frontend/src/pages/dashboard/Settings.jsx:99:149"
       ],
       "operations": [
         "auth-session-profile",
@@ -13518,14 +13520,15 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:267:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:247:7",
-        "frontend/src/components/continuity/MigrationReview.jsx:264:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:363:18",
-        "frontend/src/components/continuity/MigrationReview.jsx:364:9",
-        "frontend/src/components/continuity/MigrationReview.jsx:365:46",
-        "frontend/src/components/continuity/MigrationReview.jsx:368:76",
-        "frontend/src/components/continuity/MigrationReview.jsx:371:72",
-        "frontend/src/components/continuity/MigrationReview.jsx:374:92",
+        "frontend/src/components/continuity/MigrationReview.jsx:273:7",
+        "frontend/src/components/continuity/MigrationReview.jsx:292:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:403:18",
+        "frontend/src/components/continuity/MigrationReview.jsx:404:9",
+        "frontend/src/components/continuity/MigrationReview.jsx:405:46",
+        "frontend/src/components/continuity/MigrationReview.jsx:408:76",
+        "frontend/src/components/continuity/MigrationReview.jsx:411:72",
+        "frontend/src/components/continuity/MigrationReview.jsx:414:51",
+        "frontend/src/components/continuity/MigrationReview.jsx:417:92",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
@@ -13587,17 +13590,17 @@
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:118:17",
         "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:40:15",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:71:9",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:79:9",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:86:13",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:97:11",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:102:11",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:132:5",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:148:21",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:189:9",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:196:9",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:205:7",
-        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:207:24",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:72:9",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:80:9",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:87:13",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:98:11",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:103:11",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:134:5",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:150:21",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:191:9",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:198:9",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:207:7",
+        "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:209:24",
         "frontend/src/components/dashboard/WorkspaceSwitcher.jsx:19:5",
         "frontend/src/components/ui/dropdown-menu.jsx:20:3",
         "frontend/src/components/ui/dropdown-menu.jsx:63:3",
@@ -15229,7 +15232,7 @@
       "controller": "LocalMigrationController",
       "handler": "batch",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 70,
+      "line": 77,
       "column": 3
     },
     {
@@ -15238,7 +15241,7 @@
       "controller": "LocalMigrationController",
       "handler": "commit",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 78,
+      "line": 88,
       "column": 3
     },
     {
@@ -15256,6 +15259,15 @@
       "controller": "LocalMigrationController",
       "handler": "earlierStudies",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
+      "line": 63,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/account/migration/local/seat-requests",
+      "controller": "LocalMigrationController",
+      "handler": "earlierSeats",
+      "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
       "line": 56,
       "column": 3
     },
@@ -15265,7 +15277,7 @@
       "controller": "LocalMigrationController",
       "handler": "begin",
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "line": 63,
+      "line": 70,
       "column": 3
     },
     {
@@ -18713,9 +18725,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:247:7",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:273:7",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 247,
+      "line": 273,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -18736,7 +18748,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Source cleanup follows server readback and a transfer receipt.",
+      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
       "followUp": [
         "SYNC-02",
         "SCOPE-04"
@@ -18746,6 +18758,7 @@
         "GET /api/account/migration/local/classroom-preview",
         "GET /api/account/migration/local/teacher-review-preview",
         "GET /api/account/migration/local/classroom-studies",
+        "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
         "POST /api/account/migration/local/:migrationId/batches",
         "POST /api/account/migration/local/:migrationId/commit"
@@ -18753,9 +18766,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:264:9",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:292:9",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 264,
+      "line": 292,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -18774,7 +18787,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Source cleanup follows server readback and a transfer receipt.",
+      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
       "followUp": [
         "SYNC-02",
         "SCOPE-04"
@@ -18784,6 +18797,7 @@
         "GET /api/account/migration/local/classroom-preview",
         "GET /api/account/migration/local/teacher-review-preview",
         "GET /api/account/migration/local/classroom-studies",
+        "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
         "POST /api/account/migration/local/:migrationId/batches",
         "POST /api/account/migration/local/:migrationId/commit"
@@ -18791,9 +18805,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:363:18",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:403:18",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 363,
+      "line": 403,
       "column": 18,
       "tag": "ProductAction",
       "events": [
@@ -18812,7 +18826,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Source cleanup follows server readback and a transfer receipt.",
+      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
       "followUp": [
         "SYNC-02",
         "SCOPE-04"
@@ -18822,6 +18836,7 @@
         "GET /api/account/migration/local/classroom-preview",
         "GET /api/account/migration/local/teacher-review-preview",
         "GET /api/account/migration/local/classroom-studies",
+        "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
         "POST /api/account/migration/local/:migrationId/batches",
         "POST /api/account/migration/local/:migrationId/commit"
@@ -18829,9 +18844,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:364:9",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:404:9",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 364,
+      "line": 404,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -18850,7 +18865,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Source cleanup follows server readback and a transfer receipt.",
+      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
       "followUp": [
         "SYNC-02",
         "SCOPE-04"
@@ -18860,6 +18875,7 @@
         "GET /api/account/migration/local/classroom-preview",
         "GET /api/account/migration/local/teacher-review-preview",
         "GET /api/account/migration/local/classroom-studies",
+        "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
         "POST /api/account/migration/local/:migrationId/batches",
         "POST /api/account/migration/local/:migrationId/commit"
@@ -18867,9 +18883,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:365:46",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:405:46",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 365,
+      "line": 405,
       "column": 46,
       "tag": "ProductAction",
       "events": [
@@ -18888,7 +18904,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Source cleanup follows server readback and a transfer receipt.",
+      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
       "followUp": [
         "SYNC-02",
         "SCOPE-04"
@@ -18898,6 +18914,7 @@
         "GET /api/account/migration/local/classroom-preview",
         "GET /api/account/migration/local/teacher-review-preview",
         "GET /api/account/migration/local/classroom-studies",
+        "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
         "POST /api/account/migration/local/:migrationId/batches",
         "POST /api/account/migration/local/:migrationId/commit"
@@ -18905,9 +18922,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:368:76",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:408:76",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 368,
+      "line": 408,
       "column": 76,
       "tag": "ProductAction",
       "events": [
@@ -18926,7 +18943,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Source cleanup follows server readback and a transfer receipt.",
+      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
       "followUp": [
         "SYNC-02",
         "SCOPE-04"
@@ -18936,6 +18953,7 @@
         "GET /api/account/migration/local/classroom-preview",
         "GET /api/account/migration/local/teacher-review-preview",
         "GET /api/account/migration/local/classroom-studies",
+        "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
         "POST /api/account/migration/local/:migrationId/batches",
         "POST /api/account/migration/local/:migrationId/commit"
@@ -18943,9 +18961,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:371:72",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:411:72",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 371,
+      "line": 411,
       "column": 72,
       "tag": "ProductAction",
       "events": [
@@ -18964,7 +18982,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Source cleanup follows server readback and a transfer receipt.",
+      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
       "followUp": [
         "SYNC-02",
         "SCOPE-04"
@@ -18974,6 +18992,7 @@
         "GET /api/account/migration/local/classroom-preview",
         "GET /api/account/migration/local/teacher-review-preview",
         "GET /api/account/migration/local/classroom-studies",
+        "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
         "POST /api/account/migration/local/:migrationId/batches",
         "POST /api/account/migration/local/:migrationId/commit"
@@ -18981,9 +19000,48 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/continuity/MigrationReview.jsx:374:92",
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:414:51",
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "line": 374,
+      "line": 414,
+      "column": 51,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{downloadSeatBackup}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={busy}",
+      "declarationSha256": "f0d5ca9dd6ec6ecb9681e570214dc3357d409317d2d1d28952ef8adaa5e5a1b4",
+      "routeIds": [
+        "/dashboard/settings",
+        "/dashboard/personalization"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
+      "followUp": [
+        "SYNC-02",
+        "SCOPE-04"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/migration/local/status",
+        "GET /api/account/migration/local/classroom-preview",
+        "GET /api/account/migration/local/teacher-review-preview",
+        "GET /api/account/migration/local/classroom-studies",
+        "GET /api/account/migration/local/seat-requests",
+        "POST /api/account/migration/local/sessions",
+        "POST /api/account/migration/local/:migrationId/batches",
+        "POST /api/account/migration/local/:migrationId/commit"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/continuity/MigrationReview.jsx:417:92",
+      "file": "frontend/src/components/continuity/MigrationReview.jsx",
+      "line": 417,
       "column": 92,
       "tag": "ProductAction",
       "events": [
@@ -19002,7 +19060,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Source cleanup follows server readback and a transfer receipt.",
+      "classificationReason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
       "followUp": [
         "SYNC-02",
         "SCOPE-04"
@@ -19012,6 +19070,7 @@
         "GET /api/account/migration/local/classroom-preview",
         "GET /api/account/migration/local/teacher-review-preview",
         "GET /api/account/migration/local/classroom-studies",
+        "GET /api/account/migration/local/seat-requests",
         "POST /api/account/migration/local/sessions",
         "POST /api/account/migration/local/:migrationId/batches",
         "POST /api/account/migration/local/:migrationId/commit"
@@ -23265,9 +23324,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountSeatRequests.jsx:42:7",
+      "id": "frontend/src/components/dashboard/AccountSeatRequests.jsx:47:7",
       "file": "frontend/src/components/dashboard/AccountSeatRequests.jsx",
-      "line": 42,
+      "line": 47,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -23299,9 +23358,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountSeatRequests.jsx:43:17",
+      "id": "frontend/src/components/dashboard/AccountSeatRequests.jsx:48:17",
       "file": "frontend/src/components/dashboard/AccountSeatRequests.jsx",
-      "line": 43,
+      "line": 48,
       "column": 17,
       "tag": "Link",
       "events": [],
@@ -23327,9 +23386,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountSeatRequests.jsx:128:7",
+      "id": "frontend/src/components/dashboard/AccountSeatRequests.jsx:142:7",
       "file": "frontend/src/components/dashboard/AccountSeatRequests.jsx",
-      "line": 128,
+      "line": 142,
       "column": 7,
       "tag": "form",
       "events": [
@@ -23362,9 +23421,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountSeatRequests.jsx:131:11",
+      "id": "frontend/src/components/dashboard/AccountSeatRequests.jsx:145:11",
       "file": "frontend/src/components/dashboard/AccountSeatRequests.jsx",
-      "line": 131,
+      "line": 145,
       "column": 11,
       "tag": "input",
       "events": [
@@ -23379,7 +23438,7 @@
         "event.target.value.replace(/[^0-9]/g, '').slice"
       ],
       "disabled": "disabled={pending}",
-      "declarationSha256": "bbff3e3f48c214d64610a92ca52b24aeba609c79fe09c54c8c3e1d5937db64cc",
+      "declarationSha256": "005f8a68f117e79d5765a05da305e1c7f40876fbfa04ab0a77302edd889c6a59",
       "routeIds": [
         "/dashboard/subscription"
       ],
@@ -23398,9 +23457,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountSeatRequests.jsx:138:11",
+      "id": "frontend/src/components/dashboard/AccountSeatRequests.jsx:152:11",
       "file": "frontend/src/components/dashboard/AccountSeatRequests.jsx",
-      "line": 138,
+      "line": 152,
       "column": 11,
       "tag": "textarea",
       "events": [
@@ -23432,9 +23491,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountSeatRequests.jsx:153:7",
+      "id": "frontend/src/components/dashboard/AccountSeatRequests.jsx:167:7",
       "file": "frontend/src/components/dashboard/AccountSeatRequests.jsx",
-      "line": 153,
+      "line": 167,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -23466,9 +23525,43 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountSeatRequests.jsx:171:5",
+      "id": "frontend/src/components/dashboard/AccountSeatRequests.jsx:184:87",
       "file": "frontend/src/components/dashboard/AccountSeatRequests.jsx",
-      "line": 171,
+      "line": 184,
+      "column": 87,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => reuseEarlier(row)}"
+        }
+      ],
+      "calls": [
+        "reuseEarlier"
+      ],
+      "disabled": null,
+      "declarationSha256": "091e9a3b42a6305ef92b72b22055f39655c541c1463cee73207cf436a8c7e210",
+      "routeIds": [
+        "/dashboard/subscription"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Renders and restores the approved owner's saved draft, pending request and withdrawal history. Submission commits against the reviewed draft revision.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/billing/seat-requests",
+        "POST /api/workspaces/:workspaceId/organization/billing/seat-requests"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountSeatRequests.jsx:195:5",
+      "file": "frontend/src/components/dashboard/AccountSeatRequests.jsx",
+      "line": 195,
       "column": 5,
       "tag": "dialog",
       "events": [
@@ -23500,9 +23593,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountSeatRequests.jsx:178:9",
+      "id": "frontend/src/components/dashboard/AccountSeatRequests.jsx:202:9",
       "file": "frontend/src/components/dashboard/AccountSeatRequests.jsx",
-      "line": 178,
+      "line": 202,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -23534,9 +23627,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountSeatRequests.jsx:179:9",
+      "id": "frontend/src/components/dashboard/AccountSeatRequests.jsx:203:9",
       "file": "frontend/src/components/dashboard/AccountSeatRequests.jsx",
-      "line": 179,
+      "line": 203,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -47708,9 +47801,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:71:9",
+      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:72:9",
       "file": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx",
-      "line": 71,
+      "line": 72,
       "column": 9,
       "tag": "select",
       "events": [
@@ -47745,9 +47838,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:79:9",
+      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:80:9",
       "file": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx",
-      "line": 79,
+      "line": 80,
       "column": 9,
       "tag": "select",
       "events": [
@@ -47782,9 +47875,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:86:13",
+      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:87:13",
       "file": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx",
-      "line": 86,
+      "line": 87,
       "column": 13,
       "tag": "input",
       "events": [
@@ -47819,9 +47912,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:97:11",
+      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:98:11",
       "file": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx",
-      "line": 97,
+      "line": 98,
       "column": 11,
       "tag": "input",
       "events": [
@@ -47856,9 +47949,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:102:11",
+      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:103:11",
       "file": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx",
-      "line": 102,
+      "line": 103,
       "column": 11,
       "tag": "input",
       "events": [
@@ -47893,9 +47986,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:132:5",
+      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:134:5",
       "file": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx",
-      "line": 132,
+      "line": 134,
       "column": 5,
       "tag": "select",
       "events": [
@@ -47930,9 +48023,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:148:21",
+      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:150:21",
       "file": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx",
-      "line": 148,
+      "line": 150,
       "column": 21,
       "tag": "ProductAction",
       "events": [
@@ -47967,9 +48060,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:189:9",
+      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:191:9",
       "file": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx",
-      "line": 189,
+      "line": 191,
       "column": 9,
       "tag": "select",
       "events": [
@@ -48004,9 +48097,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:196:9",
+      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:198:9",
       "file": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx",
-      "line": 196,
+      "line": 198,
       "column": 9,
       "tag": "select",
       "events": [
@@ -48041,9 +48134,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:205:7",
+      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:207:7",
       "file": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx",
-      "line": 205,
+      "line": 207,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -48078,9 +48171,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:207:24",
+      "id": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx:209:24",
       "file": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx",
-      "line": 207,
+      "line": 209,
       "column": 24,
       "tag": "ProductAction",
       "events": [
@@ -59172,9 +59265,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/Settings.jsx:35:7",
+      "id": "frontend/src/pages/dashboard/Settings.jsx:38:7",
       "file": "frontend/src/pages/dashboard/Settings.jsx",
-      "line": 35,
+      "line": 38,
       "column": 7,
       "tag": "a",
       "events": [],
@@ -59203,9 +59296,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/Settings.jsx:36:25",
+      "id": "frontend/src/pages/dashboard/Settings.jsx:39:25",
       "file": "frontend/src/pages/dashboard/Settings.jsx",
-      "line": 36,
+      "line": 39,
       "column": 25,
       "tag": "a",
       "events": [],
@@ -59234,9 +59327,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/Settings.jsx:37:7",
+      "id": "frontend/src/pages/dashboard/Settings.jsx:40:7",
       "file": "frontend/src/pages/dashboard/Settings.jsx",
-      "line": 37,
+      "line": 40,
       "column": 7,
       "tag": "a",
       "events": [],
@@ -59265,9 +59358,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/Settings.jsx:82:10",
+      "id": "frontend/src/pages/dashboard/Settings.jsx:85:10",
       "file": "frontend/src/pages/dashboard/Settings.jsx",
-      "line": 82,
+      "line": 85,
       "column": 10,
       "tag": "form",
       "events": [
@@ -59300,9 +59393,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/Settings.jsx:88:9",
+      "id": "frontend/src/pages/dashboard/Settings.jsx:91:9",
       "file": "frontend/src/pages/dashboard/Settings.jsx",
-      "line": 88,
+      "line": 91,
       "column": 9,
       "tag": "input",
       "events": [
@@ -59338,9 +59431,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/Settings.jsx:94:5",
+      "id": "frontend/src/pages/dashboard/Settings.jsx:97:5",
       "file": "frontend/src/pages/dashboard/Settings.jsx",
-      "line": 94,
+      "line": 97,
       "column": 5,
       "tag": "button",
       "events": [],
@@ -59368,9 +59461,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/Settings.jsx:96:149",
+      "id": "frontend/src/pages/dashboard/Settings.jsx:99:149",
       "file": "frontend/src/pages/dashboard/Settings.jsx",
-      "line": 96,
+      "line": 99,
       "column": 149,
       "tag": "button",
       "events": [
@@ -67356,7 +67449,7 @@
     },
     {
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
-      "sourceSha256": "e0e045a429c5e3f3c5d0a734a850f2d4750c128639a8876af0edab7e817a885f"
+      "sourceSha256": "ec56cfde4d41ba6ed8181022b8616ba3c9dd80c2b33ca6ac8fff8fb6ab78fe04"
     },
     {
       "file": "frontend/src/components/dashboard/AccountCohorts.jsx",
@@ -67396,7 +67489,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/AccountSeatRequests.jsx",
-      "sourceSha256": "0381a2d0e771018a65f4e7e5a14f08c6ae2b8901f6526ef25568e5b360f7bc69"
+      "sourceSha256": "bd9484c0635997df2aa3354e9593a759506fee0772f1ae2402758648cd2908b7"
     },
     {
       "file": "frontend/src/components/dashboard/ApprovedPrivacyPolicy.jsx",
@@ -67780,7 +67873,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/WorkspaceSettingsPage.jsx",
-      "sourceSha256": "4c498c25f57c8ad72c12e25e012010fa7f9523f91abfa92af41889a369c41f8e"
+      "sourceSha256": "083b92381535caa7bbee04f2c19746165bc14a0f2f52024b250cb27ea59847b5"
     },
     {
       "file": "frontend/src/components/dashboard/WorkspaceSwitcher.jsx",
@@ -68176,7 +68269,7 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "84a48f3e239e95588cf2ddcd05e886ba026699670a2af865167801f611cd4f1e"
+      "sourceSha256": "42896a71547593b544d7db78ca1a6fac79162396e1d728f52824030edcdcd6bc"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
@@ -68376,7 +68469,7 @@
     },
     {
       "file": "frontend/src/lib/deviceTransferCopy.js",
-      "sourceSha256": "d49028a1556b41da0c12483a4d1fd25c820029ca2b603b669edc63a5221ad789"
+      "sourceSha256": "d297b5ac72b1474707f60588dd2c90b7d04f1a08d509738f9c68f493b31c8c73"
     },
     {
       "file": "frontend/src/lib/downloadText.js",
@@ -68480,7 +68573,7 @@
     },
     {
       "file": "frontend/src/lib/organizationCopy.js",
-      "sourceSha256": "c9ba25ac9059f3927e79558105a7d2b8d861f70446d0ce7aa0ca00a186cb3dc8"
+      "sourceSha256": "c3612b9ad7810c6a778acaa3dd7fa8e24e21089a57c657a638a0fb4cb89b9be3"
     },
     {
       "file": "frontend/src/lib/PageMeta.jsx",
@@ -68696,7 +68789,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/Settings.jsx",
-      "sourceSha256": "caaa730bef2ed96f8ecda6fb51e957470a3beee63ca6b922a45e833de4781508"
+      "sourceSha256": "09618cefd42f5e6eec85353362804126bc5fbca53dbd991648e8adf11ba29e0c"
     },
     {
       "file": "frontend/src/pages/dashboard/Support.jsx",
@@ -68920,7 +69013,7 @@
     },
     {
       "file": "frontend/src/services/legacyStorageGuard.ts",
-      "sourceSha256": "c6c4aa3fadd4182d80f48e7239220f72873cdb8b347b0b2a6053b00245154190"
+      "sourceSha256": "ba7966944d7e2700b69024a4db5b5fd120212c982ed8dc933aebc67c78a90807"
     },
     {
       "file": "frontend/src/services/lessonObjective.ts",
@@ -68944,11 +69037,11 @@
     },
     {
       "file": "frontend/src/services/localMigrationClient.ts",
-      "sourceSha256": "465b9ed4a86144c23bb250c2ab75d46513e8d72f3c62798317f3cded905eedf4"
+      "sourceSha256": "2d94dcd093722f6c87d3a46c740d321f0539262129d6113cc19fc60dc3f51953"
     },
     {
       "file": "frontend/src/services/localMigrationService.ts",
-      "sourceSha256": "fe52b57fbef971dccb51e4971d27ee129b4fd6d2c5509616094f4ebcc211d7a6"
+      "sourceSha256": "0139af43ed2edecc3de6f41a5c9a08e8d8b6dad52243765e66306d5f7d5be53a"
     },
     {
       "file": "frontend/src/services/memberCohortsClient.js",
@@ -68960,7 +69053,7 @@
     },
     {
       "file": "frontend/src/services/organizationClient.js",
-      "sourceSha256": "e4b4512a9ea0475760f5a888a2c2a30dce3414b4b8f7a4b38ea4cb6409ea5c04"
+      "sourceSha256": "662834e3a4b77ef6a4c9e646001c8d53980ab1dbc3cd62f05c5c6d317401a5f6"
     },
     {
       "file": "frontend/src/services/organizationCohortsClient.js",
@@ -69048,7 +69141,7 @@
     },
     {
       "file": "frontend/src/services/seatRequestsClient.js",
-      "sourceSha256": "162e841c911dc0db30592158324d2d05aa73a504111b8374d44c9fd43b274be2"
+      "sourceSha256": "40ce37581faa62a7baf80990ac641175bec76c7834663189f77f1be66828891e"
     },
     {
       "file": "frontend/src/services/settingsPreferences.js",
@@ -69170,7 +69263,7 @@
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
-      "sourceSha256": "95b54ac612c90171d8e93b0dff3d8ff05eaab0fa2ff6c4f6b8f2758a5c834a76"
+      "sourceSha256": "2238cd604f8fc3bb5ce9f76e43b6b8e2558fdec5e173bf7d05d40e28322f553c"
     },
     {
       "file": "backend/upstream/backend/src/notifications/notification.controller.ts",
@@ -71072,7 +71165,7 @@
         "profile": "authenticated-account",
         "state": "connected",
         "execution": "server",
-        "reason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Source cleanup follows server readback and a transfer receipt.",
+        "reason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
         "followUp": [
           "SYNC-02",
           "SCOPE-04"
@@ -71082,6 +71175,7 @@
           "GET /api/account/migration/local/classroom-preview",
           "GET /api/account/migration/local/teacher-review-preview",
           "GET /api/account/migration/local/classroom-studies",
+          "GET /api/account/migration/local/seat-requests",
           "POST /api/account/migration/local/sessions",
           "POST /api/account/migration/local/:migrationId/batches",
           "POST /api/account/migration/local/:migrationId/commit"
@@ -72233,7 +72327,7 @@
           "frontend/src/services/localMigrationClient.ts",
           "frontend/src/components/dashboard/ConnectedLessonResume.jsx"
         ],
-        "reason": "Moves compatible lesson, Build, Ask, Classroom and teacher review drafts after owner review. Earlier private Classroom study keeps its original edition. The owning services verify restored records before source cleanup.",
+        "reason": "Moves eligible personal work and earlier organization seat requests after owner review. Earlier Classroom study keeps its edition. Organization history preserves earlier request states. Owning services verify records before cleanup.",
         "followUp": [
           "SYNC-02",
           "SCOPE-04"
@@ -72243,6 +72337,7 @@
           "GET /api/account/migration/local/classroom-preview",
           "GET /api/account/migration/local/teacher-review-preview",
           "GET /api/account/migration/local/classroom-studies",
+          "GET /api/account/migration/local/seat-requests",
           "POST /api/account/migration/local/sessions",
           "POST /api/account/migration/local/:migrationId/batches",
           "POST /api/account/migration/local/:migrationId/commit"
@@ -73164,12 +73259,12 @@
   },
   "counts": {
     "routes": 72,
-    "registeredEndpoints": 252,
-    "controlDeclarations": 1375,
-    "routeReachableDeclarations": 1322,
+    "registeredEndpoints": 253,
+    "controlDeclarations": 1377,
+    "routeReachableDeclarations": 1324,
     "controlFiles": 200,
     "states": {
-      "connected": 1239,
+      "connected": 1241,
       "preview": 18,
       "missing": 58,
       "intentionally-unreleased": 60

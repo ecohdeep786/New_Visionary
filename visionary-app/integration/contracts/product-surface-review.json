@@ -1666,10 +1666,10 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Source cleanup follows server readback and a transfer receipt.",
+      "reason": "Reviews copies owned by the signed-in account. Learner drafts require a published assignment and active enrollment. Teacher drafts require the exact submitted attempt in the teacher's class. Earlier seat requests require a unique approved organization and its verified owner. Cleanup follows server readback and a transfer receipt.",
       "followUp": ["SYNC-02", "SCOPE-04"],
       "endpoints": ["GET /api/account/migration/local/status", "GET /api/account/migration/local/classroom-preview", "GET /api/account/migration/local/teacher-review-preview",
-        "GET /api/account/migration/local/classroom-studies", "POST /api/account/migration/local/sessions",
+        "GET /api/account/migration/local/classroom-studies", "GET /api/account/migration/local/seat-requests", "POST /api/account/migration/local/sessions",
         "POST /api/account/migration/local/:migrationId/batches", "POST /api/account/migration/local/:migrationId/commit"]
     },
     "frontend/src/pages/dashboard/Support.jsx": {
@@ -2753,10 +2753,10 @@
       "routes": ["/dashboard/settings", "/dashboard/learn", "/dashboard/build"],
       "files": ["frontend/src/components/continuity/MigrationReview.jsx", "frontend/src/pages/dashboard/Settings.jsx",
         "frontend/src/services/localMigrationClient.ts", "frontend/src/components/dashboard/ConnectedLessonResume.jsx"],
-      "reason": "Moves compatible lesson, Build, Ask, Classroom and teacher review drafts after owner review. Earlier private Classroom study keeps its original edition. The owning services verify restored records before source cleanup.",
+      "reason": "Moves eligible personal work and earlier organization seat requests after owner review. Earlier Classroom study keeps its edition. Organization history preserves earlier request states. Owning services verify records before cleanup.",
       "followUp": ["SYNC-02", "SCOPE-04"],
       "endpoints": ["GET /api/account/migration/local/status", "GET /api/account/migration/local/classroom-preview", "GET /api/account/migration/local/teacher-review-preview",
-        "GET /api/account/migration/local/classroom-studies", "POST /api/account/migration/local/sessions",
+        "GET /api/account/migration/local/classroom-studies", "GET /api/account/migration/local/seat-requests", "POST /api/account/migration/local/sessions",
         "POST /api/account/migration/local/:migrationId/batches", "POST /api/account/migration/local/:migrationId/commit"]
     },
     {

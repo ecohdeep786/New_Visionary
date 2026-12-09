@@ -2,17 +2,18 @@ import { BadRequestException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { classroomAnswer, classroomId, reviewDraft } from '../classroom/classroom-contract';
 import { learningId } from '../learning/learning.contract';
+import { seatRequestId, seatSubmission } from '../organization/seat-request.contract';
 import { lessonRepresentation, resumeWorkspaceId } from '../learning/learning-resume.contract';
 
 export const migrationBatchSize = 5;
 export const migrationBatchLimit = 8;
 const reference = /^[A-Za-z0-9:._~-]{1,180}$/;
 const digest = /^sha256:[a-f0-9]{64}$/;
-const roles = ['student', 'professional', 'teacher'] as const;
-const recordKinds = ['learningUnits', 'projectDrafts', 'guideConversations', 'classworkDrafts', 'classworkStudies', 'reviewDrafts'] as const;
+const roles = ['student', 'professional', 'teacher', 'organization'] as const;
+const recordKinds = ['learningUnits', 'projectDrafts', 'guideConversations', 'classworkDrafts', 'classworkStudies', 'reviewDrafts', 'seatRequests'] as const;
 const migrationDomains = { learningUnits: 'legacy-learning-v1', projectDrafts: 'legacy-project-draft-v1',
   guideConversations: 'legacy-guide-v1', classworkDrafts: 'legacy-classwork-v1', classworkStudies: 'legacy-classwork-study-v1',
-  reviewDrafts: 'legacy-teacher-review-v1' } as const;
+  reviewDrafts: 'legacy-teacher-review-v1', seatRequests: 'legacy-organization-seat-v1' } as const;
 const projectStatuses = ['draft', 'in-progress', 'completed'] as const;
 export type MigrationKind = typeof recordKinds[number];
 const stages = ['explain', 'check', 'practice', 'build', 'completed'] as const;
@@ -103,7 +104,7 @@ export function migrationSession(input: unknown, uid: string, profileRole: strin
     const entry = fields(row, ['batchIndex', 'digest', 'count'], ['kind']);
     if (entry.batchIndex !== index) throw invalid();
     const kind = entry.kind === undefined ? undefined : enumValue(entry.kind, recordKinds);
-    if ((role === 'teacher') !== (kind === 'reviewDrafts')) throw invalid();
+    if ((role === 'teacher') !== (kind === 'reviewDrafts') || (role === 'organization') !== (kind === 'seatRequests')) throw invalid();
     return migrationManifestEntry({ batchIndex: index, digest: id(entry.digest, digest),
       count: integer(entry.count, 1, kind === undefined || kind === 'learningUnits' ? migrationBatchSize : 1), kind });
   });
@@ -229,6 +230,34 @@ function migrationTeacherReview(input: unknown, commandId: string) {
 
 export type LegacyTeacherReview = ReturnType<typeof migrationTeacherReview>;
 
+export function migrationSeatRequest(input: unknown) {
+  const value = fields(input, ['id', 'requestedBy', 'organizationEmail', 'seats', 'purpose', 'status', 'at', 'statusAt']);
+  const organizationEmail = value.organizationEmail;
+  if (typeof organizationEmail !== 'string' || organizationEmail.length > 254 ||
+      !/^[^\s@]+@[^\s@]+$/.test(organizationEmail) || organizationEmail !== organizationEmail.toLowerCase()) throw invalid();
+  const status = enumValue(value.status, ['pending', 'acknowledged', 'cancelled'] as const);
+  const at = timestamp(value.at);
+  const statusAt = value.statusAt === null ? null : timestamp(value.statusAt);
+  if (status === 'pending' ? statusAt !== null : statusAt === null || statusAt < at) throw invalid();
+  const seats = integer(value.seats, 1, 100000);
+  const checked = seatSubmission({ seats: String(seats), purpose: value.purpose as string });
+  if (checked.purpose !== value.purpose || /\p{Surrogate}/u.test(checked.purpose)) throw invalid();
+  return { id: id(value.id, seatRequestId), requestedBy: id(value.requestedBy), organizationEmail,
+    seats, purpose: checked.purpose, status, at, statusAt };
+}
+
+export type LegacySeatRequest = ReturnType<typeof migrationSeatRequest>;
+
+export function migrationSeatQuery(input: unknown) {
+  const { workspaceId, record, sources } = fields(input, ['workspaceId'], ['record', 'sources']);
+  const workspace = id(workspaceId, resumeWorkspaceId);
+  if (sources === undefined) return { workspaceId: workspace, id: id(record, seatRequestId) };
+  if (record !== undefined || typeof sources !== 'string' || sources.length > 40 * 37) throw invalid();
+  const sourceIds = sources.split(',').map(source => id(source, seatRequestId));
+  if (sourceIds.length > 40 || new Set(sourceIds).size !== sourceIds.length) throw invalid();
+  return { workspaceId: workspace, sourceIds };
+}
+
 export function migrationBatch(input: unknown) {
   const value = fields(input, ['version', 'commandId', 'batchIndex', 'sourceDigest', 'sourceWorkspaceId', 'targetWorkspaceId', 'records']);
   if (value.version !== 1) throw invalid();
@@ -256,6 +285,10 @@ export function migrationBatch(input: unknown) {
   if (Object.hasOwn(records, 'reviewDrafts')) {
     if (!Array.isArray(records.reviewDrafts) || records.reviewDrafts.length !== 1) throw invalid();
     return { ...batch, kind: 'reviewDrafts' as const, reviews: [migrationTeacherReview(records.reviewDrafts[0], batch.commandId)] };
+  }
+  if (Object.hasOwn(records, 'seatRequests')) {
+    if (!Array.isArray(records.seatRequests) || records.seatRequests.length !== 1) throw invalid();
+    return { ...batch, kind: 'seatRequests' as const, seats: [migrationSeatRequest(records.seatRequests[0])] };
   }
   const { learningUnits } = records;
   if (!Array.isArray(learningUnits) || !learningUnits.length || learningUnits.length > migrationBatchSize) throw invalid();

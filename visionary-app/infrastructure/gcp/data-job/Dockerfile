@@ -68,6 +68,7 @@ COPY backend/upstream/backend/prisma/migrations/20261209000063_organization_topi
 COPY backend/upstream/backend/prisma/migrations/20261209000064_organization_membership_events/ ./prisma/migrations/20261209000064_organization_membership_events/
 COPY backend/upstream/backend/prisma/migrations/20261210000065_career_mentoring/ ./prisma/migrations/20261210000065_career_mentoring/
 COPY backend/upstream/backend/prisma/migrations/20261210000066_teacher_review_transfer/ ./prisma/migrations/20261210000066_teacher_review_transfer/
+COPY backend/upstream/backend/prisma/migrations/20261210000067_organization_seat_transfer/ ./prisma/migrations/20261210000067_organization_seat_transfer/
 COPY backend/upstream/backend/src/data/ ./src/data/
 COPY infrastructure/gcp/data-job/tsconfig.json ./tsconfig.json
 RUN ./node_modules/.bin/prisma generate && ./node_modules/.bin/tsc -p tsconfig.json && npm prune --omit=dev --ignore-scripts --no-audit --no-fund
@@ -145,6 +146,7 @@ COPY --from=build --chown=node:node /build/prisma/migrations/20261209000063_orga
 COPY --from=build --chown=node:node /build/prisma/migrations/20261209000064_organization_membership_events/ ./prisma/migrations/20261209000064_organization_membership_events/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261210000065_career_mentoring/ ./prisma/migrations/20261210000065_career_mentoring/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261210000066_teacher_review_transfer/ ./prisma/migrations/20261210000066_teacher_review_transfer/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261210000067_organization_seat_transfer/ ./prisma/migrations/20261210000067_organization_seat_transfer/
 USER node
 ENTRYPOINT ["node", "dist/src/data/migration-command.js"]
 CMD ["plan"]

@@ -28,6 +28,14 @@ function requestRow(value, status) {
     date(value.submittedAt) && (status === 'pending' ? value.withdrawnAt === null : date(value.withdrawnAt));
 }
 
+function historyRow(value) {
+  if (value?.status !== 'earlier') return requestRow(value, 'withdrawn');
+  return requestRow({ ...value, status: 'pending' }, 'pending') &&
+    (value.earlierStatus === 'pending' ? value.earlierStatusAt === null :
+      ['acknowledged', 'cancelled'].includes(value.earlierStatus) && date(value.earlierStatusAt) &&
+      value.earlierStatusAt >= value.submittedAt);
+}
+
 export function seatRequestsClient(uid, workspaceId, currentAccount, request = transport) {
   const path = '/workspaces/' + encodeURIComponent(workspaceId) + '/organization/billing/seat-requests';
   const guard = () => {
@@ -50,7 +58,7 @@ export function seatRequestsClient(uid, workspaceId, currentAccount, request = t
       if (typeof value.workspaceName !== 'string' || !value.workspaceName.trim() || value.workspaceName.length > 180 ||
           !revision(draft?.revision) || !seatDraftValue(draft.value) || draft.updatedAt !== null && !date(draft.updatedAt) ||
           pending !== null && !requestRow(pending, 'pending') ||
-          !Array.isArray(history) || history.length > 15 || history.some(row => !requestRow(row, 'withdrawn')) ||
+          !Array.isArray(history) || history.length > 15 || history.some(row => !historyRow(row)) ||
           next !== null && (!validId(next) || next === after)) throw failure();
       return value;
     },

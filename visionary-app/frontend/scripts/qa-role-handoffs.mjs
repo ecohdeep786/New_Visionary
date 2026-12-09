@@ -367,6 +367,145 @@ async function verifyInvitations({ admin, organization, professional, parent, re
   return { approvalId: approval.approvalId, grantId: grant.id, returningProfessional };
 }
 
+async function verifyEarlierSeatRequests(admin, outsider) {
+  const { page, uid, workspaceId } = admin;
+  const { db, schema, runtimeRole } = realm.f;
+  assert.match(schema, /^data02_[a-f0-9]{32}$/);
+  assert.match(runtimeRole, /^data02r_[a-f0-9]{32}$/);
+  await db.$executeRawUnsafe('REVOKE ALL ON "' + schema + '".billing_seat_drafts, "' + schema + '".billing_seat_requests, "' +
+    schema + '".billing_earlier_seat_requests FROM "' + runtimeRole + '"');
+  const grants = (await readFile(join(root, 'infrastructure/gcp/organization-seats/grants.sql'), 'utf8'))
+    .replace(/^--.*$/gm, '').split(';').map(sql => sql.trim()).filter(Boolean);
+  for (const grant of grants) {
+    await db.$executeRawUnsafe(grant.replaceAll('product.', '"' + schema + '".').replaceAll('WORKSPACE_ROLE', '"' + runtimeRole + '"'));
+  }
+  const req = createRequire(join(root, 'backend/upstream/backend/package.json'));
+  const { verifySeatRequestAccess } = req('./dist/src/organization/seat-request.service.js');
+  const { migrationDigest } = req('./dist/src/migration/local-migration.contract.js');
+  await realm.f.runtime.$transaction(verifySeatRequestAccess);
+
+  const deviceKey = 'visionary_organization_billing_v1';
+  const settings = '/dashboard/settings';
+  const subscription = '/dashboard/subscription?section=seats#plan-seat-history';
+  const seatApi = '/organization/billing/seat-requests';
+  const transferApi = '/api/account/migration/local';
+  const earlierApi = transferApi + '/seat-requests';
+  const defaults = { requestedBy: uid, organizationEmail: admin.email, at: '2026-11-30T10:11:12.000Z' };
+  const pending = { ...defaults, id: randomUUID(), status: 'pending', seats: 24, purpose: 'Seats for the physics discussion group.' };
+  const acknowledged = { ...defaults, id: randomUUID(), status: 'acknowledged', seats: 12, purpose: 'Seats from the last reading workshop.',
+    updatedAt: '2026-12-01T11:12:13.000Z', updatedBy: uid };
+  const cancelled = { ...defaults, id: randomUUID(), status: 'cancelled', seats: 5, purpose: 'Seats for the cancelled lab session.',
+    updatedAt: '2026-12-02T11:12:13.000Z', updatedBy: uid };
+  const blocked = { ...pending, id: randomUUID(), purpose: 'A'.repeat(1001) };
+  const foreign = { ...pending, id: randomUUID(), requestedBy: outsider.uid, purpose: 'Another account’s request.' };
+  const bytes = JSON.stringify([pending, acknowledged, cancelled, blocked, foreign]);
+  await page.goto(base + settings, { waitUntil: 'networkidle' });
+  assert.ok((await serverMarkup(page, settings)).includes('Move earlier seat requests'));
+  await page.evaluate(({ uid, email, deviceKey, bytes }) => {
+    const earlierWorkspace = { id: uid + ':organization', personId: uid, role: 'organization' };
+    localStorage.setItem('visionary_workspace_v2', JSON.stringify({
+      version: 2, people: [{ id: uid, email, roles: ['organization'] }], workspaces: [earlierWorkspace], data: {}, relationships: [],
+    }));
+    localStorage.setItem(deviceKey, bytes);
+  }, { uid, email: admin.email, deviceKey, bytes });
+
+  const button = name => page.getByRole('button', { name, exact: true });
+  const message = label => page.getByText(label, { exact: true });
+  const readDevice = () => page.evaluate(key => localStorage.getItem(key), deviceKey);
+  const query = (path, fields) => path + '?' + new URLSearchParams({ workspaceId, ...fields });
+  const inspect = async () => {
+    await button('Review device records').click();
+    const list = page.getByRole('list', { name: 'Earlier seat requests' });
+    await list.getByText(pending.purpose).waitFor();
+    assert.equal(await list.getByRole('listitem').count(), 3);
+    await message('One earlier seat request stays on this device.').waitFor();
+    assert.ok(!(await page.locator('#settings-device-transfer').textContent()).includes(foreign.purpose));
+  };
+  await inspect();
+  const copyCount = async () => (await db.$queryRaw`SELECT count(*)::int AS total FROM billing_earlier_seat_requests WHERE workspace_id=${workspaceId}`)[0].total;
+  assert.equal(await copyCount(), 0);
+  await request(outsider.page, outsider.uid, query(earlierApi, { sources: pending.id }), undefined, 404);
+  const downloadEvent = page.waitForEvent('download');
+  await button('Download earlier seat request backup').click();
+  assert.deepEqual(JSON.parse(await readFile(await (await downloadEvent).path(), 'utf8')).requests, [pending, acknowledged, cancelled, blocked]);
+
+  let lost, sent, writeStatus;
+  await page.route('**/api/account/migration/local/*/batches', async route => {
+    sent = route.request().postDataJSON();
+    const written = await route.fetch();
+    writeStatus = written.status();
+    lost = await written.json();
+    await route.abort('failed');
+  }, { times: 1 });
+  const interrupted = () => message('The transfer was interrupted. Retry to continue. Your device copy is still here.').waitFor();
+  await button('Move reviewed records').click();
+  await interrupted();
+  assert.equal(writeStatus, 200, lost?.message);
+  assert.equal(await readDevice(), bytes);
+  const legacyId = sent.records.seatRequests[0].id;
+  const copiedId = lost.mapping[legacyId];
+  assert.notEqual(copiedId, legacyId);
+  const different = structuredClone(sent);
+  different.records.seatRequests[0].purpose = 'Changed earlier request.';
+  await request(page, uid, transferApi + '/' + lost.migrationId + '/batches', different, 409);
+  await request(outsider.page, outsider.uid, query(earlierApi, { record: copiedId }), undefined, 404);
+
+  await page.reload({ waitUntil: 'networkidle' });
+  await inspect();
+  const restore = url => url.pathname === earlierApi && url.searchParams.has('record');
+  let deniedReads = 0;
+  await page.route(restore, route => { deniedReads++; return route.abort('failed'); });
+  await button('Move reviewed records').click();
+  await interrupted();
+  await page.unroute(restore);
+  assert.ok(deniedReads > 0);
+  assert.equal(await readDevice(), bytes);
+  await button('Try again').click();
+  await message('Moved 3 earlier seat requests to your organization.').waitFor();
+  assert.deepEqual(JSON.parse(await readDevice()), [blocked, foreign]);
+  assert.equal(await copyCount(), 3);
+  assert.equal(await db.billingSeatRequest.count({ where: { workspaceId } }), 0);
+  const detail = await request(page, uid, query(earlierApi, { record: copiedId }));
+  assert.equal(detail.item.fingerprint, migrationDigest(sent.records.seatRequests[0]));
+  assert.equal(detail.item.purpose, pending.purpose);
+  assert.equal((await read(admin, seatApi)).pending, null);
+  assert.equal((await read(admin, seatApi)).draft.revision, 0);
+
+  const audit = await read(admin, '/organization/audit?period=7&source=billing');
+  assert.equal(audit.entries.filter(row => row.operation === 'organization.seats.transferred').length, 3);
+  const second = await signIn(admin.email);
+  const returned = await serverMarkup(second, settings);
+  assert.ok(returned.includes('Moved 3 earlier seat requests to your organization.') && returned.includes('Open seat request history'));
+  await second.goto(base + settings, { waitUntil: 'networkidle' });
+  await second.getByRole('link', { name: 'Open seat request history', exact: true }).click();
+  const renderedHistory = await serverMarkup(second, subscription);
+  for (const row of [pending, acknowledged, cancelled]) assert.ok(renderedHistory.includes(row.purpose));
+  assert.ok(!renderedHistory.includes(foreign.purpose) && !renderedHistory.includes('Pending review'));
+  assert.ok(!(await serverMarkup(outsider.page, subscription)).includes(pending.purpose));
+  const history = second.getByRole('region', { name: 'Request history' });
+  await history.getByText('Acknowledged on the earlier device', { exact: true }).waitFor();
+  await history.screenshot({ path: join(workDir, 'earlier-seat-request-history.png'), animations: 'disabled' });
+  await history.getByRole('button', { name: 'Use in a new draft', exact: true }).click();
+  const save = second.getByRole('button', { name: 'Save draft', exact: true });
+  if (await save.isEnabled()) await save.click();
+  await second.locator('#plan-seats').getByText('Saved to your account', { exact: true }).waitFor();
+  const saved = await read(admin, seatApi);
+  assert.equal(saved.draft.revision, 1);
+  assert.deepEqual(saved.draft.value, { seats: '24', purpose: pending.purpose });
+  assert.equal(saved.pending, null);
+  assert.equal(await db.billingSeatRequest.count({ where: { workspaceId } }), 0);
+  const savedDocument = await serverMarkup(page, subscription);
+  assert.match(savedDocument, /<textarea[^>]+id="organization-seat-purpose"[^>]*>Seats for the physics discussion group\./);
+  await second.getByRole('button', { name: 'Review request', exact: true }).click();
+  const dialog = second.getByRole('dialog', { name: 'Submit for billing review?' });
+  await dialog.getByRole('button', { name: 'Submit request', exact: true }).click();
+  await second.getByRole('heading', { name: 'Pending review', exact: true }).waitFor();
+  assert.equal((await read(admin, seatApi)).pending.seats, 24);
+  assert.equal(await db.billingSeatRequest.count({ where: { workspaceId } }), 1);
+  await second.context().close();
+  note('Organization transfer preserved the three earlier states, denied another account, and retained blocked copies. It recovered a lost acknowledgement and failed readback without duplicating requests or changing the pending queue. A fresh sign-in rendered the receipt and history on the server and reused the earlier pending request in a synced draft.');
+}
+
 async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }) {
   const organization = await account('organization', 'Curriculum administrator');
   const professional = await account('professional', 'Professional learner');
@@ -394,6 +533,7 @@ async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }
   }
   const admin = { ...organization, workspaceId };
   const { approvalId, grantId, returningProfessional } = await verifyInvitations({ admin, organization, professional, parent, reviewer });
+  await verifyEarlierSeatRequests(admin, professional);
   membershipIds.set(professional.uid, grantId);
   const audiences = [teacher, learner, professional].map(actor => ({ ...actor, workspaceId }));
   const cohorts = '/organization/cohorts', curriculum = '/organization/curriculum', memberRoute = '/cohorts';
@@ -514,7 +654,8 @@ try {
   Object.assign(process.env, { DATA_CLASSROOM_ENABLED: 'true', DATA_GUARDIAN_ENABLED: 'true', DATA_GUARDIAN_REVIEWER_UIDS: reviewerUid,
     DATA_CAREER_ENABLED: 'true', DATA_GUIDE_ENABLED: 'true',
     DATA_ORGANIZATION_ENABLED: 'true', DATA_ORGANIZATION_COHORTS_ENABLED: 'true', DATA_ORGANIZATION_CURRICULUM_ENABLED: 'true',
-    DATA_ORGANIZATION_NOTIFICATIONS_ENABLED: 'true', DATA_WORKSPACE_SELF_LEAVE_ENABLED: 'true', DATA_ADMISSION_ENABLED: 'true',
+    DATA_ORGANIZATION_NOTIFICATIONS_ENABLED: 'true', DATA_ORGANIZATION_SEAT_REQUESTS_ENABLED: 'true', DATA_LOCAL_MIGRATION_ENABLED: 'true',
+    DATA_WORKSPACE_SELF_LEAVE_ENABLED: 'true', DATA_ADMISSION_ENABLED: 'true',
     DATA_ADMISSION_REVIEWER_UIDS: reviewerUid + ',' + verifierUid, DATA_INSTITUTION_INVITATIONS_ENABLED: 'true',
     DATA_INSTITUTION_REVIEWER_UIDS: reviewerUid, DATA_PRIVACY_CONTROL_NAMESPACE: privacyNamespace, DATA_PRIVACY_APPROVER_UIDS: verifierUid });
   realm = await startCurriculumRealm({ root, workDir, databaseUrl, note, config: { base, apiPort,

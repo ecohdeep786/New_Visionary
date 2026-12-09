@@ -9,6 +9,7 @@ import { changedSeatDraft, emptySeatDraft, pendingSeatRequest, seatRequestId, se
 type Tx = Prisma.TransactionClient;
 type DraftRow = SeatDraftValue & { approvalId: string; revision: number; updatedAt: Date };
 type RequestRow = { id: string; seats: number; purpose: string; submittedAt: Date; withdrawnAt: Date | null };
+type HistoryRow = RequestRow & { earlierStatus: 'pending' | 'acknowledged' | 'cancelled' | null; earlierStatusAt: Date | null };
 type Receipt = { version: 1; uid: string; workspaceId: string; action: SeatCommand['action']; commandId: string;
   revision: number | null; requestId: string | null; replayed: boolean };
 const limit = 15;
@@ -19,6 +20,12 @@ const changedCommand = () => new ConflictException({ code: 'seat_command_changed
 function view(row: RequestRow) {
   return { id: row.id, seats: row.seats, purpose: row.purpose, submittedAt: row.submittedAt.toISOString(),
     withdrawnAt: row.withdrawnAt?.toISOString() ?? null, status: row.withdrawnAt ? 'withdrawn' as const : 'pending' as const };
+}
+
+function historyView(row: HistoryRow) {
+  const request = view(row);
+  return row.earlierStatus ? { ...request, status: 'earlier' as const, earlierStatus: row.earlierStatus,
+    earlierStatusAt: row.earlierStatusAt?.toISOString() ?? null } : request;
 }
 
 export async function verifySeatRequestAccess(tx: Tx) {
@@ -34,6 +41,10 @@ export async function verifySeatRequestAccess(tx: Tx) {
       AND (SELECT bool_and(has_column_privilege('billing_seat_drafts', name, 'UPDATE')) FROM draft_columns)
       AND NOT has_column_privilege('billing_seat_drafts', 'membership_id', 'UPDATE')
       AND NOT has_table_privilege('billing_seat_drafts', 'DELETE,TRUNCATE,TRIGGER')
+      AND has_table_privilege('billing_earlier_seat_requests', 'SELECT')
+      AND has_table_privilege('billing_earlier_seat_requests', 'INSERT')
+      AND NOT has_any_column_privilege('billing_earlier_seat_requests', 'UPDATE')
+      AND NOT has_table_privilege('billing_earlier_seat_requests', 'DELETE,TRUNCATE,TRIGGER')
       AND has_table_privilege('billing_seat_requests', 'SELECT')
       AND has_table_privilege('billing_seat_requests', 'INSERT')
       AND has_column_privilege('billing_seat_requests', 'withdrawn_at', 'UPDATE')
@@ -83,17 +94,23 @@ export class SeatRequestService {
       await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock_shared(hashtextextended('org-seats:' || ${scope.id}::text, 0))`;
       const draft = await this.draft(tx, scope);
       const active = await this.pending(tx, scope);
-      const [boundary] = after ? await tx.$queryRaw<{ id: string; at: Date }[]>`
-        SELECT id::text, submitted_at AS at FROM billing_seat_requests
-          WHERE workspace_id=${scope.id} AND id=${after}::uuid AND withdrawn_at IS NOT NULL` : [];
-      if (after && !boundary) throw new ConflictException('Refresh seat requests to reopen the history.');
-      const rows = await tx.$queryRaw<RequestRow[]>`
-        SELECT id::text, seats, purpose, submitted_at AS "submittedAt", withdrawn_at AS "withdrawnAt"
+      const history = Prisma.sql`
+        SELECT id, seats, purpose, submitted_at, withdrawn_at, NULL::text AS earlier_status, NULL::timestamptz AS status_at
           FROM billing_seat_requests WHERE workspace_id=${scope.id} AND withdrawn_at IS NOT NULL
-          ${boundary ? Prisma.sql`AND (submitted_at,id) < (${boundary.at},${boundary.id}::uuid)` : Prisma.sql``}
+        UNION ALL
+        SELECT id, seats, purpose, requested_at, NULL::timestamptz, earlier_status, status_at
+          FROM billing_earlier_seat_requests WHERE workspace_id=${scope.id} AND requested_by=${uid}`;
+      const [boundary] = after ? await tx.$queryRaw<{ id: string; at: Date }[]>`
+        SELECT id::text, submitted_at AS at FROM (${history}) AS requests WHERE id=${after}::uuid` : [];
+      if (after && !boundary) throw new ConflictException('Refresh seat requests to reopen the history.');
+      const rows = await tx.$queryRaw<HistoryRow[]>`
+        SELECT id::text, seats, purpose, submitted_at AS "submittedAt", withdrawn_at AS "withdrawnAt",
+               earlier_status AS "earlierStatus", status_at AS "earlierStatusAt"
+          FROM (${history}) AS requests
+          ${boundary ? Prisma.sql`WHERE (submitted_at,id) < (${boundary.at},${boundary.id}::uuid)` : Prisma.sql``}
           ORDER BY submitted_at DESC, id DESC LIMIT ${limit + 1}`;
       return { version: 1, uid, workspaceId, workspaceName: scope.name, draft, pending: active ? view(active) : null,
-        history: rows.slice(0, limit).map(view), next: rows.length > limit ? rows[limit - 1].id : null };
+        history: rows.slice(0, limit).map(historyView), next: rows.length > limit ? rows[limit - 1].id : null };
     });
   }
 

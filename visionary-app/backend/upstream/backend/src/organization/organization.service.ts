@@ -33,7 +33,7 @@ const topics = {
   'invitation.revoked': 'membership', 'invitation.expired': 'membership', 'workspace.membership.left': 'membership',
   'workspace.membership.revoked': 'membership',
   'workspace.create': 'workspace', 'institution.approved': 'workspace', 'institution.revoked': 'workspace',
-  'organization.seats.submitted': 'billing', 'organization.seats.withdrawn': 'billing',
+  'organization.seats.submitted': 'billing', 'organization.seats.withdrawn': 'billing', 'organization.seats.transferred': 'billing',
   'organization.cohort.created': 'workspace', 'organization.cohort.updated': 'workspace',
   'organization.cohort.archived': 'workspace', 'organization.cohort.restored': 'workspace',
   'organization.cohort.member_added': 'membership', 'organization.cohort.member_removed': 'membership',
@@ -115,6 +115,18 @@ export class OrganizationService {
       if (!sameApproval(scope, await this.scope(tx, uid, workspaceId))) throw noAccess();
       return value;
     });
+  }
+
+  async seatTransferScope(tx: Tx, uid: string, workspaceId: string) {
+    if (this.config.get('DATA_ORGANIZATION_ENABLED') !== 'true' ||
+        this.config.get('DATA_ORGANIZATION_SEAT_REQUESTS_ENABLED') !== 'true') throw noAccess();
+    const scope = await this.scope(tx, uid, workspaceId);
+    if (!scope || scope.role !== 'OWNER') throw noAccess();
+    // The retired form stored records under one owner address, with no institution identifier.
+    const [other] = await tx.$queryRaw<{ id: string }[]>`${this.approvedScopes(uid)} AND m.role='OWNER' AND w.id<>${workspaceId} LIMIT 1`;
+    if (other) throw new ConflictException({ code: 'seat_transfer_ambiguous',
+      message: 'Earlier seat requests could not be matched to one approved organization.' });
+    return scope;
   }
 
   withCurriculumAudience<T>(uid: string, workspaceId: string, work: (tx: Tx, scope: CurriculumAudience, profile: AccountProfile) => Promise<T>) {

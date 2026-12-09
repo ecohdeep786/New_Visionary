@@ -1,4 +1,6 @@
--- Apply after migration 42 with the reviewed WORKSPACE_ROLE.
+-- Apply after migration 67 with the reviewed WORKSPACE_ROLE.
+GRANT SELECT, INSERT ON product.billing_earlier_seat_requests TO WORKSPACE_ROLE;
+REVOKE UPDATE, DELETE, TRUNCATE, TRIGGER ON product.billing_earlier_seat_requests FROM WORKSPACE_ROLE;
 GRANT SELECT, INSERT ON product.billing_seat_drafts, product.billing_seat_requests TO WORKSPACE_ROLE;
 REVOKE DELETE, TRUNCATE, TRIGGER ON product.billing_seat_drafts FROM WORKSPACE_ROLE;
 REVOKE UPDATE ("membership_id") ON product.billing_seat_drafts FROM WORKSPACE_ROLE;

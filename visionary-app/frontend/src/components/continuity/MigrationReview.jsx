@@ -6,14 +6,16 @@ import { connectedSurfaceCopy } from '@/lib/connectedSurfaceCopy';
 import { deviceTransferCopy } from '@/lib/deviceTransferCopy';
 import { earlierClassroomStudyLink, localMigrationClient, prepareDeviceTransfer } from '@/services/localMigrationClient';
 import { currentDeviceClassworkReview, currentDeviceClassworkStudyReview, currentDeviceGuideReview, currentDeviceLessonReview, currentDeviceProjectReview,
-  currentDeviceTeacherReview, exportEarlierDeviceClasswork, exportEarlierDeviceClassworkStudies, exportEarlierDeviceGuide, exportEarlierTeacherReviews,
+  currentDeviceSeatReview, currentDeviceTeacherReview, exportEarlierDeviceClasswork, exportEarlierDeviceClassworkStudies, exportEarlierDeviceGuide, exportEarlierSeatRequests, exportEarlierTeacherReviews,
   removeConfirmedDeviceClasswork, removeConfirmedDeviceClassworkStudies, removeConfirmedDeviceGuide,
   removeConfirmedDeviceLessons, removeConfirmedDeviceProjects, reviewDeviceClasswork, reviewDeviceClassworkStudies,
-  removeConfirmedTeacherReviews, reviewDeviceGuide, reviewDeviceLessons, reviewDeviceProjects, reviewDeviceTeacherDrafts } from '@/services/localMigrationService';
+  removeConfirmedDeviceSeatRequests, removeConfirmedTeacherReviews, reviewDeviceGuide, reviewDeviceLessons, reviewDeviceProjects,
+  reviewDeviceSeatRequests, reviewDeviceTeacherDrafts } from '@/services/localMigrationService';
 import { deviceCopyQuarantined, quarantineDeviceCopy, quarantineDeviceGuide, quarantineDeviceLessons,
   quarantineDeviceProjects } from '@/services/legacyStorageGuard';
 import { classroomClient, classroomLink } from '@/services/classroomClient';
 import { guideClient } from '@/services/guideClient';
+import { organizationCopy } from '@/lib/organizationCopy';
 import { downloadText } from '@/lib/downloadText';
 import { learningResumeClient } from '@/services/learningResumeClient';
 import { privateProjects } from '@/services/privateProjects';
@@ -23,7 +25,7 @@ import ProductPanel from '@/components/ui/ProductPanel';
 const request = createAuthTransport({ basePath: '/api/account/migration/local' });
 const currentAccount = () => firebaseAuth.currentProfile()?.id;
 
-export default function MigrationReview({ accountId, role, workspace, locale }) {
+export default function MigrationReview({ accountId, accountEmail, role, workspace, locale }) {
   const workspaceId = workspace.id;
   const t = (key, replacements) => deviceTransferCopy(locale, key, replacements);
   const common = connectedSurfaceCopy(locale);
@@ -45,7 +47,8 @@ export default function MigrationReview({ accountId, role, workspace, locale }) 
   const classworkCapable = status.data?.classworkDrafts === true;
   const studyCapable = status.data?.classworkStudies === true;
   const reviewCapable = status.data?.reviewDrafts === true;
-  const recordsCapable = guideCapable || classworkCapable || studyCapable || reviewCapable;
+  const seatCapable = status.data?.seatRequests === true;
+  const recordsCapable = guideCapable || classworkCapable || studyCapable || reviewCapable || seatCapable;
   const transfer = status.data?.current;
   useEffect(() => () => active.current?.abort(), []);
   useEffect(() => {
@@ -55,7 +58,8 @@ export default function MigrationReview({ accountId, role, workspace, locale }) 
     if (transfer.conversations) quarantineDeviceGuide(accountId);
   }, [accountId, transfer]);
 
-  if (status.error?.status === 404 || (role === 'teacher' && status.isSuccess && !reviewCapable)) return null;
+  if (status.error?.status === 404 || (role === 'teacher' && status.isSuccess && !reviewCapable) ||
+      (role === 'organization' && status.isSuccess && !seatCapable)) return null;
   const confirmed = copied ?? (transfer?.status === 'complete' ? transfer : null);
   const conversationId = confirmed?.conversationId ?? (copied?.copiedConversations.length === 1 ? copied.copiedConversations[0] : null);
   const openedClasswork = copied?.copiedClasswork.length === 1 ? copied.copiedClasswork[0] : null;
@@ -72,7 +76,7 @@ export default function MigrationReview({ accountId, role, workspace, locale }) 
     try {
       const latest = await client.status(controller.signal);
       if (controller.signal.aborted || currentAccount() !== accountId) return;
-      const source = role === 'teacher' ? null : reviewDeviceLessons(accountId, role);
+      const source = role === 'teacher' || role === 'organization' ? null : reviewDeviceLessons(accountId, role);
       const projectSource = latest.projectDrafts ? reviewDeviceProjects(accountId, role) : undefined;
       const guideSource = latest.guideConversations ? reviewDeviceGuide(accountId, role) : undefined;
       const classworkSource = latest.classworkDrafts ? reviewDeviceClasswork(accountId, role) : undefined;
@@ -80,12 +84,16 @@ export default function MigrationReview({ accountId, role, workspace, locale }) 
       const studySource = latest.classworkStudies ? await reviewDeviceClassworkStudies(accountId, role) : undefined;
       const teacherSource = latest.reviewDrafts ? reviewDeviceTeacherDrafts(accountId) : undefined;
       const teacherMatches = teacherSource ? await client.reconcileTeacherReviews(teacherSource, controller.signal) : undefined;
-      const plan = await prepareDeviceTransfer(source, accountId, workspaceId, role, projectSource, guideSource, classworkMatches, studySource, teacherMatches);
+      const seatSource = latest.seatRequests ? reviewDeviceSeatRequests(accountId, accountEmail) : undefined;
+      const seatMatches = seatSource ? await client.reconcileSeatRequests(seatSource, controller.signal) : undefined;
+      const plan = await prepareDeviceTransfer(source, accountId, workspaceId, role, projectSource, guideSource, classworkMatches, studySource, teacherMatches, seatMatches);
       if (!controller.signal.aborted && currentAccount() === accountId) {
-        const kinds = role === 'teacher' ? ['reviewDrafts'] : ['learningUnits', 'projectDrafts', 'guideConversations', 'classworkDrafts', 'classworkStudies'];
-        const sourceWorkspaceId = source?.sourceWorkspaceId ?? teacherSource?.sourceWorkspaceId;
+        const kinds = role === 'teacher' ? ['reviewDrafts'] : role === 'organization' ? ['seatRequests']
+          : ['learningUnits', 'projectDrafts', 'guideConversations', 'classworkDrafts', 'classworkStudies'];
+        const sourceWorkspaceId = source?.sourceWorkspaceId ?? teacherSource?.sourceWorkspaceId ?? seatSource?.sourceWorkspaceId;
         const closedCopies = sourceWorkspaceId && kinds.some(kind => deviceCopyQuarantined(sourceWorkspaceId, kind));
-        setReview({ source, projectSource, guideSource, classworkSource, classworkMatches, studySource, teacherSource, teacherMatches, plan, closedCopies });
+        setReview({ source, projectSource, guideSource, classworkSource, classworkMatches, studySource, teacherSource, teacherMatches,
+          seatSource, seatMatches, plan, closedCopies });
       }
     } catch {
       if (!controller.signal.aborted) {
@@ -136,15 +144,26 @@ export default function MigrationReview({ accountId, role, workspace, locale }) 
     }
   }
 
+  function downloadSeatBackup() {
+    if (!review?.seatSource?.archive.length || busy || currentAccount() !== accountId) return;
+    try {
+      const backup = exportEarlierSeatRequests(review.seatSource);
+      downloadText('visionary-earlier-seat-requests.json', JSON.stringify(backup, null, 2), 'application/json');
+    } catch {
+      setNotice('Review this device again before downloading.');
+    }
+  }
+
   async function move() {
     if (!review?.plan || busy || active.current || currentAccount() !== accountId) return;
-    const { plan, source, projectSource, guideSource, classworkSource, studySource, teacherSource } = review;
+    const { plan, source, projectSource, guideSource, classworkSource, studySource, teacherSource, seatSource } = review;
     if (plan.lessons.length && !currentDeviceLessonReview(source) ||
         plan.projects.length && !currentDeviceProjectReview(projectSource) ||
         plan.conversations.length && !currentDeviceGuideReview(guideSource) ||
         plan.classwork.length && !currentDeviceClassworkReview(classworkSource) ||
         plan.studies.length && !currentDeviceClassworkStudyReview(studySource) ||
-        plan.reviews.length && !currentDeviceTeacherReview(teacherSource)) {
+        plan.reviews.length && !currentDeviceTeacherReview(teacherSource) ||
+        plan.seats.length && !currentDeviceSeatReview(seatSource)) {
       setReview(null);
       setNotice('The drafts on this device changed. Review them again before moving.');
       return;
@@ -176,6 +195,7 @@ export default function MigrationReview({ accountId, role, workspace, locale }) 
       const classworkRemoved = !receipt.classwork || removeConfirmedDeviceClasswork(classworkSource, plan.classwork.map(draft => draft.id));
       const studiesRemoved = !receipt.studies || removeConfirmedDeviceClassworkStudies(studySource, plan.studies.map(study => study.id));
       const reviewsRemoved = !receipt.reviews || removeConfirmedTeacherReviews(teacherSource, plan.reviews.map(draft => draft.id));
+      const seatsRemoved = !receipt.seats || removeConfirmedDeviceSeatRequests(seatSource, plan.seats.map(request => request.id));
       const lessonsRemoved = !receipt.lessons || removeConfirmedDeviceLessons(source, plan.lessons.map(lesson => lesson.id));
       const projectsRemoved = !receipt.projects || removeConfirmedDeviceProjects(projectSource, plan.projects.map(project => project.id));
       const conversationsRemoved = !receipt.conversations ||
@@ -186,10 +206,11 @@ export default function MigrationReview({ accountId, role, workspace, locale }) 
       if (!classworkRemoved) quarantineDeviceCopy(plan.target.sourceWorkspaceId, 'classworkDrafts');
       if (!studiesRemoved) quarantineDeviceCopy(plan.target.sourceWorkspaceId, 'classworkStudies');
       if (!reviewsRemoved) quarantineDeviceCopy(plan.target.sourceWorkspaceId, 'reviewDrafts');
+      if (!seatsRemoved) quarantineDeviceCopy(plan.target.sourceWorkspaceId, 'seatRequests');
       setCopied(receipt);
       setReview(null);
       setRetry(false);
-      if (!lessonsRemoved || !projectsRemoved || !conversationsRemoved || !classworkRemoved || !studiesRemoved || !reviewsRemoved) {
+      if (!lessonsRemoved || !projectsRemoved || !conversationsRemoved || !classworkRemoved || !studiesRemoved || !reviewsRemoved || !seatsRemoved) {
         setNotice('The confirmed drafts are saved to your account. Their earlier copies are quarantined in this tab.');
       }
       void status.refetch();
@@ -225,12 +246,16 @@ export default function MigrationReview({ accountId, role, workspace, locale }) 
   const studyBlocked = review?.studySource?.blocked ?? 0;
   const reviewCopies = plan?.reviews ?? [];
   const reviewBlocked = review?.teacherMatches?.blocked ?? 0;
-  const includesRecords = guideCopies.length > 0 || classworkCopies.length > 0 || studyCopies.length > 0 || reviewCopies.length > 0;
+  const seatCopies = plan?.seats ?? [];
+  const seatBlocked = review?.seatMatches?.blocked ?? 0;
+  const includesRecords = guideCopies.length > 0 || classworkCopies.length > 0 || studyCopies.length > 0 || reviewCopies.length > 0 || seatCopies.length > 0;
   const recordLabel = includesRecords ? 'Move reviewed records' : projectCopies.length ? 'Move reviewed drafts' : 'Move reviewed lessons';
   return <ProductPanel id="settings-device-transfer" aria-labelledby="device-transfer-title">
-    <h2 id="device-transfer-title" className="text-lg font-medium">{t(role === 'teacher' ? 'Move earlier review drafts' : recordsCapable ? 'Move saved work from this device'
+    <h2 id="device-transfer-title" className="text-lg font-medium">{t(role === 'organization' ? 'Move earlier seat requests' : role === 'teacher' ? 'Move earlier review drafts' : recordsCapable ? 'Move saved work from this device'
       : projectCapable ? 'Move drafts from this device' : 'Move lessons from this device')}</h2>
-    <p className="mt-2 v-muted">{t(role === 'teacher'
+    <p className="mt-2 v-muted">{t(role === 'organization'
+      ? 'Move earlier seat requests into this organization’s request history. You can reuse a pending copy in a new draft.'
+      : role === 'teacher'
       ? 'Move drafts that match a current submission in your classes. The saved review stays private until you release it.'
       : studyCapable
       ? 'Classwork drafts must match a published assignment. Saved questions and rehearsal results open under Earlier private study.'
@@ -243,7 +268,8 @@ export default function MigrationReview({ accountId, role, workspace, locale }) 
       : 'Review older lessons saved on this device before moving them to your account.')}</p>
     {status.isPending && <p className="mt-3 v-muted" role="status">{t('Checking device transfer…')}</p>}
     {status.isError && <div className="mt-3">
-      <p className="v-muted" role="alert">{t('Device transfer could not be checked. Try again.')}</p>
+      <p className="v-muted" role="alert">{t(status.error?.code === 'seat_transfer_ambiguous'
+        ? 'Earlier requests need a single approved organization. Your device copies were kept.' : 'Device transfer could not be checked. Try again.')}</p>
       <ProductAction className="mt-3" busy={status.isFetching} onClick={() => status.refetch()}>{common('Try again')}</ProductAction>
     </div>}
     {status.isSuccess && !review && <>
@@ -260,6 +286,8 @@ export default function MigrationReview({ accountId, role, workspace, locale }) 
         ? 'Saved one earlier study to your account.' : 'Saved {count} earlier studies to your account.', { count: confirmed.studies })}</p>}
       {confirmed?.reviews > 0 && <p className="mt-3" role="status">{t(confirmed.reviews === 1
         ? 'Moved one teacher review draft to your account.' : 'Moved {count} teacher review drafts to your account.', { count: confirmed.reviews })}</p>}
+      {confirmed?.seats > 0 && <p className="mt-3" role="status">{t(confirmed.seats === 1
+        ? 'Moved one earlier seat request to your organization.' : 'Moved {count} earlier seat requests to your organization.', { count: confirmed.seats })}</p>}
       <div className="mt-4 flex flex-wrap gap-3">
         <ProductAction busy={busy} onClick={inspect}>{t(recordsCapable ? 'Review device records'
           : projectCapable ? 'Review device drafts' : 'Review device lessons')}</ProductAction>
@@ -271,6 +299,9 @@ export default function MigrationReview({ accountId, role, workspace, locale }) 
         {confirmed?.conversations > 0 && <ProductAction to={conversationId
           ? '/dashboard/ask?conversation=' + encodeURIComponent(conversationId) : '/dashboard/ask'}>
           {t(conversationId ? 'Open the copied conversation' : 'Open Ask')}
+        </ProductAction>}
+        {seatCapable && confirmed?.seats > 0 && <ProductAction to="/dashboard/subscription?section=seats#plan-seat-history">
+          {t('Open seat request history')}
         </ProductAction>}
         {classworkCapable && confirmed?.classwork > 0 && <ProductAction to={openedClasswork
           ? classroomLink(openedClasswork.classId, { assignment: openedClasswork.assignmentId, submission: openedClasswork.submissionId })
@@ -332,6 +363,13 @@ export default function MigrationReview({ accountId, role, workspace, locale }) 
             {draft.points !== null && <p className="text-sm v-muted">{t('{points} draft points', { points: draft.points })}</p>}
           </li>)}
         </ul>}
+        {seatCopies.length > 0 && <ul aria-label={t('Earlier seat requests')} className="mt-3 space-y-2">
+          {seatCopies.map(request => <li key={request.id} className="grid gap-1 break-words rounded-xl border border-[var(--v-border)] p-3">
+            <p className="font-medium">{organizationCopy(locale, '{count} requested seats', { count: request.seats })}</p>
+            <p className="text-sm v-muted whitespace-pre-wrap">{request.purpose}</p>
+          </li>)}
+        </ul>}
+        {plan.remainingSeats > 0 && <p className="mt-3 v-muted">{t('More seat requests can be reviewed in the next transfer.')}</p>}
         {plan.remainingReviews > 0 && <p className="mt-3 v-muted">{t('More teacher drafts can be reviewed in the next transfer.')}</p>}
         {plan.remainingLessons > 0 && <p className="mt-3 v-muted">{t(plan.remainingLessons === 1
           ? 'One more lesson can be reviewed in the next transfer.'
@@ -340,7 +378,7 @@ export default function MigrationReview({ accountId, role, workspace, locale }) 
         {plan.remainingConversations > 0 && <p className="mt-3 v-muted">{t('More Ask conversations can be reviewed in the next transfer.')}</p>}
         {plan.remainingClasswork > 0 && <p className="mt-3 v-muted">{t('More classwork drafts can be reviewed in the next transfer.')}</p>}
         {plan.remainingStudies > 0 && <p className="mt-3 v-muted">{t('More studies can be reviewed in the next transfer.')}</p>}
-      </> : !review.source?.blocked && !review.projectSource?.blocked && !review.guideSource?.blocked && !classworkBlocked && !studyBlocked && !reviewBlocked &&
+      </> : !review.source?.blocked && !review.projectSource?.blocked && !review.guideSource?.blocked && !classworkBlocked && !studyBlocked && !reviewBlocked && !seatBlocked &&
         <p role="status">{t(review.closedCopies ? 'Earlier copies from a completed transfer are quarantined in this tab.'
           : recordsCapable ? 'There are no older records to move for this account on this device.'
           : projectCapable ? 'There are no older drafts to move for this account on this device.'
@@ -359,6 +397,8 @@ export default function MigrationReview({ accountId, role, workspace, locale }) 
       {studyBlocked > 0 && <p className="mt-3 v-muted">{t('Some earlier study is still in its original copy.')}</p>}
       {reviewBlocked > 0 && <p className="mt-3 v-muted">{t(reviewBlocked === 1
         ? 'One teacher draft stays on this device.' : '{count} teacher drafts stay on this device.', { count: reviewBlocked })}</p>}
+      {seatBlocked > 0 && <p className="mt-3 v-muted">{t(seatBlocked === 1
+        ? 'One earlier seat request stays on this device.' : '{count} earlier seat requests stay on this device.', { count: seatBlocked })}</p>}
       <div className="mt-4 flex flex-wrap gap-3">
         {plan && <ProductAction variant="primary" busy={busy} onClick={move}>{retry ? common('Try again') : t(recordLabel)}</ProductAction>}
         <ProductAction onClick={keep}>{t(busy ? 'Stop transfer' : 'Keep on this device')}</ProductAction>
@@ -371,13 +411,16 @@ export default function MigrationReview({ accountId, role, workspace, locale }) 
         {reviewBlocked > 0 && review.teacherSource?.copies.size > 0 && <ProductAction disabled={busy} onClick={downloadReviewBackup}>
           {t('Download teacher review draft backup')}
         </ProductAction>}
+        {review.seatSource?.archive.length > 0 && <ProductAction disabled={busy} onClick={downloadSeatBackup}>
+          {t('Download earlier seat request backup')}
+        </ProductAction>}
         {(studyBlocked > 0 || studyCopies.length > 0) && review.studySource?.studyBytes && <ProductAction disabled={busy} onClick={downloadStudyBackup}>
           {t('Download earlier study backup')}
         </ProductAction>}
       </div>
       {done !== null && plan && <p className="mt-3" role="status">{t(includesRecords ? 'Confirmed {count} of {total} records.'
         : projectCopies.length ? 'Confirmed {count} of {total} drafts.' : 'Confirmed {count} of {total} lesson drafts.',
-      { count: done, total: plan.lessons.length + projectCopies.length + guideCopies.length + classworkCopies.length + studyCopies.length + reviewCopies.length })}</p>}
+      { count: done, total: plan.lessons.length + projectCopies.length + guideCopies.length + classworkCopies.length + studyCopies.length + reviewCopies.length + seatCopies.length })}</p>}
     </div>}
     {notice && <p className="mt-3 v-muted" role="alert">{t(notice)}</p>}
   </ProductPanel>;

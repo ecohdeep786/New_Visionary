@@ -18,11 +18,14 @@ export default function Settings() {
 }
 
 function LegacySettings() {
+  const { account } = useAuth();
   const scope = useWorkspace();
   const locale = scope.ctx.locale;
   const organization = scope.ctx.role === 'organization';
   const t = settingsCopy(locale);
   const { active, ctx } = scope;
+  const transfer = active?.role === 'OWNER' && (active.isPersonal && ['student', 'professional', 'teacher'].includes(ctx.role) ||
+    !active.isPersonal && organization && account?.account_features?.organization_seat_requests);
 
   return <div className="v-page settings-page" lang={locale}>
     <header className="settings-heading">
@@ -40,8 +43,8 @@ function LegacySettings() {
       <AccountPreferences embedded />
       {!organization && <AccountAppearance key={scope.ctx.personId} locale={locale} />}
       <ConnectedAccountSecurity embedded />
-      {active?.isPersonal && active.role === 'OWNER' && ['student', 'professional', 'teacher'].includes(ctx.role) &&
-        <MigrationReview key={JSON.stringify([ctx.personId, active.id])} accountId={ctx.personId} role={ctx.role} workspace={active} locale={locale} />}
+      {transfer && <MigrationReview key={JSON.stringify([ctx.personId, active.id])} accountId={ctx.personId} accountEmail={account?.email}
+        role={ctx.role} workspace={active} locale={locale} />}
     </div>
   </div>;
 }

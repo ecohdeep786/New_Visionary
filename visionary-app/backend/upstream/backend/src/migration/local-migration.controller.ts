@@ -5,7 +5,7 @@ import { FirebaseProductService } from '../auth/firebase-product/firebase-produc
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
 import { classroomProfileRole } from '../classroom/classroom-contract';
 import { learningId } from '../learning/learning.contract';
-import { migrationBatch, migrationClassroomQuery, migrationCommit, migrationReviewQuery, migrationSession, migrationStatusQuery, migrationStudyQuery } from './local-migration.contract';
+import { migrationBatch, migrationClassroomQuery, migrationCommit, migrationReviewQuery, migrationSeatQuery, migrationSession, migrationStatusQuery, migrationStudyQuery } from './local-migration.contract';
 import { LocalMigrationService } from './local-migration.service';
 
 @Controller('account/migration/local')
@@ -21,7 +21,7 @@ export class LocalMigrationController extends ProductRequestAuthority {
     await this.service.rateLimit('device-transfer-' + operation, uid, limit);
     const account = await this.service.me(uid);
     const classroomRole = classroomProfileRole(account);
-    if (!account.onboarding_complete || !(['student', 'professional'].includes(account.identity) || classroomRole === 'teacher')) {
+    if (!account.onboarding_complete || !(['student', 'professional', 'organization'].includes(account.identity) || classroomRole === 'teacher')) {
       throw new NotFoundException('Device transfer is unavailable for this workspace.');
     }
     return { uid, role: account.identity, classworkEligible: classroomRole === 'learner' };
@@ -53,6 +53,13 @@ export class LocalMigrationController extends ProductRequestAuthority {
     return this.migrations.previewReviews(uid, role, migrationReviewQuery(query));
   }
 
+  @Get('seat-requests')
+  @Header('Cache-Control', 'no-store')
+  async earlierSeats(@Req() req: Request, @Query() query: Record<string, unknown>) {
+    const { uid, role } = await this.actor(req, 'earlier-seats', 60);
+    return this.migrations.earlierSeats(uid, role, migrationSeatQuery(query));
+  }
+
   @Get('classroom-studies')
   @Header('Cache-Control', 'no-store')
   async earlierStudies(@Req() req: Request, @Query() query: Record<string, unknown>) {
@@ -72,7 +79,10 @@ export class LocalMigrationController extends ProductRequestAuthority {
   @Header('Cache-Control', 'no-store')
   async batch(@Req() req: Request, @Param('migrationId') migrationId: string, @Body() input: unknown) {
     const { uid, role, classworkEligible } = await this.actor(req, 'batch', 24, true);
-    return this.migrations.batch(uid, role, this.migrationId(migrationId), migrationBatch(input), classworkEligible);
+    const batch = migrationBatch(input);
+    const email = role === 'organization' && batch.kind === 'seatRequests'
+      ? (await this.service.currentVerifiedAccountEmail(uid)).verifiedEmail : undefined;
+    return this.migrations.batch(uid, role, this.migrationId(migrationId), batch, classworkEligible, email);
   }
 
   @Post(':migrationId/commit')

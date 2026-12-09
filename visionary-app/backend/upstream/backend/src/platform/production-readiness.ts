@@ -152,7 +152,7 @@ export async function checkSettingsAccess(tx: Prisma.TransactionClient) {
   if (!access?.allowed) throw Error('Account settings storage is unavailable.');
 }
 
-export async function checkLocalMigrationAccess(tx: Prisma.TransactionClient, includeProjects = false, includeGuide = false, includeClasswork = false) {
+export async function checkLocalMigrationAccess(tx: Prisma.TransactionClient, includeProjects = false, includeGuide = false, includeClasswork = false, includeSeats = false) {
   const [access] = await tx.$queryRaw<{ allowed: boolean }[]>`
     WITH tables(name) AS (VALUES ('local_migrations'), ('local_migration_batches'), ('local_migration_items')),
     writable(table_name, column_name) AS (VALUES ('local_migrations','commitCommandId'), ('local_migrations','receiptDigest'),
@@ -178,6 +178,12 @@ export async function checkLocalMigrationAccess(tx: Prisma.TransactionClient, in
       AND (NOT ${includeClasswork} OR EXISTS (SELECT 1 FROM pg_constraint
         WHERE conrelid=to_regclass('local_migrations') AND conname='local_migrations_role_check'
         AND position('teacher' IN pg_get_constraintdef(oid))>0 AND convalidated))
+      AND (NOT ${includeSeats} OR EXISTS (SELECT 1 FROM pg_constraint
+        WHERE conrelid=to_regclass('local_migration_items') AND conname='local_migration_items_kind_check'
+        AND position('seatRequests' IN pg_get_constraintdef(oid))>0 AND convalidated))
+      AND (NOT ${includeSeats} OR EXISTS (SELECT 1 FROM pg_constraint
+        WHERE conrelid=to_regclass('local_migrations') AND conname='local_migrations_role_check'
+        AND position('organization' IN pg_get_constraintdef(oid))>0 AND convalidated))
       AND (NOT ${includeClasswork} OR (has_table_privilege(to_regclass('earlier_classroom_studies'),'SELECT')
         AND has_table_privilege(to_regclass('earlier_classroom_studies'),'INSERT')
         AND NOT has_any_column_privilege(to_regclass('earlier_classroom_studies'),'UPDATE')
@@ -315,7 +321,8 @@ export function productionReadiness(
         await checkWorkspacePreferenceAccess(tx);
         if (config.get('DATA_WORKSPACE_SETTINGS_ENABLED') === 'true') await checkSettingsAccess(tx);
         const classroomEnabled = config.get('DATA_CLASSROOM_ENABLED') === 'true';
-        if (transferEnabled) await checkLocalMigrationAccess(tx, projectTransfer, guideTransfer, classroomEnabled);
+        if (transferEnabled) await checkLocalMigrationAccess(tx, projectTransfer, guideTransfer, classroomEnabled,
+          config.get('DATA_ORGANIZATION_SEAT_REQUESTS_ENABLED') === 'true');
         if (guideEnabled) await checkGuideAccess(tx, guideTransfer, guideAskEnabled(config));
         if (guideClipsEnabled(config)) await verifyGuideClipAccess(tx);
         if (classroomEnabled) await verifyClassroomAccess(tx);

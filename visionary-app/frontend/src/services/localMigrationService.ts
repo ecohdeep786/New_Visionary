@@ -68,7 +68,7 @@ function reviewLesson(value: unknown) {
    ...(representation ? { representation } : {}) };
 }
 
-function approvedDeviceWorkspace(uid: string, role: 'student' | 'professional' | 'teacher', kind: DeviceCopyKind) {
+function approvedDeviceWorkspace(uid: string, role: 'student' | 'professional' | 'teacher' | 'organization', kind: DeviceCopyKind, email?: string) {
  const sourceWorkspaceId = uid + ':' + role;
  const empty = { sourceWorkspaceId, blocked: 0, workspaceBytes: null, data: null };
  if (deviceCopyQuarantined(sourceWorkspaceId, kind)) return empty;
@@ -79,7 +79,8 @@ function approvedDeviceWorkspace(uid: string, role: 'student' | 'professional' |
  const spaces = db.workspaces.filter(workspace => workspace?.id === sourceWorkspaceId);
  if (!owners.length && !spaces.some(workspace => workspace.personId === uid)) return empty;
  if (owners.length !== 1 || !Array.isArray(owners[0].roles) || !owners[0].roles.includes(role) ||
-     spaces.length !== 1 || spaces[0].personId !== uid || spaces[0].role !== role || spaces[0].organizationId) {
+     spaces.length !== 1 || spaces[0].personId !== uid || spaces[0].role !== role || spaces[0].organizationId ||
+     role === 'organization' && (!email || typeof owners[0].email !== 'string' || owners[0].email.toLowerCase() !== email)) {
    return { ...empty, blocked: 1 };
  }
  return { sourceWorkspaceId, blocked: 0, workspaceBytes,
@@ -453,6 +454,82 @@ export function reviewDeviceTeacherDrafts(uid: string) {
 }
 
 export type DeviceTeacherReview = ReturnType<typeof reviewDeviceTeacherDrafts>;
+
+const seatKey = 'visionary_organization_billing_v1';
+const earlierSeatStates = ['pending', 'acknowledged', 'cancelled'] as const;
+
+const seatDate = (value: unknown): value is string => typeof value === 'string' && value.length === 24 &&
+ Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
+
+function earlierSeatRow(row: Record<string, unknown>, uid: string, email: string) {
+ const { id, seats, purpose, at, updatedAt, updatedBy } = row;
+ const status = earlierSeatStates.find(state => state === row.status);
+ const fields = ['id', 'requestedBy', 'organizationEmail', 'seats', 'purpose', 'status', 'at', 'updatedAt', 'updatedBy'];
+ if (Object.keys(row).some(key => !fields.includes(key))) return null;
+ if (typeof id !== 'string' || !tabId.test(id) || !boundedInteger(seats, 1, 100000) ||
+     !boundedText(purpose, 1000) || purpose !== purpose.trim() ||
+     /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\p{Surrogate}]/u.test(purpose) ||
+     !status || !seatDate(at)) return null;
+ if (status === 'pending' ? updatedAt !== undefined || updatedBy !== undefined
+     : !seatDate(updatedAt) || updatedAt < at || updatedBy !== uid) return null;
+ return { id, requestedBy: uid, organizationEmail: email, seats, purpose, status, at,
+   statusAt: status === 'pending' ? null : updatedAt as string };
+}
+
+const belongsToSeatOwner = (row: unknown, uid: string, email: string): row is Record<string, unknown> =>
+ object(row) && row.requestedBy === uid && typeof row.organizationEmail === 'string' && row.organizationEmail.toLowerCase() === email;
+
+export function reviewDeviceSeatRequests(uid: string, accountEmail?: string) {
+ const email = accountEmail?.toLowerCase() ?? '';
+ const { sourceWorkspaceId, workspaceBytes, blocked } = approvedDeviceWorkspace(uid, 'organization', 'seatRequests', email);
+ const result = { sourceWorkspaceId, workspaceBytes, blocked, uid, email, bytes: null as string | null,
+   rows: [] as NonNullable<ReturnType<typeof earlierSeatRow>>[], archive: [] as Record<string, unknown>[] };
+ if (!workspaceBytes) return result;
+ const bytes = localStorage.getItem(seatKey);
+ if (!bytes) return result;
+ const raw = array(JSON.parse(bytes), 'Earlier seat request');
+ result.bytes = bytes;
+ result.archive = raw.filter(row => belongsToSeatOwner(row, uid, email));
+ const counts = new Map<unknown, number>();
+ for (const row of result.archive) counts.set(row.id, (counts.get(row.id) ?? 0) + 1);
+ for (const row of result.archive) {
+   const request = earlierSeatRow(row, uid, email);
+   if (request && counts.get(row.id) === 1) result.rows.push(request);
+   else result.blocked++;
+ }
+ return result;
+}
+
+export type DeviceSeatRequestReview = ReturnType<typeof reviewDeviceSeatRequests>;
+
+export function currentDeviceSeatReview(review: DeviceSeatRequestReview) {
+ if (deviceCopyQuarantined(review.sourceWorkspaceId, 'seatRequests')) return false;
+ try {
+   return review.workspaceBytes !== null && review.bytes !== null &&
+     localStorage.getItem(workspaceKey) === review.workspaceBytes && localStorage.getItem(seatKey) === review.bytes;
+ } catch { return false; }
+}
+
+export function exportEarlierSeatRequests(review: DeviceSeatRequestReview) {
+ if (!currentDeviceSeatReview(review)) throw new Error('Review this device again before downloading.');
+ return { version: 1, requests: review.archive };
+}
+
+export function removeConfirmedDeviceSeatRequests(review: DeviceSeatRequestReview, sourceIds: string[]) {
+ if (!currentDeviceSeatReview(review)) return false;
+ const confirmed = new Set(sourceIds);
+ if (!confirmed.size || confirmed.size !== sourceIds.length ||
+     !sourceIds.every(id => review.rows.some(row => row.id === id))) return false;
+ try {
+   const rows = array(JSON.parse(review.bytes!), 'Earlier seat request');
+   const remaining = rows.filter(row => !belongsToSeatOwner(row, review.uid, review.email) ||
+     typeof row.id !== 'string' || !confirmed.has(row.id));
+   if (rows.length - remaining.length !== confirmed.size) return false;
+   if (remaining.length) localStorage.setItem(seatKey, JSON.stringify(remaining));
+   else localStorage.removeItem(seatKey);
+   return true;
+ } catch { return false; }
+}
 
 export function currentDeviceTeacherReview(review: DeviceTeacherReview) {
  if (deviceCopyQuarantined(review.sourceWorkspaceId, 'reviewDrafts')) return false;

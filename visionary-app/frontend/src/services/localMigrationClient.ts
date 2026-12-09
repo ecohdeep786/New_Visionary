@@ -1,4 +1,4 @@
-import type { DeviceClassworkReview, DeviceClassworkStudyReview, DeviceGuideReview, DeviceLessonReview, DeviceProjectReview, DeviceTeacherReview, EarlierClassroomStudy } from './localMigrationService.ts';
+import type { DeviceClassworkReview, DeviceClassworkStudyReview, DeviceGuideReview, DeviceLessonReview, DeviceProjectReview, DeviceSeatRequestReview, DeviceTeacherReview, EarlierClassroomStudy } from './localMigrationService.ts';
 
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const projectId = /^prj_[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
@@ -30,20 +30,23 @@ type ClassworkLink = Pick<ClassworkMatch, 'classId'> & { assignmentId: string; s
 type TeacherReviewRecord = DeviceTeacherReview['rows'][number] & Pick<ClassworkMatch, 'classId' | 'assignmentVersion'>;
 type MatchedTeacherReviews = { sourceWorkspaceId: string; rows: TeacherReviewRecord[] };
 
+type SeatRecord = DeviceSeatRequestReview['rows'][number];
+type MatchedSeatRequests = { sourceWorkspaceId: string; rows: SeatRecord[] };
 type TransferBatch = { kind: 'learningUnits'; rows: DeviceLessonReview['rows'] }
  | { kind: 'projectDrafts'; rows: DeviceProjectReview['rows'] }
  | { kind: 'guideConversations'; rows: DeviceGuideReview['rows'] }
  | { kind: 'classworkDrafts'; rows: ClassworkRecord[] }
  | { kind: 'classworkStudies'; rows: EarlierClassroomStudy[] }
- | { kind: 'reviewDrafts'; rows: TeacherReviewRecord[] };
+ | { kind: 'reviewDrafts'; rows: TeacherReviewRecord[] }
+ | { kind: 'seatRequests'; rows: SeatRecord[] };
 
 export async function prepareDeviceTransfer(review: DeviceLessonReview | null, uid: string, targetWorkspaceId: string, role: string,
  projectReview?: DeviceProjectReview, guideReview?: DeviceGuideReview, classworkReview?: MatchedClasswork, studyReview?: DeviceClassworkStudyReview,
- teacherReview?: MatchedTeacherReviews) {
- const sourceWorkspaceId = review?.sourceWorkspaceId ?? teacherReview?.sourceWorkspaceId;
+ teacherReview?: MatchedTeacherReviews, seatReview?: MatchedSeatRequests) {
+ const sourceWorkspaceId = review?.sourceWorkspaceId ?? teacherReview?.sourceWorkspaceId ?? seatReview?.sourceWorkspaceId;
  if (!sourceWorkspaceId) return null;
  const target = { sourceWorkspaceId, targetWorkspaceId, role };
- if ([projectReview, guideReview, classworkReview, studyReview, teacherReview].some(source => source && target.sourceWorkspaceId !== source.sourceWorkspaceId)) throw unconfirmed();
+ if ([projectReview, guideReview, classworkReview, studyReview, teacherReview, seatReview].some(source => source && target.sourceWorkspaceId !== source.sourceWorkspaceId)) throw unconfirmed();
  const earlierLessons = review?.rows ?? [];
  const lessonBatches: DeviceLessonReview['rows'][] = [];
  for (const lesson of earlierLessons) {
@@ -58,6 +61,7 @@ export async function prepareDeviceTransfer(review: DeviceLessonReview | null, u
  const classwork = classworkReview?.rows.slice(0, 8 - lessonBatches.length - projects.length - conversations.length) ?? [];
  const studies = studyReview?.rows.slice(0, 8 - lessonBatches.length - projects.length - conversations.length - classwork.length) ?? [];
  const reviews = teacherReview?.rows.slice(0, 8) ?? [];
+ const seats = seatReview?.rows.slice(0, 8) ?? [];
  const batches: TransferBatch[] = [
    ...lessonBatches.map(rows => ({ kind: 'learningUnits' as const, rows })),
    ...projects.map(row => ({ kind: 'projectDrafts' as const, rows: [row] })),
@@ -65,6 +69,7 @@ export async function prepareDeviceTransfer(review: DeviceLessonReview | null, u
    ...classwork.map(row => ({ kind: 'classworkDrafts' as const, rows: [row] })),
    ...studies.map(row => ({ kind: 'classworkStudies' as const, rows: [row] })),
    ...reviews.map(row => ({ kind: 'reviewDrafts' as const, rows: [row] })),
+   ...seats.map(row => ({ kind: 'seatRequests' as const, rows: [row] })),
  ];
  if (!batches.length) return null;
  const manifest = await Promise.all(batches.map(async ({ kind, rows }, batchIndex) => ({
@@ -73,12 +78,13 @@ export async function prepareDeviceTransfer(review: DeviceLessonReview | null, u
  const lessons = lessonBatches.flat();
  const fingerprints = new Map(await Promise.all(lessons.map(async lesson => [lesson.id, await digest(lesson)] as const)));
  const sourceDigest = await digest([1, uid, target, manifest]);
- return { target, sourceDigest, manifest, batches, lessons, projects, conversations, classwork, studies, reviews, fingerprints,
+ return { target, sourceDigest, manifest, batches, lessons, projects, conversations, classwork, studies, reviews, seats, fingerprints,
    remainingLessons: earlierLessons.length - lessons.length, remainingProjects: (projectReview?.rows.length ?? 0) - projects.length,
    remainingConversations: (guideReview?.rows.length ?? 0) - conversations.length,
    remainingClasswork: (classworkReview?.rows.length ?? 0) - classwork.length,
    remainingStudies: (studyReview?.rows.length ?? 0) - studies.length,
-   remainingReviews: (teacherReview?.rows.length ?? 0) - reviews.length };
+   remainingReviews: (teacherReview?.rows.length ?? 0) - reviews.length,
+   remainingSeats: (seatReview?.rows.length ?? 0) - seats.length };
 }
 
 export function earlierClassroomStudyLink({ study, after }: { study?: string; after?: string } = {}) {
@@ -170,12 +176,13 @@ export function localMigrationClient(accountId: string, workspaceId: string, cur
    const classwork = counts.classworkDrafts ?? 0;
    const studies = counts.classworkStudies ?? 0;
    const reviews = counts.reviewDrafts ?? 0;
+   const seats = counts.seatRequests ?? 0;
    if (received.version !== 1 || received.uid !== accountId || received.workspaceId !== workspaceId ||
        !id(received.migrationId, uuid) || !id(received.sourceDigest, digestFormat) ||
        expectedDigest && received.sourceDigest !== expectedDigest || !date(received.createdAt) ||
        !count(lessons) || !count(projects) || !count(conversations) || !count(classwork) || classwork > 8 ||
-       !count(studies) || studies > 8 || !count(reviews) || reviews > 8) throw unconfirmed();
-   const total = lessons + projects + conversations + classwork + studies + reviews;
+       !count(studies) || studies > 8 || !count(reviews) || reviews > 8 || !count(seats) || seats > 8) throw unconfirmed();
+   const total = lessons + projects + conversations + classwork + studies + reviews + seats;
    if (total < 1 || total > 40) throw unconfirmed();
    if (received.status === 'complete') {
      if (!id(received.receiptDigest, digestFormat) || !date(received.completedAt)) throw unconfirmed();
@@ -192,18 +199,18 @@ export function localMigrationClient(accountId: string, workspaceId: string, cur
    }
    return {
      migrationId: received.migrationId, sourceDigest: received.sourceDigest, status: received.status,
-     count: total, lessons, projects, conversations, classwork, studies, reviews, conversationId, studyId, review,
+     count: total, lessons, projects, conversations, classwork, studies, reviews, seats, conversationId, studyId, review,
      receiptDigest: received.receiptDigest as string | undefined,
    };
  };
  async function status(signal?: AbortSignal, sourceDigest?: string) {
    const params = new URLSearchParams({ workspaceId, ...(sourceDigest ? { sourceDigest } : {}) });
    const result = await send('/status?' + params, signal);
-   const supported = result.supported as { projectDrafts?: boolean; guideConversations?: boolean; classworkDrafts?: boolean; classworkStudies?: boolean; reviewDrafts?: boolean } | undefined;
+   const supported = result.supported as { projectDrafts?: boolean; guideConversations?: boolean; classworkDrafts?: boolean; classworkStudies?: boolean; reviewDrafts?: boolean; seatRequests?: boolean } | undefined;
    return { current: result.transfer === null ? null : transfer(result.transfer, sourceDigest),
      projectDrafts: supported?.projectDrafts === true, guideConversations: supported?.guideConversations === true,
      classworkDrafts: supported?.classworkDrafts === true, classworkStudies: supported?.classworkStudies === true,
-     reviewDrafts: supported?.reviewDrafts === true };
+     reviewDrafts: supported?.reviewDrafts === true, seatRequests: supported?.seatRequests === true };
  }
  async function earlierStudies({ study, after }: { study?: string; after?: string } = {}, signal?: AbortSignal): Promise<EarlierStudies> {
    const params = new URLSearchParams({ workspaceId, ...(study === undefined ? {} : { study }), ...(after === undefined ? {} : { after }) });
@@ -291,9 +298,31 @@ export function localMigrationClient(accountId: string, workspaceId: string, cur
    }
    return { sourceWorkspaceId: source.sourceWorkspaceId, rows, titles, blocked: source.blocked + source.rows.length - rows.length };
  }
+ async function reconcileSeatRequests(source: DeviceSeatRequestReview, signal: AbortSignal) {
+   const rows: SeatRecord[] = [];
+   for (let start = 0; start < source.rows.length; start += 40) {
+     const page = source.rows.slice(start, start + 40);
+     const expected = new Set(page.map(row => row.id));
+     const params = new URLSearchParams({ workspaceId, sources: [...expected].join(',') });
+     const response = await send('/seat-requests?' + params, signal);
+     if (!Array.isArray(response.matches) || response.matches.length > page.length) throw unconfirmed();
+     const fingerprints = new Map<string, string>();
+     for (const value of response.matches) {
+       const { sourceId, fingerprint } = record(value);
+       if (!id(sourceId, uuid) || !expected.has(sourceId) || fingerprints.has(sourceId) || !id(fingerprint, digestFormat)) throw unconfirmed();
+       fingerprints.set(sourceId, fingerprint);
+     }
+     for (const request of page) {
+       const saved = fingerprints.get(request.id);
+       if (!saved || saved === await digest(request)) rows.push(request);
+     }
+   }
+   return { sourceWorkspaceId: source.sourceWorkspaceId, rows, blocked: source.blocked + source.rows.length - rows.length };
+ }
+
  async function move(plan: TransferPlan, readers: { lesson: ReadLesson; project: ReadProject; guide?: ReadGuide; classwork?: ReadClasswork },
    onProgress: (confirmed: number) => void, signal: AbortSignal) {
-   const { sourceDigest, target, lessons, projects, conversations, classwork, studies, reviews, batches, manifest } = plan;
+   const { sourceDigest, target, lessons, projects, conversations, classwork, studies, reviews, seats, batches, manifest } = plan;
    if (target.targetWorkspaceId !== workspaceId || (conversations.length && !readers.guide) ||
        ((classwork.length || reviews.length) && !readers.classwork)) throw unconfirmed();
    const initial = await send('/sessions', signal, { version: 1, commandId: await commandId([sourceDigest, 'start']),
@@ -302,7 +331,7 @@ export function localMigrationClient(accountId: string, workspaceId: string, cur
    const { migrationId, count } = started;
    if (started.lessons !== lessons.length || started.projects !== projects.length ||
        started.conversations !== conversations.length || started.classwork !== classwork.length ||
-       started.studies !== studies.length || started.reviews !== reviews.length || initial.acceptedTargets !== 1 ||
+       started.studies !== studies.length || started.reviews !== reviews.length || started.seats !== seats.length || initial.acceptedTargets !== 1 ||
        !Array.isArray(initial.blockers) || initial.blockers.length) throw unconfirmed();
    const base = '/' + migrationId;
    let done = 0;
@@ -371,6 +400,15 @@ export function localMigrationClient(accountId: string, workspaceId: string, cur
            restored.submission.state !== 'submitted' || restored.submission.revision !== expected.submissionRevision ||
            review?.revision !== 1 || review.feedback !== expected.feedback || review.points !== expected.points ||
            review.rubricScores?.length !== 0 || review.editorPosition !== null) throw unconfirmed();
+     } else if (batch.kind === 'seatRequests') {
+       const expected = batch.rows[0];
+       const objectId = targetId(expected.id, uuid);
+       const params = new URLSearchParams({ workspaceId, record: objectId });
+       const restored = record((await send('/seat-requests?' + params, signal)).item);
+       if (restored.id !== objectId || restored.fingerprint !== await digest(expected) ||
+           restored.seats !== expected.seats || restored.purpose !== expected.purpose || restored.status !== expected.status ||
+           restored.at !== expected.at || restored.statusAt !== expected.statusAt) throw unconfirmed();
+       guard();
      } else {
        const project = batch.rows[0];
        const objectId = targetId(project.id, projectId);
@@ -393,9 +431,9 @@ export function localMigrationClient(accountId: string, workspaceId: string, cur
        confirmed.lessons !== lessons.length || confirmed.projects !== projects.length ||
        confirmed.conversations !== conversations.length || confirmed.classwork !== classwork.length ||
        confirmed.studies !== studies.length || studies.length === 1 && confirmed.studyId !== copiedStudies[0] ||
-       confirmed.reviews !== reviews.length || reviews.length === 1 && (confirmed.review?.submissionId !== reviews[0].id ||
+       confirmed.seats !== seats.length || confirmed.reviews !== reviews.length || reviews.length === 1 && (confirmed.review?.submissionId !== reviews[0].id ||
          confirmed.review.assignmentId !== reviews[0].assignmentId || confirmed.review.classId !== reviews[0].classId)) throw unconfirmed();
    return { ...confirmed, copiedProjects, copiedConversations, copiedClasswork, copiedStudies };
  }
- return { status, reconcileClasswork, reconcileTeacherReviews, earlierStudies, move };
+ return { status, reconcileClasswork, reconcileTeacherReviews, reconcileSeatRequests, earlierStudies, move };
 }
