@@ -205,7 +205,7 @@ async function verifyInvitations({ admin, organization, professional, parent, re
   const people = '/dashboard/people';
   const markup = await serverMarkup(admin.page, people);
   assert.match(markup, /Workspace invitations/);
-  assert.match(markup, /No pending invitations on this page/);
+  assert.ok(markup.includes('No pending invitations on this page.'), 'The compiled People document must render the authorized invitation record list.');
   await admin.page.goto(base + people, { waitUntil: 'domcontentloaded' });
   await admin.page.getByLabel('Recipient email').fill(professional.email);
   // Lose only the readback response. The saved code appears after explicit

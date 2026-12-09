@@ -19,6 +19,7 @@ import { LearningHistoryController } from '../learning/learning-history.controll
 import { LocalMigrationController } from '../migration/local-migration.controller';
 import { LearningLibraryController } from '../learning/library.controller';
 import { GuideController } from '../guide/guide.controller';
+import { ProductInvitationController } from '../invitations/product-invitation.controller';
 import { VoiceController } from '../voice/voice.controller';
 import { ClassroomController } from '../classroom/classroom.controller';
 import { CareerController } from '../career/career.controller';
@@ -74,6 +75,7 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
   const support = app.get(SupportController);
   const privacy = app.get(PrivacyJobsController);
   const organization = app.get(OrganizationController);
+  const invitations = app.get(ProductInvitationController);
   const seatRequests = app.get(SeatRequestController);
   const cohorts = app.get(CohortController);
   const memberCohorts = app.get(MemberCohortController);
@@ -175,6 +177,7 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
         }
         if (resource.pathname === '/overview/workspaces') return await overview.workspaces(scoped, query.after, query.limit);
         if (resource.pathname === '/account/preferences') return await preferences.read(scoped);
+        if (resource.pathname === '/account/invitations') return await invitations.activePage(scoped, query.workspaceId, query.after);
         const workspacePreference = /^\/workspaces\/([A-Za-z0-9_-]+)\/preferences$/.exec(resource.pathname);
         if (workspacePreference) return await workspacePreferences.read(scoped, workspacePreference[1]);
         const seatRequestPath = /^\/workspaces\/([A-Za-z0-9_-]+)\/organization\/billing\/seat-requests$/.exec(resource.pathname);
