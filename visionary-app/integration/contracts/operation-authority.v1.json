@@ -917,7 +917,7 @@
       "actor": "Current session/device/account plus Origin/CSRF",
       "workspace": "Owner records only. Published assessments also confirm the current personal workspace through the catalogue",
       "object": "UID-nested session/command/assessment transaction, expected revision and replay fingerprint",
-      "source": "Published assessments use the released key. Legacy authored check inputs are bounded to their own source and cannot write published checks",
+      "source": "Published assessments use the released key. Legacy authored checks use bounded client input scoped to their own source",
       "consent": "No shared-classroom/guardian/model-provider consent established",
       "stores": [
         "learning",

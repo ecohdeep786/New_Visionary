@@ -19,6 +19,8 @@ function run(args, cwd) {
 try {
   mkdirSync(backend, { recursive: true });
   for (const name of ['src', 'tsconfig.json', 'tsconfig.product.json']) cpSync(join(root, 'backend/upstream/backend', name), join(backend, name), { recursive: true });
+  mkdirSync(join(backend, 'prisma'));
+  cpSync(join(root, 'backend/upstream/backend/prisma/schema.prisma'), join(backend, 'prisma/schema.prisma'));
   cpSync(join(runtime, 'package.json'), join(backend, 'package.json'));
   symlinkSync(realpathSync(join(runtime, 'node_modules')), join(backend, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
   const config = JSON.parse(readFileSync(join(backend, 'tsconfig.product.json'), 'utf8'));
@@ -31,6 +33,7 @@ try {
   cpSync(join(root, 'backend/tests/contracts/scope-06'), join(tests, 'contracts/scope-06'), { recursive: true });
   mkdirSync(join(tests, 'fixtures'), { recursive: true });
   cpSync(join(root, 'backend/tests/fixtures/billing-memory.cjs'), join(tests, 'fixtures/billing-memory.cjs'));
+  run([join(runtime, 'node_modules/prisma/build/index.js'), 'generate', '--schema', join(backend, 'prisma/schema.prisma')], backend);
   run([join(runtime, 'node_modules/typescript/bin/tsc'), '-p', 'tsconfig.scope06.json'], backend);
   run(['--test', '--test-reporter=tap', join(tests, 'contracts/scope-06/runtime.test.cjs')], root);
 } finally {
