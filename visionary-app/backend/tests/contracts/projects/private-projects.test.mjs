@@ -96,7 +96,9 @@ test('migration 55 retains earlier project revisions and requires review on a po
   await env.db.person.create({ data: { uid: OWNER.uid } });
   await env.db.workspace.create({ data: { id: OWNER.workspaceId, uid: OWNER.uid, name: 'Existing', slug: 'retained' } });
   const projectId = await insertHistoricalProject(env.db, 'Existing draft', 'prior');
-  const original = '{"title":"Existing draft","body":"A prior revision."}';
+  const { encodePayload } = fixture.req('./dist/src/projects/project-lookups.js');
+  const payload = { title: 'Existing draft', body: 'A prior revision.' };
+  const original = encodePayload(payload);
   const digest = createHash('sha256').update(original).digest('hex');
   await env.db.$executeRaw`INSERT INTO build_revisions(project_id,revision_no,base_revision,save_key,payload_text,content_digest)
     VALUES(${projectId},1,0,'first',${original},${digest})`;
@@ -109,7 +111,7 @@ test('migration 55 retains earlier project revisions and requires review on a po
   });
   const stored = await new PrivateProjectService(env.db).current(projectId, OWNER);
   assert.equal(stored.project.learningOrigin, undefined);
-  assert.deepEqual(stored.head.payload, JSON.parse(original));
+  assert.deepEqual(stored.head.payload, payload);
   assert.equal(stored.head.manifest.contentDigest, digest);
   assert.ok(PrivateProjectService.verifyManifest(stored.head));
 });
