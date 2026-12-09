@@ -17368,7 +17368,7 @@
       "events": [],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "8d3b0f85b3890f3c0b60c3c1b19872452166430a8492b8a962917f33a982a049",
+      "declarationSha256": "3c0fb6e7e06a3e4f41431c79ac2b0b99c75fba0311de2425af993cd3fa887ae8",
       "routeIds": [
         "/dashboard#index",
         "/dashboard/home"
@@ -17395,7 +17395,7 @@
       "events": [],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "c23dd1c8877bfe3b6ff9ae40ec58bf54015bf63c5e92a9efa5b96a46fc1a3425",
+      "declarationSha256": "651734abed4b985c1ab26099310402bd94fac7685a9fc8e273c2778cdff095e9",
       "routeIds": [
         "/dashboard#index",
         "/dashboard/home"
@@ -81131,7 +81131,7 @@
     },
     {
       "file": "frontend/src/components/continuity/ContinueCard.jsx",
-      "sourceSha256": "f631fe9ee6d208f54a197293fd2f91de65a1edcf918230660e63e28413428274"
+      "sourceSha256": "afcd2b018913934b02d0f6c8c7e5a400793ac6065e1d76be838ad3a3b51e3478"
     },
     {
       "file": "frontend/src/components/continuity/MigrationReview.jsx",
@@ -82831,7 +82831,7 @@
     },
     {
       "file": "frontend/src/services/continuityClient.js",
-      "sourceSha256": "b2c9fcd23723063809c1b79c57c0be51e5c4faa214d769eb7632ffaa4e148dcb"
+      "sourceSha256": "b143aff1b1f6542c22cfd712e1d6ec042b8d3a2eb72b17d3f6e3f4333bb7f31c"
     },
     {
       "file": "frontend/src/services/curriculumBridgeService.ts",

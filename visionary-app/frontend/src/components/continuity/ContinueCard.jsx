@@ -75,19 +75,19 @@ function OrganizationSummary({ summary, copy, locale }) {
   const number = new Intl.NumberFormat(dateLocale(locale));
   return <section className="v-home-module" aria-labelledby="home-organization-summary">
     <h2 id="home-organization-summary" className="v-home-plan-title">{copy('Organization activity')}</h2>
-    <ul className="mt-2 space-y-1">
+    <ul className="mt-2 divide-y">
       {unread !== null && <li>
-        <Link className="v-home-row" to={organizationNotificationsPath + '?filter=unread'}>
-          <span className="v-home-row-copy">{copy('Unread organization alerts')}</span>
+        <Link className="flex min-h-11 items-center gap-3 py-3" to={organizationNotificationsPath + '?filter=unread'}>
+          <span className="min-w-0 flex-1 break-words">{copy('Unread organization alerts')}</span>
           <span>{number.format(unread)}</span>
-          <ArrowRight size={16} aria-hidden="true" />
+          <ArrowRight className="shrink-0" size={16} aria-hidden="true" />
         </Link>
       </li>}
       {seatPending !== null && <li>
-        <Link className="v-home-row" to={'/dashboard/subscription?section=seats#' + (seatPending ? 'plan-pending-seats' : 'plan-seats')}>
-          <span className="v-home-row-copy">{copy('Seat requests')}</span>
-          <span className="v-muted">{copy(seatPending ? 'Pending review' : 'No pending request')}</span>
-          <ArrowRight size={16} aria-hidden="true" />
+        <Link className="flex min-h-11 items-center gap-3 py-3" to={'/dashboard/subscription?section=seats#' + (seatPending ? 'plan-pending-seats' : 'plan-seats')}>
+          <span className="min-w-0 flex-1 break-words">{copy('Seat requests')}</span>
+          <span className="v-muted min-w-0 break-words text-right">{copy(seatPending ? 'Pending review' : 'No pending request')}</span>
+          <ArrowRight className="shrink-0" size={16} aria-hidden="true" />
         </Link>
       </li>}
     </ul>

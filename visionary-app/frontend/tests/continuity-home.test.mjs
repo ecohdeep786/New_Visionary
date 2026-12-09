@@ -54,6 +54,7 @@ test('Family Home confirms the child, report period, exact section and saved que
   const restored = await next('parent', report);
   assert.equal(restored.route, report.route);
   assert.equal(restored.updatedAt, null);
+  assert.equal((await next('parent', { ...report, title: 'a'.repeat(240) })).title.length, 240);
   await assert.rejects(next('parent', { ...report, route: report.route.replace('practice', 'updates') }), { status: 503 });
   await assert.rejects(next('parent', { ...report, saved: false }), { status: 503 });
   await assert.rejects(next('parent', { ...report, period: { ...report.period, from: '2026-12-32' } }), { status: 503 });

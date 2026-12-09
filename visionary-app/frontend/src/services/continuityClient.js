@@ -69,7 +69,7 @@ function confirmedAction(action, scope) {
   if (scope.identity === 'parent') {
     const { linkId, questionId, period, saved } = action;
     if (kind !== 'FAMILY_REPORT' || !guardianReference(activityId) || !guardianReference(linkId) ||
-        !validText(title, 120) || !guardianSections.includes(step) || typeof saved !== 'boolean' ||
+        !validText(title, 240) || !guardianSections.includes(step) || typeof saved !== 'boolean' ||
         (questionId !== null && !guardianReference(questionId)) ||
         (!saved && (questionId !== null || step !== 'learning')) || !(saved && updatedAt === null || confirmedDate(updatedAt)) ||
         !period || !calendarDueDate(period.from) || !calendarDueDate(period.to) || period.from > period.to ||
