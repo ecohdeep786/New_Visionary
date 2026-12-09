@@ -63689,7 +63689,7 @@
     },
     {
       "file": "frontend/src/hooks/useLiveVoice.js",
-      "sourceSha256": "c355f7a9a575b3c7b5aecafb10f3a773c32479b0a8fd964013561f0a1fc95b77"
+      "sourceSha256": "5d427de45cbc679531d97d7ac24b197f20df1c4be85ba20ddbdb22f536557ab0"
     },
     {
       "file": "frontend/src/hooks/usePracticeQueue.js",
