@@ -185,9 +185,11 @@ try {
   await capture(first, 'guide-restored-desktop.png');
   note('Fresh sign-in, server-rendered draft, selection, curriculum context and Home deep link match.');
 
-  let allowSave, intercepted;
+  let allowSave, intercepted, allowReadback, readingLatest;
   const held = new Promise(resolve => { allowSave = resolve; });
   const seen = new Promise(resolve => { intercepted = resolve; });
+  const heldReadback = new Promise(resolve => { allowReadback = resolve; });
+  const seenReadback = new Promise(resolve => { readingLatest = resolve; });
   await second.route('**/guide/conversations/*/draft', async route => {
     intercepted();
     await held;
@@ -201,15 +203,28 @@ try {
       expectedRevision: originalRevision, text: 'What did Hooke see through his microscope?', selectionStart: 0, selectionEnd: 0, scrollTop: 0,
     }));
     assert.equal(firstEdit.status, 200);
-  } finally { allowSave(); }
+    await second.route(realm.base + endpoint, async route => {
+      readingLatest();
+      await heldReadback;
+      await route.continue();
+    });
+    allowSave();
+    await Promise.race([seenReadback, delay(10000).then(() => { throw Error('The phone did not check the latest draft.'); })]);
+    assert.equal(await second.getByText('Saving your draft…', { exact: true }).isVisible(), true);
+    assert.equal(await second.getByRole('button', { name: 'Keep my edit', exact: true }).isVisible(), false);
+  } finally {
+    allowSave();
+    allowReadback();
+  }
   await second.getByText('Your draft changed on another device.', { exact: true }).waitFor();
   assert.equal(await textarea(second).inputValue(), secondText);
   await second.unroute('**/guide/conversations/*/draft');
+  await second.unroute(realm.base + endpoint);
   await capture(second, 'guide-conflict-phone.png');
   await second.getByRole('button', { name: 'Keep my edit' }).click();
   await saved(second).waitFor();
   assert.equal((await api(first, endpoint, me.personId)).body.draft.text, secondText);
-  note('A stale device keeps its draft and requires an explicit choice before overwriting.');
+  note('A stale device keeps its draft and confirms the latest revision before offering an explicit choice.');
 
   let accepted;
   await second.route('**/guide/conversations/*/draft', async route => {
@@ -224,7 +239,8 @@ try {
   assert.ok(accepted);
   await second.unroute('**/guide/conversations/*/draft');
   const recovered = second.waitForResponse(response => response.url().endsWith('/draft') && response.ok());
-  await second.getByRole('button', { name: 'Try again', exact: true }).click();
+  await second.getByRole('region', { name: 'Question draft', exact: true })
+    .getByRole('button', { name: 'Try again', exact: true }).click();
   const receipt = await (await recovered).json();
   assert.equal(receipt.commandId, accepted.body.commandId);
   assert.equal(receipt.revision, accepted.receipt.revision);

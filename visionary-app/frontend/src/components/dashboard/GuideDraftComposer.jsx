@@ -68,11 +68,17 @@ export default function GuideDraftComposer({ client, detail, ready, onRead, onPe
       setStatus('idle');
     } catch (error) {
       if (controller.signal.aborted) return;
-      setStatus(error?.status === 409 ? 'conflict' : 'unconfirmed');
+      const stale = error?.status === 409;
       if ([401, 403, 404, 409].includes(error?.status)) {
-        try { await onRead(await client.detail(id, controller.signal)); }
-        catch { /* The unsaved edit stays on this page. */ }
+        try {
+          await onRead(await client.detail(id, controller.signal));
+          controller.signal.throwIfAborted();
+        } catch {
+          if (!controller.signal.aborted) setStatus('unconfirmed');
+          return;
+        }
       }
+      setStatus(stale ? 'conflict' : 'unconfirmed');
     } finally {
       if (inflight.current === controller) inflight.current = null;
     }
@@ -103,6 +109,7 @@ export default function GuideDraftComposer({ client, detail, ready, onRead, onPe
   }
 
   function resolveConflict(keepEdit) {
+    if (inflight.current) return;
     draftAttempt.current = null;
     setEdits(keepEdit && edits ? { ...edits, revision: saved.revision } : null);
     setStatus('idle');
