@@ -18,7 +18,7 @@ const clearView = { after: null, selectedId: null, scrollTop: 0 };
 
 export default function AccountOrganizationNotifications() {
   const { ctx: { locale, personId, workspaceId }, active } = useWorkspace();
-  const t = organizationCopy(locale);
+  const t = (key, values) => organizationCopy(locale, key, values);
   if (!organizationInboxAccess(active)) return <div className="v-page" lang={locale}>
     <header><h1 className="v-title">{t('Organization updates')}</h1></header>
     <ProductPanel><p>{t('Choose an approved organization workspace with administrator access.')}</p>
@@ -36,7 +36,7 @@ function OrganizationInbox({ locale, personId, workspaceId }) {
     refetchInterval: 15000, retry: false, retryOnMount: false });
   const unavailable = organizationNotificationUnavailable(query.error);
   const value = unavailable ? null : query.data;
-  const t = organizationCopy(locale);
+  const t = (key, values) => organizationCopy(locale, key, values);
   return <div className="v-page" lang={locale}>
     <header><h1 className="v-title">{t('Organization updates')}</h1>
       {value && <p className="v-muted mt-2">{value.workspaceName}</p>}</header>
