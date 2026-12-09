@@ -334,16 +334,21 @@ try {
   await readingDesktop.getByRole('link', { name: 'Older conversations', exact: true }).click();
   await readingDesktop.getByRole('link', { name: new RegExp(selectedName) }).click();
   await readingDesktop.getByRole('link', { name: 'Older messages', exact: true }).click();
+  await readingDesktop.waitForURL(url => url.searchParams.get('conversation') === older && url.searchParams.get('before') === '11');
   const olderMarker = new URL(readingDesktop.url()).searchParams.get('before');
   const messages = readingDesktop.getByRole('list', { name: 'Guide conversation', exact: true });
-  const recorded = readingDesktop.waitForResponse(response => response.ok() &&
-    response.url() === realm.base + viewRoute && response.request().method() === 'POST' &&
-    response.request().postDataJSON()?.position?.anchor === 5);
-  await messages.evaluate(element => {
-    const message = element.querySelector('[data-sequence="5"]');
-    element.scrollTop += message.getBoundingClientRect().top - element.getBoundingClientRect().top + 13;
-  });
-  await recorded;
+  const anchorMessage = messages.locator('[data-sequence="5"]');
+  await anchorMessage.waitFor();
+  await Promise.all([
+    readingDesktop.waitForResponse(response => response.ok() &&
+      response.url() === realm.base + viewRoute && response.request().method() === 'POST' &&
+      response.request().postDataJSON()?.position?.anchor === 5),
+    anchorMessage.evaluate(async message => {
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const list = message.parentElement;
+      list.scrollTop += message.getBoundingClientRect().top - list.getBoundingClientRect().top + 13;
+    }),
+  ]);
   await readingDesktop.getByText('View saved to your account', { exact: true }).waitFor();
   const snapshot = (await api(readingDesktop, viewRoute, me.personId)).body.view.position;
   assert.equal(snapshot.q, 'Canopy observations %');
