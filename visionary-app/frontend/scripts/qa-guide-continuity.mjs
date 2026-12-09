@@ -374,7 +374,10 @@ try {
   await readingPhone.getByRole('textbox', { name: 'Conversation title', exact: true }).fill('Canopy observations % Journal');
   await readingPhone.getByRole('button', { name: 'Save title', exact: true }).click();
   await readingPhone.getByRole('heading', { name: 'Canopy observations % Journal', exact: true }).waitFor();
-  const unseen = await api(strangerPage, viewRoute, stranger.personId);
+  assert.equal((await api(strangerPage, viewRoute, stranger.personId)).status, 404);
+  const ownViewRoute = '/api/workspaces/' + stranger.workspaceId + '/guide/view';
+  const unseen = await api(strangerPage, ownViewRoute, stranger.personId);
+  assert.equal(unseen.status, 200);
   assert.equal(unseen.body.view.revision, 0);
   assert.ok(!(await api(strangerPage, guide(stranger.workspaceId) + '?resume=1', stranger.personId)).body.items.some(item => item.id === older));
   note('A separate phone sign-in restored the saved title filter, older history page, exact message page and reading anchor. Search terms stayed out of the URL and a second account received its own view.');
@@ -383,7 +386,7 @@ try {
   const emptySearch = strangerPage.getByRole('button', { name: 'Search', exact: true });
   await emptySearch.click();
   await emptySearch.click();
-  assert.equal((await api(strangerPage, '/api/workspaces/' + stranger.workspaceId + '/guide/view', stranger.personId)).body.view.revision, 0);
+  assert.equal((await api(strangerPage, ownViewRoute, stranger.personId)).body.view.revision, 0);
   note('An empty history search stays usable and leaves the unchanged account view at revision zero.');
   result.passed = true;
 } catch (error) {
