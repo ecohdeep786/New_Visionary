@@ -1,8 +1,8 @@
 import test,{beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {storage,fixture,reset} from './fixtures/classCurriculum.mjs';
-import * as w from '../src/services/workspaceService.ts';
-import {appClient} from '../src/api/appClient.js';
+import * as w from '../legacy/services/workspaceService.ts';
+import {appClient} from '../legacy/api/appClient.js';
 const parent={personId:'demo-parent',workspaceId:'demo-parent:parent',role:'parent',locale:'en'};
 beforeEach(()=>{reset();w.configureMock({now:()=>new Date('2026-10-04T12:00:00Z')});});
 async function setup(){const f=await fixture({learnerPersona:'minor-cbse'});await appClient.entities.Assignment.update(f.assignment.id,{due_date:'2026-10-06'});assert.equal(w.familyClassworkDigest(parent,f.learner.personId).upcoming.length,1);return f;}

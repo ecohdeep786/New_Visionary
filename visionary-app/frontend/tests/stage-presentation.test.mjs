@@ -1,10 +1,10 @@
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import * as workspace from '../src/services/workspaceService.ts';
-import { bootstrapPerson } from '../src/services/workspaceService.ts';
-import { deriveStageTier, getStagePresentation, tierForPerson, stageForPerson } from '../src/services/stagePresentation.ts';
-import { getHome } from '../src/services/homeService.ts';
-import { configureTeachingInterface, getTeachingInterface } from '../src/services/teachingInterface.ts';
+import * as workspace from '../legacy/services/workspaceService.ts';
+import { bootstrapPerson } from '../legacy/services/workspaceService.ts';
+import { deriveStageTier, getStagePresentation, tierForPerson, stageForPerson } from '../legacy/services/stagePresentation.ts';
+import { getHome } from '../legacy/services/homeService.ts';
+import { configureTeachingInterface, getTeachingInterface } from '../legacy/services/teachingInterface.ts';
 
 const memory = new Map();
 globalThis.localStorage = { getItem: key => memory.get(key) ?? null, setItem: (key, value) => memory.set(key, String(value)), removeItem: key => memory.delete(key) };

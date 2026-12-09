@@ -37,7 +37,7 @@ const walk = (dir) => {
 walk(join(root, "src"));
 const read = path => ({ path, source: readFileSync(path, "utf8") });
 const sources = srcFiles.map(read);
-const appClient = read(join(root, "src/api/appClient.js"));
+const appClient = read(join(root, "legacy/api/appClient.js"));
 const relative = path => path.slice(root.length).replace(/\\/g, '/');
 
 test("FAP-93: credentials, sessions and reset tokens never persist in src", () => {
@@ -56,7 +56,7 @@ test("FAP-93: no src branch picks an auth mode — one connected runtime only", 
 
 test("FAP-93: the preview identity seam is appClient-only and test-facing", () => {
   for (const { path, source } of sources) {
-    if (relative(path) === 'src/api/appClient.js') continue;
+    if (relative(path) === 'legacy/api/appClient.js') continue;
     assert.doesNotMatch(source, /previewSignIn/, `${relative(path)} must not import the preview identity seam`);
   }
   assert.match(appClient.source, /if \(import.meta.env && !import.meta.env.DEV\) throw/);

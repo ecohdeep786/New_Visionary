@@ -17,6 +17,6 @@
     "esModuleInterop": true,
     "resolveJsonModule": true
   },
-  "include": ["src/**/*"],
+  "include": ["src/**/*", "legacy/**/*"],
   "exclude": ["node_modules", "dist"]
 }

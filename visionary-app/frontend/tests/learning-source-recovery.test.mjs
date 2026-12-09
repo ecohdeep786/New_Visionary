@@ -1,10 +1,10 @@
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import * as workspace from '../src/services/workspaceService.ts';
-import * as pipeline from '../src/services/learningPipelineService.ts';
-import * as mentor from '../src/services/mentorStateService.ts';
-import {configureContentRepository, getContentRepository} from '../src/services/contentRepository.ts';
-import { configureTeachingInterface } from '../src/services/teachingInterface.ts';
+import * as workspace from '../legacy/services/workspaceService.ts';
+import * as pipeline from '../legacy/services/learningPipelineService.ts';
+import * as mentor from '../legacy/services/mentorStateService.ts';
+import {configureContentRepository, getContentRepository} from '../legacy/services/contentRepository.ts';
+import { configureTeachingInterface } from '../legacy/services/teachingInterface.ts';
 import {seedConnectedFixtures} from './fixtures/demoFixtures.js';
 
 const memory = new Map();

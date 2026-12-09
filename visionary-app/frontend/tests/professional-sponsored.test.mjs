@@ -1,7 +1,7 @@
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import * as workspace from '../src/services/workspaceService.ts';
-import { getCareerPath, saveCareerTarget } from '../src/services/roleMentorService.ts';
+import * as workspace from '../legacy/services/workspaceService.ts';
+import { getCareerPath, saveCareerTarget } from '../legacy/services/roleMentorService.ts';
 
 const memory = new Map();
 globalThis.localStorage = { getItem: key => memory.get(key) ?? null, setItem: (key, value) => memory.set(key, String(value)), removeItem: key => memory.delete(key) };

@@ -2,8 +2,8 @@ import test,{beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {storage,fixture,reset} from './fixtures/classCurriculum.mjs';
 import {signInAs} from './helpers/previewAuth.mjs';
-import {appClient} from '../src/api/appClient.js';
-import {submitClassworkResponses,reviewClasswork} from '../src/services/classroomService.js';
+import {appClient} from '../legacy/api/appClient.js';
+import {submitClassworkResponses,reviewClasswork} from '../legacy/services/classroomService.js';
 import {classworkReviewRevision} from '../src/lib/classworkRubric.js';
 beforeEach(reset);
 

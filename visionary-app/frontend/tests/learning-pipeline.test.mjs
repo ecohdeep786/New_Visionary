@@ -1,13 +1,13 @@
 import {connectedContext} from './fixtures/connectedContext.mjs';
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import * as workspace from '../src/services/workspaceService.ts';
-import * as pipeline from '../src/services/learningPipelineService.ts';
-import * as mentor from '../src/services/mentorStateService.ts';
-import * as editorDraft from '../src/services/artifactEditorDraft.ts';
-import { getContentRepository, SAMPLE_SELECTION, configureContentRepository } from '../src/services/contentRepository.ts';
-import { configureTeachingInterface } from '../src/services/teachingInterface.ts';
-import { getHome } from '../src/services/homeService.ts';
+import * as workspace from '../legacy/services/workspaceService.ts';
+import * as pipeline from '../legacy/services/learningPipelineService.ts';
+import * as mentor from '../legacy/services/mentorStateService.ts';
+import * as editorDraft from '../legacy/services/artifactEditorDraft.ts';
+import { getContentRepository, SAMPLE_SELECTION, configureContentRepository } from '../legacy/services/contentRepository.ts';
+import { configureTeachingInterface } from '../legacy/services/teachingInterface.ts';
+import { getHome } from '../legacy/services/homeService.ts';
 import { seedConnectedFixtures } from './fixtures/demoFixtures.js';
 
 const memory = new Map();

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { onboardingLearningContext } from '../src/lib/onboardingLearningContext.js';
 import { presentationForPerson } from '../src/lib/stageProfile.ts';
-import { bootstrapPerson, updateStageProfile, workspaceIdentity, snapshot } from '../src/services/workspaceService.ts';
+import { bootstrapPerson, updateStageProfile, workspaceIdentity, snapshot } from '../legacy/services/workspaceService.ts';
 
 const memory = new Map();
 globalThis.localStorage = { getItem: key => memory.get(key) ?? null, setItem: (key, value) => memory.set(key, String(value)), removeItem: key => memory.delete(key) };

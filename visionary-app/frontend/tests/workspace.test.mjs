@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { deriveLearningData } from "../src/lib/learningMetrics.js";
 import { scoreExercises, cubeExercises } from "../src/lib/practiceExercises.js";
 import { safeReturnTo } from "../src/lib/authReturnTo.js";
-import { appClient } from "../src/api/appClient.js";
-import { bootstrapPerson,snapshot,saveResource } from '../src/services/workspaceService.ts';
-import { assignReviewedLesson,teacherLearners,teacherClasses,submitClassworkResponses,reviewClasswork } from '../src/services/classroomService.js';
-import { getReviewDraft, saveReviewDraft, clearReviewDraft } from '../src/services/reviewDraftService.js';
+import { appClient } from "../legacy/api/appClient.js";
+import { bootstrapPerson,snapshot,saveResource } from '../legacy/services/workspaceService.ts';
+import { assignReviewedLesson,teacherLearners,teacherClasses,submitClassworkResponses,reviewClasswork } from '../legacy/services/classroomService.js';
+import { getReviewDraft, saveReviewDraft, clearReviewDraft } from '../legacy/services/reviewDraftService.js';
 import { previewAccount, previewSignOut, signInAs } from './helpers/previewAuth.mjs';
 
 const memory = new Map();

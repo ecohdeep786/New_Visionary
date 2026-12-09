@@ -1,10 +1,10 @@
 import {connectedContext} from './fixtures/connectedContext.mjs';
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import * as workspace from '../src/services/workspaceService.ts';
-import * as mentor from '../src/services/mentorStateService.ts';
-import { sendMentorTurn, mentorGreeting, buildMentorPacket } from '../src/services/mentorCompanionService.ts';
-import { configureDailyPlanClock } from '../src/services/dailyPlanService.ts';
+import * as workspace from '../legacy/services/workspaceService.ts';
+import * as mentor from '../legacy/services/mentorStateService.ts';
+import { sendMentorTurn, mentorGreeting, buildMentorPacket } from '../legacy/services/mentorCompanionService.ts';
+import { configureDailyPlanClock } from '../legacy/services/dailyPlanService.ts';
 import { seedConnectedFixtures } from './fixtures/demoFixtures.js';
 
 const memory = new Map();

@@ -1,6 +1,6 @@
 import test,{beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
-import {appClient, previewSignIn} from '../src/api/appClient.js';
+import {appClient, previewSignIn} from '../legacy/api/appClient.js';
 const memory=new Map();globalThis.localStorage={getItem:key=>memory.get(key)??null,setItem:(key,value)=>memory.set(key,String(value)),removeItem:key=>memory.delete(key)};globalThis.window={dispatchEvent(){},location:{origin:'http://localhost',search:''}};globalThis.CustomEvent??=class{constructor(type){this.type=type;}};
 beforeEach(()=>{memory.clear();const user={id:'entity-owner',email:'owner@entity.test',identity:'student',roles:['student']};previewSignIn(user);});
 test('unreadable or malformed entity stores reject reads and all mutations without replacing originals',async()=>{

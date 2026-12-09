@@ -53,6 +53,8 @@ const walk = (dir) => {
 };
 walk(join(root, "src/components/dashboard"));
 walk(join(root, "src/pages/dashboard"));
+walk(join(root, "legacy/components/dashboard"));
+walk(join(root, "legacy/pages/dashboard"));
 
 /* Exact Tailwind class tokens, including state prefixes and /opacity suffixes,
    because border-[#d2d2d7]/60 is a different declaration than the solid one. */
@@ -176,7 +178,7 @@ test("inline user-accent paint yields to the action tokens in dark mode", () => 
      topic's "Request explanation" is inline theme.accent, which stayed
      rgb(11,87,210) at 2.69:1 in dark. The primitive keeps the learner's accent
      in light (custom property) and swaps to the semantic pair in dark. */
-  const viewer = readFileSync(join(root, "src/components/dashboard/learn/CourseViewer.jsx"), "utf8");
+  const viewer = readFileSync(join(root, "legacy/components/dashboard/learn/CourseViewer.jsx"), "utf8");
   assert.match(
     viewer,
     /className="v-accent-ink [^"]*border-\[#d2d2d7\]/,

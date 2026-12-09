@@ -1,12 +1,12 @@
 import test, { beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import * as workspace from '../src/services/workspaceService.ts';
-import { getContentRepository } from '../src/services/contentRepository.ts';
-import { getTeachingInterface } from '../src/services/teachingInterface.ts';
-import { sendTeachingTurn } from '../src/services/learningPipelineService.ts';
-import { buildMentorPacket } from '../src/services/mentorCompanionService.ts';
-import { requestMentorModelTurn } from '../src/services/mentorModelService.ts';
-import { configureBackendTransport, isBackendTransportConfigured } from '../src/services/backendTransport.ts';
+import * as workspace from '../legacy/services/workspaceService.ts';
+import { getContentRepository } from '../legacy/services/contentRepository.ts';
+import { getTeachingInterface } from '../legacy/services/teachingInterface.ts';
+import { sendTeachingTurn } from '../legacy/services/learningPipelineService.ts';
+import { buildMentorPacket } from '../legacy/services/mentorCompanionService.ts';
+import { requestMentorModelTurn } from '../legacy/services/mentorModelService.ts';
+import { configureBackendTransport, isBackendTransportConfigured } from '../legacy/services/backendTransport.ts';
 
 const memory = new Map();
 globalThis.localStorage = { getItem: key => memory.get(key) ?? null, setItem: (key, value) => memory.set(key, String(value)), removeItem: key => memory.delete(key) };

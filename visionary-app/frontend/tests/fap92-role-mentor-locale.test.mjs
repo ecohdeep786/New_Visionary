@@ -20,7 +20,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { roleMentorCopy } from "../src/lib/roleMentorCopy.js";
 
-const panel = readFileSync(new URL("../src/components/dashboard/RoleMentorPanel.jsx", import.meta.url), "utf8");
+const panel = readFileSync(new URL("../legacy/components/dashboard/RoleMentorPanel.jsx", import.meta.url), "utf8");
 
 // Every authored string of the role-mentor module. The three professional keys
 // inherited through professionalCopy are asserted separately below.

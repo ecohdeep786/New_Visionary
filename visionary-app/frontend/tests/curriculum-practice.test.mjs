@@ -1,5 +1,5 @@
 import test,{beforeEach} from 'node:test';import assert from 'node:assert/strict';
-import * as w from '../src/services/workspaceService.ts';import {appClient} from '../src/api/appClient.js';import {assignReviewedLesson} from '../src/services/classroomService.js';import {getClassworkPractice,answerClassworkPractice,moveClassworkPractice} from '../src/services/classworkStudyService.js';
+import * as w from '../legacy/services/workspaceService.ts';import {appClient} from '../legacy/api/appClient.js';import {assignReviewedLesson} from '../legacy/services/classroomService.js';import {getClassworkPractice,answerClassworkPractice,moveClassworkPractice} from '../legacy/services/classworkStudyService.js';
 import {signInAs,registerPreviewProfile} from './helpers/previewAuth.mjs';
 const storage=new Map();globalThis.localStorage={getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,String(value)),removeItem:key=>storage.delete(key)};globalThis.window={dispatchEvent(){},location:{origin:'http://localhost',search:''}};globalThis.CustomEvent??=class{constructor(type){this.type=type;}};
 const org={personId:'demo-school-admin',workspaceId:'demo-school-admin:organization',role:'organization',locale:'en'};

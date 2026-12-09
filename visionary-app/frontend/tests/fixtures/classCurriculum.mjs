@@ -1,8 +1,8 @@
 
 
-import * as w from '../../src/services/workspaceService.ts';
-import {appClient} from '../../src/api/appClient.js';
-import {assignReviewedLesson} from '../../src/services/classroomService.js';
+import * as w from '../../legacy/services/workspaceService.ts';
+import {appClient} from '../../legacy/api/appClient.js';
+import {assignReviewedLesson} from '../../legacy/services/classroomService.js';
 import {signInAs,registerPreviewProfile,resetPreviewProfiles} from '../helpers/previewAuth.mjs';
 
 

@@ -1,8 +1,8 @@
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import * as workspace from '../src/services/workspaceService.ts';
-import {careerTargetRevision, getCareerPath, saveCareerTarget} from '../src/services/roleMentorService.ts';
-import {getResourceEditorDraft, saveResourceEditorDraft, clearResourceEditorDraft} from '../src/services/resourceEditorDraft.ts';
+import * as workspace from '../legacy/services/workspaceService.ts';
+import {careerTargetRevision, getCareerPath, saveCareerTarget} from '../legacy/services/roleMentorService.ts';
+import {getResourceEditorDraft, saveResourceEditorDraft, clearResourceEditorDraft} from '../legacy/services/resourceEditorDraft.ts';
 const memory=new Map(), session=new Map(); let failed='';
 globalThis.localStorage={getItem:key=>memory.get(key)??null,setItem:(key,value)=>{if(key===failed)throw Error('quota');memory.set(key,String(value));},removeItem:key=>memory.delete(key)};
 globalThis.sessionStorage={getItem:key=>session.get(key)??null,setItem:(key,value)=>session.set(key,String(value))};

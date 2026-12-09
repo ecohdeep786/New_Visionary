@@ -84,7 +84,7 @@ test("KAN-210 reveal law: FadeReveal snaps instantly under reduced motion", () =
 });
 
 test("KAN-210 shell law: opening and error states render inside the full shell chrome", () => {
-  const layout = read("src/components/dashboard/PreviewDashboardLayout.jsx");
+  const layout = read("legacy/components/dashboard/PreviewDashboardLayout.jsx");
   // The bare-window escapes are gone.
   assert.doesNotMatch(layout, /function unavailable\(message\)\{return <main data-font-surface="product" className="p-8"/, "the error no longer renders a bare main");
   assert.doesNotMatch(layout, /return <main data-font-surface="product" lang=\{locale\} className="p-8" role="status"/, "the opening state no longer renders a bare main");
@@ -134,7 +134,7 @@ test("FHE-05 composition law: the production build never bundles or executes the
 });
 
 test("KAN-210 controls law: the personalization panel uses the workspace listbox, not native selects", () => {
-  const tools = read("src/pages/dashboard/WorkspaceTools.jsx");
+  const tools = read("legacy/pages/dashboard/WorkspaceTools.jsx");
   assert.equal(tools.includes("<select"), false, "no native select remains in the workspace tools panel");
   assert.match(tools, /import WorkspaceListbox from '@\/components\/dashboard\/WorkspaceListbox';/, "the panel imports the listbox");
   const listboxes = tools.match(/<WorkspaceListbox /g) || [];
@@ -189,7 +189,7 @@ test("KAN-210 connected shell explains a rate-limited workspace read", () => {
 });
 
 test("KAN-210 shell law: the restricted-area role gate renders inside the full shell chrome", () => {
-  const layout = read("src/components/dashboard/PreviewDashboardLayout.jsx");
+  const layout = read("legacy/components/dashboard/PreviewDashboardLayout.jsx");
   // The bare escape is gone: the gate no longer returns without shellFor.
   assert.doesNotMatch(layout, /dashboardAreaOwner\(section\)\) return <RoleAreaUnavailable \/>;/, "the gate no longer renders as a bare page outside the shell");
   const gate = layout.match(/if \(isOrganizationArea\(section\) \|\| dashboardAreaOwner\(section\)\) \{[\s\S]*?return shellFor\(<RoleAreaUnavailable \/>[\s\S]*?\);\r?\n    \}/);

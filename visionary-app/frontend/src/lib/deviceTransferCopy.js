@@ -1,4 +1,5 @@
 const entries = [
+  ['Earlier copies from a completed transfer are quarantined in this tab.', 'पूरे हो चुके स्थानांतरण की पुरानी प्रतियाँ इस टैब में अलग रखी गई हैं।', 'সম্পন্ন স্থানান্তরের আগের কপিগুলি এই ট্যাবে আলাদা রাখা হয়েছে।'],
   ['Download earlier conversation details', 'बातचीत की पिछली जानकारी डाउनलोड करें', 'কথোপকথনের আগের তথ্য ডাউনলোড করুন'],
   ['Review this device again before downloading.', 'डाउनलोड करने से पहले इस डिवाइस की फिर से समीक्षा करें।', 'ডাউনলোড করার আগে এই ডিভাইসটি আবার পর্যালোচনা করুন।'],
   ['Move saved work from this device', 'इस डिवाइस से सहेजा गया काम स्थानांतरित करें', 'এই ডিভাইস থেকে সংরক্ষিত কাজ সরান'],
@@ -40,7 +41,7 @@ const entries = [
   ['Open the copied draft', 'स्थानांतरित ड्राफ़्ट खोलें', 'সরানো খসড়াটি খুলুন'],
   ['Open Build', 'Build खोलें', 'Build খুলুন'],
   ['The drafts on this device changed. Review them again before moving.', 'इस डिवाइस के ड्राफ़्ट बदल गए हैं। स्थानांतरण से पहले फिर से देखें।', 'এই ডিভাইসের খসড়া বদলেছে। সরানোর আগে আবার দেখুন।'],
-  ['The confirmed drafts are saved to your account. Their device copies were kept.', 'पुष्टि किए गए ड्राफ़्ट आपके खाते में सहेजे गए हैं। डिवाइस की कॉपी रखी गई।', 'যাচাই করা খসড়াগুলি আপনার অ্যাকাউন্টে সংরক্ষিত আছে। ডিভাইসের কপি রাখা হয়েছে।'],
+  ['The confirmed drafts are saved to your account. Their earlier copies are quarantined in this tab.', 'पुष्टि किए गए ड्राफ़्ट आपके खाते में सहेजे गए हैं। इस टैब में उनकी पुरानी प्रतियाँ अलग रखी गई हैं।', 'যাচাই করা খসড়াগুলি আপনার অ্যাকাউন্টে সংরক্ষিত আছে। এই ট্যাবে আগের কপিগুলি আলাদা রাখা হয়েছে।'],
   ['Confirmed {count} of {total} drafts.', '{total} में से {count} ड्राफ़्ट की पुष्टि हुई।', '{total}টির মধ্যে {count}টি খসড়া যাচাই হয়েছে।'],
   ['Move lessons from this device', 'इस डिवाइस से पाठ स्थानांतरित करें', 'এই ডিভাইস থেকে পাঠ সরান'],
   ['Review older lessons saved on this device before moving them to your account.', 'अपने खाते में स्थानांतरित करने से पहले इस डिवाइस पर सहेजे गए पुराने पाठ देखें।', 'অ্যাকাউন্টে সরানোর আগে এই ডিভাইসে সংরক্ষিত পুরোনো পাঠ পর্যালোচনা করুন।'],

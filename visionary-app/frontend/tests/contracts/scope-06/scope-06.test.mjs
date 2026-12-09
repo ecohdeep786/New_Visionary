@@ -13,8 +13,8 @@
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { storage, fixture, reset, org } from '../../fixtures/classCurriculum.mjs';
-import * as w from '../../../src/services/workspaceService.ts';
-import { submitClassworkResponses } from '../../../src/services/classroomService.js';
+import * as w from '../../../legacy/services/workspaceService.ts';
+import { submitClassworkResponses } from '../../../legacy/services/classroomService.js';
 import { signInAs, registerPreviewProfile } from '../../helpers/previewAuth.mjs';
 
 beforeEach(reset);

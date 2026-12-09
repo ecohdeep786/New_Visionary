@@ -1,8 +1,8 @@
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { configureMock, seedDemo } from '../src/services/workspaceService.ts';
-import { configureContentRepository, getContentRepository, SAMPLE_SELECTION } from '../src/services/contentRepository.ts';
-import { configureTeachingInterface, getTeachingInterface } from '../src/services/teachingInterface.ts';
+import { configureMock, seedDemo } from '../legacy/services/workspaceService.ts';
+import { configureContentRepository, getContentRepository, SAMPLE_SELECTION } from '../legacy/services/contentRepository.ts';
+import { configureTeachingInterface, getTeachingInterface } from '../legacy/services/teachingInterface.ts';
 
 const memory = new Map();
 globalThis.localStorage = { getItem: key => memory.get(key) ?? null, setItem: (key, value) => memory.set(key, String(value)), removeItem: key => memory.delete(key) };

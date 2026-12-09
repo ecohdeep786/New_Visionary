@@ -1,10 +1,10 @@
 import test,{beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
-import * as w from '../src/services/workspaceService.ts';
+import * as w from '../legacy/services/workspaceService.ts';
 import {connectionStatus} from '../src/lib/connectionAvailability.js';
 import {previewPolicy} from '../src/api/previewPermissions.js';
 import {organizationPolicy} from '../src/services/organizationPolicy.js';
-import {appClient, previewSignIn} from '../src/api/appClient.js';
+import {appClient, previewSignIn} from '../legacy/api/appClient.js';
 const memory=new Map();globalThis.localStorage={getItem:key=>memory.get(key)??null,setItem:(key,value)=>memory.set(key,String(value))};globalThis.window={dispatchEvent(){}};globalThis.CustomEvent??=class{constructor(type){this.type=type;}};
 const org={personId:'demo-school-admin',workspaceId:'demo-school-admin:organization',role:'organization',locale:'en'};
 const teacher={personId:'demo-teacher',workspaceId:'demo-teacher:teacher',role:'teacher',locale:'en'};

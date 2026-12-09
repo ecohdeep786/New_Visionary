@@ -1,8 +1,8 @@
-import * as workspace from '../src/services/workspaceService.ts';
-import { workspaceIdentity } from '../src/services/workspaceService.ts';
-import * as pipeline from '../src/services/learningPipelineService.ts';
-import { proposeStageTransition, undoStageTransition, configureStageTransitionClock } from '../src/services/stageTransitionService.ts';
-import { SAMPLE_SELECTION } from '../src/services/contentRepository.ts';
+import * as workspace from '../legacy/services/workspaceService.ts';
+import { workspaceIdentity } from '../legacy/services/workspaceService.ts';
+import * as pipeline from '../legacy/services/learningPipelineService.ts';
+import { proposeStageTransition, undoStageTransition, configureStageTransitionClock } from '../legacy/services/stageTransitionService.ts';
+import { SAMPLE_SELECTION } from '../legacy/services/contentRepository.ts';
 const memory = new Map();
 globalThis.localStorage = { getItem: k => memory.get(k) ?? null, setItem: (k, v) => memory.set(k, String(v)), removeItem: k => memory.delete(k) };
 globalThis.window = { dispatchEvent() {} };

@@ -164,7 +164,6 @@ export default defineConfig(({ mode, isSsrBuild }) => {
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
-        '@/api/base44Client': fileURLToPath(new URL('./src/api/appClient.js', import.meta.url)),
       },
     },
   }

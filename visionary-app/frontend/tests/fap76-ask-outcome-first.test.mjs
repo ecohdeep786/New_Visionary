@@ -10,8 +10,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const teachingInterface = readFileSync(new URL("../src/services/teachingInterface.ts", import.meta.url), "utf8");
-const guide = readFileSync(new URL("../src/pages/dashboard/Guide.jsx", import.meta.url), "utf8");
+const teachingInterface = readFileSync(new URL("../legacy/services/teachingInterface.ts", import.meta.url), "utf8");
+const guide = readFileSync(new URL("../legacy/pages/dashboard/Guide.jsx", import.meta.url), "utf8");
 const guideCopy = readFileSync(new URL("../src/lib/guideCopy.js", import.meta.url), "utf8");
 
 test("the no-answer copy leads with the user outcome, per locale", () => {

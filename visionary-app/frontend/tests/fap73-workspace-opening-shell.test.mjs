@@ -54,7 +54,7 @@ test("FAP-73: the shared shell is a status landmark with an announcing h1 and a 
 test("FAP-73: every core-route cold mount renders WorkspaceOpening with the destination's own h1", () => {
   // learn + practice — all four mount states; the title switches with the
   // practice prop exactly as the settled render does.
-  const lw = read("src/pages/dashboard/LearningWorkspace.jsx");
+  const lw = read("legacy/pages/dashboard/LearningWorkspace.jsx");
   assert.equal(lw.includes("WorkspaceOpening"), true, "LearningWorkspace mounts the shared shell");
   const lwOpenings = lw.match(/<WorkspaceOpening /g) || [];
   assert.ok(lwOpenings.length >= 4, `all four LW mount states use the shell (found ${lwOpenings.length})`);
@@ -64,27 +64,27 @@ test("FAP-73: every core-route cold mount renders WorkspaceOpening with the dest
   assert.doesNotMatch(lw, /role=\{workspaceError \? 'alert' : 'status'\}/, "the error state is no longer merged into the loading state");
 
   // ask — the Guide brand string, same as its settled h1 (literal, with GuideMark).
-  const guide = read("src/pages/dashboard/Guide.jsx");
+  const guide = read("legacy/pages/dashboard/Guide.jsx");
   assert.equal((guide.match(/<WorkspaceOpening /g) || []).length, 2, "both Guide mount states use the shell");
   assert.match(guide, /title="Visionary Guide"/, "the Guide shell announces the same brand h1 the settled page renders");
   assert.doesNotMatch(guide, /role="status">\{copy\("Preparing your workspace/, "no bare text void remains in Guide");
 
   // progress (+ other tool areas) — the progress title matches LearningProgress's settled h1.
-  const wt = read("src/pages/dashboard/WorkspaceTools.jsx");
+  const wt = read("legacy/pages/dashboard/WorkspaceTools.jsx");
   assert.match(wt, /<WorkspaceOpening locale=\{interfaceLocale\}/, "WorkspaceTools mounts the shared shell");
   assert.match(wt, /learningProgressText\(interfaceLocale, 'title'\)/, "the progress title comes from the same table LearningProgress renders");
   assert.match(wt, /import \{ learningProgressText \} from '@\/lib\/learningProgressCopy';/, "WorkspaceTools imports the progress table");
 
   // career — ProfessionalCareer's settled h1.
-  const pc = read("src/pages/dashboard/ProfessionalCareer.jsx");
+  const pc = read("legacy/pages/dashboard/ProfessionalCareer.jsx");
   assert.match(pc, /<WorkspaceOpening locale=\{locale\} title=\{t\("Your next capability"\)\}/, "the career shell announces ProfessionalCareer's settled h1");
 
   // build — /dashboard/build renders ArtifactStudio; its settled list h1.
-  const as = read("src/pages/dashboard/ArtifactStudio.jsx");
+  const as = read("legacy/pages/dashboard/ArtifactStudio.jsx");
   assert.match(as, /<WorkspaceOpening locale=\{locale\} title=\{t\('Build something of your own'\)\}/, "the build shell announces ArtifactStudio's settled h1");
 
   // practice geometry entry — the cube lesson's settled h1, switching with `from`.
-  const cle = read("src/components/dashboard/CubeLearningEntry.jsx");
+  const cle = read("legacy/components/dashboard/CubeLearningEntry.jsx");
   assert.match(cle, /<WorkspaceOpening locale=\{locale\} title=\{from === 'practice' \? copy\("Practice cube volume in your lesson"\) : copy\("Explore cube volume in your lesson"\)\}/, "the cube entry shell announces its settled h1");
   assert.match(cle, /if \(workspaceError\) return <div className="v-page" role="alert"/, "the error path stays an alert, not a loading state");
 });

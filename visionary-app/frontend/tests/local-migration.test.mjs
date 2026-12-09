@@ -1,9 +1,10 @@
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import * as workspace from '../src/services/workspaceService.ts';
-import { inspectLocalMigration, planLocalMigrationMapping, reviewDeviceLessons,
+import * as workspace from '../legacy/services/workspaceService.ts';
+import { inspectLocalMigration, planLocalMigrationMapping } from '../legacy/services/legacyMigrationPreview.ts';
+import { currentDeviceLessonReview, reviewDeviceLessons,
  removeConfirmedDeviceLessons, reviewDeviceProjects, removeConfirmedDeviceProjects, reviewDeviceGuide, removeConfirmedDeviceGuide, exportEarlierDeviceGuide } from '../src/services/localMigrationService.ts';
-import { assertLegacyLearningAvailable, quarantineDeviceLessons } from '../src/services/legacyStorageGuard.ts';
+import { assertLegacyLearningAvailable, quarantineDeviceCopy, quarantineDeviceLessons } from '../src/services/legacyStorageGuard.ts';
 
 const memory = new Map();
 let writes = 0;
@@ -44,6 +45,52 @@ test('quarantine blocks old lesson access for only the account with a confirmed 
  quarantineDeviceLessons('transfer-finished-user');
  assert.throws(() => assertLegacyLearningAvailable('transfer-finished-user'), /saved to your account/);
  assert.doesNotThrow(() => assertLegacyLearningAvailable('another-account'));
+});
+
+test('a failed cleanup can close the reviewed store for this account and tab without reading its data again', async () => {
+ const uid = 'quarantine-copy-test';
+ const scope = uid + ':student';
+ const snapshot = 'visionary_learning_pipeline_v1';
+ edit('visionary_workspace_v2', db => {
+  db.people.push({ id: uid, roles: ['student'] });
+  db.workspaces.push({ id: scope, personId: uid, role: 'student' });
+ });
+ memory.set(snapshot, JSON.stringify({ version: 1, spaces: { [scope]: { units: [
+  { id: 'test-lesson', conceptId: 'cells', title: 'Cells', stage: 'check', locale: 'en', updatedAt: '2026-12-08T08:00:00.000Z', practiceRound: 0 },
+ ] } } }));
+ const original = memory.get(snapshot);
+ const review = reviewDeviceLessons(uid, 'student');
+ assert.equal(review.rows.length, 1);
+ const local = globalThis.localStorage;
+ const session = globalThis.sessionStorage;
+ const markers = new Map();
+ const reads = [];
+ globalThis.sessionStorage = {
+  getItem: key => markers.get(key) ?? null,
+  setItem: (key, value) => markers.set(key, value),
+ };
+ globalThis.localStorage = {
+  ...local,
+  getItem: key => { reads.push(key); return local.getItem(key); },
+  removeItem: () => { throw new Error('Storage unavailable'); },
+ };
+ try {
+  assert.equal(removeConfirmedDeviceLessons(review, ['test-lesson']), false);
+  quarantineDeviceCopy(scope, 'learningUnits');
+  reads.length = 0;
+  assert.equal(currentDeviceLessonReview(review), false);
+  assert.deepEqual(reviewDeviceLessons(uid, 'student').rows, []);
+  assert.deepEqual(reads, []);
+  assert.equal(memory.get(snapshot), original);
+  const reopened = await import('../src/services/legacyStorageGuard.ts?reopened');
+  assert.equal(reopened.deviceCopyQuarantined(scope, 'learningUnits'), true);
+  assert.equal(reopened.deviceCopyQuarantined(scope, 'projectDrafts'), false);
+  assert.equal(reopened.deviceCopyQuarantined('different-signed-in-user:student', 'learningUnits'), false);
+  assert.deepEqual([...markers.values()], ['1']);
+ } finally {
+  globalThis.localStorage = local;
+  globalThis.sessionStorage = session;
+ }
 });
 
 beforeEach(() => { memory.clear(); writes = 0; workspace.configureMock({ latency: 0, fault: 'none' }); workspace.seedDemo('adult'); });

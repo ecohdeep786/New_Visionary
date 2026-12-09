@@ -328,30 +328,6 @@
         "SCOPE-06"
       ]
     },
-    "frontend/src/components/dashboard/AssignLesson.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/components/dashboard/AssignedCurriculumOutline.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
     "frontend/src/components/dashboard/AuthoredOutline.jsx": {
       "profile": "client-presentation",
       "state": "connected",
@@ -370,57 +346,6 @@
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
-      ]
-    },
-    "frontend/src/components/dashboard/ClassCurriculum.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/components/dashboard/ClassworkProjectSubmission.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/components/dashboard/CloudConsentControls.jsx": {
-      "profile": "server-consent-self-service",
-      "state": "connected",
-      "execution": "server",
-      "reason": "Authenticated own-consent listing and committed revocation receipts through an explicit opt-in SQL runtime. Disabled by default. No consent grant, job/download consumer activation, policy publication or hosted acceptance.",
-      "followUp": [
-        "DATA-05",
-        "JOB-01",
-        "FILE-03"
-      ],
-      "endpoints": [
-        "GET /api/account/privacy/consents",
-        "POST /api/account/privacy/consents/revoke"
-      ]
-    },
-    "frontend/src/components/dashboard/CommunityTab.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
       ]
     },
     "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx": {
@@ -525,41 +450,6 @@
         "PLAT-01"
       ]
     },
-    "frontend/src/components/dashboard/ContentIssueReport.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/components/dashboard/CubeLearningEntry.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/components/dashboard/CurriculumBridgePlan.jsx": {
-      "profile": "local-stage-continuity",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Stage diff, bridge, postpone and undo controls use local journey records. Durable server transitions and evidence-bound mappings remain open.",
-      "followUp": [
-        "LEARN-14",
-        "DATA-06",
-        "SYNC-02"
-      ]
-    },
     "frontend/src/components/dashboard/CurriculumPracticeEditor.jsx": {
       "profile": "local-domain-workflow",
       "state": "preview",
@@ -611,18 +501,6 @@
         "GET /api/account/notifications/summary"
       ]
     },
-    "frontend/src/components/dashboard/FamilyProgress.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
     "frontend/src/components/dashboard/FeedbackPrompt.jsx": {
       "profile": "account-feedback",
       "state": "connected",
@@ -634,30 +512,6 @@
       ],
       "endpoints": [
         "POST /api/account/feedback"
-      ]
-    },
-    "frontend/src/components/dashboard/GuideActivity.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/components/dashboard/GuideEntry.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
       ]
     },
     "frontend/src/components/dashboard/HomePriority.jsx": {
@@ -682,33 +536,6 @@
         "SYNC-02"
       ]
     },
-    "frontend/src/components/dashboard/KnowledgeEstimatePanel.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "connected",
-      "execution": "server",
-      "reason": "The Progress surface reads the owner's server-computed knowledge estimate (KAN-145/LEARN-09) through the registered knowledge endpoints. Estimates render exactly as the server computed them with honest empty, conflict and unavailable states; no mastery or taught label is rendered.",
-      "followUp": [
-        "LEARN-09",
-        "SYNC-02"
-      ],
-      "endpoints": [
-        "GET /api/account/learning/knowledge/models",
-        "GET /api/account/learning/knowledge/projections",
-        "POST /api/account/learning/knowledge/project"
-      ]
-    },
-    "frontend/src/components/dashboard/LearnerGoals.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
     "frontend/src/components/dashboard/LearningAttemptHistory.jsx": {
       "profile": "local-attempt-history",
       "state": "preview",
@@ -720,31 +547,7 @@
         "SYNC-02"
       ]
     },
-    "frontend/src/components/dashboard/LearningPrerequisites.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
     "frontend/src/components/dashboard/LearningRepresentation.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/components/dashboard/LearningSubjectShelf.jsx": {
       "profile": "local-domain-workflow",
       "state": "preview",
       "execution": "browser-local",
@@ -768,43 +571,7 @@
         "SYNC-02"
       ]
     },
-    "frontend/src/components/dashboard/LessonObjectivePicker.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
     "frontend/src/components/dashboard/LessonObjectivePreview.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/components/dashboard/LocalDataPreview.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/components/dashboard/MentorGreeting.jsx": {
       "profile": "local-domain-workflow",
       "state": "preview",
       "execution": "browser-local",
@@ -828,79 +595,7 @@
         "SYNC-02"
       ]
     },
-    "frontend/src/components/dashboard/OrganizationContentDelivery.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/components/dashboard/OrganizationEvidencePanel.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
     "frontend/src/components/dashboard/OrganizationPermissionSelect.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/components/dashboard/ParentClassworkDigest.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/components/dashboard/ParentProjectSharing.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/components/dashboard/PreviewDashboardLayout.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/components/dashboard/ProfessionalPortfolioReview.jsx": {
       "profile": "local-domain-workflow",
       "state": "preview",
       "execution": "browser-local",
@@ -924,53 +619,7 @@
         "SYNC-02"
       ]
     },
-    "frontend/src/components/dashboard/RoleMentorPanel.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/components/dashboard/StageChangeDetails.jsx": {
-      "profile": "local-stage-continuity",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Stage diff, bridge, postpone and undo controls use local journey records. Durable server transitions and evidence-bound mappings remain open.",
-      "followUp": [
-        "LEARN-14",
-        "DATA-06",
-        "SYNC-02"
-      ]
-    },
     "frontend/src/components/dashboard/StagePresentationSummary.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/components/dashboard/StageProfileEditor.jsx": {
-      "profile": "local-stage-continuity",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Stage diff, bridge, postpone and undo controls use local journey records. Durable server transitions and evidence-bound mappings remain open.",
-      "followUp": [
-        "LEARN-14",
-        "DATA-06",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/components/dashboard/TeacherContentInbox.jsx": {
       "profile": "local-domain-workflow",
       "state": "preview",
       "execution": "browser-local",
@@ -1012,18 +661,6 @@
         "ACCEPT-05"
       ]
     },
-    "frontend/src/components/dashboard/WorkspaceNotifications.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
     "frontend/src/components/dashboard/WorkspaceSwitcher.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
@@ -1035,31 +672,7 @@
         "PLAT-01"
       ]
     },
-    "frontend/src/components/dashboard/learn/CourseViewer.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
     "frontend/src/components/dashboard/teacher/ClassCard.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/components/dashboard/teacher/CreateClassModal.jsx": {
       "profile": "local-domain-workflow",
       "state": "preview",
       "execution": "browser-local",
@@ -1901,210 +1514,6 @@
         "GET /api/account/notifications"
       ]
     },
-    "frontend/src/pages/dashboard/ArtifactStudio.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/pages/dashboard/Children.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/pages/dashboard/ClassworkLearningPlayer.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/pages/dashboard/ClassworkStudy.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/pages/dashboard/Cohorts.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/pages/dashboard/Connections.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/pages/dashboard/DecisionHome.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/pages/dashboard/Guide.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/pages/dashboard/Learners.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/pages/dashboard/LearningProgress.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/pages/dashboard/LearningWorkspace.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/pages/dashboard/OrganizationAccessHome.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/pages/dashboard/OrganizationAudit.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/pages/dashboard/OrganizationBilling.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/pages/dashboard/OrganizationContent.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/pages/dashboard/OrganizationCurriculum.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/pages/dashboard/OrganizationNotifications.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
     "frontend/src/pages/dashboard/OrganizationRooms.jsx": {
       "profile": "client-presentation",
       "state": "intentionally-unreleased",
@@ -2115,54 +1524,6 @@
         "PLAT-01"
       ]
     },
-    "frontend/src/pages/dashboard/ParentNotifications.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/pages/dashboard/ParentReport.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/pages/dashboard/ParentReportAsk.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/pages/dashboard/ProfessionalCareer.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
     "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx": {
       "profile": "client-presentation",
       "state": "connected",
@@ -2171,18 +1532,6 @@
       "followUp": [
         "SCOPE-06",
         "PLAT-01"
-      ]
-    },
-    "frontend/src/pages/dashboard/RoleWorkspace.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
       ]
     },
     "frontend/src/pages/dashboard/Settings.jsx": {
@@ -2217,18 +1566,6 @@
       "followUp": ["SYNC-02", "SCOPE-04"],
       "endpoints": ["GET /api/account/migration/local/status", "POST /api/account/migration/local/sessions",
         "POST /api/account/migration/local/:migrationId/batches", "POST /api/account/migration/local/:migrationId/commit"]
-    },
-    "frontend/src/pages/dashboard/StudentClasses.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
     },
     "frontend/src/pages/dashboard/Support.jsx": {
       "profile": "authenticated-account",
@@ -2490,30 +1827,6 @@
       ],
       "endpoints": [
         "GET /api/workspaces/:workspaceId/classroom/library"
-      ]
-    },
-    "frontend/src/pages/dashboard/WorkspaceTools.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
-      ]
-    },
-    "frontend/src/pages/dashboard/role/TeacherHome.jsx": {
-      "profile": "local-domain-workflow",
-      "state": "preview",
-      "execution": "browser-local",
-      "reason": "Domain UI/rehearsal exists; the selected runtime has no learning/classroom/project/relationship controller. Browser guards and local saves do not establish live permission or multi-device persistence.",
-      "followUp": [
-        "SCOPE-03",
-        "SCOPE-04",
-        "DATA-01",
-        "SYNC-02"
       ]
     },
     "frontend/src/pages/landing/AILearningPage.jsx": {
@@ -3197,7 +2510,7 @@
         "/dashboard/learn/:topicId"
       ],
       "files": [
-        "frontend/src/services/contentRepository.ts"
+        "frontend/legacy/services/contentRepository.ts"
       ],
       "reason": "Earlier authored previews have separate source selection and local curriculum fixtures.",
       "followUp": [
@@ -3219,7 +2532,7 @@
         "/dashboard/progress"
       ],
       "files": [
-        "frontend/src/pages/dashboard/LearningWorkspace.jsx"
+        "frontend/legacy/pages/dashboard/LearningWorkspace.jsx"
       ],
       "reason": "The signed-in Learn UI uses the locally verified durable teaching loop; account knowledge projection remains a separate server enabler without UI binding. Authoritative criteria/content, SQL ownership, hosted learning and two-device acceptance remain open.",
       "followUp": [
@@ -3328,7 +2641,7 @@
         "/dashboard/progress"
       ],
       "files": [
-        "frontend/src/pages/dashboard/LearningWorkspace.jsx",
+        "frontend/legacy/pages/dashboard/LearningWorkspace.jsx",
         "frontend/src/services/learningSessionClient.js"
       ],
       "reason": "A signed-in owner records one authored check at a time, the server scores the selection against its stored key and an identical command replays after a lost response. Locally verified only: no hosted run, SQL owning store, authoritative content/criteria service or cross-device acceptance is claimed.",
@@ -3382,8 +2695,8 @@
         "/dashboard/home"
       ],
       "files": [
-        "frontend/src/services/teachingInterface.ts",
-        "frontend/src/services/mentorModelService.ts"
+        "frontend/legacy/services/teachingInterface.ts",
+        "frontend/legacy/services/mentorModelService.ts"
       ],
       "reason": "Configured product teaching/mentor adapters are absent by default. Honest not_connected state is implemented; no live model answer is certified.",
       "followUp": [
@@ -3509,7 +2822,7 @@
         "/dashboard/build"
       ],
       "files": [
-        "frontend/src/pages/dashboard/ArtifactStudio.jsx"
+        "frontend/legacy/pages/dashboard/ArtifactStudio.jsx"
       ],
       "reason": "General application execution, human-approved deployment, and public hosting require separate capabilities.",
       "followUp": [
@@ -3527,7 +2840,7 @@
         "/dashboard/personalization"
       ],
       "files": [
-        "frontend/src/services/stageTransitionService.ts"
+        "frontend/legacy/services/stageTransitionService.ts"
       ],
       "reason": "Notices/diffs/bridge/postpone7d/undo14d are local; transitions must become current-authority durable commands without deleting later work.",
       "followUp": [
@@ -3625,7 +2938,7 @@
         "/dashboard/reports"
       ],
       "files": [
-        "frontend/src/pages/dashboard/ParentReport.jsx"
+        "frontend/legacy/pages/dashboard/ParentReport.jsx"
       ],
       "reason": "A reviewed relationship and explicit consent bound fixed progress reports. The server owns report questions, resume state and revocation.",
       "followUp": [
@@ -3696,7 +3009,7 @@
         "/dashboard/audit"
       ],
       "files": [
-        "frontend/src/pages/dashboard/RoleWorkspace.jsx"
+        "frontend/legacy/pages/dashboard/RoleWorkspace.jsx"
       ],
       "reason": "Organization local governance/review/aggregate guards exist; server grants, release/withdrawal and report suppression must be integrated.",
       "followUp": [
@@ -3716,7 +3029,7 @@
         "/dashboard/personalization"
       ],
       "files": [
-        "frontend/src/pages/dashboard/WorkspaceTools.jsx"
+        "frontend/legacy/pages/dashboard/WorkspaceTools.jsx"
       ],
       "reason": "Device-local export/memory/preferences do not constitute account-wide server export/delete/retention or lifelong model memory.",
       "followUp": [
@@ -3790,7 +3103,7 @@
         "/dashboard/build"
       ],
       "files": [
-        "frontend/src/services/workspaceService.ts"
+        "frontend/legacy/services/workspaceService.ts"
       ],
       "reason": "Browser storage is device-local. Durable revisions, replay/refetch and reviewed offline packs must precede real cross-device learning continuity.",
       "followUp": [

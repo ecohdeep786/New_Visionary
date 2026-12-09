@@ -1,14 +1,14 @@
-import {readStageEditorDraft,saveStageEditorDraft,clearStageEditorDraft,stageEditorRevision} from '../src/services/stageEditorDraft.js';
+import {readStageEditorDraft,saveStageEditorDraft,clearStageEditorDraft,stageEditorRevision} from '../legacy/services/stageEditorDraft.js';
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import * as workspace from '../src/services/workspaceService.ts';
-import { workspaceIdentity } from '../src/services/workspaceService.ts';
+import * as workspace from '../legacy/services/workspaceService.ts';
+import { workspaceIdentity } from '../legacy/services/workspaceService.ts';
 const stageProfileOf = request => workspaceIdentity(request).person.learningContext || {};
-import * as pipeline from '../src/services/learningPipelineService.ts';
-import { proposeStageTransition, proposeClassPromotion, confirmStageTransition, postponeStageTransition, undoStageTransition, getActiveTransitionNotice, getParentStageInsight, configureStageTransitionClock, getStageContinuity, getStageProfile, getStageSuggestions, respondStageSuggestion } from '../src/services/stageTransitionService.ts';
-import { getOrganizationAggregate } from '../src/services/mentorStateService.ts';
+import * as pipeline from '../legacy/services/learningPipelineService.ts';
+import { proposeStageTransition, proposeClassPromotion, confirmStageTransition, postponeStageTransition, undoStageTransition, getActiveTransitionNotice, getParentStageInsight, configureStageTransitionClock, getStageContinuity, getStageProfile, getStageSuggestions, respondStageSuggestion } from '../legacy/services/stageTransitionService.ts';
+import { getOrganizationAggregate } from '../legacy/services/mentorStateService.ts';
 import { seedConnectedFixtures } from './fixtures/demoFixtures.js';
-import { SAMPLE_SELECTION } from '../src/services/contentRepository.ts';
+import { SAMPLE_SELECTION } from '../legacy/services/contentRepository.ts';
 
 const memory = new Map();
 globalThis.localStorage = { getItem: key => memory.get(key) ?? null, setItem: (key, value) => memory.set(key, String(value)), removeItem: key => memory.delete(key) };

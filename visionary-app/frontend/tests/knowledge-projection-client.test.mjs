@@ -111,15 +111,15 @@ test('an account change mid-flight refuses the response instead of cross-reading
 import { readFileSync } from 'node:fs';
 
 test('the Progress page binds the knowledge estimate panel and the guided rows carry the server scope', () => {
-  const page = readFileSync(new URL('../src/pages/dashboard/LearningProgress.jsx', import.meta.url), 'utf8');
-  assert.match(page, /import KnowledgeEstimatePanel from '@\/components\/dashboard\/KnowledgeEstimatePanel';/, 'the panel is imported');
+  const page = readFileSync(new URL('../legacy/pages/dashboard/LearningProgress.jsx', import.meta.url), 'utf8');
+  assert.match(page, /import KnowledgeEstimatePanel from '\.\.\/\.\.\/components\/dashboard\/KnowledgeEstimatePanel';/, 'the panel is imported');
   assert.match(page, /<KnowledgeEstimatePanel ctx=\{ctx\} rows=\{report\.objectives\} locale=\{locale\} \/>/, 'the panel receives the report rows');
-  const service = readFileSync(new URL('../src/services/learningProgressService.ts', import.meta.url), 'utf8');
+  const service = readFileSync(new URL('../legacy/services/learningProgressService.ts', import.meta.url), 'utf8');
   assert.match(service, /knowledge:scopeProvenance\?\{conceptId,sourceVersion:scopeProvenance\.version,criteriaVersion:scopeProvenance\.version\}:null/, 'guided rows carry the durable scope (provenance version is both source and criteria version)');
 });
 
 test('the estimate panel shows only server-computed state with honest empty and unavailable states', () => {
-  const panel = readFileSync(new URL('../src/components/dashboard/KnowledgeEstimatePanel.jsx', import.meta.url), 'utf8');
+  const panel = readFileSync(new URL('../legacy/components/dashboard/KnowledgeEstimatePanel.jsx', import.meta.url), 'utf8');
   assert.match(panel, /client\.projection/, 'the panel reads through the projection client');
   assert.match(panel, /Math\.round\(entry\.estimate\.pKnown \* 100\)/, 'the estimate is shown exactly as the server computed it');
   assert.match(panel, /estimateNone/, 'a scope with no estimate shows the honest empty state, never a fabricated number');
@@ -135,11 +135,11 @@ test('the estimate panel shows only server-computed state with honest empty and 
 });
 
 test('the pipeline wires the projection after a confirmed assessment and nothing else', () => {
-  const pipeline = readFileSync(new URL('../src/services/learningPipelineService.ts', import.meta.url), 'utf8');
+  const pipeline = readFileSync(new URL('../legacy/services/learningPipelineService.ts', import.meta.url), 'utf8');
   assert.match(pipeline, /export function configureKnowledgeProjectionAdapter\(adapter:KnowledgeProjectionAdapter\|null\)\{knowledgeProjections=adapter;\}/, 'the adapter is injected like the session adapter');
   assert.match(pipeline, /projectKnowledgeEstimate\(ctx,unit,scope,receipt\.receipt\.id\)/, 'the projection fires only after the assessment is confirmed');
   assert.match(pipeline, /\.catch\(\(\)=>\{\}\)/, 'a projection failure never invalidates the saved learning evidence');
-  const workspace = readFileSync(new URL('../src/pages/dashboard/LearningWorkspace.jsx', import.meta.url), 'utf8');
+  const workspace = readFileSync(new URL('../legacy/pages/dashboard/LearningWorkspace.jsx', import.meta.url), 'utf8');
   assert.match(workspace, /configureKnowledgeProjectionAdapter\(createKnowledgeProjectionClient\(/, 'the workspace configures the estimate adapter with the same verified identity');
   assert.match(workspace, /configureKnowledgeProjectionAdapter\(null\)/, 'signed-out visitors get no estimate adapter');
 });

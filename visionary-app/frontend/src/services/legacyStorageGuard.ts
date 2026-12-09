@@ -1,6 +1,24 @@
 const movedLessonAccounts = new Set<string>();
 const movedProjectAccounts = new Set<string>();
 const movedGuideAccounts = new Set<string>();
+const quarantinedDeviceCopies = new Set<string>();
+
+export type DeviceCopyKind = 'learningUnits' | 'projectDrafts' | 'guideConversations';
+
+const deviceKey = (sourceWorkspaceId: string, kind: DeviceCopyKind) => `visionary:device-quarantine:${sourceWorkspaceId}:${kind}`;
+
+/** The browser tab holds only the quarantine marker. */
+export function quarantineDeviceCopy(sourceWorkspaceId: string, kind: DeviceCopyKind) {
+ const key = deviceKey(sourceWorkspaceId, kind);
+ quarantinedDeviceCopies.add(key);
+ try { sessionStorage.setItem(key, '1'); } catch { /* The in-memory marker still protects this tab. */ }
+}
+
+export function deviceCopyQuarantined(sourceWorkspaceId: string, kind: DeviceCopyKind) {
+ const key = deviceKey(sourceWorkspaceId, kind);
+ if (quarantinedDeviceCopies.has(key)) return true;
+ try { return sessionStorage.getItem(key) === '1'; } catch { return false; }
+}
 
 export function quarantineDeviceGuide(accountId: string) {
  movedGuideAccounts.add(accountId);

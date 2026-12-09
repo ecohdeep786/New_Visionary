@@ -15,8 +15,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { primaryWorkspaceCopy } from "../src/lib/primaryWorkspaceCopy.js";
 
-const home = readFileSync(new URL("../src/pages/dashboard/role/TeacherHome.jsx", import.meta.url), "utf8");
-const studentClasses = readFileSync(new URL("../src/pages/dashboard/StudentClasses.jsx", import.meta.url), "utf8");
+const home = readFileSync(new URL("../legacy/pages/dashboard/role/TeacherHome.jsx", import.meta.url), "utf8");
+const studentClasses = readFileSync(new URL("../legacy/pages/dashboard/StudentClasses.jsx", import.meta.url), "utf8");
 const copyTable = readFileSync(new URL("../src/lib/primaryWorkspaceCopy.js", import.meta.url), "utf8");
 const teacherReview = readFileSync(new URL("../scripts/teacher-review.mjs", import.meta.url), "utf8");
 const crossRoleReview = readFileSync(new URL("../scripts/cross-role-review.mjs", import.meta.url), "utf8");

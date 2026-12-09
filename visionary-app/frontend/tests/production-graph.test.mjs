@@ -38,9 +38,15 @@ test("a renamed deferred chunk cannot bring browser workspace records into the r
   writeFileSync(join(root, "index.html"), '<script src="/assets/app.js"></script>');
   writeFileSync(join(assets, "app.js"), 'const workspace = () => import("./role.js");');
   writeFileSync(join(assets, "role.js"), 'localStorage.getItem("visionary_workspace_v2");');
-  assert.deepEqual(auditBundleGraph(assets).deviceRecordChunks, ["role.js"]);
+  assert.deepEqual(auditBundleGraph(assets).unexpectedDeviceRecordChunks, ["role.js"]);
   writeFileSync(join(assets, "role.js"), 'fetch("/api/overview/workspaces");');
   assert.deepEqual(auditBundleGraph(assets).deviceRecordChunks, []);
+  const transferChunk = "AccountPreferences-review.js";
+  writeFileSync(join(assets, transferChunk), 'fetch("/api/account/migration/local");localStorage.getItem("visionary_workspace_v2");');
+  writeFileSync(join(assets, "app.js"), 'const settings = () => import("./' + transferChunk + '");');
+  assert.deepEqual(auditBundleGraph(assets).unexpectedDeviceRecordChunks, []);
+  writeFileSync(join(assets, "app.js"), 'import"./' + transferChunk + '";');
+  assert.deepEqual(auditBundleGraph(assets).unexpectedDeviceRecordChunks, [transferChunk]);
 });
 
 test("the executed closure follows static edges only and never dynamic ones", () => {

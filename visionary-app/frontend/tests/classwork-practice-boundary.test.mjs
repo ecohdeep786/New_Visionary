@@ -2,8 +2,8 @@ import test,{beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {storage,fixture,reset} from './fixtures/classCurriculum.mjs';
 import {signInAs} from './helpers/previewAuth.mjs';
-import {appClient} from '../src/api/appClient.js';
-import {getClassworkPractice,saveClassworkStudyQuestion,answerClassworkPractice} from '../src/services/classworkStudyService.js';
+import {appClient} from '../legacy/api/appClient.js';
+import {getClassworkPractice,saveClassworkStudyQuestion,answerClassworkPractice} from '../legacy/services/classworkStudyService.js';
 
 beforeEach(reset);
 async function duringQuestionHash(change,run){

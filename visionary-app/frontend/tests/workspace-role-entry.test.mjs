@@ -1,6 +1,6 @@
 import test,{beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
-import * as workspace from '../src/services/workspaceService.ts';
+import * as workspace from '../legacy/services/workspaceService.ts';
 const storage=new Map();globalThis.localStorage={getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,String(value))};globalThis.window={dispatchEvent(){}};globalThis.CustomEvent??=class{constructor(type){this.type=type;}};
 beforeEach(()=>{storage.clear();workspace.configureMock({latency:0,fault:'none'});workspace.seedDemo('adult');const db=JSON.parse(storage.get('visionary_workspace_v2'));db.people.find(row=>row.id==='demo-adult').roles=['student'];db.workspaces=db.workspaces.filter(row=>row.personId!=='demo-adult'||row.role==='student');for(const key of Object.keys(db.data))if(key.startsWith('demo-adult:')&&key!=='demo-adult:student')delete db.data[key];storage.set('visionary_workspace_v2',JSON.stringify(db));});
 test('role entry rejects unknown/prototype roles and adult-only roles for minors without changing records',()=>{

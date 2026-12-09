@@ -1,8 +1,8 @@
 import test,{beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
-import * as workspace from '../src/services/workspaceService.ts';
-import * as mentor from '../src/services/mentorStateService.ts';
-import {getLearningProgress} from '../src/services/learningProgressService.ts';
+import * as workspace from '../legacy/services/workspaceService.ts';
+import * as mentor from '../legacy/services/mentorStateService.ts';
+import {getLearningProgress} from '../legacy/services/learningProgressService.ts';
 const storage=new Map();globalThis.localStorage={getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,String(value))};globalThis.window={dispatchEvent(){}};globalThis.CustomEvent??=class{constructor(type){this.type=type;}};
 let now;const ctx={personId:'demo-adult',workspaceId:'demo-adult:student',role:'student',locale:'en'};
 beforeEach(()=>{storage.clear();now=new Date('2026-10-02T12:00:00Z');workspace.configureMock({latency:0,fault:'none',now:()=>now});mentor.configureMentorClock(()=>now);workspace.seedDemo('adult');});

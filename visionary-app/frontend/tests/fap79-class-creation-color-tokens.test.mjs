@@ -18,9 +18,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { primaryWorkspaceCopy } from "../src/lib/primaryWorkspaceCopy.js";
 
-const home = readFileSync(new URL("../src/pages/dashboard/role/TeacherHome.jsx", import.meta.url), "utf8");
-const modal = readFileSync(new URL("../src/components/dashboard/teacher/CreateClassModal.jsx", import.meta.url), "utf8");
-const assignLesson = readFileSync(new URL("../src/components/dashboard/AssignLesson.jsx", import.meta.url), "utf8");
+const home = readFileSync(new URL("../legacy/pages/dashboard/role/TeacherHome.jsx", import.meta.url), "utf8");
+const modal = readFileSync(new URL("../legacy/components/dashboard/teacher/CreateClassModal.jsx", import.meta.url), "utf8");
+const assignLesson = readFileSync(new URL("../legacy/components/dashboard/AssignLesson.jsx", import.meta.url), "utf8");
 
 const count = (s, needle) => s.split(needle).length - 1;
 

@@ -1,9 +1,9 @@
 import test,{beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
-import {seedDemo,configureMock,updateStageProfile} from '../src/services/workspaceService.ts';
-import {configureContentRepository,getContentRepository,SAMPLE_SELECTION,SAMPLE_LIBRARY_SELECTION} from '../src/services/contentRepository.ts';
+import {seedDemo,configureMock,updateStageProfile} from '../legacy/services/workspaceService.ts';
+import {configureContentRepository,getContentRepository,SAMPLE_SELECTION,SAMPLE_LIBRARY_SELECTION} from '../legacy/services/contentRepository.ts';
 import {learningProfileSelection,catalogueSelection,booksForOutline} from '../src/lib/learningCatalogue.js';
-import {selectLearningSyllabus,startLearningUnit,getLearningUnit} from '../src/services/learningPipelineService.ts';
+import {selectLearningSyllabus,startLearningUnit,getLearningUnit} from '../legacy/services/learningPipelineService.ts';
 const memory=new Map();
 globalThis.localStorage={getItem:key=>memory.get(key)??null,setItem:(key,value)=>memory.set(key,String(value)),removeItem:key=>memory.delete(key)};
 globalThis.window={dispatchEvent(){}};

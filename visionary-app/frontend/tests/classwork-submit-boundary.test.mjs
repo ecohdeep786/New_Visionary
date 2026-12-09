@@ -2,9 +2,9 @@ import test,{beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {storage,fixture,reset} from './fixtures/classCurriculum.mjs';
 import {signInAs} from './helpers/previewAuth.mjs';
-import {appClient} from '../src/api/appClient.js';
-import {submitClassworkResponses,reviewClasswork} from '../src/services/classroomService.js';
-import {classworkActivityRevision} from '../src/services/classworkPlayerService.js';
+import {appClient} from '../legacy/api/appClient.js';
+import {submitClassworkResponses,reviewClasswork} from '../legacy/services/classroomService.js';
+import {classworkActivityRevision} from '../legacy/services/classworkPlayerService.js';
 beforeEach(reset);
 async function setup(revision=false){
  const f=await fixture();signInAs(f.learner.personId);

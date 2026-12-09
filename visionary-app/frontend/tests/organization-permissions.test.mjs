@@ -1,11 +1,11 @@
 import test,{beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
-import * as workspace from '../src/services/workspaceService.ts';
+import * as workspace from '../legacy/services/workspaceService.ts';
 import {organizationPolicy,organizationPathAllowed} from '../src/services/organizationPolicy.js';
 import {previewPolicy} from '../src/api/previewPermissions.js';
-import {saveResourceEditorDraft,getResourceEditorDraft,clearResourceEditorDraft} from '../src/services/resourceEditorDraft.ts';
-import {getOrganizationAggregate} from '../src/services/mentorStateService.ts';
-import {organizationBilling,requestOrganizationSeats,changeOrganizationSeatRequest} from '../src/services/organizationBillingService.js';
+import {saveResourceEditorDraft,getResourceEditorDraft,clearResourceEditorDraft} from '../legacy/services/resourceEditorDraft.ts';
+import {getOrganizationAggregate} from '../legacy/services/mentorStateService.ts';
+import {organizationBilling,requestOrganizationSeats,changeOrganizationSeatRequest} from '../legacy/services/organizationBillingService.js';
 const memory=new Map();globalThis.localStorage={getItem:key=>memory.get(key)??null,setItem:(key,value)=>memory.set(key,String(value)),removeItem:key=>memory.delete(key)};globalThis.window={dispatchEvent(){}};globalThis.CustomEvent??=class{constructor(type){this.type=type;}};
 const org={personId:'demo-school-admin',workspaceId:'demo-school-admin:organization',role:'organization',locale:'en'};
 const member={personId:'demo-company-admin',workspaceId:'demo-company-admin:organization',role:'organization',locale:'en'};

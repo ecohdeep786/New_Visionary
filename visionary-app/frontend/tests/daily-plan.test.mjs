@@ -1,12 +1,12 @@
 import {connectedContext} from './fixtures/connectedContext.mjs';
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import * as workspace from '../src/services/workspaceService.ts';
-import * as pipeline from '../src/services/learningPipelineService.ts';
-import { getDailyPlan, configureDailyPlanClock, deferPlanStep } from '../src/services/dailyPlanService.ts';
-import { getHome } from '../src/services/homeService.ts';
-import { configureMentorClock } from '../src/services/mentorStateService.ts';
-import { SAMPLE_SELECTION } from '../src/services/contentRepository.ts';
+import * as workspace from '../legacy/services/workspaceService.ts';
+import * as pipeline from '../legacy/services/learningPipelineService.ts';
+import { getDailyPlan, configureDailyPlanClock, deferPlanStep } from '../legacy/services/dailyPlanService.ts';
+import { getHome } from '../legacy/services/homeService.ts';
+import { configureMentorClock } from '../legacy/services/mentorStateService.ts';
+import { SAMPLE_SELECTION } from '../legacy/services/contentRepository.ts';
 import { seedConnectedFixtures } from './fixtures/demoFixtures.js';
 
 const memory = new Map();

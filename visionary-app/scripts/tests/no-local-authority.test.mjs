@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const frontend = fileURLToPath(new URL('../../frontend/', import.meta.url));
 const sourceRoot = join(frontend, 'src');
+const legacyRoot = join(frontend, 'legacy');
 const require = createRequire(join(frontend, 'package.json'));
 const ts = require('typescript');
 const cache = 'services/continuityCache.ts';
@@ -20,6 +21,11 @@ const program = ts.createProgram(files, { allowJs: true, jsx: ts.JsxEmit.Preserv
 const symbols = program.getTypeChecker();
 const workspaceRoute = /^(?:App\.jsx|(?:pages|components)\/dashboard\/.+\.[jt]sx?)$/;
 const writes = new Set(['setItem', 'removeItem', 'clear']);
+const cleanupKeys = new Map([
+  ['removeConfirmedDeviceLessons', 'learningKey'],
+  ['removeConfirmedDeviceProjects', 'projectEditorKey'],
+  ['removeConfirmedDeviceGuide', 'workspaceKey'],
+]);
 
 function property(node) {
   if (ts.isPropertyAccessExpression(node)) return node.name.text;
@@ -54,9 +60,10 @@ function authorityViolations(source, name) {
       const call = node.parent;
       let enclosing = call.parent;
       while (enclosing && !ts.isFunctionDeclaration(enclosing)) enclosing = enclosing.parent;
-      const verifiedCleanup = name === migration && ['setItem', 'removeItem'].includes(method) &&
-        enclosing?.name?.text === 'removeConfirmedDeviceLessons' && ts.isCallExpression(call) &&
-        call.arguments[0] && ts.isIdentifier(call.arguments[0]) && call.arguments[0].text === 'learningKey';
+      const cleanupKey = cleanupKeys.get(enclosing?.name?.text);
+      const verifiedCleanup = name === migration && (method === 'setItem' || method === 'removeItem') &&
+        cleanupKey !== undefined && ts.isCallExpression(call) &&
+        call.arguments[0] && ts.isIdentifier(call.arguments[0]) && call.arguments[0].text === cleanupKey;
       if (writes.has(method) && name !== cache && !verifiedCleanup) report(node, 'localStorage.' + method + ' outside the read-through cache or confirmed transfer cleanup');
       // The migration reader and read-through cache own reads. Treating other
       // reads as violations also catches a legacy key hidden in a constant.
@@ -95,6 +102,21 @@ test('workspace routes and components do not directly import local authority ser
     const { importedFiles } = ts.preProcessFile(program.getSourceFile(file).text, true, true);
     for (const imported of importedFiles) {
       if (localServices.has(localModule(file, imported.fileName))) {
+        problems.push(name + ' imports ' + imported.fileName);
+      }
+    }
+  }
+  assert.deepEqual(problems, [], problems.join('\n'));
+});
+
+test('product source has no dependency on the legacy workspace prototype', () => {
+  const problems = [];
+  for (const file of files) {
+    const name = slash(relative(sourceRoot, file));
+    const { importedFiles } = ts.preProcessFile(program.getSourceFile(file).text, true, true);
+    for (const imported of importedFiles) {
+      const target = localModule(file, imported.fileName);
+      if (target?.startsWith(legacyRoot + sep) || imported.fileName === '@/api/base44Client') {
         problems.push(name + ' imports ' + imported.fileName);
       }
     }

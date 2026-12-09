@@ -14,7 +14,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const home = readFileSync(new URL("../src/pages/dashboard/role/TeacherHome.jsx", import.meta.url), "utf8");
+const home = readFileSync(new URL("../legacy/pages/dashboard/role/TeacherHome.jsx", import.meta.url), "utf8");
 
 test("FAP-88: the optimistic append after class creation is idempotent by classroom id", () => {
   const create = home.slice(home.indexOf("const handleCreate"), home.indexOf("const stats ="));

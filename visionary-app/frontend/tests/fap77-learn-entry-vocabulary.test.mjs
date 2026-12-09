@@ -15,7 +15,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const workspace = readFileSync(new URL("../src/pages/dashboard/LearningWorkspace.jsx", import.meta.url), "utf8");
+const workspace = readFileSync(new URL("../legacy/pages/dashboard/LearningWorkspace.jsx", import.meta.url), "utf8");
 const learningCopy = readFileSync(new URL("../src/lib/learningCopy.js", import.meta.url), "utf8");
 const catalogueCopy = readFileSync(new URL("../src/lib/learningCatalogueCopy.js", import.meta.url), "utf8");
 const legacyCopy = readFileSync(new URL("../src/lib/legacyLearningCopy.js", import.meta.url), "utf8");
@@ -79,7 +79,7 @@ test("the honest boundary sentence stays explicit in the example-lesson view", (
 });
 
 test("the working endpoints behind the new words are untouched", () => {
-  assert.match(workspace, /import \{ getContentRepository, getSavedCurriculumGraphs, SAMPLE_SELECTION, SAMPLE_LIBRARY_SELECTION, PROFESSIONAL_SAMPLE_SELECTION \} from '@\/services\/contentRepository';/,
+  assert.match(workspace, /import \{ getContentRepository, getSavedCurriculumGraphs, SAMPLE_SELECTION, SAMPLE_LIBRARY_SELECTION, PROFESSIONAL_SAMPLE_SELECTION \} from '\.\.\/\.\.\/services\/contentRepository';/,
     "the sample selections still come from the content repository");
   assert.match(workspace, /openOutline\(professional \? PROFESSIONAL_SAMPLE_SELECTION : SAMPLE_SELECTION\)/,
     "the example-lesson button still opens the authored selection");

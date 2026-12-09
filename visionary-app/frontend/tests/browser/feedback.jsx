@@ -2,7 +2,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import FeedbackPrompt from '../../src/components/dashboard/FeedbackPrompt';
-import { previewSignIn } from '../../src/api/appClient';
+import { previewSignIn } from '../../legacy/api/appClient';
 import '../../src/components/dashboard/workspace.css';
 import '../../src/components/dashboard/workspace-design.css';
 import '../../src/styles/workspace-premium.css';

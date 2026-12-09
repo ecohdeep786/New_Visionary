@@ -1,9 +1,9 @@
 import test, {beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
-import {appClient, previewSignIn} from '../src/api/appClient.js';
-import * as workspace from '../src/services/workspaceService.ts';
-import {createTeacherClass,teacherClasses,organizationRoster,saveCohort} from '../src/services/classroomService.js';
-import {getAssignedClasses,getStudentClasswork,getStudentClassLearningContext,recordLearningOutcome} from '../src/services/mentorStateService.ts';
+import {appClient, previewSignIn} from '../legacy/api/appClient.js';
+import * as workspace from '../legacy/services/workspaceService.ts';
+import {createTeacherClass,teacherClasses,organizationRoster,saveCohort} from '../legacy/services/classroomService.js';
+import {getAssignedClasses,getStudentClasswork,getStudentClassLearningContext,recordLearningOutcome} from '../legacy/services/mentorStateService.ts';
 
 const memory=new Map();
 globalThis.localStorage={getItem:key=>memory.get(key)??null,setItem:(key,value)=>memory.set(key,String(value)),removeItem:key=>memory.delete(key)};

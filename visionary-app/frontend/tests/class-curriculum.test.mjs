@@ -1,8 +1,8 @@
 import test,{beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
-import * as w from '../src/services/workspaceService.ts';
-import {appClient} from '../src/api/appClient.js';
-import {getClassCurriculum,publishClassCurriculum,changeClassCurriculumPublication} from '../src/services/classCurriculumService.js';
+import * as w from '../legacy/services/workspaceService.ts';
+import {appClient} from '../legacy/api/appClient.js';
+import {getClassCurriculum,publishClassCurriculum,changeClassCurriculumPublication} from '../legacy/services/classCurriculumService.js';
 import {curriculumPublicationRevision} from '../src/lib/curriculumPublication.js';
 import {storage,org,template,fixture,reset} from './fixtures/classCurriculum.mjs';
 import {signInAs} from './helpers/previewAuth.mjs';

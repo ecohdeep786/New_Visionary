@@ -8,7 +8,8 @@ import { localMigrationClient, prepareDeviceTransfer } from '@/services/localMig
 import { currentDeviceGuideReview, currentDeviceLessonReview, currentDeviceProjectReview, exportEarlierDeviceGuide,
   removeConfirmedDeviceGuide, removeConfirmedDeviceLessons, removeConfirmedDeviceProjects,
   reviewDeviceGuide, reviewDeviceLessons, reviewDeviceProjects } from '@/services/localMigrationService';
-import { quarantineDeviceGuide, quarantineDeviceLessons, quarantineDeviceProjects } from '@/services/legacyStorageGuard';
+import { deviceCopyQuarantined, quarantineDeviceCopy, quarantineDeviceGuide, quarantineDeviceLessons,
+  quarantineDeviceProjects } from '@/services/legacyStorageGuard';
 import { guideClient } from '@/services/guideClient';
 import { downloadText } from '@/lib/downloadText';
 import { learningResumeClient } from '@/services/learningResumeClient';
@@ -61,11 +62,17 @@ export default function MigrationReview({ accountId, role, workspace, locale }) 
     setDone(null);
     setRetry(false);
     try {
+      const latest = await client.status(controller.signal);
+      if (controller.signal.aborted || currentAccount() !== accountId) return;
       const source = reviewDeviceLessons(accountId, role);
-      const projectSource = projectCapable ? reviewDeviceProjects(accountId, role) : undefined;
-      const guideSource = guideCapable ? reviewDeviceGuide(accountId, role) : undefined;
+      const projectSource = latest.projectDrafts ? reviewDeviceProjects(accountId, role) : undefined;
+      const guideSource = latest.guideConversations ? reviewDeviceGuide(accountId, role) : undefined;
       const plan = await prepareDeviceTransfer(source, accountId, workspaceId, role, projectSource, guideSource);
-      if (!controller.signal.aborted && currentAccount() === accountId) setReview({ source, projectSource, guideSource, plan });
+      if (!controller.signal.aborted && currentAccount() === accountId) {
+        const closedCopies = ['learningUnits', 'projectDrafts', 'guideConversations']
+          .some(kind => deviceCopyQuarantined(source.sourceWorkspaceId, kind));
+        setReview({ source, projectSource, guideSource, plan, closedCopies });
+      }
     } catch {
       if (!controller.signal.aborted) {
         setReview(null);
@@ -104,7 +111,7 @@ export default function MigrationReview({ accountId, role, workspace, locale }) 
     setNotice(null);
     try {
       const projects = privateProjects({ personId: accountId, workspaceId }, currentAccount,
-        () => !controller.signal.aborted, undefined, { private_project_continuity: projectCapable });
+        () => !controller.signal.aborted, undefined, { private_project_continuity: plan.projects.length > 0 });
       const guide = guideClient(accountId, workspaceId, currentAccount);
       const receipt = await client.move(plan, {
         guide: (id, signal, before) => guide.detail(id, signal, before),
@@ -122,10 +129,15 @@ export default function MigrationReview({ accountId, role, workspace, locale }) 
       const projectsRemoved = !receipt.projects || removeConfirmedDeviceProjects(projectSource, plan.projects.map(project => project.id));
       const conversationsRemoved = !receipt.conversations ||
         removeConfirmedDeviceGuide(guideSource, plan.conversations.map(conversation => conversation.id));
+      if (!lessonsRemoved) quarantineDeviceCopy(plan.target.sourceWorkspaceId, 'learningUnits');
+      if (!projectsRemoved) quarantineDeviceCopy(plan.target.sourceWorkspaceId, 'projectDrafts');
+      if (!conversationsRemoved) quarantineDeviceCopy(plan.target.sourceWorkspaceId, 'guideConversations');
       setCopied(receipt);
       setReview(null);
       setRetry(false);
-      if (!lessonsRemoved || !projectsRemoved || !conversationsRemoved) setNotice('The confirmed drafts are saved to your account. Their device copies were kept.');
+      if (!lessonsRemoved || !projectsRemoved || !conversationsRemoved) {
+        setNotice('The confirmed drafts are saved to your account. Their earlier copies are quarantined in this tab.');
+      }
       void status.refetch();
     } catch (error) {
       if (!controller.signal.aborted && currentAccount() === accountId) {
@@ -220,7 +232,8 @@ export default function MigrationReview({ accountId, role, workspace, locale }) 
         {plan.remainingProjects > 0 && <p className="mt-3 v-muted">{t('{count} more Build drafts can be reviewed in the next transfer.', { count: plan.remainingProjects })}</p>}
         {plan.remainingConversations > 0 && <p className="mt-3 v-muted">{t('More Ask conversations can be reviewed in the next transfer.')}</p>}
       </> : !review.source.blocked && !review.projectSource?.blocked && !review.guideSource?.blocked &&
-        <p role="status">{t(guideCapable ? 'There are no older records to move for this account on this device.'
+        <p role="status">{t(review.closedCopies ? 'Earlier copies from a completed transfer are quarantined in this tab.'
+          : guideCapable ? 'There are no older records to move for this account on this device.'
           : projectCapable ? 'There are no older drafts to move for this account on this device.'
           : 'There are no older lessons to move for this account on this device.')}</p>}
       {review.source.blocked > 0 && <p className="mt-3 v-muted">{t(review.source.blocked === 1

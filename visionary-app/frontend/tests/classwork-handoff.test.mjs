@@ -2,9 +2,9 @@ import test,{beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {storage,fixture,reset} from './fixtures/classCurriculum.mjs';
 import {signInAs,registerPreviewProfile} from './helpers/previewAuth.mjs';
-import {appClient} from '../src/api/appClient.js';
-import {addRole,selectWorkspace} from '../src/services/workspaceService.ts';
-import {submitClassworkResponses,reviewClasswork} from '../src/services/classroomService.js';
+import {appClient} from '../legacy/api/appClient.js';
+import {addRole,selectWorkspace} from '../legacy/services/workspaceService.ts';
+import {submitClassworkResponses,reviewClasswork} from '../legacy/services/classroomService.js';
 beforeEach(reset);
 async function personalFixture(revised=false){
  const f=await fixture(),teacher={...f.teacher,workspaceId:f.teacher.personId+':teacher'},learner={...f.learner,workspaceId:f.learner.personId+':student'};

@@ -2,8 +2,8 @@ import test,{beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import {storage,fixture,reset} from './fixtures/classCurriculum.mjs';
 import {signInAs} from './helpers/previewAuth.mjs';
-import {appClient} from '../src/api/appClient.js';
-import {getClassworkActivity} from '../src/services/classworkPlayerService.js';
+import {appClient} from '../legacy/api/appClient.js';
+import {getClassworkActivity} from '../legacy/services/classworkPlayerService.js';
 beforeEach(reset);
 
 async function duringRead(change,run) {

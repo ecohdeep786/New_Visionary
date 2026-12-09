@@ -1,5 +1,5 @@
 import type { Locale } from '../domain/workspace.ts';
-import type { ContentChapter, ContentConcept, ContentCriterion, ContentGraph, ContentQuestion, ContentSelection, ContentSyllabus, ContentTopic } from '../services/contentRepository.ts';
+import type { ContentChapter, ContentConcept, ContentCriterion, ContentGraph, ContentQuestion, ContentSelection, ContentSyllabus, ContentTopic } from '../domain/content.ts';
 import { getJourney } from '../services/journeys.ts';
 
 export const SAMPLE_SELECTION: ContentSelection = { board: 'Sample', classLevel: '6', subject: 'Mathematics' };

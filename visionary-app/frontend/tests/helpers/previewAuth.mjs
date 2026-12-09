@@ -1,5 +1,5 @@
-import { previewSignIn } from '../../src/api/appClient.js';
-import { bootstrapPerson } from '../../src/services/workspaceService.ts';
+import { previewSignIn } from '../../legacy/api/appClient.js';
+import { bootstrapPerson } from '../../legacy/services/workspaceService.ts';
 
 /**
  * FAP-93: authentication has no local mode and no credential store. Node tests

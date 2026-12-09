@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { appClient } from '../src/api/appClient.js';
-import { bootstrapPerson, saveResource, snapshot, resourceRevision, archiveResource } from '../src/services/workspaceService.ts';
-import { organizationRoster, saveCohort } from '../src/services/classroomService.js';
+import { appClient } from '../legacy/api/appClient.js';
+import { bootstrapPerson, saveResource, snapshot, resourceRevision, archiveResource } from '../legacy/services/workspaceService.ts';
+import { organizationRoster, saveCohort } from '../legacy/services/classroomService.js';
 import { previewAccount } from './helpers/previewAuth.mjs';
 
 const memory = new Map();

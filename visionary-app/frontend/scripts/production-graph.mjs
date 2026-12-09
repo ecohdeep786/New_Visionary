@@ -84,12 +84,19 @@ export function auditBundleGraph(assetDir, readFile = readFileSync, entryOverrid
   const merged = new Map([...graph].map(([f, e]) => [f, { staticEdges: [...e.staticEdges, ...e.dynamicEdges], dynamicEdges: [] }]));
   const reachable = closure(merged, entries, "staticEdges");
   const previewStoreChunks = [...executed].filter(f => /^workspaceService/.test(f));
+  const deviceRecordChunks = [...graph.keys()].filter(file => {
+    const source = readFile(join(assetDir, file), "utf8");
+    return /visionary_(?:workspace_v2|entity_|learning_pipeline_v1|artifact_editor_v1|mentor_v1|content_v1|classwork_(?:drafts|study)_v1|community_v1|daily_deferrals_v1|organization_billing_v1|resource_editor_v1|review_drafts_v1|stage_(?:editor|transitions)_v1)/.test(source);
+  });
+  const unexpectedDeviceRecordChunks = deviceRecordChunks.filter(file => {
+    if (executed.has(file) || !reachable.has(file) || !/^AccountPreferences-[\w-]+\.js$/.test(file)) return true;
+    // The typed transfer reader is bundled with authenticated Personalization.
+    // It opens a reviewed device copy only after an account-scoped status read.
+    return !readFile(join(assetDir, file), "utf8").includes("/api/account/migration/local");
+  });
   return {
     entries, chunkCount: graph.size,
-    deviceRecordChunks: [...graph.keys()].filter(file => {
-      const source = readFile(join(assetDir, file), "utf8");
-      return /visionary_workspace_v2|visionary_entity_|visionary_learning_pipeline|visionary_artifact_editor/.test(source);
-    }),
+    deviceRecordChunks, unexpectedDeviceRecordChunks,
     executedCount: executed.size, reachableCount: reachable.size,
     executed: [...executed].sort(),
     deferredOnly: [...graph.keys()].filter(f => !reachable.has(f)).sort(),
@@ -101,7 +108,7 @@ export function auditBundleGraph(assetDir, readFile = readFileSync, entryOverrid
 
 /* Source import scan: resolve relative and `@/` specifiers against src/. */
 const IMPORT_SPECS = [
-  /(?:\bfrom\s*|\bimport\s*|\bimport\(\s*)["']([^"']+)["']/g,
+  /(?:\bfrom\s*|\bimport\s*|\bimport\(\s*|\bimport\.meta\.glob\(\s*)["']([^"']+)["']/g,
 ];
 export function parseSourceImports(source) {
   const specs = new Set();
@@ -126,6 +133,7 @@ export function scanSourceOrphans(srcDir, readFile = readFileSync, extraRootsDir
   const resolveSpec = (fromFile, spec) => {
     let target = null;
     if (spec.startsWith("@/")) target = join(srcDir, spec.slice(2));
+    else if (spec.startsWith("/src/")) target = join(srcDir, spec.slice(5));
     else if (spec.startsWith(".")) target = resolve(dirname(fromFile), spec);
     else return null; // bare package specifier — outside the src graph
     for (const candidate of [
@@ -143,7 +151,7 @@ export function scanSourceOrphans(srcDir, readFile = readFileSync, extraRootsDir
     for (const entry of readdirSync(dir)) {
       const full = join(dir, entry);
       if (statSync(full).isDirectory()) out.push(...walkFiles(full));
-      else if (/\.(mjs|js|jsx)$/.test(entry)) out.push(full);
+      else if (/\.(mjs|js|jsx|ts|tsx)$/.test(entry)) out.push(full);
     }
     return out;
   };
@@ -174,7 +182,8 @@ export function scanSourceOrphans(srcDir, readFile = readFileSync, extraRootsDir
     }
     return visited;
   }
-  const product = traverse([join(srcDir, "main.jsx")]);
+  const product = traverse(["main.jsx", "entry-server.jsx"].map(file => join(srcDir, file))
+    .filter(file => byPath.has(normalize(file))));
   const engineering = traverse(extraRootsDirs.flatMap(walkFiles));
   // .d.ts files are ambient type declarations consumed by tsc (jsconfig includes
   // src/**), not runtime modules — reported separately, never "orphans".
@@ -198,7 +207,7 @@ function cli() {
       previewStoreOutOfExecutedClosure:
         report.bundle.previewStoreInExecutedClosure.length === 0 &&
         report.bundle.previewStoreFetchedByExecuted.length === 0 &&
-        report.bundle.deviceRecordChunks.length === 0,
+        report.bundle.unexpectedDeviceRecordChunks.length === 0,
     };
     if (!report.laws.previewStoreOutOfExecutedClosure) failed = true;
   } catch (error) {
@@ -207,7 +216,7 @@ function cli() {
   }
   try {
     report.sources = scanSourceOrphans(join(root, "src"), readFileSync, [
-      join(root, "tests"), join(root, "scripts"),
+      join(root, "tests"), join(root, "scripts"), join(root, "legacy"),
     ]);
     if (report.sources.orphans.length) failed = true;
   } catch (error) {

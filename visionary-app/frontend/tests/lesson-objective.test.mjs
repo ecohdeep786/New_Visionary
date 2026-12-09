@@ -1,11 +1,11 @@
 import test,{beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
-import {appClient} from '../src/api/appClient.js';
-import {bootstrapPerson,saveResource,resourceRevision,snapshot} from '../src/services/workspaceService.ts';
-import {teacherObjectiveChoices,prepareTeacherObjective,assignReviewedLesson} from '../src/services/classroomService.js';
-import {SAMPLE_SELECTION,configureContentRepository} from '../src/services/contentRepository.ts';
-import {getClassworkActivity,classworkActivityRevision,submitClassworkActivity} from '../src/services/classworkPlayerService.js';
-import {saveClassworkDraft,readClassworkDrafts} from '../src/services/classworkDraftService.js';
+import {appClient} from '../legacy/api/appClient.js';
+import {bootstrapPerson,saveResource,resourceRevision,snapshot} from '../legacy/services/workspaceService.ts';
+import {teacherObjectiveChoices,prepareTeacherObjective,assignReviewedLesson} from '../legacy/services/classroomService.js';
+import {SAMPLE_SELECTION,configureContentRepository} from '../legacy/services/contentRepository.ts';
+import {getClassworkActivity,classworkActivityRevision,submitClassworkActivity} from '../legacy/services/classworkPlayerService.js';
+import {saveClassworkDraft,readClassworkDrafts} from '../legacy/services/classworkDraftService.js';
 import {previewAccount} from './helpers/previewAuth.mjs';
 const memory=new Map();globalThis.localStorage={getItem:key=>memory.get(key)??null,setItem:(key,value)=>memory.set(key,String(value)),removeItem:key=>memory.delete(key)};globalThis.window={dispatchEvent(){},location:{origin:'http://localhost',search:''}};globalThis.CustomEvent??=class{constructor(type){this.type=type;}};
 beforeEach(()=>memory.clear());

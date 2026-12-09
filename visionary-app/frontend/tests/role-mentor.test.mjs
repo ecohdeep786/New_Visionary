@@ -1,14 +1,14 @@
 import {connectedContext} from './fixtures/connectedContext.mjs';
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import * as workspace from '../src/services/workspaceService.ts';
+import * as workspace from '../legacy/services/workspaceService.ts';
 import { seedConnectedFixtures } from './fixtures/demoFixtures.js';
-import { getAssignedClasses, getStudentClasswork, getStudentClassLearningContext, recordLearningOutcome, getRecentContext, deleteMemory } from '../src/services/mentorStateService.ts';
-import { getRoleMentorView, getCareerPath, requestTeacherSupport, saveCareerTarget } from '../src/services/roleMentorService.ts';
-import { configureContentRepository, getContentRepository, PROFESSIONAL_SAMPLE_SELECTION } from '../src/services/contentRepository.ts';
-import { configureTeachingInterface } from '../src/services/teachingInterface.ts';
-import * as pipeline from '../src/services/learningPipelineService.ts';
-import { getHome } from '../src/services/homeService.ts';
+import { getAssignedClasses, getStudentClasswork, getStudentClassLearningContext, recordLearningOutcome, getRecentContext, deleteMemory } from '../legacy/services/mentorStateService.ts';
+import { getRoleMentorView, getCareerPath, requestTeacherSupport, saveCareerTarget } from '../legacy/services/roleMentorService.ts';
+import { configureContentRepository, getContentRepository, PROFESSIONAL_SAMPLE_SELECTION } from '../legacy/services/contentRepository.ts';
+import { configureTeachingInterface } from '../legacy/services/teachingInterface.ts';
+import * as pipeline from '../legacy/services/learningPipelineService.ts';
+import { getHome } from '../legacy/services/homeService.ts';
 
 const memory = new Map();
 globalThis.localStorage = { getItem: key => memory.get(key) ?? null, setItem: (key, value) => memory.set(key, String(value)), removeItem: key => memory.delete(key) };

@@ -66,7 +66,7 @@ test("FAP-72: no cosmetic fake language switch remains in auth or onboarding", (
 });
 
 test("FAP-72: the locale mapping still serves exactly en/hi/bn (a non-served pick cannot switch the UI)", () => {
-  const src = read("src/services/workspaceService.ts");
+  const src = read("legacy/services/workspaceService.ts");
   const m = src.match(/data\.preferences\.locale\s*=\s*lang==='Hindi'\?'hi':lang==='Bengali'\?'bn':'en'/);
   assert.ok(m, "the preferred-language -> locale mapping is exact (Hindi->hi, Bengali->bn, else en)");
 });

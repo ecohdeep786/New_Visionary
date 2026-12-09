@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {storage,fixture,reset,template} from './fixtures/classCurriculum.mjs';
 import {signInAs} from './helpers/previewAuth.mjs';
-import {getClassCurriculum,publishClassCurriculum} from '../src/services/classCurriculumService.js';
-import {getAssignedCurriculumOutline} from '../src/services/assignedCurriculumOutline.js';
+import {getClassCurriculum,publishClassCurriculum} from '../legacy/services/classCurriculumService.js';
+import {getAssignedCurriculumOutline} from '../legacy/services/assignedCurriculumOutline.js';
 
 // Synthetic source fixtures exercise ownership/delivery, not subject accuracy,
 // official-board approval, model quality or completeness of real textbooks.

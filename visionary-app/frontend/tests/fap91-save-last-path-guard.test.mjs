@@ -1,4 +1,4 @@
-import test,{beforeEach} from 'node:test';import assert from 'node:assert/strict';import {saveLastPath,workspaceIdentity} from '../src/services/workspaceService.ts';
+import test,{beforeEach} from 'node:test';import assert from 'node:assert/strict';import {saveLastPath,workspaceIdentity} from '../legacy/services/workspaceService.ts';
 const storage=new Map();globalThis.localStorage={getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,String(value))};globalThis.window={dispatchEvent(){}};globalThis.CustomEvent??=class{constructor(type){this.type=type;}};
 const ctx={personId:'guard-learner',workspaceId:'guard-learner:student',role:'student',locale:'en'};
 const empty={conversations:[],sessions:[],artifacts:[],resources:[],notifications:[],audit:[],preferences:{locale:'en',interfaceLocale:'en',voice:false,memory:true},subscription:{plan:'Free',state:'active',invoices:[],usage:0,usageDay:new Date().toISOString().slice(0,10)},legacyImported:false};
