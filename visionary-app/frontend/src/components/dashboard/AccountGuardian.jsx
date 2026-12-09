@@ -66,6 +66,12 @@ function GuardianPage({ context: { personId, workspaceId, locale }, account, mod
   const client = useMemo(() => guardianClient(personId, workspaceId, () => firebaseAuth.currentProfile()?.id), [personId, workspaceId]);
   const page = useQuery({ queryKey: guardianKey(personId, workspaceId, mode, selection),
     queryFn: ({ signal }) => loadGuardianPage(client, mode, selection, account, signal),
+    placeholderData: previous => {
+      const selected = previous?.report;
+      if (mode === 'reports' && selected?.report && selected.link.id === selection.child &&
+          selected.report.id === selection.period && (!selection.question || previous.question?.id === selection.question)) return previous;
+      return undefined;
+    },
     retry: false, retryOnMount: false, staleTime: 0, refetchOnWindowFocus: 'always', refetchInterval: 15000 });
   const data = page.error ? null : page.data;
   const changed = () => cache.invalidateQueries({ queryKey: ['account', personId, 'guardian', workspaceId] });
