@@ -195,8 +195,8 @@ export async function startCurriculumRealm({ root, workDir, config: override = {
     logs: () => ({ previewLog, emulatorLog }),
     async close() {
       if (preview) spawnSync('taskkill', ['/PID', String(preview.pid), '/T', '/F'], { windowsHide: true });
-      if (emulators) spawnSync('taskkill', ['/PID', String(emulators.pid), '/T', '/F'], { windowsHide: true });
       if (app) await app.close().catch(() => {});
+      if (emulators) spawnSync('taskkill', ['/PID', String(emulators.pid), '/T', '/F'], { windowsHide: true });
       if (f) await f.close().catch(error => console.error(`Synthetic schema cleanup failed: ${error}`));
     },
   };

@@ -142,6 +142,7 @@ try {
   const second = await signIn(identity, { width: 390, height: 844 });
   const other = await signIn(otherIdentity, desktop);
   const stranger = await onboard(other, 'Other learner');
+  console.log('Independent browser sessions are signed in.');
   const rootApi = '/api/workspaces/' + owner.workspaceId + '/projects';
   const title = 'Field observation log';
   const project = await (await api(first, rootApi, owner, { commandId: randomUUID(), title })).json();
@@ -150,11 +151,12 @@ try {
   let draft = await (await api(first, path + '/drafts', owner)).json();
   for (const [file, text] of [['app.js', appSource], ['visionary.app.json', '{"version":1,"entry":"app.js"}']]) {
     draft = await (await api(first, path + '/drafts', owner, { version: 1, commandId: randomUUID(), operation: 'create',
-      expectedHeadRevision: 0, expectedDraftRevision: draft.revision, path: file, text })).json();
+      expectedHeadRevision: 0, expectedDraftRevision: draft.revision, path: file, text, selection: { start: 0, end: 0, scrollTop: 0 } })).json();
   }
   await api(first, path + '/revisions', owner, { commandId: randomUUID(), baseRevision: 0,
     draft: { title, body: 'Collect field observations across two sessions.', status: 'draft', milestones: [false, false, false] },
     sourceDraft: { revision: draft.revision, digest: draft.manifestDigest } });
+  console.log('The interactive app source revision is saved.');
   await configureWorker();
   await first.goto(realm.base + route);
   const started = first.waitForResponse(response => response.url().endsWith(path + '/runs') && response.request().method() === 'POST');
@@ -183,7 +185,10 @@ try {
   assert.equal((await other.request.get(realm.base + frameUrl, { headers: { 'Sec-Fetch-Dest': 'iframe', 'Sec-Fetch-Site': 'same-origin' } })).status(), 404);
   note('The leased runner generated the pinned preview. Compiled SSR served it only within the signed-in project.');
   await frame(first).getByLabel('Sample quantity').fill('2');
+  const submitted = first.waitForResponse(response => response.url().endsWith(actionPath) && response.request().method() === 'POST');
   await button(frame(first), 'Save samples').click();
+  const submission = await submitted;
+  assert.equal(submission.status(), 201, (await submission.text()).slice(0, 300));
   await samples(first, 2);
   await second.goto(realm.base + runRoute);
   await samples(second, 2);
@@ -225,11 +230,13 @@ try {
   const verified = first.getByRole('link', { name: 'Open verified release' });
   await verified.waitFor();
   const releaseRoute = await verified.getAttribute('href');
+  const openedRelease = first.waitForEvent('popup');
   await verified.click();
+  const releasePage = await openedRelease;
   const artifact = 'Deployed artifact';
-  await samples(first, 0, artifact);
-  await add(first, artifact);
-  await samples(first, 1, artifact);
+  await samples(releasePage, 0, artifact);
+  await add(releasePage, artifact);
+  await samples(releasePage, 1, artifact);
   await second.goto(realm.base + releaseRoute);
   await samples(second, 1, artifact);
   await second.screenshot({ path: join(evidence, 'interactive-release-mobile.png') });
@@ -252,6 +259,9 @@ try {
     console.log('Interactive Build preview ready', evidence);
     await new Promise(resolve => process.once('SIGINT', resolve));
   }
+} catch (error) {
+  console.error(error);
+  throw error;
 } finally {
   await browser?.close();
   await running?.catch(() => undefined);

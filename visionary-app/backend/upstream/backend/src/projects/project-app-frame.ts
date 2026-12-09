@@ -18,22 +18,37 @@ const relay = `(() => {
     for (const control of controls) control.disabled = true;
     parent.postMessage({ type: 'visionary-build-action', channel, revision: Number(revision), action: { name, fields: values } }, origin);
   };
-  document.addEventListener('click', event => {
-    const button = event.target?.closest?.('button[data-action]');
-    if (!button) return;
-    event.preventDefault();
-    submit(button.dataset.action, {});
-  });
-  document.addEventListener('submit', event => {
-    event.preventDefault();
-    const form = event.target;
-    if (!form.matches('form[data-action]') || locked) return;
+  const submitForm = form => {
+    if (locked || !(form instanceof HTMLFormElement)) return;
+    const name = Element.prototype.getAttribute.call(form, 'data-action');
+    if (!name) return;
     const entries = Array.from(new FormData(form));
     if (entries.length > 12 || entries.some(([, value]) => typeof value !== 'string' || new TextEncoder().encode(value).length > 256)) {
       parent.postMessage({ type: 'visionary-build-input', channel }, origin);
       return;
     }
-    submit(form.dataset.action, Object.fromEntries(entries));
+    submit(name, Object.fromEntries(entries));
+  };
+  document.addEventListener('click', event => {
+    const button = event.target?.closest?.('button');
+    if (button?.dataset.action) {
+      event.preventDefault();
+      submit(button.dataset.action, {});
+    } else if (button?.type === 'submit') {
+      event.preventDefault();
+      submitForm(button.form);
+    }
+  });
+  document.addEventListener('keydown', event => {
+    const input = event.target;
+    if (event.key !== 'Enter' || event.isComposing || !(input instanceof HTMLInputElement) ||
+        !input.form || !Element.prototype.querySelector.call(input.form, 'button[type="submit"]:enabled')) return;
+    event.preventDefault();
+    submitForm(input.form);
+  });
+  document.addEventListener('submit', event => {
+    event.preventDefault();
+    submitForm(event.target);
   });
   window.addEventListener('message', event => {
     if (event.source !== parent || event.origin !== origin) return;
