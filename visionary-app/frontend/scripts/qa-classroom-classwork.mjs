@@ -56,11 +56,16 @@ async function device(account, viewport = { width: 1440, height: 940 }) {
   await loginViaUi(page, base, account);
   const profile = await (await page.request.get(base + '/api/auth/me?passive=1')).json();
   assert.equal(profile.email, account.email);
-  if (account === teacher && !profile.onboarding_complete) {
-    expectStatus(await call(page, '/api/auth/onboarding', profile.id, {
+  if (!profile.onboarding_complete) {
+    const onboarding = account === teacher ? {
       full_name: 'Preview science teacher', age_band: 'adult', identity: 'teacher', teacher_category: 'school',
       board: 'CBSE', medium: 'English', teacher_role: 'subject_teacher', preferred_language: 'en',
-    }), 201);
+    } : {
+      full_name: 'Preview science learner', age_band: 'adult', identity: 'student', education_stage: 'higher_ed',
+      subjects: ['Science'], institution_type: 'college', degree_program: 'B.Sc', department: 'Science',
+      semester: 'Semester 1', career_goal: 'research', preferred_language: 'en',
+    };
+    expectStatus(await call(page, '/api/auth/onboarding', profile.id, onboarding), 201);
     expectStatus(await call(page, '/api/auth/onboarding/introduction', profile.id, {}), 201);
   }
   await page.goto(base + '/dashboard/classes', { waitUntil: 'domcontentloaded' });
