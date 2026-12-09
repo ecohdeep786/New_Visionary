@@ -59,6 +59,7 @@ COPY backend/upstream/backend/prisma/migrations/20261209000054_role_home_timesta
 COPY backend/upstream/backend/prisma/migrations/20261209000055_project_learning_origin/ ./prisma/migrations/20261209000055_project_learning_origin/
 COPY backend/upstream/backend/prisma/migrations/20261209000056_guide_ask_runs/ ./prisma/migrations/20261209000056_guide_ask_runs/
 COPY backend/upstream/backend/prisma/migrations/20261209000057_published_topic_studies/ ./prisma/migrations/20261209000057_published_topic_studies/
+COPY backend/upstream/backend/prisma/migrations/20261209000058_build_copilot/ ./prisma/migrations/20261209000058_build_copilot/
 COPY backend/upstream/backend/src/data/ ./src/data/
 COPY infrastructure/gcp/data-job/tsconfig.json ./tsconfig.json
 RUN ./node_modules/.bin/prisma generate && ./node_modules/.bin/tsc -p tsconfig.json && npm prune --omit=dev --ignore-scripts --no-audit --no-fund
@@ -127,6 +128,7 @@ COPY --from=build --chown=node:node /build/prisma/migrations/20261209000054_role
 COPY --from=build --chown=node:node /build/prisma/migrations/20261209000055_project_learning_origin/ ./prisma/migrations/20261209000055_project_learning_origin/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261209000056_guide_ask_runs/ ./prisma/migrations/20261209000056_guide_ask_runs/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261209000057_published_topic_studies/ ./prisma/migrations/20261209000057_published_topic_studies/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261209000058_build_copilot/ ./prisma/migrations/20261209000058_build_copilot/
 USER node
 ENTRYPOINT ["node", "dist/src/data/migration-command.js"]
 CMD ["plan"]

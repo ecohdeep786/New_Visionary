@@ -14,6 +14,8 @@ import type { projectSourceQuery, SourceCommand, SourcePin } from './project-sou
 import type { ProjectSources } from './project-sources';
 import { ProjectRuns, type startBuildRun } from './project-runs';
 import type { ProjectDeployments, prepareDeployment, confirmDeployment } from './project-deployments';
+import type { ProjectCopilot } from './project-copilot';
+import type { copilotApplyCommand, copilotPromptCommand, copilotStartCommand } from './build-copilot.contract';
 import {
   ProjectError,
   type ProjectOwner,
@@ -99,7 +101,7 @@ export class PrivateProjectService {
   constructor(private readonly db: PrismaClient, private readonly quarantine?: QuarantineStorage,
     private readonly wakeInspection?: () => Promise<void>, private readonly originals?: GenerationReader,
     private readonly downloadPolicyVersion?: string, private readonly sources?: ProjectSources,
-    private readonly runs?: ProjectRuns, private readonly deployments?: ProjectDeployments) {}
+    private readonly runs?: ProjectRuns, private readonly deployments?: ProjectDeployments, private readonly copilot?: ProjectCopilot) {}
 
   private scoped<T>(actor: ProjectOwner, run: (tx: Tx, owner: ProjectOwner) => Promise<T>, timeout?: number) {
     const owner = { ...actor };
@@ -349,6 +351,41 @@ export class PrivateProjectService {
 
   saveSourceDraft(id: string, actor: ProjectOwner, command: SourceCommand) {
     return this.withSources(id, actor, (sources, tx, scope) => sources.command(tx, scope, command));
+  }
+
+  copilotState(id: string, actor: ProjectOwner, selected: string | null) {
+    const copilot = this.copilotStore();
+    return this.withSources(id, actor, (sources, tx, scope) => copilot.state(tx, scope, sources, selected));
+  }
+
+  saveCopilotPrompt(id: string, actor: ProjectOwner, command: ReturnType<typeof copilotPromptCommand>) {
+    const copilot = this.copilotStore();
+    return this.withSources(id, actor, (_sources, tx, scope) => copilot.savePrompt(tx, scope, command));
+  }
+
+  startCopilot(id: string, actor: ProjectOwner, command: ReturnType<typeof copilotStartCommand>, profile: Record<string, unknown>) {
+    const copilot = this.copilotStore();
+    return this.withSources(id, actor, (sources, tx, scope) => copilot.start(tx, scope, sources, command, profile));
+  }
+
+  readCopilot(id: string, actor: ProjectOwner, runId: string, after: number | null) {
+    const copilot = this.copilotStore();
+    return this.withSources(id, actor, (_sources, tx, scope) => copilot.read(tx, scope, runId, after));
+  }
+
+  cancelCopilot(id: string, actor: ProjectOwner, runId: string) {
+    const copilot = this.copilotStore();
+    return this.withSources(id, actor, (_sources, tx, scope) => copilot.cancel(tx, scope, runId));
+  }
+
+  applyCopilot(id: string, actor: ProjectOwner, runId: string, command: ReturnType<typeof copilotApplyCommand>) {
+    const copilot = this.copilotStore();
+    return this.withSources(id, actor, (sources, tx, scope) => copilot.apply(tx, scope, sources, runId, command));
+  }
+
+  private copilotStore() {
+    if (!this.copilot) throw new ProjectError('unavailable');
+    return this.copilot;
   }
 
   listRuns(id: string, actor: ProjectOwner) {

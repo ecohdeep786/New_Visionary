@@ -117,6 +117,8 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
           : await classrooms.submission(scoped, decodeURIComponent(classwork[1]), classwork[3]);
         const sources = /^\/workspaces\/([^/]+)\/projects\/(prj_[a-f\d-]+)\/drafts$/.exec(resource.pathname);
         if (sources) return await projects.getSourceDraft(scoped, decodeURIComponent(sources[1]), sources[2], query);
+        const copilot = /^\/workspaces\/([^/]+)\/projects\/(prj_[a-f\d-]+)\/copilot\/runs$/.exec(resource.pathname);
+        if (copilot) return await projects.copilotState(scoped, decodeURIComponent(copilot[1]), copilot[2], query);
         const runs = /^\/workspaces\/([^/]+)\/projects\/(prj_[a-f\d-]+)\/runs(?:\/([a-f\d-]+)(\/events)?)?$/.exec(resource.pathname);
         if (runs) {
           const workspace = decodeURIComponent(runs[1]);

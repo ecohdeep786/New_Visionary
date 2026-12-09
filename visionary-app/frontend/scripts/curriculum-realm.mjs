@@ -99,7 +99,20 @@ export async function startCurriculumRealm({ root, workDir, config: override = {
       sources = new ProjectSources();
       app.get(ProductProjects).checkSourceAccess = () => f.runtime.$transaction(verifyProjectSourceAccess);
     }
-    const projects = new PrivateProjectService(f.runtime, undefined, undefined, undefined, undefined, sources);
+    let copilot;
+    if (config.syntheticCopilot) {
+      assert.ok(sources);
+      const { ProjectCopilot, readyBuildCopilot } = req('./dist/src/projects/project-copilot.js');
+      const { verifyProjectCopilotAccess } = req('./dist/src/projects/project-copilot-authority.js');
+      process.env.DATA_BUILD_COPILOT_ENABLED = 'true';
+      copilot = new ProjectCopilot();
+      app.get(ProductProjects).openCopilot = async () => {
+        await f.runtime.$transaction(verifyProjectCopilotAccess);
+        return projects;
+      };
+      app.get(ProductProjects).copilotVersion = () => f.runtime.$transaction(readyBuildCopilot);
+    }
+    const projects = new PrivateProjectService(f.runtime, undefined, undefined, undefined, undefined, sources, undefined, undefined, copilot);
     const projectRuntime = app.get(ProductProjects);
     projectRuntime.open = async () => projects;
     projectRuntime.continuityConnection = async () => f.runtime;

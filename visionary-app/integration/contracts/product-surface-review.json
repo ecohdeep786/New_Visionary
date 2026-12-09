@@ -2142,6 +2142,21 @@
       "followUp": ["BUILD-09", "SYNC-02"],
       "endpoints": ["GET /api/workspaces/:workspaceId/projects/:id/deployments/:deploymentId"]
     },
+    "frontend/src/components/dashboard/ProjectCopilotPanel.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "The project owner can save prompts, reopen measured model progress, inspect each file and explicitly apply the pinned proposal to the source draft.",
+      "followUp": ["BUILD-09", "AI-17"],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/projects/:id/copilot/runs",
+        "GET /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/prompt",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/cancel",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/apply"
+      ]
+    },
     "frontend/src/components/dashboard/ProjectRunPanel.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
@@ -2820,6 +2835,26 @@
         "GET /api/workspaces/:workspaceId/projects/:id/drafts",
         "POST /api/workspaces/:workspaceId/projects/:id/drafts",
         "POST /api/workspaces/:workspaceId/projects/:id/revisions"
+      ]
+    },
+    {
+      "id": "private-project-copilot",
+      "state": "connected",
+      "execution": "server",
+      "routes": ["/dashboard/build"],
+      "files": [
+        "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
+        "frontend/src/services/projectCopilotClient.js"
+      ],
+      "reason": "The private Build API restores prompts, plan progress and source proposals from SQL. Only explicit review and a matching project and draft revision admit a multi-file change. The hosted model and worker require qualification.",
+      "followUp": ["BUILD-09", "AI-17"],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/projects/:id/copilot/runs",
+        "GET /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/prompt",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/cancel",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/apply"
       ]
     },
     {

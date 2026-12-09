@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { privateProjects } from '@/services/privateProjects';
+import { copilotAddress } from '@/services/projectCopilotClient';
 import PrivateProjectList from '@/components/dashboard/PrivateProjectList';
 import PrivateProjectEditor from '@/components/dashboard/PrivateProjectEditor';
 import UnavailableRecord from '@/components/dashboard/UnavailableRecord';
@@ -50,6 +51,7 @@ function ProjectAccess({scope, personal}) {
   const sourceRevision = params.get('revision');
   const runId = params.get('run');
   const reviewId = params.get('review');
+  const copilot = copilotAddress(params.get('copilot'));
   const seed = initial?.projectId === id && initial.activityId === activityId && (initial.sourceRevision ?? null) === sourceRevision ? initial : null;
   const openSourceRevision = number => setParams(previous => {
     const next = new URLSearchParams(previous);
@@ -73,9 +75,15 @@ function ProjectAccess({scope, personal}) {
     else next.delete('review');
     return next;
   }, { replace: true });
+  const openCopilot = run => setParams(previous => {
+    const next = new URLSearchParams(previous);
+    if (run) next.set('copilot', run);
+    else next.delete('copilot');
+    return next;
+  }, { replace: true });
   return id ? <PrivateProjectEditor key={JSON.stringify([id, activityId])} client={client} id={id} activityId={activityId}
     initial={seed} locale={locale} onBack={()=>setParams({})} sourceRevision={sourceRevision} onSourceRevision={openSourceRevision}
-    runId={runId} onRun={openRun} reviewId={reviewId} onReview={openReview}/> :
+    runId={runId} onRun={openRun} reviewId={reviewId} onReview={openReview} copilotRun={copilot} onCopilotRun={openCopilot}/> :
     <PrivateProjectList key={JSON.stringify([lessonSessionId])} client={client} initialPage={seed?.page} locale={locale}
       accountId={personId} workspaceId={workspaceId} lessonSessionId={lessonSessionId} personal={personal}
       open={id=>setParams({artifact:id})}/>;

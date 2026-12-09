@@ -1984,10 +1984,74 @@ model BuildProject {
   sourceDraft     ProjectDraft?
   sourceSnapshots ProjectSourceSnapshot[]
   sourceCommands  ProjectDraftCommand[]
+  copilotPrompt   BuildCopilotPrompt?
+  copilotRuns     BuildCopilotRun[]
   @@unique([id, ownerUid, workspaceId], map: "build_projects_identity")
   @@unique([ownerUid, workspaceId, createKey])
   @@index([ownerUid, workspaceId, id], map: "build_projects_owner_list")
   @@map("build_projects")
+}
+
+model BuildCopilotPrompt {
+  projectId   String @id @map("project_id")
+  revision    Int
+  prompt      String
+  lastCommand String @map("last_command") @db.Uuid
+  updatedAt   DateTime @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+  project     BuildProject @relation(fields: [projectId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  @@map("build_copilot_prompts")
+}
+
+model BuildCopilotRun {
+  runId           String @id @map("run_id") @db.Uuid
+  projectId       String @map("project_id")
+  headRevision    Int @map("head_revision")
+  promptRevision  Int @map("prompt_revision")
+  prompt          String
+  sourceDigest    String @map("source_digest")
+  commandDigest   String @map("command_digest")
+  requestDigest   String @map("request_digest")
+  adapterVersion  String @map("adapter_version")
+  status          String @default("queued")
+  revision        Int @default(1)
+  progress        Json?
+  applyCommand    String? @map("apply_command") @db.Uuid
+  appliedRevision Int? @map("applied_revision")
+  appliedDigest   String? @map("applied_digest")
+  createdAt       DateTime @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @default(dbgenerated("clock_timestamp()")) @map("updated_at") @db.Timestamptz(6)
+  project         BuildProject @relation(fields: [projectId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  job             BuildCopilotJob?
+  proposal        BuildPatchProposal?
+  @@index([projectId, createdAt(sort: Desc), runId(sort: Desc)], map: "build_copilot_history")
+  @@map("build_copilot_runs")
+}
+
+model BuildCopilotJob {
+  runId       String @id @map("run_id") @db.Uuid
+  request     Json
+  attempt     Int @default(0)
+  leaseToken  String? @map("lease_token") @db.Uuid
+  leaseUntil  DateTime? @map("lease_until") @db.Timestamptz(6)
+  availableAt DateTime @default(dbgenerated("clock_timestamp()")) @map("available_at") @db.Timestamptz(6)
+  run         BuildCopilotRun @relation(fields: [runId], references: [runId], onDelete: Cascade, onUpdate: NoAction)
+  @@index([availableAt, runId], map: "build_copilot_job_queue")
+  @@map("build_copilot_jobs")
+}
+
+model BuildPatchProposal {
+  runId    String @id @map("run_id") @db.Uuid
+  digest   String
+  proposal Json
+  run      BuildCopilotRun @relation(fields: [runId], references: [runId], onDelete: Cascade, onUpdate: NoAction)
+  @@map("build_patch_proposals")
+}
+
+model BuildCopilotWorkerHealth {
+  id             Boolean @id
+  adapterVersion String @map("adapter_version")
+  checkedAt      DateTime @map("checked_at") @db.Timestamptz(6)
+  @@map("build_copilot_worker_health")
 }
 
 model BuildRevision {

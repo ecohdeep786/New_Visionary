@@ -94,6 +94,7 @@ export default function ProjectSourceEditor({ id, client, head, revision, seed, 
       blocksVersion: mode !== 'draft' || !view || busy || !online || detached || headChanged ||
         Boolean(buffer) || ['conflict', 'retry', 'unavailable'].includes(phase),
       pin: mode === 'draft' && view?.changed && view.revision > 0 ? { revision: view.revision, digest: view.manifestDigest } : null,
+      draft: mode === 'draft' && view ? { revision: view.revision, digest: view.manifestDigest } : null,
       headRevision: view?.headRevision,
     });
   }, [buffer, busy, detached, headChanged, mode, onState, online, phase, view]);

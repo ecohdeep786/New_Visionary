@@ -7,6 +7,8 @@ import { tutorVersion } from '../learning/tutor.contract';
 import { tutorWorkerHealthPath } from '../learning/tutor-state';
 import { PracticeIntelligence } from '../learning/practice-guidance';
 import { VoiceIntelligence } from '../voice/voice-intelligence';
+import { ProductProjects } from '../projects/product-projects';
+import { buildCopilotEnabled } from '../projects/build-copilot.contract';
 
 export const intelligenceCapabilities = ['ask', 'tutor', 'voice', 'practice', 'build'] as const;
 type Capability = typeof intelligenceCapabilities[number];
@@ -27,7 +29,7 @@ export function lessonTutorEnabled(config: ConfigService) {
 export class IntelligenceGateway {
   constructor(private readonly config: ConfigService, private readonly connection: WorkspaceRuntimeConnection,
     @Optional() private readonly accounts?: FirebaseProductService, @Optional() private readonly practice?: PracticeIntelligence,
-    @Optional() private readonly voice?: VoiceIntelligence) {}
+    @Optional() private readonly voice?: VoiceIntelligence, @Optional() private readonly projects?: ProductProjects) {}
 
   async askStatus(): Promise<Status> {
     const capability = 'ask';
@@ -48,14 +50,27 @@ export class IntelligenceGateway {
   }
 
   async status() {
-    const [ask, tutor, practice, voice] = await Promise.all([this.askStatus(), this.tutorStatus(), this.practice?.status(), this.voice?.status()]);
+    const [ask, tutor, practice, voice, build] = await Promise.all([
+      this.askStatus(), this.tutorStatus(), this.practice?.status(), this.voice?.status(), this.buildStatus(),
+    ]);
     return { version: 1, capabilities: intelligenceCapabilities.map(capability => {
       if (capability === 'ask') return ask;
       if (capability === 'tutor') return tutor;
       if (capability === 'practice' && practice) return { capability, ...practice };
       if (capability === 'voice' && voice) return { capability, ...voice };
+      if (capability === 'build') return build;
       return { capability, state: 'awaiting_model_runtime' as const, adapterVersion: null };
     }) };
+  }
+
+  private async buildStatus(): Promise<Status> {
+    const capability = 'build';
+    if (!buildCopilotEnabled(this.config) || !this.projects) return { capability, state: 'awaiting_model_runtime', adapterVersion: null };
+    try {
+      const version = await this.projects.copilotVersion();
+      if (version) return { capability, state: 'ready', adapterVersion: version };
+      return { capability, state: 'awaiting_model_runtime', adapterVersion: null };
+    } catch { return { capability, state: 'degraded', adapterVersion: null }; }
   }
 
   async tutorStatus(): Promise<Status> {

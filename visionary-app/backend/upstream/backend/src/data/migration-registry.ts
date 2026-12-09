@@ -105,6 +105,7 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
   const projectLearningOrigin=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261209000055_project_learning_origin/migration.sql'),'utf8'));
   const guideAskRuns=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261209000056_guide_ask_runs/migration.sql'),'utf8'));
   const publishedStudies=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261209000057_published_topic_studies/migration.sql'),'utf8'));
+  const buildCopilot=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261209000058_build_copilot/migration.sql'),'utf8'));
   for (const statements of [publishedStudies, guideAskRuns, projectLearningOrigin, roleHomeTimestamps, supportIntakes, guideSavedView, classroomEditorPositions, guideConversationTransfer, projectDraftTransfer, guardianReports, continuity, accountPreference, localLearning, guide, projectSources, classworkStudy, classroomCurriculum, classroomAssessment, classroomGuide, career, accountUpdates, settings, organizationNotifications, organizationReportExports]) {
     if (statements[0]?.trim() !== 'BEGIN' || statements.at(-1)?.trim() !== 'COMMIT') throw Error('INVALID_SQL_ARTIFACT');
   }
@@ -163,5 +164,6 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
     registerMigration({version:54,name:'role-home-timestamps',requires:[44,48],statements:roleHomeTimestamps.slice(1,-1),reversible:false}),
     registerMigration({version:55,name:'project-learning-origin',requires:[18],statements:projectLearningOrigin.slice(1,-1),reversible:false}),
     registerMigration({version:56,name:'guide-ask-runs',requires:[52],statements:guideAskRuns.slice(1,-1),reversible:false}),
-    registerMigration({version:57,name:'published-topic-studies',requires:[1],statements:publishedStudies.slice(1,-1),reversible:false})];
+    registerMigration({version:57,name:'published-topic-studies',requires:[1],statements:publishedStudies.slice(1,-1),reversible:false}),
+    registerMigration({version:58,name:'build-copilot',requires:[30],statements:buildCopilot.slice(1,-1),reversible:false})];
 }

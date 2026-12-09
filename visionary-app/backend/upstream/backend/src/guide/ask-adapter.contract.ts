@@ -75,7 +75,7 @@ export function askInput(value: unknown): AskInput {
   return request;
 }
 
-export function modelCapability(value: unknown, requested: 'ask' | 'tutor' | 'practice' | 'voice') {
+export function modelCapability(value: unknown, requested: 'ask' | 'tutor' | 'practice' | 'voice' | 'build') {
   const data = exact(value, ['version', 'capabilities']);
   if (data.version !== 1 || !Array.isArray(data.capabilities) || data.capabilities.length < 1 || data.capabilities.length > 5) throw invalid();
   const seen = new Set<string>();

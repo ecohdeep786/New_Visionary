@@ -35,6 +35,7 @@ try {
   if (hasLearning !== existsSync(join(root, 'backend/tests/learning-loop.test.cjs'))) throw Error('Learning loop source/test scope is incomplete.');
   if (hasLearning) tests.push('learning-loop');
   if (existsSync(join(backend, 'src/voice/voice-state.ts'))) tests.push('live-voice');
+  if (existsSync(join(backend, 'src/projects/build-copilot-adapter.ts'))) tests.push('build-copilot');
   const testRoot = join(temporary, 'backend/tests');
   mkdirSync(testRoot, { recursive: true });
   cpSync(join(root, 'backend/tests/fixtures'), join(testRoot, 'fixtures'), { recursive: true });
@@ -120,6 +121,7 @@ try {
     cpSync(join(root, 'backend/upstream/backend/prisma/migrations/20261209000055_project_learning_origin'), join(backend, 'prisma/migrations/20261209000055_project_learning_origin'), { recursive: true });
     cpSync(join(root, 'backend/upstream/backend/prisma/migrations/20261209000056_guide_ask_runs'), join(backend, 'prisma/migrations/20261209000056_guide_ask_runs'), { recursive: true });
     cpSync(join(root, 'backend/upstream/backend/prisma/migrations/20261209000057_published_topic_studies'), join(backend, 'prisma/migrations/20261209000057_published_topic_studies'), { recursive: true });
+    cpSync(join(root, 'backend/upstream/backend/prisma/migrations/20261209000058_build_copilot'), join(backend, 'prisma/migrations/20261209000058_build_copilot'), { recursive: true });
     for (const file of ['data-01/postgres-fixture.cjs', 'data-02/postgres-fixture.cjs', 'data-02/device-guide-transfer.test.mjs', 'data-02/guide-saved-view.test.mjs', 'data-02/guide-ask-runs.test.mjs', 'data-02/support-case-intake.test.mjs', 'data-02/family-home.test.mjs', 'data-02/privacy-saved-work.test.mjs', 'data-03/provisioning.test.mjs', 'data-07/workspace-leave.sql.test.mjs']) {
       const destination = join(testRoot, 'contracts', file); mkdirSync(dirname(destination), { recursive: true });
       cpSync(join(root, 'backend/tests/contracts', file), destination);

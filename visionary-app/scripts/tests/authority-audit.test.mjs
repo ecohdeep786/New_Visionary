@@ -13,7 +13,7 @@ const route = name => mapping.registered.find(row => row.route === name);
 const mutation = change => { const value = structuredClone(mapping); change(value); return value; };
 
 test('committed source inventory is complete and reproducible', () => {
-  assert.deepEqual(verifyMapping(mapping), { registered:227, infrastructure:8, proposed:12, future:15, productGroups:48 });
+  assert.deepEqual(verifyMapping(mapping), { registered:233, infrastructure:8, proposed:12, future:15, productGroups:49 });
   assert.equal(mapping.registeredUpgrades[0].route, 'WS /api/workspaces/:workspaceId/voice/sessions/:sessionId');
   assert.equal(mapping.registeredUpgrades[0].profile, 'liveVoice');
   assert.equal(route('POST /api/workspaces/:workspaceId/guide/conversations/:conversationId/turns').profile, 'guideRunCommands');
@@ -36,6 +36,8 @@ test('committed source inventory is complete and reproducible', () => {
   for (const method of ['GET', 'POST']) assert.equal(route(method + ' /api/account/support/intake').profile, 'accountSupport');
   assert.equal(route('GET /api/workspaces/:workspaceId/projects/:id/revisions').profile, 'projectRead');
   assert.equal(route('POST /api/workspaces/:workspaceId/projects/:id/restore').profile, 'projectWrite');
+  assert.equal(route('GET /api/workspaces/:workspaceId/projects/:id/copilot/runs').profile, 'projectCopilotRead');
+  assert.equal(route('POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/apply').profile, 'projectCopilotWrite');
   assert.equal(route('POST /api/account/workspaces/leave').profile, 'workspaceLeave');
   assert.equal(route('POST /api/billing/jobs/backlog').profile, 'billingJob');
   for (const method of ['GET', 'POST']) assert.equal(route(method + ' /api/workspaces/:workspaceId/organization/billing/seat-requests').profile, 'organizationSeats');

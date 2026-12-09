@@ -72,6 +72,10 @@
       "state": "observed",
       "authority": "PostgreSQL build_projects and build_revisions under a separately bound project identity. Creation receipts, ownership and historical revisions are immutable to this role."
     },
+    "buildCopilot": {
+      "state": "observed",
+      "authority": "PostgreSQL owns the current prompt, revisioned model progress, immutable completed proposals and receipts for applying them to the working source draft. A separate SQL role owns model leases."
+    },
     "overview": {
       "state": "observed",
       "authority": "Lazy explicit opt-in PostgreSQL projection reads, actual bounded runtime identity/target checks and current tombstones; account/profile/test billing remain Firestore-owned; no dual writes, memory fallback or hosted rollout"
@@ -737,6 +741,32 @@
       "consent": "Authored source remains private to the account and separate execution and deployment authorities are required",
       "stores": [
         "projects",
+        "auth"
+      ],
+      "state": "observed"
+    },
+    "projectCopilotRead": {
+      "actor": "Current expected account, active device, adult onboarding and Copilot read budget",
+      "workspace": "Private project owner and workspace checked under current SQL locks",
+      "object": "The authenticated document restores the saved prompt, run cursor and bounded proposed file changes",
+      "source": "The model stage uses the owner-approved saved source manifest",
+      "consent": "The owner can read the plan and review specific changes",
+      "stores": [
+        "projects",
+        "buildCopilot",
+        "auth"
+      ],
+      "state": "observed"
+    },
+    "projectCopilotWrite": {
+      "actor": "Current expected account, active device, adult onboarding, exact Origin and CSRF, and Copilot command budget",
+      "workspace": "Private project and workspace checked on admission, application and replay. The worker checks authority before model dispatch and persistence.",
+      "object": "The prompt, run and patch use scoped revisions. Explicit Apply verifies the immutable proposal digest, project head and source draft revision in one transaction.",
+      "source": "The qualified private model receives only the explicitly submitted project input. A fenced worker validates and persists its proposed changes.",
+      "consent": "Apply updates the source draft. Separate authority governs versions, runs and deployment.",
+      "stores": [
+        "projects",
+        "buildCopilot",
         "auth"
       ],
       "state": "observed"
@@ -1918,6 +1948,20 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "GET /api/workspaces/:workspaceId/projects/:id/copilot/runs",
+      "profile": "projectCopilotRead",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId",
+      "profile": "projectCopilotRead",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "GET /api/workspaces/:workspaceId/projects/:id/deployments",
       "profile": "projectDeploymentRead",
       "controller": "ProjectsController",
@@ -2730,6 +2774,34 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "POST /api/workspaces/:workspaceId/projects/:id/copilot/prompt",
+      "profile": "projectCopilotWrite",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs",
+      "profile": "projectCopilotWrite",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/apply",
+      "profile": "projectCopilotWrite",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/cancel",
+      "profile": "projectCopilotWrite",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "POST /api/workspaces/:workspaceId/projects/:id/deployments",
       "profile": "projectDeploymentWrite",
       "controller": "ProjectsController",
@@ -3529,6 +3601,25 @@
       ]
     },
     {
+      "id": "private-project-copilot",
+      "profile": "projectCopilotWrite",
+      "datedCheckpointClassification": "connected",
+      "currentAuthorityNotEstablishedByCheckpoint": true,
+      "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
+      "registeredRoutes": [
+        "GET /api/workspaces/:workspaceId/projects/:id/copilot/runs",
+        "GET /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/prompt",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/cancel",
+        "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/apply"
+      ],
+      "followUpSourceIds": [
+        "BUILD-09",
+        "AI-17"
+      ]
+    },
+    {
       "id": "private-project-runs",
       "profile": "projectRunWrite",
       "datedCheckpointClassification": "connected",
@@ -3955,7 +4046,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.controller.ts",
-      "sha256Lf": "3b608e43db44a3f07b05c32d679be102b9c4f796d16a0fc436f3d7ae33cd57d5"
+      "sha256Lf": "bceec7a05fc86cf0a72c2518bc0acb38ae5a7ff0879f92dab761023ab98decc7"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/account.controller.ts",
@@ -4055,7 +4146,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "sha256Lf": "27057d9045cc888cfdfeb1a6fd279e5771e393c5615906dc448f8afb4d3b2896"
+      "sha256Lf": "2e0f35141f9a16036950d07b05903dd0540dfef1fd244012f579068539626906"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/workspace-membership.controller.ts",
@@ -4179,7 +4270,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/intelligence-gateway.ts",
-      "sha256Lf": "39fa8c38854a3963d4619c4ebba3eecb4ed5bc212bdbceb35e0d886f87472440"
+      "sha256Lf": "b0a5766c65fd90e753150f1fdf01d09fe4ef7cb91266bbf17e338961004850d6"
     },
     {
       "file": "backend/upstream/backend/src/guide/cloud-run-intelligence-client.ts",
@@ -4279,7 +4370,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/project-sources.ts",
-      "sha256Lf": "145674abc6f60c5fa8b2d205ef33921abf9f97d6edebc5748e5f6f2605914fec"
+      "sha256Lf": "daf870c383f1b9ae54ba2d23f24c6cc77d33f79afd2ccf9dcaabde6cf7c24cc6"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-source-authority.ts",
@@ -4292,6 +4383,30 @@
     {
       "file": "backend/upstream/backend/src/projects/project-run-authority.ts",
       "sha256Lf": "9517c01fa5e80470039b9fec80f28efc26e05516d0322c3ed5dbb9eefb00a7af"
+    },
+    {
+      "file": "backend/upstream/backend/src/projects/build-copilot.contract.ts",
+      "sha256Lf": "16ffc28e338b94a08765d29ee9ac42a5f856af872f653f9ced3d7a5fbc04f12f"
+    },
+    {
+      "file": "backend/upstream/backend/src/projects/project-copilot.ts",
+      "sha256Lf": "cc7a23209b99fd79d954ce62119b44ddbc121bdeb224948294d865368998b6c7"
+    },
+    {
+      "file": "backend/upstream/backend/src/projects/project-copilot-authority.ts",
+      "sha256Lf": "74d9d30801c373511cad18ef222cefcdde83c74fbb9128b6878bce45d129d175"
+    },
+    {
+      "file": "backend/upstream/backend/src/projects/build-copilot-adapter.ts",
+      "sha256Lf": "7af69554e2becd874541e76622afc089f10ec572bfe54ce69f229c0e1f3705b6"
+    },
+    {
+      "file": "backend/upstream/backend/src/projects/build-copilot-worker.ts",
+      "sha256Lf": "730cfe0a732cf01383aa6a4d0397341253ce6ae09fbc65dc97b42c0ddc9b2f1f"
+    },
+    {
+      "file": "backend/upstream/backend/src/projects/main-copilot-worker.ts",
+      "sha256Lf": "3a9d194797f41661cec57f83b750c0aefb96a5e14d2b35eb54e44d65f2cbeae6"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-deployments.ts",
@@ -4475,11 +4590,11 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/project-service.ts",
-      "sha256Lf": "a66343a1bf299aac696a9bf730f2c479bb497e681cc763b81f5220a92bd46497"
+      "sha256Lf": "f44a59f1ff22ab892edc457a2b971e45cfc0c6d406fcafb0e8ea840e9decabd4"
     },
     {
       "file": "backend/upstream/backend/src/projects/product-projects.ts",
-      "sha256Lf": "9dc025ce44f590ca5fe1806c677c27440e90f60fc7280b8a22978951bf2bc87e"
+      "sha256Lf": "42b330b49ab5cfa09f298cb0ee16b34be514ee36757903f71ef142356ba80979"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-types.ts",
@@ -4691,15 +4806,19 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "7daa7b46a2531ca62992f3fea0e2694a44e059ae6911ceff37d05a09d3560cf2"
+      "sha256Lf": "0dc5fc3182acfbde9a8c59cffae9c49d8895cb38ca2e0425a6c7a3028ad34541"
+    },
+    {
+      "file": "backend/upstream/backend/src/platform/product-page.ts",
+      "sha256Lf": "ddca9e6421ab1e93384e2f3fd4dcdf175323ba58f046da945dc1c1aaf1deae5f"
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "56a3f80fcdfd8c5a790527db70c619a7041d0ddc9d32053498bf6512a287eb98"
+      "sha256Lf": "98c716d070e4207eae6a4a3909547c01cbdfecb35181a71df75772f9dc804de0"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "197414e26b2ab79e49293b92cb369aec6cba966a2e055e191dcab7c4ab54707e"
+      "sha256Lf": "6fa604c86a823e9a130180aafa3a789a54661487747cb63860c2835ac9e30192"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

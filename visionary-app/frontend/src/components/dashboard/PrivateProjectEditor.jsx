@@ -4,6 +4,7 @@ import PrivateProjectFiles from './PrivateProjectFiles';
 import SavedFileDownload from './SavedFileDownload';
 import ProjectCriteria from './ProjectCriteria';
 import ProjectSourceEditor from './ProjectSourceEditor';
+import ProjectCopilotPanel from './ProjectCopilotPanel';
 import ProjectDelivery from './ProjectDelivery';
 import { projectCopy } from '@/lib/projectCopy';
 import { projectSourceCopy } from '@/lib/projectSourceCopy';
@@ -85,7 +86,7 @@ function SavedDetails({ draft, files, t, client, projectId, version }) {
 }
 
 export default function PrivateProjectEditor({ client, id, activityId, locale, onBack, initial, sourceRevision = null, onSourceRevision,
-  runId = null, onRun, reviewId = null, onReview }) {
+  runId = null, onRun, reviewId = null, onReview, copilotRun = null, onCopilotRun }) {
   const t = projectCopy(locale);
   const copy = connectedSurfaceCopy(locale);
   const [record, setRecord] = useState(initial?.record ?? null),
@@ -117,6 +118,9 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
   const [replaceOlderDraft, setReplaceOlderDraft] = useState(false);
   const [sourceState, setSourceState] = useState(null);
   const [reloadSources, setReloadSources] = useState(0);
+  const [copilotUnsettled, setCopilotUnsettled] = useState(false);
+  const [copilotApplying, setCopilotApplying] = useState(false);
+  const refreshSourceAfterCopilot = useCallback(() => setReloadSources(value => value + 1), []);
   const preserved = useRef(null);
   const { current: position, state: positionState, reload: reloadPosition, save: savePosition } =
     useProjectPosition(client.position, id, activityId, initial?.position);
@@ -176,12 +180,12 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
   }, [client, record, position, positionState, draftLoaded, committedSignature]);
   const tracksPosition = client.position && position?.open !== false;
   const unsavedDocument = Boolean(pending || newer || sourceState?.unsaved || (tracksPosition ? draftNeedsSave : documentDirty));
-  const unsaved = unsavedDocument || Boolean(tracksPosition && viewNeedsSave);
+  const unsaved = unsavedDocument || copilotUnsettled || Boolean(tracksPosition && viewNeedsSave);
   const blocker = useBlocker(({ currentLocation, nextLocation }) => {
     if (!unsaved || editorLocation(currentLocation) === editorLocation(nextLocation)) return false;
     const openingRun = new URLSearchParams(nextLocation.search).has('run') &&
       editorLocation(currentLocation, true) === editorLocation(nextLocation, true);
-    return unsavedDocument || !openingRun;
+    return unsavedDocument || copilotUnsettled || !openingRun;
   });
   const leaveDialog = useRef(null);
   useEffect(() => {
@@ -391,7 +395,7 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
     setReload(value => value + 1);
     reloadPosition();
   }
-  const blocked = busy || Boolean(pending) || Boolean(newer) || Boolean(client.position && !draftLoaded);
+  const blocked = busy || copilotApplying || Boolean(pending) || Boolean(newer) || Boolean(client.position && !draftLoaded);
   const saveBlocked = blocked || Boolean(client.position && ['saving', 'retry', 'conflict', 'unavailable'].includes(positionState)) ||
     Boolean(client.sources && (!sourceState || sourceState.blocksVersion || sourceState.headRevision !== record?.project.currentRevision));
   const sourceText = projectSourceCopy(locale);
@@ -555,14 +559,20 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
               onChange={(e) => setDraft({ ...draft, title: e.target.value })}
             />
           </label>
-          {client.sources && record && <ProjectSourceEditor key={sourceRevision ?? 'draft'} id={id} client={client.sources}
-            head={record.project.currentRevision} revision={sourceRevisionParameter(sourceRevision)} seed={initial?.sourceRevision === sourceRevision ? initial?.source : undefined}
-            refresh={reloadSources} locked={busy || Boolean(pending) || Boolean(newer)} onState={setSourceState} onLatest={reviewProjectForSources}
-            onDraft={() => onSourceRevision(null)} locale={locale} />}
-          {client.runs && record && <ProjectDelivery id={id} client={client} locale={locale} seed={initial} runId={runId ?? savedRun?.runId}
-            head={record.head} blocked={blocked || dirty || Boolean(sourceState?.unsaved)} onRun={openRun}
-            runAnchor={runAnchor} runPosition={savedRun} onRunPosition={rememberRun}
-            reviewId={reviewId} onReview={onReview}/>}
+          {client.sources && record && <div className="build-studio">
+            <ProjectCopilotPanel client={client.copilot} accountId={ctx?.personId} workspaceId={ctx?.workspaceId} projectId={id}
+              seed={initial?.copilot} selected={copilotRun} onSelect={onCopilotRun} sourceState={sourceState} blocked={blocked}
+              onPending={setCopilotUnsettled} onApplying={setCopilotApplying} onSourceChange={refreshSourceAfterCopilot} locale={locale} />
+            <ProjectSourceEditor key={sourceRevision ?? 'draft'} id={id} client={client.sources}
+              head={record.project.currentRevision} revision={sourceRevisionParameter(sourceRevision)} seed={initial?.sourceRevision === sourceRevision ? initial?.source : undefined}
+              refresh={reloadSources} locked={copilotApplying || busy || Boolean(pending) || Boolean(newer)} onState={setSourceState}
+              onLatest={reviewProjectForSources} onDraft={() => onSourceRevision(null)} locale={locale} />
+            {client.runs && <div className="build-studio-delivery">
+              <ProjectDelivery id={id} client={client} locale={locale} seed={initial} runId={runId ?? savedRun?.runId}
+                head={record.head} blocked={blocked || dirty || Boolean(sourceState?.unsaved)} onRun={openRun}
+                runAnchor={runAnchor} runPosition={savedRun} onRunPosition={rememberRun} reviewId={reviewId} onReview={onReview}/>
+            </div>}
+          </div>}
           <div className="v-project-workbench grid gap-6 xl:grid-cols-[1.2fr_1fr]">
             <section className="v-project-document-editor">
               <label className="text-sm" htmlFor={workingDocumentId}>{t('Your working document')}</label>

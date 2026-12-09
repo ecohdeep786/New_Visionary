@@ -5,7 +5,7 @@ import type { projectSourceQuery, SourceCommand, SourceFile, SourceManifest, Sou
 import { ProjectError, type ProjectOwner } from './project-types';
 
 type Tx = Prisma.TransactionClient;
-type Scope = ProjectOwner & { projectId: string; headRevision: number };
+export type ProjectSourceScope = ProjectOwner & { projectId: string; headRevision: number };
 type DraftState = { baseRevision: number; revision: number; manifest: SourceManifest; selectedPath: string | null;
   selection: SourceSelection; updatedAt: Date | null };
 type VersionSource = { manifest: SourceManifest; pin: SourcePin | null };
@@ -18,7 +18,7 @@ function verify(files: unknown, expected: string) {
   return manifest;
 }
 
-function sourceReceipt(scope: Scope, commandId: string, revision: number, manifestDigest: string, replayed: boolean) {
+function sourceReceipt(scope: ProjectSourceScope, commandId: string, revision: number, manifestDigest: string, replayed: boolean) {
   const { uid, workspaceId, projectId } = scope;
   return { version: 1, uid, workspaceId, projectId, commandId, revision, manifestDigest, replayed };
 }
@@ -63,7 +63,7 @@ export class ProjectSources {
       selection: { start: row.selectionStart, end: row.selectionEnd, scrollTop: row.scrollTop }, updatedAt: row.updatedAt };
   }
 
-  private async workingDraft(tx: Tx, scope: Scope): Promise<DraftState> {
+  async workingDraft(tx: Tx, scope: ProjectSourceScope): Promise<DraftState> {
     const row = await this.savedDraft(tx, scope.projectId);
     if (row) return this.fromRow(row);
     const manifest = await this.atRevision(tx, scope.projectId, scope.headRevision);
@@ -71,7 +71,7 @@ export class ProjectSources {
       selectedPath: manifest.files[0]?.path ?? null, selection: startOfFile };
   }
 
-  async read(tx: Tx, scope: Scope, query: ReturnType<typeof projectSourceQuery>) {
+  async read(tx: Tx, scope: ProjectSourceScope, query: ReturnType<typeof projectSourceQuery>) {
     const { projectId, headRevision } = scope;
     if (query.revision !== null && query.revision > headRevision) throw new ProjectError('unknown_revision');
     const draft = query.revision === null ? await this.workingDraft(tx, scope) : null;
@@ -95,7 +95,7 @@ export class ProjectSources {
     return document;
   }
 
-  async command(tx: Tx, scope: Scope, command: SourceCommand) {
+  async command(tx: Tx, scope: ProjectSourceScope, command: SourceCommand) {
     const { projectId, headRevision } = scope;
     const { commandId, expectedDraftRevision, expectedHeadRevision, operation } = command;
     const payloadDigest = contentDigest(JSON.stringify(command));
@@ -150,12 +150,29 @@ export class ProjectSources {
       selectedPath = manifest.files[0]?.path ?? null;
       selection = startOfFile;
     }
-    const revision = draft.revision + 1;
+    const revision = await this.writeDraft(tx, scope, { ...draft, manifest, selectedPath, selection });
+    await tx.projectDraftCommand.create({ data: { projectId, commandId, payloadDigest, revision, manifestDigest: manifest.digest }, select: { revision: true } });
+    return sourceReceipt(scope, commandId, revision, manifest.digest, false);
+  }
+
+  async applyProposal(tx: Tx, scope: ProjectSourceScope, draft: DraftState, manifest: SourceManifest) {
+    if (draft.revision >= maximumSourceRevision || draft.baseRevision !== scope.headRevision) throw conflict();
+    const oldFile = findFile(draft.manifest, draft.selectedPath);
+    const newFile = findFile(manifest, draft.selectedPath);
+    const selectedPath = newFile?.path ?? manifest.files[0]?.path ?? null;
+    const selection = oldFile && newFile && oldFile.text === newFile.text ? draft.selection : startOfFile;
+    const revision = await this.writeDraft(tx, scope, { ...draft, manifest, selectedPath, selection });
+    return { revision, digest: manifest.digest };
+  }
+
+  private async writeDraft(tx: Tx, scope: ProjectSourceScope, next: DraftState) {
+    const { projectId, headRevision } = scope;
+    const { manifest, selection, selectedPath } = next;
+    const revision = next.revision + 1;
     const data = { baseRevision: headRevision, revision, manifestDigest: manifest.digest, sourceFiles: manifest.files as unknown as Prisma.InputJsonValue,
       selectedPath, selectionStart: selection.start, selectionEnd: selection.end, scrollTop: selection.scrollTop, updatedAt: new Date() };
     await tx.projectDraft.upsert({ where: { projectId }, create: { projectId, ...data }, update: data, select: { revision: true } });
-    await tx.projectDraftCommand.create({ data: { projectId, commandId, payloadDigest, revision, manifestDigest: manifest.digest }, select: { revision: true } });
-    return sourceReceipt(scope, commandId, revision, manifest.digest, false);
+    return revision;
   }
 
   /** Keep only the unpublished paths when a different version became the head. */

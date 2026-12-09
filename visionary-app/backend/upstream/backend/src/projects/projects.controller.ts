@@ -28,6 +28,8 @@ import { PublishedSourceChanged } from '../learning/published-lesson.source';
 import { projectHistoryPage } from './project-lookups';
 import { projectSourceCommand, projectSourcePin, projectSourceQuery } from './project-source-contract';
 import { buildRunCursor, buildRunId, startBuildRun } from './project-runs';
+import { buildCopilotEnabled, copilotApplyCommand, copilotPromptCommand, copilotReadQuery, copilotRunId, copilotSelection,
+  copilotStartCommand } from './build-copilot.contract';
 import { confirmDeployment, deploymentCursor, deploymentId, prepareDeployment } from './project-deployments';
 import { isConsentVersion } from '../consent/consent-types';
 import { SavedFileDelivery } from './saved-file-delivery';
@@ -110,27 +112,30 @@ export class ProjectsController extends ProductRequestAuthority {
     req: Request,
     workspaceId: string,
     write: boolean,
-    perform: (store: PrivateProjectService, owner: ProjectOwner) => Promise<T>,
-    upload?: 'metadata' | 'part' | 'download',
+    perform: (store: PrivateProjectService, owner: ProjectOwner, profile: Awaited<ReturnType<FirebaseProductService['me']>>) => Promise<T>,
+    operation?: 'metadata' | 'part' | 'download' | 'copilot',
   ) {
     if (write) this.csrf(req);
     const { uid } = await this.commandAccount(req, write);
     if (
       this.config.get('DATA_BUILD_PROJECTS_ENABLED') !== 'true' ||
-      (upload && this.config.get('DATA_PROJECT_UPLOADS_ENABLED') !== 'true') ||
-      (upload === 'download' && (this.config.get('DATA_PROJECT_DOWNLOADS_ENABLED') !== 'true' ||
+      (operation === 'copilot' && !buildCopilotEnabled(this.config)) ||
+      (operation && operation !== 'copilot' && this.config.get('DATA_PROJECT_UPLOADS_ENABLED') !== 'true') ||
+      (operation === 'download' && (this.config.get('DATA_PROJECT_DOWNLOADS_ENABLED') !== 'true' ||
         !isConsentVersion(this.config.get('DATA_PROJECT_DOWNLOAD_CONSENT_VERSION'))))
     )
       throw new NotFoundException('Projects unavailable.');
     if (!/^[a-zA-Z0-9_:~-]{1,160}$/.test(workspaceId)) throw new BadRequestException('Invalid workspace.');
-    if (!activeProjectAccount(await this.service.me(uid)))
+    const profile = await this.service.me(uid);
+    if (!activeProjectAccount(profile))
       throw new NotFoundException('Projects unavailable.');
-    if (upload === 'part') await this.service.rateLimit('project-upload-part', uid, 120);
+    if (operation === 'part') await this.service.rateLimit('project-upload-part', uid, 120);
+    else if (operation === 'copilot') await this.service.rateLimit(write ? 'project-copilot-command' : 'project-copilot-read', uid, write ? 45 : 120);
     else await this.service.rateLimit(write ? 'project-command' : 'project-read', uid, write ? 45 : 120);
     try {
-      const service = upload === 'download' ? await this.projects.openDownloads() :
-        upload ? await this.projects.openUploads() : await this.projects.open();
-      return await perform(service, { uid, workspaceId });
+      const service = operation === 'copilot' ? await this.projects.openCopilot() : operation === 'download' ? await this.projects.openDownloads() :
+        operation ? await this.projects.openUploads() : await this.projects.open();
+      return await perform(service, { uid, workspaceId }, profile);
     } catch (error) {
       if (error instanceof HttpException) throw error;
       if (error instanceof FilePolicyError) {
@@ -375,6 +380,44 @@ export class ProjectsController extends ProductRequestAuthority {
     @Body() input: unknown,
   ) {
     return this.access(req, workspace, true, (service, owner) => service.saveSourceDraft(id, owner, projectSourceCommand(input)));
+  }
+
+  @Get(':id/copilot/runs')
+  @Header('Cache-Control', 'no-store')
+  copilotState(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('id') id: string, @Query() query: Record<string, unknown>) {
+    return this.access(req, workspace, false, (store, owner) => store.copilotState(id, owner, copilotSelection(query)), 'copilot');
+  }
+
+  @Post(':id/copilot/prompt')
+  @Header('Cache-Control', 'no-store')
+  saveCopilotPrompt(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('id') id: string, @Body() input: unknown) {
+    return this.access(req, workspace, true, (store, owner) => store.saveCopilotPrompt(id, owner, copilotPromptCommand(input)), 'copilot');
+  }
+
+  @Post(':id/copilot/runs')
+  @Header('Cache-Control', 'no-store')
+  startCopilot(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('id') id: string, @Body() input: unknown) {
+    return this.access(req, workspace, true, (store, owner, profile) => store.startCopilot(id, owner, copilotStartCommand(input), profile), 'copilot');
+  }
+
+  @Get(':id/copilot/runs/:runId')
+  @Header('Cache-Control', 'no-store')
+  readCopilot(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('id') id: string, @Param('runId') runId: string,
+    @Query() query: Record<string, unknown>) {
+    return this.access(req, workspace, false, (store, owner) => store.readCopilot(id, owner, copilotRunId(runId), copilotReadQuery(query)), 'copilot');
+  }
+
+  @Post(':id/copilot/runs/:runId/cancel')
+  @Header('Cache-Control', 'no-store')
+  cancelCopilot(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('id') id: string, @Param('runId') runId: string) {
+    return this.access(req, workspace, true, (store, owner) => store.cancelCopilot(id, owner, copilotRunId(runId)), 'copilot');
+  }
+
+  @Post(':id/copilot/runs/:runId/apply')
+  @Header('Cache-Control', 'no-store')
+  applyCopilot(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('id') id: string, @Param('runId') runId: string,
+    @Body() input: unknown) {
+    return this.access(req, workspace, true, (store, owner) => store.applyCopilot(id, owner, copilotRunId(runId), copilotApplyCommand(input)), 'copilot');
   }
 
   @Get(':id/runs')

@@ -24,6 +24,7 @@ import { privateProjects } from './services/privateProjects';
 import { sourceRevisionParameter } from './services/projectSourceClient';
 import { preloadProjectRuns } from './services/projectRunClient';
 import { deploymentAddress, readProjectRelease } from './services/projectDeploymentClient';
+import { copilotAddress } from './services/projectCopilotClient';
 import { classroomClient, classroomRole, classroomSelection, learnerDirectorySelection, loadClassroomPage } from './services/classroomClient';
 import { curriculumCatalogSelection } from './services/classroomCurriculum';
 import { createLearningClosure, listPracticeQueue, listPracticeTracks, listRecentLearning, listSavedLearning } from './services/connectedLearning';
@@ -57,18 +58,21 @@ async function projectPage(url, accountId, workspaceId, read) {
         const selected = url.searchParams.get('run') ?? run?.runId;
         return preloadProjectRuns(client.runs, projectId, selected, selected === run?.runId ? run?.sequence : undefined);
       }).catch(() => ({ error: 'retry' }));
-      const [record, position, source, runs, deployments, review] = await Promise.all([client.current(projectId), positionRead,
+      const [record, position, source, runs, deployments, review, copilot] = await Promise.all([client.current(projectId), positionRead,
         client.sources?.read(projectId, { revision: sourceRevisionParameter(sourceRevision) })
           .then(draft => ({ draft }), error => ({ unavailable: [401, 403, 404].includes(error?.status) })),
         runsRead,
         client.deployments?.list(projectId).catch(() => null),
-        client.deployments && reviewId ? client.deployments.review(projectId, reviewId).catch(() => null) : null]);
+        client.deployments && reviewId ? client.deployments.review(projectId, reviewId).catch(() => null) : null,
+        client.copilot?.state(projectId, copilotAddress(url.searchParams.get('copilot')))
+          .then(value => ({ value }), error => ({ error: [401, 403, 404].includes(error?.status) ? 'unavailable' : 'retry' }))]);
       result.record = record;
       result.position = position;
       result.source = source;
       result.runs = runs;
       result.deployments = deployments;
       result.review = review;
+      result.copilot = copilot;
     }
   } catch { result.failed = true; }
   return result;
