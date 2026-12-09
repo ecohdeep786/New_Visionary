@@ -279,7 +279,7 @@ async function verifyTeacherGrowth(outsider, recipient) {
   const newMarkup = await serverMarkup(page, growth + '?new=1');
   assert.match(newMarkup, /New teaching goal/);
   assert.ok(!newMarkup.includes(legacyData.title));
-  await page.goto(base + growth + '?new=1', { waitUntil: 'domcontentloaded' });
+  await page.goto(base + growth + '?new=1', { waitUntil: 'networkidle' });
   await page.getByLabel('Teaching goal', { exact: true }).fill(savedTitle);
   await page.getByLabel('Teaching area', { exact: true }).fill('Mathematics');
   await page.getByLabel('Skill track', { exact: true }).fill('Visual explanation');
@@ -305,7 +305,7 @@ async function verifyTeacherGrowth(outsider, recipient) {
   const fresh = await signIn(owner.email);
   await fresh.setViewportSize({ width: 390, height: 844 });
   assert.match(await serverMarkup(fresh, goalPath), /I reviewed the labels with a colleague/);
-  await fresh.goto(base + goalPath, { waitUntil: 'domcontentloaded' });
+  await fresh.goto(base + goalPath, { waitUntil: 'networkidle' });
   assert.equal(await fresh.getByLabel('Evidence note', { exact: true }).inputValue(), evidenceText);
   const evidencePath = '/career/goals/' + id + '/evidence';
   const evidence = post(fresh, evidencePath);
