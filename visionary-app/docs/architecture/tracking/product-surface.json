@@ -7213,7 +7213,7 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountGuide.jsx:109:25",
+        "frontend/src/pages/dashboard/AccountGuide.jsx:111:25",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -59045,9 +59045,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:109:25",
+      "id": "frontend/src/pages/dashboard/AccountGuide.jsx:111:25",
       "file": "frontend/src/pages/dashboard/AccountGuide.jsx",
-      "line": 109,
+      "line": 111,
       "column": 25,
       "tag": "ProductAction",
       "events": [
@@ -82512,7 +82512,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountGuide.jsx",
-      "sourceSha256": "ee416d80dc69ef1434ad153ecc046fef14b8046a91a050201f4437ea361a3993"
+      "sourceSha256": "d91b023739d2c42829c07acb5be54e45097d893d81eac687c6ced15da5466561"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountLearners.jsx",

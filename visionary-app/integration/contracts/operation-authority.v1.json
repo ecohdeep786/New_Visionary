@@ -3966,7 +3966,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.service.ts",
-      "sha256Lf": "d630efc5a5cc5174a653bdd4c0631d6090e26ccb0ff13a98e4d3e0a2ec87e49c"
+      "sha256Lf": "d942263f247776b1c25de7d9e6847d6edb7e576ff7bb845b0b50ecc2e30a1107"
     },
     {
       "file": "backend/upstream/backend/src/guide/classwork-guide-source.ts",

@@ -34,7 +34,8 @@ export default function AccountGuide() {
   const place = useCurriculumProgress(account.id, workspaceId, personal);
   const requestedLearning = params.get('learning');
   const { read: requestedRead } = useLearningResume({ accountId: account.id, workspaceId, sessionId: personal ? requestedLearning : null });
-  const requestedAccessLost = requestedLearning && lessonAccessLost(requestedRead.error);
+  const requestedAccessLost = requestedLearning &&
+    (lessonAccessLost(requestedRead.error) || requestedRead.error?.code === 'curriculum_source_changed');
   const requested = requestedLearning && !requestedAccessLost ? requestedRead.data?.session : null;
   const latest = sessions.latest;
   const saved = place.data?.progress || null;
@@ -51,7 +52,8 @@ export default function AccountGuide() {
     ? { title: t('Checking your saved sessions…'), detail: '', to: '', label: '' }
     : requestedLearning
       ? requested
-        ? { title: requestedRead.data?.imported?.title ?? conceptLabel(requested.concept), detail: `${t(phaseKey(requested.phase, requested.status))} · ${t('Ask about this lesson')}`,
+        ? { title: requestedRead.data?.publishedLesson?.title ?? requestedRead.data?.imported?.title ?? conceptLabel(requested.concept),
+          detail: `${t(phaseKey(requested.phase, requested.status))} · ${t('Ask about this lesson')}`,
           to: `/dashboard/learn?session=${encodeURIComponent(requested.id)}`, label: t('Open lesson') }
         : requestedAccessLost
           ? { title: t('This learning session is unavailable'), detail: t('Open Learn to start another lesson or browse your curriculum.'), to: '/dashboard/learn', label: t('Back to Learn') }
