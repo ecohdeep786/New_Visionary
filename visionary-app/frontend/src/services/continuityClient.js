@@ -1,6 +1,7 @@
 import { createAuthTransport } from '../api/firebase/authTransport.js';
 import { learningViews } from './learningResumeClient.js';
 import { projectActivityId, projectPositionSteps } from './projectPositionClient.js';
+import { validRunId } from './projectRunClient.js';
 import { classroomId, classroomLink, classroomRole, classroomSteps } from './classroomClient.js';
 import { calendarDueDate } from './classroomAssessment.js';
 import { careerSteps, careerURL } from './careerClient.js';
@@ -89,8 +90,12 @@ function confirmedAction(action, scope) {
     return { kind, activityId, title, route, step, updatedAt };
   }
   const objectId = action.objectId;
+  const { runId, projectRevision } = action;
+  if (kind === 'BUILD' && step === 'run' && (!validRunId(runId) || !Number.isSafeInteger(projectRevision) ||
+      projectRevision < 1 || projectRevision >= 2147483647)) throw unconfirmed();
   const projectRoute = activityId === null && step === 'editor' ? { artifact: objectId }
-    : projectActivityId.test(activityId) && projectPositionSteps.includes(step) ? { artifact: objectId, activity: activityId, step } : null;
+    : projectActivityId.test(activityId) && projectPositionSteps.includes(step) ? { artifact: objectId, activity: activityId, step,
+      ...(step === 'run' && { run: runId, revision: String(projectRevision) }) } : null;
   if (kind === 'BUILD' && typeof objectId === 'string' && projectId.test(objectId) && projectRoute &&
       route === '/dashboard/build?' + new URLSearchParams(projectRoute)) {
     return { kind, title, route, step, updatedAt, ...workspaceTarget(action, scope.workspaceId) };

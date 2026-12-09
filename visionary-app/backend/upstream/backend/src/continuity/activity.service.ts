@@ -5,7 +5,7 @@ import { Activity, ActivityStatus, Prisma } from '@prisma/client';
 import { createHash } from 'node:crypto';
 import { fileScope, lockWorkspaceWriteScope } from '../file/file-store.sql';
 import { ProductProjects } from '../projects/product-projects';
-import { activityCommand, Operation } from './activity.contract';
+import { activityCommand, Operation, projectRunPosition } from './activity.contract';
 
 type Scope = Readonly<{ uid: string; workspaceId: string }>;
 type Tx = Prisma.TransactionClient;
@@ -182,6 +182,14 @@ export class ActivityService {
           const prior = current ? (await this.snapshot(tx, current, project)).checkpoint : null;
           const revision = (current?.revision ?? 0) + 1;
           let draftRef = prior?.draftRef;
+          if (command.payload.stepKey === 'run') {
+            const { runId, revision: pinnedRevision, sequence } = projectRunPosition(command.payload.position?.run);
+            const event = await tx.buildRunEvent.findUnique({
+              where: { projectId_runId_seq: { projectId: project.id, runId, seq: sequence } },
+              select: { run: { select: { revisionNo: true } } },
+            });
+            if (!event || event.run.revisionNo !== pinnedRevision) throw unavailable();
+          }
           if ('content' in command.payload) {
             const content = command.payload.content;
             if (content.sourceRevision !== project.currentRevision) {

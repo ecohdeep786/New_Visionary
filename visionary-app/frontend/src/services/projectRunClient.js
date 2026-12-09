@@ -62,12 +62,18 @@ export function projectRunClient(uid, workspaceId, projectPath, send) {
   };
 }
 
-export async function preloadProjectRuns(client, id, runId) {
+export async function preloadProjectRuns(client, id, runId, sequence = 1) {
   const list = await client.list(id);
   const selected = runId ?? list.items[0]?.runId;
   if (!selected) return { list, page: null };
   try {
-    return { list, page: await client.events(id, selected) };
+    let page = await client.events(id, selected);
+    const events = [...page.events];
+    while (page.hasMore && page.nextAfter < sequence) {
+      page = await client.events(id, selected, page.nextAfter);
+      events.push(...page.events);
+    }
+    return { list, page: { ...page, events } };
   } catch (error) {
     return { list, page: null, error: [401, 403, 404].includes(error?.status) ? 'unavailable' : 'retry' };
   }

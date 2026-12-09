@@ -18,6 +18,7 @@ import { homeCopy } from '@/lib/homeCopy';
 import { lessonStepLabel } from '@/lib/learningSessionPresentation';
 import { personalCurriculumCopy } from '@/lib/personalCurriculumCopy';
 import { projectCopy } from '@/lib/projectCopy';
+import { projectSourceCopy } from '@/lib/projectSourceCopy';
 import { roleMentorCopy } from '@/lib/roleMentorCopy';
 
 const classworkStep = { understand: 'Understand', respond: 'Respond', review: 'Review', revise: 'Revise', study: 'Private study' };
@@ -139,7 +140,9 @@ export default function ContinueCard({ role, locale, priority, recommendation })
   const period = report && date.formatRange(new Date(action.period.from + 'T00:00:00Z'), new Date(action.period.to + 'T00:00:00Z'));
   const detail = workspaceStart ? null : roleStart ? priority.detail : firstStep ? copy('Begin with one idea, explore it, then put it to use.')
     : report ? period + ' · ' + copy(reportStep[action.step])
-    : lesson ? t(lessonStepLabel[action.step]) : project ? projectCopy(locale)(action.step === 'history' ? 'Version history' : 'Your working document')
+    : lesson ? t(lessonStepLabel[action.step])
+    : project && action.step === 'run' ? projectSourceCopy(locale)('Run logs')
+    : project ? projectCopy(locale)(action.step === 'history' ? 'Version history' : 'Your working document')
       : action?.subtitle;
   const title = workspaceStart ? copy('Choose a workspace') : roleStart ? priority.title : firstStep ? t('Start learning')
     : ask ? guide('Ask draft') : report ? copy('{name}’s learning report', { name: action.title })

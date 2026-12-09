@@ -50,10 +50,16 @@ async function projectPage(url, accountId, workspaceId, read) {
     if (!projectId) result.page = await client.list();
     else {
       const reviewId = url.searchParams.get('review');
-      const [record, position, source, runs, deployments, review] = await Promise.all([client.current(projectId), client.position?.read(projectId, activityId),
+      const positionRead = client.position?.read(projectId, activityId);
+      const runsRead = client.runs && Promise.resolve(positionRead).then(position => {
+        const run = position?.open ? position.run : null;
+        const selected = url.searchParams.get('run') ?? run?.runId;
+        return preloadProjectRuns(client.runs, projectId, selected, selected === run?.runId ? run?.sequence : undefined);
+      }).catch(() => ({ error: 'retry' }));
+      const [record, position, source, runs, deployments, review] = await Promise.all([client.current(projectId), positionRead,
         client.sources?.read(projectId, { revision: sourceRevisionParameter(sourceRevision) })
           .then(draft => ({ draft }), error => ({ unavailable: [401, 403, 404].includes(error?.status) })),
-        client.runs && preloadProjectRuns(client.runs, projectId, url.searchParams.get('run')).catch(() => ({ error: 'retry' })),
+        runsRead,
         client.deployments?.list(projectId).catch(() => null),
         client.deployments && reviewId ? client.deployments.review(projectId, reviewId).catch(() => null) : null]);
       result.record = record;

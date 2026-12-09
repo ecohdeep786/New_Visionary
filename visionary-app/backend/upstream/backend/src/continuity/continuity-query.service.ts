@@ -11,6 +11,7 @@ import { CareerService } from '../career/career.service';
 import { GuardianService } from '../guardian/guardian.service';
 import { guardianActor } from '../guardian/guardian.contract';
 import { OrganizationHomeService } from '../organization/organization-home.service';
+import { projectRunPosition } from './activity.contract';
 
 function lessonTitle(concept: string) {
   const parts = concept.split(':').filter(Boolean);
@@ -67,9 +68,16 @@ export class ContinuityQueryService {
       member && options.includeCareer ? this.career.latest({ uid, workspaceId }) : null,
     ]);
     if (lessons?.incomplete) throw new ServiceUnavailableException('Your recent lesson could not be confirmed.');
-    const projectStep = project?.checkpoint?.stepKey ?? 'editor';
-    if (project && !['editor', 'history'].includes(projectStep)) {
+    const savedProjectStep = project?.checkpoint?.stepKey ?? 'editor';
+    if (project && !['editor', 'history', 'run'].includes(savedProjectStep)) {
       throw new ServiceUnavailableException('Your project position could not be checked.');
+    }
+    const projectStep = savedProjectStep === 'run' && this.config.get('DATA_BUILD_RUNS_ENABLED') !== 'true'
+      ? 'editor' : savedProjectStep;
+    let run: ReturnType<typeof projectRunPosition> | null = null;
+    if (projectStep === 'run') {
+      try { run = projectRunPosition((project?.checkpoint?.position as { run?: unknown } | null)?.run); }
+      catch { throw new ServiceUnavailableException('Your project run position could not be checked.'); }
     }
     const lessonAction = (lesson: NonNullable<typeof lessons>['active'], kind: 'LEARN' | 'PRACTICE') => {
       if (!lesson) return null;
@@ -81,9 +89,11 @@ export class ContinuityQueryService {
     };
     const projectAction = project && { activityId: project.activity?.id ?? null, kind: 'BUILD', title: project.object.title,
       step: projectStep, objectId: project.object.id,
+      ...(run && { runId: run.runId, projectRevision: run.revision }),
       ...(project.workspaceId === workspaceId ? {} : { targetWorkspaceId: project.workspaceId }),
       route: '/dashboard/build?' + new URLSearchParams({ artifact: project.object.id,
-        ...(project.activity && { activity: project.activity.id, step: projectStep }) }),
+        ...(project.activity && { activity: project.activity.id, step: projectStep }),
+        ...(run && { run: run.runId, revision: String(run.revision) }) }),
       reason: 'Your place is saved.', primaryLabel: 'Continue', updatedAt: project.openedAt.toISOString() };
     const askAction = draft && { activityId: draft.id, kind: 'ASK', title: 'Ask draft', step: 'composer',
       route: '/dashboard/ask?' + new URLSearchParams({ conversation: draft.id }),

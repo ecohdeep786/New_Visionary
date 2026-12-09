@@ -28,6 +28,17 @@ function rejectsStatus(status) {
 test('strict command normalization binds the route and rejects arbitrary position or authority fields', () => {
   const valid = envelope({ stepKey: 'editor', position: { scrollY: 200, anchor: 'project-title' } });
   assert.deepEqual(activityCommand('checkpoint', valid, workspaceId).payload, valid.payload);
+  const run = { runId: randomUUID(), revision: 2, sequence: 31, offset: 8 };
+  const logs = envelope({ stepKey: 'run', position: { anchor: 'project-run', scrollY: 74, run } });
+  assert.deepEqual(activityCommand('checkpoint', logs, workspaceId).payload, logs.payload);
+  for (const change of [{ runId: 'foreign/path' }, { revision: 0 }, { sequence: 65 }, { offset: -1 }]) {
+    assert.throws(() => activityCommand('checkpoint', {
+      ...logs, payload: { ...logs.payload, position: { ...logs.payload.position, run: { ...run, ...change } } },
+    }, workspaceId), rejectsStatus(400));
+  }
+  assert.throws(() => activityCommand('checkpoint', {
+    ...logs, payload: { ...logs.payload, stepKey: 'editor' },
+  }, workspaceId), rejectsStatus(400));
   for (const invalid of [
     { ...valid, uid: other.uid },
     { ...valid, version: 2 },
@@ -249,6 +260,13 @@ test('migration and activity protocol against a disposable PostgreSQL schema', {
   assert.equal(legacy.revision, 1);
   assert.equal(legacy.objectType, null);
   assert.equal(legacy.expectedRevision, null);
+  // The historical receipt was checked at migration 25. Exercise current grants
+  // and runtime queries against the rest of the supported schema.
+  for (const entry of priorEntries) {
+    if (entry.name <= migration || !entry.isDirectory()) continue;
+    await cp(join(prisma, 'migrations', entry.name), join(staged, 'migrations', entry.name), { recursive: true });
+  }
+  deploy(schema);
   for (const file of ['grants.sql', 'continuity-grants.sql']) {
     const sql = await readFile(new URL('../../infrastructure/gcp/project-api/' + file, import.meta.url), 'utf8');
     const grants = sql.replace(/^--.*$/gm, '').replace(/\bproduct\b/g, '"' + fixture.schema + '"')
@@ -256,6 +274,11 @@ test('migration and activity protocol against a disposable PostgreSQL schema', {
     for (const statement of grants.split(';').map(value => value.trim()).filter(Boolean)) {
       await fixture.admin.$executeRawUnsafe(statement);
     }
+  }
+  const runGrants = await readFile(new URL('../../infrastructure/gcp/build-worker/grants.sql', import.meta.url), 'utf8');
+  for (const sql of runGrants.replace(/^--.*$/gm, '').split(';').filter(statement => statement.includes('PROJECT_ROLE'))) {
+    await fixture.admin.$executeRawUnsafe(sql.replace(/\bproduct\b/g, '"' + fixture.schema + '"')
+      .replaceAll('PROJECT_ROLE', '"' + fixture.runtimeRole + '"'));
   }
   const database = new URL(fixture.config.runtimeUrl).pathname.slice(1);
   await verifyProjectAuthority(fixture.runtime, fixture.runtimeRole, database, fixture.schema);
@@ -322,10 +345,34 @@ test('migration and activity protocol against a disposable PostgreSQL schema', {
   await assert.rejects(left.readDraft(other, id, draft.checkpoint.draftRef), rejectsStatus(404));
   assert.equal((await right.list(scope, { status: 'IN_PROGRESS', limit: 1 })).items[0].id, id);
 
-  const complete = await left.command(scope, 'complete', envelope({}, 3), id);
+  const runId = randomUUID();
+  const sourceDigest = '3'.repeat(64), contentDigest = '4'.repeat(64);
+  await db.projectSourceSnapshot.create({ data: { projectId: objectId, digest: sourceDigest, sourceFiles: [] } });
+  await db.buildRevision.create({ data: { projectId: objectId, revisionNo: 1, baseRevision: 0,
+    saveKey: 'fixture-run', payloadText: '{}', contentDigest } });
+  await db.buildProject.update({ where: { id: objectId }, data: { currentRevision: 1 }, select: { id: true } });
+  await db.buildRun.create({ data: { projectId: objectId, runId, revisionNo: 1, sourceDigest, contentDigest, eventNo: 2 } });
+  await db.buildRunEvent.createMany({ data: [
+    { projectId: objectId, runId, seq: 1, kind: 'status', message: 'Queued' },
+    { projectId: objectId, runId, seq: 2, kind: 'stdout', message: 'Reading one' },
+  ] });
+  const run = { runId, revision: 1, sequence: 2, offset: 5 };
+  const runCheckpoint = (bookmark = run) => envelope({ stepKey: 'run',
+    position: { anchor: 'project-run', scrollY: 38, run: bookmark } }, 3);
+  for (const change of [{ runId: randomUUID() }, { revision: 2 }, { sequence: 3 }]) {
+    await assert.rejects(left.command(scope, 'checkpoint', runCheckpoint({ ...run, ...change }), id), rejectsStatus(404));
+  }
+  const logs = await left.command(scope, 'checkpoint', runCheckpoint(), id);
+  assert.equal(logs.revision, 4);
+  const readLogs = await right.read(scope, id);
+  assert.equal(readLogs.checkpoint.stepKey, 'run');
+  assert.deepEqual(readLogs.checkpoint.position.run, run);
+  assert.deepEqual((await right.readDraft(scope, id, readLogs.checkpoint.draftRef)).draft.content, content);
+
+  const complete = await left.command(scope, 'complete', envelope({}, 4), id);
   assert.equal(complete.activity.status, 'COMPLETED');
-  assert.equal((await right.read(scope, id)).revision, 4);
-  await assert.rejects(right.command(scope, 'abandon', envelope({}, 4), id), rejectsStatus(409));
+  assert.equal((await right.read(scope, id)).revision, 5);
+  await assert.rejects(right.command(scope, 'abandon', envelope({}, 5), id), rejectsStatus(409));
   const sharedId = 'another-workspace';
   const sharedScope = { uid, workspaceId: sharedId };
   const sharedProject = 'prj_' + randomUUID();

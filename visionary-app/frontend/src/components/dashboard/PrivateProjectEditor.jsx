@@ -92,6 +92,9 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
     lock = useRef(false);
   const editorAnchor = useRef(null);
   const historyAnchor = useRef(null);
+  const runAnchor = useRef(null);
+  const runReading = useRef(null);
+  const requestedRun = useRef(null);
   const titleInput = useRef(null);
   const bodyInput = useRef(null);
   const workingDocumentId = useId();
@@ -108,6 +111,7 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
   const preserved = useRef(null);
   const { current: position, state: positionState, reload: reloadPosition, save: savePosition } =
     useProjectPosition(client.position, id, activityId, initial?.position);
+  const savedRun = position?.open && position.step === 'run' ? position.run : null;
   const { ctx, active, preference, saveAccountSettings } = useWorkspace();
   const lastActivity = useRef(null);
   useEffect(() => {
@@ -265,13 +269,16 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
       }
       return;
     }
-    const target = position.step === 'history' && history ? historyAnchor.current : editorAnchor.current;
+    const resumeRun = savedRun && client.runs && (!runId || runId === savedRun.runId);
+    const target = resumeRun ? runAnchor.current : position.step === 'history' && history ? historyAnchor.current : editorAnchor.current;
     const main = target?.closest('main');
     if (!main || !target) return;
     restored.current = true;
+    runReading.current = resumeRun ? savedRun : null;
     if (position.step === 'editor' && history) setHistory(null);
-    if (activityId || position.offset || position.step === 'history') {
-      main.scrollTop += target.getBoundingClientRect().top - main.getBoundingClientRect().top + position.offset;
+    if (activityId || position.offset || position.step !== 'editor') {
+      const offset = position.step === 'run' && !resumeRun ? 0 : position.offset;
+      main.scrollTop += target.getBoundingClientRect().top - main.getBoundingClientRect().top + offset;
     }
     const selection = position.textSelection;
     if (selection) {
@@ -280,17 +287,37 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
       if (input) input.scrollTop = selection.scrollTop;
       textSelection.current = selection;
     }
-  }, [activityId, draftLoaded, history, position, positionState, record, versions]);
+  }, [activityId, client, draftLoaded, history, position, positionState, record, runId, savedRun, versions]);
 
   const visibleView = useCallback(() => {
-    const target = history ? historyAnchor.current : editorAnchor.current;
+    const run = runReading.current;
+    const target = run ? runAnchor.current : history ? historyAnchor.current : editorAnchor.current;
     const main = target?.closest('main');
     const offset = main ? Math.min(10_000_000, Math.max(0, Math.round(main.getBoundingClientRect().top - target.getBoundingClientRect().top))) : 0;
-    return { step: history ? 'history' : 'editor', offset, textSelection: textSelection.current };
+    return { step: run ? 'run' : history ? 'history' : 'editor', offset, textSelection: textSelection.current, ...(run && { run }) };
   }, [history]);
+
+  const rememberRun = useCallback(run => {
+    if (!draftLoaded) return;
+    runReading.current = run;
+    setEditedView(visibleView());
+  }, [draftLoaded, visibleView]);
+
+  function openRun(run) {
+    requestedRun.current = { runId: run.runId, revision: run.projectRevision, sequence: 1, offset: 0 };
+    onRun(run);
+  }
+
+  useEffect(() => {
+    const wanted = requestedRun.current;
+    if (!draftLoaded || !wanted || wanted.runId !== runId) return;
+    requestedRun.current = null;
+    rememberRun(wanted);
+  }, [draftLoaded, rememberRun, runId]);
 
   function rememberText(field, input) {
     if (!draftLoaded || document.activeElement !== input) return;
+    runReading.current = null;
     textSelection.current = { field, start: input.selectionStart, end: input.selectionEnd,
       direction: input.selectionDirection || 'none', scrollTop: Math.max(0, Math.round(input.scrollTop)) };
     setEditedView(visibleView());
@@ -335,6 +362,8 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
 
   function loadSavedPosition(keepEdits = false) {
     restored.current = false;
+    runReading.current = null;
+    requestedRun.current = null;
     requestedHistory.current = false;
     scrollByUser.current = false;
     panelByUser.current = false;
@@ -515,8 +544,9 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
             head={record.project.currentRevision} revision={sourceRevisionParameter(sourceRevision)} seed={initial?.sourceRevision === sourceRevision ? initial?.source : undefined}
             refresh={reloadSources} locked={busy || Boolean(pending) || Boolean(newer)} onState={setSourceState} onLatest={reviewProjectForSources}
             onDraft={() => onSourceRevision(null)} locale={locale} />}
-          {client.runs && record && <ProjectDelivery id={id} client={client} locale={locale} seed={initial} runId={runId}
-            head={record.head} blocked={blocked || dirty || Boolean(sourceState?.unsaved)} onRun={onRun}
+          {client.runs && record && <ProjectDelivery id={id} client={client} locale={locale} seed={initial} runId={runId ?? savedRun?.runId}
+            head={record.head} blocked={blocked || dirty || Boolean(sourceState?.unsaved)} onRun={openRun}
+            runAnchor={runAnchor} runPosition={savedRun} onRunPosition={rememberRun}
             reviewId={reviewId} onReview={onReview}/>}
           <div className="v-project-workbench grid gap-6 xl:grid-cols-[1.2fr_1fr]">
             <section className="v-project-document-editor">
@@ -599,7 +629,12 @@ export default function PrivateProjectEditor({ client, id, activityId, locale, o
                 className="v-button"
                 disabled={busy}
                 aria-expanded={!!history}
-                onClick={() => { panelByUser.current = true; if (history) setHistory(null); else void versions(); }}
+                onClick={() => {
+                  runReading.current = null;
+                  panelByUser.current = true;
+                  if (history) setHistory(null);
+                  else void versions();
+                }}
               >
                 {t('Version history')}
               </button>

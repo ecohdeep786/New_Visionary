@@ -7,7 +7,7 @@ export type Operation = 'ensure' | 'checkpoint' | 'complete' | 'abandon' | 'draf
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const reference = /^[A-Za-z0-9_:~.-]{1,160}$/;
 const projectId = /^prj_[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
-const steps = ['editor', 'history'] as const;
+const steps = ['editor', 'history', 'run'] as const;
 const invalid = () => new BadRequestException('This saved activity request is invalid.');
 
 function fields(input: unknown, required: string[], optional: string[] = []): Record<string, unknown> {
@@ -27,9 +27,21 @@ function revision(value: unknown): number {
   return value;
 }
 
-function position(value: unknown): Prisma.InputJsonObject {
-  const input = fields(value, [], ['scrollY', 'anchor', 'tab', 'disclosure', 'mediaTime', 'selection', 'textSelection']);
+export function projectRunPosition(value: unknown) {
+  const { runId, revision: pinnedRevision, sequence, offset } = fields(value, ['runId', 'revision', 'sequence', 'offset']);
+  if (typeof runId !== 'string' || !uuid.test(runId) || typeof sequence !== 'number' ||
+      !Number.isInteger(sequence) || sequence < 1 || sequence > 64 || typeof offset !== 'number' ||
+      !Number.isInteger(offset) || offset < 0 || offset > 10_000) throw invalid();
+  const sourceRevision = revision(pinnedRevision);
+  if (sourceRevision < 1) throw invalid();
+  return { runId, revision: sourceRevision, sequence, offset };
+}
+
+function position(value: unknown, step: typeof steps[number]): Prisma.InputJsonObject {
+  const input = fields(value, [], ['scrollY', 'anchor', 'tab', 'disclosure', 'mediaTime', 'selection', 'textSelection', 'run']);
+  if (step === 'run' ? input.anchor !== 'project-run' || input.run === undefined : input.run !== undefined) throw invalid();
   const result: Record<string, Prisma.InputJsonValue> = {};
+  if (step === 'run') result.run = projectRunPosition(input.run);
   for (const key of ['scrollY', 'mediaTime']) {
     const value = input[key];
     if (value === undefined) continue;
@@ -61,7 +73,7 @@ function payload(operation: Operation, input: unknown) {
       const value = fields(input, ['stepKey', 'position']);
       const stepKey = steps.find(step => step === value.stepKey);
       if (!stepKey) throw invalid();
-      return { stepKey, position: position(value.position) };
+      return { stepKey, position: position(value.position, stepKey) };
     }
     case 'draft': {
       const value = fields(input, ['content'], ['stepKey', 'position']);
@@ -82,7 +94,7 @@ function payload(operation: Operation, input: unknown) {
       if ((value.position !== undefined || value.stepKey !== undefined) && (!stepKey || value.position === undefined)) throw invalid();
       return { content: { title, body, sourceRevision: revision(content.sourceRevision),
         ...(Array.isArray(milestones) && { milestones }), ...(typeof status === 'string' && { status }), ...(fileIds && { fileIds }) },
-        ...(stepKey && { stepKey, position: position(value.position) }) };
+        ...(stepKey && { stepKey, position: position(value.position, stepKey) }) };
     }
     case 'complete':
     case 'abandon':

@@ -57,11 +57,14 @@ function useRunEvents(client, id, runId, seed, refresh) {
   return { page: page?.run.runId === runId ? page : null, error: error && error.runId === runId ? error.kind : null };
 }
 
-export default function ProjectRunPanel({ id, client, locale, seed, selected, head, blocked, onOpen, onReview, reviewing }) {
+export default function ProjectRunPanel({ id, client, locale, seed, selected, head, blocked, onOpen, anchor, position, onPosition, onReview, reviewing }) {
   const t = projectSourceCopy(locale);
   const panelId = useId();
   const active = useRef(true);
   const sending = useRef(false);
+  const logs = useRef(null);
+  const positioned = useRef(false);
+  const restoredScroll = useRef(null);
   const [list, setList] = useState(seed?.list ?? null);
   const [listError, setListError] = useState(Boolean(seed?.error && !seed.list));
   const [refresh, setRefresh] = useState(0);
@@ -89,7 +92,36 @@ export default function ProjectRunPanel({ id, client, locale, seed, selected, he
     });
     return () => controller.abort();
   }, [client, id, refresh]);
+  useEffect(() => { positioned.current = false; restoredScroll.current = null; }, [runId]);
+
+  useEffect(() => {
+    if (!logs.current || positioned.current || position?.runId !== runId || !page?.events.length) return;
+    const scroller = logs.current;
+    const row = scroller.querySelector('[data-sequence="' + position.sequence + '"]');
+    if (!row) return;
+    const top = scroller.getBoundingClientRect().top + scroller.clientTop;
+    positioned.current = true;
+    scroller.scrollTop = position.sequence === 1 && position.offset === 0 ? 0
+      : scroller.scrollTop + row.getBoundingClientRect().top - top + position.offset;
+    restoredScroll.current = scroller.scrollTop;
+  }, [page, position, runId]);
+
+  function rememberLog(event) {
+    if (!onPosition || !page || error) return;
+    const scroller = event.currentTarget;
+    const restored = restoredScroll.current;
+    restoredScroll.current = null;
+    if (restored !== null && Math.abs(scroller.scrollTop - restored) < 1) return;
+    const top = scroller.getBoundingClientRect().top + scroller.clientTop;
+    const row = Array.from(scroller.children).find(item => item.getBoundingClientRect().bottom > top);
+    if (!row) return;
+    positioned.current = true;
+    onPosition({ runId, revision: page.run.projectRevision, sequence: Number(row.dataset.sequence),
+      offset: Math.min(10_000, Math.max(0, Math.round(top - row.getBoundingClientRect().top))) });
+  }
+
   const history = list?.items.map(run => run.runId === page?.run.runId ? page.run : run) ?? [];
+  if (page && !history.some(run => run.runId === page.run.runId)) history.push(page.run);
   const hasActive = history.some(run => activeBuildRun(run.status));
   async function start() {
     if (sending.current || (!request && (!list?.ready || !canRun || hasActive))) return;
@@ -138,7 +170,7 @@ export default function ProjectRunPanel({ id, client, locale, seed, selected, he
 
   const status = item && !error ? item.status : null;
   const clock = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short', timeZone: 'UTC' });
-  return <section className="v-card v-project-run" aria-labelledby={panelId}>
+  return <section ref={anchor} className="v-card v-project-run" aria-labelledby={panelId}>
     <header className="v-project-run-header">
       <div>
         <h2 id={panelId}>{t('Runs')}</h2>
@@ -188,8 +220,8 @@ export default function ProjectRunPanel({ id, client, locale, seed, selected, he
       </div>}
       <div>
         <h3 id={panelId + '-logs'}>{t('Run logs')}</h3>
-        <ol role="log" aria-labelledby={panelId + '-logs'} tabIndex={0}>
-          {page.events.map(event => <li key={event.seq}>
+        <ol ref={logs} role="log" aria-labelledby={panelId + '-logs'} tabIndex={0} onScroll={rememberLog}>
+          {page.events.map(event => <li key={event.seq} data-sequence={event.seq}>
             <span>{event.kind === 'status' ? t('Status') : event.kind}</span><code>{event.message}</code>
           </li>)}
         </ol>

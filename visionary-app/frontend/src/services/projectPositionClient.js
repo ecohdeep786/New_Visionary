@@ -1,5 +1,7 @@
+import { validRunId } from './projectRunClient.js';
+
 export const projectActivityId = /^c[a-z0-9]{24}$/;
-export const projectPositionSteps = ['editor', 'history'];
+export const projectPositionSteps = ['editor', 'history', 'run'];
 const unavailable = () => Object.assign(new Error('Your project position could not be confirmed.'), { status: 503 });
 const projectFileId = /^file_[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 const bounded = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
@@ -14,6 +16,9 @@ function readTextSelection(value) {
 
 export function sameProjectView(left, right) {
   if (!left || !right || left.step !== right.step || left.offset !== right.offset) return false;
+  const run = left.run, otherRun = right.run;
+  if (run !== otherRun && (!run || !otherRun || run.runId !== otherRun.runId ||
+      run.revision !== otherRun.revision || run.sequence !== otherRun.sequence || run.offset !== otherRun.offset)) return false;
   const a = left.textSelection, b = right.textSelection;
   return a === b || Boolean(a && b && a.field === b.field && a.start === b.start && a.end === b.end &&
     a.direction === b.direction && a.scrollTop === b.scrollTop);
@@ -44,13 +49,19 @@ export function projectPositionClient(workspaceId, accountId, send) {
         checkpoint.revision !== revision || checkpoint.stepKey !== activity.currentStep ||
         !projectPositionSteps.includes(checkpoint.stepKey)) throw unavailable();
     const { anchor, scrollY } = checkpoint.position ?? {};
-    const knownAnchor = checkpoint.stepKey === 'history' ? 'version-history' : 'project-editor';
+    const knownAnchor = checkpoint.stepKey === 'history' ? 'version-history' : checkpoint.stepKey === 'run' ? 'project-run' : 'project-editor';
     const offset = anchor === knownAnchor && Number.isFinite(scrollY) && scrollY >= 0 && scrollY <= 10_000_000 ? scrollY : 0;
     const draftRef = checkpoint.draftRef;
     if (draftRef != null && !projectActivityId.test(draftRef)) throw unavailable();
     const textSelection = readTextSelection(checkpoint.position?.textSelection);
+    const run = checkpoint.position?.run;
+    if (checkpoint.stepKey === 'run') {
+      if (anchor !== knownAnchor || !validRunId(run?.runId) || !bounded(run.revision, 1, 2147483646) ||
+          !bounded(run.sequence, 1, 64) || !bounded(run.offset, 0, 10_000)) throw unavailable();
+    } else if (run !== undefined) throw unavailable();
     return { id: activity.id, revision, step: checkpoint.stepKey, offset, open: ['IN_PROGRESS', 'WAITING'].includes(activity.status),
-      ...(textSelection && { textSelection }), ...(draftRef && { draftRef }) };
+      ...(textSelection && { textSelection }), ...(draftRef && { draftRef }),
+      ...(run && { run: { runId: run.runId, revision: run.revision, sequence: run.sequence, offset: run.offset } }) };
   }
 
   const route = id => {
@@ -87,9 +98,10 @@ export function projectPositionClient(workspaceId, accountId, send) {
       return confirmed(reply, projectId);
     },
     async save(projectId, current, change) {
-      const { step, offset, textSelection, commandId, content } = change;
+      const { step, offset, textSelection, commandId, content, run } = change;
+      const anchor = step === 'history' ? 'version-history' : step === 'run' ? 'project-run' : 'project-editor';
       const body = command(projectId, commandId, current.revision, {
-        stepKey: step, position: { anchor: step === 'history' ? 'version-history' : 'project-editor', scrollY: offset, ...(textSelection && { textSelection }) },
+        stepKey: step, position: { anchor, scrollY: offset, ...(textSelection && { textSelection }), ...(run && { run }) },
         ...(content && { content }),
       });
       const reply = await send(route(current.id) + (content ? '/drafts' : '/checkpoints'), { method: 'POST', body });
