@@ -66912,7 +66912,7 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "abbe30bdfb62801d722ab91689a0aecb1fbc7286ccf39cd9cc97cf5be7909f89"
+      "sourceSha256": "13851706e441338e5a0a8d21c240741b979ed2e970aa999f83d8256300c22a81"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
@@ -67388,7 +67388,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountLearning.jsx",
-      "sourceSha256": "0461dfd1cc192d25bf0f72dcc41e168efa7ada6a23e4d1b3c0cff61026443ad3"
+      "sourceSha256": "c272d1f0a0ff0211560b7680508ce17a893d6a66fb6d4d551ad1003019131490"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountPlans.jsx",
@@ -67688,7 +67688,7 @@
     },
     {
       "file": "frontend/src/services/memberCohortsClient.js",
-      "sourceSha256": "ad21c53b84885973d259e33161d967780fdc9d29359084535d45587b6248f235"
+      "sourceSha256": "692d910eff0a5b8ef1daf5eae9420fb2d1bda188b1bcdef0f2193d30bd6387d3"
     },
     {
       "file": "frontend/src/services/organizationAnalyticsClient.js",

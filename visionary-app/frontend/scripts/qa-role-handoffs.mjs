@@ -89,6 +89,17 @@ async function serverMarkup(page, path) {
 async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }) {
   const organization = await account('organization', 'Curriculum administrator');
   const professional = await account('professional', 'Professional learner');
+  const learn = '/dashboard/learn';
+  assert.match(await serverMarkup(professional.page, learn), /pc-preparing-title/);
+  const selection = '/api/account/learning/curriculum?' + new URLSearchParams({ workspaceId: professional.workspaceId });
+  const initial = await request(professional.page, professional.uid, selection);
+  assert.equal(initial.selection.kind, 'professional');
+  assert.deepEqual(initial.subjects, []);
+  await professional.page.goto(base + learn, { waitUntil: 'domcontentloaded' });
+  await professional.page.getByText('Preparation request saved', { exact: false }).waitFor({ timeout: 15000 });
+  const prepared = await request(professional.page, professional.uid, selection);
+  assert.ok(prepared.preparation.requestedAt);
+  note('Professional Learn used the account’s server curriculum selection and saved the preparation request while the reviewed skill catalogue was empty.');
   const workspaceId = randomUUID();
   const approvalId = randomUUID();
   const store = realm.f.db;

@@ -5020,7 +5020,7 @@
     },
     {
       "file": "backend/upstream/backend/src/organization/organization-curriculum.service.ts",
-      "sha256Lf": "3846b630a4852dcbda5c0a93a6a920edd5c7589e624ac695aa9d1f52d792c47b"
+      "sha256Lf": "88788270284aae8471775f35654ef68e5589d8ca0239285c7209a783cfc5094a"
     },
     {
       "file": "backend/upstream/backend/src/organization/organization-analytics.contract.ts",

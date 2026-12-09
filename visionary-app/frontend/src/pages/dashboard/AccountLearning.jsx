@@ -37,6 +37,7 @@ export default function AccountLearning({ practice = false }) {
   const selectedTopic = params.get('node');
   const student = role === 'student';
   const personal = active?.isPersonal && active.role === 'OWNER';
+  const personalCurriculum = personal && (student || role === 'professional');
   const title = copy(practice ? 'Your next practice' : 'Learn');
   const icon = practice ? Target : BookOpen;
   if ((student || practice || resumeSession) && !personal) {
@@ -50,10 +51,11 @@ export default function AccountLearning({ practice = false }) {
   if (practice) content = <><ConnectedPracticeQueue locale={locale} /><ConnectedPracticeTracks locale={locale} /></>;
   else if (resumeSession) {
     content = <ConnectedLessonResume locale={locale} sessionId={resumeSession} openPractice={params.get('step') === 'practice'} />;
-  } else if (student) content = <>
+  } else if (personalCurriculum) content = <>
     {selectedTopic && <PublishedStudyEntry key={`${account.id}:${workspaceId}:${selectedTopic}`}
       accountId={account.id} workspaceId={workspaceId} topicId={selectedTopic} locale={locale} />}
     <PersonalCurriculum accountId={account.id} workspaceId={workspaceId} locale={locale} />
+    {role === 'professional' && <ProductAction to="/dashboard/learn/sources">{t('Open learning library')}</ProductAction>}
   </>;
   else content = <ProductPanel aria-labelledby="learning-library-title">
     <ProductState titleId="learning-library-title" title={t('Learning library')} icon={BookOpen}

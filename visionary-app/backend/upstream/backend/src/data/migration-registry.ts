@@ -110,7 +110,8 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
   const guideVoiceClips=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261209000060_guide_voice_clips/migration.sql'),'utf8'));
   const classworkDraftTransfer=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261209000061_classwork_draft_transfer/migration.sql'),'utf8'));
   const classworkStudyTransfer=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261209000062_classwork_study_transfer/migration.sql'),'utf8'));
-  for (const statements of [classworkStudyTransfer, classworkDraftTransfer, guideVoiceClips, publishedStudies, guideAskRuns, projectLearningOrigin, roleHomeTimestamps, supportIntakes, guideSavedView, classroomEditorPositions, guideConversationTransfer, projectDraftTransfer, guardianReports, continuity, accountPreference, localLearning, guide, projectSources, classworkStudy, classroomCurriculum, classroomAssessment, classroomGuide, career, accountUpdates, settings, organizationNotifications, organizationReportExports]) {
+  const organizationTopicReference=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261209000063_organization_topic_reference/migration.sql'),'utf8'));
+  for (const statements of [organizationTopicReference, classworkStudyTransfer, classworkDraftTransfer, guideVoiceClips, publishedStudies, guideAskRuns, projectLearningOrigin, roleHomeTimestamps, supportIntakes, guideSavedView, classroomEditorPositions, guideConversationTransfer, projectDraftTransfer, guardianReports, continuity, accountPreference, localLearning, guide, projectSources, classworkStudy, classroomCurriculum, classroomAssessment, classroomGuide, career, accountUpdates, settings, organizationNotifications, organizationReportExports]) {
     if (statements[0]?.trim() !== 'BEGIN' || statements.at(-1)?.trim() !== 'COMMIT') throw Error('INVALID_SQL_ARTIFACT');
   }
   return [registerMigration({version:1,name:'data-01-workspace-domain',requires:[],statements:splitSql(sql),reversible:false}),
@@ -173,5 +174,6 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
     registerMigration({version:59,name:'interactive-build-apps',requires:[31,32],statements:buildApps.slice(1,-1),reversible:false}),
     registerMigration({version:60,name:'guide-voice-clips',requires:[56],statements:guideVoiceClips.slice(1,-1),reversible:false}),
     registerMigration({version:61,name:'classwork-draft-transfer',requires:[50,51],statements:classworkDraftTransfer.slice(1,-1),reversible:false}),
-    registerMigration({version:62,name:'classwork-study-transfer',requires:[61],statements:classworkStudyTransfer.slice(1,-1),reversible:false})];
+    registerMigration({version:62,name:'classwork-study-transfer',requires:[61],statements:classworkStudyTransfer.slice(1,-1),reversible:false}),
+    registerMigration({version:63,name:'organization-topic-reference',requires:[44],statements:organizationTopicReference.slice(1,-1),reversible:false})];
 }

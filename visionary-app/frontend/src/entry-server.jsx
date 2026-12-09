@@ -96,6 +96,7 @@ async function learningPage(url, account, workspace, read, preference) {
   const homeRoute = ['/dashboard', '/dashboard/', '/dashboard/home'].includes(pathname);
   const home = personalOwner && homeRoute && account.identity === 'student';
   const learn = personalOwner && pathname === '/dashboard/learn';
+  const curriculumLearner = ['student', 'professional'].includes(account.identity);
   const practice = personalOwner && pathname === '/dashboard/practice';
   const ask = personalOwner && pathname === '/dashboard/ask';
   const build = personalOwner && pathname === '/dashboard/build' && !searchParams.has('project') && !searchParams.has('artifact');
@@ -241,7 +242,7 @@ async function learningPage(url, account, workspace, read, preference) {
       addVoice('lesson-' + sessionId, lesson, value => value.publishedLesson && value.session.status === 'active');
     }
   }
-  if (home || (learn && !sessionId && account.identity === 'student')) {
+  if (home || (learn && !sessionId && curriculumLearner)) {
     const node = learn ? searchParams.get('node') : null;
     const outline = node ? curriculum.node(uid, workspaceId, node) : curriculum.overview(uid, workspaceId);
     add('personal-curriculum', [node || 'root'], outline);
@@ -264,7 +265,7 @@ async function learningPage(url, account, workspace, read, preference) {
     const transfer = localMigrationClient(uid, workspaceId, currentAccount, (path, options) => read('/account/migration/local' + path, options));
     add('device-transfer', [], transfer.status());
   }
-  if ((ask || (learn && account.identity === 'student')) && !sessionId) add('personal-curriculum-place', [], curriculum.progress(uid, workspaceId));
+  if ((ask || (learn && curriculumLearner)) && !sessionId) add('personal-curriculum-place', [], curriculum.progress(uid, workspaceId));
   if (pathname === '/dashboard/ask') {
     const scope = guideSelection(searchParams);
     const client = guideClient(uid, workspaceId, currentAccount, (path, options) => read('/workspaces' + path, options));

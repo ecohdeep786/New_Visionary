@@ -53,7 +53,10 @@ export async function verifyOrganizationCurriculumAccess(tx: Tx) {
       ('organization_curriculum_assignments','topic_id'), ('organization_curriculum_assignments','source_digest'),
       ('organization_curriculum_assignments','topic_title'), ('organization_curriculum_assignments','release_revision'),
       ('organization_curriculum_assignments','assigned_at'), ('organization_curriculum_editors','membership_id'), ('organization_curriculum_editors','approval_id'))
-    SELECT (SELECT bool_and(has_table_privilege(name,'SELECT')) FROM catalogue)
+    SELECT EXISTS (SELECT 1 FROM pg_constraint
+      WHERE conrelid=to_regclass('organization_curriculum_assignments')
+        AND conname='organization_curriculum_topic_reference_check' AND convalidated)
+      AND (SELECT bool_and(has_table_privilege(name,'SELECT')) FROM catalogue)
       AND (SELECT bool_and(has_table_privilege(name,'SELECT') AND has_table_privilege(name,'INSERT') AND
         NOT has_table_privilege(name,'DELETE,TRUNCATE,TRIGGER'))
         FROM (VALUES ('organization_curriculum_assignments'), ('organization_curriculum_editors')) AS records(name))
