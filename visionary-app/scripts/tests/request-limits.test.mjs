@@ -23,6 +23,7 @@ const controllerPaths = [
   'organization/cohort.controller.ts',
   'organization/organization-curriculum.controller.ts',
   'organization/organization-analytics.controller.ts',
+  'organization/organization-export.controller.ts',
   'organization/organization-notifications.controller.ts',
   'consent/product-consent.controller.ts',
   'projects/projects.controller.ts',
@@ -102,11 +103,13 @@ function exactJsonBytes(bytes, seed = 'x') {
   const remaining = bytes - Buffer.byteLength(empty), width = Buffer.byteLength(seed);
   return JSON.stringify({ text: seed.repeat(Math.floor(remaining / width)) + 'x'.repeat(remaining % width) });
 }
+const attachmentLimits = { 'account-export-download': 8 * 1024 * 1024, 'organization-export-download': 65536,
+  'saved-file-download': policy.observed.projectUploadFileBytes };
 for (const [id, profile] of Object.entries(policy.profiles)) {
   if (profile.wireFormat?.endsWith(' attachment')) {
     test(`${id} has a bodyless request and can deliver every supported file size`, () => {
       assert.equal(profile.requestBytes, 0);
-      assert.equal(profile.responseBytes, id === 'saved-file-download' ? policy.observed.projectUploadFileBytes : 8 * 1024 * 1024);
+      assert.equal(profile.responseBytes, attachmentLimits[id]);
       assert.equal(profile.serverDeadlineMs, 25000);
     });
     continue;

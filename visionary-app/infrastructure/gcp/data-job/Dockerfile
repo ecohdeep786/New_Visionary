@@ -48,6 +48,7 @@ COPY backend/upstream/backend/prisma/migrations/20261209000043_organization_coho
 COPY backend/upstream/backend/prisma/migrations/20261209000044_organization_curriculum/ ./prisma/migrations/20261209000044_organization_curriculum/
 COPY backend/upstream/backend/prisma/migrations/20261209000045_organization_analytics/ ./prisma/migrations/20261209000045_organization_analytics/
 COPY backend/upstream/backend/prisma/migrations/20261209000046_organization_notifications/ ./prisma/migrations/20261209000046_organization_notifications/
+COPY backend/upstream/backend/prisma/migrations/20261209000047_organization_report_exports/ ./prisma/migrations/20261209000047_organization_report_exports/
 COPY backend/upstream/backend/src/data/ ./src/data/
 COPY infrastructure/gcp/data-job/tsconfig.json ./tsconfig.json
 RUN ./node_modules/.bin/prisma generate && ./node_modules/.bin/tsc -p tsconfig.json && npm prune --omit=dev --ignore-scripts --no-audit --no-fund
@@ -105,6 +106,7 @@ COPY --from=build --chown=node:node /build/prisma/migrations/20261209000043_orga
 COPY --from=build --chown=node:node /build/prisma/migrations/20261209000044_organization_curriculum/ ./prisma/migrations/20261209000044_organization_curriculum/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261209000045_organization_analytics/ ./prisma/migrations/20261209000045_organization_analytics/
 COPY --from=build --chown=node:node /build/prisma/migrations/20261209000046_organization_notifications/ ./prisma/migrations/20261209000046_organization_notifications/
+COPY --from=build --chown=node:node /build/prisma/migrations/20261209000047_organization_report_exports/ ./prisma/migrations/20261209000047_organization_report_exports/
 USER node
 ENTRYPOINT ["node", "dist/src/data/migration-command.js"]
 CMD ["plan"]

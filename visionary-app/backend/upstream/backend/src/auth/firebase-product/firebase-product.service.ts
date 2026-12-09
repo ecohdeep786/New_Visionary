@@ -8,6 +8,7 @@ import { freeBillingAccount } from '../../billing/billing-account';
 import { ACCOUNT_STORAGE_VERSION, LEGACY_BILLING_ACCOUNTS, billingDocument, deviceDocument, deviceRecord, eventDocument, identitySnapshot } from './account-storage';
 import { accountDirectory, directoryDocument, directoryNeedsUpdate } from './account-directory';
 import { admitProductIdentity } from './identity-admission';
+import { organizationExportsEnabled } from '../../organization/organization-export.contract';
 import { SESSION_ABSOLUTE_MS as ABSOLUTE_MS, accountSessionPolicy, sessionVersion, sessionIsLive, globalLogoutEnabled } from './session-policy';
 
 // Durable device sign-in, bounded by Firebase's maximum session-cookie lifetime.
@@ -45,6 +46,7 @@ export class FirebaseProductService implements OnModuleDestroy {
           this.config.get('DATA_ORGANIZATION_COHORTS_ENABLED') === 'true' &&
           this.config.get('DATA_ORGANIZATION_CURRICULUM_ENABLED') === 'true' &&
           this.config.get('DATA_ORGANIZATION_ANALYTICS_ENABLED') === 'true',
+        organization_report_exports: organizationExportsEnabled(this.config),
         organization_seat_requests: this.config.get('DATA_ORGANIZATION_ENABLED') === 'true' &&
           this.config.get('DATA_ORGANIZATION_SEAT_REQUESTS_ENABLED') === 'true',
         privacy_exports: this.config.get('DATA_PRIVACY_EXPORTS_ENABLED') === 'true',

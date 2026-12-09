@@ -10830,6 +10830,7 @@
         "frontend/src/components/dashboard/DashboardTopbar.jsx",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
+        "frontend/src/components/dashboard/OrganizationReportExport.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx",
         "frontend/src/components/dashboard/WorkspaceEmptyState.jsx",
@@ -10909,6 +10910,7 @@
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationCohortsClient.js",
         "frontend/src/services/organizationCurriculumClient.js",
+        "frontend/src/services/organizationExportClient.js",
         "frontend/src/services/organizationNotificationsClient.js",
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/settingsPreferences.js"
@@ -10953,20 +10955,20 @@
         "frontend/src/components/dashboard/AccountCohorts.jsx:332:7",
         "frontend/src/components/dashboard/AccountCohorts.jsx:338:17",
         "frontend/src/components/dashboard/AccountCohorts.jsx:339:33",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:51:9",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:139:7",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:147:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:151:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:156:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:167:34",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:179:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:183:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:184:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:199:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:205:35",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:208:26",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:268:20",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:269:17",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:53:9",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:141:7",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:149:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:153:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:158:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:169:34",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:181:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:185:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:186:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:203:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:209:35",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:212:26",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:272:20",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:273:17",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:62:9",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:63:28",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:175:32",
@@ -11052,6 +11054,8 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
+        "frontend/src/components/dashboard/OrganizationReportExport.jsx:78:7",
+        "frontend/src/components/dashboard/OrganizationReportExport.jsx:84:25",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
@@ -11110,6 +11114,7 @@
         "frontend/src/components/dashboard/DashboardTopbar.jsx",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
+        "frontend/src/components/dashboard/OrganizationReportExport.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx",
         "frontend/src/components/dashboard/WorkspaceEmptyState.jsx",
@@ -11189,6 +11194,7 @@
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationCohortsClient.js",
         "frontend/src/services/organizationCurriculumClient.js",
+        "frontend/src/services/organizationExportClient.js",
         "frontend/src/services/organizationNotificationsClient.js",
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/settingsPreferences.js"
@@ -11233,20 +11239,20 @@
         "frontend/src/components/dashboard/AccountCohorts.jsx:332:7",
         "frontend/src/components/dashboard/AccountCohorts.jsx:338:17",
         "frontend/src/components/dashboard/AccountCohorts.jsx:339:33",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:51:9",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:139:7",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:147:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:151:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:156:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:167:34",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:179:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:183:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:184:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:199:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:205:35",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:208:26",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:268:20",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:269:17",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:53:9",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:141:7",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:149:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:153:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:158:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:169:34",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:181:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:185:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:186:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:203:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:209:35",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:212:26",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:272:20",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:273:17",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:62:9",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:63:28",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:175:32",
@@ -11332,6 +11338,8 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
+        "frontend/src/components/dashboard/OrganizationReportExport.jsx:78:7",
+        "frontend/src/components/dashboard/OrganizationReportExport.jsx:84:25",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
@@ -11390,6 +11398,7 @@
         "frontend/src/components/dashboard/DashboardTopbar.jsx",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
+        "frontend/src/components/dashboard/OrganizationReportExport.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx",
         "frontend/src/components/dashboard/WorkspaceEmptyState.jsx",
@@ -11469,6 +11478,7 @@
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationCohortsClient.js",
         "frontend/src/services/organizationCurriculumClient.js",
+        "frontend/src/services/organizationExportClient.js",
         "frontend/src/services/organizationNotificationsClient.js",
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/settingsPreferences.js"
@@ -11513,20 +11523,20 @@
         "frontend/src/components/dashboard/AccountCohorts.jsx:332:7",
         "frontend/src/components/dashboard/AccountCohorts.jsx:338:17",
         "frontend/src/components/dashboard/AccountCohorts.jsx:339:33",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:51:9",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:139:7",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:147:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:151:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:156:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:167:34",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:179:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:183:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:184:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:199:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:205:35",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:208:26",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:268:20",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:269:17",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:53:9",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:141:7",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:149:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:153:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:158:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:169:34",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:181:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:185:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:186:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:203:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:209:35",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:212:26",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:272:20",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:273:17",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:62:9",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:63:28",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:175:32",
@@ -11612,6 +11622,8 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
+        "frontend/src/components/dashboard/OrganizationReportExport.jsx:78:7",
+        "frontend/src/components/dashboard/OrganizationReportExport.jsx:84:25",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
@@ -11670,6 +11682,7 @@
         "frontend/src/components/dashboard/DashboardTopbar.jsx",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
+        "frontend/src/components/dashboard/OrganizationReportExport.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx",
         "frontend/src/components/dashboard/WorkspaceEmptyState.jsx",
@@ -11749,6 +11762,7 @@
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationCohortsClient.js",
         "frontend/src/services/organizationCurriculumClient.js",
+        "frontend/src/services/organizationExportClient.js",
         "frontend/src/services/organizationNotificationsClient.js",
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/settingsPreferences.js"
@@ -11793,20 +11807,20 @@
         "frontend/src/components/dashboard/AccountCohorts.jsx:332:7",
         "frontend/src/components/dashboard/AccountCohorts.jsx:338:17",
         "frontend/src/components/dashboard/AccountCohorts.jsx:339:33",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:51:9",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:139:7",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:147:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:151:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:156:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:167:34",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:179:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:183:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:184:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:199:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:205:35",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:208:26",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:268:20",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:269:17",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:53:9",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:141:7",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:149:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:153:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:158:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:169:34",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:181:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:185:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:186:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:203:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:209:35",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:212:26",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:272:20",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:273:17",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:62:9",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:63:28",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:175:32",
@@ -11892,6 +11906,8 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
+        "frontend/src/components/dashboard/OrganizationReportExport.jsx:78:7",
+        "frontend/src/components/dashboard/OrganizationReportExport.jsx:84:25",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
@@ -12593,6 +12609,7 @@
         "frontend/src/components/dashboard/DashboardTopbar.jsx",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
+        "frontend/src/components/dashboard/OrganizationReportExport.jsx",
         "frontend/src/components/dashboard/PortfolioVersion.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/UnavailableRecord.jsx",
@@ -12685,6 +12702,7 @@
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationCohortsClient.js",
         "frontend/src/services/organizationCurriculumClient.js",
+        "frontend/src/services/organizationExportClient.js",
         "frontend/src/services/organizationNotificationsClient.js",
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/settingsPreferences.js"
@@ -12730,20 +12748,20 @@
         "frontend/src/components/dashboard/AccountCohorts.jsx:332:7",
         "frontend/src/components/dashboard/AccountCohorts.jsx:338:17",
         "frontend/src/components/dashboard/AccountCohorts.jsx:339:33",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:51:9",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:139:7",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:147:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:151:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:156:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:167:34",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:179:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:183:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:184:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:199:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:205:35",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:208:26",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:268:20",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:269:17",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:53:9",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:141:7",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:149:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:153:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:158:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:169:34",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:181:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:185:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:186:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:203:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:209:35",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:212:26",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:272:20",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:273:17",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:62:9",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:63:28",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:175:32",
@@ -12864,6 +12882,8 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
+        "frontend/src/components/dashboard/OrganizationReportExport.jsx:78:7",
+        "frontend/src/components/dashboard/OrganizationReportExport.jsx:84:25",
         "frontend/src/components/dashboard/PortfolioVersion.jsx:16:7",
         "frontend/src/components/dashboard/UnavailableRecord.jsx:16:5",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
@@ -12946,6 +12966,7 @@
         "frontend/src/components/dashboard/DashboardTopbar.jsx",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
+        "frontend/src/components/dashboard/OrganizationReportExport.jsx",
         "frontend/src/components/dashboard/PortfolioVersion.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/UnavailableRecord.jsx",
@@ -13038,6 +13059,7 @@
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationCohortsClient.js",
         "frontend/src/services/organizationCurriculumClient.js",
+        "frontend/src/services/organizationExportClient.js",
         "frontend/src/services/organizationNotificationsClient.js",
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/settingsPreferences.js"
@@ -13083,20 +13105,20 @@
         "frontend/src/components/dashboard/AccountCohorts.jsx:332:7",
         "frontend/src/components/dashboard/AccountCohorts.jsx:338:17",
         "frontend/src/components/dashboard/AccountCohorts.jsx:339:33",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:51:9",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:139:7",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:147:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:151:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:156:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:167:34",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:179:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:183:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:184:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:199:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:205:35",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:208:26",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:268:20",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:269:17",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:53:9",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:141:7",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:149:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:153:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:158:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:169:34",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:181:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:185:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:186:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:203:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:209:35",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:212:26",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:272:20",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:273:17",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:62:9",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:63:28",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:175:32",
@@ -13217,6 +13239,8 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
+        "frontend/src/components/dashboard/OrganizationReportExport.jsx:78:7",
+        "frontend/src/components/dashboard/OrganizationReportExport.jsx:84:25",
         "frontend/src/components/dashboard/PortfolioVersion.jsx:16:7",
         "frontend/src/components/dashboard/UnavailableRecord.jsx:16:5",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
@@ -13300,6 +13324,7 @@
         "frontend/src/components/dashboard/DashboardTopbar.jsx",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
+        "frontend/src/components/dashboard/OrganizationReportExport.jsx",
         "frontend/src/components/dashboard/PortfolioVersion.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/UnavailableRecord.jsx",
@@ -13392,6 +13417,7 @@
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationCohortsClient.js",
         "frontend/src/services/organizationCurriculumClient.js",
+        "frontend/src/services/organizationExportClient.js",
         "frontend/src/services/organizationNotificationsClient.js",
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/settingsPreferences.js"
@@ -13440,20 +13466,20 @@
         "frontend/src/components/dashboard/AccountCohorts.jsx:332:7",
         "frontend/src/components/dashboard/AccountCohorts.jsx:338:17",
         "frontend/src/components/dashboard/AccountCohorts.jsx:339:33",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:51:9",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:139:7",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:147:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:151:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:156:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:167:34",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:179:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:183:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:184:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:199:11",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:205:35",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:208:26",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:268:20",
-        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:269:17",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:53:9",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:141:7",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:149:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:153:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:158:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:169:34",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:181:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:185:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:186:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:203:11",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:209:35",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:212:26",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:272:20",
+        "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:273:17",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:62:9",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:63:28",
         "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx:175:32",
@@ -13574,6 +13600,8 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
+        "frontend/src/components/dashboard/OrganizationReportExport.jsx:78:7",
+        "frontend/src/components/dashboard/OrganizationReportExport.jsx:84:25",
         "frontend/src/components/dashboard/PortfolioVersion.jsx:16:7",
         "frontend/src/components/dashboard/UnavailableRecord.jsx:16:5",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
@@ -14952,6 +14980,33 @@
       "handler": "overview",
       "file": "backend/upstream/backend/src/organization/organization-analytics.controller.ts",
       "line": 21,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspaces/:workspaceId/organization/analytics/exports",
+      "controller": "OrganizationExportController",
+      "handler": "status",
+      "file": "backend/upstream/backend/src/organization/organization-export.controller.ts",
+      "line": 15,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/:workspaceId/organization/analytics/exports",
+      "controller": "OrganizationExportController",
+      "handler": "start",
+      "file": "backend/upstream/backend/src/organization/organization-export.controller.ts",
+      "line": 23,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspaces/:workspaceId/organization/analytics/exports/:id/download",
+      "controller": "OrganizationExportController",
+      "handler": "download",
+      "file": "backend/upstream/backend/src/organization/organization-export.controller.ts",
+      "line": 35,
       "column": 3
     },
     {
@@ -18991,9 +19046,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:51:9",
+      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:53:9",
       "file": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
-      "line": 51,
+      "line": 53,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -19032,9 +19087,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:139:7",
+      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:141:7",
       "file": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
-      "line": 139,
+      "line": 141,
       "column": 7,
       "tag": "form",
       "events": [
@@ -19076,9 +19131,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:147:11",
+      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:149:11",
       "file": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
-      "line": 147,
+      "line": 149,
       "column": 11,
       "tag": "select",
       "events": [],
@@ -19110,9 +19165,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:151:11",
+      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:153:11",
       "file": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
-      "line": 151,
+      "line": 153,
       "column": 11,
       "tag": "select",
       "events": [],
@@ -19144,9 +19199,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:156:11",
+      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:158:11",
       "file": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
-      "line": 156,
+      "line": 158,
       "column": 11,
       "tag": "select",
       "events": [],
@@ -19178,9 +19233,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:167:34",
+      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:169:34",
       "file": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
-      "line": 167,
+      "line": 169,
       "column": 34,
       "tag": "ProductAction",
       "events": [
@@ -19219,9 +19274,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:179:11",
+      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:181:11",
       "file": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
-      "line": 179,
+      "line": 181,
       "column": 11,
       "tag": "summary",
       "events": [],
@@ -19253,9 +19308,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:183:11",
+      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:185:11",
       "file": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
-      "line": 183,
+      "line": 185,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -19294,9 +19349,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:184:11",
+      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:186:11",
       "file": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
-      "line": 184,
+      "line": 186,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -19335,9 +19390,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:199:11",
+      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:203:11",
       "file": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
-      "line": 199,
+      "line": 203,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -19376,9 +19431,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:205:35",
+      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:209:35",
       "file": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
-      "line": 205,
+      "line": 209,
       "column": 35,
       "tag": "ProductAction",
       "events": [
@@ -19417,9 +19472,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:208:26",
+      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:212:26",
       "file": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
-      "line": 208,
+      "line": 212,
       "column": 26,
       "tag": "ProductAction",
       "events": [
@@ -19458,9 +19513,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:268:20",
+      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:272:20",
       "file": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
-      "line": 268,
+      "line": 272,
       "column": 20,
       "tag": "ProductAction",
       "events": [
@@ -19499,9 +19554,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:269:17",
+      "id": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx:273:17",
       "file": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
-      "line": 269,
+      "line": 273,
       "column": 17,
       "tag": "ProductAction",
       "events": [
@@ -39712,6 +39767,86 @@
         "SYNC-02"
       ],
       "endpointEvidence": [],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/OrganizationReportExport.jsx:78:7",
+      "file": "frontend/src/components/dashboard/OrganizationReportExport.jsx",
+      "line": 78,
+      "column": 7,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => query.refetch()}"
+        }
+      ],
+      "calls": [
+        "query.refetch"
+      ],
+      "disabled": null,
+      "declarationSha256": "27b172a5ff1a404b1d18cf2cd8636a2629c1d437d9678dd229dfbf17c5dcda26",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores the export job for the saved snapshot and downloads an audited attachment using current workspace authority.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/analytics/exports",
+        "POST /api/workspaces/:workspaceId/organization/analytics/exports",
+        "GET /api/workspaces/:workspaceId/organization/analytics/exports/:id/download"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/OrganizationReportExport.jsx:84:25",
+      "file": "frontend/src/components/dashboard/OrganizationReportExport.jsx",
+      "line": 84,
+      "column": 25,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{execute}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={running(job)}",
+      "declarationSha256": "5061a93d9591ae8d3741de1b1fba5d88b9a3e5a3501ea52bac3a055fb8b6970a",
+      "routeIds": [
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores the export job for the saved snapshot and downloads an audited attachment using current workspace authority.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/organization/analytics/exports",
+        "POST /api/workspaces/:workspaceId/organization/analytics/exports",
+        "GET /api/workspaces/:workspaceId/organization/analytics/exports/:id/download"
+      ],
       "hostedVerified": false
     },
     {
@@ -78937,11 +79072,11 @@
     },
     {
       "file": "frontend/src/components/dashboard/AccountOrganization.jsx",
-      "sourceSha256": "d0b23b947b5c45added7c5951771a0de99be52c0fb1ab5b9509a60acc0ecbea2"
+      "sourceSha256": "eeac17b6ee5745ae581e265c78134d692776e8b5bdb14a62c4fc9e767c4c7ea4"
     },
     {
       "file": "frontend/src/components/dashboard/AccountOrganizationAnalytics.jsx",
-      "sourceSha256": "60193b58e292078c5dc38acdc10d29a613b7d5dd1e345acc7af4dbd977953b9c"
+      "sourceSha256": "faa2670c115bc686e1bf3f1acee03b26f9ab17954fb6d2613b865875bd834ba9"
     },
     {
       "file": "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx",
@@ -79242,6 +79377,10 @@
     {
       "file": "frontend/src/components/dashboard/OrganizationPermissionSelect.jsx",
       "sourceSha256": "8cbab7b2b6496f71507e50244eb825260e9c682457a125007d3908a5b9474008"
+    },
+    {
+      "file": "frontend/src/components/dashboard/OrganizationReportExport.jsx",
+      "sourceSha256": "1466ab765fa784e0c435a7e5ecd393b5ef96c168e216fd3439669665e646a9ae"
     },
     {
       "file": "frontend/src/components/dashboard/ParentClassworkDigest.jsx",
@@ -79785,7 +79924,7 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "14c1fe0eda32aad0bcc623fdb9e502aceed2b29d9830d0b0159730e95c0fc550"
+      "sourceSha256": "6bb7b75f0987fd10a34a1bb12f2bfe2f6cd9b075c085cbc2bd204c69af44cfac"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
@@ -80073,7 +80212,7 @@
     },
     {
       "file": "frontend/src/lib/organizationCopy.js",
-      "sourceSha256": "375f5d3780ee246decd61d69ca228ad397d3c5c3edad2ce643c8fc8e03cdb87a"
+      "sourceSha256": "019f2199ef90345d2723dfa7f4a4da749bb437ec2dc9481a7f74bcd8cabd04ee"
     },
     {
       "file": "frontend/src/lib/PageMeta.jsx",
@@ -80705,7 +80844,7 @@
     },
     {
       "file": "frontend/src/services/organizationClient.js",
-      "sourceSha256": "298817c6ee96cd3f1ad72f4f1ffab76b0c5bf8afc2b5676522c5599a0d5a917b"
+      "sourceSha256": "9fdb11b43d639ff0576667a60e8e5079456d3f7c0877ab97cffb287654ba09e7"
     },
     {
       "file": "frontend/src/services/organizationCohortsClient.js",
@@ -80718,6 +80857,10 @@
     {
       "file": "frontend/src/services/organizationCurriculumClient.js",
       "sourceSha256": "af7c4431f5c42c86acd68b592048bf811e44a216f9d60e95cb695c7428634d1e"
+    },
+    {
+      "file": "frontend/src/services/organizationExportClient.js",
+      "sourceSha256": "d4f89dfdbc8f91bfaca51ddcd3eb92cd6e5b141b5a3f56b6662b08fb7b8668f6"
     },
     {
       "file": "frontend/src/services/organizationNotificationsClient.js",
@@ -80843,7 +80986,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sourceSha256": "1760d154a1cddd3e7d2297eb542e2d6b38776536aba3b92155cde26bffffab62"
+      "sourceSha256": "242a663714956978bb9eb0b25987d5c5bcd46b4ba5669e66cd3db7d2e8467154"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.controller.ts",
@@ -80948,6 +81091,10 @@
     {
       "file": "backend/upstream/backend/src/organization/organization-curriculum.controller.ts",
       "sourceSha256": "cc54fe7e631e6776282386d181ac21c2a34fb7da2967bc48c30250475bc4971a"
+    },
+    {
+      "file": "backend/upstream/backend/src/organization/organization-export.controller.ts",
+      "sourceSha256": "afe87bf54d914a4a0e9f4cc3d94a618282292c8334658e97983effdff64749dc"
     },
     {
       "file": "backend/upstream/backend/src/organization/organization-notifications.controller.ts",
@@ -81216,6 +81363,21 @@
           "GET /api/workspaces/:workspaceId/organization/analytics",
           "GET /api/workspaces/:workspaceId/organization/insights",
           "POST /api/workspaces/:workspaceId/organization/analytics/position"
+        ]
+      },
+      "frontend/src/components/dashboard/OrganizationReportExport.jsx": {
+        "profile": "authenticated-account",
+        "state": "connected",
+        "execution": "server",
+        "reason": "Restores the export job for the saved snapshot and downloads an audited attachment using current workspace authority.",
+        "followUp": [
+          "SCOPE-06",
+          "SYNC-02"
+        ],
+        "endpoints": [
+          "GET /api/workspaces/:workspaceId/organization/analytics/exports",
+          "POST /api/workspaces/:workspaceId/organization/analytics/exports",
+          "GET /api/workspaces/:workspaceId/organization/analytics/exports/:id/download"
         ]
       },
       "frontend/src/components/dashboard/AccountOrganizationNotifications.jsx": {
@@ -85083,12 +85245,12 @@
   },
   "counts": {
     "routes": 71,
-    "registeredEndpoints": 197,
-    "controlDeclarations": 1882,
-    "routeReachableDeclarations": 1145,
-    "controlFiles": 236,
+    "registeredEndpoints": 200,
+    "controlDeclarations": 1884,
+    "routeReachableDeclarations": 1147,
+    "controlFiles": 237,
     "states": {
-      "connected": 1056,
+      "connected": 1058,
       "preview": 18,
       "missing": 58,
       "intentionally-unreleased": 750

@@ -596,6 +596,7 @@ model LocalMigrationItem {
 /// Explicit membership linking a person to a workspace with a role/purpose.
 /// Unique constraint prevents duplicate membership; source/version are tracked.
 model WorkspaceMembership {
+  organizationReportExports OrganizationReportExport[]
   organizationNotificationReads OrganizationNotificationRead[]
   organizationNotificationPositions OrganizationNotificationPosition[]
   organizationAnalyticsPositions OrganizationAnalyticsPosition[]
@@ -741,9 +742,37 @@ model OrganizationAnalyticsSnapshot {
   cohort          OrganizationCohort? @relation(fields: [cohortId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
   positions       OrganizationAnalyticsPosition[] @relation("AnalyticsSelectedSnapshot")
   historyPositions OrganizationAnalyticsPosition[] @relation("AnalyticsHistoryAnchor")
+  reportExports   OrganizationReportExport[]
 
+  @@unique([id, workspaceId, approvalId, sourceRevision], map: "organization_analytics_snapshot_export_reference")
   @@index([workspaceId, approvalId, capturedAt(sort: Desc), id(sort: Desc)], map: "organization_analytics_snapshot_page")
   @@map("organization_analytics_snapshots")
+}
+
+model OrganizationReportExport {
+  id             String   @id
+  snapshotId     String   @db.Uuid @map("snapshot_id")
+  workspaceId    String   @map("workspace_id")
+  approvalId     String   @map("approval_id")
+  sourceRevision String   @map("source_revision")
+  membershipId   String   @map("membership_id")
+  state          String   @default("queued")
+  requestedAt    DateTime @default(now()) @db.Timestamptz(3) @map("requested_at")
+  updatedAt      DateTime @default(now()) @db.Timestamptz(3) @map("updated_at")
+  deadlineAt     DateTime @default(dbgenerated("(CURRENT_TIMESTAMP + '00:30:00'::interval)")) @db.Timestamptz(3) @map("deadline_at")
+  dueAt          DateTime? @default(now()) @db.Timestamptz(3) @map("due_at")
+  lease          String?  @db.Uuid
+  attempt        Int      @default(0)
+  generation     String?
+  digest         String?
+  byteSize       Int?     @map("byte_size")
+  downloadUntil  DateTime? @db.Timestamptz(3) @map("download_until")
+  membership     WorkspaceMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  snapshot       OrganizationAnalyticsSnapshot @relation(fields: [snapshotId, workspaceId, approvalId, sourceRevision], references: [id, workspaceId, approvalId, sourceRevision], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([membershipId, approvalId, snapshotId, requestedAt(sort: Desc), id(sort: Desc)], map: "organization_report_export_member_history")
+  @@index([snapshotId], map: "organization_report_export_snapshot")
+  @@map("organization_report_exports")
 }
 
 model OrganizationAnalyticsPosition {

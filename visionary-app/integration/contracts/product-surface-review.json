@@ -193,6 +193,14 @@
       "followUp": ["SCOPE-06", "SYNC-02"],
       "endpoints": ["GET /api/workspaces/:workspaceId/organization/analytics", "GET /api/workspaces/:workspaceId/organization/insights", "POST /api/workspaces/:workspaceId/organization/analytics/position"]
     },
+    "frontend/src/components/dashboard/OrganizationReportExport.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Restores the export job for the saved snapshot and downloads an audited attachment using current workspace authority.",
+      "followUp": ["SCOPE-06", "SYNC-02"],
+      "endpoints": ["GET /api/workspaces/:workspaceId/organization/analytics/exports", "POST /api/workspaces/:workspaceId/organization/analytics/exports", "GET /api/workspaces/:workspaceId/organization/analytics/exports/:id/download"]
+    },
     "frontend/src/components/dashboard/AccountOrganizationNotifications.jsx": {
       "profile": "authenticated-account",
       "state": "connected",

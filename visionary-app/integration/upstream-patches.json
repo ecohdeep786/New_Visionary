@@ -900,6 +900,22 @@
           "afterSha256": "cdd085b40a5138477f8c0001cc17e170cdb881e0213f4fa67ce8d2e8eddada83"
         }
       ]
+    },
+    {
+      "id": "2026-12-09-organization-report-exports",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, section 6.9 and organization export delivery requirements.",
+      "reason": "Bind durable organization report jobs to their current membership and pinned analytics snapshot.",
+      "diff": "integration/upstream-patches/2026-12-09-organization-report-exports.patch",
+      "diffSha256": "285050c976e696ba6c9e83e34767c6c42f3febb47a96715ba05a81793e464da0",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "cdd085b40a5138477f8c0001cc17e170cdb881e0213f4fa67ce8d2e8eddada83",
+          "afterSha256": "6615665c2104f2c8711a76bb606bbb853281c909ba857441bc0d12a116b83d56"
+        }
+      ]
     }
   ]
 }

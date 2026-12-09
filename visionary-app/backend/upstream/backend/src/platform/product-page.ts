@@ -27,6 +27,7 @@ import { CohortController } from '../organization/cohort.controller';
 import { OrganizationCurriculumController } from '../organization/organization-curriculum.controller';
 import { OrganizationAnalyticsController } from '../organization/organization-analytics.controller';
 import { OrganizationNotificationsController } from '../organization/organization-notifications.controller';
+import { OrganizationExportController } from '../organization/organization-export.controller';
 import { OrganizationController } from '../organization/organization.controller';
 import { PrivacyJobsController } from '../privacycore/privacy-jobs.controller';
 
@@ -68,6 +69,7 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
   const organizationCurriculum = app.get(OrganizationCurriculumController);
   const organizationAnalytics = app.get(OrganizationAnalyticsController);
   const organizationNotifications = app.get(OrganizationNotificationsController);
+  const organizationExports = app.get(OrganizationExportController);
   return async (req: Request): Promise<RenderedPage> => {
     const url = new URL(origin);
     const requested = req.originalUrl;
@@ -170,6 +172,8 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
         if (organizationPath) return organizationPath[2] === 'people'
           ? await organization.people(scoped, organizationPath[1], query) : await organization.audit(scoped, organizationPath[1], query);
         if (resource.pathname === '/account/privacy/requests') return await privacy.requests(scoped);
+        const reportExportPath = /^\/workspaces\/([A-Za-z0-9_-]+)\/organization\/analytics\/exports$/.exec(resource.pathname);
+        if (reportExportPath) return await organizationExports.status(scoped, reportExportPath[1], query);
         const notificationPath = /^\/workspaces\/([A-Za-z0-9_-]+)\/organization\/notifications(\/summary)?$/.exec(resource.pathname);
         if (notificationPath) return notificationPath[2] ? await organizationNotifications.summary(scoped, notificationPath[1])
           : await organizationNotifications.list(scoped, notificationPath[1], query);

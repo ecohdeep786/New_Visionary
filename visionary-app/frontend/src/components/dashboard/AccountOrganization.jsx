@@ -15,7 +15,7 @@ const sourceNames = { all: 'All sources', membership: 'Membership', workspace: '
 const actorNames = {
   you: 'You', owner: 'Owner', member: 'Member', reviewer: 'Institution reviewer', system: 'System', former: 'Former member',
 };
-const targetNames = { invitation: 'Invitation', workspace: 'Workspace', institutionApproval: 'Institution approval', membership: 'Membership', billingSeatRequest: 'Seat request', organizationCohort: 'Cohort', organizationCurriculum: 'Curriculum assignment', organizationAnalytics: 'Analytics snapshot' };
+const targetNames = { invitation: 'Invitation', workspace: 'Workspace', institutionApproval: 'Institution approval', membership: 'Membership', billingSeatRequest: 'Seat request', organizationCohort: 'Cohort', organizationCurriculum: 'Curriculum assignment', organizationAnalytics: 'Analytics snapshot', organizationReportExport: 'Report export' };
 const outcomes = { SUCCESS: 'Succeeded', FAILED: 'Failed', DENIED: 'Denied' };
 const denied = cause => [401, 403, 404].includes(cause?.status);
 const dateLabel = (locale, stamp) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(stamp));

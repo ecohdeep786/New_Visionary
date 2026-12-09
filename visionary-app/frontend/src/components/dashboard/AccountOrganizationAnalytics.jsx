@@ -7,6 +7,7 @@ import { analyticsPeriods, organizationAnalyticsClient, organizationAnalyticsKey
   organizationAnalyticsSelection } from '@/services/organizationAnalyticsClient';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
+import OrganizationReportExport from './OrganizationReportExport';
 
 const currentAccount = () => firebaseAuth.currentProfile()?.id;
 const unauthorized = error => [401, 403, 404].includes(error?.status);
@@ -21,7 +22,8 @@ export default function AccountOrganizationAnalytics({ account, active, locale, 
   const title = t(mode === 'insights' ? 'Organization insights' : 'Organization analytics');
   const canRead = account?.account_features?.organization_analytics && active && !active.isPersonal && ['OWNER', 'ADMIN'].includes(active.role);
   return <div className="v-page" lang={locale}>
-    {canRead ? <AnalyticsPage key={account.id + ':' + active.id + ':' + mode} uid={account.id} workspace={active.id} {...{ mode, locale, t, title }} /> :
+    {canRead ? <AnalyticsPage key={account.id + ':' + active.id + ':' + mode} uid={account.id} workspace={active.id}
+      canExport={account.account_features.organization_report_exports === true} {...{ mode, locale, t, title }} /> :
       <AnalyticsAccess {...{ t, title }} />}
   </div>;
 }
@@ -35,7 +37,7 @@ function AnalyticsAccess({ t, title }) {
   </>;
 }
 
-function AnalyticsPage({ uid, workspace, mode, locale, t, title }) {
+function AnalyticsPage({ uid, workspace, mode, locale, t, title, canExport }) {
   const [params] = useSearchParams();
   const selection = useMemo(() => organizationAnalyticsSelection(params), [params]);
   const client = useMemo(() => organizationAnalyticsClient(uid, workspace, currentAccount), [uid, workspace]);
@@ -53,11 +55,11 @@ function AnalyticsPage({ uid, workspace, mode, locale, t, title }) {
       </div>}
     </ProductPanel>
   </>;
-  return <AnalyticsWorkspace {...{ uid, workspace, mode, locale, t, title, client, selection }}
+  return <AnalyticsWorkspace {...{ uid, workspace, mode, locale, t, title, client, selection, canExport }}
     data={query.data} refresh={query.refetch} />;
 }
 
-function AnalyticsWorkspace({ uid, workspace, mode, locale, t, title, client, selection, data, refresh }) {
+function AnalyticsWorkspace({ uid, workspace, mode, locale, t, title, client, selection, data, refresh, canExport }) {
   const navigate = useNavigate();
   const cache = useQueryClient();
   const [busy, setBusy] = useState(false);
@@ -187,6 +189,8 @@ function AnalyticsWorkspace({ uid, workspace, mode, locale, t, title, client, se
       {report.activity ? <ActivityTable {...{ report, t, number, date, blocked, show }} /> :
         <ReportSummary {...{ report, insights, t, number, date }} />}
     </> : <ProductPanel><p className="v-muted">{t('Capture a snapshot to see recorded activity for the selected period.')}</p></ProductPanel>}
+
+    {report && canExport && <OrganizationReportExport key={report.id + ':' + report.sourceRevision} {...{ uid, workspace, report, locale }} />}
 
     <ProductPanel aria-labelledby="analytics-history-title">
       <h2 id="analytics-history-title" className="text-lg font-medium">{t('Snapshot history')}</h2>

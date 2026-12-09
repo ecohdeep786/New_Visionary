@@ -12,6 +12,7 @@ import { seatHistoryCursor, seatRequestsClient, seatRequestsKey } from './servic
 import { cohortSelection, cohortsClient, cohortsKey } from './services/organizationCohortsClient';
 import { organizationCurriculumClient, organizationCurriculumKey, organizationCurriculumSelection } from './services/organizationCurriculumClient';
 import { organizationAnalyticsClient, organizationAnalyticsKey, organizationAnalyticsSelection } from './services/organizationAnalyticsClient';
+import { organizationExportClient, organizationExportKey } from './services/organizationExportClient';
 import { organizationInboxAccess, organizationNoticeKey, organizationNoticeSelection, organizationNoticeSummaryKey,
   organizationNotificationMode, organizationNotificationsClient } from './services/organizationNotificationsClient';
 import { auditSelection, orgAuditKey, organizationClient, orgPeopleKey, peopleSelection } from './services/organizationClient';
@@ -129,7 +130,15 @@ async function learningPage(url, account, workspace, read, preference) {
       const mode = pathname === '/dashboard/insights' ? 'insights' : 'analytics';
       const selection = organizationAnalyticsSelection(searchParams);
       const analytics = organizationAnalyticsClient(uid, workspaceId, currentAccount, read);
-      addQuery(organizationAnalyticsKey(uid, workspaceId, mode, selection), analytics.list(mode, selection));
+      const analyticsResult = analytics.list(mode, selection);
+      addQuery(organizationAnalyticsKey(uid, workspaceId, mode, selection), analyticsResult);
+      if (account.account_features.organization_report_exports) {
+        const { report } = await analyticsResult.catch(() => ({}));
+        if (report) {
+          const exports = organizationExportClient(uid, workspaceId, report.id, report.sourceRevision, currentAccount, read);
+          addQuery(organizationExportKey(uid, workspaceId, report.id, report.sourceRevision), exports.status());
+        }
+      }
     }
     if (pathname === '/dashboard/audit') {
       const selection = auditSelection(searchParams);

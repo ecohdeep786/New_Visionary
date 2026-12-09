@@ -251,6 +251,16 @@
       "serverDeadlineMs": 25000,
       "wireFormat": "JSON attachment"
     },
+    "organization-export-download": {
+      "requestBytes": 0,
+      "responseBytes": 65536,
+      "depth": 1,
+      "arrayItems": 1,
+      "objectKeys": 1,
+      "clientDeadlineMs": 120000,
+      "serverDeadlineMs": 25000,
+      "wireFormat": "JSON attachment"
+    },
     "saved-file-download": {
       "requestBytes": 0,
       "responseBytes": 26214400,
@@ -315,6 +325,9 @@
     "GET /api/workspaces/:workspaceId/organization/analytics": "existing-json",
     "GET /api/workspaces/:workspaceId/organization/insights": "existing-json",
     "POST /api/workspaces/:workspaceId/organization/analytics/position": "existing-json",
+    "GET /api/workspaces/:workspaceId/organization/analytics/exports": "existing-json",
+    "POST /api/workspaces/:workspaceId/organization/analytics/exports": "existing-json",
+    "GET /api/workspaces/:workspaceId/organization/analytics/exports/:id/download": "organization-export-download",
     "GET /api/workspaces/:workspaceId/organization/notifications": "existing-json",
     "GET /api/workspaces/:workspaceId/organization/notifications/summary": "existing-json",
     "POST /api/workspaces/:workspaceId/organization/notifications": "existing-json",

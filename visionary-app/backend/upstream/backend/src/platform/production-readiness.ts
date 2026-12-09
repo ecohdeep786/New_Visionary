@@ -5,6 +5,8 @@ import { verifyCohortAccess } from '../organization/cohort.service';
 import { verifyOrganizationCurriculumAccess } from '../organization/organization-curriculum.service';
 import { verifyOrganizationAnalyticsAccess } from '../organization/organization-analytics.service';
 import { verifyOrganizationNotificationsAccess } from '../organization/organization-notifications.service';
+import { organizationExportsEnabled } from '../organization/organization-export.contract';
+import { verifyOrganizationExportAccess } from '../organization/organization-export.service';
 import { verifyOrganizationAccess } from '../organization/organization.service';
 import { verifyCareerAccess } from '../career/career-database';
 import { verifyAccountUpdatesAccess } from '../notifications/account-updates.store';
@@ -251,6 +253,7 @@ export function productionReadiness(
         if (config.get('DATA_ORGANIZATION_CURRICULUM_ENABLED') === 'true') await verifyOrganizationCurriculumAccess(tx);
         if (config.get('DATA_ORGANIZATION_ANALYTICS_ENABLED') === 'true') await verifyOrganizationAnalyticsAccess(tx);
         if (config.get('DATA_ORGANIZATION_NOTIFICATIONS_ENABLED') === 'true') await verifyOrganizationNotificationsAccess(tx);
+        if (organizationExportsEnabled(config)) await verifyOrganizationExportAccess(tx);
         if (config.get('DATA_CAREER_ENABLED') === 'true') await verifyCareerAccess(tx);
         if (config.get('DATA_NOTIFICATIONS_ENABLED') === 'true') await verifyAccountUpdatesAccess(tx, 'notifications');
         if (config.get('DATA_SUPPORT_CASES_ENABLED') === 'true') await verifyAccountUpdatesAccess(tx, 'support');
@@ -286,10 +289,12 @@ export function productionReadiness(
       const bucket = config.get<string>('DATA_PROJECT_UPLOAD_BUCKET');
       if (bucket !== project + '-file-quarantine') throw Error('Cloud Storage binding is unavailable.');
       await checkCloudStorage(bucket, signal);
-      if (config.get('DATA_PRIVACY_EXPORTS_ENABLED') === 'true') {
+      const personalExports = config.get('DATA_PRIVACY_EXPORTS_ENABLED') === 'true';
+      if (personalExports || organizationExportsEnabled(config)) {
         const exportsBucket = config.get<string>('DATA_PRIVACY_EXPORT_BUCKET');
         if (exportsBucket !== project + '-privacy-exports') throw Error('Private export bucket binding is unavailable.');
-        await checkCloudStorage(exportsBucket, signal, fetch, 'account-exports/v1/readiness');
+        if (personalExports) await checkCloudStorage(exportsBucket, signal, fetch, 'account-exports/v1/readiness');
+        if (organizationExportsEnabled(config)) await checkCloudStorage(exportsBucket, signal, fetch, 'organization-exports/v1/readiness');
       }
     },
   }, unavailable => console.log(JSON.stringify({

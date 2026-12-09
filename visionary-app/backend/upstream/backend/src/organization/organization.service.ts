@@ -31,6 +31,8 @@ const topics = {
   'organization.cohort.member_added': 'membership', 'organization.cohort.member_removed': 'membership',
   'organization.curriculum.assigned': 'curriculum', 'organization.curriculum.withdrawn': 'curriculum',
   'organization.analytics.captured': 'workspace',
+  'organization.report_export.requested': 'workspace', 'organization.report_export.ready': 'workspace',
+  'organization.report_export.failed': 'workspace', 'organization.report_export.download_authorized': 'workspace',
 } as const;
 const topicSQL = Prisma.join(Object.entries(topics).map(([operation, source]) => Prisma.sql`(${operation}, ${source})`));
 const digest = (parts: unknown[]) => createHash('sha256').update(JSON.stringify(parts)).digest('hex');
@@ -204,7 +206,7 @@ export class OrganizationService {
       const entries = result.page.map(row => ({
         id: row.id, source: row.source, operation: row.operation, outcome: row.outcome, actorKind: row.actorKind,
         actorName: row.actor && ['owner', 'member'].includes(row.actorKind) ? names.get(row.actor) ?? null : null,
-        target: ['invitation', 'workspace', 'institutionApproval', 'membership', 'billingSeatRequest', 'organizationCohort', 'organizationCurriculum', 'organizationAnalytics'].includes(row.resourceType) ? row.resourceType : 'workspace',
+        target: ['invitation', 'workspace', 'institutionApproval', 'membership', 'billingSeatRequest', 'organizationCohort', 'organizationCurriculum', 'organizationAnalytics', 'organizationReportExport'].includes(row.resourceType) ? row.resourceType : 'workspace',
         reference: row.resourceId && organizationId.test(row.resourceId) ? row.resourceId : null, at: row.at.toISOString(),
       }));
       const eventId = entries.some(row => row.id === position.eventId) ? position.eventId : null;
