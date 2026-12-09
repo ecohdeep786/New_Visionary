@@ -12,11 +12,10 @@ const voidTags = new Set(['br', 'col', 'hr']);
 const escaped = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
 const escapeHtml = text => text.replace(/[&<>"]/g, letter => escaped[letter]);
 const utf8 = text => Buffer.byteLength(text, 'utf8');
+const previewLimit = 32768;
 const csp = "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'";
 
-function staticPreview(files) {
-  const html = files.get('index.html');
-  if (html === undefined) return null;
+function staticPreview(html, files) {
   const document = parse(html);
   const root = document.childNodes.find(node => node.tagName === 'html');
   const head = root?.childNodes.find(node => node.tagName === 'head');
@@ -49,7 +48,7 @@ function staticPreview(files) {
     '<meta http-equiv="Content-Security-Policy" content="' + escapeHtml(csp) + '">' +
     '<style>' + styles.join('\n').replaceAll('<', '\\3c ') + '</style></head><body>' +
     (body?.childNodes ?? []).map(node => markup(node, 0)).join('') + '</body></html>';
-  return utf8(preview) > 32768 ? null : preview;
+  return utf8(preview) > previewLimit ? null : preview;
 }
 
 function boundedLog(events) {
@@ -70,7 +69,7 @@ function boundedLog(events) {
   };
 }
 
-async function executeModule(files, log) {
+async function executeModule(files, log, render) {
   const QuickJS = await getQuickJS();
   const runtime = QuickJS.newRuntime();
   const deadline = performance.now() + 1400;
@@ -113,6 +112,12 @@ async function executeModule(files, log) {
     } finally {
       consoleObject.dispose();
     }
+    const renderPreview = vm.newFunction('renderPreview', (...args) => {
+      if (args.length !== 1 || vm.typeof(args[0]) !== 'string') throw new TypeError('Provide an HTML string.');
+      render(vm.getString(args[0]));
+    });
+    try { vm.setProp(vm.global, 'renderPreview', renderPreview); }
+    finally { renderPreview.dispose(); }
     const evaluation = vm.evalCode(files.get('index.js'), 'index.js', { type: 'module' });
     if (evaluation.error) {
       evaluation.error.dispose();
@@ -151,14 +156,22 @@ async function runSource(sources) {
   const files = new Map(sources.map(({ path, text }) => [path, text]));
   const events = [];
   const log = boundedLog(events);
-  let preview = null;
-  if (files.has('index.html')) {
-    preview = staticPreview(files);
-    if (!preview) return { code: 'preview_limit', events, preview: null };
-    log('stdout', 'Prepared a static preview from index.html.');
+  let generated;
+  let exceedsLimit = false;
+  if (files.has('index.js')) {
+    const result = await executeModule(files, log, html => {
+      if (utf8(html) > previewLimit) exceedsLimit = true;
+      else generated = html;
+    });
+    if (result !== 'ok') return { code: result, events, preview: null };
+    if (exceedsLimit) return { code: 'preview_limit', events, preview: null };
   }
-  const code = files.has('index.js') ? await executeModule(files, log) : preview ? 'ok' : 'source_unavailable';
-  return { code, events, preview: code === 'ok' ? preview : null };
+  const html = generated ?? files.get('index.html');
+  if (html === undefined) return { code: files.has('index.js') ? 'ok' : 'source_unavailable', events, preview: null };
+  const preview = staticPreview(html, files);
+  if (!preview) return { code: 'preview_limit', events, preview: null };
+  log('stdout', generated === undefined ? 'Prepared a static preview from index.html.' : 'Prepared a static preview from index.js.');
+  return { code: 'ok', events, preview };
 }
 
 if (require.main === module) {

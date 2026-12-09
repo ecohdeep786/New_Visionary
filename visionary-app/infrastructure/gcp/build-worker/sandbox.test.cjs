@@ -25,6 +25,35 @@ test('compiles a static preview with local CSS and removes active HTML controls'
   assert.doesNotMatch(result.preview, /<form|<input|https:\/\//);
 });
 
+test('renders a JavaScript result from pinned project modules through the HTML policy', async () => {
+  const result = await executeSandbox([
+    { path: 'index.html', text: '<main><h1>Fallback page</h1></main>' },
+    { path: 'index.js', text: `import { count } from './notes.js';
+      const total = await Promise.resolve(count);
+      renderPreview('<link rel="stylesheet" href="report.css"><main><h1>Specimens: ' + total + '</h1><script>example()</script></main>');` },
+    { path: 'notes.js', text: 'export const count = 3;' },
+    { path: 'report.css', text: 'main { padding: 1rem; }' },
+  ]);
+  assert.equal(result.code, 'ok');
+  assert.match(result.preview, /<h1>Specimens: 3<\/h1>/);
+  assert.match(result.preview, /main \{ padding: 1rem; \}/);
+  assert.match(result.preview, /default-src 'none'/);
+  assert.doesNotMatch(result.preview, /Fallback page|<script/);
+});
+
+test('withholds generated HTML after errors and enforces the input and output limits', async () => {
+  const failed = await executeSandbox([{ path: 'index.js', text: "renderPreview('<h1>Partial</h1>'); throw Error('incomplete');" }]);
+  assert.equal(failed.code, 'program_error');
+  assert.equal(failed.preview, null);
+  const invalid = await executeSandbox([{ path: 'index.js', text: "renderPreview({ title: 'Invalid' });" }]);
+  assert.equal(invalid.code, 'program_error');
+  const large = await executeSandbox([{ path: 'index.js', text: "renderPreview('a'.repeat(32769));" }]);
+  assert.equal(large.code, 'preview_limit');
+  const escaped = await executeSandbox([{ path: 'index.js', text: "renderPreview('<p>' + '&'.repeat(8000) + '</p>');" }]);
+  assert.equal(escaped.code, 'preview_limit');
+  assert.equal(escaped.preview, null);
+});
+
 test('bounds guest wall time and console output', async () => {
   const expired = await executeSandbox([{ path: 'index.js', text: 'while (true) {}' }]);
   assert.equal(expired.code, 'time_limit');

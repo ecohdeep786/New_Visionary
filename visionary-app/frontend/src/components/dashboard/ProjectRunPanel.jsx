@@ -174,7 +174,8 @@ export default function ProjectRunPanel({ id, client, locale, seed, selected, he
     <header className="v-project-run-header">
       <div>
         <h2 id={panelId}>{t('Runs')}</h2>
-        <p className="v-muted text-sm">{t('Run saved HTML or JavaScript. HTML previews are static.')}</p>
+        <p className="v-muted text-sm">{t('Run saved HTML or JavaScript.')}</p>
+        <p className="v-muted text-sm">{t('Use {helper} in index.js to generate a static preview.', { helper: 'renderPreview(html)' })}</p>
       </div>
       <ProductAction variant="primary" busy={busy} disabled={!request && (!list?.ready || !canRun || hasActive)} onClick={start}>
         <Play size={16} aria-hidden="true" />
