@@ -9,6 +9,9 @@ import { organizationExportsEnabled } from '../organization/organization-export.
 import { verifyOrganizationExportAccess } from '../organization/organization-export.service';
 import { verifyOrganizationAccess } from '../organization/organization.service';
 import { verifyCareerAccess } from '../career/career-database';
+import { guardianReviewers } from '../guardian/guardian.contract';
+import { verifyGuardianAccess } from '../guardian/guardian.database';
+import { guardianLearningQueries } from '../learning/learning.service';
 import { verifyAccountUpdatesAccess } from '../notifications/account-updates.store';
 import type { Prisma } from '@prisma/client';
 import { FieldPath, type Firestore } from 'firebase-admin/firestore';
@@ -255,6 +258,10 @@ export function productionReadiness(
         if (config.get('DATA_ORGANIZATION_NOTIFICATIONS_ENABLED') === 'true') await verifyOrganizationNotificationsAccess(tx);
         if (organizationExportsEnabled(config)) await verifyOrganizationExportAccess(tx);
         if (config.get('DATA_CAREER_ENABLED') === 'true') await verifyCareerAccess(tx);
+        if (config.get('DATA_GUARDIAN_ENABLED') === 'true') {
+          guardianReviewers(config);
+          await verifyGuardianAccess(tx);
+        }
         if (config.get('DATA_NOTIFICATIONS_ENABLED') === 'true') await verifyAccountUpdatesAccess(tx, 'notifications');
         if (config.get('DATA_SUPPORT_CASES_ENABLED') === 'true') await verifyAccountUpdatesAccess(tx, 'support');
         if (config.get('DATA_PERSONAL_CURRICULUM_ENABLED') === 'true') await checkPublishedCurriculum(tx);
@@ -265,6 +272,11 @@ export function productionReadiness(
       const db = accounts.getDatabase();
       if (config.get('DATA_CONTINUITY_ENABLED') === 'true') await checkLearningIndexes(db);
       else await db.doc('visionary_operational_checks/readiness').get();
+      if (config.get('DATA_GUARDIAN_ENABLED') === 'true') {
+        const sessions = db.collection('visionary_accounts/visionary_readiness/learningSessions');
+        await Promise.all(guardianLearningQueries(sessions, 'visionary_readiness',
+          '2000-01-01T00:00:00.000Z', '2000-01-02T00:00:00.000Z').map(query => query.get()));
+      }
     },
     ...(config.get('DATA_CONTINUITY_ENABLED') === 'true' ? {
       async projectSql() {

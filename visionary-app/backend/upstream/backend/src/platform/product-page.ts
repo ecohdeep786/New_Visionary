@@ -20,6 +20,7 @@ import { GuideController } from '../guide/guide.controller';
 import { ClassroomController } from '../classroom/classroom.controller';
 import { CareerController } from '../career/career.controller';
 import { PortfolioController } from '../career/portfolio.controller';
+import { GuardianController } from '../guardian/guardian.controller';
 import { NotificationController } from '../notifications/notification.controller';
 import { SupportController } from '../notifications/support.controller';
 import { SeatRequestController } from '../organization/seat-request.controller';
@@ -60,6 +61,7 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
   const classrooms = app.get(ClassroomController);
   const career = app.get(CareerController);
   const portfolio = app.get(PortfolioController);
+  const guardians = app.get(GuardianController);
   const notifications = app.get(NotificationController);
   const support = app.get(SupportController);
   const privacy = app.get(PrivacyJobsController);
@@ -177,6 +179,19 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
         const notificationPath = /^\/workspaces\/([A-Za-z0-9_-]+)\/organization\/notifications(\/summary)?$/.exec(resource.pathname);
         if (notificationPath) return notificationPath[2] ? await organizationNotifications.summary(scoped, notificationPath[1])
           : await organizationNotifications.list(scoped, notificationPath[1], query);
+        const guardianPath = /^\/workspaces\/([A-Za-z0-9_-]+)\/guardian\/(.+)$/.exec(resource.pathname);
+        if (guardianPath) {
+          const [, workspace, route] = guardianPath;
+          if (route === 'links') return await guardians.links(scoped, workspace, query);
+          if (route === 'children') return await guardians.children(scoped, workspace, query);
+          if (route === 'notifications') return await guardians.notifications(scoped, workspace, query);
+          const child = /^children\/([a-f\d-]+)\/reports$/.exec(route);
+          if (child) return await guardians.reports(scoped, workspace, child[1], query);
+          const question = /^questions\/([a-f\d-]+)$/.exec(route);
+          if (question) return await guardians.question(scoped, workspace, question[1]);
+          const review = /^links\/([a-f\d-]+)\/review$/.exec(route);
+          if (review) return await guardians.review(scoped, workspace, review[1]);
+        }
         if (resource.pathname === '/account/notifications') return await notifications.inbox(scoped, query);
         if (resource.pathname === '/account/notifications/summary') return await notifications.summary(scoped);
         if (resource.pathname === '/account/support/cases') return await support.cases(scoped, query);

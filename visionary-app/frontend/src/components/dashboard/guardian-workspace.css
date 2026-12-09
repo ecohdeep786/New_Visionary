@@ -1,0 +1,20 @@
+.v-guardian-flow {
+  max-width: 64rem;
+  margin-inline: auto;
+}
+
+.v-guardian-flow .v-field,
+.v-guardian-flow .v-notice,
+.v-guardian-flow .v-product-action {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.v-guardian-flow .v-product-action {
+  white-space: normal;
+}
+
+.v-guardian-flow .v-details-body {
+  min-inline-size: 0;
+}

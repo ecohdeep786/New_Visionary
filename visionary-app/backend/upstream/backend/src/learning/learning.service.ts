@@ -11,6 +11,12 @@ import { isSavedLearningPosition, learningCheckpoint, resumeStepFor, type SavedL
 import { changePractice, practiceView, type AuthoredExample } from './learning-example-practice';
 import { migrationDigest, migrationUnit, type LegacyLearningUnit } from '../migration/local-migration.contract';
 
+export function guardianLearningQueries(sessions: Query, workspaceId: string, from: string, cutOff: string) {
+  const started = sessions.where('workspaceId', '==', workspaceId).where('status', '==', 'active')
+    .where('createdAt', '>=', from).where('createdAt', '<', cutOff);
+  return [started.count(), started.where('loop.phase', '==', 'check_passed').count()] as const;
+}
+
 const digest = (value: string) => createHash('sha256').update(value).digest('hex');
 const now = () => new Date().toISOString();
 const referenceText = (value: unknown, maximum: number): value is string =>
@@ -388,6 +394,24 @@ export class LearningService {
       }
       return { sessionId: latest.id, example: session.authoredExample, round: practice.round, total: practice.total };
     }, { readOnly: true });
+  }
+
+  // The consent writer receives aggregate counts only. Guardian reads use the fixed SQL snapshot.
+  async captureGuardianCounts(uid: string, workspaceId: string, period: { from: string; to: string }, captureTime: Date) {
+    return this.stored(async () => {
+      const end = Math.min(+captureTime, Date.parse(period.to + 'T00:00:00.000Z') + 86400_000);
+      const db = this.accounts.getDatabase();
+      const [sessions, checks] = guardianLearningQueries(this.sessions(db, uid), workspaceId,
+        period.from + 'T00:00:00.000Z', new Date(end).toISOString());
+      return db.runTransaction(async tx => {
+        const total = (await tx.get(sessions)).data().count;
+        const passed = (await tx.get(checks)).data().count;
+        if (!Number.isSafeInteger(total) || !Number.isSafeInteger(passed) || total < 0 || passed < 0 || passed > total || total > 2147483647) {
+          throw new ServiceUnavailableException('Report counts could not be confirmed.');
+        }
+        return { lessons: total, passed };
+      }, { readOnly: true });
+    });
   }
 
   async recentHistory(uid: string, workspaceId: string, after?: { updatedAt: string; id: string }) {

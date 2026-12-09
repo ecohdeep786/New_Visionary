@@ -201,6 +201,55 @@
       "followUp": ["SCOPE-06", "SYNC-02"],
       "endpoints": ["GET /api/workspaces/:workspaceId/organization/analytics/exports", "POST /api/workspaces/:workspaceId/organization/analytics/exports", "GET /api/workspaces/:workspaceId/organization/analytics/exports/:id/download"]
     },
+    "frontend/src/components/dashboard/AccountGuardian.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Server-renders scoped links, reports and family notifications and refreshes their current authority.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/guardian/links",
+        "GET /api/workspaces/:workspaceId/guardian/children",
+        "GET /api/workspaces/:workspaceId/guardian/notifications",
+        "POST /api/workspaces/:workspaceId/guardian/notifications"
+      ]
+    },
+    "frontend/src/components/dashboard/GuardianConnections.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Records learner invitations, claims, independent relationship review, consent and revocation through the owning server.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/guardian/links",
+        "POST /api/workspaces/:workspaceId/guardian/links",
+        "GET /api/workspaces/:workspaceId/guardian/links/:linkId/review",
+        "POST /api/workspaces/:workspaceId/guardian/links/:linkId/revoke"
+      ]
+    },
+    "frontend/src/components/dashboard/GuardianReports.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Shows fixed reports and saved report questions. Position is revisioned and revocation closes the report.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/guardian/children",
+        "GET /api/workspaces/:workspaceId/guardian/children/:childId/reports",
+        "POST /api/workspaces/:workspaceId/guardian/reports/position",
+        "POST /api/workspaces/:workspaceId/guardian/children/:childId/questions",
+        "GET /api/workspaces/:workspaceId/guardian/questions/:questionId"
+      ]
+    },
     "frontend/src/components/dashboard/AccountOrganizationNotifications.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
@@ -1802,13 +1851,17 @@
       ]
     },
     "frontend/src/pages/dashboard/AccountRelationships.jsx": {
-      "profile": "client-presentation",
-      "state": "intentionally-unreleased",
-      "execution": "client",
-      "reason": "Displays relationship and consent boundaries separately from workspace membership.",
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Selects the verified guardian connection and report surfaces in a personal workspace.",
       "followUp": [
         "SCOPE-06",
-        "PLAT-01"
+        "SYNC-02"
+      ],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/guardian/links",
+        "GET /api/workspaces/:workspaceId/guardian/children"
       ]
     },
     "frontend/src/pages/dashboard/AccountWorkspaceUpdates.jsx": {
@@ -3516,8 +3569,8 @@
     },
     {
       "id": "parent-support-and-summary",
-      "state": "preview",
-      "execution": "browser-local",
+      "state": "connected",
+      "execution": "server",
       "routes": [
         "/dashboard/child",
         "/dashboard/reports"
@@ -3525,12 +3578,24 @@
       "files": [
         "frontend/src/pages/dashboard/ParentReport.jsx"
       ],
-      "reason": "Parent summaries and support actions require verified guardian scope, current consent and server-owned reports; billing Family access does not grant them.",
+      "reason": "A reviewed relationship and explicit consent bound fixed progress reports. The server owns report questions, resume state and revocation.",
       "followUp": [
         "ROLE-04",
         "ROLE-05"
       ],
-      "endpoints": []
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/guardian/links",
+        "POST /api/workspaces/:workspaceId/guardian/links",
+        "GET /api/workspaces/:workspaceId/guardian/links/:linkId/review",
+        "POST /api/workspaces/:workspaceId/guardian/links/:linkId/revoke",
+        "GET /api/workspaces/:workspaceId/guardian/children",
+        "GET /api/workspaces/:workspaceId/guardian/children/:childId/reports",
+        "POST /api/workspaces/:workspaceId/guardian/reports/position",
+        "POST /api/workspaces/:workspaceId/guardian/children/:childId/questions",
+        "GET /api/workspaces/:workspaceId/guardian/questions/:questionId",
+        "GET /api/workspaces/:workspaceId/guardian/notifications",
+        "POST /api/workspaces/:workspaceId/guardian/notifications"
+      ]
     },
     {
       "id": "professional-career-and-portfolio",

@@ -1,4 +1,7 @@
-import { Navigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { firebaseAuth } from '@/api/firebase/authAdapter';
+import { guardianClient, guardianKey, guardianMode, guardianRoute, guardianSelection, loadGuardianPage } from '@/services/guardianClient';
 import { ArrowRight } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
@@ -82,12 +85,41 @@ function RoleOverview({ role, locale }) {
   </details>;
 }
 
+function FamilyHome({ account, context, priority, params }) {
+  const { personId, workspaceId, locale } = context;
+  const selection = guardianSelection(params);
+  const current = useQuery({
+    queryKey: guardianKey(personId, workspaceId, 'home', selection),
+    queryFn: ({ signal }) => loadGuardianPage(guardianClient(personId, workspaceId, () => firebaseAuth.currentProfile()?.id),
+      'home', selection, account, signal),
+    retry: false, staleTime: 0, refetchOnWindowFocus: 'always',
+  });
+  const list = current.isError ? null : current.data?.list;
+  const saved = list?.position;
+  const selected = list?.items.find(item => item.state === 'active' && item.id === saved?.linkId)
+    ?? list?.items.find(item => item.state === 'active');
+  if (!selected) return <HomePriority role="parent" priority={priority} locale={locale} />;
+  const resume = selected.id === saved?.linkId;
+  return <HomePriority role="parent" locale={locale} priority={{
+    title: resume ? 'Your report is ready to resume' : 'A shared report is ready',
+    detail: selected.learnerName,
+    action: { label: resume ? 'Continue report' : 'Open report', path: guardianRoute('reports', {
+      child: selected.id, ...(resume && { period: saved.snapshotId, section: saved.section, question: saved.questionId }),
+    }) },
+    alternative: { label: 'View children', path: guardianRoute('children') },
+    reason: resume ? 'Your place is saved to your account.' : 'View the period shared with you.',
+    source: 'Shared learning report',
+  }} />;
+}
+
 export default function AccountRoleHome() {
   const { account } = useAuth();
   const { ctx, active, presentation } = useWorkspace();
   const { role, locale } = ctx;
   const copy = homeCopy(locale);
   const [params] = useSearchParams();
+  const { pathname } = useLocation();
+  const family = guardianMode(account, active, pathname) === 'home';
   const recommendation = useContinuityNext(account.id, active.id, role);
   const connectedHome = supportsContinuityHome(role);
   if (role !== 'organization' && ['journey','topic','session'].some(key => params.has(key))) {
@@ -116,14 +148,15 @@ export default function AccountRoleHome() {
     {connectedHome && <ContinueCard role={role} locale={locale} priority={priority} recommendation={recommendation} />}
     {personalStudent && <ConnectedStudentHome account={account} active={active} locale={locale} recommendation={recommendation} />}
     {role === 'student' && !personalStudent && <PersonalLearningWorkspace locale={locale} />}
-    {!connectedHome && <HomePriority role={role} priority={priority} locale={locale} />}
+    {family ? <FamilyHome account={account} context={ctx} priority={priority} params={params} />
+      : !connectedHome && <HomePriority role={role} priority={priority} locale={locale} />}
     {personalStudent && <details className="v-home-module v-home-memory">
       <summary>{copy('Things I remember about you')}</summary>
       <p className="v-muted">{roomCopy(locale).memory}</p>
       <div className="v-home-actions mt-4"><ProductAction to="/dashboard/learn">{copy('Open learning outline')}</ProductAction>
         <ProductAction to="/dashboard/privacy">{copy('Review sharing boundaries')}</ProductAction></div>
     </details>}
-    {role !== 'student' && (role !== 'teacher' || !recommendation.isPending && !recommendation.data?.teaching) &&
+    {!family && role !== 'student' && (role !== 'teacher' || !recommendation.isPending && !recommendation.data?.teaching) &&
       <RoleOverview role={role} locale={locale} />}
     {role !== 'organization' && role !== 'student' && <section className="v-home-guide" aria-labelledby="home-guide">
       <GuideMark size={32} /><div><h2 id="home-guide">Visionary Guide</h2></div>

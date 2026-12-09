@@ -1,4 +1,6 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
+import { guardianMode } from '@/services/guardianClient';
+import AccountGuardian from '@/components/dashboard/AccountGuardian';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { roleNotificationCopy } from '@/lib/roleNotificationCopy';
 import AccountOrganization from '@/components/dashboard/AccountOrganization';
@@ -10,11 +12,13 @@ import { organizationNotificationMode } from '@/services/organizationNotificatio
 import { useAuth } from '@/lib/AuthContext';
 
 export default function AccountWorkspaceUpdates({ audit = false }) {
-  const { ctx: { role, locale } } = useWorkspace();
+  const { ctx: { role, locale }, active } = useWorkspace();
+  const { pathname } = useLocation();
   const { user } = useAuth();
   const t = roleNotificationCopy(locale);
   const unavailable = roomCopy(locale).unavailable;
   if (audit) return <AccountOrganization area="audit" />;
+  if (guardianMode(user, active, pathname) === 'notifications') return <AccountGuardian mode="notifications" />;
   if (organizationNotificationMode(user)) return <AccountOrganizationNotifications />;
   if (user?.account_features?.notifications === true) return <AccountNotificationInbox />;
   const parent = role === 'parent';

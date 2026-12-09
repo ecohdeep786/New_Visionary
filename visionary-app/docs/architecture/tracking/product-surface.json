@@ -5095,6 +5095,7 @@
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/continuityClient.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/guardianClient.js",
         "frontend/src/services/learningResumeClient.js",
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationNotificationsClient.js",
@@ -5134,8 +5135,8 @@
         "frontend/src/components/continuity/ContinueCard.jsx:142:13",
         "frontend/src/components/continuity/ContinueCard.jsx:146:43",
         "frontend/src/components/continuity/ContinueCard.jsx:149:65",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:72:57",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:121:7",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:75:57",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:154:7",
         "frontend/src/components/dashboard/ClassroomAssessment.jsx:16:5",
         "frontend/src/components/dashboard/ClassroomAssessment.jsx:32:5",
         "frontend/src/components/dashboard/ClassroomAssessment.jsx:40:39",
@@ -5358,6 +5359,7 @@
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/continuityClient.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/guardianClient.js",
         "frontend/src/services/learningResumeClient.js",
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationNotificationsClient.js",
@@ -5397,8 +5399,8 @@
         "frontend/src/components/continuity/ContinueCard.jsx:142:13",
         "frontend/src/components/continuity/ContinueCard.jsx:146:43",
         "frontend/src/components/continuity/ContinueCard.jsx:149:65",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:72:57",
-        "frontend/src/components/dashboard/AccountRoleHome.jsx:121:7",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:75:57",
+        "frontend/src/components/dashboard/AccountRoleHome.jsx:154:7",
         "frontend/src/components/dashboard/ClassroomAssessment.jsx:16:5",
         "frontend/src/components/dashboard/ClassroomAssessment.jsx:32:5",
         "frontend/src/components/dashboard/ClassroomAssessment.jsx:40:39",
@@ -8172,13 +8174,17 @@
         "frontend/src/api/firebase/sessionSignal.js",
         "frontend/src/api/firebase/signInMethods.js",
         "frontend/src/components/VisionaryLogo.jsx",
+        "frontend/src/components/dashboard/AccountGuardian.jsx",
         "frontend/src/components/dashboard/AccountOrganization.jsx",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
         "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx",
         "frontend/src/components/dashboard/DashboardLayout.jsx",
         "frontend/src/components/dashboard/DashboardSidebar.jsx",
         "frontend/src/components/dashboard/DashboardTopbar.jsx",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx",
+        "frontend/src/components/dashboard/GuardianConnections.jsx",
+        "frontend/src/components/dashboard/GuardianReports.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/WorkspaceEmptyState.jsx",
@@ -8204,6 +8210,8 @@
         "frontend/src/domain/lessonObjective.ts",
         "frontend/src/domain/workspace.ts",
         "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
+        "frontend/src/hooks/useCareerAction.js",
+        "frontend/src/hooks/useClassroomDraft.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
         "frontend/src/hooks/useWorkspaceAppearance.js",
@@ -8249,6 +8257,7 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/guardianClient.js",
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationNotificationsClient.js",
         "frontend/src/services/organizationPolicy.js",
@@ -8269,6 +8278,9 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:265:7",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:32:7",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:44:27",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:82:9",
         "frontend/src/components/dashboard/AccountOrganization.jsx:60:13",
         "frontend/src/components/dashboard/AccountOrganization.jsx:67:9",
         "frontend/src/components/dashboard/AccountOrganization.jsx:158:7",
@@ -8280,6 +8292,12 @@
         "frontend/src/components/dashboard/AccountOrganization.jsx:192:36",
         "frontend/src/components/dashboard/AccountOrganization.jsx:202:25",
         "frontend/src/components/dashboard/AccountOrganization.jsx:203:25",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:10:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:11:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:20:5",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:25:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:126:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:130:51",
@@ -8320,6 +8338,31 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:27:57",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:28:55",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:31:7",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:51:5",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:52:5",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:56:73",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:58:62",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:103:11",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:104:11",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:106:16",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:132:5",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:133:59",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:134:63",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:135:49",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:169:7",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:171:11",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:178:7",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:179:7",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:185:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:133:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:138:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:151:36",
+        "frontend/src/components/dashboard/GuardianReports.jsx:166:7",
+        "frontend/src/components/dashboard/GuardianReports.jsx:168:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:178:52",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:118:17",
@@ -8329,12 +8372,12 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:15:13",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:18:29",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:22:41",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:23:43",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:27:7",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:33:47",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:22:13",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:25:29",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:29:41",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:30:43",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:34:7",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:40:47",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -8343,7 +8386,8 @@
         "school-guardian-admission",
         "test-invoice-and-family",
         "feedback-receipt",
-        "workspace-role-switching"
+        "workspace-role-switching",
+        "classroom-assignment-submission"
       ]
     },
     {
@@ -8938,13 +8982,17 @@
         "frontend/src/api/firebase/sessionSignal.js",
         "frontend/src/api/firebase/signInMethods.js",
         "frontend/src/components/VisionaryLogo.jsx",
+        "frontend/src/components/dashboard/AccountGuardian.jsx",
         "frontend/src/components/dashboard/AccountOrganization.jsx",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
         "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx",
         "frontend/src/components/dashboard/DashboardLayout.jsx",
         "frontend/src/components/dashboard/DashboardSidebar.jsx",
         "frontend/src/components/dashboard/DashboardTopbar.jsx",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx",
+        "frontend/src/components/dashboard/GuardianConnections.jsx",
+        "frontend/src/components/dashboard/GuardianReports.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/WorkspaceEmptyState.jsx",
@@ -8970,6 +9018,8 @@
         "frontend/src/domain/lessonObjective.ts",
         "frontend/src/domain/workspace.ts",
         "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
+        "frontend/src/hooks/useCareerAction.js",
+        "frontend/src/hooks/useClassroomDraft.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
         "frontend/src/hooks/useWorkspaceAppearance.js",
@@ -9015,6 +9065,7 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/guardianClient.js",
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationNotificationsClient.js",
         "frontend/src/services/organizationPolicy.js",
@@ -9031,6 +9082,9 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:265:7",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:32:7",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:44:27",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:82:9",
         "frontend/src/components/dashboard/AccountOrganization.jsx:60:13",
         "frontend/src/components/dashboard/AccountOrganization.jsx:67:9",
         "frontend/src/components/dashboard/AccountOrganization.jsx:158:7",
@@ -9042,6 +9096,12 @@
         "frontend/src/components/dashboard/AccountOrganization.jsx:192:36",
         "frontend/src/components/dashboard/AccountOrganization.jsx:202:25",
         "frontend/src/components/dashboard/AccountOrganization.jsx:203:25",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:10:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:11:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:20:5",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:25:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:126:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:130:51",
@@ -9082,6 +9142,31 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:27:57",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:28:55",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:31:7",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:51:5",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:52:5",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:56:73",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:58:62",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:103:11",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:104:11",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:106:16",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:132:5",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:133:59",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:134:63",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:135:49",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:169:7",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:171:11",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:178:7",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:179:7",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:185:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:133:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:138:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:151:36",
+        "frontend/src/components/dashboard/GuardianReports.jsx:166:7",
+        "frontend/src/components/dashboard/GuardianReports.jsx:168:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:178:52",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:118:17",
@@ -9091,12 +9176,12 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:15:13",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:18:29",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:22:41",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:23:43",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:27:7",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:33:47",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:22:13",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:25:29",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:29:41",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:30:43",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:34:7",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:40:47",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -9106,6 +9191,7 @@
         "test-invoice-and-family",
         "feedback-receipt",
         "workspace-role-switching",
+        "classroom-assignment-submission",
         "parent-support-and-summary"
       ]
     },
@@ -9128,13 +9214,17 @@
         "frontend/src/api/firebase/sessionSignal.js",
         "frontend/src/api/firebase/signInMethods.js",
         "frontend/src/components/VisionaryLogo.jsx",
+        "frontend/src/components/dashboard/AccountGuardian.jsx",
         "frontend/src/components/dashboard/AccountOrganization.jsx",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
         "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx",
         "frontend/src/components/dashboard/DashboardLayout.jsx",
         "frontend/src/components/dashboard/DashboardSidebar.jsx",
         "frontend/src/components/dashboard/DashboardTopbar.jsx",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx",
+        "frontend/src/components/dashboard/GuardianConnections.jsx",
+        "frontend/src/components/dashboard/GuardianReports.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/WorkspaceEmptyState.jsx",
@@ -9160,6 +9250,8 @@
         "frontend/src/domain/lessonObjective.ts",
         "frontend/src/domain/workspace.ts",
         "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
+        "frontend/src/hooks/useCareerAction.js",
+        "frontend/src/hooks/useClassroomDraft.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
         "frontend/src/hooks/useWorkspaceAppearance.js",
@@ -9205,6 +9297,7 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/guardianClient.js",
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationNotificationsClient.js",
         "frontend/src/services/organizationPolicy.js",
@@ -9221,6 +9314,9 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:265:7",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:32:7",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:44:27",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:82:9",
         "frontend/src/components/dashboard/AccountOrganization.jsx:60:13",
         "frontend/src/components/dashboard/AccountOrganization.jsx:67:9",
         "frontend/src/components/dashboard/AccountOrganization.jsx:158:7",
@@ -9232,6 +9328,12 @@
         "frontend/src/components/dashboard/AccountOrganization.jsx:192:36",
         "frontend/src/components/dashboard/AccountOrganization.jsx:202:25",
         "frontend/src/components/dashboard/AccountOrganization.jsx:203:25",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:10:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:11:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:20:5",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:25:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:126:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:130:51",
@@ -9272,6 +9374,31 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:27:57",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:28:55",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:31:7",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:51:5",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:52:5",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:56:73",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:58:62",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:103:11",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:104:11",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:106:16",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:132:5",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:133:59",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:134:63",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:135:49",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:169:7",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:171:11",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:178:7",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:179:7",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:185:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:133:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:138:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:151:36",
+        "frontend/src/components/dashboard/GuardianReports.jsx:166:7",
+        "frontend/src/components/dashboard/GuardianReports.jsx:168:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:178:52",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:118:17",
@@ -9281,12 +9408,12 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:15:13",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:18:29",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:22:41",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:23:43",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:27:7",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:33:47",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:22:13",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:25:29",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:29:41",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:30:43",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:34:7",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:40:47",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -9296,6 +9423,7 @@
         "test-invoice-and-family",
         "feedback-receipt",
         "workspace-role-switching",
+        "classroom-assignment-submission",
         "parent-support-and-summary"
       ]
     },
@@ -9318,13 +9446,17 @@
         "frontend/src/api/firebase/sessionSignal.js",
         "frontend/src/api/firebase/signInMethods.js",
         "frontend/src/components/VisionaryLogo.jsx",
+        "frontend/src/components/dashboard/AccountGuardian.jsx",
         "frontend/src/components/dashboard/AccountOrganization.jsx",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
         "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx",
         "frontend/src/components/dashboard/DashboardLayout.jsx",
         "frontend/src/components/dashboard/DashboardSidebar.jsx",
         "frontend/src/components/dashboard/DashboardTopbar.jsx",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx",
+        "frontend/src/components/dashboard/GuardianConnections.jsx",
+        "frontend/src/components/dashboard/GuardianReports.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/WorkspaceEmptyState.jsx",
@@ -9350,6 +9482,8 @@
         "frontend/src/domain/lessonObjective.ts",
         "frontend/src/domain/workspace.ts",
         "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
+        "frontend/src/hooks/useCareerAction.js",
+        "frontend/src/hooks/useClassroomDraft.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
         "frontend/src/hooks/useWorkspaceAppearance.js",
@@ -9395,6 +9529,7 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/guardianClient.js",
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationNotificationsClient.js",
         "frontend/src/services/organizationPolicy.js",
@@ -9411,6 +9546,9 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:265:7",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:32:7",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:44:27",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:82:9",
         "frontend/src/components/dashboard/AccountOrganization.jsx:60:13",
         "frontend/src/components/dashboard/AccountOrganization.jsx:67:9",
         "frontend/src/components/dashboard/AccountOrganization.jsx:158:7",
@@ -9422,6 +9560,12 @@
         "frontend/src/components/dashboard/AccountOrganization.jsx:192:36",
         "frontend/src/components/dashboard/AccountOrganization.jsx:202:25",
         "frontend/src/components/dashboard/AccountOrganization.jsx:203:25",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:10:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:11:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:20:5",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:25:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:126:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:130:51",
@@ -9462,6 +9606,31 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:27:57",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:28:55",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:31:7",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:51:5",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:52:5",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:56:73",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:58:62",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:103:11",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:104:11",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:106:16",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:132:5",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:133:59",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:134:63",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:135:49",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:169:7",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:171:11",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:178:7",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:179:7",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:185:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:133:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:138:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:151:36",
+        "frontend/src/components/dashboard/GuardianReports.jsx:166:7",
+        "frontend/src/components/dashboard/GuardianReports.jsx:168:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:178:52",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:118:17",
@@ -9471,12 +9640,12 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:15:13",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:18:29",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:22:41",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:23:43",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:27:7",
-        "frontend/src/pages/dashboard/AccountRelationships.jsx:33:47",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:22:13",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:25:29",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:29:41",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:30:43",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:34:7",
+        "frontend/src/pages/dashboard/AccountRelationships.jsx:40:47",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -9486,6 +9655,7 @@
         "test-invoice-and-family",
         "feedback-receipt",
         "workspace-role-switching",
+        "classroom-assignment-submission",
         "organization-governance"
       ]
     },
@@ -11954,15 +12124,19 @@
         "frontend/src/api/firebase/sessionSignal.js",
         "frontend/src/api/firebase/signInMethods.js",
         "frontend/src/components/VisionaryLogo.jsx",
+        "frontend/src/components/dashboard/AccountGuardian.jsx",
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx",
         "frontend/src/components/dashboard/AccountOrganization.jsx",
         "frontend/src/components/dashboard/AccountOrganizationNotifications.jsx",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
         "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx",
         "frontend/src/components/dashboard/DashboardLayout.jsx",
         "frontend/src/components/dashboard/DashboardSidebar.jsx",
         "frontend/src/components/dashboard/DashboardTopbar.jsx",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx",
+        "frontend/src/components/dashboard/GuardianConnections.jsx",
+        "frontend/src/components/dashboard/GuardianReports.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx",
@@ -11984,6 +12158,7 @@
         "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
         "frontend/src/hooks/useAccountUpdatePosition.js",
         "frontend/src/hooks/useCareerAction.js",
+        "frontend/src/hooks/useClassroomDraft.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
         "frontend/src/hooks/useWorkspaceAppearance.js",
@@ -12027,6 +12202,7 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/guardianClient.js",
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationNotificationsClient.js",
         "frontend/src/services/organizationPolicy.js",
@@ -12047,6 +12223,9 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:265:7",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:32:7",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:44:27",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:82:9",
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx:35:25",
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx:67:7",
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx:74:44",
@@ -12074,6 +12253,12 @@
         "frontend/src/components/dashboard/AccountOrganizationNotifications.jsx:203:30",
         "frontend/src/components/dashboard/AccountOrganizationNotifications.jsx:211:24",
         "frontend/src/components/dashboard/AccountOrganizationNotifications.jsx:212:24",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:10:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:11:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:20:5",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:25:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:126:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:130:51",
@@ -12114,6 +12299,31 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:27:57",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:28:55",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:31:7",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:51:5",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:52:5",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:56:73",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:58:62",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:103:11",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:104:11",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:106:16",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:132:5",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:133:59",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:134:63",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:135:49",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:169:7",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:171:11",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:178:7",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:179:7",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:185:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:133:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:138:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:151:36",
+        "frontend/src/components/dashboard/GuardianReports.jsx:166:7",
+        "frontend/src/components/dashboard/GuardianReports.jsx:168:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:178:52",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
@@ -12124,7 +12334,7 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountWorkspaceUpdates.jsx:25:9",
+        "frontend/src/pages/dashboard/AccountWorkspaceUpdates.jsx:29:9",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -12134,6 +12344,7 @@
         "test-invoice-and-family",
         "feedback-receipt",
         "workspace-role-switching",
+        "classroom-assignment-submission",
         "notifications-and-support-delivery"
       ]
     },
@@ -12156,15 +12367,19 @@
         "frontend/src/api/firebase/sessionSignal.js",
         "frontend/src/api/firebase/signInMethods.js",
         "frontend/src/components/VisionaryLogo.jsx",
+        "frontend/src/components/dashboard/AccountGuardian.jsx",
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx",
         "frontend/src/components/dashboard/AccountOrganization.jsx",
         "frontend/src/components/dashboard/AccountOrganizationNotifications.jsx",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
         "frontend/src/components/dashboard/ConnectedPlanBadge.jsx",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx",
         "frontend/src/components/dashboard/DashboardLayout.jsx",
         "frontend/src/components/dashboard/DashboardSidebar.jsx",
         "frontend/src/components/dashboard/DashboardTopbar.jsx",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx",
+        "frontend/src/components/dashboard/GuardianConnections.jsx",
+        "frontend/src/components/dashboard/GuardianReports.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx",
@@ -12186,6 +12401,7 @@
         "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
         "frontend/src/hooks/useAccountUpdatePosition.js",
         "frontend/src/hooks/useCareerAction.js",
+        "frontend/src/hooks/useClassroomDraft.js",
         "frontend/src/hooks/useThemeColor.jsx",
         "frontend/src/hooks/useWorkspace.js",
         "frontend/src/hooks/useWorkspaceAppearance.js",
@@ -12229,6 +12445,7 @@
         "frontend/src/services/connectedWorkspaceContext.js",
         "frontend/src/services/connectedWorkspaces.js",
         "frontend/src/services/feedbackClient.js",
+        "frontend/src/services/guardianClient.js",
         "frontend/src/services/organizationClient.js",
         "frontend/src/services/organizationNotificationsClient.js",
         "frontend/src/services/organizationPolicy.js",
@@ -12245,6 +12462,9 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:265:7",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:32:7",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:44:27",
+        "frontend/src/components/dashboard/AccountGuardian.jsx:82:9",
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx:35:25",
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx:67:7",
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx:74:44",
@@ -12272,6 +12492,12 @@
         "frontend/src/components/dashboard/AccountOrganizationNotifications.jsx:203:30",
         "frontend/src/components/dashboard/AccountOrganizationNotifications.jsx:211:24",
         "frontend/src/components/dashboard/AccountOrganizationNotifications.jsx:212:24",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:10:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:11:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:20:5",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:25:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:126:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:130:51",
@@ -12312,6 +12538,31 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:27:57",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:28:55",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:31:7",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:51:5",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:52:5",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:56:73",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:58:62",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:103:11",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:104:11",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:106:16",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:132:5",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:133:59",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:134:63",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:135:49",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:169:7",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:171:11",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:178:7",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:179:7",
+        "frontend/src/components/dashboard/GuardianConnections.jsx:185:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:133:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:138:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:151:36",
+        "frontend/src/components/dashboard/GuardianReports.jsx:166:7",
+        "frontend/src/components/dashboard/GuardianReports.jsx:168:11",
+        "frontend/src/components/dashboard/GuardianReports.jsx:178:52",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
@@ -12322,7 +12573,7 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountWorkspaceUpdates.jsx:25:9",
+        "frontend/src/pages/dashboard/AccountWorkspaceUpdates.jsx:29:9",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -12332,6 +12583,7 @@
         "test-invoice-and-family",
         "feedback-receipt",
         "workspace-role-switching",
+        "classroom-assignment-submission",
         "organization-governance",
         "notifications-and-support-delivery"
       ]
@@ -14890,6 +15142,105 @@
       "handler": "next",
       "file": "backend/upstream/backend/src/continuity/continuity-query.controller.ts",
       "line": 18,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspaces/:workspaceId/guardian/children",
+      "controller": "GuardianController",
+      "handler": "children",
+      "file": "backend/upstream/backend/src/guardian/guardian.controller.ts",
+      "line": 55,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/:workspaceId/guardian/children/:childId/questions",
+      "controller": "GuardianController",
+      "handler": "ask",
+      "file": "backend/upstream/backend/src/guardian/guardian.controller.ts",
+      "line": 74,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspaces/:workspaceId/guardian/children/:childId/reports",
+      "controller": "GuardianController",
+      "handler": "reports",
+      "file": "backend/upstream/backend/src/guardian/guardian.controller.ts",
+      "line": 61,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspaces/:workspaceId/guardian/links",
+      "controller": "GuardianController",
+      "handler": "links",
+      "file": "backend/upstream/backend/src/guardian/guardian.controller.ts",
+      "line": 24,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/:workspaceId/guardian/links",
+      "controller": "GuardianController",
+      "handler": "saveLink",
+      "file": "backend/upstream/backend/src/guardian/guardian.controller.ts",
+      "line": 30,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspaces/:workspaceId/guardian/links/:linkId/review",
+      "controller": "GuardianController",
+      "handler": "review",
+      "file": "backend/upstream/backend/src/guardian/guardian.controller.ts",
+      "line": 42,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/:workspaceId/guardian/links/:linkId/revoke",
+      "controller": "GuardianController",
+      "handler": "revoke",
+      "file": "backend/upstream/backend/src/guardian/guardian.controller.ts",
+      "line": 48,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspaces/:workspaceId/guardian/notifications",
+      "controller": "GuardianController",
+      "handler": "notifications",
+      "file": "backend/upstream/backend/src/guardian/guardian.controller.ts",
+      "line": 87,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/:workspaceId/guardian/notifications",
+      "controller": "GuardianController",
+      "handler": "markRead",
+      "file": "backend/upstream/backend/src/guardian/guardian.controller.ts",
+      "line": 93,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspaces/:workspaceId/guardian/questions/:questionId",
+      "controller": "GuardianController",
+      "handler": "question",
+      "file": "backend/upstream/backend/src/guardian/guardian.controller.ts",
+      "line": 81,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/:workspaceId/guardian/reports/position",
+      "controller": "GuardianController",
+      "handler": "position",
+      "file": "backend/upstream/backend/src/guardian/guardian.controller.ts",
+      "line": 67,
       "column": 3
     },
     {
@@ -18391,6 +18742,129 @@
       "hostedVerified": false
     },
     {
+      "id": "frontend/src/components/dashboard/AccountGuardian.jsx:32:7",
+      "file": "frontend/src/components/dashboard/AccountGuardian.jsx",
+      "line": 32,
+      "column": 7,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => mark(null)}"
+        }
+      ],
+      "calls": [
+        "mark"
+      ],
+      "disabled": "disabled={!list.items.some(row => !row.readAt)}",
+      "declarationSha256": "3d7f1416903350b3103579558846c5eb0be255dafb23148cc9e7e5cff754818f",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Server-renders scoped links, reports and family notifications and refreshes their current authority.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guardian/links",
+        "GET /api/workspaces/:workspaceId/guardian/children",
+        "GET /api/workspaces/:workspaceId/guardian/notifications",
+        "POST /api/workspaces/:workspaceId/guardian/notifications"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountGuardian.jsx:44:27",
+      "file": "frontend/src/components/dashboard/AccountGuardian.jsx",
+      "line": 44,
+      "column": 27,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => mark(row.id)}"
+        }
+      ],
+      "calls": [
+        "mark"
+      ],
+      "disabled": "disabled={action.pending}",
+      "declarationSha256": "44a841a284dde307e04786bfbbeef9a0507f76e088514d2fd4da8b07acf93189",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Server-renders scoped links, reports and family notifications and refreshes their current authority.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guardian/links",
+        "GET /api/workspaces/:workspaceId/guardian/children",
+        "GET /api/workspaces/:workspaceId/guardian/notifications",
+        "POST /api/workspaces/:workspaceId/guardian/notifications"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/AccountGuardian.jsx:82:9",
+      "file": "frontend/src/components/dashboard/AccountGuardian.jsx",
+      "line": 82,
+      "column": 9,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => page.refetch()}"
+        }
+      ],
+      "calls": [
+        "page.refetch"
+      ],
+      "disabled": null,
+      "declarationSha256": "865b200e1bf4d5d5e002727f5f0a26aac3099bfee96e3e7f95e8e75551ebbaef",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Server-renders scoped links, reports and family notifications and refreshes their current authority.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guardian/links",
+        "GET /api/workspaces/:workspaceId/guardian/children",
+        "GET /api/workspaces/:workspaceId/guardian/notifications",
+        "POST /api/workspaces/:workspaceId/guardian/notifications"
+      ],
+      "hostedVerified": false
+    },
+    {
       "id": "frontend/src/components/dashboard/AccountNotificationInbox.jsx:35:25",
       "file": "frontend/src/components/dashboard/AccountNotificationInbox.jsx",
       "line": 35,
@@ -21097,9 +21571,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:72:57",
+      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:75:57",
       "file": "frontend/src/components/dashboard/AccountRoleHome.jsx",
-      "line": 72,
+      "line": 75,
       "column": 57,
       "tag": "summary",
       "events": [],
@@ -21124,9 +21598,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:121:7",
+      "id": "frontend/src/components/dashboard/AccountRoleHome.jsx:154:7",
       "file": "frontend/src/components/dashboard/AccountRoleHome.jsx",
-      "line": 121,
+      "line": 154,
       "column": 7,
       "tag": "summary",
       "events": [],
@@ -24595,7 +25069,11 @@
         "/dashboard/subscription",
         "/dashboard/class/:classId",
         "/dashboard/settings",
+        "/dashboard/connections",
         "/dashboard/support",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
         "/dashboard/career",
         "/dashboard/classes",
         "/dashboard/prepare",
@@ -24603,6 +25081,8 @@
         "/dashboard/insights",
         "/dashboard/analytics",
         "/dashboard/cohorts",
+        "/dashboard/notifications",
+        "/dashboard/audit",
         "/dashboard/personalization",
         "/dashboard/library",
         "/dashboard/growth",
@@ -24645,7 +25125,11 @@
         "/dashboard/subscription",
         "/dashboard/class/:classId",
         "/dashboard/settings",
+        "/dashboard/connections",
         "/dashboard/support",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
         "/dashboard/career",
         "/dashboard/classes",
         "/dashboard/prepare",
@@ -24653,6 +25137,8 @@
         "/dashboard/insights",
         "/dashboard/analytics",
         "/dashboard/cohorts",
+        "/dashboard/notifications",
+        "/dashboard/audit",
         "/dashboard/personalization",
         "/dashboard/library",
         "/dashboard/growth",
@@ -24693,7 +25179,11 @@
         "/dashboard/subscription",
         "/dashboard/class/:classId",
         "/dashboard/settings",
+        "/dashboard/connections",
         "/dashboard/support",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
         "/dashboard/career",
         "/dashboard/classes",
         "/dashboard/prepare",
@@ -24701,6 +25191,8 @@
         "/dashboard/insights",
         "/dashboard/analytics",
         "/dashboard/cohorts",
+        "/dashboard/notifications",
+        "/dashboard/audit",
         "/dashboard/personalization",
         "/dashboard/library",
         "/dashboard/growth",
@@ -24744,7 +25236,11 @@
         "/dashboard/subscription",
         "/dashboard/class/:classId",
         "/dashboard/settings",
+        "/dashboard/connections",
         "/dashboard/support",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
         "/dashboard/career",
         "/dashboard/classes",
         "/dashboard/prepare",
@@ -24752,6 +25248,8 @@
         "/dashboard/insights",
         "/dashboard/analytics",
         "/dashboard/cohorts",
+        "/dashboard/notifications",
+        "/dashboard/audit",
         "/dashboard/personalization",
         "/dashboard/library",
         "/dashboard/growth",
@@ -24794,7 +25292,11 @@
         "/dashboard/subscription",
         "/dashboard/class/:classId",
         "/dashboard/settings",
+        "/dashboard/connections",
         "/dashboard/support",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
         "/dashboard/career",
         "/dashboard/classes",
         "/dashboard/prepare",
@@ -24802,6 +25304,8 @@
         "/dashboard/insights",
         "/dashboard/analytics",
         "/dashboard/cohorts",
+        "/dashboard/notifications",
+        "/dashboard/audit",
         "/dashboard/personalization",
         "/dashboard/library",
         "/dashboard/growth",
@@ -24844,7 +25348,11 @@
         "/dashboard/subscription",
         "/dashboard/class/:classId",
         "/dashboard/settings",
+        "/dashboard/connections",
         "/dashboard/support",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
         "/dashboard/career",
         "/dashboard/classes",
         "/dashboard/prepare",
@@ -24852,6 +25360,8 @@
         "/dashboard/insights",
         "/dashboard/analytics",
         "/dashboard/cohorts",
+        "/dashboard/notifications",
+        "/dashboard/audit",
         "/dashboard/personalization",
         "/dashboard/library",
         "/dashboard/growth",
@@ -35531,6 +36041,956 @@
       ],
       "endpointEvidence": [
         "POST /api/account/feedback"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuardianConnections.jsx:27:57",
+      "file": "frontend/src/components/dashboard/GuardianConnections.jsx",
+      "line": 27,
+      "column": 57,
+      "tag": "input",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "3fbdedd36ae324f0f2fe769c41f23b374437362f1735ea03ccc1d06e5182795c",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Records learner invitations, claims, independent relationship review, consent and revocation through the owning server.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guardian/links",
+        "POST /api/workspaces/:workspaceId/guardian/links",
+        "GET /api/workspaces/:workspaceId/guardian/links/:linkId/review",
+        "POST /api/workspaces/:workspaceId/guardian/links/:linkId/revoke"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuardianConnections.jsx:28:55",
+      "file": "frontend/src/components/dashboard/GuardianConnections.jsx",
+      "line": 28,
+      "column": 55,
+      "tag": "input",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "072e79bf95755b42266df355edb4ab7623b3b15a2a09eeac2bd4f162fd2afb2d",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Records learner invitations, claims, independent relationship review, consent and revocation through the owning server.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guardian/links",
+        "POST /api/workspaces/:workspaceId/guardian/links",
+        "GET /api/workspaces/:workspaceId/guardian/links/:linkId/review",
+        "POST /api/workspaces/:workspaceId/guardian/links/:linkId/revoke"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuardianConnections.jsx:31:7",
+      "file": "frontend/src/components/dashboard/GuardianConnections.jsx",
+      "line": 31,
+      "column": 7,
+      "tag": "input",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "a40763a7b04f56d2466876ed5e4e63d7a3c24d48b3302c65ef7c0716334cc800",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Records learner invitations, claims, independent relationship review, consent and revocation through the owning server.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guardian/links",
+        "POST /api/workspaces/:workspaceId/guardian/links",
+        "GET /api/workspaces/:workspaceId/guardian/links/:linkId/review",
+        "POST /api/workspaces/:workspaceId/guardian/links/:linkId/revoke"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuardianConnections.jsx:51:5",
+      "file": "frontend/src/components/dashboard/GuardianConnections.jsx",
+      "line": 51,
+      "column": 5,
+      "tag": "summary",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "ffbaafa6f1041afb53cd7ad0681c841898649a4ed452cca7c0406b9fe8b5ffd2",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Records learner invitations, claims, independent relationship review, consent and revocation through the owning server.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guardian/links",
+        "POST /api/workspaces/:workspaceId/guardian/links",
+        "GET /api/workspaces/:workspaceId/guardian/links/:linkId/review",
+        "POST /api/workspaces/:workspaceId/guardian/links/:linkId/revoke"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuardianConnections.jsx:52:5",
+      "file": "frontend/src/components/dashboard/GuardianConnections.jsx",
+      "line": 52,
+      "column": 5,
+      "tag": "form",
+      "events": [
+        {
+          "event": "onSubmit",
+          "expression": "{submit}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "6aaaf51c9c32f4d8d82477d6a6739978436e2698165bc4f4c11b7336ec7931a0",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Records learner invitations, claims, independent relationship review, consent and revocation through the owning server.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guardian/links",
+        "POST /api/workspaces/:workspaceId/guardian/links",
+        "GET /api/workspaces/:workspaceId/guardian/links/:linkId/review",
+        "POST /api/workspaces/:workspaceId/guardian/links/:linkId/revoke"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuardianConnections.jsx:56:73",
+      "file": "frontend/src/components/dashboard/GuardianConnections.jsx",
+      "line": 56,
+      "column": 73,
+      "tag": "input",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "bf15cf2f62eb1c54ce8774dccc2006ad5bac2fb40c5443f1bba853de1923eef1",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Records learner invitations, claims, independent relationship review, consent and revocation through the owning server.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guardian/links",
+        "POST /api/workspaces/:workspaceId/guardian/links",
+        "GET /api/workspaces/:workspaceId/guardian/links/:linkId/review",
+        "POST /api/workspaces/:workspaceId/guardian/links/:linkId/revoke"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuardianConnections.jsx:58:62",
+      "file": "frontend/src/components/dashboard/GuardianConnections.jsx",
+      "line": 58,
+      "column": 62,
+      "tag": "input",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "90b2ff32113d1061558fc4b2e54335805ad755c0fb2a687dfc2138fa19b2d9c4",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Records learner invitations, claims, independent relationship review, consent and revocation through the owning server.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guardian/links",
+        "POST /api/workspaces/:workspaceId/guardian/links",
+        "GET /api/workspaces/:workspaceId/guardian/links/:linkId/review",
+        "POST /api/workspaces/:workspaceId/guardian/links/:linkId/revoke"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuardianConnections.jsx:103:11",
+      "file": "frontend/src/components/dashboard/GuardianConnections.jsx",
+      "line": 103,
+      "column": 11,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{revoke}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "836c7e4739c051ddec1345f93cef01b121eaeaad377cf0ea52892c75f6513da0",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Records learner invitations, claims, independent relationship review, consent and revocation through the owning server.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guardian/links",
+        "POST /api/workspaces/:workspaceId/guardian/links",
+        "GET /api/workspaces/:workspaceId/guardian/links/:linkId/review",
+        "POST /api/workspaces/:workspaceId/guardian/links/:linkId/revoke"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuardianConnections.jsx:104:11",
+      "file": "frontend/src/components/dashboard/GuardianConnections.jsx",
+      "line": 104,
+      "column": 11,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => setConfirm(false)}"
+        }
+      ],
+      "calls": [
+        "setConfirm"
+      ],
+      "disabled": null,
+      "declarationSha256": "9f7b4063c997e0a929e7b6d2efe16612e9655248638aea86c11a1bbe6e3908df",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Records learner invitations, claims, independent relationship review, consent and revocation through the owning server.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guardian/links",
+        "POST /api/workspaces/:workspaceId/guardian/links",
+        "GET /api/workspaces/:workspaceId/guardian/links/:linkId/review",
+        "POST /api/workspaces/:workspaceId/guardian/links/:linkId/revoke"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuardianConnections.jsx:106:16",
+      "file": "frontend/src/components/dashboard/GuardianConnections.jsx",
+      "line": 106,
+      "column": 16,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => setConfirm(true)}"
+        }
+      ],
+      "calls": [
+        "setConfirm"
+      ],
+      "disabled": null,
+      "declarationSha256": "9649a90bded3dea581ae21ffe4ba71230549666ff180d3b6ad74002a8fae1306",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Records learner invitations, claims, independent relationship review, consent and revocation through the owning server.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guardian/links",
+        "POST /api/workspaces/:workspaceId/guardian/links",
+        "GET /api/workspaces/:workspaceId/guardian/links/:linkId/review",
+        "POST /api/workspaces/:workspaceId/guardian/links/:linkId/revoke"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuardianConnections.jsx:132:5",
+      "file": "frontend/src/components/dashboard/GuardianConnections.jsx",
+      "line": 132,
+      "column": 5,
+      "tag": "form",
+      "events": [
+        {
+          "event": "onSubmit",
+          "expression": "{submit}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "f45eb119013eb37fe402a51410112d75846fab01812e9f40035f1203def4a42c",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Records learner invitations, claims, independent relationship review, consent and revocation through the owning server.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guardian/links",
+        "POST /api/workspaces/:workspaceId/guardian/links",
+        "GET /api/workspaces/:workspaceId/guardian/links/:linkId/review",
+        "POST /api/workspaces/:workspaceId/guardian/links/:linkId/revoke"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuardianConnections.jsx:133:59",
+      "file": "frontend/src/components/dashboard/GuardianConnections.jsx",
+      "line": 133,
+      "column": 59,
+      "tag": "input",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "e44af367b28ba8f657b38e393125956d3de9b48be66dcddd00785f1d7bc71f5e",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Records learner invitations, claims, independent relationship review, consent and revocation through the owning server.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guardian/links",
+        "POST /api/workspaces/:workspaceId/guardian/links",
+        "GET /api/workspaces/:workspaceId/guardian/links/:linkId/review",
+        "POST /api/workspaces/:workspaceId/guardian/links/:linkId/revoke"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuardianConnections.jsx:134:63",
+      "file": "frontend/src/components/dashboard/GuardianConnections.jsx",
+      "line": 134,
+      "column": 63,
+      "tag": "input",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "f4e718f326d55124c4886e5bc680abb06ef4fe5f50d2a61e30070aa87ebe6aeb",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Records learner invitations, claims, independent relationship review, consent and revocation through the owning server.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guardian/links",
+        "POST /api/workspaces/:workspaceId/guardian/links",
+        "GET /api/workspaces/:workspaceId/guardian/links/:linkId/review",
+        "POST /api/workspaces/:workspaceId/guardian/links/:linkId/revoke"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuardianConnections.jsx:135:49",
+      "file": "frontend/src/components/dashboard/GuardianConnections.jsx",
+      "line": 135,
+      "column": 49,
+      "tag": "input",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "90b2ff32113d1061558fc4b2e54335805ad755c0fb2a687dfc2138fa19b2d9c4",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Records learner invitations, claims, independent relationship review, consent and revocation through the owning server.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guardian/links",
+        "POST /api/workspaces/:workspaceId/guardian/links",
+        "GET /api/workspaces/:workspaceId/guardian/links/:linkId/review",
+        "POST /api/workspaces/:workspaceId/guardian/links/:linkId/revoke"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuardianConnections.jsx:169:7",
+      "file": "frontend/src/components/dashboard/GuardianConnections.jsx",
+      "line": 169,
+      "column": 7,
+      "tag": "form",
+      "events": [
+        {
+          "event": "onSubmit",
+          "expression": "{request}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "008fe3a02de94a13ee45aaa8892a5f9575af56cd24447ecdc25ffb747b87f6de",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Records learner invitations, claims, independent relationship review, consent and revocation through the owning server.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guardian/links",
+        "POST /api/workspaces/:workspaceId/guardian/links",
+        "GET /api/workspaces/:workspaceId/guardian/links/:linkId/review",
+        "POST /api/workspaces/:workspaceId/guardian/links/:linkId/revoke"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuardianConnections.jsx:171:11",
+      "file": "frontend/src/components/dashboard/GuardianConnections.jsx",
+      "line": 171,
+      "column": 11,
+      "tag": "input",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{event => setReference(event.target.value)}"
+        }
+      ],
+      "calls": [
+        "setReference"
+      ],
+      "disabled": null,
+      "declarationSha256": "0bf5789ba9858dca801c46b29a23c4228c0124976bc4cd3f7bc625295361f8c1",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Records learner invitations, claims, independent relationship review, consent and revocation through the owning server.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guardian/links",
+        "POST /api/workspaces/:workspaceId/guardian/links",
+        "GET /api/workspaces/:workspaceId/guardian/links/:linkId/review",
+        "POST /api/workspaces/:workspaceId/guardian/links/:linkId/revoke"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuardianConnections.jsx:178:7",
+      "file": "frontend/src/components/dashboard/GuardianConnections.jsx",
+      "line": 178,
+      "column": 7,
+      "tag": "summary",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "ffbaafa6f1041afb53cd7ad0681c841898649a4ed452cca7c0406b9fe8b5ffd2",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Records learner invitations, claims, independent relationship review, consent and revocation through the owning server.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guardian/links",
+        "POST /api/workspaces/:workspaceId/guardian/links",
+        "GET /api/workspaces/:workspaceId/guardian/links/:linkId/review",
+        "POST /api/workspaces/:workspaceId/guardian/links/:linkId/revoke"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuardianConnections.jsx:179:7",
+      "file": "frontend/src/components/dashboard/GuardianConnections.jsx",
+      "line": 179,
+      "column": 7,
+      "tag": "form",
+      "events": [
+        {
+          "event": "onSubmit",
+          "expression": "{event => {\n        event.preventDefault();\n        const form = new FormData(event.currentTarget);\n        navigate(guardianRoute('links', { review: String(form.get('review')).trim().toLowerCase() }));\n      }}"
+        }
+      ],
+      "calls": [
+        "String",
+        "String(form.get('review')).trim",
+        "String(form.get('review')).trim().toLowerCase",
+        "event.preventDefault",
+        "form.get",
+        "guardianRoute",
+        "navigate"
+      ],
+      "disabled": null,
+      "declarationSha256": "8599558a7967c4299066516b64cc836df7e4cb23c5c42675049b88ddde29ac25",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Records learner invitations, claims, independent relationship review, consent and revocation through the owning server.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guardian/links",
+        "POST /api/workspaces/:workspaceId/guardian/links",
+        "GET /api/workspaces/:workspaceId/guardian/links/:linkId/review",
+        "POST /api/workspaces/:workspaceId/guardian/links/:linkId/revoke"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuardianConnections.jsx:185:11",
+      "file": "frontend/src/components/dashboard/GuardianConnections.jsx",
+      "line": 185,
+      "column": 11,
+      "tag": "input",
+      "events": [],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "cb12b39b0287586b5a3834d2f78abf6cb9a19aaf2c9eb171d2ba3381d3b818d1",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Records learner invitations, claims, independent relationship review, consent and revocation through the owning server.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guardian/links",
+        "POST /api/workspaces/:workspaceId/guardian/links",
+        "GET /api/workspaces/:workspaceId/guardian/links/:linkId/review",
+        "POST /api/workspaces/:workspaceId/guardian/links/:linkId/revoke"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuardianReports.jsx:133:11",
+      "file": "frontend/src/components/dashboard/GuardianReports.jsx",
+      "line": 133,
+      "column": 11,
+      "tag": "select",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{event => move(event, 'child')}"
+        }
+      ],
+      "calls": [
+        "move"
+      ],
+      "disabled": null,
+      "declarationSha256": "75644608ba444a2666b64e66e7a470abd66904c50f4946897a3db23155ef3836",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Shows fixed reports and saved report questions. Position is revisioned and revocation closes the report.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guardian/children",
+        "GET /api/workspaces/:workspaceId/guardian/children/:childId/reports",
+        "POST /api/workspaces/:workspaceId/guardian/reports/position",
+        "POST /api/workspaces/:workspaceId/guardian/children/:childId/questions",
+        "GET /api/workspaces/:workspaceId/guardian/questions/:questionId"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuardianReports.jsx:138:11",
+      "file": "frontend/src/components/dashboard/GuardianReports.jsx",
+      "line": 138,
+      "column": 11,
+      "tag": "select",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{event => move(event, 'period')}"
+        }
+      ],
+      "calls": [
+        "move"
+      ],
+      "disabled": null,
+      "declarationSha256": "006a6982c9bfc3f0c8b538a9e8e88aaba88f43748ce800f7c2697d5e2361901d",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Shows fixed reports and saved report questions. Position is revisioned and revocation closes the report.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guardian/children",
+        "GET /api/workspaces/:workspaceId/guardian/children/:childId/reports",
+        "POST /api/workspaces/:workspaceId/guardian/reports/position",
+        "POST /api/workspaces/:workspaceId/guardian/children/:childId/questions",
+        "GET /api/workspaces/:workspaceId/guardian/questions/:questionId"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuardianReports.jsx:151:36",
+      "file": "frontend/src/components/dashboard/GuardianReports.jsx",
+      "line": 151,
+      "column": 36,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => changeView({ section: key, scrollTop: 0 })}"
+        }
+      ],
+      "calls": [
+        "changeView"
+      ],
+      "disabled": null,
+      "declarationSha256": "611254adb7f8690a0007ee6247abfcdadf53d8520ba9b80401c97eed0d7baaf6",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Shows fixed reports and saved report questions. Position is revisioned and revocation closes the report.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guardian/children",
+        "GET /api/workspaces/:workspaceId/guardian/children/:childId/reports",
+        "POST /api/workspaces/:workspaceId/guardian/reports/position",
+        "POST /api/workspaces/:workspaceId/guardian/children/:childId/questions",
+        "GET /api/workspaces/:workspaceId/guardian/questions/:questionId"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuardianReports.jsx:166:7",
+      "file": "frontend/src/components/dashboard/GuardianReports.jsx",
+      "line": 166,
+      "column": 7,
+      "tag": "form",
+      "events": [
+        {
+          "event": "onSubmit",
+          "expression": "{ask}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "64a0cbeaa404f81b5c85c9c3c279b5ee230e250f7d3dff6765c1a075282400b1",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Shows fixed reports and saved report questions. Position is revisioned and revocation closes the report.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guardian/children",
+        "GET /api/workspaces/:workspaceId/guardian/children/:childId/reports",
+        "POST /api/workspaces/:workspaceId/guardian/reports/position",
+        "POST /api/workspaces/:workspaceId/guardian/children/:childId/questions",
+        "GET /api/workspaces/:workspaceId/guardian/questions/:questionId"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuardianReports.jsx:168:11",
+      "file": "frontend/src/components/dashboard/GuardianReports.jsx",
+      "line": 168,
+      "column": 11,
+      "tag": "select",
+      "events": [
+        {
+          "event": "onChange",
+          "expression": "{event => changeView({ prompt: event.target.value || null })}"
+        }
+      ],
+      "calls": [
+        "changeView"
+      ],
+      "disabled": null,
+      "declarationSha256": "d50a801dc625fed2a14d63caa84ba65d79f5a0b8b8dedeca368ff4d83f0c9e10",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Shows fixed reports and saved report questions. Position is revisioned and revocation closes the report.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guardian/children",
+        "GET /api/workspaces/:workspaceId/guardian/children/:childId/reports",
+        "POST /api/workspaces/:workspaceId/guardian/reports/position",
+        "POST /api/workspaces/:workspaceId/guardian/children/:childId/questions",
+        "GET /api/workspaces/:workspaceId/guardian/questions/:questionId"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/GuardianReports.jsx:178:52",
+      "file": "frontend/src/components/dashboard/GuardianReports.jsx",
+      "line": 178,
+      "column": 52,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => changeView({ questionId: item.id })}"
+        }
+      ],
+      "calls": [
+        "changeView"
+      ],
+      "disabled": null,
+      "declarationSha256": "0615f9c1486d6eb8d2e99638a09be3442edf32807d6c3d77ac46ddc3e067f557",
+      "routeIds": [
+        "/dashboard/connections",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/notifications",
+        "/dashboard/audit"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Shows fixed reports and saved report questions. Position is revisioned and revocation closes the report.",
+      "followUp": [
+        "SCOPE-06",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guardian/children",
+        "GET /api/workspaces/:workspaceId/guardian/children/:childId/reports",
+        "POST /api/workspaces/:workspaceId/guardian/reports/position",
+        "POST /api/workspaces/:workspaceId/guardian/children/:childId/questions",
+        "GET /api/workspaces/:workspaceId/guardian/questions/:questionId"
       ],
       "hostedVerified": false
     },
@@ -57702,9 +59162,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountRelationships.jsx:15:13",
+      "id": "frontend/src/pages/dashboard/AccountRelationships.jsx:22:13",
       "file": "frontend/src/pages/dashboard/AccountRelationships.jsx",
-      "line": 15,
+      "line": 22,
       "column": 13,
       "tag": "Link",
       "events": [],
@@ -57718,21 +59178,24 @@
         "/dashboard/reports",
         "/dashboard/people"
       ],
-      "reviewProfile": "client-presentation",
-      "state": "intentionally-unreleased",
-      "execution": "client",
-      "classificationReason": "Displays relationship and consent boundaries separately from workspace membership.",
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Selects the verified guardian connection and report surfaces in a personal workspace.",
       "followUp": [
         "SCOPE-06",
-        "PLAT-01"
+        "SYNC-02"
       ],
-      "endpointEvidence": [],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guardian/links",
+        "GET /api/workspaces/:workspaceId/guardian/children"
+      ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountRelationships.jsx:18:29",
+      "id": "frontend/src/pages/dashboard/AccountRelationships.jsx:25:29",
       "file": "frontend/src/pages/dashboard/AccountRelationships.jsx",
-      "line": 18,
+      "line": 25,
       "column": 29,
       "tag": "Link",
       "events": [],
@@ -57746,21 +59209,24 @@
         "/dashboard/reports",
         "/dashboard/people"
       ],
-      "reviewProfile": "client-presentation",
-      "state": "intentionally-unreleased",
-      "execution": "client",
-      "classificationReason": "Displays relationship and consent boundaries separately from workspace membership.",
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Selects the verified guardian connection and report surfaces in a personal workspace.",
       "followUp": [
         "SCOPE-06",
-        "PLAT-01"
+        "SYNC-02"
       ],
-      "endpointEvidence": [],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guardian/links",
+        "GET /api/workspaces/:workspaceId/guardian/children"
+      ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountRelationships.jsx:22:41",
+      "id": "frontend/src/pages/dashboard/AccountRelationships.jsx:29:41",
       "file": "frontend/src/pages/dashboard/AccountRelationships.jsx",
-      "line": 22,
+      "line": 29,
       "column": 41,
       "tag": "summary",
       "events": [],
@@ -57773,21 +59239,24 @@
         "/dashboard/reports",
         "/dashboard/people"
       ],
-      "reviewProfile": "client-presentation",
-      "state": "intentionally-unreleased",
-      "execution": "client",
-      "classificationReason": "Displays relationship and consent boundaries separately from workspace membership.",
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Selects the verified guardian connection and report surfaces in a personal workspace.",
       "followUp": [
         "SCOPE-06",
-        "PLAT-01"
+        "SYNC-02"
       ],
-      "endpointEvidence": [],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guardian/links",
+        "GET /api/workspaces/:workspaceId/guardian/children"
+      ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountRelationships.jsx:23:43",
+      "id": "frontend/src/pages/dashboard/AccountRelationships.jsx:30:43",
       "file": "frontend/src/pages/dashboard/AccountRelationships.jsx",
-      "line": 23,
+      "line": 30,
       "column": 43,
       "tag": "button",
       "events": [],
@@ -57800,21 +59269,24 @@
         "/dashboard/reports",
         "/dashboard/people"
       ],
-      "reviewProfile": "client-presentation",
-      "state": "intentionally-unreleased",
-      "execution": "client",
-      "classificationReason": "Displays relationship and consent boundaries separately from workspace membership.",
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Selects the verified guardian connection and report surfaces in a personal workspace.",
       "followUp": [
         "SCOPE-06",
-        "PLAT-01"
+        "SYNC-02"
       ],
-      "endpointEvidence": [],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guardian/links",
+        "GET /api/workspaces/:workspaceId/guardian/children"
+      ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountRelationships.jsx:27:7",
+      "id": "frontend/src/pages/dashboard/AccountRelationships.jsx:34:7",
       "file": "frontend/src/pages/dashboard/AccountRelationships.jsx",
-      "line": 27,
+      "line": 34,
       "column": 7,
       "tag": "Link",
       "events": [],
@@ -57828,21 +59300,24 @@
         "/dashboard/reports",
         "/dashboard/people"
       ],
-      "reviewProfile": "client-presentation",
-      "state": "intentionally-unreleased",
-      "execution": "client",
-      "classificationReason": "Displays relationship and consent boundaries separately from workspace membership.",
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Selects the verified guardian connection and report surfaces in a personal workspace.",
       "followUp": [
         "SCOPE-06",
-        "PLAT-01"
+        "SYNC-02"
       ],
-      "endpointEvidence": [],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guardian/links",
+        "GET /api/workspaces/:workspaceId/guardian/children"
+      ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountRelationships.jsx:33:47",
+      "id": "frontend/src/pages/dashboard/AccountRelationships.jsx:40:47",
       "file": "frontend/src/pages/dashboard/AccountRelationships.jsx",
-      "line": 33,
+      "line": 40,
       "column": 47,
       "tag": "summary",
       "events": [],
@@ -57855,21 +59330,24 @@
         "/dashboard/reports",
         "/dashboard/people"
       ],
-      "reviewProfile": "client-presentation",
-      "state": "intentionally-unreleased",
-      "execution": "client",
-      "classificationReason": "Displays relationship and consent boundaries separately from workspace membership.",
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Selects the verified guardian connection and report surfaces in a personal workspace.",
       "followUp": [
         "SCOPE-06",
-        "PLAT-01"
+        "SYNC-02"
       ],
-      "endpointEvidence": [],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/guardian/links",
+        "GET /api/workspaces/:workspaceId/guardian/children"
+      ],
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountWorkspaceUpdates.jsx:25:9",
+      "id": "frontend/src/pages/dashboard/AccountWorkspaceUpdates.jsx:29:9",
       "file": "frontend/src/pages/dashboard/AccountWorkspaceUpdates.jsx",
-      "line": 25,
+      "line": 29,
       "column": 9,
       "tag": "Link",
       "events": [],
@@ -79067,6 +80545,10 @@
       "sourceSha256": "af1a590fad056e81965ba004ba654518655f19f7688f4bd4fde357ccd8a231e5"
     },
     {
+      "file": "frontend/src/components/dashboard/AccountGuardian.jsx",
+      "sourceSha256": "8e10e1480c756da5586deaed5d310e3d698a5bcdb66a28f53e6133c26fc7a5c4"
+    },
+    {
       "file": "frontend/src/components/dashboard/AccountNotificationInbox.jsx",
       "sourceSha256": "18394e223c71c889c173ed7db9af63da8cc33cb96e21b3ee611ee2711851c739"
     },
@@ -79092,7 +80574,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/AccountRoleHome.jsx",
-      "sourceSha256": "fa12154c09b0f8dbf9b2b0cf6c3de4c3e89dde1b08cc06575f9b4b6d0b34a931"
+      "sourceSha256": "67ed193b3526300e6a7d6840de3d96d83e5e9698815b98651788e4831b1d5339"
     },
     {
       "file": "frontend/src/components/dashboard/AccountSeatRequests.jsx",
@@ -79269,6 +80751,14 @@
     {
       "file": "frontend/src/components/dashboard/FeedbackPrompt.jsx",
       "sourceSha256": "348f03c799a83e611e7f5fd9fd6332b06177bb8485ed4065c80a19fa2364003f"
+    },
+    {
+      "file": "frontend/src/components/dashboard/GuardianConnections.jsx",
+      "sourceSha256": "105442db2868f7c3acd0caa74004b57353396af6ecbd7ee9dd8f3286556cd762"
+    },
+    {
+      "file": "frontend/src/components/dashboard/GuardianReports.jsx",
+      "sourceSha256": "710a818d3aa38cdc883d1f354d56c4da5a0851a07e269b2c9794ef8ff02c955d"
     },
     {
       "file": "frontend/src/components/dashboard/GuideActivity.jsx",
@@ -79924,7 +81414,7 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "6bb7b75f0987fd10a34a1bb12f2bfe2f6cd9b075c085cbc2bd204c69af44cfac"
+      "sourceSha256": "10448f97450357c172d236f2a1eca3101eafbcf4e5fe8c1a77d4cea8cf310af0"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
@@ -80388,11 +81878,11 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountRelationships.jsx",
-      "sourceSha256": "428d01b043098e166fa3570efdec7711fd1f16dfff14c6e7da48c57a2ab7d6eb"
+      "sourceSha256": "6e60859c550ecb08c4323218e93e7becd83f09f94bf3416d987ae84ed9865c66"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountWorkspaceUpdates.jsx",
-      "sourceSha256": "e5c2363f0f7976ca9bc54dfc338b1f3b0633dd2fafc9fe47bbc157a489f0f60f"
+      "sourceSha256": "2075d1ab4142ebe9a90aec92377be61c807c6c27cb88faaf16807dd748f71a0e"
     },
     {
       "file": "frontend/src/pages/dashboard/ArtifactStudio.jsx",
@@ -80755,6 +82245,10 @@
       "sourceSha256": "d887311b8e6463025803896a1dda0a9587ddedf30effdefeefa2406231c056fa"
     },
     {
+      "file": "frontend/src/services/guardianClient.js",
+      "sourceSha256": "cf4765bd205cec3778207962fd2fe09b3def61b4d82ba9240cda5f2bf8d708e4"
+    },
+    {
       "file": "frontend/src/services/guideClient.js",
       "sourceSha256": "13b6a6933226a895fe5143cf9fe93f9baa5dc0693becaef54d9ac052addb0a8a"
     },
@@ -80986,7 +82480,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sourceSha256": "242a663714956978bb9eb0b25987d5c5bcd46b4ba5669e66cd3db7d2e8467154"
+      "sourceSha256": "55d8abc141f5c6711f0c0bcae24867ce030d01490b14bd912034ff2a1408e344"
     },
     {
       "file": "backend/upstream/backend/src/billing/billing.controller.ts",
@@ -81019,6 +82513,10 @@
     {
       "file": "backend/upstream/backend/src/feedback/feedback.controller.ts",
       "sourceSha256": "65f077538052d5d15bf79fda17dc3a38941f06db97f147137920a3fa99774dff"
+    },
+    {
+      "file": "backend/upstream/backend/src/guardian/guardian.controller.ts",
+      "sourceSha256": "722180f5b3b1760e498b75b00071dc6d743459628a9ffca2d6ec4936826aead5"
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.controller.ts",
@@ -81378,6 +82876,55 @@
           "GET /api/workspaces/:workspaceId/organization/analytics/exports",
           "POST /api/workspaces/:workspaceId/organization/analytics/exports",
           "GET /api/workspaces/:workspaceId/organization/analytics/exports/:id/download"
+        ]
+      },
+      "frontend/src/components/dashboard/AccountGuardian.jsx": {
+        "profile": "authenticated-account",
+        "state": "connected",
+        "execution": "server",
+        "reason": "Server-renders scoped links, reports and family notifications and refreshes their current authority.",
+        "followUp": [
+          "SCOPE-06",
+          "SYNC-02"
+        ],
+        "endpoints": [
+          "GET /api/workspaces/:workspaceId/guardian/links",
+          "GET /api/workspaces/:workspaceId/guardian/children",
+          "GET /api/workspaces/:workspaceId/guardian/notifications",
+          "POST /api/workspaces/:workspaceId/guardian/notifications"
+        ]
+      },
+      "frontend/src/components/dashboard/GuardianConnections.jsx": {
+        "profile": "authenticated-account",
+        "state": "connected",
+        "execution": "server",
+        "reason": "Records learner invitations, claims, independent relationship review, consent and revocation through the owning server.",
+        "followUp": [
+          "SCOPE-06",
+          "SYNC-02"
+        ],
+        "endpoints": [
+          "GET /api/workspaces/:workspaceId/guardian/links",
+          "POST /api/workspaces/:workspaceId/guardian/links",
+          "GET /api/workspaces/:workspaceId/guardian/links/:linkId/review",
+          "POST /api/workspaces/:workspaceId/guardian/links/:linkId/revoke"
+        ]
+      },
+      "frontend/src/components/dashboard/GuardianReports.jsx": {
+        "profile": "authenticated-account",
+        "state": "connected",
+        "execution": "server",
+        "reason": "Shows fixed reports and saved report questions. Position is revisioned and revocation closes the report.",
+        "followUp": [
+          "SCOPE-06",
+          "SYNC-02"
+        ],
+        "endpoints": [
+          "GET /api/workspaces/:workspaceId/guardian/children",
+          "GET /api/workspaces/:workspaceId/guardian/children/:childId/reports",
+          "POST /api/workspaces/:workspaceId/guardian/reports/position",
+          "POST /api/workspaces/:workspaceId/guardian/children/:childId/questions",
+          "GET /api/workspaces/:workspaceId/guardian/questions/:questionId"
         ]
       },
       "frontend/src/components/dashboard/AccountOrganizationNotifications.jsx": {
@@ -83036,13 +84583,17 @@
         ]
       },
       "frontend/src/pages/dashboard/AccountRelationships.jsx": {
-        "profile": "client-presentation",
-        "state": "intentionally-unreleased",
-        "execution": "client",
-        "reason": "Displays relationship and consent boundaries separately from workspace membership.",
+        "profile": "authenticated-account",
+        "state": "connected",
+        "execution": "server",
+        "reason": "Selects the verified guardian connection and report surfaces in a personal workspace.",
         "followUp": [
           "SCOPE-06",
-          "PLAT-01"
+          "SYNC-02"
+        ],
+        "endpoints": [
+          "GET /api/workspaces/:workspaceId/guardian/links",
+          "GET /api/workspaces/:workspaceId/guardian/children"
         ]
       },
       "frontend/src/pages/dashboard/AccountWorkspaceUpdates.jsx": {
@@ -84863,8 +86414,8 @@
       },
       {
         "id": "parent-support-and-summary",
-        "state": "preview",
-        "execution": "browser-local",
+        "state": "connected",
+        "execution": "server",
         "routes": [
           "/dashboard/child",
           "/dashboard/reports"
@@ -84872,12 +86423,24 @@
         "files": [
           "frontend/src/pages/dashboard/ParentReport.jsx"
         ],
-        "reason": "Parent summaries and support actions require verified guardian scope, current consent and server-owned reports; billing Family access does not grant them.",
+        "reason": "A reviewed relationship and explicit consent bound fixed progress reports. The server owns report questions, resume state and revocation.",
         "followUp": [
           "ROLE-04",
           "ROLE-05"
         ],
-        "endpoints": []
+        "endpoints": [
+          "GET /api/workspaces/:workspaceId/guardian/links",
+          "POST /api/workspaces/:workspaceId/guardian/links",
+          "GET /api/workspaces/:workspaceId/guardian/links/:linkId/review",
+          "POST /api/workspaces/:workspaceId/guardian/links/:linkId/revoke",
+          "GET /api/workspaces/:workspaceId/guardian/children",
+          "GET /api/workspaces/:workspaceId/guardian/children/:childId/reports",
+          "POST /api/workspaces/:workspaceId/guardian/reports/position",
+          "POST /api/workspaces/:workspaceId/guardian/children/:childId/questions",
+          "GET /api/workspaces/:workspaceId/guardian/questions/:questionId",
+          "GET /api/workspaces/:workspaceId/guardian/notifications",
+          "POST /api/workspaces/:workspaceId/guardian/notifications"
+        ]
       },
       {
         "id": "professional-career-and-portfolio",
@@ -85245,15 +86808,15 @@
   },
   "counts": {
     "routes": 71,
-    "registeredEndpoints": 200,
-    "controlDeclarations": 1884,
-    "routeReachableDeclarations": 1147,
-    "controlFiles": 237,
+    "registeredEndpoints": 211,
+    "controlDeclarations": 1912,
+    "routeReachableDeclarations": 1175,
+    "controlFiles": 240,
     "states": {
-      "connected": 1058,
+      "connected": 1092,
       "preview": 18,
       "missing": 58,
-      "intentionally-unreleased": 750
+      "intentionally-unreleased": 744
     }
   }
 }

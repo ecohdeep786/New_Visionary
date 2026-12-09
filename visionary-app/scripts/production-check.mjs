@@ -22,7 +22,7 @@ try {
   cpSync(join(root, 'backend/upstream/backend/prisma/schema.prisma'), join(backend, 'prisma/schema.prisma'));
   symlinkSync(realpathSync(join(runtime, 'node_modules')), join(backend, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
   run([join(runtime, 'node_modules/prisma/build/index.js'), 'generate', '--schema', join(backend, 'prisma/schema.prisma')], backend);
-  const tests = ['firebase-admin', 'firebase-product', 'account-storage', 'billing', 'billing-invoice-integrity', 'billing-live-mode', 'feedback', 'production-http', 'production-readiness', 'privacy-jobs', 'organization-audit', 'organization-seat-requests', 'organization-cohorts', 'organization-curriculum', 'organization-analytics', 'organization-notifications', 'organization-report-exports'];
+  const tests = ['firebase-admin', 'firebase-product', 'account-storage', 'billing', 'billing-invoice-integrity', 'billing-live-mode', 'feedback', 'production-http', 'production-readiness', 'privacy-jobs', 'organization-audit', 'organization-seat-requests', 'organization-cohorts', 'organization-curriculum', 'organization-analytics', 'organization-notifications', 'organization-report-exports', 'guardian'];
   // Main predates the independently delivered account-directory feature. Its
   // source and regressions must arrive together when that feature is released.
   const hasDirectory = existsSync(join(backend, 'src/auth/firebase-product/account-directory.ts'));
@@ -109,6 +109,7 @@ try {
     cpSync(join(root, 'backend/upstream/backend/prisma/migrations/20261209000045_organization_analytics'), join(backend, 'prisma/migrations/20261209000045_organization_analytics'), { recursive: true });
     cpSync(join(root, 'backend/upstream/backend/prisma/migrations/20261209000046_organization_notifications'), join(backend, 'prisma/migrations/20261209000046_organization_notifications'), { recursive: true });
     cpSync(join(root, 'backend/upstream/backend/prisma/migrations/20261209000047_organization_report_exports'), join(backend, 'prisma/migrations/20261209000047_organization_report_exports'), { recursive: true });
+    cpSync(join(root, 'backend/upstream/backend/prisma/migrations/20261209000048_guardian_reports'), join(backend, 'prisma/migrations/20261209000048_guardian_reports'), { recursive: true });
     for (const file of ['data-01/postgres-fixture.cjs', 'data-02/postgres-fixture.cjs', 'data-03/provisioning.test.mjs', 'data-07/workspace-leave.sql.test.mjs']) {
       const destination = join(testRoot, 'contracts', file); mkdirSync(dirname(destination), { recursive: true });
       cpSync(join(root, 'backend/tests/contracts', file), destination);

@@ -32,6 +32,7 @@ import { localMigrationClient } from './services/localMigrationClient';
 import { createLearningLibrary, createReadingPositionClient } from './services/learningLibrary';
 import { accountLocale, workspaceErrorCopy } from './hooks/ConnectedWorkspaceProvider';
 import { guideClient, guideConversationKey, guideHistoryKey, guideSelection } from './services/guideClient';
+import { guardianClient, guardianKey, guardianMode, guardianSelection, loadGuardianPage } from './services/guardianClient';
 
 const handler = createStaticHandler(productRoutes);
 
@@ -94,6 +95,12 @@ async function learningPage(url, account, workspace, read, preference) {
         ? cause.code : undefined;
       return { key, error: { status, code } };
     }));
+  }
+  const family = guardianMode(account, workspace, pathname);
+  if (family) {
+    const selection = guardianSelection(searchParams);
+    const client = guardianClient(uid, workspaceId, currentAccount, read);
+    addQuery(guardianKey(uid, workspaceId, family, selection), loadGuardianPage(client, family, selection, account));
   }
   if (preference.settings) {
     const client = createConnectedWorkspaces(currentAccount, read);

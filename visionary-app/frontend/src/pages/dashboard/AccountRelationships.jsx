@@ -1,4 +1,7 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
+import { useAuth } from '@/lib/AuthContext';
+import { guardianMode } from '@/services/guardianClient';
+import AccountGuardian from '@/components/dashboard/AccountGuardian';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { primaryWorkspaceCopy } from '@/lib/primaryWorkspaceCopy';
 import { parentCopy } from '@/lib/parentCopy';
@@ -7,7 +10,11 @@ import WorkspaceEmptyState from '@/components/dashboard/WorkspaceEmptyState';
 import AccountOrganization from '@/components/dashboard/AccountOrganization';
 
 export default function AccountRelationships({ childrenView = false, people = false, reports = false }) {
-  const { ctx: { locale } } = useWorkspace();
+  const { ctx: { locale }, active } = useWorkspace();
+  const { user } = useAuth();
+  const { pathname } = useLocation();
+  const mode = guardianMode(user, active, pathname);
+  if (mode) return <AccountGuardian mode={mode} />;
   const copy = childrenView || reports ? parentCopy(locale) : primaryWorkspaceCopy(locale);
   const message = roomCopy(locale).unavailable;
   if (people) return <AccountOrganization area="people" />;

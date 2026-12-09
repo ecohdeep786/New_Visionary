@@ -9,6 +9,7 @@ import { ACCOUNT_STORAGE_VERSION, LEGACY_BILLING_ACCOUNTS, billingDocument, devi
 import { accountDirectory, directoryDocument, directoryNeedsUpdate } from './account-directory';
 import { admitProductIdentity } from './identity-admission';
 import { organizationExportsEnabled } from '../../organization/organization-export.contract';
+import { guardianReviewers } from '../../guardian/guardian.contract';
 import { SESSION_ABSOLUTE_MS as ABSOLUTE_MS, accountSessionPolicy, sessionVersion, sessionIsLive, globalLogoutEnabled } from './session-policy';
 
 // Durable device sign-in, bounded by Firebase's maximum session-cookie lifetime.
@@ -31,6 +32,8 @@ export class FirebaseProductService implements OnModuleDestroy {
   private profile(uid: string, data: Record<string, any>) {
     return { ...publicProfile(uid, data), auth_features: { global_sign_out: globalLogoutEnabled(this.config.get('AUTH_GLOBAL_LOGOUT_ENABLED')) },
       account_features: {
+        guardian: this.config.get('DATA_GUARDIAN_ENABLED') === 'true',
+        guardian_review: this.config.get('DATA_GUARDIAN_ENABLED') === 'true' && guardianReviewers(this.config).has(uid),
         workspace_settings: this.config.get('DATA_WORKSPACE_SETTINGS_ENABLED') === 'true',
         notifications: this.config.get('DATA_NOTIFICATIONS_ENABLED') === 'true',
         support_cases: this.config.get('DATA_SUPPORT_CASES_ENABLED') === 'true',

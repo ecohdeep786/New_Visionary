@@ -24,6 +24,10 @@
       "state": "observed",
       "authority": "PostgreSQL owns allowlisted workspace event visibility, per-membership read receipts and revisioned inbox positions."
     },
+    "verifiedGuardian": {
+      "state": "observed",
+      "authority": "PostgreSQL owns reviewed connections, consent, immutable period reports, report questions and view positions, and family notifications. Firebase and the classroom store supply three aggregates at consented capture."
+    },
     "organizationReportExports": {
       "state": "observed",
       "authority": "PostgreSQL owns scoped jobs and audit receipts. The scheduled worker pins each completed private GCS generation and digest."
@@ -976,6 +980,20 @@
       ],
       "state": "observed"
     },
+    "verifiedGuardian": {
+      "actor": "Current verified session, expected account and dedicated review allowlist. Commands require exact Origin and CSRF.",
+      "workspace": "Current personal ownership for both parties and an independently reviewed relationship.",
+      "object": "PostgreSQL owns immutable dated snapshots, guardian view and question position, and scoped notification reads.",
+      "source": "The learner authorizes a fixed aggregate of learning sessions, passed checks and released review totals. Answers read the same snapshot.",
+      "consent": "The named relationship proof and explicit period consent must be current on every report and question read. Revocation closes all reads for that link.",
+      "stores": [
+        "verifiedGuardian",
+        "auth",
+        "learning",
+        "classroom"
+      ],
+      "state": "observed"
+    },
     "organizationReportExports": {
       "actor": "Current verified session and expected account. Queue commands require exact Origin and CSRF.",
       "workspace": "Current approved organization membership and snapshot access govern requests and downloads.",
@@ -1602,6 +1620,48 @@
       "profile": "continuityNextRead",
       "controller": "ContinuityQueryController",
       "sourceFile": "backend/upstream/backend/src/continuity/continuity-query.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/guardian/children",
+      "profile": "verifiedGuardian",
+      "controller": "GuardianController",
+      "sourceFile": "backend/upstream/backend/src/guardian/guardian.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/guardian/children/:childId/reports",
+      "profile": "verifiedGuardian",
+      "controller": "GuardianController",
+      "sourceFile": "backend/upstream/backend/src/guardian/guardian.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/guardian/links",
+      "profile": "verifiedGuardian",
+      "controller": "GuardianController",
+      "sourceFile": "backend/upstream/backend/src/guardian/guardian.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/guardian/links/:linkId/review",
+      "profile": "verifiedGuardian",
+      "controller": "GuardianController",
+      "sourceFile": "backend/upstream/backend/src/guardian/guardian.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/guardian/notifications",
+      "profile": "verifiedGuardian",
+      "controller": "GuardianController",
+      "sourceFile": "backend/upstream/backend/src/guardian/guardian.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/guardian/questions/:questionId",
+      "profile": "verifiedGuardian",
+      "controller": "GuardianController",
+      "sourceFile": "backend/upstream/backend/src/guardian/guardian.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -2330,6 +2390,41 @@
       "profile": "classroomWrite",
       "controller": "ClassroomController",
       "sourceFile": "backend/upstream/backend/src/classroom/classroom.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/guardian/children/:childId/questions",
+      "profile": "verifiedGuardian",
+      "controller": "GuardianController",
+      "sourceFile": "backend/upstream/backend/src/guardian/guardian.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/guardian/links",
+      "profile": "verifiedGuardian",
+      "controller": "GuardianController",
+      "sourceFile": "backend/upstream/backend/src/guardian/guardian.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/guardian/links/:linkId/revoke",
+      "profile": "verifiedGuardian",
+      "controller": "GuardianController",
+      "sourceFile": "backend/upstream/backend/src/guardian/guardian.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/guardian/notifications",
+      "profile": "verifiedGuardian",
+      "controller": "GuardianController",
+      "sourceFile": "backend/upstream/backend/src/guardian/guardian.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/guardian/reports/position",
+      "profile": "verifiedGuardian",
+      "controller": "GuardianController",
+      "sourceFile": "backend/upstream/backend/src/guardian/guardian.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -3303,11 +3398,23 @@
     },
     {
       "id": "parent-support-and-summary",
-      "profile": "guardian",
-      "datedCheckpointClassification": "preview",
+      "profile": "verifiedGuardian",
+      "datedCheckpointClassification": "connected",
       "currentAuthorityNotEstablishedByCheckpoint": true,
       "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
-      "registeredRoutes": [],
+      "registeredRoutes": [
+        "GET /api/workspaces/:workspaceId/guardian/links",
+        "POST /api/workspaces/:workspaceId/guardian/links",
+        "GET /api/workspaces/:workspaceId/guardian/links/:linkId/review",
+        "POST /api/workspaces/:workspaceId/guardian/links/:linkId/revoke",
+        "GET /api/workspaces/:workspaceId/guardian/children",
+        "GET /api/workspaces/:workspaceId/guardian/children/:childId/reports",
+        "POST /api/workspaces/:workspaceId/guardian/reports/position",
+        "POST /api/workspaces/:workspaceId/guardian/children/:childId/questions",
+        "GET /api/workspaces/:workspaceId/guardian/questions/:questionId",
+        "GET /api/workspaces/:workspaceId/guardian/notifications",
+        "POST /api/workspaces/:workspaceId/guardian/notifications"
+      ],
       "followUpSourceIds": [
         "ROLE-04",
         "ROLE-05"
@@ -3654,6 +3761,10 @@
       "sha256Lf": "afe87bf54d914a4a0e9f4cc3d94a618282292c8334658e97983effdff64749dc"
     },
     {
+      "file": "backend/upstream/backend/src/guardian/guardian.controller.ts",
+      "sha256Lf": "722180f5b3b1760e498b75b00071dc6d743459628a9ffca2d6ec4936826aead5"
+    },
+    {
       "file": "backend/upstream/backend/src/invitations/product-invitation.controller.ts",
       "sha256Lf": "40aae7c7784d238592803fb9a42239833153aceb19446430b355f0266944e2c9"
     },
@@ -3711,7 +3822,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sha256Lf": "242a663714956978bb9eb0b25987d5c5bcd46b4ba5669e66cd3db7d2e8467154"
+      "sha256Lf": "55d8abc141f5c6711f0c0bcae24867ce030d01490b14bd912034ff2a1408e344"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/request-authority.ts",
@@ -3719,7 +3830,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.service.ts",
-      "sha256Lf": "b7a549cd00968f3d0297aa443e9688b9f5a28b5022c4efd65b86181abafe0b7e"
+      "sha256Lf": "9edb50d08301819634b3b7fcb3a12878c2b6f745bb51f53fb78a2613f06e41e7"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/account-storage.ts",
@@ -3939,7 +4050,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.service.ts",
-      "sha256Lf": "ee9b7d022a8304f9a92d01ea6d0121f1598cf517e3779f58e0552d1491abe612"
+      "sha256Lf": "dd02ea9d71d93dcd9e84b70e15ef0986d15f56dd393f319229455795025b4ad5"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.contract.ts",
@@ -4142,6 +4253,18 @@
       "sha256Lf": "ed6c09a19b4546562f42348bfb0aac056a2fd789b191dc4eb9da236200c4fa71"
     },
     {
+      "file": "backend/upstream/backend/src/guardian/guardian.contract.ts",
+      "sha256Lf": "a57d0aeaedb0bfae9256a00cf774312f4f4f651079da29ef7591525168b4a229"
+    },
+    {
+      "file": "backend/upstream/backend/src/guardian/guardian.database.ts",
+      "sha256Lf": "e45577445ef1cbd2e2d61a8a6593d664aba94c18acef268a6ed572123d647bff"
+    },
+    {
+      "file": "backend/upstream/backend/src/guardian/guardian.service.ts",
+      "sha256Lf": "456ad33fca0fe0db4e783c37a177d4978027bb5a85a6bac1777bfee330252bbd"
+    },
+    {
       "file": "backend/upstream/backend/src/privacycore/privacy-jobs.service.ts",
       "sha256Lf": "ebf35881b87d71c952d90846c48721b0709090e9492dc36bd950b68439732d48"
     },
@@ -4215,15 +4338,15 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "d19aad21385350fafc5081d9b046d654bd7cc6c8517907977eceec0f2d920ec5"
+      "sha256Lf": "d3d1655c21efd670524f80d97759b697d6d04fbc854492e3b67fa562af500710"
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "873d9c9279de3c3f63038ca18db07b078b94927d5a44d556eb018682e7997097"
+      "sha256Lf": "7cc182d6e59ce6cfed563725535051800438f551b25687a1b1399a7258ce37b5"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "e16602403171314c22e52520b6816a1d6f97569e73c1915f861f2c1ce375f3c1"
+      "sha256Lf": "833a683db0b86bc3e58a9ee3d8469ff7293b966be426d7c10636899d9ed53f03"
     },
     {
       "file": "integration/contracts/v1/openapi.json",
