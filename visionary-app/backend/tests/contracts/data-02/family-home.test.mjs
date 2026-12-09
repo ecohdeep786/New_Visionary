@@ -5,7 +5,7 @@ import test from 'node:test';
 import fixture from './postgres-fixture.cjs';
 
 const { backend, req, stagingDatabase } = fixture;
-const { assertTransactionalStatement, canonicalMigrations, splitSql } = req('./dist/src/data/migration-registry.js');
+const { canonicalMigrations, registerMigration, splitSql } = req('./dist/src/data/migration-registry.js');
 const { MigrationRunner } = req('./dist/src/data/migration-runner.js');
 const { GuardianDatabase, verifyGuardianAccess } = req('./dist/src/guardian/guardian.database.js');
 const { GuardianService } = req('./dist/src/guardian/guardian.service.js');
@@ -15,7 +15,8 @@ test('Family Home restores an older saved report and hides it when consent ends'
   t.after(() => environment.close());
   const { db, runtime, config, runtimeRole, schema } = environment;
   const migrations = canonicalMigrations(backend);
-  await new MigrationRunner(environment.store(), migrations.filter(migration => migration.version < 54)).applyAll();
+  const predecessors = migrations.filter(migration => migration.version < 54);
+  await new MigrationRunner(environment.store(), predecessors).applyAll();
   const role = '"' + runtimeRole + '"';
   await db.$executeRawUnsafe('GRANT SELECT ON persons,workspaces,workspace_memberships,deletion_tombstones TO ' + role);
   for (const [table, column] of [['persons', 'uid'], ['workspaces', 'id'], ['workspace_memberships', 'id']]) {
@@ -55,17 +56,14 @@ test('Family Home restores an older saved report and hides it when consent ends'
   await db.$executeRaw`INSERT INTO guardian_report_positions(uid,workspace_id,link_id,snapshot_id,section,scroll_top)
     VALUES (${guardian.uid},${guardian.workspaceId},${first.linkId}::uuid,${first.snapshotId}::uuid,'practice',180)`;
 
-  await assert.rejects(new MigrationRunner(environment.store(), migrations).applyAll(), /NON_EMPTY_STAGING_DENIED/);
   const migration = migrations.find(migration => migration.version === 54);
   assert.ok(migration);
-  // This disposable schema rehearses the DDL against retained rows while the
-  // real job still requires independent review for populated targets.
-  await db.$transaction(async tx => {
-    for (const statement of migration.statements) {
-      assertTransactionalStatement(statement);
-      await tx.$executeRawUnsafe(statement);
-    }
-  });
+  const unreviewed = registerMigration({ ...migration, statements: [
+    ...migration.statements, 'ALTER TABLE guardian_report_positions ADD COLUMN unreviewed_column INTEGER',
+  ] });
+  await assert.rejects(new MigrationRunner(environment.store(), [...predecessors, unreviewed]).applyAll(), /NON_EMPTY_STAGING_DENIED/);
+  const upgraded = await new MigrationRunner(environment.store(), [...predecessors, migration]).applyAll();
+  assert.equal(upgraded.applied, 1);
   await grants('role-home');
   await runtime.$transaction(verifyGuardianAccess);
   const identity = { role: runtimeRole, schema, database: new URL(config.runtimeUrl).pathname.slice(1) };

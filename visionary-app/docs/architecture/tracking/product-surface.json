@@ -68354,7 +68354,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/PrivacyRequests.jsx",
-      "sourceSha256": "f6358ee4b0d7df53a6fe11fa534d742a46c19a68e7668b9462f152ffe18bfd80"
+      "sourceSha256": "4fb33f64be1ac2de00b278efb14127f0f7ca92871e7838e15a7aee20e1baaf7d"
     },
     {
       "file": "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
@@ -69214,7 +69214,7 @@
     },
     {
       "file": "frontend/src/lib/privacyCopy.js",
-      "sourceSha256": "cf345de46c853655d1ebc2bb8a1266d21677322d62f1ab1f914fcebf2d272193"
+      "sourceSha256": "3a42d20d4717a29d9a5d544299214a95f8c21639030357b6f39d673a4fa2dcdd"
     },
     {
       "file": "frontend/src/lib/productSetup.js",
