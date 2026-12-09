@@ -206,14 +206,28 @@ async function verifyInvitations({ admin, organization, professional, parent, re
   const markup = await serverMarkup(admin.page, people);
   assert.match(markup, /Workspace invitations/);
   assert.ok(markup.includes('No pending invitations on this page.'), 'The compiled People document must render the authorized invitation record list.');
-  await admin.page.goto(base + people, { waitUntil: 'domcontentloaded' });
+  await admin.page.goto(base + people, { waitUntil: 'networkidle' });
   await admin.page.getByLabel('Recipient email').fill(professional.email);
   // Lose only the readback response. The saved code appears after explicit
   // confirmation, and the server still owns exactly one pending delivery.
-  await admin.page.route(url => url.pathname === invitationBase + '/pending', route => route.abort('failed'), { times: 1 });
+  await admin.page.route(url => url.pathname === invitationBase + '/pending', route => route.fulfill({
+    status: 503, contentType: 'application/json', body: JSON.stringify({ message: 'Synthetic interrupted invitation readback.' }),
+  }), { times: 1 });
+  const issueResponse = admin.page.waitForResponse(response => new URL(response.url()).pathname === invitationBase + '/issue', { timeout: 15000 });
   await admin.page.getByRole('button', { name: 'Create invitation', exact: true }).click();
+  const issued = await issueResponse;
+  if (issued.status() !== 201) {
+    const { message, code } = await issued.json();
+    assert.fail('Invitation issue returned ' + issued.status() + ' ' + (code ?? message));
+  }
+  const retry = admin.page.getByRole('button', { name: 'Retry confirmation', exact: true });
+  try { await retry.waitFor({ timeout: 12000 }); }
+  catch {
+    const statuses = await admin.page.locator('#main [role="alert"], #main [role="status"]').allTextContents();
+    assert.fail('Expected an explicit readback retry. Statuses: ' + statuses.join(' | '));
+  }
   assert.equal(await admin.page.getByLabel('Invitation code', { exact: true }).count(), 0);
-  await admin.page.getByRole('button', { name: 'Retry confirmation', exact: true }).click();
+  await retry.click();
   const codeInput = admin.page.getByLabel('Invitation code', { exact: true });
   await codeInput.waitFor();
   const token = await codeInput.inputValue();

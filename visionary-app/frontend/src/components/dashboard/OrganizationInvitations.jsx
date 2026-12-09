@@ -117,7 +117,9 @@ export default function OrganizationInvitations({ uid, workspaceId, locale, t })
             <option value="ADMIN">{labels.ADMIN}</option>
           </select>
         </div>
-        <ProductAction type="submit" variant="primary" disabled={busy || !!issued}>{t('Create invitation')}</ProductAction>
+        <ProductAction type="submit" variant="primary" disabled={busy || !!issued || !invitationEmailValid(email.trim())}>
+          {t('Create invitation')}
+        </ProductAction>
       </form>
       <h3 className="mb-3 mt-6 font-medium">{t('Pending invitations')}</h3>
       {pending.entries.length ? <ul className="divide-y">
