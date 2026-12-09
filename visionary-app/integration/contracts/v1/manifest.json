@@ -204,6 +204,8 @@
     "POST /api/account/notifications/:notificationId/read": "existing-json",
     "GET /api/account/support/cases": "existing-json",
     "POST /api/account/support/cases": "existing-json",
+    "GET /api/account/support/intake": "existing-json",
+    "POST /api/account/support/intake": "existing-json",
     "GET /api/account/support/cases/:caseId": "existing-json",
     "GET /api/account/support/cases/:caseId/draft": "existing-json",
     "POST /api/account/support/cases/:caseId/draft": "existing-json",

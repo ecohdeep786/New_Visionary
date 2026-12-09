@@ -7360,12 +7360,12 @@
         "frontend/src/components/dashboard/BillingInvoice.jsx:27:34",
         "frontend/src/components/dashboard/BillingInvoice.jsx:27:151",
         "frontend/src/components/dashboard/BillingInvoice.jsx:39:11",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:10:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:11:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:20:5",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:25:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:21:5",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:27:9",
         "frontend/src/components/dashboard/ConnectedBilling.jsx:134:190",
         "frontend/src/components/dashboard/ConnectedBilling.jsx:146:160",
         "frontend/src/components/dashboard/ConnectedBilling.jsx:149:292",
@@ -7598,12 +7598,12 @@
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:145:16",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:177:15",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:193:7",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:10:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:11:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:20:5",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:25:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:21:5",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:27:9",
         "frontend/src/components/dashboard/ClassroomDraftTextarea.jsx:70:10",
         "frontend/src/components/dashboard/ClassroomGradebook.jsx:74:5",
         "frontend/src/components/dashboard/ClassroomGradebook.jsx:78:11",
@@ -8076,12 +8076,12 @@
         "frontend/src/components/continuity/MigrationReview.jsx:236:18",
         "frontend/src/components/continuity/MigrationReview.jsx:237:9",
         "frontend/src/components/continuity/MigrationReview.jsx:238:46",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:10:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:11:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:20:5",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:25:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:21:5",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:27:9",
         "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:56:5",
         "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:69:18",
         "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:70:52",
@@ -8328,12 +8328,12 @@
         "frontend/src/components/dashboard/AccountOrganization.jsx:192:36",
         "frontend/src/components/dashboard/AccountOrganization.jsx:202:25",
         "frontend/src/components/dashboard/AccountOrganization.jsx:203:25",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:10:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:11:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:20:5",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:25:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:21:5",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:27:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:126:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:130:51",
@@ -8913,12 +8913,12 @@
         "frontend/src/App.jsx:57:15",
         "frontend/src/App.jsx:67:17",
         "frontend/src/App.jsx:265:7",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:10:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:11:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:20:5",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:25:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:21:5",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:27:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:126:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:130:51",
@@ -8959,20 +8959,20 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
-        "frontend/src/components/dashboard/SupportCases.jsx:56:23",
-        "frontend/src/components/dashboard/SupportCases.jsx:76:11",
-        "frontend/src/components/dashboard/SupportCases.jsx:97:5",
-        "frontend/src/components/dashboard/SupportCases.jsx:102:11",
-        "frontend/src/components/dashboard/SupportCases.jsx:107:11",
-        "frontend/src/components/dashboard/SupportCases.jsx:110:11",
-        "frontend/src/components/dashboard/SupportCases.jsx:130:9",
-        "frontend/src/components/dashboard/SupportCases.jsx:142:44",
-        "frontend/src/components/dashboard/SupportCases.jsx:144:5",
-        "frontend/src/components/dashboard/SupportCases.jsx:196:7",
-        "frontend/src/components/dashboard/SupportCases.jsx:203:9",
-        "frontend/src/components/dashboard/SupportCases.jsx:207:9",
-        "frontend/src/components/dashboard/SupportCases.jsx:213:11",
-        "frontend/src/components/dashboard/SupportCases.jsx:214:11",
+        "frontend/src/components/dashboard/SupportCases.jsx:65:23",
+        "frontend/src/components/dashboard/SupportCases.jsx:87:11",
+        "frontend/src/components/dashboard/SupportCases.jsx:151:5",
+        "frontend/src/components/dashboard/SupportCases.jsx:159:11",
+        "frontend/src/components/dashboard/SupportCases.jsx:165:11",
+        "frontend/src/components/dashboard/SupportCases.jsx:168:11",
+        "frontend/src/components/dashboard/SupportCases.jsx:191:9",
+        "frontend/src/components/dashboard/SupportCases.jsx:203:44",
+        "frontend/src/components/dashboard/SupportCases.jsx:205:5",
+        "frontend/src/components/dashboard/SupportCases.jsx:257:7",
+        "frontend/src/components/dashboard/SupportCases.jsx:264:9",
+        "frontend/src/components/dashboard/SupportCases.jsx:268:9",
+        "frontend/src/components/dashboard/SupportCases.jsx:274:11",
+        "frontend/src/components/dashboard/SupportCases.jsx:275:11",
         "frontend/src/components/dashboard/WorkspaceDetails.jsx:4:5",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
@@ -9132,12 +9132,12 @@
         "frontend/src/components/dashboard/AccountOrganization.jsx:192:36",
         "frontend/src/components/dashboard/AccountOrganization.jsx:202:25",
         "frontend/src/components/dashboard/AccountOrganization.jsx:203:25",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:10:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:11:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:20:5",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:25:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:21:5",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:27:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:126:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:130:51",
@@ -9364,12 +9364,12 @@
         "frontend/src/components/dashboard/AccountOrganization.jsx:192:36",
         "frontend/src/components/dashboard/AccountOrganization.jsx:202:25",
         "frontend/src/components/dashboard/AccountOrganization.jsx:203:25",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:10:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:11:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:20:5",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:25:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:21:5",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:27:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:126:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:130:51",
@@ -9596,12 +9596,12 @@
         "frontend/src/components/dashboard/AccountOrganization.jsx:192:36",
         "frontend/src/components/dashboard/AccountOrganization.jsx:202:25",
         "frontend/src/components/dashboard/AccountOrganization.jsx:203:25",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:10:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:11:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:20:5",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:25:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:21:5",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:27:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:126:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:130:51",
@@ -10021,12 +10021,12 @@
         "frontend/src/components/dashboard/CareerSourcePicker.jsx:52:28",
         "frontend/src/components/dashboard/CareerSourcePicker.jsx:71:7",
         "frontend/src/components/dashboard/CareerSourcePicker.jsx:77:20",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:10:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:11:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:20:5",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:25:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:21:5",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:27:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:126:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:130:51",
@@ -10406,12 +10406,12 @@
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:145:16",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:177:15",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:193:7",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:10:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:11:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:20:5",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:25:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:21:5",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:27:9",
         "frontend/src/components/dashboard/ClassroomDraftTextarea.jsx:70:10",
         "frontend/src/components/dashboard/ClassroomGradebook.jsx:74:5",
         "frontend/src/components/dashboard/ClassroomGradebook.jsx:78:11",
@@ -10690,12 +10690,12 @@
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:145:16",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:177:15",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:193:7",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:10:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:11:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:20:5",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:25:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:21:5",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:27:9",
         "frontend/src/components/dashboard/ClassroomDraftTextarea.jsx:70:10",
         "frontend/src/components/dashboard/ClassroomGradebook.jsx:74:5",
         "frontend/src/components/dashboard/ClassroomGradebook.jsx:78:11",
@@ -11218,12 +11218,12 @@
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:145:16",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:177:15",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:193:7",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:10:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:11:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:20:5",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:25:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:21:5",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:27:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:126:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:130:51",
@@ -11502,12 +11502,12 @@
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:145:16",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:177:15",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:193:7",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:10:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:11:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:20:5",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:25:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:21:5",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:27:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:126:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:130:51",
@@ -11786,12 +11786,12 @@
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:145:16",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:177:15",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:193:7",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:10:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:11:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:20:5",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:25:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:21:5",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:27:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:126:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:130:51",
@@ -12070,12 +12070,12 @@
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:145:16",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:177:15",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:193:7",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:10:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:11:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:20:5",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:25:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:21:5",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:27:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:126:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:130:51",
@@ -12293,12 +12293,12 @@
         "frontend/src/components/dashboard/AccountOrganizationNotifications.jsx:203:30",
         "frontend/src/components/dashboard/AccountOrganizationNotifications.jsx:211:24",
         "frontend/src/components/dashboard/AccountOrganizationNotifications.jsx:212:24",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:10:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:11:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:20:5",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:25:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:21:5",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:27:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:126:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:130:51",
@@ -12532,12 +12532,12 @@
         "frontend/src/components/dashboard/AccountOrganizationNotifications.jsx:203:30",
         "frontend/src/components/dashboard/AccountOrganizationNotifications.jsx:211:24",
         "frontend/src/components/dashboard/AccountOrganizationNotifications.jsx:212:24",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:10:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:11:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:20:5",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:25:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:21:5",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:27:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:126:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:127:9",
         "frontend/src/components/dashboard/ConnectedWorkspaceLayout.jsx:130:51",
@@ -12776,12 +12776,12 @@
         "frontend/src/components/continuity/MigrationReview.jsx:236:18",
         "frontend/src/components/continuity/MigrationReview.jsx:237:9",
         "frontend/src/components/continuity/MigrationReview.jsx:238:46",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:10:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:11:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:20:5",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:25:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:21:5",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:27:9",
         "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:56:5",
         "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:69:18",
         "frontend/src/components/dashboard/ConnectedAccountSecurity.jsx:70:52",
@@ -13138,12 +13138,12 @@
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:145:16",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:177:15",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:193:7",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:10:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:11:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:20:5",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:25:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:21:5",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:27:9",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:105:7",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:106:19",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:109:17",
@@ -13495,12 +13495,12 @@
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:145:16",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:177:15",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:193:7",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:10:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:11:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:20:5",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:25:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:21:5",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:27:9",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:105:7",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:106:19",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:109:17",
@@ -13856,12 +13856,12 @@
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:145:16",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:177:15",
         "frontend/src/components/dashboard/ClassroomCurriculumLibrary.jsx:193:7",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:10:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:11:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:13:9",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:20:5",
-        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:25:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:21:5",
         "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
+        "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:27:9",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:105:7",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:106:19",
         "frontend/src/components/dashboard/ConnectedLearningHistory.jsx:109:17",
@@ -14515,7 +14515,7 @@
       "controller": "SupportController",
       "handler": "thread",
       "file": "backend/upstream/backend/src/notifications/support.controller.ts",
-      "line": 37,
+      "line": 50,
       "column": 3
     },
     {
@@ -14524,7 +14524,7 @@
       "controller": "SupportController",
       "handler": "close",
       "file": "backend/upstream/backend/src/notifications/support.controller.ts",
-      "line": 63,
+      "line": 76,
       "column": 3
     },
     {
@@ -14533,7 +14533,7 @@
       "controller": "SupportController",
       "handler": "readDraft",
       "file": "backend/upstream/backend/src/notifications/support.controller.ts",
-      "line": 50,
+      "line": 63,
       "column": 3
     },
     {
@@ -14542,7 +14542,7 @@
       "controller": "SupportController",
       "handler": "draft",
       "file": "backend/upstream/backend/src/notifications/support.controller.ts",
-      "line": 43,
+      "line": 56,
       "column": 3
     },
     {
@@ -14551,7 +14551,25 @@
       "controller": "SupportController",
       "handler": "message",
       "file": "backend/upstream/backend/src/notifications/support.controller.ts",
-      "line": 56,
+      "line": 69,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/account/support/intake",
+      "controller": "SupportController",
+      "handler": "intake",
+      "file": "backend/upstream/backend/src/notifications/support.controller.ts",
+      "line": 37,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/account/support/intake",
+      "controller": "SupportController",
+      "handler": "saveIntake",
+      "file": "backend/upstream/backend/src/notifications/support.controller.ts",
+      "line": 43,
       "column": 3
     },
     {
@@ -14560,7 +14578,7 @@
       "controller": "SupportController",
       "handler": "position",
       "file": "backend/upstream/backend/src/notifications/support.controller.ts",
-      "line": 70,
+      "line": 83,
       "column": 3
     },
     {
@@ -25169,9 +25187,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:10:9",
+      "id": "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:12:9",
       "file": "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
-      "line": 10,
+      "line": 12,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -25183,64 +25201,8 @@
       "calls": [
         "resolve"
       ],
-      "disabled": null,
-      "declarationSha256": "a47a41e62efbf7da13f8dba217157862e948197f4dd5c3aff383d4a090559d2e",
-      "routeIds": [
-        "/dashboard/subscription",
-        "/dashboard/class/:classId",
-        "/dashboard/settings",
-        "/dashboard/connections",
-        "/dashboard/support",
-        "/dashboard/child",
-        "/dashboard/reports",
-        "/dashboard/people",
-        "/dashboard/career",
-        "/dashboard/classes",
-        "/dashboard/prepare",
-        "/dashboard/curriculum",
-        "/dashboard/insights",
-        "/dashboard/analytics",
-        "/dashboard/cohorts",
-        "/dashboard/notifications",
-        "/dashboard/audit",
-        "/dashboard/personalization",
-        "/dashboard/library",
-        "/dashboard/growth",
-        "/dashboard/progress"
-      ],
-      "reviewProfile": "authenticated-account",
-      "state": "connected",
-      "execution": "server",
-      "classificationReason": "Shows confirmed save state, stale revision recovery and editor exit controls.",
-      "followUp": [
-        "ROLE-01",
-        "ROLE-02",
-        "SYNC-02"
-      ],
-      "endpointEvidence": [
-        "POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft",
-        "POST /api/workspaces/:workspaceId/submissions/:submissionId/draft",
-        "POST /api/workspaces/:workspaceId/submissions/:submissionId/reviews"
-      ],
-      "hostedVerified": false
-    },
-    {
-      "id": "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:11:9",
-      "file": "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
-      "line": 11,
-      "column": 9,
-      "tag": "ProductAction",
-      "events": [
-        {
-          "event": "onClick",
-          "expression": "{() => resolve(true)}"
-        }
-      ],
-      "calls": [
-        "resolve"
-      ],
-      "disabled": null,
-      "declarationSha256": "99b5b0befb6f51a89cc146bebab4e904e6acacf452681adf2b116f72ae6f23c9",
+      "disabled": "disabled={disabled}",
+      "declarationSha256": "b400ed6f27142e1c7c38850a1ac6d0f38bfc2dcded0a3f9295e22046a1e126c0",
       "routeIds": [
         "/dashboard/subscription",
         "/dashboard/class/:classId",
@@ -25289,12 +25251,14 @@
       "events": [
         {
           "event": "onClick",
-          "expression": "{save}"
+          "expression": "{() => resolve(true)}"
         }
       ],
-      "calls": [],
-      "disabled": "disabled={(!dirty || !draft.canSave) && phase !== 'retry'}",
-      "declarationSha256": "bdd496c9ea541a173a27429631d572fdb9d1273fd410ba7b2a66a180fe1ef72d",
+      "calls": [
+        "resolve"
+      ],
+      "disabled": "disabled={disabled}",
+      "declarationSha256": "78b6ac613b8010b0e8a2edab7bc55ca05f9ea2a18ebca56e4c9c8a86a4258d97",
       "routeIds": [
         "/dashboard/subscription",
         "/dashboard/class/:classId",
@@ -25335,9 +25299,63 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:20:5",
+      "id": "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:15:9",
       "file": "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
-      "line": 20,
+      "line": 15,
+      "column": 9,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{save}"
+        }
+      ],
+      "calls": [],
+      "disabled": "disabled={disabled || (!dirty || !draft.canSave) && phase !== 'retry'}",
+      "declarationSha256": "0fe9420c89d703c8ad06c4c66b42d5399da5a20e796601d3d45febc8532e96a1",
+      "routeIds": [
+        "/dashboard/subscription",
+        "/dashboard/class/:classId",
+        "/dashboard/settings",
+        "/dashboard/connections",
+        "/dashboard/support",
+        "/dashboard/child",
+        "/dashboard/reports",
+        "/dashboard/people",
+        "/dashboard/career",
+        "/dashboard/classes",
+        "/dashboard/prepare",
+        "/dashboard/curriculum",
+        "/dashboard/insights",
+        "/dashboard/analytics",
+        "/dashboard/cohorts",
+        "/dashboard/notifications",
+        "/dashboard/audit",
+        "/dashboard/personalization",
+        "/dashboard/library",
+        "/dashboard/growth",
+        "/dashboard/progress"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Shows confirmed save state, stale revision recovery and editor exit controls.",
+      "followUp": [
+        "ROLE-01",
+        "ROLE-02",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/draft",
+        "POST /api/workspaces/:workspaceId/submissions/:submissionId/reviews"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:21:5",
+      "file": "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
+      "line": 21,
       "column": 5,
       "tag": "dialog",
       "events": [
@@ -25392,9 +25410,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:25:9",
+      "id": "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
       "file": "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
-      "line": 25,
+      "line": 26,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -25448,9 +25466,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:26:9",
+      "id": "frontend/src/components/dashboard/ClassroomDraftStatus.jsx:27:9",
       "file": "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
-      "line": 26,
+      "line": 27,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -47882,9 +47900,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/SupportCases.jsx:56:23",
+      "id": "frontend/src/components/dashboard/SupportCases.jsx:65:23",
       "file": "frontend/src/components/dashboard/SupportCases.jsx",
-      "line": 56,
+      "line": 65,
       "column": 23,
       "tag": "ProductAction",
       "events": [
@@ -47904,7 +47922,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes the owner's case and draft, reads ordered messages and confirms idempotent sends.",
+      "classificationReason": "Restores the account's new-case draft and exact editor position for the active workspace. Case creation and replies confirm the saved revision and replay safely.",
       "followUp": [
         "SYNC-02",
         "PRIV-05"
@@ -47912,6 +47930,8 @@
       "endpointEvidence": [
         "GET /api/account/support/cases",
         "POST /api/account/support/cases",
+        "GET /api/account/support/intake",
+        "POST /api/account/support/intake",
         "GET /api/account/support/cases/:caseId",
         "GET /api/account/support/cases/:caseId/draft",
         "POST /api/account/support/cases/:caseId/draft",
@@ -47922,9 +47942,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/SupportCases.jsx:76:11",
+      "id": "frontend/src/components/dashboard/SupportCases.jsx:87:11",
       "file": "frontend/src/components/dashboard/SupportCases.jsx",
-      "line": 76,
+      "line": 87,
       "column": 11,
       "tag": "NewCase",
       "events": [
@@ -47938,14 +47958,14 @@
         "go"
       ],
       "disabled": null,
-      "declarationSha256": "6b350719434409496791aed5caa25e1c2017e061e00f1054d8b1cbede64725c0",
+      "declarationSha256": "3236976df2768789254547c27a0fcc2036b1214b583c0103564f37272e0dc62e",
       "routeIds": [
         "/dashboard/support"
       ],
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes the owner's case and draft, reads ordered messages and confirms idempotent sends.",
+      "classificationReason": "Restores the account's new-case draft and exact editor position for the active workspace. Case creation and replies confirm the saved revision and replay safely.",
       "followUp": [
         "SYNC-02",
         "PRIV-05"
@@ -47953,6 +47973,8 @@
       "endpointEvidence": [
         "GET /api/account/support/cases",
         "POST /api/account/support/cases",
+        "GET /api/account/support/intake",
+        "POST /api/account/support/intake",
         "GET /api/account/support/cases/:caseId",
         "GET /api/account/support/cases/:caseId/draft",
         "POST /api/account/support/cases/:caseId/draft",
@@ -47963,9 +47985,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/SupportCases.jsx:97:5",
+      "id": "frontend/src/components/dashboard/SupportCases.jsx:151:5",
       "file": "frontend/src/components/dashboard/SupportCases.jsx",
-      "line": 97,
+      "line": 151,
       "column": 5,
       "tag": "form",
       "events": [
@@ -47983,7 +48005,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes the owner's case and draft, reads ordered messages and confirms idempotent sends.",
+      "classificationReason": "Restores the account's new-case draft and exact editor position for the active workspace. Case creation and replies confirm the saved revision and replay safely.",
       "followUp": [
         "SYNC-02",
         "PRIV-05"
@@ -47991,6 +48013,8 @@
       "endpointEvidence": [
         "GET /api/account/support/cases",
         "POST /api/account/support/cases",
+        "GET /api/account/support/intake",
+        "POST /api/account/support/intake",
         "GET /api/account/support/cases/:caseId",
         "GET /api/account/support/cases/:caseId/draft",
         "POST /api/account/support/cases/:caseId/draft",
@@ -48001,27 +48025,29 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/SupportCases.jsx:102:11",
+      "id": "frontend/src/components/dashboard/SupportCases.jsx:159:11",
       "file": "frontend/src/components/dashboard/SupportCases.jsx",
-      "line": 102,
+      "line": 159,
       "column": 11,
       "tag": "select",
       "events": [
         {
           "event": "onChange",
-          "expression": "{set}"
+          "expression": "{event => { const category = event.target.value; draft.setValue(current => ({ ...current, category })); }}"
         }
       ],
-      "calls": [],
+      "calls": [
+        "draft.setValue"
+      ],
       "disabled": null,
-      "declarationSha256": "a0a32549bd17d0fcde38a0e674793462e31b227bfd2785417f73323caa812161",
+      "declarationSha256": "be72292350c6f20e8021cb82d8c4215504ca980d056a5cbabd58fba445bdb90d",
       "routeIds": [
         "/dashboard/support"
       ],
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes the owner's case and draft, reads ordered messages and confirms idempotent sends.",
+      "classificationReason": "Restores the account's new-case draft and exact editor position for the active workspace. Case creation and replies confirm the saved revision and replay safely.",
       "followUp": [
         "SYNC-02",
         "PRIV-05"
@@ -48029,6 +48055,8 @@
       "endpointEvidence": [
         "GET /api/account/support/cases",
         "POST /api/account/support/cases",
+        "GET /api/account/support/intake",
+        "POST /api/account/support/intake",
         "GET /api/account/support/cases/:caseId",
         "GET /api/account/support/cases/:caseId/draft",
         "POST /api/account/support/cases/:caseId/draft",
@@ -48039,27 +48067,31 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/SupportCases.jsx:107:11",
+      "id": "frontend/src/components/dashboard/SupportCases.jsx:165:11",
       "file": "frontend/src/components/dashboard/SupportCases.jsx",
-      "line": 107,
+      "line": 165,
       "column": 11,
       "tag": "input",
       "events": [
         {
           "event": "onChange",
-          "expression": "{set}"
+          "expression": "{edit}"
+        },
+        {
+          "event": "onSelect",
+          "expression": "{edit}"
         }
       ],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "f7007dad017f96040622b6484cc75c5e840a5941e41dd7eb780f26cc86e4f741",
+      "declarationSha256": "986e725a6a195d7ca2765deb12003092c827a04912a3c9b2ab36183cd17dae98",
       "routeIds": [
         "/dashboard/support"
       ],
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes the owner's case and draft, reads ordered messages and confirms idempotent sends.",
+      "classificationReason": "Restores the account's new-case draft and exact editor position for the active workspace. Case creation and replies confirm the saved revision and replay safely.",
       "followUp": [
         "SYNC-02",
         "PRIV-05"
@@ -48067,6 +48099,8 @@
       "endpointEvidence": [
         "GET /api/account/support/cases",
         "POST /api/account/support/cases",
+        "GET /api/account/support/intake",
+        "POST /api/account/support/intake",
         "GET /api/account/support/cases/:caseId",
         "GET /api/account/support/cases/:caseId/draft",
         "POST /api/account/support/cases/:caseId/draft",
@@ -48077,27 +48111,35 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/SupportCases.jsx:110:11",
+      "id": "frontend/src/components/dashboard/SupportCases.jsx:168:11",
       "file": "frontend/src/components/dashboard/SupportCases.jsx",
-      "line": 110,
+      "line": 168,
       "column": 11,
       "tag": "textarea",
       "events": [
         {
           "event": "onChange",
-          "expression": "{set}"
+          "expression": "{edit}"
+        },
+        {
+          "event": "onSelect",
+          "expression": "{edit}"
+        },
+        {
+          "event": "onScroll",
+          "expression": "{edit}"
         }
       ],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "568986847e402921c3c7d5cb335ac6840306c35f1d14e42e4c617637165218a4",
+      "declarationSha256": "02976180f7a1ddb368659972dc7f85b61ba1fe57071a1065c25bdc9914f2d795",
       "routeIds": [
         "/dashboard/support"
       ],
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes the owner's case and draft, reads ordered messages and confirms idempotent sends.",
+      "classificationReason": "Restores the account's new-case draft and exact editor position for the active workspace. Case creation and replies confirm the saved revision and replay safely.",
       "followUp": [
         "SYNC-02",
         "PRIV-05"
@@ -48105,6 +48147,8 @@
       "endpointEvidence": [
         "GET /api/account/support/cases",
         "POST /api/account/support/cases",
+        "GET /api/account/support/intake",
+        "POST /api/account/support/intake",
         "GET /api/account/support/cases/:caseId",
         "GET /api/account/support/cases/:caseId/draft",
         "POST /api/account/support/cases/:caseId/draft",
@@ -48115,9 +48159,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/SupportCases.jsx:130:9",
+      "id": "frontend/src/components/dashboard/SupportCases.jsx:191:9",
       "file": "frontend/src/components/dashboard/SupportCases.jsx",
-      "line": 130,
+      "line": 191,
       "column": 9,
       "tag": "summary",
       "events": [],
@@ -48130,7 +48174,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes the owner's case and draft, reads ordered messages and confirms idempotent sends.",
+      "classificationReason": "Restores the account's new-case draft and exact editor position for the active workspace. Case creation and replies confirm the saved revision and replay safely.",
       "followUp": [
         "SYNC-02",
         "PRIV-05"
@@ -48138,6 +48182,8 @@
       "endpointEvidence": [
         "GET /api/account/support/cases",
         "POST /api/account/support/cases",
+        "GET /api/account/support/intake",
+        "POST /api/account/support/intake",
         "GET /api/account/support/cases/:caseId",
         "GET /api/account/support/cases/:caseId/draft",
         "POST /api/account/support/cases/:caseId/draft",
@@ -48148,9 +48194,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/SupportCases.jsx:142:44",
+      "id": "frontend/src/components/dashboard/SupportCases.jsx:203:44",
       "file": "frontend/src/components/dashboard/SupportCases.jsx",
-      "line": 142,
+      "line": 203,
       "column": 44,
       "tag": "ProductAction",
       "events": [
@@ -48168,7 +48214,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes the owner's case and draft, reads ordered messages and confirms idempotent sends.",
+      "classificationReason": "Restores the account's new-case draft and exact editor position for the active workspace. Case creation and replies confirm the saved revision and replay safely.",
       "followUp": [
         "SYNC-02",
         "PRIV-05"
@@ -48176,6 +48222,8 @@
       "endpointEvidence": [
         "GET /api/account/support/cases",
         "POST /api/account/support/cases",
+        "GET /api/account/support/intake",
+        "POST /api/account/support/intake",
         "GET /api/account/support/cases/:caseId",
         "GET /api/account/support/cases/:caseId/draft",
         "POST /api/account/support/cases/:caseId/draft",
@@ -48186,9 +48234,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/SupportCases.jsx:144:5",
+      "id": "frontend/src/components/dashboard/SupportCases.jsx:205:5",
       "file": "frontend/src/components/dashboard/SupportCases.jsx",
-      "line": 144,
+      "line": 205,
       "column": 5,
       "tag": "div",
       "events": [
@@ -48206,7 +48254,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes the owner's case and draft, reads ordered messages and confirms idempotent sends.",
+      "classificationReason": "Restores the account's new-case draft and exact editor position for the active workspace. Case creation and replies confirm the saved revision and replay safely.",
       "followUp": [
         "SYNC-02",
         "PRIV-05"
@@ -48214,6 +48262,8 @@
       "endpointEvidence": [
         "GET /api/account/support/cases",
         "POST /api/account/support/cases",
+        "GET /api/account/support/intake",
+        "POST /api/account/support/intake",
         "GET /api/account/support/cases/:caseId",
         "GET /api/account/support/cases/:caseId/draft",
         "POST /api/account/support/cases/:caseId/draft",
@@ -48224,9 +48274,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/SupportCases.jsx:196:7",
+      "id": "frontend/src/components/dashboard/SupportCases.jsx:257:7",
       "file": "frontend/src/components/dashboard/SupportCases.jsx",
-      "line": 196,
+      "line": 257,
       "column": 7,
       "tag": "textarea",
       "events": [
@@ -48252,7 +48302,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes the owner's case and draft, reads ordered messages and confirms idempotent sends.",
+      "classificationReason": "Restores the account's new-case draft and exact editor position for the active workspace. Case creation and replies confirm the saved revision and replay safely.",
       "followUp": [
         "SYNC-02",
         "PRIV-05"
@@ -48260,6 +48310,8 @@
       "endpointEvidence": [
         "GET /api/account/support/cases",
         "POST /api/account/support/cases",
+        "GET /api/account/support/intake",
+        "POST /api/account/support/intake",
         "GET /api/account/support/cases/:caseId",
         "GET /api/account/support/cases/:caseId/draft",
         "POST /api/account/support/cases/:caseId/draft",
@@ -48270,9 +48322,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/SupportCases.jsx:203:9",
+      "id": "frontend/src/components/dashboard/SupportCases.jsx:264:9",
       "file": "frontend/src/components/dashboard/SupportCases.jsx",
-      "line": 203,
+      "line": 264,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -48290,7 +48342,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes the owner's case and draft, reads ordered messages and confirms idempotent sends.",
+      "classificationReason": "Restores the account's new-case draft and exact editor position for the active workspace. Case creation and replies confirm the saved revision and replay safely.",
       "followUp": [
         "SYNC-02",
         "PRIV-05"
@@ -48298,6 +48350,8 @@
       "endpointEvidence": [
         "GET /api/account/support/cases",
         "POST /api/account/support/cases",
+        "GET /api/account/support/intake",
+        "POST /api/account/support/intake",
         "GET /api/account/support/cases/:caseId",
         "GET /api/account/support/cases/:caseId/draft",
         "POST /api/account/support/cases/:caseId/draft",
@@ -48308,9 +48362,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/SupportCases.jsx:207:9",
+      "id": "frontend/src/components/dashboard/SupportCases.jsx:268:9",
       "file": "frontend/src/components/dashboard/SupportCases.jsx",
-      "line": 207,
+      "line": 268,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -48330,7 +48384,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes the owner's case and draft, reads ordered messages and confirms idempotent sends.",
+      "classificationReason": "Restores the account's new-case draft and exact editor position for the active workspace. Case creation and replies confirm the saved revision and replay safely.",
       "followUp": [
         "SYNC-02",
         "PRIV-05"
@@ -48338,6 +48392,8 @@
       "endpointEvidence": [
         "GET /api/account/support/cases",
         "POST /api/account/support/cases",
+        "GET /api/account/support/intake",
+        "POST /api/account/support/intake",
         "GET /api/account/support/cases/:caseId",
         "GET /api/account/support/cases/:caseId/draft",
         "POST /api/account/support/cases/:caseId/draft",
@@ -48348,9 +48404,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/SupportCases.jsx:213:11",
+      "id": "frontend/src/components/dashboard/SupportCases.jsx:274:11",
       "file": "frontend/src/components/dashboard/SupportCases.jsx",
-      "line": 213,
+      "line": 274,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -48370,7 +48426,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes the owner's case and draft, reads ordered messages and confirms idempotent sends.",
+      "classificationReason": "Restores the account's new-case draft and exact editor position for the active workspace. Case creation and replies confirm the saved revision and replay safely.",
       "followUp": [
         "SYNC-02",
         "PRIV-05"
@@ -48378,6 +48434,8 @@
       "endpointEvidence": [
         "GET /api/account/support/cases",
         "POST /api/account/support/cases",
+        "GET /api/account/support/intake",
+        "POST /api/account/support/intake",
         "GET /api/account/support/cases/:caseId",
         "GET /api/account/support/cases/:caseId/draft",
         "POST /api/account/support/cases/:caseId/draft",
@@ -48388,9 +48446,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/SupportCases.jsx:214:11",
+      "id": "frontend/src/components/dashboard/SupportCases.jsx:275:11",
       "file": "frontend/src/components/dashboard/SupportCases.jsx",
-      "line": 214,
+      "line": 275,
       "column": 11,
       "tag": "ProductAction",
       "events": [
@@ -48408,7 +48466,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Resumes the owner's case and draft, reads ordered messages and confirms idempotent sends.",
+      "classificationReason": "Restores the account's new-case draft and exact editor position for the active workspace. Case creation and replies confirm the saved revision and replay safely.",
       "followUp": [
         "SYNC-02",
         "PRIV-05"
@@ -48416,6 +48474,8 @@
       "endpointEvidence": [
         "GET /api/account/support/cases",
         "POST /api/account/support/cases",
+        "GET /api/account/support/intake",
+        "POST /api/account/support/intake",
         "GET /api/account/support/cases/:caseId",
         "GET /api/account/support/cases/:caseId/draft",
         "POST /api/account/support/cases/:caseId/draft",
@@ -81122,7 +81182,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/ClassroomDraftStatus.jsx",
-      "sourceSha256": "19cf28e13a2781c44dd3a78fb0c2d4538b414ee051eb01258019f5972e9e1db0"
+      "sourceSha256": "d3158c16f25bea4b50ffb93dc1647d037a77900deeb047ec653c4d428ee65b00"
     },
     {
       "file": "frontend/src/components/dashboard/ClassroomDraftTextarea.jsx",
@@ -81474,7 +81534,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/SupportCases.jsx",
-      "sourceSha256": "47656e68551ef9d9ffa0bb12a9f42735f632e2aaaee682a30eaf126ebbd9b007"
+      "sourceSha256": "e525989cd48e39b34904cd1aef5218ef7d4cd0c21a66c5b22a2c887967ecdded"
     },
     {
       "file": "frontend/src/components/dashboard/teacher/ClassCard.jsx",
@@ -81918,7 +81978,7 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "02ce9ad61d97e2b0c7eec745e97e13145153e381b5b0cf46f75dcb6f60aea0a8"
+      "sourceSha256": "8207b76643d8a4478a22aa9bb46b4d1868263760fa8a45af7ac9e53576c5107a"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
@@ -82006,7 +82066,7 @@
     },
     {
       "file": "frontend/src/lib/accountUpdatesCopy.js",
-      "sourceSha256": "3f4b3885c79fd1aba8ed4b7c635c62b23e438df8beff523139ca173ef05fa77b"
+      "sourceSha256": "1733e6a347b0af3678e7f89aefceebe71124af30cb0d67190ea4d57752618624"
     },
     {
       "file": "frontend/src/lib/assetRecovery.js",
@@ -82650,7 +82710,7 @@
     },
     {
       "file": "frontend/src/services/accountUpdatesClient.js",
-      "sourceSha256": "38ce36123db7fe38260c52122ab1a42e448ec99752810a3ef69fd6a98c249a7e"
+      "sourceSha256": "010c2b6932de79ae44549a49a575a7101f955baa636b2c06ab0114b3539fbc2f"
     },
     {
       "file": "frontend/src/services/artifactEditorDraft.ts",
@@ -83084,7 +83144,7 @@
     },
     {
       "file": "backend/upstream/backend/src/notifications/support.controller.ts",
-      "sourceSha256": "41739c1114801bca7795ae5eafff010c7db0b3220df45989a8322adecf569457"
+      "sourceSha256": "56c43ef815e1e3a7f552977000fd0a69b739f93bd0b424ac866572dac3329a28"
     },
     {
       "file": "backend/upstream/backend/src/organization/cohort.controller.ts",
@@ -85524,7 +85584,7 @@
         "profile": "authenticated-account",
         "state": "connected",
         "execution": "server",
-        "reason": "Resumes the owner's case and draft, reads ordered messages and confirms idempotent sends.",
+        "reason": "Restores the account's new-case draft and exact editor position for the active workspace. Case creation and replies confirm the saved revision and replay safely.",
         "followUp": [
           "SYNC-02",
           "PRIV-05"
@@ -85532,6 +85592,8 @@
         "endpoints": [
           "GET /api/account/support/cases",
           "POST /api/account/support/cases",
+          "GET /api/account/support/intake",
+          "POST /api/account/support/intake",
           "GET /api/account/support/cases/:caseId",
           "GET /api/account/support/cases/:caseId/draft",
           "POST /api/account/support/cases/:caseId/draft",
@@ -87079,7 +87141,7 @@
           "frontend/src/components/dashboard/AccountNotificationInbox.jsx",
           "frontend/src/components/dashboard/SupportCases.jsx"
         ],
-        "reason": "Signed-in Classroom events, read markers, case threads and reply drafts are stored in PostgreSQL. Staff access and outbound delivery still require an operator workflow.",
+        "reason": "PostgreSQL stores signed-in Classroom events, read markers, case threads and new-case and reply drafts. Staff access and outbound delivery still require an operator workflow.",
         "followUp": [
           "PRIV-04",
           "PRIV-05",
@@ -87093,6 +87155,8 @@
           "POST /api/account/notifications/:notificationId/read",
           "GET /api/account/support/cases",
           "POST /api/account/support/cases",
+          "GET /api/account/support/intake",
+          "POST /api/account/support/intake",
           "GET /api/account/support/cases/:caseId",
           "GET /api/account/support/cases/:caseId/draft",
           "POST /api/account/support/cases/:caseId/draft",
@@ -87353,7 +87417,7 @@
   },
   "counts": {
     "routes": 71,
-    "registeredEndpoints": 214,
+    "registeredEndpoints": 216,
     "controlDeclarations": 1924,
     "routeReachableDeclarations": 1187,
     "controlFiles": 242,

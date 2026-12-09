@@ -132,22 +132,70 @@ try {
   assert.equal((await api(pupil, notices + '/summary')).unread, 0);
   record('A returned assignment notified its learner, linked to revision and cleared through the bulk-read action.');
 
-  const learnerSecond = await device(learner, { width: 400, height: 820 });
   const subject = 'Verify saved workspace activity ' + suffix;
   const requestBody = 'I reopened the same learning activity from a second browser session.';
   const replyBody = 'The saved learning activity is now visible in both sessions.';
+  const intake = support + '/intake?workspaceId=' + encodeURIComponent(pupil.me.workspaceId);
   await serverPage(pupil, '/dashboard/support?new=1', 'Create case');
   await lp.getByRole('combobox', { name: 'Category', exact: true }).selectOption('workspace');
   await lp.getByLabel('Subject', { exact: true }).fill(subject);
-  await lp.getByLabel('Describe what happened', { exact: true }).fill(requestBody);
-  const created = posted(lp, support + '/cases');
-  await button(lp, 'Create case').click();
+  const description = lp.getByRole('textbox', { name: 'Describe what happened', exact: true });
+  await description.fill(requestBody);
+  await description.press('Control+Home');
+  for (let index = 0; index < 10; index++) await description.press('Shift+ArrowRight');
+  await lp.getByText('Saved to your account', { exact: true }).waitFor();
+  const confirmed = (await api(pupil, intake)).intake;
+  assert.equal(confirmed.value.category, 'workspace');
+  assert.equal(confirmed.value.subject, subject);
+  assert.equal(confirmed.value.body, requestBody);
+  assert.deepEqual(confirmed.value.editor, { field: 'body', start: 0, end: 10, direction: 'forward', scrollTop: 0 });
+  await api(first, intake, undefined, 404);
+  await api(pupil, support + '/intake', command({ workspaceId: pupil.me.workspaceId, expectedRevision: confirmed.revision - 1,
+    value: { ...confirmed.value, subject: 'A stale copy' } }), 409);
+  await lp.screenshot({ path: join(evidence, 'support-intake-desktop.png'), animations: 'disabled' });
+
+  const learnerSecond = await device(learner, { width: 390, height: 844 });
+  const { page: mobile } = learnerSecond;
+  const intakeHtml = await serverPage(learnerSecond, '/dashboard/support', subject);
+  assert.ok(intakeHtml.includes(requestBody));
+  assert.equal(await mobile.getByRole('combobox', { name: 'Category', exact: true }).inputValue(), 'workspace');
+  const restoredDescription = mobile.getByRole('textbox', { name: 'Describe what happened', exact: true });
+  assert.equal(await restoredDescription.inputValue(), requestBody);
+  await mobile.waitForFunction(() => {
+    const field = document.querySelector('textarea[name="body"]');
+    return field && !field.disabled && field.selectionStart === 0 && field.selectionEnd === 10 && field.selectionDirection === 'forward';
+  });
+  await mobile.screenshot({ path: join(evidence, 'support-intake-mobile.png'), animations: 'disabled' });
+  record('A separate sign-in restored the unsent subject, category, message and selection in Support. The API rejected a foreign workspace and a stale revision.');
+
+  let accepted;
+  await mobile.route(base + support + '/cases', async route => {
+    const response = await route.fetch();
+    assert.equal(response.status(), 200);
+    accepted = { command: route.request().postDataJSON(), receipt: await response.json() };
+    await route.abort();
+  });
+  await button(mobile, 'Create case').click();
+  await button(mobile, 'Retry creating case').waitFor();
+  assert.ok(accepted);
+  assert.deepEqual(Object.keys(accepted.command).sort(), ['commandId', 'expectedRevision', 'version', 'workspaceId']);
+  assert.equal(accepted.command.expectedRevision, confirmed.revision);
+  await mobile.unroute(base + support + '/cases');
+  const created = posted(mobile, support + '/cases');
+  await button(mobile, 'Retry creating case').click();
   const response = await created;
   assert.equal(response.status(), 200);
-  const { id } = await response.json();
+  assert.deepEqual(response.request().postDataJSON(), accepted.command);
+  assert.deepEqual(await response.json(), accepted.receipt);
+  const { id } = accepted.receipt;
+  await heading(mobile, subject).waitFor();
+  assert.equal((await api(pupil, intake)).intake.value.subject, '');
+  assert.deepEqual((await api(pupil, support + '/cases')).items.filter(item => item.subject === subject).map(item => item.id), [id]);
+  record('The case creation replay returned the same case after a lost response and the committed transaction cleared the intake.');
+
   const caseApi = support + '/cases/' + id;
   const casePath = '/dashboard/support?case=' + id;
-  await heading(lp, subject).waitFor();
+  await serverPage(pupil, casePath, subject);
   const reply = lp.getByRole('textbox', { name: 'Reply', exact: true });
   const savedDraft = posted(lp, caseApi + '/draft');
   await reply.fill(replyBody);

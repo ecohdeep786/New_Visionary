@@ -2,8 +2,9 @@ import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { fileScope } from '../file/file-store.sql';
-import { initialSupport, supportClosed, updateChanged, updateMissing, type openCase, type supportDraft,
-  type sendMessage, type SupportPosition } from './account-updates.contract';
+import { emptyIntake, initialSupport, intakeValue, supportClosed, updateChanged, updateMissing, type casesQuery,
+  type openCase, type saveIntake, type sendMessage, type supportDraft, type SupportIntake,
+  type SupportPosition } from './account-updates.contract';
 import { AccountUpdatesStore, readPosition, recordPosition, type UpdatesTx } from './account-updates.store';
 
 type SupportCase = {
@@ -42,13 +43,36 @@ function draftView(draft: DraftRow) {
     selectionEnd: draft.selection_end, scrollTop: draft.scroll_top } };
 }
 
+async function requireWorkspace(tx: UpdatesTx, uid: string, workspaceId: string | null) {
+  const [scope] = await tx.$queryRaw<{ allowed: boolean }[]>`
+    SELECT (${fileScope(Prisma.sql`${uid}::text`, Prisma.sql`${workspaceId}::text`)}) AS allowed`;
+  if (!scope?.allowed) throw updateMissing();
+}
+
+async function intakeRow(tx: UpdatesTx, uid: string, workspaceId: string) {
+  const [row] = await tx.$queryRaw<{ revision: number; value: unknown }[]>`
+    SELECT revision,value FROM support_case_intakes WHERE uid=${uid} AND workspace_id=${workspaceId}`;
+  if (!row) return { revision: 0, value: emptyIntake };
+  try { return { revision: row.revision, value: intakeValue(row.value) }; }
+  catch { throw Error('Invalid stored support draft.'); }
+}
+
+async function writeIntake(tx: UpdatesTx, uid: string, workspaceId: string, revision: number, value: SupportIntake) {
+  await tx.$executeRaw`
+    INSERT INTO support_case_intakes(uid,workspace_id,revision,value)
+    VALUES (${uid},${workspaceId},${revision},${JSON.stringify(value)}::jsonb)
+    ON CONFLICT(uid,workspace_id) DO UPDATE SET revision=EXCLUDED.revision,value=EXCLUDED.value,updated_at=clock_timestamp()`;
+}
+
 @Injectable()
 export class SupportService {
   private readonly logger = new Logger(SupportService.name);
   constructor(private readonly store: AccountUpdatesStore) {}
 
-  cases(uid: string, query: { caseId: string | null; after: string | null }) {
+  cases(uid: string, query: ReturnType<typeof casesQuery>) {
     return this.store.scoped(uid, async tx => {
+      const { workspaceId } = query;
+      if (workspaceId) await requireWorkspace(tx, uid, workspaceId);
       const saved = await readPosition(tx, uid, 'support', initialSupport);
       const requested = query.caseId === null && query.after === null ? saved.position.after : query.after;
       const after = requested && await findCase(tx, uid, requested) ? requested : null;
@@ -59,8 +83,27 @@ export class SupportService {
       const selected = query.caseId ? await ownedCase(tx, uid, query.caseId)
         : saved.position.caseId && await findCase(tx, uid, saved.position.caseId) || rows[0];
       return { version: 1, uid, saved, after, selected: selected?.id ?? null,
-        items: rows.slice(0, pageSize).map(view), next: rows.length > pageSize ? rows[pageSize - 1].id : null };
+        items: rows.slice(0, pageSize).map(view), next: rows.length > pageSize ? rows[pageSize - 1].id : null,
+        ...(workspaceId && { workspaceId, intake: await intakeRow(tx, uid, workspaceId) }) };
     });
+  }
+
+  readIntake(uid: string, workspaceId: string) {
+    return this.store.scoped(uid, async tx => {
+      await requireWorkspace(tx, uid, workspaceId);
+      return { version: 1, uid, workspaceId, intake: await intakeRow(tx, uid, workspaceId) };
+    });
+  }
+
+  saveIntake(uid: string, input: ReturnType<typeof saveIntake>) {
+    const { workspaceId, expectedRevision, value } = input;
+    return this.store.command(uid, 'support_save_intake', workspaceId, input, async tx => {
+      const current = await intakeRow(tx, uid, workspaceId);
+      if (current.revision !== expectedRevision) throw updateChanged();
+      const revision = expectedRevision + 1;
+      await writeIntake(tx, uid, workspaceId, revision, value);
+      return { revision };
+    }, tx => requireWorkspace(tx, uid, workspaceId));
   }
 
   thread(uid: string, id: string, before: number | null) {
@@ -88,19 +131,33 @@ export class SupportService {
   }
 
   open(uid: string, input: ReturnType<typeof openCase>) {
-    return this.store.command(uid, 'support_open', null, input, async tx => {
-      const id = randomUUID();
-      const requestId = randomUUID();
-      const [context] = await tx.$queryRaw<{ allowed: boolean }[]>`
-        SELECT (${fileScope(Prisma.sql`${uid}::text`, Prisma.sql`${input.workspaceId}::text`)}) AS allowed`;
-      if (!context?.allowed) throw updateMissing();
-      await tx.$executeRaw`INSERT INTO support_cases(id,uid,workspace_id,category,subject,request_id)
-        VALUES (${id}::uuid,${uid},${input.workspaceId},${input.category},${input.subject},${requestId}::uuid)`;
-      await tx.$executeRaw`INSERT INTO support_messages(case_id,sequence,body) VALUES (${id}::uuid,1,${input.body})`;
-      await recordPosition(tx, uid, 'support', { ...initialSupport, caseId: id });
-      this.logger.log({ event: 'support_case_recorded', requestId });
-      return { id };
+    const { workspaceId } = input;
+    if (!('expectedRevision' in input)) return this.store.command(uid, 'support_open', null, input, async tx => {
+      await requireWorkspace(tx, uid, workspaceId);
+      return { id: await this.recordCase(tx, uid, workspaceId, input) };
     });
+    return this.store.command(uid, 'support_open_intake', workspaceId, input, async tx => {
+      const { revision, value } = await intakeRow(tx, uid, workspaceId);
+      if (revision !== input.expectedRevision) throw updateChanged();
+      if (!value.subject.trim() || !value.body.trim()) throw new ConflictException({
+        code: 'support_message_required', message: 'Save a subject and message before creating the case.',
+      });
+      const id = await this.recordCase(tx, uid, workspaceId, value);
+      await writeIntake(tx, uid, workspaceId, revision + 1, emptyIntake);
+      return { id, revision: revision + 1 };
+    }, tx => requireWorkspace(tx, uid, workspaceId));
+  }
+
+  private async recordCase(tx: UpdatesTx, uid: string, workspaceId: string | null,
+    { category, subject, body }: Pick<SupportIntake, 'category' | 'subject' | 'body'>) {
+    const id = randomUUID();
+    const requestId = randomUUID();
+    await tx.$executeRaw`INSERT INTO support_cases(id,uid,workspace_id,category,subject,request_id)
+      VALUES (${id}::uuid,${uid},${workspaceId},${category},${subject.trim()},${requestId}::uuid)`;
+    await tx.$executeRaw`INSERT INTO support_messages(case_id,sequence,body) VALUES (${id}::uuid,1,${body.trim()})`;
+    await recordPosition(tx, uid, 'support', { ...initialSupport, caseId: id });
+    this.logger.log({ event: 'support_case_recorded', requestId });
+    return id;
   }
 
   draft(uid: string, id: string, input: ReturnType<typeof supportDraft>) {

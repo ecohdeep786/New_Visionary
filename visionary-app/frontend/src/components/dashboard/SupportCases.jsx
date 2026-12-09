@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { onlineManager, useIsRestoring, useQuery, useQueryClient } from '@tanstack/react-query';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { useCareerAction } from '@/hooks/useCareerAction';
 import { useClassroomDraft } from '@/hooks/useClassroomDraft';
 import { useAccountUpdatePosition } from '@/hooks/useAccountUpdatePosition';
 import { accountUpdatesCopy } from '@/lib/accountUpdatesCopy';
-import { accountUpdatesClient, casesSelection, loadSupportPage, supportCategories, supportKey, updatesAccessLost, updatesURL } from '@/services/accountUpdatesClient';
+import { accountUpdatesClient, casesSelection, hasSupportIntake, loadSupportPage, supportCategories, supportKey,
+  updatesAccessLost, updatesURL, validSupportIntake } from '@/services/accountUpdatesClient';
 import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
 import ClassroomDraftStatus from './ClassroomDraftStatus';
@@ -18,10 +19,14 @@ const canSaveReply = value => byteSize(value.text) <= 6000;
 const categories = { account: 'Account', workspace: 'Workspace', learning: 'Learning', billing: 'Billing', other: 'Other' };
 const dateLabel = (locale, value) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(value));
 const threadURL = (id, after, before) => updatesURL(path, { case: id, after, before });
+const newCaseURL = after => updatesURL(path, { new: 1, after });
+const subscribeOnline = callback => onlineManager.subscribe(callback);
+const isOnline = () => onlineManager.isOnline();
+const onlineOnServer = () => true;
 
 export default function SupportCases() {
   const { ctx, active, workspaces } = useWorkspace();
-  return ctx && <CasesPage key={ctx.personId} {...{ ctx, active, workspaces }} />;
+  return ctx && active && <CasesPage key={JSON.stringify([ctx.personId, active.id])} {...{ ctx, active, workspaces }} />;
 }
 
 function CasesPage({ ctx: { personId, locale }, active, workspaces }) {
@@ -30,8 +35,10 @@ function CasesPage({ ctx: { personId, locale }, active, workspaces }) {
   const cache = useQueryClient();
   const client = useMemo(() => accountUpdatesClient(personId, () => firebaseAuth.currentProfile()?.id), [personId]);
   const selection = casesSelection(search);
-  const query = useQuery({ queryKey: supportKey(personId, selection),
-    queryFn: ({ signal }) => loadSupportPage(client, selection, signal), retry: false, retryOnMount: false, refetchInterval: 15000 });
+  const workspaceId = active.id;
+  const query = useQuery({ queryKey: supportKey(personId, workspaceId, selection),
+    queryFn: ({ signal }) => loadSupportPage(client, workspaceId, selection, signal), retry: false, retryOnMount: false,
+    refetchOnWindowFocus: 'always', refetchOnReconnect: 'always', refetchInterval: 15000 });
   const data = updatesAccessLost(query.error) ? null : query.data;
   const t = accountUpdatesCopy(locale);
   const activeThread = data?.thread;
@@ -39,11 +46,13 @@ function CasesPage({ ctx: { personId, locale }, active, workspaces }) {
   const after = data?.cases.after;
   const before = activeThread?.before;
   useEffect(() => {
-    if (caseId && !selection.caseId && !selection.after) {
-      cache.setQueryData(supportKey(personId, { caseId, after, before: before?.toString() ?? null, creating: false }), data);
-      navigate(threadURL(caseId, after, before), { replace: true, preventScrollReset: true });
-    }
-  }, [after, before, cache, caseId, data, navigate, personId, selection.after, selection.caseId]);
+    if (!data || selection.creating || selection.caseId || selection.after || selection.before) return;
+    const next = caseId
+      ? { caseId, after, before: before?.toString() ?? null, creating: false }
+      : { caseId: null, after, before: null, creating: true };
+    cache.setQueryData(supportKey(personId, workspaceId, next), data);
+    navigate(caseId ? threadURL(caseId, after, before) : newCaseURL(after), { replace: true, preventScrollReset: true });
+  }, [after, before, cache, caseId, data, navigate, personId, selection.after, selection.before, selection.caseId, selection.creating, workspaceId]);
   const changed = () => cache.invalidateQueries({ queryKey: ['account', personId, 'support'] });
   const go = (id, messagePage) => navigate(threadURL(id, after, messagePage));
   return <div className="v-page v-support-page grid gap-5" lang={locale}>
@@ -58,7 +67,9 @@ function CasesPage({ ctx: { personId, locale }, active, workspaces }) {
     </ProductPanel> : <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(14rem,1fr)_minmax(0,2.3fr)]">
       <ProductPanel as="aside" className="grid gap-3 self-start" aria-label={t('Support cases')}>
         <h2 className="text-lg font-semibold">{t('Support cases')}</h2>
-        <ProductAction to={updatesURL(path, { new: 1, after })} className="justify-self-start" variant="primary">{t('New case')}</ProductAction>
+        <ProductAction to={newCaseURL(after)} aria-current={!activeThread ? 'page' : undefined} className="justify-self-start" variant="primary">
+          {t(activeThread && hasSupportIntake(data.cases.intake) ? 'Continue new case' : 'New case')}
+        </ProductAction>
         {data.cases.items.length > 0 ? <nav className="grid gap-2" aria-label={t('Support cases')}>
           {data.cases.items.map(item => <ProductAction key={item.id} to={threadURL(item.id, after)}
             aria-current={caseId === item.id ? 'page' : undefined} variant={caseId === item.id ? 'secondary' : 'quiet'}
@@ -73,7 +84,8 @@ function CasesPage({ ctx: { personId, locale }, active, workspaces }) {
         </div>
       </ProductPanel>
       {selection.creating || !activeThread
-        ? <NewCase client={client} workspaceId={active.id} t={t} onOpen={async id => { await changed(); go(id); }} />
+        ? <NewCase client={client} workspaceId={workspaceId} workspaceName={active.name} initial={data.cases.intake} t={t}
+          refresh={changed} onOpen={async id => { await changed(); go(id); }} />
         : <CaseThread key={JSON.stringify([caseId, after, before])} {...{ client, t, locale, workspaces, changed }}
           data={activeThread} cases={data.cases} go={go} />}
     </div>}
@@ -81,39 +93,88 @@ function CasesPage({ ctx: { personId, locale }, active, workspaces }) {
   </div>;
 }
 
-function NewCase({ client, workspaceId, t, onOpen }) {
-  const [values, setValues] = useState({ subject: '', category: 'account', body: '' });
+function NewCase({ client, workspaceId, workspaceName, initial, t, refresh, onOpen }) {
+  const [submission, setSubmission] = useState(null);
+  const subject = useRef(null);
+  const body = useRef(null);
   const action = useCareerAction();
-  const set = event => setValues(current => ({ ...current, [event.target.name]: event.target.value }));
-  const tooLong = byteSize(values.subject) > 180 || byteSize(values.body) > 6000;
-  const valid = !tooLong && values.subject.trim() && values.body.trim();
+  const online = useSyncExternalStore(subscribeOnline, isOnline, onlineOnServer);
+  const restoring = useIsRestoring();
+  const locked = !online || restoring || submission !== null;
+  const read = useCallback(() => client.intake(workspaceId), [client, workspaceId]);
+  const write = useCallback((value, commandId, expectedRevision) =>
+    client.saveIntake({ value, commandId, expectedRevision, workspaceId }), [client, workspaceId]);
+  const validate = useCallback(value => !locked && validSupportIntake(value), [locked]);
+  const draft = useClassroomDraft(initial, { write, read, validate, followSaved: !submission });
+  const { value, saved } = draft;
+  const valid = online && !restoring && (submission || !draft.unsettled && draft.phase !== 'conflict' &&
+    saved.revision > 0 && saved.revision >= initial.revision && saved.value.subject.trim() && saved.value.body.trim());
+  useEffect(() => {
+    if (draft.dirty) return;
+    const { field, start, end, direction, scrollTop } = saved.value.editor;
+    const node = field === 'subject' ? subject.current : field === 'body' ? body.current : null;
+    node?.setSelectionRange(start, end, direction);
+    if (body.current) body.current.scrollTop = scrollTop;
+  }, [draft.dirty, saved]);
+  function edit(event) {
+    const node = event.currentTarget;
+    if (locked || (event.type !== 'change' && node !== document.activeElement)) return;
+    const editor = { field: node.name, start: node.selectionStart, end: node.selectionEnd,
+      direction: node.selectionDirection || 'none', scrollTop: Math.max(0, Math.min(1000000, Math.round(body.current?.scrollTop ?? 0))) };
+    draft.setValue(current => current[node.name] === node.value && Object.keys(editor).every(key => current.editor[key] === editor[key])
+      ? current : { ...current, [node.name]: node.value, editor });
+  }
   const submit = event => {
     event.preventDefault();
     if (!valid) return;
-    const input = { ...values, subject: values.subject.trim(), body: values.body.trim(), workspaceId };
-    void action.run(JSON.stringify(input), async commandId => { const { id } = await client.open({ ...input, commandId }); await onOpen(id); });
+    const attempt = submission ?? saved;
+    setSubmission(attempt);
+    void action.run('open:' + attempt.revision, async commandId => {
+      try {
+        const receipt = await client.open({ workspaceId, expectedRevision: attempt.revision, commandId });
+        const [thread, intake] = await Promise.all([client.thread(receipt.id, 2), read()]);
+        if (thread.case.workspaceId !== workspaceId || thread.case.category !== attempt.value.category ||
+            thread.case.subject !== attempt.value.subject.trim() || thread.items[0]?.sequence !== 1 ||
+            thread.items[0].body !== attempt.value.body.trim() || intake.revision < receipt.revision ||
+            intake.revision === receipt.revision && hasSupportIntake(intake)) throw Error('The saved case could not be checked.');
+        await onOpen(receipt.id);
+      } catch (failure) {
+        if (updatesAccessLost(failure)) {
+          setSubmission(null);
+          if (failure.status === 409) await refresh();
+        }
+        throw failure;
+      }
+    });
   };
   return <ProductPanel className="min-w-0" aria-labelledby="support-new-case">
     <form className="grid gap-4" onSubmit={submit}>
-      <h2 id="support-new-case" className="text-lg font-semibold">{t('New case')}</h2>
-      <fieldset className="grid gap-4" disabled={action.pending}>
+      <div className="grid gap-1">
+        <h2 id="support-new-case" className="text-lg font-semibold">{t('New case')}</h2>
+        <p className="v-muted break-words text-sm">{t('Workspace')} · {workspaceName}</p>
+      </div>
+      <fieldset className="grid gap-4" disabled={locked}>
         <div className="grid gap-1 text-sm font-medium">
           <label htmlFor="support-case-category">{t('Category')}</label>
-          <select className="v-field" name="category" id="support-case-category" value={values.category} onChange={set}>
+          <select className="v-field" name="category" id="support-case-category" value={value.category}
+            onChange={event => { const category = event.target.value; draft.setValue(current => ({ ...current, category })); }}>
             {supportCategories.map(category => <option key={category} value={category}>{t(categories[category])}</option>)}
           </select>
         </div>
         <label className="grid gap-1 text-sm font-medium">{t('Subject')}
-          <input className="v-field" name="subject" value={values.subject} maxLength={180} onChange={set} required />
+          <input ref={subject} className="v-field" name="subject" value={value.subject} maxLength={180} onChange={edit} onSelect={edit} required />
         </label>
         <label className="grid gap-1 text-sm font-medium">{t('Describe what happened')}
-          <textarea className="v-field" name="body" value={values.body} maxLength={6000} rows={6} onChange={set} required />
+          <textarea ref={body} className="v-field" name="body" value={value.body} maxLength={6000} rows={6}
+            onChange={edit} onSelect={edit} onScroll={edit} required />
         </label>
       </fieldset>
-      {tooLong && <p role="status" className="v-muted text-sm">{t('Shorten your text to continue.')}</p>}
+      {!validSupportIntake(value) && <p role="status" className="v-muted text-sm">{t('Remove unsupported characters or shorten your text.')}</p>}
+      <ClassroomDraftStatus draft={draft} copy={t} leaveLabel="Leave support editor?" disabled={locked}
+        statusLabel={!online ? 'Reconnect to save this draft.' : !draft.dirty && !hasSupportIntake(saved) ? '' : undefined} />
       {action.notice && <p role="alert" className="v-notice v-error">{t(action.notice)}</p>}
       <ProductAction type="submit" variant="primary" disabled={!valid} busy={action.pending} className="justify-self-start">
-        {t('Create case')}
+        {t(submission && !action.pending ? 'Retry creating case' : 'Create case')}
       </ProductAction>
     </form>
   </ProductPanel>;

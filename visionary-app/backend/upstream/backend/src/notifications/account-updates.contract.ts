@@ -14,6 +14,21 @@ export type InboxPosition = { filter: InboxFilter; after: string | null; scrollT
 export type SupportPosition = { caseId: string | null; after: string | null; before: number | null; scrollTop: number };
 export const initialInbox: InboxPosition = { filter: 'all', after: null, scrollTop: 0 };
 export const initialSupport: SupportPosition = { caseId: null, after: null, before: null, scrollTop: 0 };
+export type SupportIntake = {
+  category: typeof supportCategories[number];
+  subject: string;
+  body: string;
+  editor: {
+    field: 'subject' | 'body' | null;
+    start: number;
+    end: number;
+    direction: 'none' | 'forward' | 'backward';
+    scrollTop: number;
+  };
+};
+export const emptyIntake: SupportIntake = {
+  category: 'account', subject: '', body: '', editor: { field: null, start: 0, end: 0, direction: 'none', scrollTop: 0 },
+};
 
 function record(input: unknown, fields: string[]) {
   if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(key => !fields.includes(key))) throw invalid();
@@ -67,8 +82,9 @@ export function readAllCommand(input: unknown) {
   return { commandId, through: updateId(value.through) };
 }
 export function casesQuery(input: unknown) {
-  const value = record(input, ['after','case']);
-  return { after: optionalId(value.after), caseId: optionalId(value.case) };
+  const value = record(input, ['after','case','workspaceId']);
+  return { after: optionalId(value.after), caseId: optionalId(value.case),
+    workspaceId: value.workspaceId === undefined ? null : intakeWorkspace(value.workspaceId) };
 }
 export function threadQuery(input: unknown) {
   const { before } = record(input, ['before']);
@@ -76,12 +92,45 @@ export function threadQuery(input: unknown) {
   if (typeof before !== 'string' || !/^[1-9]\d{0,9}$/.test(before)) throw invalid();
   return integer(Number(before), 1);
 }
-export function openCase(input: unknown) {
-  const { value, commandId } = command(input, ['category','subject','body','workspaceId']);
+export function openCase(input: unknown): { commandId: string; workspaceId: string; expectedRevision: number } |
+  ({ commandId: string; workspaceId: string | null } & Pick<SupportIntake, 'category' | 'subject' | 'body'>) {
+  const { value, commandId } = command(input, ['category','subject','body','workspaceId','expectedRevision']);
+  if (Object.hasOwn(value, 'expectedRevision')) {
+    record(input, ['version','commandId','workspaceId','expectedRevision']);
+    return { commandId, workspaceId: intakeWorkspace(value.workspaceId), expectedRevision: integer(value.expectedRevision, 1, maximum - 1) };
+  }
   const category = value.category as typeof supportCategories[number];
   const workspaceId = value.workspaceId;
   if (!supportCategories.includes(category) || workspaceId !== null && (typeof workspaceId !== 'string' || !resumeWorkspaceId.test(workspaceId))) throw invalid();
-  return { commandId, category, subject: text(value.subject, 180, true).trim(), body: text(value.body, 6000, true).trim(), workspaceId };
+  return { commandId, category, subject: text(value.subject, 180, true).trim(), body: text(value.body, 6000, true).trim(),
+    workspaceId: workspaceId as string | null };
+}
+function intakeWorkspace(input: unknown) {
+  if (typeof input !== 'string' || !resumeWorkspaceId.test(input)) throw invalid();
+  return input;
+}
+export function intakeQuery(input: unknown) {
+  return intakeWorkspace(record(input, ['workspaceId']).workspaceId);
+}
+export function intakeValue(input: unknown): SupportIntake {
+  const value = record(input, ['category','subject','body','editor']);
+  const category = value.category as typeof supportCategories[number];
+  if (!supportCategories.includes(category)) throw invalid();
+  const subject = text(value.subject, 180);
+  const body = text(value.body, 6000);
+  const editor = record(value.editor, ['field','start','end','direction','scrollTop']);
+  const { field, direction } = editor;
+  if (field !== null && field !== 'subject' && field !== 'body' ||
+      direction !== 'none' && direction !== 'forward' && direction !== 'backward' || field === null && direction !== 'none') throw invalid();
+  const length = field === 'subject' ? subject.length : field === 'body' ? body.length : 0;
+  const start = integer(editor.start, 0, length);
+  return { category, subject, body, editor: { field: field as SupportIntake['editor']['field'], start, end: integer(editor.end, start, length), direction,
+    scrollTop: integer(editor.scrollTop, 0, 1000000) } };
+}
+export function saveIntake(input: unknown) {
+  const { commandId, value } = command(input, ['expectedRevision','workspaceId','value']);
+  return { commandId, workspaceId: intakeWorkspace(value.workspaceId), expectedRevision: integer(value.expectedRevision, 0, maximum - 1),
+    value: intakeValue(value.value) };
 }
 export function supportDraft(input: unknown) {
   const { value, commandId } = command(input, ['expectedRevision','text','selectionStart','selectionEnd','scrollTop']);

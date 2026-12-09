@@ -178,7 +178,7 @@ async function learningPage(url, account, workspace, read, preference) {
     }
     if (account.account_features.support_cases && pathname === '/dashboard/support' && searchParams.get('topics') !== '1') {
       const selection = casesSelection(searchParams);
-      addQuery(supportKey(uid, selection), loadSupportPage(client, selection));
+      addQuery(supportKey(uid, workspaceId, selection), loadSupportPage(client, workspaceId, selection));
     }
   }
   if (pathname === '/dashboard/career' || pathname === '/dashboard/growth' && account.identity === 'professional') {

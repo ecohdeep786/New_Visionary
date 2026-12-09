@@ -15,11 +15,12 @@ const hash = (kind: string, target: string | null, input: Command) =>
 
 export async function verifyAccountUpdatesAccess(tx: UpdatesTx, surface: Surface) {
   const tables = surface === 'notifications' ? ['notifications','notification_reads']
-    : ['support_cases','support_messages','support_drafts'];
+    : ['support_cases','support_messages','support_drafts','support_case_intakes'];
   const columns = surface === 'support' ? [
     ['support_cases','closed_at'], ['support_cases','updated_at'], ['support_drafts','text'],
     ['support_drafts','revision'], ['support_drafts','selection_start'], ['support_drafts','selection_end'],
     ['support_drafts','scroll_top'], ['support_drafts','updated_at'],
+    ['support_case_intakes','value'], ['support_case_intakes','revision'], ['support_case_intakes','updated_at'],
   ] : [];
   const names = [...tables,'account_update_positions','account_update_commands'];
   const writes = [...columns,['account_update_positions','revision'],['account_update_positions','position']];

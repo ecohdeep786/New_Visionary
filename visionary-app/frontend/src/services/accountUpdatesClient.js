@@ -15,6 +15,8 @@ const filter = value => value === 'all' || value === 'unread';
 const cursor = value => value === null || count(value, 1);
 const offset = value => count(value) && value <= 1000000;
 export const supportCategories = ['account', 'workspace', 'learning', 'billing', 'other'];
+const supportText = (value, max) => text(value, max) && new TextEncoder().encode(value).length <= max &&
+  !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\p{Surrogate}]/u.test(value);
 export const notificationKinds = {
   classwork_submitted: 'Assignment submitted',
   classwork_returned: 'Assignment returned',
@@ -32,6 +34,17 @@ const summary = value => count(value?.unread) && optionalId(value.through);
 const safeDraft = draft => count(draft?.revision) && text(draft.value?.text, 6000) &&
   count(draft.value.selectionStart) && count(draft.value.selectionEnd, draft.value.selectionStart) &&
   draft.value.selectionEnd <= draft.value.text.length && offset(draft.value.scrollTop);
+
+export function validSupportIntake(value) {
+  if (!supportCategories.includes(value?.category) || !supportText(value.subject, 180) || !supportText(value.body, 6000)) return false;
+  const { field, start, end, direction, scrollTop } = value.editor ?? {};
+  const length = field === 'subject' ? value.subject.length : field === 'body' ? value.body.length : 0;
+  return (field === null || field === 'subject' || field === 'body') && ['none','forward','backward'].includes(direction) &&
+    (field !== null || direction === 'none') && count(start) && count(end, start) && end <= length && offset(scrollTop);
+}
+
+export const hasSupportIntake = intake => Boolean(intake && (intake.value.subject || intake.value.body || intake.value.category !== 'account'));
+const intakeRecord = draft => count(draft?.revision) && validSupportIntake(draft.value);
 const malformed = () => Object.assign(new Error('The account response could not be confirmed.'), { status: 503 });
 const unavailable = () => Object.assign(new Error('This account record is unavailable.'), { status: 404 });
 function segment(value) {
@@ -48,7 +61,8 @@ export const casesSelection = search => ({ caseId: search.get('case'), after: se
   creating: search.get('new') === '1' });
 export const noticeSummaryKey = uid => ['account', uid, 'notifications', 'summary'];
 export const inboxKey = (uid, selection) => ['account', uid, 'notifications', selection.filter, selection.after];
-export const supportKey = (uid, selection) => ['account', uid, 'support', selection.caseId, selection.after, selection.before, selection.creating];
+export const supportKey = (uid, workspaceId, selection) =>
+  ['account', uid, 'support', workspaceId, selection.caseId, selection.after, selection.before, selection.creating];
 
 export function accountUpdatesClient(uid, currentAccount, request = transport) {
   const guard = () => { if (!uid || currentAccount() !== uid) throw unavailable(); };
@@ -85,13 +99,21 @@ export function accountUpdatesClient(uid, currentAccount, request = transport) {
     mark: (value, commandId) => write('notifications/' + segment(value) + '/read', { commandId }, value),
     markAll: (through, commandId) => write('notifications/read-all', { commandId, through }, through),
     savePosition: (surface, body) => write(surface + '/position', body, undefined, false),
-    async cases({ caseId, after }, signal) {
-      const result = await send(updatesURL('support/cases', { case: caseId, after }), signal);
+    async cases(workspaceId, { caseId, after }, signal) {
+      if (!workspace(workspaceId)) throw unavailable();
+      const result = await send(updatesURL('support/cases', { case: caseId, after, workspaceId }), signal);
       if (!listed(result.items, supportCase) || !optionalId(result.next) || !optionalId(result.after) || !optionalId(result.selected) ||
-          caseId && result.selected !== caseId || !savedPosition(result.saved, view =>
+          result.workspaceId !== workspaceId || !intakeRecord(result.intake) || caseId && result.selected !== caseId || !savedPosition(result.saved, view =>
             optionalId(view.caseId) && optionalId(view.after) && cursor(view.before))) throw malformed();
       return result;
     },
+    async intake(workspaceId) {
+      if (!workspace(workspaceId)) throw unavailable();
+      const result = await send(updatesURL('support/intake', { workspaceId }));
+      if (result.workspaceId !== workspaceId || !intakeRecord(result.intake)) throw malformed();
+      return result.intake;
+    },
+    saveIntake: body => write('support/intake', body, undefined, false),
     async thread(caseId, before, signal) {
       const result = await send(updatesURL(casePath(caseId), { before }), signal);
       if (!supportCase(result.case) || result.case.id !== caseId || result.before !== before || !cursor(result.next) ||
@@ -115,9 +137,10 @@ export function accountUpdatesClient(uid, currentAccount, request = transport) {
   };
 }
 
-export async function loadSupportPage(client, selection, signal) {
-  const cases = await client.cases(selection, signal);
-  if (selection.creating || !cases.selected) return { cases, thread: null };
+export async function loadSupportPage(client, workspaceId, selection, signal) {
+  const cases = await client.cases(workspaceId, selection, signal);
+  const resumeIntake = !selection.caseId && !selection.after && !selection.before && hasSupportIntake(cases.intake);
+  if (selection.creating || resumeIntake || !cases.selected) return { cases, thread: null };
   let before = null;
   if (selection.before === null && !selection.caseId && cases.selected === cases.saved.position.caseId) {
     before = cases.saved.position.before;

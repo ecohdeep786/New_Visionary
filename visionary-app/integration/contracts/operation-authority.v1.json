@@ -62,7 +62,7 @@
     },
     "accountUpdates": {
       "state": "observed",
-      "authority": "Scoped PostgreSQL notification events, read markers, support cases and messages, revision-fenced replies and view state. The Classroom transaction commits its own notification, and the runtime role cannot update the event or message history."
+      "authority": "Scoped PostgreSQL notification events, read markers, support cases and messages, revision-fenced intake and reply drafts, and view state. The runtime role inserts immutable event and message history."
     },
     "projects": {
       "state": "observed",
@@ -576,10 +576,10 @@
     },
     "accountSupport": {
       "actor": "Verified current account with a bounded read or write budget. Writes require exact Origin and CSRF.",
-      "workspace": "Case creation checks the optional active workspace reference. Case reads and writes require owner UID.",
-      "object": "Message order and saved draft revision advance together with a replay-safe command receipt.",
+      "workspace": "Case reads and writes require owner UID. Intake reads and commands also verify current access to the attached workspace.",
+      "object": "Creation consumes the confirmed intake revision. Draft, case and message commands commit with replay-safe receipts.",
       "source": "Case context contains a server request reference and an optional workspace identifier.",
-      "consent": "Support drafts and messages remain outside learning analytics and provider requests.",
+      "consent": "Support drafts and messages stay private to the account workflow.",
       "stores": [
         "accountUpdates",
         "auth"
@@ -1389,6 +1389,13 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "GET /api/account/support/intake",
+      "profile": "accountSupport",
+      "controller": "SupportController",
+      "sourceFile": "backend/upstream/backend/src/notifications/support.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "GET /api/auth/csrf",
       "profile": "csrf",
       "controller": "FirebaseProductController",
@@ -2139,6 +2146,13 @@
     },
     {
       "route": "POST /api/account/support/cases/:caseId/messages",
+      "profile": "accountSupport",
+      "controller": "SupportController",
+      "sourceFile": "backend/upstream/backend/src/notifications/support.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/account/support/intake",
       "profile": "accountSupport",
       "controller": "SupportController",
       "sourceFile": "backend/upstream/backend/src/notifications/support.controller.ts",
@@ -3514,6 +3528,8 @@
         "POST /api/account/notifications/:notificationId/read",
         "GET /api/account/support/cases",
         "POST /api/account/support/cases",
+        "GET /api/account/support/intake",
+        "POST /api/account/support/intake",
         "GET /api/account/support/cases/:caseId",
         "GET /api/account/support/cases/:caseId/draft",
         "POST /api/account/support/cases/:caseId/draft",
@@ -3826,7 +3842,7 @@
     },
     {
       "file": "backend/upstream/backend/src/notifications/support.controller.ts",
-      "sha256Lf": "41739c1114801bca7795ae5eafff010c7db0b3220df45989a8322adecf569457"
+      "sha256Lf": "56c43ef815e1e3a7f552977000fd0a69b739f93bd0b424ac866572dac3329a28"
     },
     {
       "file": "backend/upstream/backend/src/overview/overview.controller.ts",
@@ -3946,11 +3962,11 @@
     },
     {
       "file": "backend/upstream/backend/src/notifications/account-updates.contract.ts",
-      "sha256Lf": "42dec229e708a9693d001e7d34e46afa292d898a136f5ce68625b4770c9d9155"
+      "sha256Lf": "5607d6294449ffeac246354ffb35168fd6bf478946fd929d250d6ecd7b3c0094"
     },
     {
       "file": "backend/upstream/backend/src/notifications/account-updates.store.ts",
-      "sha256Lf": "e10dea5688d460f48f603767b6e9da98397bfcdc6a821b2c52669861b8195cc5"
+      "sha256Lf": "9d479a61eb861a73366315459b4b31347d65ec6c5b694bc2fed6122c265a179a"
     },
     {
       "file": "backend/upstream/backend/src/notifications/notification.service.ts",
@@ -3962,7 +3978,15 @@
     },
     {
       "file": "backend/upstream/backend/src/notifications/support.service.ts",
-      "sha256Lf": "109539b3828d30f2c98cab62ab44519dc5c628ca39e30f4e3636614f19266c8c"
+      "sha256Lf": "16620cbfbadf6c8e08962ad63e4f95b05f59386868675be1c8cbfd0d1ca63bd2"
+    },
+    {
+      "file": "backend/upstream/backend/src/notifications/account-updates.contract.ts",
+      "sha256Lf": "5607d6294449ffeac246354ffb35168fd6bf478946fd929d250d6ecd7b3c0094"
+    },
+    {
+      "file": "backend/upstream/backend/src/notifications/account-updates.store.ts",
+      "sha256Lf": "9d479a61eb861a73366315459b4b31347d65ec6c5b694bc2fed6122c265a179a"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-source-contract.ts",
@@ -4374,11 +4398,11 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "6f66e48d849d4e9d29daa8c08e5b6a6b2f7b641bdaaa8c0800b600d59982eedd"
+      "sha256Lf": "c9f15e8105f288ed73a819ab173e4c7f6a9ea5dadc053bb4a4bfb8e209cf1ae4"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "3d9896dc8c69a3c9a213d0056f90f4c0983c6127ac91c2c10a140bfb4ca488ff"
+      "sha256Lf": "714695a151dca1908452776b81a78a6f869cd452f531b6e958b8944cda8baed0"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

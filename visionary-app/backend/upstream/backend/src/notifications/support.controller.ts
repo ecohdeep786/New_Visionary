@@ -3,8 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import type { Request } from 'express';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
-import { casesQuery, openCase, readCommand, savePosition, sendMessage, supportDraft, supportPosition, threadQuery, updateId,
-  updateMissing } from './account-updates.contract';
+import { casesQuery, intakeQuery, openCase, readCommand, saveIntake, savePosition, sendMessage, supportDraft,
+  supportPosition, threadQuery, updateId, updateMissing } from './account-updates.contract';
 import { SupportService } from './support.service';
 
 @Controller('account/support')
@@ -32,6 +32,19 @@ export class SupportController extends ProductRequestAuthority {
   @HttpCode(200)
   async open(@Req() req: Request, @Body() input: unknown) {
     return this.support.open(await this.actor(req, true, true), openCase(input));
+  }
+
+  @Get('intake')
+  @Header('Cache-Control', 'no-store')
+  async intake(@Req() req: Request, @Query() query: unknown) {
+    return this.support.readIntake(await this.actor(req), intakeQuery(query));
+  }
+
+  @Post('intake')
+  @Header('Cache-Control', 'no-store')
+  @HttpCode(200)
+  async saveIntake(@Req() req: Request, @Body() input: unknown) {
+    return this.support.saveIntake(await this.actor(req, true), saveIntake(input));
   }
 
   @Get('cases/:caseId')

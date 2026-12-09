@@ -2250,11 +2250,13 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Resumes the owner's case and draft, reads ordered messages and confirms idempotent sends.",
+      "reason": "Restores the account's new-case draft and exact editor position for the active workspace. Case creation and replies confirm the saved revision and replay safely.",
       "followUp": ["SYNC-02", "PRIV-05"],
       "endpoints": [
         "GET /api/account/support/cases",
         "POST /api/account/support/cases",
+        "GET /api/account/support/intake",
+        "POST /api/account/support/intake",
         "GET /api/account/support/cases/:caseId",
         "GET /api/account/support/cases/:caseId/draft",
         "POST /api/account/support/cases/:caseId/draft",
@@ -3723,7 +3725,7 @@
         "frontend/src/components/dashboard/AccountNotificationInbox.jsx",
         "frontend/src/components/dashboard/SupportCases.jsx"
       ],
-      "reason": "Signed-in Classroom events, read markers, case threads and reply drafts are stored in PostgreSQL. Staff access and outbound delivery still require an operator workflow.",
+      "reason": "PostgreSQL stores signed-in Classroom events, read markers, case threads and new-case and reply drafts. Staff access and outbound delivery still require an operator workflow.",
       "followUp": [
         "PRIV-04",
         "PRIV-05",
@@ -3737,6 +3739,8 @@
         "POST /api/account/notifications/:notificationId/read",
         "GET /api/account/support/cases",
         "POST /api/account/support/cases",
+        "GET /api/account/support/intake",
+        "POST /api/account/support/intake",
         "GET /api/account/support/cases/:caseId",
         "GET /api/account/support/cases/:caseId/draft",
         "POST /api/account/support/cases/:caseId/draft",
