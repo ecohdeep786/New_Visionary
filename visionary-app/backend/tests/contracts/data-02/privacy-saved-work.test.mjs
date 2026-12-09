@@ -9,6 +9,8 @@ const { backend, req, stagingDatabase } = fixture;
 const { canonicalMigrations } = req('./dist/src/data/migration-registry.js');
 const { MigrationRunner } = req('./dist/src/data/migration-runner.js');
 const { readSavedWork, verifySavedWorkReader } = req('./dist/src/privacycore/privacy-work-export.js');
+const { PostgresOverviewStore } = req('./dist/src/overview/postgres-overview.store.js');
+const { LearningWorkspaceAccess } = req('./dist/src/learning/learning-workspace-access.js');
 
 const q = value => '"' + value + '"';
 const digest = body => createHash('sha256').update(body).digest('hex');
@@ -18,14 +20,6 @@ test('the export worker reads bounded personal Build and Ask records using only 
   t.after(() => environment.close());
   const { db, runtime, runtimeRole, schema } = environment;
   await new MigrationRunner(environment.store(), canonicalMigrations(backend)).applyAll();
-  const workspaceBoundary = {
-    workspaces: 'id, uid, "isPersonal"',
-    workspace_memberships: '"workspaceId", uid, role',
-    deletion_tombstones: 'uid, "resourceType", "resourceId"',
-  };
-  for (const [table, columns] of Object.entries(workspaceBoundary)) {
-    await db.$executeRawUnsafe('GRANT SELECT (' + columns + ') ON ' + q(table) + ' TO ' + q(runtimeRole));
-  }
   const grant = readFileSync('infrastructure/gcp/privacy/saved-work-grants.sql', 'utf-8').replace(/^--.*$/gm, '');
   for (const statement of grant.split(';').filter(entry => entry.trim())) {
     await db.$executeRawUnsafe(statement.replace(/\bproduct\b/g, q(schema)).replaceAll('ACCOUNT_EXPORT_WORKER_ROLE', q(runtimeRole)));
@@ -42,6 +36,10 @@ test('the export worker reads bounded personal Build and Ask records using only 
     await db.workspace.create({ data: { id, uid: owner, name:'Fixture workspace', slug:id, isPersonal } });
     await db.workspaceMembership.create({ data: { workspaceId:id, uid:owner, role:'OWNER', source:'direct' } });
   }
+  const overview = new PostgresOverviewStore(runtime, { role:runtimeRole, schema, database:new URL(environment.config.runtimeUrl).pathname.slice(1) },
+    async () => { throw Error('Workspace authorization should not read unrelated account details.'); });
+  const personalAccess = new LearningWorkspaceAccess(overview);
+  assert.equal(await personalAccess.currentScope(uid,personal),'personal');
   const projectId = 'prj_' + randomUUID();
   await db.buildProject.createMany({ data: [
     { id:projectId, ownerUid:uid, workspaceId:personal, initialTitle:'Light journal', title:'Light journal', createKey:'owner' },

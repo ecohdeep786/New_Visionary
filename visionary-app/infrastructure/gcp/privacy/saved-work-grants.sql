@@ -1,4 +1,8 @@
 -- Apply the column reads only to the existing dedicated privacy export worker role.
+GRANT SELECT (uid) ON product.persons TO ACCOUNT_EXPORT_WORKER_ROLE;
+GRANT SELECT (id, uid, "isPersonal") ON product.workspaces TO ACCOUNT_EXPORT_WORKER_ROLE;
+GRANT SELECT ("workspaceId", uid, role) ON product.workspace_memberships TO ACCOUNT_EXPORT_WORKER_ROLE;
+GRANT SELECT (uid, "resourceType", "resourceId") ON product.deletion_tombstones TO ACCOUNT_EXPORT_WORKER_ROLE;
 GRANT SELECT (id, owner_uid, workspace_id, title, status, current_revision, created_at)
   ON product.build_projects TO ACCOUNT_EXPORT_WORKER_ROLE;
 GRANT SELECT (project_id, revision_no, base_revision, payload_text, content_digest, restored_from, saved_at)
