@@ -8,7 +8,7 @@ const local=createRequire(import.meta.url);
 const {stagingDatabase,req,backend}=local('./postgres-fixture.cjs');
 const {MigrationRunner}=req('./dist/src/data/migration-runner.js');
 const {PostgresMigrationStore}=req('./dist/src/data/migration-store.js');
-const {canonicalMigrations,registerMigration,splitSql}=req('./dist/src/data/migration-registry.js');
+const {assertTransactionalStatement,canonicalMigrations,registerMigration,splitSql}=req('./dist/src/data/migration-registry.js');
 const {WorkspaceRepository}=req('./dist/src/workspaces/workspace.repository.js');
 // These historical rollback/drift scenarios intentionally pin the immutable v1
 // baseline before adding their own synthetic v2/v3. DATA-04 tests apply the full
@@ -17,6 +17,15 @@ const canonical=()=>canonicalMigrations(backend).slice(0,1);
 const extra=(base,overrides={})=>registerMigration({version:2,name:'synthetic-additive',requires:[1],statements:['ALTER TABLE "workspaces" ADD COLUMN "syntheticOnly" TEXT'],down:['ALTER TABLE "workspaces" DROP COLUMN "syntheticOnly"'],reversible:true,...overrides});
 const fixture=async fn=>{const f=await stagingDatabase();try{await fn(f);}finally{await f.close();}};
 const column=async(f,name)=>(await f.db.$queryRawUnsafe('SELECT column_name FROM information_schema.columns WHERE table_schema=$1 AND column_name=$2',f.schema,name)).length;
+
+test('view migrations require invoker privileges and one transactional statement',()=>{
+  assert.doesNotThrow(()=>assertTransactionalStatement('CREATE VIEW scoped_feed WITH (security_invoker=true) AS SELECT id FROM audit_events'));
+  for(const statement of ['CREATE VIEW broad_feed AS SELECT id FROM audit_events',
+    'CREATE VIEW broad_feed WITH (security_invoker=false) AS SELECT id FROM audit_events',
+    'CREATE VIEW scoped_feed WITH (security_invoker=true) AS SELECT id FROM audit_events; COMMIT']){
+    assert.throws(()=>assertTransactionalStatement(statement),/UNSUPPORTED_MIGRATION_STATEMENT/);
+  }
+});
 
 test('historical v1 registry executes its ten domain tables with real repository compatibility',()=>fixture(async f=>{
   const registry=canonical(),s=f.store(),r=new MigrationRunner(s,registry);

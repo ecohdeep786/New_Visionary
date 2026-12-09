@@ -24,7 +24,10 @@ export function assertTransactionalStatement(sql:string):void {
     }
     break;
   }
-  if(!/^(?:CREATE\s+(?:UNIQUE\s+)?(?:TABLE|INDEX|TYPE)\b|ALTER\s+TABLE\b|DROP\s+(?:TABLE|INDEX|TYPE)\b|INSERT\s+INTO\b)/i.test(prefix))
+  // Read views inherit only the caller's privileges. Default-owner views
+  // would let a runtime read audit fields outside its grants.
+  const invokerView=/^CREATE\s+VIEW\s+[A-Za-z_][A-Za-z0-9_]*\s+WITH\s*\(\s*security_invoker\s*=\s*true\s*\)\s+AS\s+SELECT\b/i;
+  if(!invokerView.test(prefix)&&!/^(?:CREATE\s+(?:UNIQUE\s+)?(?:TABLE|INDEX|TYPE)\b|ALTER\s+TABLE\b|DROP\s+(?:TABLE|INDEX|TYPE)\b|INSERT\s+INTO\b)/i.test(prefix))
     throw Error('UNSUPPORTED_MIGRATION_STATEMENT');
 }
 /** Split without splitting quoted identifiers, strings, comments or dollar bodies. */
@@ -91,7 +94,7 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
   const organizationCurriculum=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261209000044_organization_curriculum/migration.sql'),'utf8'));
   const organizationAnalytics=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261209000045_organization_analytics/migration.sql'),'utf8'));
   const organizationNotifications=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261209000046_organization_notifications/migration.sql'),'utf8'));
-  for (const statements of [continuity, accountPreference, localLearning, guide, projectSources, classworkStudy, classroomCurriculum, classroomAssessment, classroomGuide, career, accountUpdates, settings]) {
+  for (const statements of [continuity, accountPreference, localLearning, guide, projectSources, classworkStudy, classroomCurriculum, classroomAssessment, classroomGuide, career, accountUpdates, settings, organizationNotifications]) {
     if (statements[0]?.trim() !== 'BEGIN' || statements.at(-1)?.trim() !== 'COMMIT') throw Error('INVALID_SQL_ARTIFACT');
   }
   return [registerMigration({version:1,name:'data-01-workspace-domain',requires:[],statements:splitSql(sql),reversible:false}),

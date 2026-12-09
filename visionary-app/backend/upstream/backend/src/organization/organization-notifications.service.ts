@@ -145,6 +145,7 @@ export class OrganizationNotificationsService {
       const payloadDigest = digest([scope.membership, scope.approval, command]);
       const kind = 'organization.notifications.' + command.action;
       const revision = 'expectedRevision' in command ? command.expectedRevision + 1 : null;
+      const receiptRevision = revision ?? 1;
       const visible = this.visible(scope);
       await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${'org-notifications:' + scope.membership},0))`;
       const prior = await tx.commandResult.findUnique({ where: { commandId: key },
@@ -152,7 +153,7 @@ export class OrganizationNotificationsService {
       const response: Receipt = { version: 1, uid, workspaceId, commandId: command.commandId, action: command.action, revision, replayed: Boolean(prior) };
       if (prior) {
         if (prior.uid !== uid || prior.workspaceId !== workspaceId || prior.kind !== kind || prior.status !== 'COMMITTED' ||
-            prior.payloadDigest !== payloadDigest || prior.revision !== revision) throw notificationViewChanged();
+            prior.payloadDigest !== payloadDigest || prior.revision !== receiptRevision) throw notificationViewChanged();
         return response;
       }
       if (command.action === 'read' || command.action === 'read-all') {
@@ -170,7 +171,7 @@ export class OrganizationNotificationsService {
             after_id=EXCLUDED.after_id,selected_id=EXCLUDED.selected_id,scroll_top=EXCLUDED.scroll_top`;
       }
       await tx.commandResult.create({ select: { id: true }, data: { uid, workspaceId, commandId: key, kind,
-        status: 'COMMITTED', payloadDigest, revision, committedAt: new Date(), resultJson: response } });
+        status: 'COMMITTED', payloadDigest, revision: receiptRevision, committedAt: new Date(), resultJson: response } });
       return response;
     });
   }

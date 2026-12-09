@@ -136,6 +136,10 @@ try {
   assert.ok((await request(a, inbox, open)).replayed);
   const linked = await html(a, target);
   assert.ok(linked.includes(published.subject) && linked.includes('Close details'));
+  await html(a, pagePath + '?filter=all');
+  await action(a, 'read', () => notice(a, 'Cohort created', cohort.subject)
+    .getByRole('button', { name: 'Mark as read', exact: true }).click());
+  assert.ok((await request(a, inbox + '?selectedId=' + cohort.id)).selected.readAt);
   record('A separate owner’s real curriculum action reached the administrator inbox and bell in the initial HTML. Opening it marked the administrator’s copy and linked the exact assignment.');
 
   await html(a, pagePath + '?filter=all');
