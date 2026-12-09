@@ -189,7 +189,7 @@ export default function ProjectDelivery({ id, client, locale, seed, runId, head,
 
   const view = (review?.review?.reviewId ?? review?.id) === reviewId ? review : null;
   return <>
-    <ProjectRunPanel id={id} client={client.runs} locale={locale} seed={seed?.runs} selected={runId} head={head}
+    <ProjectRunPanel id={id} client={client.runs} apps={client.apps} locale={locale} seed={seed?.runs} selected={runId} head={head}
       blocked={blocked} onOpen={onRun} anchor={runAnchor} position={runPosition} onPosition={onRunPosition} reviewing={preparing}
       onReview={deployments ? run => prepare({ action: 'publish', runId: run.runId }) : undefined} />
     {deployments && <section className="v-card v-project-deployments" aria-labelledby={heading}>

@@ -4,9 +4,11 @@ import { useAuth } from '@/lib/AuthContext';
 import { firebaseAuth } from '@/api/firebase/authAdapter';
 import { privateProjects } from '@/services/privateProjects';
 import { deploymentAddress, readProjectRelease } from '@/services/projectDeploymentClient';
+import { isInteractiveBuild } from '@/services/projectAppClient';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { projectSourceCopy } from '@/lib/projectSourceCopy';
 import ProductAction from '@/components/ui/ProductAction';
+import ProjectAppPreview from '@/components/dashboard/ProjectAppPreview';
 import '@/styles/project-deployments.css';
 
 export default function AccountBuildRelease() {
@@ -54,8 +56,12 @@ function ReleaseView({ personId, address, initial, locale, activeWorkspaceId }) 
           {release.active && <> · {t('Active')}</>}</p>
       </header>
       <section className="v-card" aria-label={t('Deployed artifact')}>
-        <iframe className="v-deployment-frame v-deployment-frame--release" title={t('Deployed artifact')} sandbox=""
-          referrerPolicy="no-referrer" srcDoc={release.artifactHtml} />
+        {isInteractiveBuild(release.artifactHtml)
+          ? <ProjectAppPreview key={release.deployment.deploymentId + ':' + attempt} client={client.apps} projectId={projectId}
+            kind="deployments" targetId={release.deployment.deploymentId} locale={locale} title={t('Deployed artifact')}
+            className="v-deployment-frame v-deployment-frame--release" />
+          : <iframe className="v-deployment-frame v-deployment-frame--release" title={t('Deployed artifact')} sandbox=""
+            referrerPolicy="no-referrer" srcDoc={release.artifactHtml} />}
       </section>
       <dl className="v-deployment-metadata">
         <div><dt>{t('Source digest')}</dt><dd><code>{release.deployment.sourceDigest}</code></dd></div>

@@ -3,14 +3,17 @@ import { Play, Square } from 'lucide-react';
 import ProductAction from '@/components/ui/ProductAction';
 import { projectSourceCopy } from '@/lib/projectSourceCopy';
 import { activeBuildRun } from '@/services/projectRunClient';
+import { isInteractiveBuild } from '@/services/projectAppClient';
+import ProjectAppPreview from './ProjectAppPreview';
 import '@/styles/project-runs.css';
 
 const runName = {
   queued: 'Queued', running: 'Running', succeeded: 'Completed', failed: 'Failed', cancelled: 'Cancelled',
 };
 const startIssues = {
-  unsupported_run_input: 'Save a root index.html or index.js and remove attachments before running.',
+  unsupported_run_input: 'Save a root index.html, index.js, or visionary.app.json and remove attachments before running.',
   run_revision_changed: 'Refresh your saved revision and try again.',
+  app_runner_unavailable: 'The interactive preview is unavailable.',
   runner_unavailable: 'The Build runner is unavailable.',
   run_in_progress: 'This project already has an active run. Choose it from Recent runs.',
   run_queue_busy: 'The Build queue is full. Try again when other runs finish.',
@@ -57,7 +60,7 @@ function useRunEvents(client, id, runId, seed, refresh) {
   return { page: page?.run.runId === runId ? page : null, error: error && error.runId === runId ? error.kind : null };
 }
 
-export default function ProjectRunPanel({ id, client, locale, seed, selected, head, blocked, onOpen, anchor, position, onPosition, onReview, reviewing }) {
+export default function ProjectRunPanel({ id, client, apps, locale, seed, selected, head, blocked, onOpen, anchor, position, onPosition, onReview, reviewing }) {
   const t = projectSourceCopy(locale);
   const panelId = useId();
   const active = useRef(true);
@@ -169,13 +172,15 @@ export default function ProjectRunPanel({ id, client, locale, seed, selected, he
   }
 
   const status = item && !error ? item.status : null;
+  const interactive = isInteractiveBuild(page?.previewHtml);
+  const previewLabel = t(interactive ? 'Interactive preview' : 'Static preview');
   const clock = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short', timeZone: 'UTC' });
   return <section ref={anchor} className="v-card v-project-run" aria-labelledby={panelId}>
     <header className="v-project-run-header">
       <div>
         <h2 id={panelId}>{t('Runs')}</h2>
         <p className="v-muted text-sm">{t('Run saved HTML or JavaScript.')}</p>
-        <p className="v-muted text-sm">{t('Use {helper} in index.js to generate a static preview.', { helper: 'renderPreview(html)' })}</p>
+        <p className="v-muted text-sm">{t('Use visionary.app.json for an interactive app.')}</p>
       </div>
       <ProductAction variant="primary" busy={busy} disabled={!request && (!list?.ready || !canRun || hasActive)} onClick={start}>
         <Play size={16} aria-hidden="true" />
@@ -216,8 +221,10 @@ export default function ProjectRunPanel({ id, client, locale, seed, selected, he
     </div>}
     {page && <div className="v-project-run-output">
       {page.previewHtml !== null && <div>
-        <h3>{t('Static preview')}</h3>
-        <iframe title={t('Static preview')} sandbox="" referrerPolicy="no-referrer" srcDoc={page.previewHtml} />
+        <h3>{previewLabel}</h3>
+        {interactive ? <ProjectAppPreview key={runId} client={apps} projectId={id} kind="runs" targetId={runId}
+          locale={locale} title={previewLabel} />
+          : <iframe title={previewLabel} sandbox="" referrerPolicy="no-referrer" srcDoc={page.previewHtml} />}
       </div>}
       <div>
         <h3 id={panelId + '-logs'}>{t('Run logs')}</h3>

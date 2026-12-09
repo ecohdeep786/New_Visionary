@@ -721,6 +721,30 @@
       ],
       "state": "observed"
     },
+    "projectAppRead": {
+      "actor": "Current device session, eligible profile, same-origin iframe navigation and per-account read budget",
+      "workspace": "Current workspace membership and private project owner checked under SQL locks",
+      "object": "A private run or numbered release pins the source and initial artifact. SQL supplies the latest app revision.",
+      "source": "The server builds an opaque-origin frame with one fixed message relay",
+      "consent": "The link carries no independent run or release permissions",
+      "stores": [
+        "projects",
+        "auth"
+      ],
+      "state": "observed"
+    },
+    "projectAppWrite": {
+      "actor": "Current expected account and device, eligible profile, exact Origin and CSRF and command budget",
+      "workspace": "Current workspace and private project authority checked before execution and again before commit",
+      "object": "An expected app revision and stable command digest fence the saved state and its receipt in one SQL transaction",
+      "source": "A private service runs the pinned source with bounded state and input in an isolated interpreter",
+      "consent": "App actions affect only this run or numbered release",
+      "stores": [
+        "projects",
+        "auth"
+      ],
+      "state": "observed"
+    },
     "projectSourceRead": {
       "actor": "Current expected account, device session, adult onboarding and per-account read budget",
       "workspace": "Current workspace permission and private project ownership checked under row locks",
@@ -1990,6 +2014,13 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "GET /api/workspaces/:workspaceId/projects/:id/interactive/:kind/:targetId/frame",
+      "profile": "projectAppRead",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "GET /api/workspaces/:workspaceId/projects/:id/revisions",
       "profile": "projectRead",
       "controller": "ProjectsController",
@@ -2823,6 +2854,13 @@
       "exposure": "registered-controller"
     },
     {
+      "route": "POST /api/workspaces/:workspaceId/projects/:id/interactive/:kind/:targetId/actions",
+      "profile": "projectAppWrite",
+      "controller": "ProjectsController",
+      "sourceFile": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
       "route": "POST /api/workspaces/:workspaceId/projects/:id/restore",
       "profile": "projectWrite",
       "controller": "ProjectsController",
@@ -3638,6 +3676,21 @@
       ]
     },
     {
+      "id": "private-project-apps",
+      "profile": "projectAppWrite",
+      "datedCheckpointClassification": "connected",
+      "currentAuthorityNotEstablishedByCheckpoint": true,
+      "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
+      "registeredRoutes": [
+        "GET /api/workspaces/:workspaceId/projects/:id/interactive/:kind/:targetId/frame",
+        "POST /api/workspaces/:workspaceId/projects/:id/interactive/:kind/:targetId/actions"
+      ],
+      "followUpSourceIds": [
+        "BUILD-09",
+        "SYNC-02"
+      ]
+    },
+    {
       "id": "private-project-deployments",
       "profile": "projectDeploymentWrite",
       "datedCheckpointClassification": "connected",
@@ -4146,7 +4199,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "sha256Lf": "2e0f35141f9a16036950d07b05903dd0540dfef1fd244012f579068539626906"
+      "sha256Lf": "f29a214f7814429989ee39387facc2a3be88367e783b5c94575bb90c63d1e9b5"
     },
     {
       "file": "backend/upstream/backend/src/workspaces/workspace-membership.controller.ts",
@@ -4378,7 +4431,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/project-runs.ts",
-      "sha256Lf": "85c80345b15ac01dcadfe944d66f1811cad2d42c086925310e8899a9b40772ee"
+      "sha256Lf": "b068df988f1dc9874e1017e29eddf03e2c1be610942c915892993103425ee778"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-run-authority.ts",
@@ -4415,6 +4468,26 @@
     {
       "file": "backend/upstream/backend/src/projects/project-deployment-authority.ts",
       "sha256Lf": "550eb3dcd83bb3384f18aa11f9429d9ba44e93911b1bc2e64ddaa34066341140"
+    },
+    {
+      "file": "backend/upstream/backend/src/projects/project-app.contract.ts",
+      "sha256Lf": "2619710ebe08a5dd2f62e584bbe150ca1a2974575215c84f06a7c22f54641916"
+    },
+    {
+      "file": "backend/upstream/backend/src/projects/project-app-authority.ts",
+      "sha256Lf": "fc3990c23d1d12a10a06c08800756b0d95adecc12d35c1329486a282d971d2a1"
+    },
+    {
+      "file": "backend/upstream/backend/src/projects/project-app-runtime.ts",
+      "sha256Lf": "cc02095e08f43cafa66b2a89400bd1140eb92a8b03bcecfd0bcf123e1130eb3c"
+    },
+    {
+      "file": "backend/upstream/backend/src/projects/project-apps.ts",
+      "sha256Lf": "4a196ab41d7b823cefc09395a15ebd47004ac5abec3ec7663e553b1daea7fefd"
+    },
+    {
+      "file": "backend/upstream/backend/src/projects/project-app-frame.ts",
+      "sha256Lf": "a2315af71dce778a1fdac261445cde1a03ffe5c5fbca09aa3913afcc82a463e8"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-contract.ts",
@@ -4590,11 +4663,11 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/project-service.ts",
-      "sha256Lf": "f44a59f1ff22ab892edc457a2b971e45cfc0c6d406fcafb0e8ea840e9decabd4"
+      "sha256Lf": "c9108f55738678ffdf91dde33ed57bf801bc9ad5da226d0177492d57af1315ad"
     },
     {
       "file": "backend/upstream/backend/src/projects/product-projects.ts",
-      "sha256Lf": "42b330b49ab5cfa09f298cb0ee16b34be514ee36757903f71ef142356ba80979"
+      "sha256Lf": "2a754a8f50cf5290fd2a86976513a56dc2203f0ebcc9b417b483e223a7c1915b"
     },
     {
       "file": "backend/upstream/backend/src/projects/project-types.ts",
@@ -4802,11 +4875,11 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-http.ts",
-      "sha256Lf": "3262e115b51a5a24221d452d9b7f50038295fb7923a9bda3b03d04b4b9d712f8"
+      "sha256Lf": "0185a16c94b7c144f561fbcdbc239fde8c54db8a9ffa6d5998f889d3e751dabb"
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "0dc5fc3182acfbde9a8c59cffae9c49d8895cb38ca2e0425a6c7a3028ad34541"
+      "sha256Lf": "dbd84dad7e281a781e5b39155e26106d1206aec63cc8f2bb9b060b399cefcb7f"
     },
     {
       "file": "backend/upstream/backend/src/platform/product-page.ts",
@@ -4814,11 +4887,11 @@
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "98c716d070e4207eae6a4a3909547c01cbdfecb35181a71df75772f9dc804de0"
+      "sha256Lf": "50817a3f5b4d1834e9404edca955ffc93038515a99c6b7ec85fb077e3df86e3e"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "6fa604c86a823e9a130180aafa3a789a54661487747cb63860c2835ac9e30192"
+      "sha256Lf": "c3b38f67481d85c0266802fcacd126c37b41cefea5331a75f5d83a36e216de65"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

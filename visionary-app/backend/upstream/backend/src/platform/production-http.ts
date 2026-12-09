@@ -59,7 +59,10 @@ export function configureProductionHttp(app: any, options: {
   app.use((req: Request, res: Response, next: NextFunction) => {
     res.setHeader('X-Visionary-Revision', options.releaseCommit);
     const microphone = options.microphone && /^\/dashboard(?:\/|$)/.test(req.path) ? '(self)' : '()';
-    res.set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Permissions-Policy': 'camera=(), geolocation=(), microphone=' + microphone, 'Cross-Origin-Opener-Policy': 'same-origin-allow-popups', 'Cross-Origin-Resource-Policy': 'same-origin', 'Content-Security-Policy': microphone === '(self)' ? voiceCsp : csp, 'Strict-Transport-Security': 'max-age=31536000' }); next();
+    const documentCsp = microphone === '(self)' ? voiceCsp : csp;
+    // Client navigation to Build keeps the policy of the original dashboard document.
+    const dashboard = /^\/dashboard(?:\/|$)/.test(req.path);
+    res.set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Permissions-Policy': 'camera=(), geolocation=(), microphone=' + microphone, 'Cross-Origin-Opener-Policy': 'same-origin-allow-popups', 'Cross-Origin-Resource-Policy': 'same-origin', 'Content-Security-Policy': dashboard ? documentCsp.replace('frame-src ', "frame-src 'self' ") : documentCsp, 'Strict-Transport-Security': 'max-age=31536000' }); next();
   });
   app.use('/api/billing/webhooks/razorpay', raw({ type: 'application/json', limit: '256kb' }));
   app.use(productJson); app.use(cookieParser());

@@ -3,6 +3,9 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { executeSandbox } = require('./sandbox-process.cjs');
+const { createAppServer } = require('./app-service.cjs');
+const { createHash, randomUUID } = require('node:crypto');
+const { once } = require('node:events');
 
 test('runs the saved module graph in a guest without host APIs', async () => {
   const result = await executeSandbox([
@@ -69,4 +72,55 @@ test('reports an unavailable project import and interprets microtasks', async ()
   const asyncValue = await executeSandbox([{ path: 'index.js', text: "const a = await Promise.resolve(7); console.log(a);" }]);
   assert.equal(asyncValue.code, 'ok');
   assert.equal(asyncValue.events[0]?.message, '7');
+});
+
+const counter = [
+  { path: 'app.js', text: `export const initialState = () => ({ count: 0 });
+    export const onAction = async (state, action) => ({ count: state.count + Number(action.fields.increment) });
+    export const render = state => '<main><h1>Count ' + state.count + '</h1><p>' + typeof fetch + ' ' + typeof process +
+      '</p><form data-action="count"><label for="increment">Amount</label><input name="increment" id="increment" type="number">' +
+      '<button type="submit">Count</button></form><script>example()</script></main>';` },
+  { path: 'visionary.app.json', text: '{"version":1,"entry":"app.js"}' },
+];
+
+test('renders the app and its next state under the same bounded runtime', async () => {
+  const first = await executeSandbox(counter);
+  assert.equal(first.code, 'ok');
+  const [, state] = /^<!doctype html><!--visionary-build-app-v1:([a-zA-Z0-9_-]+)-->/u.exec(first.preview);
+  assert.equal(Buffer.from(state, 'base64url').toString(), '{"count":0}');
+  assert.match(first.preview, /<h1>Count 0<\/h1>/);
+  assert.match(first.preview, /<p>undefined undefined<\/p>/);
+  assert.match(first.preview, /<input[^>]* disabled="" data-build-control=""/);
+  assert.doesNotMatch(first.preview, /<script|example\(\)/);
+  const action = { name: 'count', fields: { increment: '7' } };
+  const next = await executeSandbox(counter, undefined, { state: '{"count":0}', action });
+  assert.equal(next.code, 'ok');
+  assert.match(next.preview, /<h1>Count 7<\/h1>/);
+  assert.equal((await executeSandbox(counter, undefined, { state: '{}', action: { ...action, fields: { increment: '999'.repeat(100) } } })).code, 'source_unavailable');
+  assert.equal((await executeSandbox(counter, undefined, { state: '[]', action })).code, 'source_unavailable');
+});
+
+test('action service executes only the matching source manifest and returns its binding', async () => {
+  const server = createAppServer().listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const url = 'http://127.0.0.1:' + server.address().port;
+  try {
+    const digest = value => createHash('sha256').update(value).digest('hex');
+    const health = await fetch(url + '/healthz');
+    assert.deepEqual(await health.json(), { version: 1, profile: 'interactive-v1' });
+    const sourceDigest = digest(JSON.stringify(counter.map(({ path, text }) => ({ path, size: Buffer.byteLength(text), digest: digest(text) }))));
+    const requestId = randomUUID();
+    const payload = { version: 1, requestId, sourceDigest, sources: counter,
+      step: { state: '{"count":7}', action: { name: 'count', fields: { increment: '3' } } } };
+    const action = body => fetch(url + '/build/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const response = await action(payload);
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.deepEqual({ ...result, preview: null }, { version: 1, requestId, sourceDigest, code: 'ok', preview: null });
+    assert.match(result.preview, /<h1>Count 10<\/h1>/);
+    assert.equal((await action({ ...payload, sourceDigest: '0'.repeat(64) })).status, 400);
+  } finally {
+    server.close();
+    server.closeAllConnections();
+  }
 });

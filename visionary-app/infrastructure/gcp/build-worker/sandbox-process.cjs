@@ -16,7 +16,7 @@ function readResult(output) {
   return result;
 }
 
-function executeSandbox(files, signal) {
+function executeSandbox(files, signal, step) {
   return new Promise(resolve => {
     if (signal?.aborted) return resolve(failure('worker_error'));
     const environment = process.platform === 'win32' && process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {};
@@ -51,7 +51,7 @@ function executeSandbox(files, signal) {
       else stop('worker_error');
     });
     child.stdin.on('error', () => { stopped ??= 'worker_error'; });
-    child.stdin.end(JSON.stringify(files));
+    child.stdin.end(JSON.stringify(step === undefined ? files : { sources: files, step }));
   });
 }
 

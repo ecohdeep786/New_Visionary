@@ -14,8 +14,16 @@ const escapeHtml = text => text.replace(/[&<>"]/g, letter => escaped[letter]);
 const utf8 = text => Buffer.byteLength(text, 'utf8');
 const previewLimit = 32768;
 const csp = "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'";
+const cspMeta = '<meta http-equiv="Content-Security-Policy" content="' + escapeHtml(csp) + '">';
+const appMarker = '<!--visionary-build-app-v1:';
+const actionName = /^[a-z][a-z0-9_-]{0,47}$/;
+const inputName = /^[A-Za-z][A-Za-z0-9_-]{0,47}$/;
+const appTags = new Set(['form', 'button', 'label', 'input', 'textarea', 'select', 'option', 'output']);
+const appControls = new Set(['button', 'input', 'textarea', 'select']);
+const stateLimit = 4096;
 
-function staticPreview(html, files) {
+function staticPreview(html, files, appState) {
+  const interactive = appState !== undefined;
   const document = parse(html);
   const root = document.childNodes.find(node => node.tagName === 'html');
   const head = root?.childNodes.find(node => node.tagName === 'head');
@@ -36,16 +44,43 @@ function staticPreview(html, files) {
   function markup(node, depth) {
     if (depth > 48) return '';
     if (node.nodeName === '#text') return escapeHtml(node.value);
-    if (node.namespaceURI !== 'http://www.w3.org/1999/xhtml' || !allowedTags.has(node.tagName)) return '';
-    const attributes = node.attrs.filter(attr => ['class', 'id', 'title', 'lang', 'dir'].includes(attr.name))
-      .map(attr => ' ' + attr.name + '="' + escapeHtml(attr.value) + '"').join('');
-    const opening = '<' + node.tagName + attributes + '>';
-    if (voidTags.has(node.tagName)) return opening;
+    const tag = node.tagName;
+    if (node.namespaceURI !== 'http://www.w3.org/1999/xhtml' || (!allowedTags.has(tag) && (!interactive || !appTags.has(tag)))) return '';
+    const attributes = node.attrs.filter(attr => ['class', 'id', 'title', 'lang', 'dir'].includes(attr.name));
+    if (interactive && appTags.has(tag)) {
+      const supplied = Object.fromEntries(node.attrs.map(({ name, value }) => [name, value]));
+      const add = (name, value = '') => attributes.push({ name, value });
+      if (tag === 'form' || tag === 'button') {
+        if (actionName.test(supplied['data-action'] ?? '')) add('data-action', supplied['data-action']);
+        if (tag === 'form' && !actionName.test(supplied['data-action'] ?? '')) return '';
+        if (tag === 'button') add('type', supplied.type === 'submit' && !supplied['data-action'] ? 'submit' : 'button');
+      }
+      if (appControls.has(tag)) {
+        add('disabled');
+        if (!Object.hasOwn(supplied, 'disabled')) add('data-build-control');
+        if (tag !== 'button' && inputName.test(supplied.name ?? '')) add('name', supplied.name);
+      }
+      if (tag === 'label' && inputName.test(supplied.for ?? '')) add('for', supplied.for);
+      if (tag === 'input') {
+        add('type', ['text', 'number', 'checkbox', 'radio'].includes(supplied.type) ? supplied.type : 'text');
+        if (Object.hasOwn(supplied, 'checked')) add('checked');
+      }
+      if (tag === 'input' || tag === 'textarea') {
+        add('autocomplete', 'off');
+        add('maxlength', '256');
+        if (typeof supplied.placeholder === 'string') add('placeholder', supplied.placeholder.slice(0, 256));
+      }
+      if (['input', 'option'].includes(tag) && typeof supplied.value === 'string') add('value', supplied.value.slice(0, 256));
+      if (tag === 'option' && Object.hasOwn(supplied, 'selected')) add('selected');
+    }
+    const opening = '<' + tag + attributes.map(attr => ' ' + attr.name + '="' + escapeHtml(attr.value) + '"').join('') + '>';
+    if (voidTags.has(tag) || tag === 'input') return opening;
     return opening + node.childNodes.map(child => markup(child, depth + 1)).join('') + '</' + node.tagName + '>';
   }
   // Rebuild HTML from allowed elements. User CSS cannot end the generated style element.
-  const preview = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
-    '<meta http-equiv="Content-Security-Policy" content="' + escapeHtml(csp) + '">' +
+  const headStart = '<!doctype html>' + (interactive ? appMarker + Buffer.from(appState, 'utf8').toString('base64url') + '-->' : '');
+  const preview = headStart + '<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+    cspMeta +
     '<style>' + styles.join('\n').replaceAll('<', '\\3c ') + '</style></head><body>' +
     (body?.childNodes ?? []).map(node => markup(node, 0)).join('') + '</body></html>';
   return utf8(preview) > previewLimit ? null : preview;
@@ -69,7 +104,19 @@ function boundedLog(events) {
   };
 }
 
-async function executeModule(files, log, render) {
+function appModule(files, step) {
+  let manifest;
+  try { manifest = JSON.parse(files.get('visionary.app.json')); }
+  catch { return null; }
+  if (!manifest || manifest.version !== 1 || Object.keys(manifest).length !== 2 ||
+      typeof manifest.entry !== 'string' || !manifest.entry.endsWith('.js') || !files.has(manifest.entry)) return null;
+  const state = step ? 'await onAction(JSON.parse(' + JSON.stringify(step.state) + '), JSON.parse(' +
+    JSON.stringify(JSON.stringify(step.action)) + '))' : 'await initialState()';
+  return "import { initialState, onAction, render } from " + JSON.stringify('./' + manifest.entry) +
+    '; const state = JSON.stringify(' + state + '); const html = await render(JSON.parse(state)); renderPreview(html, state);';
+}
+
+async function executeModule(files, source, log, render, interactive) {
   const QuickJS = await getQuickJS();
   const runtime = QuickJS.newRuntime();
   const deadline = performance.now() + 1400;
@@ -113,12 +160,12 @@ async function executeModule(files, log, render) {
       consoleObject.dispose();
     }
     const renderPreview = vm.newFunction('renderPreview', (...args) => {
-      if (args.length !== 1 || vm.typeof(args[0]) !== 'string') throw new TypeError('Provide an HTML string.');
-      render(vm.getString(args[0]));
+      if (args.length !== (interactive ? 2 : 1) || args.some(arg => vm.typeof(arg) !== 'string')) throw new TypeError('Invalid preview result.');
+      render(vm.getString(args[0]), interactive ? vm.getString(args[1]) : undefined);
     });
     try { vm.setProp(vm.global, 'renderPreview', renderPreview); }
     finally { renderPreview.dispose(); }
-    const evaluation = vm.evalCode(files.get('index.js'), 'index.js', { type: 'module' });
+    const evaluation = vm.evalCode(source, interactive ? '__visionary_app__.js' : 'index.js', { type: 'module' });
     if (evaluation.error) {
       evaluation.error.dispose();
       return code();
@@ -152,25 +199,49 @@ async function executeModule(files, log, render) {
   }
 }
 
-async function runSource(sources) {
+function validState(value) {
+  if (typeof value !== 'string' || utf8(value) > stateLimit) return false;
+  try {
+    const state = JSON.parse(value);
+    return Boolean(state) && typeof state === 'object' && !Array.isArray(state);
+  } catch { return false; }
+}
+
+function validStep(value) {
+  const action = value?.action;
+  const fields = action?.fields;
+  return validState(value?.state) && typeof action?.name === 'string' && actionName.test(action.name) && fields &&
+    typeof fields === 'object' && !Array.isArray(fields) &&
+    Object.keys(fields).length <= 12 && Object.entries(fields).every(([name, text]) =>
+      inputName.test(name) && typeof text === 'string' && utf8(text) <= 256 && !text.includes('\0'));
+}
+
+async function runSource(sources, step) {
   const files = new Map(sources.map(({ path, text }) => [path, text]));
   const events = [];
   const log = boundedLog(events);
   let generated;
+  let appState;
   let exceedsLimit = false;
-  if (files.has('index.js')) {
-    const result = await executeModule(files, log, html => {
-      if (utf8(html) > previewLimit) exceedsLimit = true;
-      else generated = html;
-    });
+  const interactive = files.has('visionary.app.json');
+  if (step !== undefined && (!interactive || !validStep(step))) return { code: 'source_unavailable', events, preview: null };
+  const source = interactive ? appModule(files, step) : files.get('index.js');
+  if (interactive && !source) return { code: 'program_error', events, preview: null };
+  if (source !== undefined) {
+    const result = await executeModule(files, source, log, (html, state) => {
+      if (utf8(html) > previewLimit || (interactive && !validState(state))) exceedsLimit = true;
+      else { generated = html; appState = state; }
+    }, interactive);
     if (result !== 'ok') return { code: result, events, preview: null };
     if (exceedsLimit) return { code: 'preview_limit', events, preview: null };
   }
+  if (interactive && appState === undefined) return { code: 'program_error', events, preview: null };
   const html = generated ?? files.get('index.html');
   if (html === undefined) return { code: files.has('index.js') ? 'ok' : 'source_unavailable', events, preview: null };
-  const preview = staticPreview(html, files);
+  const preview = staticPreview(html, files, appState);
   if (!preview) return { code: 'preview_limit', events, preview: null };
-  log('stdout', generated === undefined ? 'Prepared a static preview from index.html.' : 'Prepared a static preview from index.js.');
+  log('stdout', interactive ? 'Prepared the interactive app.' : generated === undefined
+    ? 'Prepared a static preview from index.html.' : 'Prepared a static preview from index.js.');
   return { code: 'ok', events, preview };
 }
 
@@ -180,11 +251,11 @@ if (require.main === module) {
     let size = 0;
     for await (const chunk of process.stdin) {
       size += chunk.length;
-      if (size > 1048576) throw Error('Sandbox input is too large.');
+      if (size > 1350000) throw Error('Sandbox input is too large.');
       chunks.push(chunk);
     }
-    const sources = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-    process.stdout.write(JSON.stringify(await runSource(sources)));
+    const input = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    process.stdout.write(JSON.stringify(await (Array.isArray(input) ? runSource(input) : runSource(input.sources, input.step))));
   })().catch(() => { process.exitCode = 1; });
 }
 

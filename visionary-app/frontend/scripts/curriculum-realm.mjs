@@ -112,8 +112,28 @@ export async function startCurriculumRealm({ root, workDir, config: override = {
       };
       app.get(ProductProjects).copilotVersion = () => f.runtime.$transaction(readyBuildCopilot);
     }
-    const projects = new PrivateProjectService(f.runtime, undefined, undefined, undefined, undefined, sources, undefined, undefined, copilot);
     const projectRuntime = app.get(ProductProjects);
+    let runs, deployments, apps;
+    if (config.syntheticBuildAppRuntime) {
+      assert.ok(sources);
+      const { ProjectRuns } = req('./dist/src/projects/project-runs.js');
+      const { ProjectDeployments } = req('./dist/src/projects/project-deployments.js');
+      const { ProjectApps } = req('./dist/src/projects/project-apps.js');
+      const { verifyProjectAppAccess } = req('./dist/src/projects/project-app-authority.js');
+      const { verifyProjectRunAccess } = req('./dist/src/projects/project-run-authority.js');
+      const { verifyProjectDeploymentAccess } = req('./dist/src/projects/project-deployment-authority.js');
+      Object.assign(process.env, { DATA_BUILD_RUNS_ENABLED: 'true', DATA_BUILD_DEPLOYMENTS_ENABLED: 'true', DATA_BUILD_APPS_ENABLED: 'true' });
+      runs = new ProjectRuns(true);
+      deployments = new ProjectDeployments();
+      apps = new ProjectApps(config.syntheticBuildAppRuntime, runs, deployments);
+      projectRuntime.checkRunAccess = () => f.runtime.$transaction(verifyProjectRunAccess);
+      projectRuntime.checkDeploymentAccess = () => f.runtime.$transaction(verifyProjectDeploymentAccess);
+      projectRuntime.openBuildApps = async () => {
+        await f.runtime.$transaction(verifyProjectAppAccess);
+        return projects;
+      };
+    }
+    const projects = new PrivateProjectService(f.runtime, undefined, undefined, undefined, undefined, sources, runs, deployments, copilot, apps);
     projectRuntime.open = async () => projects;
     projectRuntime.continuityConnection = async () => f.runtime;
   }

@@ -164,9 +164,10 @@ function finishRun(pool, run, result) {
   });
 }
 
-async function processRun(pool, run) {
+async function processRun(pool, run, interactive = false) {
   const files = await verifiedInput(pool, run);
-  if (!files) return finishRun(pool, run, { code: 'source_unavailable', events: [], preview: null });
+  if (!files || (!interactive && files.some(file => file.path === 'visionary.app.json')))
+    return finishRun(pool, run, { code: 'source_unavailable', events: [], preview: null });
   const controller = new AbortController();
   let reading = false;
   const interval = setInterval(async () => {
@@ -191,21 +192,29 @@ async function processRun(pool, run) {
   }
 }
 
-async function runQueue(pool, identity, durationMs = 54000) {
+async function runQueue(pool, identity, durationMs = 54000, interactive = false) {
   await verifyWorker(pool, identity);
   const verified = await executeSandbox([{ path: 'index.js', text: 'console.log("ready")' }]);
   if (verified.code !== 'ok' || verified.events[0]?.message !== 'ready') throw Error('Build sandbox self-check failed.');
+  if (interactive) {
+    const app = await executeSandbox([
+      { path: 'visionary.app.json', text: '{"version":1,"entry":"app.js"}' },
+      { path: 'app.js', text: 'export const initialState=()=>({});export const onAction=state=>state;export const render=()=>"<p>Ready</p>";' },
+    ]);
+    if (app.code !== 'ok' || !app.preview?.startsWith('<!doctype html><!--visionary-build-app-v1:')) throw Error('Interactive Build sandbox self-check failed.');
+  }
   const end = Date.now() + durationMs;
   let heartbeat = 0;
   while (Date.now() < end) {
     if (Date.now() >= heartbeat) {
-      await pool.query("INSERT INTO build_runner_health(profile,seen_at) VALUES ('isolated-v1',clock_timestamp()) " +
-        'ON CONFLICT(profile) DO UPDATE SET seen_at=GREATEST(build_runner_health.seen_at,EXCLUDED.seen_at)');
+      const profiles = interactive ? ['isolated-v1', 'interactive-v1'] : ['isolated-v1'];
+      await pool.query("INSERT INTO build_runner_health(profile,seen_at) SELECT unnest($1::text[]),clock_timestamp() " +
+        'ON CONFLICT(profile) DO UPDATE SET seen_at=GREATEST(build_runner_health.seen_at,EXCLUDED.seen_at)', [profiles]);
       heartbeat = Date.now() + 5000;
     }
     const run = await claimNext(pool);
     if (!run) await wait(700);
-    else if (!run.skip) await processRun(pool, run);
+    else if (!run.skip) await processRun(pool, run, interactive);
   }
 }
 
@@ -213,7 +222,7 @@ if (require.main === module) {
   (async () => {
     const settings = workerSettings(process.env);
     const pool = createPool(settings);
-    try { await runQueue(pool, settings); }
+    try { await runQueue(pool, settings, 54000, process.env.BUILD_WORKER_INTERACTIVE_ENABLED === 'true'); }
     finally { await pool.end(); }
   })().catch(() => {
     process.stderr.write('Visionary Build worker unavailable.\n');

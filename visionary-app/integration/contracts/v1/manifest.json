@@ -180,6 +180,8 @@
     "GET /api/workspaces/:workspaceId/projects/:id/runs/:runId": "existing-json",
     "GET /api/workspaces/:workspaceId/projects/:id/runs/:runId/events": "existing-json",
     "POST /api/workspaces/:workspaceId/projects/:id/runs/:runId/cancel": "existing-json",
+    "GET /api/workspaces/:workspaceId/projects/:id/interactive/:kind/:targetId/frame": "existing-json",
+    "POST /api/workspaces/:workspaceId/projects/:id/interactive/:kind/:targetId/actions": "existing-json",
     "GET /api/workspaces/:workspaceId/projects/:id/deployments": "existing-json",
     "GET /api/workspaces/:workspaceId/projects/:id/deployments/:deploymentId": "existing-json",
     "GET /api/workspaces/:workspaceId/projects/:id/deployments/reviews/:reviewId": "existing-json",

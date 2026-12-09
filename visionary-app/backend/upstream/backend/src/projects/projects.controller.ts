@@ -14,10 +14,11 @@ import {
   Post,
   Query,
   Req,
+  Res,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Request } from 'express';
+import { Request, Response } from 'express';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
 import { FilePolicyError } from '../file/upload.service';
@@ -30,6 +31,8 @@ import { projectSourceCommand, projectSourcePin, projectSourceQuery } from './pr
 import { buildRunCursor, buildRunId, startBuildRun } from './project-runs';
 import { buildCopilotEnabled, copilotApplyCommand, copilotPromptCommand, copilotReadQuery, copilotRunId, copilotSelection,
   copilotStartCommand } from './build-copilot.contract';
+import { buildAppCommand, buildAppsEnabled, buildAppTarget } from './project-app.contract';
+import { interactiveBuildFrame } from './project-app-frame';
 import { confirmDeployment, deploymentCursor, deploymentId, prepareDeployment } from './project-deployments';
 import { isConsentVersion } from '../consent/consent-types';
 import { SavedFileDelivery } from './saved-file-delivery';
@@ -113,14 +116,16 @@ export class ProjectsController extends ProductRequestAuthority {
     workspaceId: string,
     write: boolean,
     perform: (store: PrivateProjectService, owner: ProjectOwner, profile: Awaited<ReturnType<FirebaseProductService['me']>>) => Promise<T>,
-    operation?: 'metadata' | 'part' | 'download' | 'copilot',
+    operation?: 'metadata' | 'part' | 'download' | 'copilot' | 'app' | 'app-frame',
   ) {
     if (write) this.csrf(req);
-    const { uid } = await this.commandAccount(req, write);
+    const app = operation === 'app' || operation === 'app-frame';
+    const { uid } = await (operation === 'app-frame' ? this.current(req, false) : this.commandAccount(req, write));
     if (
       this.config.get('DATA_BUILD_PROJECTS_ENABLED') !== 'true' ||
       (operation === 'copilot' && !buildCopilotEnabled(this.config)) ||
-      (operation && operation !== 'copilot' && this.config.get('DATA_PROJECT_UPLOADS_ENABLED') !== 'true') ||
+      (app && !buildAppsEnabled(this.config)) ||
+      (operation && !app && operation !== 'copilot' && this.config.get('DATA_PROJECT_UPLOADS_ENABLED') !== 'true') ||
       (operation === 'download' && (this.config.get('DATA_PROJECT_DOWNLOADS_ENABLED') !== 'true' ||
         !isConsentVersion(this.config.get('DATA_PROJECT_DOWNLOAD_CONSENT_VERSION'))))
     )
@@ -131,9 +136,10 @@ export class ProjectsController extends ProductRequestAuthority {
       throw new NotFoundException('Projects unavailable.');
     if (operation === 'part') await this.service.rateLimit('project-upload-part', uid, 120);
     else if (operation === 'copilot') await this.service.rateLimit(write ? 'project-copilot-command' : 'project-copilot-read', uid, write ? 45 : 120);
+    else if (app) await this.service.rateLimit(write ? 'project-app-command' : 'project-app-frame', uid, write ? 45 : 120);
     else await this.service.rateLimit(write ? 'project-command' : 'project-read', uid, write ? 45 : 120);
     try {
-      const service = operation === 'copilot' ? await this.projects.openCopilot() : operation === 'download' ? await this.projects.openDownloads() :
+      const service = app ? await this.projects.openBuildApps() : operation === 'copilot' ? await this.projects.openCopilot() : operation === 'download' ? await this.projects.openDownloads() :
         operation ? await this.projects.openUploads() : await this.projects.open();
       return await perform(service, { uid, workspaceId }, profile);
     } catch (error) {
@@ -449,6 +455,29 @@ export class ProjectsController extends ProductRequestAuthority {
   @Header('Cache-Control', 'no-store')
   cancelRun(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('id') id: string, @Param('runId') runId: string) {
     return this.access(req, workspace, true, (service, owner) => service.cancelRun(id, owner, buildRunId(runId)));
+  }
+
+  @Get(':id/interactive/:kind/:targetId/frame')
+  @Header('Cache-Control', 'private, no-store')
+  async getInteractiveFrame(@Req() req: Request, @Res() res: Response, @Param('workspaceId') workspace: string,
+    @Param('id') id: string, @Param('kind') kind: string, @Param('targetId') targetId: string) {
+    if (req.get('Sec-Fetch-Dest') !== 'iframe' || req.get('Sec-Fetch-Site') !== 'same-origin') throw new NotFoundException();
+    const view = await this.access(req, workspace, false, (store, owner) =>
+      store.buildAppFrame(id, owner, buildAppTarget(kind, targetId)), 'app-frame');
+    const document = interactiveBuildFrame(view, this.settings().origin);
+    res.set({ 'Content-Security-Policy': document.csp, 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'SAMEORIGIN' })
+      .type('html').send(document.html);
+  }
+
+  @Post(':id/interactive/:kind/:targetId/actions')
+  @Header('Cache-Control', 'no-store')
+  interactiveAction(@Req() req: Request, @Param('workspaceId') workspace: string, @Param('id') id: string,
+    @Param('kind') kind: string, @Param('targetId') targetId: string, @Body() input: unknown) {
+    return this.access(req, workspace, true, (store, owner) => store.buildAppAction(id, owner, buildAppTarget(kind, targetId),
+      buildAppCommand(input), async () => {
+        const current = await this.commandAccount(req, false);
+        if (current.uid !== owner.uid || !activeProjectAccount(await this.service.me(owner.uid))) throw new NotFoundException();
+      }), 'app');
   }
 
   @Get(':id/deployments')

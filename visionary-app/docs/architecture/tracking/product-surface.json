@@ -6669,6 +6669,7 @@
         "frontend/src/components/dashboard/PrivateProjectEditor.jsx",
         "frontend/src/components/dashboard/PrivateProjectFiles.jsx",
         "frontend/src/components/dashboard/PrivateProjectList.jsx",
+        "frontend/src/components/dashboard/ProjectAppPreview.jsx",
         "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
         "frontend/src/components/dashboard/ProjectCriteria.jsx",
         "frontend/src/components/dashboard/ProjectDelivery.jsx",
@@ -6761,6 +6762,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/privateProjectUploads.js",
         "frontend/src/services/privateProjects.js",
+        "frontend/src/services/projectAppClient.js",
         "frontend/src/services/projectCopilotClient.js",
         "frontend/src/services/projectDeploymentClient.js",
         "frontend/src/services/projectPositionClient.js",
@@ -6872,6 +6874,9 @@
         "frontend/src/components/dashboard/PrivateProjectList.jsx:205:13",
         "frontend/src/components/dashboard/PrivateProjectList.jsx:231:17",
         "frontend/src/components/dashboard/PrivateProjectList.jsx:243:11",
+        "frontend/src/components/dashboard/ProjectAppPreview.jsx:102:5",
+        "frontend/src/components/dashboard/ProjectAppPreview.jsx:105:37",
+        "frontend/src/components/dashboard/ProjectAppPreview.jsx:106:29",
         "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:110:11",
         "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:219:5",
         "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:226:7",
@@ -6898,12 +6903,12 @@
         "frontend/src/components/dashboard/ProjectDelivery.jsx:225:33",
         "frontend/src/components/dashboard/ProjectDelivery.jsx:226:9",
         "frontend/src/components/dashboard/ProjectDelivery.jsx:229:33",
-        "frontend/src/components/dashboard/ProjectRunPanel.jsx:180:7",
-        "frontend/src/components/dashboard/ProjectRunPanel.jsx:192:9",
-        "frontend/src/components/dashboard/ProjectRunPanel.jsx:203:7",
-        "frontend/src/components/dashboard/ProjectRunPanel.jsx:209:34",
-        "frontend/src/components/dashboard/ProjectRunPanel.jsx:212:67",
-        "frontend/src/components/dashboard/ProjectRunPanel.jsx:224:9",
+        "frontend/src/components/dashboard/ProjectRunPanel.jsx:185:7",
+        "frontend/src/components/dashboard/ProjectRunPanel.jsx:197:9",
+        "frontend/src/components/dashboard/ProjectRunPanel.jsx:208:7",
+        "frontend/src/components/dashboard/ProjectRunPanel.jsx:214:34",
+        "frontend/src/components/dashboard/ProjectRunPanel.jsx:217:67",
+        "frontend/src/components/dashboard/ProjectRunPanel.jsx:231:9",
         "frontend/src/components/dashboard/ProjectSourceEditor.jsx:52:9",
         "frontend/src/components/dashboard/ProjectSourceEditor.jsx:249:30",
         "frontend/src/components/dashboard/ProjectSourceEditor.jsx:250:9",
@@ -6967,6 +6972,7 @@
         "private-project-source-drafts",
         "private-project-copilot",
         "private-project-runs",
+        "private-project-apps",
         "private-project-deployments",
         "learn-to-build-private-project",
         "build-execution-public-apps",
@@ -7002,6 +7008,7 @@
         "frontend/src/components/dashboard/DashboardTopbar.jsx",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx",
         "frontend/src/components/dashboard/GuideMark.jsx",
+        "frontend/src/components/dashboard/ProjectAppPreview.jsx",
         "frontend/src/components/dashboard/QueryProvider.jsx",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx",
         "frontend/src/components/dashboard/WorkspaceOpening.jsx",
@@ -7066,6 +7073,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/privateProjectUploads.js",
         "frontend/src/services/privateProjects.js",
+        "frontend/src/services/projectAppClient.js",
         "frontend/src/services/projectCopilotClient.js",
         "frontend/src/services/projectDeploymentClient.js",
         "frontend/src/services/projectPositionClient.js",
@@ -7129,6 +7137,9 @@
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:44:15",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:49",
         "frontend/src/components/dashboard/FeedbackPrompt.jsx:48:206",
+        "frontend/src/components/dashboard/ProjectAppPreview.jsx:102:5",
+        "frontend/src/components/dashboard/ProjectAppPreview.jsx:105:37",
+        "frontend/src/components/dashboard/ProjectAppPreview.jsx:106:29",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:90:7",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:105:9",
         "frontend/src/components/dashboard/WorkspaceListbox.jsx:118:17",
@@ -7138,8 +7149,8 @@
         "frontend/src/components/ui/dropdown-menu.jsx:75:3",
         "frontend/src/components/ui/dropdown-menu.jsx:95:3",
         "frontend/src/components/ui/ProductAction.jsx:37:10",
-        "frontend/src/pages/dashboard/AccountBuildRelease.jsx:66:9",
-        "frontend/src/pages/dashboard/AccountBuildRelease.jsx:72:48",
+        "frontend/src/pages/dashboard/AccountBuildRelease.jsx:72:9",
+        "frontend/src/pages/dashboard/AccountBuildRelease.jsx:78:48",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:44:11",
         "frontend/src/pages/dashboard/RoleAreaUnavailable.jsx:46:9"
       ],
@@ -7153,6 +7164,7 @@
         "private-project-source-drafts",
         "private-project-copilot",
         "private-project-runs",
+        "private-project-apps",
         "private-project-deployments",
         "learn-to-build-private-project",
         "private-project-file-transfer",
@@ -8203,6 +8215,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/privateProjectUploads.js",
         "frontend/src/services/privateProjects.js",
+        "frontend/src/services/projectAppClient.js",
         "frontend/src/services/projectCopilotClient.js",
         "frontend/src/services/projectDeploymentClient.js",
         "frontend/src/services/projectPositionClient.js",
@@ -8338,6 +8351,7 @@
         "private-project-source-drafts",
         "private-project-copilot",
         "private-project-runs",
+        "private-project-apps",
         "private-project-deployments",
         "learn-to-build-private-project",
         "classroom-assignment-submission",
@@ -12895,6 +12909,7 @@
         "frontend/src/services/organizationPolicy.js",
         "frontend/src/services/privateProjectUploads.js",
         "frontend/src/services/privateProjects.js",
+        "frontend/src/services/projectAppClient.js",
         "frontend/src/services/projectCopilotClient.js",
         "frontend/src/services/projectDeploymentClient.js",
         "frontend/src/services/projectPositionClient.js",
@@ -13022,6 +13037,7 @@
         "private-project-source-drafts",
         "private-project-copilot",
         "private-project-runs",
+        "private-project-apps",
         "private-project-deployments",
         "learn-to-build-private-project",
         "stage-change-bridge-continuity",
@@ -15851,7 +15867,7 @@
       "controller": "ProjectsController",
       "handler": "list",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 177,
+      "line": 183,
       "column": 3
     },
     {
@@ -15860,7 +15876,7 @@
       "controller": "ProjectsController",
       "handler": "create",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 188,
+      "line": 194,
       "column": 3
     },
     {
@@ -15869,7 +15885,7 @@
       "controller": "ProjectsController",
       "handler": "getProject",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 211,
+      "line": 217,
       "column": 3
     },
     {
@@ -15878,7 +15894,7 @@
       "controller": "ProjectsController",
       "handler": "listUploads",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 241,
+      "line": 247,
       "column": 3
     },
     {
@@ -15887,7 +15903,7 @@
       "controller": "ProjectsController",
       "handler": "beginUpload",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 216,
+      "line": 222,
       "column": 3
     },
     {
@@ -15896,7 +15912,7 @@
       "controller": "ProjectsController",
       "handler": "uploadProgress",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 252,
+      "line": 258,
       "column": 3
     },
     {
@@ -15905,7 +15921,7 @@
       "controller": "ProjectsController",
       "handler": "cancelUpload",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 318,
+      "line": 324,
       "column": 3
     },
     {
@@ -15914,7 +15930,7 @@
       "controller": "ProjectsController",
       "handler": "completeUpload",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 297,
+      "line": 303,
       "column": 3
     },
     {
@@ -15923,7 +15939,7 @@
       "controller": "ProjectsController",
       "handler": "appendUpload",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 263,
+      "line": 269,
       "column": 3
     },
     {
@@ -15932,7 +15948,7 @@
       "controller": "ProjectsController",
       "handler": "saveCopilotPrompt",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 391,
+      "line": 397,
       "column": 3
     },
     {
@@ -15941,7 +15957,7 @@
       "controller": "ProjectsController",
       "handler": "copilotState",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 385,
+      "line": 391,
       "column": 3
     },
     {
@@ -15950,7 +15966,7 @@
       "controller": "ProjectsController",
       "handler": "startCopilot",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 397,
+      "line": 403,
       "column": 3
     },
     {
@@ -15959,7 +15975,7 @@
       "controller": "ProjectsController",
       "handler": "readCopilot",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 403,
+      "line": 409,
       "column": 3
     },
     {
@@ -15968,7 +15984,7 @@
       "controller": "ProjectsController",
       "handler": "applyCopilot",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 416,
+      "line": 422,
       "column": 3
     },
     {
@@ -15977,7 +15993,7 @@
       "controller": "ProjectsController",
       "handler": "cancelCopilot",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 410,
+      "line": 416,
       "column": 3
     },
     {
@@ -15986,7 +16002,7 @@
       "controller": "ProjectsController",
       "handler": "listDeployments",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 454,
+      "line": 483,
       "column": 3
     },
     {
@@ -15995,7 +16011,7 @@
       "controller": "ProjectsController",
       "handler": "confirmDeployment",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 481,
+      "line": 510,
       "column": 3
     },
     {
@@ -16004,7 +16020,7 @@
       "controller": "ProjectsController",
       "handler": "getDeployment",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 468,
+      "line": 497,
       "column": 3
     },
     {
@@ -16013,7 +16029,7 @@
       "controller": "ProjectsController",
       "handler": "prepareDeployment",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 475,
+      "line": 504,
       "column": 3
     },
     {
@@ -16022,7 +16038,7 @@
       "controller": "ProjectsController",
       "handler": "getDeploymentReview",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 461,
+      "line": 490,
       "column": 3
     },
     {
@@ -16031,7 +16047,7 @@
       "controller": "ProjectsController",
       "handler": "getSourceDraft",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 363,
+      "line": 369,
       "column": 3
     },
     {
@@ -16040,7 +16056,25 @@
       "controller": "ProjectsController",
       "handler": "writeSourceDraft",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 374,
+      "line": 380,
+      "column": 3
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/:workspaceId/projects/:id/interactive/:kind/:targetId/actions",
+      "controller": "ProjectsController",
+      "handler": "interactiveAction",
+      "file": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "line": 472,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspaces/:workspaceId/projects/:id/interactive/:kind/:targetId/frame",
+      "controller": "ProjectsController",
+      "handler": "getInteractiveFrame",
+      "file": "backend/upstream/backend/src/projects/projects.controller.ts",
+      "line": 460,
       "column": 3
     },
     {
@@ -16049,7 +16083,7 @@
       "controller": "ProjectsController",
       "handler": "restore",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 530,
+      "line": 559,
       "column": 3
     },
     {
@@ -16058,7 +16092,7 @@
       "controller": "ProjectsController",
       "handler": "history",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 487,
+      "line": 516,
       "column": 3
     },
     {
@@ -16067,7 +16101,7 @@
       "controller": "ProjectsController",
       "handler": "save",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 503,
+      "line": 532,
       "column": 3
     },
     {
@@ -16076,7 +16110,7 @@
       "controller": "ProjectsController",
       "handler": "downloadFile",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 339,
+      "line": 345,
       "column": 3
     },
     {
@@ -16085,7 +16119,7 @@
       "controller": "ProjectsController",
       "handler": "listRuns",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 423,
+      "line": 429,
       "column": 3
     },
     {
@@ -16094,7 +16128,7 @@
       "controller": "ProjectsController",
       "handler": "startRun",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 429,
+      "line": 435,
       "column": 3
     },
     {
@@ -16103,7 +16137,7 @@
       "controller": "ProjectsController",
       "handler": "getRun",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 435,
+      "line": 441,
       "column": 3
     },
     {
@@ -16112,7 +16146,7 @@
       "controller": "ProjectsController",
       "handler": "cancelRun",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 448,
+      "line": 454,
       "column": 3
     },
     {
@@ -16121,7 +16155,7 @@
       "controller": "ProjectsController",
       "handler": "getRunEvents",
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "line": 441,
+      "line": 447,
       "column": 3
     },
     {
@@ -41771,6 +41805,110 @@
       "hostedVerified": false
     },
     {
+      "id": "frontend/src/components/dashboard/ProjectAppPreview.jsx:102:5",
+      "file": "frontend/src/components/dashboard/ProjectAppPreview.jsx",
+      "line": 102,
+      "column": 5,
+      "tag": "iframe",
+      "events": [
+        {
+          "event": "onLoad",
+          "expression": "{hello}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "46c4b85b863d5d393eb78439ef1b0ab1c783134bf2369655e9bcdcd551a28532",
+      "routeIds": [
+        "/dashboard/build",
+        "/dashboard/build/release"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "An authenticated opaque-origin frame renders the saved run or release. Each app action executes against the pinned source and commits with a revision fence.",
+      "followUp": [
+        "BUILD-09",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id/interactive/:kind/:targetId/frame",
+        "POST /api/workspaces/:workspaceId/projects/:id/interactive/:kind/:targetId/actions"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ProjectAppPreview.jsx:105:37",
+      "file": "frontend/src/components/dashboard/ProjectAppPreview.jsx",
+      "line": 105,
+      "column": 37,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => act(retry)}"
+        }
+      ],
+      "calls": [
+        "act"
+      ],
+      "disabled": null,
+      "declarationSha256": "79c826799738b1090dfbdf5200bfd9a51dc87d50c28f0721ef203386e3034bbf",
+      "routeIds": [
+        "/dashboard/build",
+        "/dashboard/build/release"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "An authenticated opaque-origin frame renders the saved run or release. Each app action executes against the pinned source and commits with a revision fence.",
+      "followUp": [
+        "BUILD-09",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id/interactive/:kind/:targetId/frame",
+        "POST /api/workspaces/:workspaceId/projects/:id/interactive/:kind/:targetId/actions"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/ProjectAppPreview.jsx:106:29",
+      "file": "frontend/src/components/dashboard/ProjectAppPreview.jsx",
+      "line": 106,
+      "column": 29,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{() => { setNotice(null); reload(); }}"
+        }
+      ],
+      "calls": [
+        "reload",
+        "setNotice"
+      ],
+      "disabled": null,
+      "declarationSha256": "294b68d0e7c598fb3bd53984d7ba0362782af82e0eb3c7123323227eab71f757",
+      "routeIds": [
+        "/dashboard/build",
+        "/dashboard/build/release"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "An authenticated opaque-origin frame renders the saved run or release. Each app action executes against the pinned source and commits with a revision fence.",
+      "followUp": [
+        "BUILD-09",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/workspaces/:workspaceId/projects/:id/interactive/:kind/:targetId/frame",
+        "POST /api/workspaces/:workspaceId/projects/:id/interactive/:kind/:targetId/actions"
+      ],
+      "hostedVerified": false
+    },
+    {
       "id": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx:110:11",
       "file": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
       "line": 110,
@@ -42452,7 +42590,7 @@
         "prepare"
       ],
       "disabled": null,
-      "declarationSha256": "ed4be281bdcef370477c5dcb7623f8281d4da96f512e23b6d8fbcea76eaf14ab",
+      "declarationSha256": "dedde688d2a7fe833583fe0953c2f5dd44d4b221cca1fc2c5e9c300b93889097",
       "routeIds": [
         "/dashboard/build"
       ],
@@ -42722,9 +42860,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectRunPanel.jsx:180:7",
+      "id": "frontend/src/components/dashboard/ProjectRunPanel.jsx:185:7",
       "file": "frontend/src/components/dashboard/ProjectRunPanel.jsx",
-      "line": 180,
+      "line": 185,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -42742,7 +42880,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Current project owners can resume pinned runs, view bounded logs and static previews, and cancel active work.",
+      "classificationReason": "Current project owners can resume pinned runs, view bounded logs and previews, and cancel active work.",
       "followUp": [
         "BUILD-09",
         "SYNC-02"
@@ -42756,9 +42894,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectRunPanel.jsx:192:9",
+      "id": "frontend/src/components/dashboard/ProjectRunPanel.jsx:197:9",
       "file": "frontend/src/components/dashboard/ProjectRunPanel.jsx",
-      "line": 192,
+      "line": 197,
       "column": 9,
       "tag": "select",
       "events": [
@@ -42779,7 +42917,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Current project owners can resume pinned runs, view bounded logs and static previews, and cancel active work.",
+      "classificationReason": "Current project owners can resume pinned runs, view bounded logs and previews, and cancel active work.",
       "followUp": [
         "BUILD-09",
         "SYNC-02"
@@ -42793,9 +42931,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectRunPanel.jsx:203:7",
+      "id": "frontend/src/components/dashboard/ProjectRunPanel.jsx:208:7",
       "file": "frontend/src/components/dashboard/ProjectRunPanel.jsx",
-      "line": 203,
+      "line": 208,
       "column": 7,
       "tag": "ProductAction",
       "events": [
@@ -42816,7 +42954,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Current project owners can resume pinned runs, view bounded logs and static previews, and cancel active work.",
+      "classificationReason": "Current project owners can resume pinned runs, view bounded logs and previews, and cancel active work.",
       "followUp": [
         "BUILD-09",
         "SYNC-02"
@@ -42830,9 +42968,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectRunPanel.jsx:209:34",
+      "id": "frontend/src/components/dashboard/ProjectRunPanel.jsx:214:34",
       "file": "frontend/src/components/dashboard/ProjectRunPanel.jsx",
-      "line": 209,
+      "line": 214,
       "column": 34,
       "tag": "ProductAction",
       "events": [
@@ -42850,7 +42988,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Current project owners can resume pinned runs, view bounded logs and static previews, and cancel active work.",
+      "classificationReason": "Current project owners can resume pinned runs, view bounded logs and previews, and cancel active work.",
       "followUp": [
         "BUILD-09",
         "SYNC-02"
@@ -42864,9 +43002,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectRunPanel.jsx:212:67",
+      "id": "frontend/src/components/dashboard/ProjectRunPanel.jsx:217:67",
       "file": "frontend/src/components/dashboard/ProjectRunPanel.jsx",
-      "line": 212,
+      "line": 217,
       "column": 67,
       "tag": "ProductAction",
       "events": [
@@ -42886,7 +43024,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Current project owners can resume pinned runs, view bounded logs and static previews, and cancel active work.",
+      "classificationReason": "Current project owners can resume pinned runs, view bounded logs and previews, and cancel active work.",
       "followUp": [
         "BUILD-09",
         "SYNC-02"
@@ -42900,9 +43038,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/ProjectRunPanel.jsx:224:9",
+      "id": "frontend/src/components/dashboard/ProjectRunPanel.jsx:231:9",
       "file": "frontend/src/components/dashboard/ProjectRunPanel.jsx",
-      "line": 224,
+      "line": 231,
       "column": 9,
       "tag": "ol",
       "events": [
@@ -42920,7 +43058,7 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Current project owners can resume pinned runs, view bounded logs and static previews, and cancel active work.",
+      "classificationReason": "Current project owners can resume pinned runs, view bounded logs and previews, and cancel active work.",
       "followUp": [
         "BUILD-09",
         "SYNC-02"
@@ -52896,9 +53034,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountBuildRelease.jsx:66:9",
+      "id": "frontend/src/pages/dashboard/AccountBuildRelease.jsx:72:9",
       "file": "frontend/src/pages/dashboard/AccountBuildRelease.jsx",
-      "line": 66,
+      "line": 72,
       "column": 9,
       "tag": "ProductAction",
       "events": [
@@ -52929,9 +53067,9 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/pages/dashboard/AccountBuildRelease.jsx:72:48",
+      "id": "frontend/src/pages/dashboard/AccountBuildRelease.jsx:78:48",
       "file": "frontend/src/pages/dashboard/AccountBuildRelease.jsx",
-      "line": 72,
+      "line": 78,
       "column": 48,
       "tag": "ProductAction",
       "events": [
@@ -63756,6 +63894,10 @@
       "sourceSha256": "03a94aaffffe7a019a0064a3dfc8a436baefc6fba8409c24ff781d11cf6c79ed"
     },
     {
+      "file": "frontend/src/components/dashboard/ProjectAppPreview.jsx",
+      "sourceSha256": "9f3db221cebb8f40149666a3e95ab4cd9ef0759bbc0b1734fde49b938c2237ff"
+    },
+    {
       "file": "frontend/src/components/dashboard/ProjectCopilotPanel.jsx",
       "sourceSha256": "8dcdb3ca52fd11bf4ec32563db9d0ae33aa824888a7ad68b3b53f903d1c41cd8"
     },
@@ -63765,11 +63907,11 @@
     },
     {
       "file": "frontend/src/components/dashboard/ProjectDelivery.jsx",
-      "sourceSha256": "70d8fef3a98b03fa3c97d7b3d72238ae264097e73428353a7d627faf90f55f69"
+      "sourceSha256": "639314cb43bdfdd89dac1a53ee277f712d5ce60640a6c14374a5b2a65fe01f92"
     },
     {
       "file": "frontend/src/components/dashboard/ProjectRunPanel.jsx",
-      "sourceSha256": "1c6c25eca8d42573551b6d2c322642736b1e631d1e5e5cc02607df6c01cc4af2"
+      "sourceSha256": "011696d77dcd4f164ad3300c99a6e41a70bdf9a2b7f26b8b183fbe5f0b51a3a1"
     },
     {
       "file": "frontend/src/components/dashboard/ProjectSourceEditor.jsx",
@@ -64593,7 +64735,7 @@
     },
     {
       "file": "frontend/src/lib/projectSourceCopy.js",
-      "sourceSha256": "585d8044b4b1c36f04342c7b382889168834354e55f4a9a82697e91b984e45ca"
+      "sourceSha256": "082a586ad215c94e5c5371e81cced22cfcc5fd7829d197c4aa84e8d63e635a05"
     },
     {
       "file": "frontend/src/lib/query-client.js",
@@ -64685,7 +64827,7 @@
     },
     {
       "file": "frontend/src/pages/dashboard/AccountBuildRelease.jsx",
-      "sourceSha256": "d44b07e2b895b9e0c87cde63ddbfa96e4d392c443c82f3c4a8ec11e474a0bb88"
+      "sourceSha256": "89a6a2f8fbb0ea00e795253a3de0ce4720873ad23803c1d0e1be4ab940d703c9"
     },
     {
       "file": "frontend/src/pages/dashboard/AccountCareer.jsx",
@@ -65057,11 +65199,15 @@
     },
     {
       "file": "frontend/src/services/privateProjects.js",
-      "sourceSha256": "6e99396b65c22d735d243f775e8431ffa3e74fcc3246e99b777134fa842108bb"
+      "sourceSha256": "23ad802c09b1b4b0226599eef9bd8732400ee2370062a568d3ba5c6f7649dc7c"
     },
     {
       "file": "frontend/src/services/privateProjectUploads.js",
       "sourceSha256": "92306787c05f41a1d3d3ffc77b6dae19542ec69f26fb9a536ac3e8e7659ba737"
+    },
+    {
+      "file": "frontend/src/services/projectAppClient.js",
+      "sourceSha256": "c385585cba29dd518e904011d8fd8efbbe7dbc2007ec7b5cdfcbcb8ef077e0c3"
     },
     {
       "file": "frontend/src/services/projectCopilotClient.js",
@@ -65267,7 +65413,7 @@
     },
     {
       "file": "backend/upstream/backend/src/projects/projects.controller.ts",
-      "sourceSha256": "2e0f35141f9a16036950d07b05903dd0540dfef1fd244012f579068539626906"
+      "sourceSha256": "f29a214f7814429989ee39387facc2a3be88367e783b5c94575bb90c63d1e9b5"
     },
     {
       "file": "backend/upstream/backend/src/voice/voice.controller.ts",
@@ -67596,11 +67742,25 @@
           "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/apply"
         ]
       },
+      "frontend/src/components/dashboard/ProjectAppPreview.jsx": {
+        "profile": "authenticated-account",
+        "state": "connected",
+        "execution": "server",
+        "reason": "An authenticated opaque-origin frame renders the saved run or release. Each app action executes against the pinned source and commits with a revision fence.",
+        "followUp": [
+          "BUILD-09",
+          "SYNC-02"
+        ],
+        "endpoints": [
+          "GET /api/workspaces/:workspaceId/projects/:id/interactive/:kind/:targetId/frame",
+          "POST /api/workspaces/:workspaceId/projects/:id/interactive/:kind/:targetId/actions"
+        ]
+      },
       "frontend/src/components/dashboard/ProjectRunPanel.jsx": {
         "profile": "authenticated-account",
         "state": "connected",
         "execution": "server",
-        "reason": "Current project owners can resume pinned runs, view bounded logs and static previews, and cancel active work.",
+        "reason": "Current project owners can resume pinned runs, view bounded logs and previews, and cancel active work.",
         "followUp": [
           "BUILD-09",
           "SYNC-02"
@@ -68431,6 +68591,28 @@
         ]
       },
       {
+        "id": "private-project-apps",
+        "state": "connected",
+        "execution": "server",
+        "routes": [
+          "/dashboard/build",
+          "/dashboard/build/release"
+        ],
+        "files": [
+          "frontend/src/components/dashboard/ProjectAppPreview.jsx",
+          "frontend/src/services/projectAppClient.js"
+        ],
+        "reason": "The private Build API server-renders isolated interactive previews. Completed actions save revisions and replay receipts in SQL, scoped to the run or reviewed deployment. Hosted runtime qualification is pending.",
+        "followUp": [
+          "BUILD-09",
+          "SYNC-02"
+        ],
+        "endpoints": [
+          "GET /api/workspaces/:workspaceId/projects/:id/interactive/:kind/:targetId/frame",
+          "POST /api/workspaces/:workspaceId/projects/:id/interactive/:kind/:targetId/actions"
+        ]
+      },
+      {
         "id": "private-project-deployments",
         "state": "connected",
         "execution": "server",
@@ -68997,12 +69179,12 @@
   },
   "counts": {
     "routes": 71,
-    "registeredEndpoints": 233,
-    "controlDeclarations": 1295,
-    "routeReachableDeclarations": 1242,
-    "controlFiles": 191,
+    "registeredEndpoints": 235,
+    "controlDeclarations": 1298,
+    "routeReachableDeclarations": 1245,
+    "controlFiles": 192,
     "states": {
-      "connected": 1159,
+      "connected": 1162,
       "preview": 18,
       "missing": 58,
       "intentionally-unreleased": 60

@@ -2157,11 +2157,22 @@
         "POST /api/workspaces/:workspaceId/projects/:id/copilot/runs/:runId/apply"
       ]
     },
+    "frontend/src/components/dashboard/ProjectAppPreview.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "An authenticated opaque-origin frame renders the saved run or release. Each app action executes against the pinned source and commits with a revision fence.",
+      "followUp": ["BUILD-09", "SYNC-02"],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/projects/:id/interactive/:kind/:targetId/frame",
+        "POST /api/workspaces/:workspaceId/projects/:id/interactive/:kind/:targetId/actions"
+      ]
+    },
     "frontend/src/components/dashboard/ProjectRunPanel.jsx": {
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Current project owners can resume pinned runs, view bounded logs and static previews, and cancel active work.",
+      "reason": "Current project owners can resume pinned runs, view bounded logs and previews, and cancel active work.",
       "followUp": ["BUILD-09", "SYNC-02"],
       "endpoints": [
         "GET /api/workspaces/:workspaceId/projects/:id/runs",
@@ -2875,6 +2886,22 @@
         "GET /api/workspaces/:workspaceId/projects/:id/runs/:runId",
         "GET /api/workspaces/:workspaceId/projects/:id/runs/:runId/events",
         "POST /api/workspaces/:workspaceId/projects/:id/runs/:runId/cancel"
+      ]
+    },
+    {
+      "id": "private-project-apps",
+      "state": "connected",
+      "execution": "server",
+      "routes": ["/dashboard/build", "/dashboard/build/release"],
+      "files": [
+        "frontend/src/components/dashboard/ProjectAppPreview.jsx",
+        "frontend/src/services/projectAppClient.js"
+      ],
+      "reason": "The private Build API server-renders isolated interactive previews. Completed actions save revisions and replay receipts in SQL, scoped to the run or reviewed deployment. Hosted runtime qualification is pending.",
+      "followUp": ["BUILD-09", "SYNC-02"],
+      "endpoints": [
+        "GET /api/workspaces/:workspaceId/projects/:id/interactive/:kind/:targetId/frame",
+        "POST /api/workspaces/:workspaceId/projects/:id/interactive/:kind/:targetId/actions"
       ]
     },
     {

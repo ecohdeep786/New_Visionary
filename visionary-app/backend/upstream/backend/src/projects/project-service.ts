@@ -16,6 +16,8 @@ import { ProjectRuns, type startBuildRun } from './project-runs';
 import type { ProjectDeployments, prepareDeployment, confirmDeployment } from './project-deployments';
 import type { ProjectCopilot } from './project-copilot';
 import type { copilotApplyCommand, copilotPromptCommand, copilotStartCommand } from './build-copilot.contract';
+import type { ProjectApps } from './project-apps';
+import type { buildAppCommand, BuildAppTarget } from './project-app.contract';
 import {
   ProjectError,
   type ProjectOwner,
@@ -101,7 +103,8 @@ export class PrivateProjectService {
   constructor(private readonly db: PrismaClient, private readonly quarantine?: QuarantineStorage,
     private readonly wakeInspection?: () => Promise<void>, private readonly originals?: GenerationReader,
     private readonly downloadPolicyVersion?: string, private readonly sources?: ProjectSources,
-    private readonly runs?: ProjectRuns, private readonly deployments?: ProjectDeployments, private readonly copilot?: ProjectCopilot) {}
+    private readonly runs?: ProjectRuns, private readonly deployments?: ProjectDeployments, private readonly copilot?: ProjectCopilot,
+    private readonly apps?: ProjectApps) {}
 
   private scoped<T>(actor: ProjectOwner, run: (tx: Tx, owner: ProjectOwner) => Promise<T>, timeout?: number) {
     const owner = { ...actor };
@@ -401,6 +404,25 @@ export class PrivateProjectService {
   readRun(id: string, actor: ProjectOwner, runId: string) {
     const runs = this.runStore();
     return this.withSources(id, actor, (_sources, tx, scope) => runs.detail(tx, scope, runId));
+  }
+
+  buildAppFrame(id: string, actor: ProjectOwner, target: BuildAppTarget) {
+    const apps = this.apps;
+    if (!apps) throw new ProjectError('unavailable');
+    return this.withSources(id, actor, (_sources, tx, scope) => apps.frame(tx, scope, target));
+  }
+
+  async buildAppAction(id: string, actor: ProjectOwner, target: BuildAppTarget, command: ReturnType<typeof buildAppCommand>, confirmSession: () => Promise<void>) {
+    const apps = this.apps;
+    if (!apps) throw new ProjectError('unavailable');
+    const binding = { version: 1, ...actor, projectId: id, targetId: target.id, kind: target.kind, commandId: command.commandId };
+    const prepared = await this.withSources(id, actor, (sources, tx, scope) => apps.prepare(tx, scope, sources, target, command));
+    if (prepared.kind === 'replay') return { ...binding, ...prepared.receipt };
+    const { initialDigest, sourceDigest, sources, state } = prepared;
+    const rendered = await apps.runtime.step({ sourceDigest, sources, state, commandId: command.commandId, action: command.action });
+    await confirmSession();
+    const receipt = await this.withSources(id, actor, (_sources, tx, scope) => apps.commit(tx, scope, target, command, initialDigest, rendered));
+    return { ...binding, ...receipt };
   }
 
   runEvents(id: string, actor: ProjectOwner, runId: string, after: number) {

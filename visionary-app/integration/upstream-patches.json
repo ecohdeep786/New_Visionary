@@ -1056,6 +1056,22 @@
           "afterSha256": "472db64414e555e8299424b1962073f55ce53ea67ca83f693fc69c953acbae2f"
         }
       ]
+    },
+    {
+      "id": "2026-12-09-interactive-build-apps-schema",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, WP-04 and §6.5.",
+      "reason": "Add saved interactive app state and append-only command receipts for pinned runs and numbered releases.",
+      "diff": "integration/upstream-patches/2026-12-09-interactive-build-apps-schema.patch",
+      "diffSha256": "b3f1b27f7497e918b94b0001841afd95e45cfaa5e68fdee73e0c541c5f12621f",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "472db64414e555e8299424b1962073f55ce53ea67ca83f693fc69c953acbae2f",
+          "afterSha256": "ad5475c698eb779345741f2fb3807171077e7d658e34676664f71ee74ecd4b1a"
+        }
+      ]
     }
   ]
 }

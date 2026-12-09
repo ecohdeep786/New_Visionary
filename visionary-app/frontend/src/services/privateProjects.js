@@ -4,6 +4,7 @@ import { projectPositionClient } from './projectPositionClient.js';
 import { projectSourceClient } from './projectSourceClient.js';
 import { projectRunClient } from './projectRunClient.js';
 import { projectDeploymentClient } from './projectDeploymentClient.js';
+import { projectAppClient } from './projectAppClient.js';
 import { projectCopilotClient } from './projectCopilotClient.js';
 import { createAuthTransport } from '../api/firebase/authTransport.js';
 
@@ -58,6 +59,7 @@ export function privateProjects(scope, currentAccount, active, request = transpo
   const sources = projectSourceClient(personId, workspaceId, path, scopedRequest);
   const runs = projectRunClient(personId, workspaceId, path, scopedRequest);
   const deployments = projectDeploymentClient(personId, workspaceId, path, scopedRequest);
+  const apps = projectAppClient(personId, workspaceId, path, scopedRequest);
   const copilot = projectCopilotClient(personId, workspaceId, path, scopedRequest);
   function owned(p) {
     if (
@@ -129,6 +131,7 @@ export function privateProjects(scope, currentAccount, active, request = transpo
     get sources() { return sourceEditorEnabled ? sources : null; },
     get runs() { return runsEnabled ? runs : null; },
     get deployments() { return deploymentsEnabled ? deployments : null; },
+    apps,
     get copilot() { return copilotEnabled ? copilot : null; },
     files: privateProjectUploads(path, scopedRequest),
     get downloadsEnabled() { return downloadsEnabled; },

@@ -342,6 +342,9 @@ export function productionReadiness(
     ...(config.get('DATA_BUILD_RUNS_ENABLED') === 'true' ? {
       async projectRunSql() { await projects.checkRunAccess(); },
     } : {}),
+    ...(config.get('DATA_BUILD_APPS_ENABLED') === 'true' ? {
+      async projectAppSql() { await projects.openBuildApps(); },
+    } : {}),
     ...(config.get('DATA_BUILD_COPILOT_ENABLED') === 'true' ? {
       async projectCopilotSql() { await projects.openCopilot(); },
     } : {}),

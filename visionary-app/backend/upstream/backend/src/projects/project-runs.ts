@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, NotFoundException, ServiceUnava
 import { Prisma } from '@prisma/client';
 import { contentDigest } from './project-lookups';
 import { maximumSourceRevision } from './project-source-contract';
+import { interactiveManifest } from './project-app.contract';
 import type { ProjectSources } from './project-sources';
 import { ProjectError, type ProjectOwner } from './project-types';
 
@@ -62,10 +63,10 @@ function runView(row: RunRow) {
 const envelope = (scope: Scope) => ({ version: 1, uid: scope.uid, workspaceId: scope.workspaceId, projectId: scope.projectId });
 const active = (status: State) => status === 'queued' || status === 'running';
 
-async function workerReady(tx: Tx) {
+async function workerReady(tx: Tx, profile = 'isolated-v1') {
   const [row] = await tx.$queryRaw<{ ready: boolean }[]>`
     SELECT EXISTS (SELECT 1 FROM build_runner_health
-      WHERE profile='isolated-v1' AND seen_at BETWEEN clock_timestamp() - INTERVAL '75 seconds'
+      WHERE profile=${profile} AND seen_at BETWEEN clock_timestamp() - INTERVAL '75 seconds'
         AND clock_timestamp() + INTERVAL '5 seconds') AS ready`;
   return row.ready;
 }
@@ -80,6 +81,8 @@ async function findRun(tx: Tx, scope: Scope, runId: string, detail = false) {
 
 /** Every call receives an already authorized and workspace-locked private project. */
 export class ProjectRuns {
+  constructor(private readonly interactive = false) {}
+
   async list(tx: Tx, scope: Scope) {
     const rows = await tx.$queryRaw<RunRow[]>`SELECT ${columns} FROM build_runs WHERE project_id=${scope.projectId}
       ORDER BY created_at DESC, run_id DESC LIMIT 10`;
@@ -104,11 +107,14 @@ export class ProjectRuns {
     if (manifest.digest !== sourceDigest) throw new ConflictException({
       code: 'run_revision_changed', message: 'Refresh the saved revision before running it.',
     });
-    if (revision.files_digest || !manifest.files.some(file => file.path === 'index.js' || file.path === 'index.html'))
+    const app = manifest.files.some(file => file.path === interactiveManifest);
+    if (app && !this.interactive)
+      throw new ConflictException({ code: 'app_runner_unavailable', message: 'Interactive Build is not active in this workspace.' });
+    if (revision.files_digest || (!app && !manifest.files.some(file => file.path === 'index.js' || file.path === 'index.html')))
       throw new ConflictException({
-        code: 'unsupported_run_input', message: 'This runner requires a saved index.html or index.js and supports source files only.',
+        code: 'unsupported_run_input', message: 'Save an index.html, index.js, or interactive app manifest before running. Only source files are supported.',
       });
-    if (!await workerReady(tx)) throw closed();
+    if (!await workerReady(tx, app ? 'interactive-v1' : 'isolated-v1')) throw closed();
     // Serialize backlog admission across accounts. The caller already holds the account lock
     // used for the per-account limit and same-project idempotency.
     await tx.$queryRaw`SELECT true FROM pg_advisory_xact_lock(893452607)`;

@@ -19,6 +19,10 @@ import { verifyProjectDeploymentAccess } from './project-deployment-authority';
 import { buildCopilotEnabled } from './build-copilot.contract';
 import { ProjectCopilot, readyBuildCopilot } from './project-copilot';
 import { verifyProjectCopilotAccess } from './project-copilot-authority';
+import { buildAppsEnabled } from './project-app.contract';
+import { BuildAppRuntime } from './project-app-runtime';
+import { ProjectApps } from './project-apps';
+import { verifyProjectAppAccess } from './project-app-authority';
 
 @Injectable()
 export class ProductProjects implements OnModuleDestroy {
@@ -27,6 +31,7 @@ export class ProductProjects implements OnModuleDestroy {
   private downloads?: Promise<PrivateProjectService>;
   private service?: Promise<PrivateProjectService>;
   private copilotAccess?: Promise<PrivateProjectService>;
+  private appsAccess?: Promise<PrivateProjectService>;
   constructor(private readonly config: ConfigService) {}
   open(): Promise<PrivateProjectService> {
     if (this.config.get('DATA_BUILD_PROJECTS_ENABLED') !== 'true') throw Error('Projects unavailable');
@@ -100,6 +105,15 @@ export class ProductProjects implements OnModuleDestroy {
     await this.openCopilot();
     return this.client!.$transaction(readyBuildCopilot, { maxWait: 1000, timeout: 2000 });
   }
+  async openBuildApps() {
+    if (!buildAppsEnabled(this.config)) throw Error('Interactive Build is unavailable.');
+    const service = await this.open();
+    if (!this.appsAccess) {
+      this.appsAccess = this.client!.$transaction(verifyProjectAppAccess, { maxWait: 1200, timeout: 2600 })
+        .then(() => service).catch(error => { this.appsAccess = undefined; throw error; });
+    }
+    return this.appsAccess;
+  }
   private async connectUploads(db: PrismaClient) {
     const target = workspaceCloudSqlTarget(this.config);
     const bucket = this.config.get<string>('DATA_PROJECT_UPLOAD_BUCKET');
@@ -127,19 +141,21 @@ export class ProductProjects implements OnModuleDestroy {
     await verifyProjectAuthority(db, user, target.database, 'product');
     const sources = this.config.get('DATA_PROJECT_SOURCE_EDITOR_ENABLED') === 'true' ? new ProjectSources() : undefined;
     if (sources) await db.$transaction(verifyProjectSourceAccess, { maxWait: 1500, timeout: 3000 });
-    const runs = sources && this.config.get('DATA_BUILD_RUNS_ENABLED') === 'true' ? new ProjectRuns() : undefined;
+    const interactive = buildAppsEnabled(this.config);
+    const runs = sources && this.config.get('DATA_BUILD_RUNS_ENABLED') === 'true' ? new ProjectRuns(interactive) : undefined;
     if (runs) await db.$transaction(verifyProjectRunAccess, { maxWait: 1500, timeout: 3000 });
     const deployments = runs && this.config.get('DATA_BUILD_DEPLOYMENTS_ENABLED') === 'true' ? new ProjectDeployments() : undefined;
     const copilot = buildCopilotEnabled(this.config) ? new ProjectCopilot() : undefined;
+    const apps = runs && interactive ? new ProjectApps(new BuildAppRuntime(this.config.get('BUILD_APP_SANDBOX_ORIGIN')), runs, deployments) : undefined;
     if (deployments) await db.$transaction(verifyProjectDeploymentAccess, { maxWait: 1500, timeout: 3000 });
     if (this.config.get('DATA_PROJECT_UPLOADS_ENABLED') !== 'true')
-      return new PrivateProjectService(db, undefined, undefined, undefined, undefined, sources, runs, deployments, copilot);
+      return new PrivateProjectService(db, undefined, undefined, undefined, undefined, sources, runs, deployments, copilot, apps);
     // Existing versions still verify their original files when new file selection is switched off.
     await verifyProjectUploadAuthority(db);
     const auth = new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/devstorage.read_only'] });
     const originals = new OriginalStorage(target.project + '-file-originals', () => auth.getAccessToken());
     const policy = this.config.get<string>('DATA_PROJECT_DOWNLOAD_CONSENT_VERSION');
-    return new PrivateProjectService(db, undefined, undefined, originals, policy, sources, runs, deployments, copilot);
+    return new PrivateProjectService(db, undefined, undefined, originals, policy, sources, runs, deployments, copilot, apps);
   }
   async onModuleDestroy() {
     await this.client?.$disconnect();
