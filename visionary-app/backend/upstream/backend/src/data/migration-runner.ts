@@ -60,6 +60,7 @@ const additiveMigrations = new Map([
   [63, '9e6738d108609e61254e9d2c63e82ac332379e2c78ba94593bf737a84d6f8d29'],
   [64, '77d80330d072825203b50a61b95d7339c2cccba5b7a09bfd6735bcf4e02b8ca1'],
   [65, '61f5d06bdf9d1137d4cb4059042ac8b0d584f60d5e1e91b87503766d44fded9e'],
+  [66, 'b64cc1454a762e482bbdea4377e6539b08ba567bbe098778540e35aeb6a95e6d'],
 ]);
 
 function reviewedAdditiveDdl(migration: RegisteredMigration): boolean {

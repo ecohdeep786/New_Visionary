@@ -279,16 +279,17 @@ async function verifyTeacherTransfer({ teacher, teacherEmail, learner, classId, 
   const archive = JSON.parse(await readFile(await (await download).path(), 'utf8'));
   assert.deepEqual(archive.drafts, { [key]: originalBytes, [newerKey]: newerBytes });
 
-  let lostReceipt, lostCommand;
+  let lostReceipt, lostCommand, lostStatus;
   await page.route(batchPath, async route => {
     lostCommand = route.request().postDataJSON();
     const written = await route.fetch();
     lostReceipt = await written.json();
+    lostStatus = written.status();
     await route.abort('failed');
-    assert.equal(written.status(), 200);
   }, { times: 1 });
   await button(page, 'Move reviewed records').click();
   await failed();
+  assert.equal(lostStatus, 200, lostReceipt?.message);
   assert.equal(lostReceipt.mapping[submissionId], submissionId);
   assert.equal(await readDeviceCopy(key), originalBytes);
   const changed = structuredClone(lostCommand);
@@ -300,13 +301,20 @@ async function verifyTeacherTransfer({ teacher, teacherEmail, learner, classId, 
 
   await page.reload({ waitUntil: 'domcontentloaded' });
   await review();
-  await page.route('**' + pathFor(teacher, detail), route => route.fulfill({ status: 503, json: { message: 'Synthetic missing readback' } }), { times: 1 });
+  const readback = url => url.pathname === pathFor(teacher, detail);
+  let deniedReads = 0;
+  await page.route(readback, route => {
+    deniedReads++;
+    return route.abort('failed');
+  });
   const replayResponse = page.waitForResponse(response => response.url().endsWith('/batches'));
   await button(page, 'Move reviewed records').click();
   const replayed = await expectStatus(await replayResponse);
   assert.deepEqual(replayed.mapping, lostReceipt.mapping);
   assert.equal(replayed.replayed, true);
   await failed();
+  await page.unroute(readback);
+  assert.ok(deniedReads > 0);
   assert.equal(await readDeviceCopy(key), originalBytes);
   await button(page, 'Try again').click();
   await text(page, 'Moved one teacher review draft to your account.').waitFor();

@@ -220,7 +220,7 @@ export function migrationClassworkStudy(input: unknown) {
 function migrationTeacherReview(input: unknown, commandId: string) {
   const value = fields(input, ['id', 'classId', 'assignmentId', 'assignmentVersion', 'submissionRevision', 'feedback', 'points']);
   const { submissionRevision, feedback, points } = reviewDraft({
-    commandId, expectedRevision: 0, submissionRevision: value.submissionRevision, feedback: value.feedback, points: value.points,
+    version: 1, commandId, expectedRevision: 0, submissionRevision: value.submissionRevision, feedback: value.feedback, points: value.points,
   });
   if (!feedback.length && points === null) throw invalid();
   return { id: classroomId(value.id), classId: classroomId(value.classId), assignmentId: classroomId(value.assignmentId),
