@@ -136,7 +136,7 @@ export function migrationBatch(input: unknown) {
     sourceDigest: id(value.sourceDigest, digest), sourceWorkspaceId: id(value.sourceWorkspaceId),
     targetWorkspaceId: id(value.targetWorkspaceId, resumeWorkspaceId) };
   if (Object.keys(records).length !== 1) throw invalid();
-  if (Object.hasOwn(records, 'projectDrafts')) {
+  if (Object.prototype.hasOwnProperty.call(records, 'projectDrafts')) {
     if (!Array.isArray(records.projectDrafts) || records.projectDrafts.length !== 1) throw invalid();
     return { ...batch, kind: 'projectDrafts' as const, projects: records.projectDrafts.map(migrationProjectDraft) };
   }

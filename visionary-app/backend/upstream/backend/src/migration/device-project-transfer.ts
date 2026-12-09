@@ -46,7 +46,8 @@ export class DeviceProjectTransfer {
     const prior = await tx.commandResult.findUnique({ where: { commandId: id.slice(4) },
       select: { uid: true, workspaceId: true, kind: true, payloadDigest: true, resultJson: true, status: true } });
     if (!prior) return null;
-    if (prior.uid !== owner.uid || prior.workspaceId !== owner.workspaceId || prior.kind !== operation ||
+    if (prior.uid !== owner.uid || prior.workspaceId !== owner.workspaceId) throw unavailable();
+    if (prior.kind !== operation ||
         prior.payloadDigest !== fingerprint || prior.status !== 'COMMITTED') throw changed();
     const receipt = prior.resultJson as unknown as Receipt;
     if (!receipt || typeof receipt.activityId !== 'string' || typeof receipt.draftId !== 'string' ||
@@ -94,10 +95,8 @@ export class DeviceProjectTransfer {
       const title = (base?.title ?? source.originalTitle).trim();
       const baseRevision = base ? 1 : 0;
       const now = new Date();
-      await tx.buildProject.create({
-        data: { id, ownerUid: owner.uid, workspaceId: owner.workspaceId, createKey: key, initialTitle: title, title },
-        select: { id: true },
-      });
+      await tx.$executeRaw`INSERT INTO build_projects (id, owner_uid, workspace_id, create_key, initial_title, title)
+        VALUES (${id}, ${owner.uid}, ${owner.workspaceId}, ${key}, ${title}, ${title})`;
       const payloadText = base ? encodePayload({ ...base, deviceSavedAt: source.base.savedAt }) : null;
       const baseDigest = payloadText !== null ? contentDigest(payloadText) : null;
       if (base && payloadText !== null && baseDigest) {
@@ -126,7 +125,7 @@ export class DeviceProjectTransfer {
     return this.scoped(owner, async tx => {
       for (const item of items) {
         const receipt = await this.readReceipt(tx, owner, item);
-        if (!receipt) throw changed();
+        if (!receipt) throw unavailable();
         await this.verify(tx, owner, item.id, receipt, completed);
       }
     });

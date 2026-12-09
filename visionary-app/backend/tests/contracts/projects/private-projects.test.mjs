@@ -441,6 +441,52 @@ test('project credentials with update access to creation receipts cannot open th
   }
 });
 
+test('device Build drafts import and replay using the deployed project grants', async (t) => {
+  const { db, runtime, schema, runtimeRole } = await makeService(t);
+  const { DeviceProjectTransfer } = fixture.req('./dist/src/migration/device-project-transfer.js');
+  const { migrationDigest, migrationObjectId } = fixture.req('./dist/src/migration/local-migration.contract.js');
+  const sql = readFileSync(
+    new URL('../../../../infrastructure/gcp/project-api/continuity-grants.sql', import.meta.url),
+    'utf8',
+  );
+  for (const grant of sql.replace(/^--.*$/gm, '').split(';').filter((line) => line.trim())) {
+    await db.$executeRawUnsafe(
+      grant.replaceAll('product', '"' + schema + '"').replace('PROJECT_ROLE', '"' + runtimeRole + '"'),
+    );
+  }
+  await db.workspace.update({ where: { id: OWNER.workspaceId }, data: { isPersonal: true } });
+  await db.workspaceMembership.create({ data: { ...OWNER, role: 'OWNER', source: 'direct' } });
+  const transfer = new DeviceProjectTransfer({ get: () => 'true' }, { continuityConnection: () => runtime });
+  const saved = { title: 'Water level', body: 'Original notes', milestones: [true, false, false], status: 'draft' };
+  const savedAt = '2026-12-01T15:00:00.000Z';
+  const draft = {
+    id: 'project-1',
+    artifactId: 'project-1',
+    originalTitle: saved.title,
+    savedAt,
+    base: { payload: saved, savedAt },
+    draft: { ...saved, body: 'New working notes', status: 'in-progress' },
+  };
+  const id = migrationObjectId(OWNER.uid, OWNER.uid + ':student', draft.id, 'projectDrafts');
+  const item = { id, draft, fingerprint: migrationDigest(draft) };
+  await transfer.import(OWNER, item);
+  await transfer.import(OWNER, item);
+  await transfer.readback(OWNER, [item]);
+  const versions = await runtime.buildRevision.findMany({ where: { projectId: id } });
+  assert.equal(versions.length, 1);
+  assert.equal(JSON.parse(versions[0].payloadText).body, saved.body);
+  const foreign = { uid: OTHER.uid, workspaceId: 'ws_transfer_foreign' };
+  await db.workspace.create({ data: { id: foreign.workspaceId, uid: foreign.uid,
+    name: 'Other workspace', slug: foreign.workspaceId, isPersonal: true } });
+  await db.workspaceMembership.create({ data: { ...foreign, role: 'OWNER', source: 'direct' } });
+  const unknown = { ...item, id: migrationObjectId(OWNER.uid, OWNER.uid + ':student', 'unknown', 'projectDrafts') };
+  for (const candidate of [item, unknown]) {
+    await assert.rejects(transfer.readback(foreign, [candidate]), (error) => error.getStatus() === 404);
+  }
+  await db.$executeRawUnsafe('REVOKE SELECT ("isPersonal") ON workspaces FROM "' + runtimeRole + '"');
+  await assert.rejects(transfer.readback(OWNER, [item]), (error) => error.getStatus() === 503);
+});
+
 const uploadMetadata = {
   name: 'My notes.txt',
   declaredType: 'text/plain',
