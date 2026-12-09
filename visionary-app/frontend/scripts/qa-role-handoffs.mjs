@@ -343,9 +343,8 @@ async function verifyInvitations({ admin, organization, professional, parent, re
   const stored = (await control.collection('acknowledgements').doc(digest(professional.uid)).get()).data();
   assert.equal(stored.policyDigest, policyDigest);
   assert.equal(stored.expiresAt, expiresAt.toISOString());
-  const returningInvitee = await signIn(professional.email);
-  assert.ok((await serverMarkup(returningInvitee, workspacesPage)).includes('Accept invitation'));
-  await returningInvitee.context().close();
+  const returningProfessional = await signIn(professional.email);
+  assert.ok((await serverMarkup(returningProfessional, workspacesPage)).includes('Accept invitation'));
   note('The issuer and recipient acknowledged the approved policy in Workspaces. The recipient resumed the saved verification reference and policy in SSR. A dropped acknowledgement replay yielded one revision, and a fresh sign-in opened the invitation form.');
   await professional.page.getByLabel('Invitation code', { exact: true }).fill(token);
   const accepted = professional.page.waitForResponse(response => new URL(response.url()).pathname === invitationBase + '/accept');
@@ -365,7 +364,7 @@ async function verifyInvitations({ admin, organization, professional, parent, re
   await admin.page.getByRole('button', { name: 'Close', exact: true }).click();
   await operatorB.context().close();
   note('People issued an invitation with server readback and restored the pending entry on an independent sign-in. Only the matching verified adult account joined through Workspaces. Replaying acceptance kept one membership and audit event.');
-  return { approvalId: approval.approvalId, grantId: grant.id };
+  return { approvalId: approval.approvalId, grantId: grant.id, returningProfessional };
 }
 
 async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }) {
@@ -394,7 +393,7 @@ async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }
     membershipIds.set(actor.uid, id);
   }
   const admin = { ...organization, workspaceId };
-  const { approvalId, grantId } = await verifyInvitations({ admin, organization, professional, parent, reviewer });
+  const { approvalId, grantId, returningProfessional } = await verifyInvitations({ admin, organization, professional, parent, reviewer });
   membershipIds.set(professional.uid, grantId);
   const audiences = [teacher, learner, professional].map(actor => ({ ...actor, workspaceId }));
   const cohorts = '/organization/cohorts', curriculum = '/organization/curriculum', memberRoute = '/cohorts';
@@ -446,7 +445,6 @@ async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }
     const html = await serverMarkup(actor.page, sourcePage);
     assert.ok(html.includes('Assigned topic') && html.includes(material.source.officialUrl), 'The official topic should appear in initial HTML.');
   }
-  const returningProfessional = await signIn(professional.email);
   const html = await serverMarkup(returningProfessional, sourcePage);
   assert.ok(html.includes('Curriculum test school') && html.includes(material.source.officialUrl));
   await returningProfessional.goto(base + '/dashboard/home', { waitUntil: 'domcontentloaded' });
@@ -474,9 +472,26 @@ async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }
   await verifyMembershipRevocation({ admin, professional, returningProfessional, cohortId, assignmentId, sourcePage, material });
   const reissued = await request(admin.page, admin.uid, invitationBase + '/issue',
     { workspaceId, email: professional.email, role: 'MEMBER' }, 201);
-  await request(returningProfessional, professional.uid, invitationBase + '/accept', { token: reissued.token }, 201);
-  await returningProfessional.goto(base + '/dashboard/workspaces', { waitUntil: 'networkidle' });
-  await returningProfessional.getByRole('button', { name: 'Leave Curriculum test school', exact: true }).click();
+  const restored = await request(returningProfessional, professional.uid, invitationBase + '/accept', { token: reissued.token }, 201);
+  assert.equal(restored.workspaceId, workspaceId);
+  const membershipPage = '/dashboard/workspaces';
+  assert.match(await serverMarkup(returningProfessional, membershipPage), /Leave Curriculum test school/);
+  const overviewStatuses = [];
+  const observeOverview = response => {
+    if (new URL(response.url()).pathname === '/api/overview/workspaces') {
+      overviewStatuses.push(response.status());
+    }
+  };
+  returningProfessional.on('response', observeOverview);
+  try {
+    await returningProfessional.goto(base + membershipPage, { waitUntil: 'domcontentloaded' });
+    await returningProfessional.getByRole('button', { name: 'Leave Curriculum test school', exact: true }).click();
+  } catch (error) {
+    const visible = await returningProfessional.locator('#main').innerText({ timeout: 3000 }).catch(() => 'Workspace page did not render.');
+    throw new Error('Could not open the confirmed membership. Workspace responses ' + JSON.stringify(overviewStatuses) + '. ' + visible, { cause: error });
+  } finally {
+    returningProfessional.off('response', observeOverview);
+  }
   const leave = returningProfessional.getByRole('dialog', { name: 'Leave Curriculum test school?' });
   const leaveResponse = returningProfessional.waitForResponse(response => new URL(response.url()).pathname === '/api/account/workspaces/leave');
   await leave.getByRole('button', { name: 'Leave workspace', exact: true }).click();
