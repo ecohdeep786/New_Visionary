@@ -1,5 +1,14 @@
 const movedLessonAccounts = new Set<string>();
 const movedProjectAccounts = new Set<string>();
+const movedGuideAccounts = new Set<string>();
+
+export function quarantineDeviceGuide(accountId: string) {
+ movedGuideAccounts.add(accountId);
+}
+
+export function deviceGuideQuarantined(accountId: string) {
+ return movedGuideAccounts.has(accountId);
+}
 
 export function quarantineDeviceProjects(accountId: string) {
  movedProjectAccounts.add(accountId);

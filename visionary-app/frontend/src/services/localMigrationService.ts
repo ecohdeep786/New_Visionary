@@ -368,3 +368,119 @@ export function removeConfirmedDeviceProjects(review: DeviceProjectReview, trans
    return false;
  }
 }
+
+
+const deviceGuideFields = ['id', 'title', 'messages', 'draft', 'createdAt', 'updatedAt',
+ 'useForPersonalization', 'canvasPath', 'sessionId', 'ask'];
+const guideTurnFields = ['id', 'role', 'blocks', 'at', 'status'];
+const isoDate = (value: unknown): value is string => typeof value === 'string' && value.length === 24 &&
+ Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
+const deviceGuideEncoder = new TextEncoder();
+const deviceGuideText = (value: unknown, maxLength: number, maxBytes: number): value is string =>
+ typeof value === 'string' && value.length <= maxLength && !/[\u0000\p{Surrogate}]/u.test(value) &&
+ deviceGuideEncoder.encode(value).length <= maxBytes;
+
+function reviewGuideConversation(value: unknown) {
+ if (!object(value) || Object.keys(value).some(key => !deviceGuideFields.includes(key)) ||
+     typeof value.id !== 'string' || !legacyReference.test(value.id) ||
+     !deviceGuideText(value.title, 180, 720) || !value.title.trim() || /[\u0000-\u001f\u007f]/u.test(value.title) ||
+     !deviceGuideText(value.draft, 4000, 16000) || !isoDate(value.updatedAt) ||
+     value.createdAt !== undefined && !isoDate(value.createdAt) ||
+     !Array.isArray(value.messages) || value.messages.length > 200) return null;
+ const turns = [];
+ const seen = new Set<string>();
+ let retain = Boolean(value.canvasPath || value.sessionId || value.ask || value.useForPersonalization);
+ for (const message of value.messages) {
+   if (!object(message) || Object.keys(message).some(key => !guideTurnFields.includes(key)) ||
+       typeof message.id !== 'string' || !legacyReference.test(message.id) || seen.has(message.id) ||
+       (message.role !== 'user' && message.role !== 'guide') || !isoDate(message.at) ||
+       !Array.isArray(message.blocks) || !message.blocks.length) return null;
+   seen.add(message.id);
+   const parts: string[] = [];
+   for (const block of message.blocks) {
+     if (!object(block)) return null;
+     const content = block.type === 'text' ? block.text
+       : (block.type === 'activity' || block.type === 'action') ? block.label : undefined;
+     if (!deviceGuideText(content, 12000, 12000) || !content.trim()) return null;
+     if (block.type !== 'text' || Object.keys(block).some(key => key !== 'type' && key !== 'text')) retain = true;
+     parts.push(content);
+   }
+   const text = parts.join('\n\n');
+   if (!deviceGuideText(text, 12000, 12000)) return null;
+   if (message.status !== undefined) retain = true;
+   turns.push({ role: message.role as 'user' | 'guide', text, createdAt: message.at });
+ }
+ const first = turns[0]?.createdAt;
+ const createdAt = typeof value.createdAt === 'string' ? value.createdAt : first && first <= value.updatedAt ? first : value.updatedAt;
+ if (createdAt > value.updatedAt) return null;
+ const row = { id: value.id, title: value.title, createdAt, updatedAt: value.updatedAt, draft: value.draft, turns };
+ if (deviceGuideEncoder.encode(JSON.stringify(row)).length > 192 * 1024) return null;
+ return { row, retain };
+}
+
+export function reviewDeviceGuide(uid: string, role: 'student' | 'professional') {
+ const { sourceWorkspaceId, workspaceBytes, data, blocked: ownerBlocked } = approvedDeviceWorkspace(uid, role);
+ const empty = { sourceWorkspaceId, rows: [] as NonNullable<ReturnType<typeof reviewGuideConversation>>['row'][],
+   retained: [] as string[], blocked: ownerBlocked, archived: 0, workspaceBytes: null as string | null };
+ if (!workspaceBytes || !data || data.conversations === undefined) return empty;
+ if (!Array.isArray(data.conversations)) return { ...empty, blocked: 1 };
+ const seen = new Map<string, number>();
+ for (const row of data.conversations) {
+   if (object(row) && typeof row.id === 'string') seen.set(row.id, (seen.get(row.id) ?? 0) + 1);
+ }
+ const rows = [];
+ const retained = [];
+ let blocked = 0;
+ const linked = new Set((Array.isArray(data.sessions) ? data.sessions : []).map(session => session?.conversationId));
+ for (const row of data.conversations) {
+   const result = reviewGuideConversation(row);
+   if (!result || seen.get(result.row.id) !== 1) {
+     blocked++;
+     continue;
+   }
+   rows.push(result.row);
+   if (result.retain || linked.has(result.row.id)) retained.push(result.row.id);
+ }
+ const archive = (data as unknown as Record<string, unknown>).guideConversationQuarantine;
+ return { sourceWorkspaceId, rows, retained, blocked, archived: Array.isArray(archive) ? archive.length : 0, workspaceBytes };
+}
+
+export type DeviceGuideReview = ReturnType<typeof reviewDeviceGuide>;
+
+export function currentDeviceGuideReview(review: DeviceGuideReview) {
+ try {
+   return review.workspaceBytes !== null && review.workspaceBytes === localStorage.getItem(workspaceKey);
+ } catch {
+   return false;
+ }
+}
+
+export function exportEarlierDeviceGuide(review: DeviceGuideReview) {
+ if (!review.workspaceBytes || !currentDeviceGuideReview(review)) throw new Error('Review this device again before downloading.');
+ const db = readWorkspaceDb(review.workspaceBytes);
+ const room = db.data[review.sourceWorkspaceId] as unknown as Record<string, unknown>;
+ const conversations = array(room.guideConversationQuarantine, 'Earlier conversation');
+ return { version: 1, conversations };
+}
+
+export function removeConfirmedDeviceGuide(review: DeviceGuideReview, transferredIds: string[]) {
+ if (!review.workspaceBytes || !currentDeviceGuideReview(review) ||
+     transferredIds.some(id => !review.rows.some(row => row.id === id))) return false;
+ try {
+   const removed = new Set(transferredIds);
+   const retained = new Set(review.retained);
+   const db = readWorkspaceDb(review.workspaceBytes);
+   const room = db.data[review.sourceWorkspaceId] as unknown as Record<string, unknown>;
+   const conversations = array(room.conversations, 'Conversation');
+   const previous = room.guideConversationQuarantine;
+   if (previous !== undefined && !Array.isArray(previous)) return false;
+   const copied = conversations.filter(row => object(row) && typeof row.id === 'string' && removed.has(row.id) && retained.has(row.id));
+   if (copied.length) room.guideConversationQuarantine = [...(Array.isArray(previous) ? previous : []), ...copied];
+   room.conversations = conversations.filter(row => !object(row) || typeof row.id !== 'string' || !removed.has(row.id));
+   if (typeof room.activeConversationId === 'string' && removed.has(room.activeConversationId)) delete room.activeConversationId;
+   localStorage.setItem(workspaceKey, JSON.stringify(db));
+   return true;
+ } catch {
+   return false;
+ }
+}

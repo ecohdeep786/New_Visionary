@@ -40,6 +40,10 @@ const messages = {
   'Archive could not be confirmed.': ['संग्रह की पुष्टि नहीं हुई।', 'আর্কাইভ নিশ্চিত করা যায়নি।'],
   'Attached lesson is unavailable.': ['जुड़ा पाठ उपलब्ध नहीं है।', 'সংযুক্ত পাঠটি উপলব্ধ নেই।'],
   'You': ['आप', 'আপনি'],
+  'Saved Guide message': ['Guide का सहेजा गया संदेश', 'Guide-এর সংরক্ষিত বার্তা'],
+  'Conversation pages': ['बातचीत के पन्ने', 'কথোপকথনের পৃষ্ঠা'],
+  'Older messages': ['पुराने संदेश', 'পুরোনো বার্তা'],
+  'Latest messages': ['नवीनतम संदेश', 'সাম্প্রতিক বার্তা'],
   'Guide is still working…': ['Guide अभी काम कर रहा है…', 'Guide এখনও কাজ করছে…'],
   'The last reply could not be completed.': ['पिछला जवाब पूरा नहीं हो सका।', 'শেষ উত্তরটি সম্পূর্ণ হয়নি।'],
 };

@@ -8,7 +8,9 @@ export const migrationBatchLimit = 8;
 const reference = /^[A-Za-z0-9:._~-]{1,180}$/;
 const digest = /^sha256:[a-f0-9]{64}$/;
 const roles = ['student', 'professional'] as const;
-const recordKinds = ['learningUnits', 'projectDrafts'] as const;
+const recordKinds = ['learningUnits', 'projectDrafts', 'guideConversations'] as const;
+const migrationDomains = { learningUnits: 'legacy-learning-v1', projectDrafts: 'legacy-project-draft-v1',
+  guideConversations: 'legacy-guide-v1' } as const;
 const projectStatuses = ['draft', 'in-progress', 'completed'] as const;
 export type MigrationKind = typeof recordKinds[number];
 const stages = ['explain', 'check', 'practice', 'build', 'completed'] as const;
@@ -47,8 +49,7 @@ const timestamp = (input: unknown) => {
 
 export const migrationDigest = (input: unknown) => 'sha256:' + createHash('sha256').update(JSON.stringify(input)).digest('hex');
 export function migrationObjectId(uid: string, sourceWorkspaceId: string, sourceId: string, kind: MigrationKind = 'learningUnits') {
-  const domain = kind === 'projectDrafts' ? 'legacy-project-draft-v1' : 'legacy-learning-v1';
-  const value = migrationDigest([domain, uid, sourceWorkspaceId, sourceId]).slice(7);
+  const value = migrationDigest([migrationDomains[kind], uid, sourceWorkspaceId, sourceId]).slice(7);
   const id = `${value.slice(0, 8)}-${value.slice(8, 12)}-4${value.slice(13, 16)}-8${value.slice(17, 20)}-${value.slice(20, 32)}`;
   return kind === 'projectDrafts' ? 'prj_' + id : id;
 }
@@ -78,7 +79,7 @@ export function migrationSession(input: unknown, uid: string, profileRole: strin
     if (entry.batchIndex !== index) throw invalid();
     const kind = entry.kind === undefined ? undefined : enumValue(entry.kind, recordKinds);
     return migrationManifestEntry({ batchIndex: index, digest: id(entry.digest, digest),
-      count: integer(entry.count, 1, kind === 'projectDrafts' ? 1 : migrationBatchSize), kind });
+      count: integer(entry.count, 1, kind === undefined || kind === 'learningUnits' ? migrationBatchSize : 1), kind });
   });
   const sourceDigest = id(value.sourceDigest, digest);
   if (sourceDigest !== migrationDigest([1, uid, mapping, batches])) throw invalid();
@@ -128,10 +129,37 @@ export function migrationProjectDraft(input: unknown) {
     draft: projectDocument(value.draft) };
 }
 
+export const deviceGuideTurnLimit = 200;
+const deviceGuideByteLimit = 192 * 1024;
+const deviceText = (input: unknown, maxLength: number, maxBytes: number) => {
+  if (typeof input !== 'string' || input.length > maxLength ||
+      /[\u0000\p{Surrogate}]/u.test(input) || Buffer.byteLength(input, 'utf8') > maxBytes) throw invalid();
+  return input;
+};
+
+export function migrationGuideConversation(input: unknown) {
+  const value = fields(input, ['id', 'title', 'createdAt', 'updatedAt', 'draft', 'turns']);
+  const title = deviceText(value.title, 180, 720);
+  if (!title.trim() || /[\u0000-\u001f\u007f]/u.test(title) ||
+      !Array.isArray(value.turns) || value.turns.length > deviceGuideTurnLimit) throw invalid();
+  const createdAt = timestamp(value.createdAt);
+  const updatedAt = timestamp(value.updatedAt);
+  if (createdAt > updatedAt) throw invalid();
+  const turns = value.turns.map(input => {
+    const turn = fields(input, ['role', 'text', 'createdAt']);
+    const text = deviceText(turn.text, 12000, 12000);
+    if (!text.trim()) throw invalid();
+    return { role: enumValue(turn.role, ['user', 'guide'] as const), text, createdAt: timestamp(turn.createdAt) };
+  });
+  const conversation = { id: id(value.id), title, createdAt, updatedAt, draft: deviceText(value.draft, 4000, 16000), turns };
+  if (Buffer.byteLength(JSON.stringify(conversation), 'utf8') > deviceGuideByteLimit) throw invalid();
+  return conversation;
+}
+
 export function migrationBatch(input: unknown) {
   const value = fields(input, ['version', 'commandId', 'batchIndex', 'sourceDigest', 'sourceWorkspaceId', 'targetWorkspaceId', 'records']);
   if (value.version !== 1) throw invalid();
-  const records = fields(value.records, [], ['learningUnits', 'projectDrafts']);
+  const records = fields(value.records, [], [...recordKinds]);
   const batch = { commandId: id(value.commandId, learningId), batchIndex: integer(value.batchIndex, 0, migrationBatchLimit - 1),
     sourceDigest: id(value.sourceDigest, digest), sourceWorkspaceId: id(value.sourceWorkspaceId),
     targetWorkspaceId: id(value.targetWorkspaceId, resumeWorkspaceId) };
@@ -139,6 +167,10 @@ export function migrationBatch(input: unknown) {
   if (Object.prototype.hasOwnProperty.call(records, 'projectDrafts')) {
     if (!Array.isArray(records.projectDrafts) || records.projectDrafts.length !== 1) throw invalid();
     return { ...batch, kind: 'projectDrafts' as const, projects: records.projectDrafts.map(migrationProjectDraft) };
+  }
+  if (Object.prototype.hasOwnProperty.call(records, 'guideConversations')) {
+    if (!Array.isArray(records.guideConversations) || records.guideConversations.length !== 1) throw invalid();
+    return { ...batch, kind: 'guideConversations' as const, conversations: records.guideConversations.map(migrationGuideConversation) };
   }
   const { learningUnits } = records;
   if (!Array.isArray(learningUnits) || !learningUnits.length || learningUnits.length > migrationBatchSize) throw invalid();
@@ -155,6 +187,7 @@ export function migrationCommit(input: unknown) {
 
 export type LegacyLearningUnit = ReturnType<typeof migrationUnit>;
 export type LegacyProjectDraft = ReturnType<typeof migrationProjectDraft>;
+export type LegacyGuideConversation = ReturnType<typeof migrationGuideConversation>;
 export type LocalMigrationPlan = ReturnType<typeof migrationSession>;
 export type LocalMigrationBatchCommand = ReturnType<typeof migrationBatch>;
 export type LocalMigrationCommit = ReturnType<typeof migrationCommit>;

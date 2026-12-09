@@ -981,6 +981,8 @@ model GuideConversation {
   id             String     @id
   uid            String
   workspaceId    String
+  title          String?
+  deviceFingerprint String?
   contextKind    String?
   contextId      String?
   sourceRevision String?
@@ -991,8 +993,10 @@ model GuideConversation {
   workspace      Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   draft          GuideDraft?
   turns          GuideTurn[]
+  deviceTurns    GuideDeviceTurn[]
   runs           GuideRun[]
 
+  @@unique([id, deviceFingerprint], map: "guide_conversations_device_identity_key")
   @@index([uid, workspaceId, updatedAt, id], map: "guide_conversations_owner_history_idx")
   @@map("guide_conversations")
 }
@@ -1039,6 +1043,19 @@ model GuideTurn {
 
   @@id([conversationId, sequence])
   @@map("guide_turns")
+}
+
+model GuideDeviceTurn {
+  conversationId    String
+  deviceFingerprint String
+  sequence          Int
+  role              String
+  text              String
+  createdAt         DateTime
+  conversation      GuideConversation @relation(fields: [conversationId, deviceFingerprint], references: [id, deviceFingerprint], onDelete: Cascade, onUpdate: NoAction, map: "guide_device_turns_import_fkey")
+
+  @@id([conversationId, sequence])
+  @@map("guide_device_turns")
 }
 
 model GuideRunEvent {

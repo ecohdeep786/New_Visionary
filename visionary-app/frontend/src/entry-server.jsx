@@ -214,7 +214,7 @@ async function learningPage(url, account, workspace, read, preference) {
     const list = client.list(scope);
     addQuery(guideHistoryKey(uid, workspaceId, scope.archived, scope.after), list);
     const id = scope.id ?? (!scope.learning && !scope.archived && !scope.after ? (await list.catch(() => null))?.items[0]?.id : null);
-    if (id) addQuery(guideConversationKey(uid, workspaceId, id), client.detail(id));
+    if (id) addQuery(guideConversationKey(uid, workspaceId, id, scope.before), client.detail(id, undefined, scope.before));
   }
   if (library || explore) {
     const locale = accountLocale(account, preference);

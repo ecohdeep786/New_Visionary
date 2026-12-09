@@ -111,7 +111,8 @@ try {
     cpSync(join(root, 'backend/upstream/backend/prisma/migrations/20261209000047_organization_report_exports'), join(backend, 'prisma/migrations/20261209000047_organization_report_exports'), { recursive: true });
     cpSync(join(root, 'backend/upstream/backend/prisma/migrations/20261209000048_guardian_reports'), join(backend, 'prisma/migrations/20261209000048_guardian_reports'), { recursive: true });
     cpSync(join(root, 'backend/upstream/backend/prisma/migrations/20261209000049_project_draft_transfer'), join(backend, 'prisma/migrations/20261209000049_project_draft_transfer'), { recursive: true });
-    for (const file of ['data-01/postgres-fixture.cjs', 'data-02/postgres-fixture.cjs', 'data-03/provisioning.test.mjs', 'data-07/workspace-leave.sql.test.mjs']) {
+    cpSync(join(root, 'backend/upstream/backend/prisma/migrations/20261209000050_guide_conversation_transfer'), join(backend, 'prisma/migrations/20261209000050_guide_conversation_transfer'), { recursive: true });
+    for (const file of ['data-01/postgres-fixture.cjs', 'data-02/postgres-fixture.cjs', 'data-02/device-guide-transfer.test.mjs', 'data-03/provisioning.test.mjs', 'data-07/workspace-leave.sql.test.mjs']) {
       const destination = join(testRoot, 'contracts', file); mkdirSync(dirname(destination), { recursive: true });
       cpSync(join(root, 'backend/tests/contracts', file), destination);
     }
@@ -125,7 +126,8 @@ try {
   run([join(runtime, 'node_modules/typescript/bin/tsc'), '-p', 'tsconfig.tests.json'], backend);
   run(['--test', '--test-reporter=tap', ...tests.map(name => join(testRoot, `${name}.test.cjs`))], root);
   if (hasProvisioning) run([join(root, 'scripts/provision-check.mjs'), '--root', temporary], root);
-  if (hasProvisioning) run(['--test', join(testRoot, 'contracts/data-07/workspace-leave.sql.test.mjs')], root);
+  if (hasProvisioning) run(['--test', join(testRoot, 'contracts/data-07/workspace-leave.sql.test.mjs'),
+    join(testRoot, 'contracts/data-02/device-guide-transfer.test.mjs')], root);
   if (hasInvitations) run(['--test', '--test-reporter=tap', ...invitationTests.map(name => join(testRoot, 'contracts/data-04', name))], root);
   if (hasPrivacy) run([join(root, 'scripts/provision-check.mjs'), '--suite', 'privacycore', '--root', temporary], root);
 } finally {

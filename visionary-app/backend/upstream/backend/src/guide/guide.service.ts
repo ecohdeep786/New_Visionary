@@ -21,7 +21,7 @@ const changed = () => new ConflictException({ code: 'revision_conflict', message
 const versionChanged = () => classroomConflict('study_version_changed', 'Open the current assignment version to continue in Ask.');
 const hash = (parts: unknown[]) => createHash('sha256').update(JSON.stringify(parts)).digest('hex');
 
-type HistoryRow = Pick<GuideConversation, 'id' | 'contextKind' | 'createdAt' | 'updatedAt' | 'archivedAt'>;
+type HistoryRow = Pick<GuideConversation, 'id' | 'title' | 'contextKind' | 'createdAt' | 'updatedAt' | 'archivedAt'>;
 const runSelect = { id: true, status: true, adapterVersion: true, createdAt: true, updatedAt: true } satisfies Prisma.GuideRunSelect;
 const TURN_PAGE_SIZE = 8;
 
@@ -30,7 +30,7 @@ function runView(run: Prisma.GuideRunGetPayload<{ select: typeof runSelect }> | 
 }
 
 function item(row: HistoryRow) {
-  return { id: row.id, hasContext: row.contextKind !== null, createdAt: row.createdAt.toISOString(),
+  return { id: row.id, ...(row.title !== null && { title: row.title }), hasContext: row.contextKind !== null, createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(), archivedAt: row.archivedAt?.toISOString() ?? null };
 }
 
@@ -120,7 +120,7 @@ export class GuideService {
     return this.scoped(actor, async tx => {
       const boundary = cursor?.updatedAt.toISOString();
       const rows = await tx.$queryRaw<HistoryRow[]>`
-        SELECT g.id, g."contextKind", g."createdAt", g."updatedAt", g."archivedAt"
+        SELECT g.id, g."title", g."contextKind", g."createdAt", g."updatedAt", g."archivedAt"
         FROM guide_conversations g WHERE g.uid=${actor.uid} AND g."workspaceId"=${actor.workspaceId}
           AND ${archived ? Prisma.sql`g."archivedAt" IS NOT NULL` : Prisma.sql`g."archivedAt" IS NULL`}
           AND ${visibleGuideContext(actor, this.classroomEnabled)}
@@ -138,9 +138,21 @@ export class GuideService {
       const [draft, turns, run] = await Promise.all([
         tx.guideDraft.findUnique({ where: { conversationId: id },
           select: { text: true, revision: true, selectionStart: true, selectionEnd: true, scrollTop: true, updatedAt: true } }),
-        tx.guideTurn.findMany({ where: { conversationId: id, ...(before && { sequence: { lt: before } }) },
-          orderBy: { sequence: 'desc' }, take: TURN_PAGE_SIZE + 1,
-          select: { sequence: true, role: true, text: true, sources: true, runId: true, createdAt: true } }),
+        tx.$queryRaw<Array<{ sequence: number; role: string; text: string; origin: string; sources: Prisma.JsonValue; runId: string | null; createdAt: Date }>>`
+          WITH earlier AS (
+            SELECT sequence, role, text, "createdAt" FROM guide_device_turns WHERE "conversationId" = ${id}
+          ), history AS (
+            SELECT sequence, role, text, "createdAt", 'device' AS origin, '[]'::jsonb AS sources, NULL::text AS "runId"
+            FROM earlier
+            UNION ALL
+            SELECT t.sequence + COALESCE((SELECT max(sequence) FROM earlier), 0), t.role, t.text, t."createdAt",
+              'server', t.sources, t."runId"
+            FROM guide_turns t WHERE t."conversationId" = ${id}
+          )
+          SELECT * FROM history
+          ${before ? Prisma.sql`WHERE sequence < ${before}` : Prisma.empty}
+          ORDER BY sequence DESC LIMIT ${TURN_PAGE_SIZE + 1}
+        `,
         tx.guideRun.findFirst({ where: { conversationId: id }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
           select: runSelect }),
       ]);

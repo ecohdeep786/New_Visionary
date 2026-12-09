@@ -2,7 +2,7 @@ import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import * as workspace from '../src/services/workspaceService.ts';
 import { inspectLocalMigration, planLocalMigrationMapping, reviewDeviceLessons,
- removeConfirmedDeviceLessons, reviewDeviceProjects, removeConfirmedDeviceProjects } from '../src/services/localMigrationService.ts';
+ removeConfirmedDeviceLessons, reviewDeviceProjects, removeConfirmedDeviceProjects, reviewDeviceGuide, removeConfirmedDeviceGuide, exportEarlierDeviceGuide } from '../src/services/localMigrationService.ts';
 import { assertLegacyLearningAvailable, quarantineDeviceLessons } from '../src/services/legacyStorageGuard.ts';
 
 const memory = new Map();
@@ -239,4 +239,47 @@ test('an unpinned older project stays a draft and its device-only notes are reta
  assert.deepEqual(review.retained,[artifact.id]);
  assert.equal(removeConfirmedDeviceProjects(review,[artifact.id]),true);
  assert.deepEqual(JSON.parse(memory.get(key)).spaces['demo-adult:student'][artifact.id],draft);
+});
+
+
+test('Ask transfer reviews only owned conversations and quarantines earlier links after confirmation', () => {
+ const key = 'visionary_workspace_v2';
+ const owner = 'demo-adult:student';
+ const date = '2026-12-01T11:00:00.000Z';
+ const source = { id: 'ask-old', title: 'Soil observations', draft: 'How does mulch change moisture?', updatedAt: date,
+   useForPersonalization: false, messages: [
+     { id: 'm1', role: 'user', at: date, blocks: [{ type: 'text', text: 'What should I record?' }] },
+     { id: 'm2', role: 'guide', at: date, status: 'ready', blocks: [
+       { type: 'text', text: 'Compare the soil moisture.' },
+       { type: 'action', label: 'Open the activity', path: '/dashboard/classes?private=earlier' },
+     ] },
+   ] };
+ const ambiguous = { ...source, id: 'unresolved', ownerUid: 'someone-else' };
+ edit(key, db => {
+   db.data[owner].conversations = [source, ambiguous];
+   db.data[owner].activeConversationId = source.id;
+   db.data['demo-teacher:teacher'] = { conversations: [{ ...source, title: 'Private colleague title' }] };
+ });
+ const initial = memory.get(key);
+ const before = writes;
+ const review = reviewDeviceGuide('demo-adult', 'student');
+ assert.equal(writes, before);
+ assert.equal(review.blocked, 1);
+ assert.deepEqual(review.rows, [{ id: source.id, title: source.title, createdAt: date, updatedAt: date, draft: source.draft,
+   turns: [{ role: 'user', text: 'What should I record?', createdAt: date },
+     { role: 'guide', text: 'Compare the soil moisture.\n\nOpen the activity', createdAt: date }] }]);
+ assert.deepEqual(review.retained, [source.id]);
+ edit(key, db => { db.data[owner].conversations[0].draft = 'Newer text'; });
+ assert.equal(removeConfirmedDeviceGuide(review, [source.id]), false);
+ memory.set(key, initial);
+ assert.equal(removeConfirmedDeviceGuide(review, [ambiguous.id]), false);
+ assert.equal(removeConfirmedDeviceGuide(review, [source.id]), true);
+ const retained = JSON.parse(memory.get(key));
+ assert.deepEqual(retained.data[owner].conversations, [ambiguous]);
+ assert.deepEqual(retained.data[owner].guideConversationQuarantine, [source]);
+ const nextReview = reviewDeviceGuide('demo-adult', 'student');
+ assert.equal(nextReview.archived, 1);
+ assert.deepEqual(exportEarlierDeviceGuide(nextReview), { version: 1, conversations: [source] });
+ assert.equal(retained.data[owner].activeConversationId, undefined);
+ assert.equal(retained.data['demo-teacher:teacher'].conversations[0].title, 'Private colleague title');
 });

@@ -3882,11 +3882,11 @@
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.contract.ts",
-      "sha256Lf": "efcc46e60051e463df000955b6fdbc37bcbd86d0e4b248f44876a265c02382c3"
+      "sha256Lf": "02603d132f156ae9535cbf89f613dc90ff5c0e37979fb538a9a4b9a8d59091b5"
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.service.ts",
-      "sha256Lf": "ae3853be4b40232c717ab6471c17b1cbdf00edb600c54528df6e340f0df359db"
+      "sha256Lf": "1a34b0f16acb0d48ee7d7efbac2c1390ecbd6ad8773224ddcd26f52d997b5be4"
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.contract.ts",
@@ -3894,7 +3894,7 @@
     },
     {
       "file": "backend/upstream/backend/src/guide/guide.service.ts",
-      "sha256Lf": "cc4d566a30a1f3227dddda0aaae3cbea15c817739cd730a7bc5195cfb2cbb4f1"
+      "sha256Lf": "b2aec406aed8e443a5984cf197e81a9314aad78b4cc4040e1f9b3c1f7904354a"
     },
     {
       "file": "backend/upstream/backend/src/guide/classwork-guide-source.ts",
@@ -4342,7 +4342,7 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "e54036b687968d473b676c6b5724a578995e51c2c1e171cbc69fcf7be6adb768"
+      "sha256Lf": "ac24bc079c5960a0bf46b3d5053220cff048f1ee3cc6861cc6f62c17304f9b5d"
     },
     {
       "file": "integration/contracts/product-surface-review.json",

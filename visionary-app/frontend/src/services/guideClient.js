@@ -11,17 +11,21 @@ const reference = value => typeof value === 'string' && uuid.test(value);
 const runStates = ['pending', 'running', 'completed', 'failed', 'cancelled'];
 
 export const guideHistoryKey = (uid, workspaceId, archived, after) => ['account', uid, 'guide-history', workspaceId, archived, after];
-export const guideConversationKey = (uid, workspaceId, id) => ['account', uid, 'guide-conversation', workspaceId, id];
+export const guideConversationKey = (uid, workspaceId, id, before = null) =>
+  ['account', uid, 'guide-conversation', workspaceId, id, ...(before === null ? [] : [before])];
 export const guideAccessLost = error => [401, 403, 404].includes(error?.status);
 
 export function guideSelection(search) {
-  return { id: search.get('conversation'), archived: search.get('archived') === '1', after: search.get('after'),
-    learning: search.get('learning') };
+  const id = search.get('conversation');
+  const cursor = search.get('before');
+  const before = id && cursor && /^[1-9][0-9]{0,9}$/.test(cursor) && counter(Number(cursor)) ? Number(cursor) : null;
+  return { id, archived: search.get('archived') === '1', after: search.get('after'), learning: search.get('learning'), before };
 }
 
 function historyItem(item) {
   if (!reference(item?.id) || typeof item.hasContext !== 'boolean' || !timestamp(item.createdAt) ||
-      !timestamp(item.updatedAt) || (item.archivedAt !== null && !timestamp(item.archivedAt))) throw unconfirmed();
+      !timestamp(item.updatedAt) || (item.archivedAt !== null && !timestamp(item.archivedAt)) ||
+      (item.title !== undefined && (typeof item.title !== 'string' || !item.title.trim() || item.title.length > 180))) throw unconfirmed();
   return item;
 }
 
@@ -94,7 +98,10 @@ export function guideClient(uid, workspaceId, currentAccount, transport = reques
       if (conversation.id !== id || !Array.isArray(reply.turns) || reply.turns.length > 20 ||
           reply.turns.some((turn, index) => !counter(turn?.sequence) || turn.sequence < 1 ||
             (index > 0 && turn.sequence <= reply.turns[index - 1].sequence) || !['user', 'guide'].includes(turn.role) ||
-            typeof turn.text !== 'string' || turn.text.length > 12000) ||
+            typeof turn.text !== 'string' || turn.text.length > 12000 ||
+            (turn.origin !== undefined && !['server', 'device'].includes(turn.origin)) ||
+            (turn.origin === 'device' && (turn.runId !== null || !Array.isArray(turn.sources) || turn.sources.length ||
+              !timestamp(turn.createdAt)))) ||
           (reply.before !== null && (!counter(reply.before) || reply.before !== reply.turns[0]?.sequence)) ||
           (reply.run !== null && (!reference(reply.run?.id) || !runStates.includes(reply.run.status) ||
             typeof reply.run.adapterVersion !== 'string' || !timestamp(reply.run.updatedAt)))) throw unconfirmed();

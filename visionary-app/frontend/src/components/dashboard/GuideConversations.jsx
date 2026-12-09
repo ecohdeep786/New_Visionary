@@ -14,9 +14,9 @@ const subscribeOnline = callback => onlineManager.subscribe(callback);
 const isOnline = () => onlineManager.isOnline();
 const onlineOnServer = () => true;
 const readPolicy = { retry: false, staleTime: 0, gcTime: 0, refetchOnWindowFocus: 'always', refetchOnReconnect: 'always' };
-const askPath = ({ id, archived, after, learning } = {}) => {
+const askPath = ({ id, archived, after, learning, before } = {}) => {
   const params = new URLSearchParams({ ...(id && { conversation: id }), ...(archived && { archived: '1' }),
-    ...(after && { after }), ...(learning && { learning }) });
+    ...(after && { after }), ...(learning && { learning }), ...(before && { before: String(before) }) });
   return '/dashboard/ask' + (params.size ? '?' + params : '');
 };
 
@@ -33,8 +33,8 @@ export default function GuideConversations({ uid, workspaceId, locale, contextCa
   const [implicitId, setImplicitId] = useState(firstId);
   const id = scope.id ?? (implicitAllowed ? implicitId ?? firstId : null);
   useEffect(() => { if (firstId) setImplicitId(prior => prior ?? firstId); }, [firstId]);
-  const key = useMemo(() => guideConversationKey(uid, workspaceId, id), [uid, workspaceId, id]);
-  const conversation = useQuery({ ...readPolicy, queryKey: key, queryFn: ({ signal }) => client.detail(id, signal),
+  const key = useMemo(() => guideConversationKey(uid, workspaceId, id, scope.before), [uid, workspaceId, id, scope.before]);
+  const conversation = useQuery({ ...readPolicy, queryKey: key, queryFn: ({ signal }) => client.detail(id, signal, scope.before),
     enabled: Boolean(id), refetchInterval: query =>
       ['pending', 'running'].includes(query.state.data?.run?.status) ? 2500 : 30000 });
   const cache = useQueryClient();
@@ -114,15 +114,23 @@ export default function GuideConversations({ uid, workspaceId, locale, contextCa
           {conversation.isError && !guideAccessLost(conversation.error) && <ProductAction onClick={() => conversation.refetch()}>{t('Try again')}</ProductAction>}
         </ProductPanel>}
         {detail && <>
+          {detail.conversation.title && <h2 className="text-xl font-medium break-words [overflow-wrap:anywhere]">{detail.conversation.title}</h2>}
           {['pending', 'running'].includes(detail.run?.status) && <p className="v-muted" role="status">{t('Guide is still working…')}</p>}
           {detail.run?.status === 'failed' && <p className="v-muted" role="status">{t('The last reply could not be completed.')}</p>}
           {detail.turns.length > 0 && <ol className="guide-thread-turns" aria-label={t('Guide conversation')}>
             {detail.turns.map(turn => <li key={turn.sequence}>
-              <p className="text-sm font-semibold">{turn.role === 'user' ? t('You') : 'Visionary Guide'}</p>
-              <p>{turn.text}</p>
+              <div className="mb-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <p className="text-sm font-semibold">{turn.role === 'user' ? t('You') : turn.origin === 'device' ? t('Saved Guide message') : 'Visionary Guide'}</p>
+                {turn.origin === 'device' && <time dateTime={turn.createdAt} className="text-xs v-muted">{date.format(new Date(turn.createdAt))}</time>}
+              </div>
+              <p className="[overflow-wrap:anywhere]">{turn.text}</p>
             </li>)}
           </ol>}
-          <GuideDraftComposer key={id} detail={detail} client={client} ready={viewReady} onRead={onRead} t={t} />
+          {(detail.before || scope.before) && <nav className="my-3 flex flex-wrap gap-2" aria-label={t('Conversation pages')}>
+            {detail.before && <ProductAction variant="quiet" to={askPath({ ...scope, id, before: detail.before })}>{t('Older messages')}</ProductAction>}
+            {scope.before && <ProductAction variant="quiet" to={askPath({ ...scope, id, before: null })}>{t('Latest messages')}</ProductAction>}
+          </nav>}
+          {!scope.before && <GuideDraftComposer key={id} detail={detail} client={client} ready={viewReady} onRead={onRead} t={t} />}
         </>}
         {!id && ready && <ProductPanel className="guide-thread-empty">
           <p>{t('Start a conversation to save a question with your account.')}</p>
@@ -146,7 +154,7 @@ export default function GuideConversations({ uid, workspaceId, locale, contextCa
           {liveList.items.map(item => <li key={item.id}>
             <ProductAction variant="quiet" to={askPath({ id: item.id, archived: scope.archived })}
               aria-current={id === item.id ? 'page' : undefined}>
-              {t('Conversation from {date}', { date: date.format(new Date(item.createdAt)) })}
+              <span className="min-w-0 [overflow-wrap:anywhere]">{item.title ?? t('Conversation from {date}', { date: date.format(new Date(item.createdAt)) })}</span>
             </ProductAction>
           </li>)}
         </ul> : <p className="text-sm v-muted">{t(scope.archived ? 'No archived conversations' : 'No conversations yet')}</p>}

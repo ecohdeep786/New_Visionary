@@ -144,7 +144,7 @@ export async function checkSettingsAccess(tx: Prisma.TransactionClient) {
   if (!access?.allowed) throw Error('Account settings storage is unavailable.');
 }
 
-export async function checkLocalMigrationAccess(tx: Prisma.TransactionClient, includeProjects = false) {
+export async function checkLocalMigrationAccess(tx: Prisma.TransactionClient, includeProjects = false, includeGuide = false) {
   const [access] = await tx.$queryRaw<{ allowed: boolean }[]>`
     WITH tables(name) AS (VALUES ('local_migrations'), ('local_migration_batches'), ('local_migration_items')),
     writable(table_name, column_name) AS (VALUES ('local_migrations','commitCommandId'), ('local_migrations','receiptDigest'),
@@ -158,7 +158,10 @@ export async function checkLocalMigrationAccess(tx: Prisma.TransactionClient, in
       AND NOT has_any_column_privilege('local_migration_items','UPDATE')
       AND (NOT ${includeProjects} OR EXISTS (SELECT 1 FROM pg_constraint
         WHERE conrelid=to_regclass('local_migration_items') AND conname='local_migration_items_kind_check'
-        AND position('projectDrafts' IN pg_get_constraintdef(oid))>0)) AS allowed`;
+        AND position('projectDrafts' IN pg_get_constraintdef(oid))>0))
+      AND (NOT ${includeGuide} OR EXISTS (SELECT 1 FROM pg_constraint
+        WHERE conrelid=to_regclass('local_migration_items') AND conname='local_migration_items_kind_check'
+        AND position('guideConversations' IN pg_get_constraintdef(oid))>0)) AS allowed`;
   if (!access?.allowed) throw Error('Device transfer is unavailable.');
 }
 
@@ -184,7 +187,7 @@ export async function checkProjectContinuityAccess(tx: Prisma.TransactionClient,
   if (!access?.allowed) throw Error('Project continuity is unavailable.');
 }
 
-export async function checkGuideAccess(tx: Prisma.TransactionClient) {
+export async function checkGuideAccess(tx: Prisma.TransactionClient, includeDeviceTransfer = false) {
   const [access] = await tx.$queryRaw<{ allowed: boolean }[]>`
     WITH mutable(name) AS (VALUES ('guide_conversations'), ('guide_drafts')),
     read_only(name) AS (VALUES ('guide_turns'), ('guide_runs'), ('guide_run_events')),
@@ -200,7 +203,16 @@ export async function checkGuideAccess(tx: Prisma.TransactionClient) {
         AND NOT has_any_column_privilege(name,'INSERT,UPDATE')) FROM read_only)
       AND (SELECT bool_and(has_column_privilege(table_name,column_name,'UPDATE')) FROM writable)
       AND (SELECT bool_and(has_column_privilege('command_results', column_name, 'INSERT')
-        AND (NOT readable OR has_column_privilege('command_results', column_name, 'SELECT'))) FROM receipt) AS allowed`;
+        AND (NOT readable OR has_column_privilege('command_results', column_name, 'SELECT'))) FROM receipt)
+      AND EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid=to_regclass('guide_conversations')
+        AND attname='title' AND NOT attisdropped)
+      AND has_table_privilege('guide_device_turns','SELECT')
+      AND NOT has_table_privilege('guide_device_turns','INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER')
+      AND NOT has_any_column_privilege('guide_device_turns','UPDATE')
+      AND (NOT ${includeDeviceTransfer} OR (
+        SELECT bool_and(has_column_privilege('guide_device_turns',name,'INSERT'))
+          FROM (VALUES ('conversationId'),('deviceFingerprint'),('sequence'),('role'),('text'),('createdAt')) AS columns(name)
+      )) AS allowed`;
   if (!access?.allowed) throw Error('Guide continuity is unavailable.');
 }
 
@@ -242,6 +254,9 @@ export function productionReadiness(
 ) {
   const projectTransfer = config.get('DATA_LOCAL_MIGRATION_ENABLED') === 'true' &&
     config.get('DATA_CONTINUITY_ENABLED') === 'true' && config.get('DATA_BUILD_PROJECTS_ENABLED') === 'true';
+  const transferEnabled = config.get('DATA_LOCAL_MIGRATION_ENABLED') === 'true';
+  const guideEnabled = config.get('DATA_GUIDE_ENABLED') === 'true';
+  const guideTransfer = guideEnabled && transferEnabled;
   return createReadinessCheck({
     async cloudSql() {
       const { client, identity } = workspace.connect();
@@ -250,10 +265,9 @@ export function productionReadiness(
         await assertWorkspaceRuntimeIdentity(tx, identity);
         await checkWorkspacePreferenceAccess(tx);
         if (config.get('DATA_WORKSPACE_SETTINGS_ENABLED') === 'true') await checkSettingsAccess(tx);
-        if (config.get('DATA_LOCAL_MIGRATION_ENABLED') === 'true') await checkLocalMigrationAccess(tx, projectTransfer);
-        const guideEnabled = config.get('DATA_GUIDE_ENABLED') === 'true';
+        if (transferEnabled) await checkLocalMigrationAccess(tx, projectTransfer, guideTransfer);
         const classroomEnabled = config.get('DATA_CLASSROOM_ENABLED') === 'true';
-        if (guideEnabled) await checkGuideAccess(tx);
+        if (guideEnabled) await checkGuideAccess(tx, guideTransfer);
         if (classroomEnabled) await verifyClassroomAccess(tx);
         if (guideEnabled && classroomEnabled) await checkClassroomGuideSchema(tx);
         if (config.get('DATA_ORGANIZATION_ENABLED') === 'true') await verifyOrganizationAccess(tx);
