@@ -39,12 +39,16 @@ test('published study reuses one active topic, binds the edition, and keeps earl
     assert.equal(uid, 'owner');
     assert.equal(workspace, scope.workspaceId);
     assert.equal(topic, topicId);
+    if (current instanceof Error) throw current;
     return current;
   } }, config);
   const service = new LearningService({ getDatabase: () => db }, config, catalogue);
   const request = { version: 1, commandId: randomUUID(), workspaceId: scope.workspaceId, topicId,
     edition: original.release.manifestDigest };
   const command = openPublishedLesson(request);
+  const fallback = await service.start('owner', startCommand());
+  const fallbackPath = [...rows.keys()].find(key => key.endsWith('/learningSessions/' + fallback.sessionId));
+  rows.set(fallbackPath, { ...rows.get(fallbackPath), updatedAt: '2026-01-01T00:00:00.000Z' });
   assert.throws(() => openPublishedLesson({ ...request, sourceUrl: 'https://private.example.test' }), { status: 400 });
   const [a, b] = await Promise.all([service.openPublished('owner', command),
     service.openPublished('owner', { ...command, commandId: randomUUID() })]);
@@ -63,6 +67,7 @@ test('published study reuses one active topic, binds the edition, and keeps earl
   const saved = await service.checkpointResume('owner', a.sessionId, save);
   assert.equal(saved.resume.step, 'review');
   assert.equal(saved.resume.position.offset, 48);
+  assert.equal((await service.latestResume('owner', scope.workspaceId)).active.session.sessionId, a.sessionId);
   const resumes = () => [...rows].filter(([path]) => path.endsWith('/resume/current'));
   assert.equal(resumes().length, 1);
   current = { ...original, release: { ...original.release, manifestDigest: 'c'.repeat(64), revision: 2 } };
@@ -71,9 +76,17 @@ test('published study reuses one active topic, binds the edition, and keeps earl
   await assert.rejects(service.checkpointResume('owner', a.sessionId, { ...save, commandId: randomUUID(), expectedRevision: 2 }), expired);
   await assert.rejects(service.openPublished('owner', command), expired);
   assert.equal(resumes()[0][1].revision, 2);
+  const available = await service.latestResume('owner', scope.workspaceId);
+  assert.equal(available.active.session.sessionId, fallback.sessionId);
+  assert.equal(available.incomplete, false);
+  const history = await service.recentHistory('owner', scope.workspaceId);
+  assert.ok(history.items.some(item => item.sessionId === a.sessionId));
   const later = await service.openPublished('owner', { ...command, commandId: randomUUID(), edition: current.release.manifestDigest });
   assert.notEqual(later.sessionId, a.sessionId);
   assert.equal(resumes().length, 2);
+  assert.equal((await service.latestResume('owner', scope.workspaceId)).active.session.sessionId, later.sessionId);
+  current = new Error('Catalogue connection unavailable');
+  await assert.rejects(service.latestResume('owner', scope.workspaceId), { status: 503 });
 });
 
 test('authored fixtures stay in the emulator test runtime and earlier records remain in live history', async () => {

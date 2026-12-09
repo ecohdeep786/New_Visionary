@@ -10,7 +10,7 @@ import { assessTeachingCheckCommand, cancelLearningSessionCommand, learningId, p
 import { isSavedLearningPosition, learningCheckpoint, resumeStepFor, type SavedLearningPosition } from './learning-resume.contract';
 import { changePractice, practiceView, type AuthoredExample } from './learning-example-practice';
 import { migrationDigest, migrationUnit, type LegacyLearningUnit } from '../migration/local-migration.contract';
-import { isPublishedLessonPin, PublishedLessonSource, publishedSourceChanged, publishedStudyCriteria,
+import { isPublishedLessonPin, PublishedLessonSource, PublishedSourceChanged, publishedStudyCriteria,
   type openPublishedLesson, type PublishedLessonPin } from './published-lesson.source';
 
 export function guardianLearningQueries(sessions: Query, workspaceId: string, from: string, cutOff: string) {
@@ -138,7 +138,7 @@ export class LearningService {
     return this.stored(async () => {
       const { workspaceId, topicId, edition, commandId } = input;
       const source = await this.sourceCatalogue().current(uid, workspaceId, topicId);
-      if (source.edition !== edition) throw publishedSourceChanged();
+      if (source.edition !== edition) throw new PublishedSourceChanged();
       const { pin } = source;
       const command = startLearningSessionCommand({ version: 1, commandId, workspaceId,
         conceptId: 'published-topic:' + pin.digest, sourceId: pin.releaseId, sourceVersion: pin.digest,
@@ -418,19 +418,31 @@ export class LearningService {
       const limit = this.fixtureMode ? 1 : 30;
       const scope = this.sessions(db, uid).where('workspaceId', '==', workspaceId).where('status', '==', 'active');
       return db.runTransaction(async tx => {
+        let remainingSourceReads = 4;
         const candidate = async (filter: Query) => {
           const query = filter.orderBy('updatedAt', 'desc').orderBy(FieldPath.documentId(), 'desc').limit(limit);
           let page = query;
           for (let batch = 0; batch < 4; batch++) {
             const { docs } = await tx.get(page);
-            const latest = docs.find(item => !this.archivedExample(item.data()));
-            if (latest) {
+            for (const latest of docs) {
               const data = latest.data();
+              if (this.archivedExample(data)) continue;
               if (!learningId.test(latest.id) || typeof data.updatedAt !== 'string' || !Number.isFinite(Date.parse(data.updatedAt))) {
                 throw new ServiceUnavailableException('Your recent lesson could not be confirmed.');
               }
               const position = await tx.get(latest.ref.collection('resume').doc('current'));
               const view = this.resumeView(data, uid, workspaceId, latest.id, position.data());
+              if (view.session.publishedTopic) {
+                // Bound catalogue reads even when the learner has many retired editions.
+                if (!remainingSourceReads) return { view: null, due: false, incomplete: true };
+                remainingSourceReads -= 1;
+                try {
+                  await this.sourceCatalogue().confirm(uid, workspaceId, view.session.publishedTopic);
+                } catch (error) {
+                  if (error instanceof PublishedSourceChanged) continue;
+                  throw error;
+                }
+              }
               const graded = ['check_passed', 'review_suggested'].includes(view.session.phase);
               return { view, due: graded && !(data.practiceActive === true && view.practice?.question), incomplete: false };
             }

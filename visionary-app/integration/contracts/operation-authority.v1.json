@@ -4134,7 +4134,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.service.ts",
-      "sha256Lf": "69c5c53e64ca26758e32ed5d17216ca005edfb39063dee55175fa22647ca446e"
+      "sha256Lf": "8305e7610ac2caed5614441e57a0ccc0adcc1d528e92c9012158db73811b1a45"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.contract.ts",
@@ -4154,7 +4154,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/published-lesson.source.ts",
-      "sha256Lf": "11dc17858ad4f25effe8367615162123d22b91e7bde2b50c576e74a1a764641c"
+      "sha256Lf": "ca5c68707576c2c33e7dabc4e01f3017d54175618ee23f1bed8328d4dd00e11e"
     },
     {
       "file": "backend/upstream/backend/src/learning/knowledge-projection.service.ts",

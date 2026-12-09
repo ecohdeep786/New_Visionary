@@ -11,10 +11,14 @@ const sha256 = /^[a-f0-9]{64}$/;
 const text = (value: unknown, limit: number): value is string =>
   typeof value === 'string' && value.length <= limit && Boolean(value.trim()) && !/[\x00-\x1f\x7f]/.test(value);
 export const publishedStudyCriteria = 'published-study-v1';
-export const publishedSourceChanged = () => new ConflictException({
-  code: 'curriculum_source_changed',
-  message: 'This lesson uses an earlier source edition. Open the current published topic to continue.',
-});
+export class PublishedSourceChanged extends ConflictException {
+  constructor() {
+    super({
+      code: 'curriculum_source_changed',
+      message: 'This lesson uses an earlier source edition. Open the current published topic to continue.',
+    });
+  }
+}
 const unavailable = () => new NotFoundException('This published topic is unavailable in your curriculum.');
 
 export function openPublishedLesson(input: unknown) {
@@ -75,10 +79,10 @@ export class PublishedLessonSource {
   async confirm(uid: string, workspaceId: string, pin: PublishedLessonPin) {
     try {
       const material = await this.current(uid, workspaceId, pin.topicId);
-      if (material.pin.digest !== pin.digest) throw publishedSourceChanged();
+      if (material.pin.digest !== pin.digest) throw new PublishedSourceChanged();
       return material;
     } catch (error) {
-      if (error instanceof NotFoundException) throw publishedSourceChanged();
+      if (error instanceof NotFoundException) throw new PublishedSourceChanged();
       throw error;
     }
   }
