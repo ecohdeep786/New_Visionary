@@ -22,7 +22,7 @@ const controllerPaths = [
   'privacycore/privacy-jobs.controller.ts',
   'organization/organization.controller.ts',
   'organization/seat-request.controller.ts',
-  'organization/cohort.controller.ts',
+  'organization/cohort.controller.ts', 'organization/member-cohort.controller.ts',
   'organization/organization-curriculum.controller.ts',
   'organization/organization-analytics.controller.ts',
   'organization/organization-export.controller.ts',
@@ -65,6 +65,7 @@ test('policy proposals remain distinct from observed enforcement and cover regis
   assert.equal(policy.currentRoutes['POST /api/workspaces/:workspaceId/classes/:classId/assignments'], 'classroom-assignment-command');
   assert.equal(policy.currentRoutes['POST /api/workspaces/:workspaceId/assignments/:assignmentId/draft'], 'classroom-assignment-command');
   assert.equal(policy.currentRoutes['POST /api/account/migration/local/:migrationId/batches'], 'device-transfer-batch');
+  assert.equal(policy.currentRoutes['POST /api/workspaces/:workspaceId/career/goals/:goalId/mentoring'], 'existing-json');
   assert.equal(policy.files.inlineBase64Allowed, false);
   const production = read(`${backend}platform/production-http.ts`);
   for (const route of ['/healthz', '/api/health', '/api/ready', '/__deploy-check']) assert.ok(production.includes(`'${route}'`));

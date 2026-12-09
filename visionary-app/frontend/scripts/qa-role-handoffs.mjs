@@ -107,7 +107,9 @@ async function verifyCareerMentoring(professional, outsider) {
   const id = new URL(professional.page.url()).searchParams.get('conversation');
   const path = '/guide/conversations/' + id;
   const ask = '/dashboard/ask?conversation=' + id;
-  await professional.page.getByLabel('Question draft', { exact: true }).fill(question);
+  await professional.page.getByRole('textbox', { name: 'Question draft', exact: true }).fill(question);
+  const saveDraft = professional.page.getByRole('button', { name: 'Save draft', exact: true });
+  if (await saveDraft.isEnabled()) await saveDraft.click();
   await professional.page.getByText('Draft saved to your account', { exact: true }).waitFor();
   const confirmed = await read(professional, path);
   assert.equal(confirmed.context.id, goalId);
