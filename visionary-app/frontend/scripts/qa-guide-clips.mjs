@@ -196,7 +196,7 @@ try {
   await api(second, thread + '/draft', uid, makeDraft('Keep this newer typed question.', 1));
   const review = expectedRevision => ({ version: 1, conversationId: id, commandId: randomUUID(), decision: 'apply', expectedRevision });
   assert.equal((await api(second, reviewPath, uid, review(1), 409)).code, 'revision_conflict');
-  assert.equal((await api(other, reviewPath, foreign.personId, review(2), 404)).statusCode, 404);
+  await api(other, reviewPath, foreign.personId, review(2), 404);
   await second.goto(realm.base + route);
   await second.getByText(transcript, { exact: true }).waitFor();
   assert.equal(await second.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
