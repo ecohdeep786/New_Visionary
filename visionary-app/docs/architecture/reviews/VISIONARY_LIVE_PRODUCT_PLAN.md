@@ -621,3 +621,17 @@ Application revision `3f9932d730405f5615842f6d450fb2ee7c28f8fa` connects Student
 The compiled product rehearsal used independent sign-ins and disposable Firebase and PostgreSQL data. The initial guardian document listed the saved connection. A fresh learner sign-in reopened the approved setup, provisioned one workspace and reached the Classroom API. Withdrawal blocked the existing session's workspace reads and redirected the next authenticated document to verification. A fresh review and new consent restored the same workspace. The app browser is open on a saved Student verification request.
 
 The exact application image passed its startup, request authority and shutdown checks. All 998 frontend tests, 40 Firebase account tests, 20 SQL admission tests and 95 authority and contract tests passed. Evidence is under `artifacts/qa/student-admission/3f9932d730405f5615842f6d450fb2ee7c28f8fa/`. Hosted acceptance requires the approved reviewer roster, effective grants and existing staging verification. [Release instructions](../../../infrastructure/gcp/student-admission/README.md).
+
+### Restore earlier private Classroom study
+
+Application revision `97fe5b60173c760a48eb89da07f0c3578aabc922` imports the learner's earlier question, rehearsal position, choices and recorded results into the personal workspace. Settings clears each reviewed copy after the owning read and the completed receipt. Classroom renders the archive from the account. The archive retains the earlier edition fingerprint and title.
+
+Browser revision `d67a9a88cdb333a57405ac8776763dd889598ec1` used disposable PostgreSQL and Firebase emulators. It recovered from a lost batch acknowledgement, blocked cleanup when readback failed, and rendered the saved question and answers on a fresh sign-in. The teacher and another learner received a denial. The fixture retained unmatched earlier work for download. The application image passed its non-root smoke check. The migration image applied, verified and replayed migration 62 on disposable PostgreSQL. Evidence is under `artifacts/qa/earlier-classroom-study/d67a9a88cdb333a57405ac8776763dd889598ec1/`.
+
+### Resume study directly from a published topic
+
+Application revision `5c492811f27e5aa251ad3e717ed1a9cf27420f88` reads the verified learner's existing topic session and position before rendering the topic page. The link opens the saved lesson at its current step. The card shows when a practice set finished or a review is due. A failed read shows a retry, and a newly published edition has its own study state.
+
+The compiled rehearsal saved a private Check answer, closed the first session and rendered the same step and link during a fresh phone sign-in. Following the link restored the answer without a session creation request. The same learner completed the reviewed practice set. A different account received its own empty result, and the server rejected an attempt to read the first workspace. The refreshed in-app Student preview shows Discovery of Cell saved at Review.
+
+All 998 frontend tests, 20 learning backend checks, 97 source and authority checks, both TypeScript checks, lint and the non-root product image smoke test passed. The browser receipt and phone capture are under `artifacts/qa/student-topic-position/5c492811f27e5aa251ad3e717ed1a9cf27420f88/`. The test used disposable PostgreSQL and Firebase emulators. The existing staging data job lookup still requires Google Cloud reauthentication. Approved published lesson coverage and the hosted Student journey remain open.
