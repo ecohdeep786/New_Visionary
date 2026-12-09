@@ -23,15 +23,21 @@ export class PublishedSourceChanged extends ConflictException {
 }
 const unavailable = () => new NotFoundException('This published topic is unavailable in your curriculum.');
 
+const invalidSelection = () => new BadRequestException('Choose a topic from your current published curriculum.');
+
+export function readPublishedLesson(input: unknown) {
+  if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).length !== 3) throw invalidSelection();
+  const { workspaceId, topicId, edition } = input as Record<string, unknown>;
+  if (typeof workspaceId !== 'string' || !resumeWorkspaceId.test(workspaceId) ||
+      typeof topicId !== 'string' || !outlineId.test(topicId) || typeof edition !== 'string' || !sha256.test(edition)) throw invalidSelection();
+  return { workspaceId, topicId, edition };
+}
+
 export function openPublishedLesson(input: unknown) {
-  const invalid = () => new BadRequestException('Choose a topic from your current published curriculum.');
-  if (!input || typeof input !== 'object' || Array.isArray(input)) throw invalid();
-  const raw = input as Record<string, unknown>;
-  const { version, commandId, workspaceId, topicId, edition } = raw;
-  if (Object.keys(raw).length !== 5 || version !== 1 || typeof commandId !== 'string' || !learningId.test(commandId) ||
-      typeof workspaceId !== 'string' || !resumeWorkspaceId.test(workspaceId) ||
-      typeof topicId !== 'string' || !outlineId.test(topicId) || typeof edition !== 'string' || !sha256.test(edition)) throw invalid();
-  return { commandId, workspaceId, topicId, edition };
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw invalidSelection();
+  const { version, commandId, ...selection } = input as Record<string, unknown>;
+  if (version !== 1 || typeof commandId !== 'string' || !learningId.test(commandId)) throw invalidSelection();
+  return { commandId, ...readPublishedLesson(selection) };
 }
 
 export type PublishedLessonPin = { topicId: string; releaseId: string; title: string; digest: string };

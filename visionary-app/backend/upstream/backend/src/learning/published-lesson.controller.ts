@@ -1,16 +1,25 @@
-import { Body, Controller, Header, HttpCode, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Post, Query, Req } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Request } from 'express';
 import { FirebaseProductService } from '../auth/firebase-product/firebase-product.service';
 import { ProductRequestAuthority } from '../auth/firebase-product/request-authority';
 import { LearningService } from './learning.service';
 import { LearningWorkspaceAccess } from './learning-workspace-access';
-import { openPublishedLesson } from './published-lesson.source';
+import { openPublishedLesson, readPublishedLesson } from './published-lesson.source';
 
 @Controller('account/learning/sessions/published')
 export class PublishedLessonController extends ProductRequestAuthority {
   constructor(accounts: FirebaseProductService, config: ConfigService, private readonly learning: LearningService,
     private readonly workspaces: LearningWorkspaceAccess) { super(accounts, config); }
+
+  @Get('position')
+  @Header('Cache-Control', 'no-store')
+  async read(@Req() req: Request, @Query() query: Record<string, unknown>) {
+    const selection = readPublishedLesson(query);
+    const { uid } = await this.commandAccount(req, false);
+    await this.service.rateLimit('learning-read-published', uid, 90);
+    return this.workspaces.withOwner(uid, selection.workspaceId, () => this.learning.publishedPosition(uid, selection));
+  }
 
   @Post()
   @HttpCode(200)

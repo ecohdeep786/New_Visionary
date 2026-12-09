@@ -12,6 +12,7 @@ import { WorkspacePreferenceController } from '../preferences/workspace-preferen
 import { ProjectsController } from '../projects/projects.controller';
 import { ActivityController } from '../continuity/activity.controller';
 import { LearningController } from '../learning/learning.controller';
+import { PublishedLessonController } from '../learning/published-lesson.controller';
 import { LearningResumeController } from '../learning/learning-resume.controller';
 import { LearningPracticeController } from '../learning/learning-practice.controller';
 import { LearningHistoryController } from '../learning/learning-history.controller';
@@ -57,6 +58,7 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
   const activities = app.get(ActivityController);
   const learning = app.get(LearningController);
   const lessons = app.get(LearningResumeController);
+  const publishedLessons = app.get(PublishedLessonController);
   const practice = app.get(LearningPracticeController);
   const history = app.get(LearningHistoryController);
   const migration = app.get(LocalMigrationController);
@@ -212,6 +214,7 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
         if (resource.pathname === '/account/learning/curriculum') return await curriculum.overview(scoped, query);
         if (resource.pathname === '/account/learning/curriculum/node') return await curriculum.node(scoped, query);
         if (resource.pathname === '/account/learning/curriculum/progress') return await curriculum.progress(scoped, query);
+        if (resource.pathname === '/account/learning/sessions/published/position') return await publishedLessons.read(scoped, query);
         if (resource.pathname === '/account/learning/practice') return await practice.list(scoped, query);
         if (resource.pathname === '/account/learning/practice/tracks') return await practice.tracks(scoped, query);
         if (resource.pathname === '/account/learning/history') return await history.list(scoped, query);

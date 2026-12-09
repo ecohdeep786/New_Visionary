@@ -5,7 +5,7 @@ const { Module, UnauthorizedException } = req('@nestjs/common'), { ConfigService
 const { FirebaseProductService } = req('./dist/src/auth/firebase-product/firebase-product.service.js');
 const { LearningController } = req('./dist/src/learning/learning.controller.js');
 const { LearningService } = req('./dist/src/learning/learning.service.js');
-const { openPublishedLesson, PublishedLessonSource } = req('./dist/src/learning/published-lesson.source.js');
+const { openPublishedLesson, readPublishedLesson, PublishedLessonSource } = req('./dist/src/learning/published-lesson.source.js');
 const { startLearningSessionCommand, presentTeachingCheckCommand, assessTeachingCheckCommand, cancelLearningSessionCommand } = req('./dist/src/learning/learning.contract.js');
 const { billingMemory } = require('./fixtures/billing-memory.cjs');
 
@@ -46,6 +46,10 @@ test('published study reuses one active topic, binds the edition, and keeps earl
   const request = { version: 1, commandId: randomUUID(), workspaceId: scope.workspaceId, topicId,
     edition: original.release.manifestDigest };
   const command = openPublishedLesson(request);
+  const topic = readPublishedLesson({ workspaceId: request.workspaceId, topicId, edition: request.edition });
+  assert.throws(() => readPublishedLesson(request), { status: 400 });
+  assert.equal((await service.publishedPosition('owner', topic)).saved, null);
+  assert.equal(rows.size, 0);
   const fallback = await service.start('owner', startCommand());
   const fallbackPath = [...rows.keys()].find(key => key.endsWith('/learningSessions/' + fallback.sessionId));
   rows.set(fallbackPath, { ...rows.get(fallbackPath), updatedAt: '2026-01-01T00:00:00.000Z' });
@@ -67,11 +71,18 @@ test('published study reuses one active topic, binds the edition, and keeps earl
   const saved = await service.checkpointResume('owner', a.sessionId, save);
   assert.equal(saved.resume.step, 'review');
   assert.equal(saved.resume.position.offset, 48);
+  const beforeRead = [...rows];
+  assert.deepEqual(await service.publishedPosition('owner', topic), {
+    version: 1, uid: 'owner', ...topic, saved: { sessionId: a.sessionId, step: 'review', practice: null },
+  });
+  assert.deepEqual([...rows], beforeRead);
   assert.equal((await service.latestResume('owner', scope.workspaceId)).active.session.sessionId, a.sessionId);
   const resumes = () => [...rows].filter(([path]) => path.endsWith('/resume/current'));
   assert.equal(resumes().length, 1);
   current = { ...original, release: { ...original.release, manifestDigest: 'c'.repeat(64), revision: 2 } };
   const expired = { status: 409 };
+  await assert.rejects(service.publishedPosition('owner', topic), expired);
+  assert.equal((await service.publishedPosition('owner', { ...topic, edition: current.release.manifestDigest })).saved, null);
   await assert.rejects(service.readResume('owner', scope.workspaceId, a.sessionId), expired);
   await assert.rejects(service.checkpointResume('owner', a.sessionId, { ...save, commandId: randomUUID(), expectedRevision: 2 }), expired);
   await assert.rejects(service.openPublished('owner', command), expired);

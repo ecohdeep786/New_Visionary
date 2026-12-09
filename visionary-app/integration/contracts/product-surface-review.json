@@ -1515,10 +1515,11 @@
       "profile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "reason": "Opens or reuses the owner's saved study session for the current published topic and source edition.",
+      "reason": "Restores the signed-in owner's saved lesson and step in the initial topic document. A separate action opens a study session after a confirmed empty read for the current edition.",
       "followUp": ["CONTENT-04", "SYNC-02"],
       "endpoints": [
         "GET /api/account/learning/curriculum/node",
+        "GET /api/account/learning/sessions/published/position",
         "POST /api/account/learning/sessions/published"
       ]
     },
@@ -2757,6 +2758,7 @@
         "LEARN-10"
       ],
       "endpoints": [
+        "GET /api/account/learning/sessions/published/position",
         "POST /api/account/learning/sessions/published",
         "GET /api/account/learning/sessions/:sessionId/resume",
         "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",

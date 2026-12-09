@@ -28,7 +28,7 @@ import { copilotAddress } from './services/projectCopilotClient';
 import { classroomClient, classroomRole, classroomSelection, learnerDirectorySelection, loadClassroomPage } from './services/classroomClient';
 import { curriculumCatalogSelection } from './services/classroomCurriculum';
 import { createLearningClosure, listPracticeQueue, listPracticeTracks, listRecentLearning, listSavedLearning } from './services/connectedLearning';
-import { learningResumeClient, readLearningIntelligence } from './services/learningResumeClient';
+import { learningResumeClient, publishedStudyPositionKey, readLearningIntelligence, readPublishedStudyPosition } from './services/learningResumeClient';
 import { earlierClassroomStudySelection, localMigrationClient } from './services/localMigrationClient';
 import { createLearningLibrary, createReadingPositionClient } from './services/learningLibrary';
 import { accountLocale, workspaceErrorCopy } from './hooks/ConnectedWorkspaceProvider';
@@ -231,7 +231,16 @@ async function learningPage(url, account, workspace, read, preference) {
   }
   if (home || (learn && !sessionId && account.identity === 'student')) {
     const node = learn ? searchParams.get('node') : null;
-    add('personal-curriculum', [node || 'root'], node ? curriculum.node(uid, workspaceId, node) : curriculum.overview(uid, workspaceId));
+    const outline = node ? curriculum.node(uid, workspaceId, node) : curriculum.overview(uid, workspaceId);
+    add('personal-curriculum', [node || 'root'], outline);
+    if (node) {
+      const selected = await outline.catch(() => null);
+      if (selected?.node?.kind === 'topic') {
+        const edition = selected.release.manifestDigest;
+        addQuery(publishedStudyPositionKey(uid, workspaceId, node, edition),
+          readPublishedStudyPosition({ accountId: uid, workspaceId, topicId: node, edition }, currentAccount, undefined, request));
+      }
+    }
   }
   if (home) add('recent-curriculum-reading', [], curriculum.progress(uid, workspaceId, undefined, { includeRecent: true }));
   if (personalOwner && ['/dashboard/settings', '/dashboard/personalization'].includes(pathname) && ['student', 'professional'].includes(account.identity)) {

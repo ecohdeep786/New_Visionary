@@ -4,6 +4,13 @@
  * host. Same pattern as privacyCopy: entries of [en, hi, bn], `{name}`
  * interpolation, English fallback for untranslated keys (never a blank UI). */
 const entries = [
+  ['Resume study session', 'अध्ययन सत्र जारी रखें', 'অধ্যয়ন সেশন চালিয়ে যান'],
+  ['Saved at {step}', '{step} पर सहेजा गया', '{step} ধাপে সংরক্ষিত'],
+  ['Practice set finished', 'अभ्यास सेट पूरा हुआ', 'অনুশীলনের সেট শেষ হয়েছে'],
+  ['Practice review is due', 'अभ्यास की समीक्षा का समय है', 'অনুশীলন পর্যালোচনার সময় হয়েছে'],
+  ['Checking your saved study…', 'आपका सहेजा अध्ययन देख रहे हैं…', 'আপনার সংরক্ষিত পড়াশোনা যাচাই হচ্ছে…'],
+  ['Reconnect to open your saved study.', 'अपना सहेजा अध्ययन खोलने के लिए फिर से कनेक्ट करें।', 'সংরক্ষিত পড়াশোনা খুলতে আবার সংযোগ করুন।'],
+  ['Your study position could not be checked.', 'आपकी सहेजी गई अध्ययन स्थिति देखी नहीं जा सकी।', 'আপনার পড়াশোনার সংরক্ষিত অবস্থান যাচাই করা যায়নি।'],
   ['Study session', 'अध्ययन सत्र', 'অধ্যয়ন সেশন'],
   ['Open study session', 'अध्ययन सत्र खोलें', 'অধ্যয়ন সেশন খুলুন'],
   ['The study session could not be opened. Try again.', 'अध्ययन सत्र नहीं खुल सका। फिर कोशिश करें।', 'অধ্যয়ন সেশন খোলা যায়নি। আবার চেষ্টা করুন।'],

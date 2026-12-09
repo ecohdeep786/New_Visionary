@@ -14,7 +14,7 @@ import { beginPracticeReview, practiceEvidence, practiceReviewDueAt, revealPract
 import { modelProfile } from '../guide/model-profile';
 import { migrationDigest, migrationUnit, type LegacyLearningUnit } from '../migration/local-migration.contract';
 import { displayPublishedLesson, isPublishedLessonPin, PublishedLessonSource, PublishedSourceChanged, publishedStudyCriteria,
-  type openPublishedLesson } from './published-lesson.source';
+  type openPublishedLesson, type readPublishedLesson } from './published-lesson.source';
 import { studyPracticeLimit, type PublishedStudyContent } from './published-study.content';
 import { assertTutorUnpaused, readTutorState, tutorReference } from './tutor-state';
 
@@ -74,6 +74,20 @@ export class LearningService {
   private topicSession(db: Firestore, uid: string, workspaceId: string, sourceRevision: string) {
     return db.collection(`${accountPath(uid)}/learningTopicSessions`).doc(digest(JSON.stringify([workspaceId, sourceRevision])));
   }
+  private async indexedPublishedSession(tx: Transaction, db: Firestore, topic: DocumentReference, uid: string,
+    workspaceId: string, sourceVersion: string) {
+    const pointer = await tx.get(topic);
+    if (!pointer.exists) return null;
+    const sessionId = pointer.data()?.sessionId;
+    const unavailable = () => new ServiceUnavailableException('Your saved lesson could not be confirmed.');
+    if (typeof sessionId !== 'string' || !learningId.test(sessionId)) throw unavailable();
+    const ref = this.sessions(db, uid).doc(sessionId);
+    const data = (await tx.get(ref)).data();
+    if (!data || data.uid !== uid || data.sessionId !== sessionId || data.workspaceId !== workspaceId ||
+        this.publishedPin(data)?.digest !== sourceVersion || !['active', 'cancelled'].includes(data.status)) throw unavailable();
+    return data.status === 'active' ? { ref, data } : null;
+  }
+
   private publishedPin(data: any) {
     const pin = data.publishedTopic;
     if (pin === undefined) return null;
@@ -173,6 +187,29 @@ export class LearningService {
     }), { id: example, practice });
   }
 
+  publishedPosition(uid: string, input: ReturnType<typeof readPublishedLesson>) {
+    return this.stored(async () => {
+      const { workspaceId, topicId, edition } = input;
+      const catalogue = this.sourceCatalogue();
+      const source = await catalogue.current(uid, workspaceId, topicId);
+      if (source.edition !== edition) throw new PublishedSourceChanged();
+      const db = this.accounts.getDatabase();
+      const pointer = this.topicSession(db, uid, workspaceId, source.pin.digest);
+      const saved = await db.runTransaction(async tx => {
+        const existing = await this.indexedPublishedSession(tx, db, pointer, uid, workspaceId, source.pin.digest);
+        if (!existing) return null;
+        const { ref, data } = existing;
+        const position = await tx.get(ref.collection('resume').doc('current'));
+        const view = this.resumeView(data, uid, workspaceId, ref.id, position.data(), source);
+        if (!view.resume) throw new ServiceUnavailableException('Your saved lesson position could not be confirmed.');
+        return { sessionId: ref.id, step: view.effectiveStep,
+          practice: view.practiceReview ? view.practiceReview.due ? 'review_due' as const : 'finished' as const : null };
+      }, { readOnly: true });
+      await catalogue.confirm(uid, workspaceId, source.pin);
+      return { version: 1, uid, workspaceId, topicId, edition, saved };
+    });
+  }
+
   openPublished(uid: string, input: ReturnType<typeof openPublishedLesson>) {
     return this.stored(async () => {
       const { workspaceId, topicId, edition, commandId } = input;
@@ -203,21 +240,11 @@ export class LearningService {
         const previous = await tx.get(receiptRef);
         if (previous.exists) return this.replay(previous.data(), uid, kind, fingerprint);
         if (topicRef) {
-          const existing = (await tx.get(topicRef)).data();
+          const existing = await this.indexedPublishedSession(tx, db, topicRef, uid, command.workspaceId, published.digest);
           if (existing) {
-            if (typeof existing.sessionId !== 'string' || !learningId.test(existing.sessionId)) {
-              throw new ServiceUnavailableException('Your saved lesson could not be confirmed.');
-            }
-            const data = (await tx.get(sessions.doc(existing.sessionId))).data();
-            if (!data || data.uid !== uid || data.sessionId !== existing.sessionId || data.workspaceId !== command.workspaceId ||
-                this.publishedPin(data)?.digest !== published.digest || !['active', 'cancelled'].includes(data.status)) {
-              throw new ServiceUnavailableException('Your saved lesson could not be confirmed.');
-            }
-            if (data.status === 'active') {
-              const receipt = this.read(data, uid);
-              tx.create(receiptRef, { uid, commandId: command.commandId, kind, fingerprint, sessionId: data.sessionId, receipt, createdAt: now() });
-              return receipt;
-            }
+            const receipt = this.read(existing.data, uid);
+            tx.create(receiptRef, { uid, commandId: command.commandId, kind, fingerprint, sessionId: existing.ref.id, receipt, createdAt: now() });
+            return receipt;
           }
         }
         // Explicit identifier: the client and controller validate one opaque UUID shape.

@@ -179,6 +179,28 @@ export async function readLearningIntelligence(accountId, currentAccount, signal
   return intelligenceStatus(response);
 }
 
+export const publishedStudyPositionKey = (accountId, workspaceId, topicId, edition) =>
+  ['account', accountId, 'published-study-position', workspaceId, topicId, edition];
+
+export async function readPublishedStudyPosition({ accountId, workspaceId, topicId, edition }, currentAccount, signal, transport = request) {
+  const guard = () => {
+    if (!accountId || currentAccount() !== accountId) throw Object.assign(new Error('The signed-in account changed.'), { status: 401 });
+  };
+  guard();
+  if (!workspaceReference.test(workspaceId) || !topicReference.test(topicId) || !sha256.test(edition)) throw unconfirmed();
+  const params = new URLSearchParams({ workspaceId, topicId, edition });
+  const reply = await transport('/sessions/published/position?' + params, { signal, accountId, beforeSend: guard });
+  signal?.throwIfAborted();
+  guard();
+  if (reply?.version !== 1 || reply.uid !== accountId || reply.workspaceId !== workspaceId ||
+      reply.topicId !== topicId || reply.edition !== edition) throw unconfirmed();
+  const saved = reply.saved;
+  if (saved === null) return { saved };
+  if (typeof saved?.sessionId !== 'string' || !sessionReference.test(saved.sessionId) ||
+      !learningViews.includes(saved.step) || ![null, 'finished', 'review_due'].includes(saved.practice)) throw unconfirmed();
+  return { saved: { sessionId: saved.sessionId, step: saved.step, practice: saved.practice } };
+}
+
 export async function openPublishedStudy({ accountId, workspaceId, topicId, edition, commandId }, currentAccount, signal, transport = request) {
   const guard = () => {
     if (!accountId || currentAccount() !== accountId) throw Object.assign(new Error('The signed-in account changed.'), { status: 401 });

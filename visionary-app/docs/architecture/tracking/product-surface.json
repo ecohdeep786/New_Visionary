@@ -5939,7 +5939,8 @@
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:259:9",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:267:11",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:280:248",
-        "frontend/src/components/dashboard/PublishedStudyEntry.jsx:48:5",
+        "frontend/src/components/dashboard/PublishedStudyEntry.jsx:84:9",
+        "frontend/src/components/dashboard/PublishedStudyEntry.jsx:89:11",
         "frontend/src/components/dashboard/TutorScene.jsx:56:5",
         "frontend/src/components/dashboard/TutorScene.jsx:67:9",
         "frontend/src/components/dashboard/TutorScene.jsx:73:35",
@@ -6462,7 +6463,8 @@
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:259:9",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:267:11",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:280:248",
-        "frontend/src/components/dashboard/PublishedStudyEntry.jsx:48:5",
+        "frontend/src/components/dashboard/PublishedStudyEntry.jsx:84:9",
+        "frontend/src/components/dashboard/PublishedStudyEntry.jsx:89:11",
         "frontend/src/components/dashboard/TutorScene.jsx:56:5",
         "frontend/src/components/dashboard/TutorScene.jsx:67:9",
         "frontend/src/components/dashboard/TutorScene.jsx:73:35",
@@ -6792,7 +6794,8 @@
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:259:9",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:267:11",
         "frontend/src/components/dashboard/PersonalCurriculum.jsx:280:248",
-        "frontend/src/components/dashboard/PublishedStudyEntry.jsx:48:5",
+        "frontend/src/components/dashboard/PublishedStudyEntry.jsx:84:9",
+        "frontend/src/components/dashboard/PublishedStudyEntry.jsx:89:11",
         "frontend/src/components/dashboard/TutorScene.jsx:56:5",
         "frontend/src/components/dashboard/TutorScene.jsx:67:9",
         "frontend/src/components/dashboard/TutorScene.jsx:73:35",
@@ -14873,6 +14876,15 @@
       "path": "/api/account/learning/sessions/published",
       "controller": "PublishedLessonController",
       "handler": "open",
+      "file": "backend/upstream/backend/src/learning/published-lesson.controller.ts",
+      "line": 24,
+      "column": 3
+    },
+    {
+      "method": "GET",
+      "path": "/api/account/learning/sessions/published/position",
+      "controller": "PublishedLessonController",
+      "handler": "read",
       "file": "backend/upstream/backend/src/learning/published-lesson.controller.ts",
       "line": 15,
       "column": 3
@@ -44833,10 +44845,45 @@
       "hostedVerified": false
     },
     {
-      "id": "frontend/src/components/dashboard/PublishedStudyEntry.jsx:48:5",
+      "id": "frontend/src/components/dashboard/PublishedStudyEntry.jsx:84:9",
       "file": "frontend/src/components/dashboard/PublishedStudyEntry.jsx",
-      "line": 48,
-      "column": 5,
+      "line": 84,
+      "column": 9,
+      "tag": "ProductAction",
+      "events": [
+        {
+          "event": "onClick",
+          "expression": "{retryPosition}"
+        }
+      ],
+      "calls": [],
+      "disabled": null,
+      "declarationSha256": "118abaa32ee4f13af234204d001dd9e19a8f9caff832b5e1ae7b5f24c6c2e056",
+      "routeIds": [
+        "/dashboard/learn",
+        "/dashboard/learn/:topicId",
+        "/dashboard/practice"
+      ],
+      "reviewProfile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "classificationReason": "Restores the signed-in owner's saved lesson and step in the initial topic document. A separate action opens a study session after a confirmed empty read for the current edition.",
+      "followUp": [
+        "CONTENT-04",
+        "SYNC-02"
+      ],
+      "endpointEvidence": [
+        "GET /api/account/learning/curriculum/node",
+        "GET /api/account/learning/sessions/published/position",
+        "POST /api/account/learning/sessions/published"
+      ],
+      "hostedVerified": false
+    },
+    {
+      "id": "frontend/src/components/dashboard/PublishedStudyEntry.jsx:89:11",
+      "file": "frontend/src/components/dashboard/PublishedStudyEntry.jsx",
+      "line": 89,
+      "column": 11,
       "tag": "ProductAction",
       "events": [
         {
@@ -44846,7 +44893,7 @@
       ],
       "calls": [],
       "disabled": null,
-      "declarationSha256": "ca0c5a2b2861f814f8e6f6464d3e1b7fabc554f673dc285b5fad5a21114efb80",
+      "declarationSha256": "825aec89fb0e8341860929f0a1d33a67e3b994dec77bcff93d0511dfa4d8e0fe",
       "routeIds": [
         "/dashboard/learn",
         "/dashboard/learn/:topicId",
@@ -44855,13 +44902,14 @@
       "reviewProfile": "authenticated-account",
       "state": "connected",
       "execution": "server",
-      "classificationReason": "Opens or reuses the owner's saved study session for the current published topic and source edition.",
+      "classificationReason": "Restores the signed-in owner's saved lesson and step in the initial topic document. A separate action opens a study session after a confirmed empty read for the current edition.",
       "followUp": [
         "CONTENT-04",
         "SYNC-02"
       ],
       "endpointEvidence": [
         "GET /api/account/learning/curriculum/node",
+        "GET /api/account/learning/sessions/published/position",
         "POST /api/account/learning/sessions/published"
       ],
       "hostedVerified": false
@@ -66067,7 +66115,7 @@
     },
     {
       "file": "frontend/src/components/dashboard/PublishedStudyEntry.jsx",
-      "sourceSha256": "8a8e1c36a27ee25549abf08b30d35cd9c6ab92a757b55f6135e5dc3d040ddb17"
+      "sourceSha256": "23a05aded606e5b4c3a369af7a9c0ba708abfff0f6dc81d10bcae1a6ada8720a"
     },
     {
       "file": "frontend/src/components/dashboard/QueryProvider.jsx",
@@ -66535,7 +66583,7 @@
     },
     {
       "file": "frontend/src/entry-server.jsx",
-      "sourceSha256": "5f5ac5c212b5cd35bb00eb40ffa961d92ad62c95c383fdf60216cf203eabaa43"
+      "sourceSha256": "a410fa8f7a6436b1fce251592442e4cbc90f116e78fb6d57cc7962ea4f11d0aa"
     },
     {
       "file": "frontend/src/hooks/ConnectedWorkspaceProvider.jsx",
@@ -66715,7 +66763,7 @@
     },
     {
       "file": "frontend/src/lib/connectedSurfaceCopy.js",
-      "sourceSha256": "e33de5af7a6e6e22e2ee1d7973d0d2452a430ea67af35ba05f7052c5a4743f18"
+      "sourceSha256": "b04e743ab52b0cb1eabd4fd5d7f25cbbd55146d7c04fd1e6a53d08189602c925"
     },
     {
       "file": "frontend/src/lib/connectionAvailability.js",
@@ -67271,7 +67319,7 @@
     },
     {
       "file": "frontend/src/services/learningResumeClient.js",
-      "sourceSha256": "f3f79dbae123e3730668e2b15f7290f9cad655da37e7dd7298f98a51d5214728"
+      "sourceSha256": "cd41ecd811488b8703bd3fadbc639062f5e16cedfaded88d613062a12e56a0d1"
     },
     {
       "file": "frontend/src/services/learningSessionClient.js",
@@ -67509,7 +67557,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/published-lesson.controller.ts",
-      "sourceSha256": "d5039686741eb7b837ce0ebeb4499570da83768c3702ea345ce4b0a4eb9762f0"
+      "sourceSha256": "147d8e602dfcd104a8f86798bbd39c2a763f7d7fd1ddad4286803c4aa5c44ec7"
     },
     {
       "file": "backend/upstream/backend/src/learning/tutor.controller.ts",
@@ -69220,13 +69268,14 @@
         "profile": "authenticated-account",
         "state": "connected",
         "execution": "server",
-        "reason": "Opens or reuses the owner's saved study session for the current published topic and source edition.",
+        "reason": "Restores the signed-in owner's saved lesson and step in the initial topic document. A separate action opens a study session after a confirmed empty read for the current edition.",
         "followUp": [
           "CONTENT-04",
           "SYNC-02"
         ],
         "endpoints": [
           "GET /api/account/learning/curriculum/node",
+          "GET /api/account/learning/sessions/published/position",
           "POST /api/account/learning/sessions/published"
         ]
       },
@@ -70607,6 +70656,7 @@
           "LEARN-10"
         ],
         "endpoints": [
+          "GET /api/account/learning/sessions/published/position",
           "POST /api/account/learning/sessions/published",
           "GET /api/account/learning/sessions/:sessionId/resume",
           "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
@@ -71426,12 +71476,12 @@
   },
   "counts": {
     "routes": 72,
-    "registeredEndpoints": 243,
-    "controlDeclarations": 1345,
-    "routeReachableDeclarations": 1292,
+    "registeredEndpoints": 244,
+    "controlDeclarations": 1346,
+    "routeReachableDeclarations": 1293,
     "controlFiles": 195,
     "states": {
-      "connected": 1209,
+      "connected": 1210,
       "preview": 18,
       "missing": 58,
       "intentionally-unreleased": 60

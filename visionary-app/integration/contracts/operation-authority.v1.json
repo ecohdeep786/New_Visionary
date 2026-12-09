@@ -940,6 +940,20 @@
       ],
       "state": "observed"
     },
+    "publishedLessonRead": {
+      "actor": "Verified current device session and expected account with a per-UID budget",
+      "workspace": "The current personal workspace and published source are rechecked around a read-only Firestore transaction",
+      "object": "The owner’s edition-scoped pointer selects one active session and its committed position",
+      "source": "Projects the exact saved step and practice status. An absent or closed session returns an empty result",
+      "consent": "Owner-only study position",
+      "stores": [
+        "learning",
+        "curriculum",
+        "overview",
+        "auth"
+      ],
+      "state": "observed"
+    },
     "publishedLessonOpen": {
       "actor": "Verified current device session and expected account, exact Origin and CSRF, per-UID budget",
       "workspace": "Current personal workspace ownership is checked around the Firestore transaction and verified curriculum reads",
@@ -1494,6 +1508,13 @@
       "profile": "learningResumeRead",
       "controller": "LearningResumeController",
       "sourceFile": "backend/upstream/backend/src/learning/learning-resume.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/account/learning/sessions/published/position",
+      "profile": "publishedLessonRead",
+      "controller": "PublishedLessonController",
+      "sourceFile": "backend/upstream/backend/src/learning/published-lesson.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -3641,6 +3662,7 @@
       "currentAuthorityNotEstablishedByCheckpoint": true,
       "summaryOnly": "Route entries govern observed operations; future families separately distinguish end-user requests, worker execution, private downloads and scoped staff access. Public groups describe navigation only, not delivered forms/distribution/installers.",
       "registeredRoutes": [
+        "GET /api/account/learning/sessions/published/position",
         "POST /api/account/learning/sessions/published",
         "GET /api/account/learning/sessions/:sessionId/resume",
         "POST /api/account/learning/sessions/:sessionId/resume/checkpoints",
@@ -4209,7 +4231,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/published-lesson.controller.ts",
-      "sha256Lf": "d5039686741eb7b837ce0ebeb4499570da83768c3702ea345ce4b0a4eb9762f0"
+      "sha256Lf": "147d8e602dfcd104a8f86798bbd39c2a763f7d7fd1ddad4286803c4aa5c44ec7"
     },
     {
       "file": "backend/upstream/backend/src/migration/local-migration.controller.ts",
@@ -4777,7 +4799,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.service.ts",
-      "sha256Lf": "cd8b188e60066d901324e67fad0ec1b775efc4aabc91678d465c7f29da8ce079"
+      "sha256Lf": "137d910a1e13f43ee309806b6a216330523f85eed99a251027cfb9171f307448"
     },
     {
       "file": "backend/upstream/backend/src/learning/learning.contract.ts",
@@ -4797,7 +4819,7 @@
     },
     {
       "file": "backend/upstream/backend/src/learning/published-lesson.source.ts",
-      "sha256Lf": "58caee4529062adb4e697646ed9243a88b847f64bb0d528cd41caf6cea9e7e62"
+      "sha256Lf": "39ac17b04153ae632d8eabcfe21f5fa07bb3bfed69857ee5898b865b407a0ecc"
     },
     {
       "file": "backend/upstream/backend/src/learning/knowledge-projection.service.ts",
@@ -5077,15 +5099,15 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/product-page.ts",
-      "sha256Lf": "4e5e03922276d06f4a25ca3c6aa8b7299f4ef86e74b498034bbe7d9029829a4a"
+      "sha256Lf": "b05d8b7c6731e18deeee56ef735785b9e4c4184f4872a8a692aafc9cfcd7b7c8"
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "859c3d5f9000b569820b2b393627244de856a5ea3b8faa08301751300fe9fff6"
+      "sha256Lf": "331ca5080e91fccf67060ea59d1b55e365682978024b4a51dc8d97d424e1a22e"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "c07307dd5dc9beebd2bcd31e091f6d492c44be78af5af415d56a7025d9b2a69b"
+      "sha256Lf": "c06613b16f6d3d838263b5a3003ee84c2edd7ab1e37fa9bc7e76387858548e92"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

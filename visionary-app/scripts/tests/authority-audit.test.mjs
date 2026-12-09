@@ -13,7 +13,7 @@ const route = name => mapping.registered.find(row => row.route === name);
 const mutation = change => { const value = structuredClone(mapping); change(value); return value; };
 
 test('committed source inventory is complete and reproducible', () => {
-  assert.deepEqual(verifyMapping(mapping), { registered:243, infrastructure:8, proposed:12, future:15, productGroups:51 });
+  assert.deepEqual(verifyMapping(mapping), { registered:244, infrastructure:8, proposed:12, future:15, productGroups:51 });
   assert.equal(mapping.registeredUpgrades[0].route, 'WS /api/workspaces/:workspaceId/voice/sessions/:sessionId');
   assert.equal(mapping.registeredUpgrades[0].profile, 'liveVoice');
   assert.equal(route('POST /api/auth/admission/command').profile, 'studentAdmission');
@@ -29,6 +29,7 @@ test('committed source inventory is complete and reproducible', () => {
   assert.equal(route('GET /api/account/migration/local/classroom-preview').profile, 'deviceTransfer');
   assert.equal(route('GET /api/account/migration/local/classroom-studies').profile, 'deviceTransfer');
   assert.equal(route('POST /api/account/migration/local/:migrationId/commit').profile, 'deviceTransfer');
+  assert.equal(route('GET /api/account/learning/sessions/published/position').profile, 'publishedLessonRead');
   assert.equal(route('GET /api/account/learning/history').profile, 'learningHistoryRead');
   assert.equal(route('GET /api/account/learning/practice/tracks').profile, 'learningPracticeRead');
   for (const action of ['next', 'hint']) {
