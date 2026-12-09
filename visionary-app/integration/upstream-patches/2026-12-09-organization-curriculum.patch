@@ -1,0 +1,90 @@
+diff --git a/visionary-app/backend/upstream/backend/prisma/schema.prisma b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+index 5db6040d..1f0d406b 100644
+--- a/visionary-app/backend/upstream/backend/prisma/schema.prisma
++++ b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+@@ -160,6 +160,7 @@ model ChapterMaster {
+ // ─── Topic Master Data ─────────────────────────────────────────────────────────
+ 
+ model TopicMaster {
++  organizationAssignments OrganizationCurriculumAssignment[]
+   id          String          @id @default(cuid())
+   chapterId   String
+   chapter     ChapterMaster   @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+@@ -198,6 +199,7 @@ model SubtopicMaster {
+ // Versioned, sourced curriculum releases. Legacy rows remain separate until
+ // reviewed; only published current releases enter the personal learner API.
+ model CurriculumRelease {
++  organizationAssignments OrganizationCurriculumAssignment[]
+   id             String    @id
+   selectionKey   String
+   kind           String
+@@ -595,6 +597,7 @@ model LocalMigrationItem {
+ /// Explicit membership linking a person to a workspace with a role/purpose.
+ /// Unique constraint prevents duplicate membership; source/version are tracked.
+ model WorkspaceMembership {
++  organizationCurriculumEditors OrganizationCurriculumEditor[]
+   organizationCohortMembers OrganizationCohortMember[]
+   organizationCohortEditors OrganizationCohortEditor[]
+   billingSeatDraft BillingSeatDraft?
+@@ -655,6 +658,8 @@ model Invitation {
+ }
+ 
+ model InstitutionApproval {
++  organizationCurriculumAssignments OrganizationCurriculumAssignment[]
++  organizationCurriculumEditors OrganizationCurriculumEditor[]
+   organizationCohorts OrganizationCohort[]
+   organizationCohortEditors OrganizationCohortEditor[]
+   billingSeatDrafts BillingSeatDraft[]
+@@ -679,6 +684,7 @@ model InstitutionApproval {
+ }
+ 
+ model OrganizationCohort {
++  curriculumAssignments OrganizationCurriculumAssignment[]
+   id          String    @id @db.Uuid
+   workspaceId String    @map("workspace_id")
+   approvalId  String    @map("approval_id")
+@@ -710,6 +716,44 @@ model OrganizationCohortMember {
+   @@map("organization_cohort_members")
+ }
+ 
++model OrganizationCurriculumAssignment {
++  id              String    @id @db.Uuid
++  workspaceId     String    @map("workspace_id")
++  cohortId        String    @db.Uuid @map("cohort_id")
++  approvalId      String    @map("approval_id")
++  cohortRevision  Int       @map("cohort_revision")
++  releaseId       String    @map("release_id")
++  topicId         String    @map("topic_id")
++  sourceDigest    String    @map("source_digest")
++  topicTitle      String    @map("topic_title")
++  releaseRevision Int       @map("release_revision")
++  revision        Int       @default(1)
++  assignedAt      DateTime  @default(now()) @db.Timestamptz(3) @map("assigned_at")
++  withdrawnAt     DateTime? @db.Timestamptz(3) @map("withdrawn_at")
++  cohort          OrganizationCohort @relation(fields: [cohortId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
++  approval        InstitutionApproval @relation(fields: [approvalId, workspaceId], references: [id, workspaceId], onDelete: NoAction)
++  release         CurriculumRelease @relation(fields: [releaseId], references: [id], onDelete: Restrict)
++  topic           TopicMaster @relation(fields: [topicId], references: [id], onDelete: Restrict)
++
++  @@index([workspaceId, assignedAt(sort: Desc), id(sort: Desc)], map: "organization_curriculum_workspace_page")
++  @@index([cohortId, assignedAt(sort: Desc), id(sort: Desc)], map: "organization_curriculum_cohort_page")
++  @@map("organization_curriculum_assignments")
++}
++
++model OrganizationCurriculumEditor {
++  membershipId  String @map("membership_id")
++  approvalId    String @map("approval_id")
++  draftRevision Int    @default(0) @map("draft_revision")
++  draft         Json?
++  viewRevision  Int    @default(0) @map("view_revision")
++  view          Json?
++  membership    WorkspaceMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
++  approval      InstitutionApproval @relation(fields: [approvalId], references: [id], onDelete: Cascade)
++
++  @@id([membershipId, approvalId])
++  @@map("organization_curriculum_editors")
++}
++
+ model OrganizationCohortEditor {
+   membershipId      String  @map("membership_id")
+   approvalId        String  @map("approval_id")

@@ -836,6 +836,22 @@
           "afterSha256": "32dba81f8c8d6d87fc13f23c768aa46403ce2e60222caae889b0d69c55c016ec"
         }
       ]
+    },
+    {
+      "id": "2026-12-09-organization-curriculum",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, section 6.9 and WP-08.",
+      "reason": "Add approved curriculum assignments pinned to published sources and scope draft and view state to current members.",
+      "diff": "integration/upstream-patches/2026-12-09-organization-curriculum.patch",
+      "diffSha256": "bcbcd527d471e0b57de42624b4bf450207a5578654fefa4f2df98d9b5748f8e7",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "32dba81f8c8d6d87fc13f23c768aa46403ce2e60222caae889b0d69c55c016ec",
+          "afterSha256": "9e14a5487aaf6d2bbb942d9ff848e550622d309672554e528e4c490dcf014b8f"
+        }
+      ]
     }
   ]
 }

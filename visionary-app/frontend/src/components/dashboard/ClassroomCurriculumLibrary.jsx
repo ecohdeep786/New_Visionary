@@ -33,7 +33,9 @@ export function AssignedCurriculum({ curriculum, t }) {
   </div>;
 }
 
-function CurriculumDetails({ material, t }) {
+export { releaseLabel, releaseEdition, topicPath };
+
+export function CurriculumDetails({ material, t }) {
   const { topic, release, source } = material;
   return <>
     <strong>{topic.title}</strong>

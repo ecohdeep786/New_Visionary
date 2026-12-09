@@ -3,7 +3,7 @@ import { createAuthTransport } from '../api/firebase/authTransport.js';
 const transport = createAuthTransport({ basePath: '/api' });
 const identifier = /^[a-zA-Z0-9_-]{1,128}$/;
 const cursorToken = /^[a-zA-Z0-9_-]{1,512}\.[a-f0-9]{64}$/;
-export const auditSources = ['all', 'membership', 'workspace', 'billing'];
+export const auditSources = ['all', 'membership', 'workspace', 'billing', 'curriculum'];
 export const auditPeriods = [7, 30, 90];
 export const organizationRoles = ['OWNER', 'ADMIN', 'MEMBER', 'GUEST'];
 export const firstAuditPosition = { period: 30, source: 'all', cursor: null, eventId: null };
@@ -14,6 +14,7 @@ export const auditActions = {
   'organization.cohort.created': 'Cohort created', 'organization.cohort.updated': 'Cohort updated.',
   'organization.cohort.archived': 'Cohort archived', 'organization.cohort.restored': 'Cohort restored',
   'organization.cohort.member_added': 'Member added to cohort', 'organization.cohort.member_removed': 'Member removed from cohort',
+  'organization.curriculum.assigned': 'Curriculum assigned', 'organization.curriculum.withdrawn': 'Curriculum assignment withdrawn',
   'invitation.revoked': 'Invitation revoked', 'invitation.expired': 'Invitation expired', 'workspace.membership.left': 'Member left',
 };
 
@@ -50,7 +51,7 @@ function auditRow(row) {
   return id(row?.id) && row.source !== 'all' && auditSources.includes(row.source) && Object.hasOwn(auditActions, row.operation) &&
     ['SUCCESS', 'FAILED', 'DENIED'].includes(row.outcome) &&
     ['you', 'owner', 'member', 'reviewer', 'system', 'former'].includes(row.actorKind) &&
-    optional(row.actorName, name => text(name, 120)) && ['invitation', 'workspace', 'institutionApproval', 'membership', 'billingSeatRequest', 'organizationCohort'].includes(row.target) &&
+    optional(row.actorName, name => text(name, 120)) && ['invitation', 'workspace', 'institutionApproval', 'membership', 'billingSeatRequest', 'organizationCohort', 'organizationCurriculum'].includes(row.target) &&
     optional(row.reference, id) && iso(row.at);
 }
 

@@ -29,7 +29,8 @@ export default function AccountCohorts({ account, active, locale }) {
   const allowed = account?.account_features?.organization_cohorts && active && !active.isPersonal &&
     ['OWNER', 'ADMIN'].includes(active.role);
   return <div className="v-page" lang={locale}>
-    {allowed ? <ScopedCohorts key={account.id + ':' + active.id} uid={account.id} workspace={active.id} t={t} locale={locale} /> :
+    {allowed ? <ScopedCohorts key={account.id + ':' + active.id} uid={account.id} workspace={active.id} t={t} locale={locale}
+      curriculum={account.account_features.organization_curriculum === true} /> :
       <CohortAccess t={t} />}
   </div>;
 }
@@ -44,7 +45,7 @@ function CohortAccess({ t }) {
   </>;
 }
 
-function ScopedCohorts({ uid, workspace, t, locale }) {
+function ScopedCohorts({ uid, workspace, t, locale, curriculum }) {
   const [params, setParams] = useSearchParams();
   const selection = useMemo(() => cohortSelection(params), [params]);
   const client = useMemo(() => cohortsClient(uid, workspace, currentAccount), [uid, workspace]);
@@ -63,11 +64,11 @@ function ScopedCohorts({ uid, workspace, t, locale }) {
       </> : <p role="status" className="v-muted">{t('Loading cohorts…')}</p>}
     </ProductPanel>
   </>;
-  return <CohortWorkspace {...{ uid, workspace, selection, setParams, client, directory, t, locale }}
+  return <CohortWorkspace {...{ uid, workspace, selection, setParams, client, directory, t, locale, curriculum }}
     current={query.data} uncertain={query.isError} />;
 }
 
-function CohortWorkspace({ uid, workspace, selection, setParams, client, directory, t, locale, current, uncertain }) {
+function CohortWorkspace({ uid, workspace, selection, setParams, client, directory, t, locale, curriculum, current, uncertain }) {
   const cache = useQueryClient();
   const [editorOpen, setEditorOpen] = useState(false);
   const [intent, setIntent] = useState(null);
@@ -229,7 +230,7 @@ function CohortWorkspace({ uid, workspace, selection, setParams, client, directo
           {current.next && <ProductAction disabled={blocked} onClick={() => changeView({ after: current.next })}>{t('Older cohorts')}</ProductAction>}
         </nav>}
       </ProductPanel>
-      {selected && <CohortDetail key={selected.id} {...{ uid, workspace, directory, selected, t, blocked, editing, beginEdit, changeMember }}
+      {selected && <CohortDetail key={selected.id} {...{ uid, workspace, directory, selected, t, blocked, editing, beginEdit, changeMember, curriculum }}
         position={position} close={() => changeView({ cohortId: null })} archive={() => openDialog(
           selected.archivedAt ? 'Restore this cohort?' : 'Archive this cohort?', selected.archivedAt ? 'Restore cohort' : 'Archive cohort',
           body('archive', selected.revision, { cohortId: selected.id, archived: !selected.archivedAt, confirmed: true }), selected.name)} />}
@@ -273,7 +274,7 @@ function CohortFilters({ position, t, blocked, apply }) {
   </form>;
 }
 
-function CohortDetail({ uid, workspace, directory, selected, t, blocked, editing, beginEdit, changeMember, close, archive, position }) {
+function CohortDetail({ uid, workspace, directory, selected, t, blocked, editing, beginEdit, changeMember, close, archive, position, curriculum }) {
   const [picker, setPicker] = useState(false);
   const active = selected.archivedAt === null;
   return <ProductPanel aria-labelledby="cohort-detail-title" id="cohort-detail">
@@ -286,6 +287,9 @@ function CohortDetail({ uid, workspace, directory, selected, t, blocked, editing
     <div className="flex flex-wrap gap-3 mt-4">
       {active && <ProductAction disabled={blocked || editing} onClick={beginEdit}>{t('Edit cohort')}</ProductAction>}
       <ProductAction disabled={blocked} onClick={archive}>{t(active ? 'Archive cohort' : 'Restore cohort')}</ProductAction>
+      {curriculum && <ProductAction disabled={blocked} to={'/dashboard/curriculum?cohortId=' + encodeURIComponent(selected.id)}>
+        {t('Cohort curriculum')}
+      </ProductAction>}
     </div>
     <h3 className="font-medium mt-6">{t('Cohort members')}</h3>
     {!selected.members.length ? <p className="v-muted mt-3">{t('This cohort has no current members.')}</p> :

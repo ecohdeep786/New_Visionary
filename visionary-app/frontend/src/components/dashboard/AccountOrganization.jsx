@@ -11,11 +11,11 @@ import ProductAction from '@/components/ui/ProductAction';
 import ProductPanel from '@/components/ui/ProductPanel';
 
 const roleNames = { OWNER: 'Owner', ADMIN: 'Administrator', MEMBER: 'Member', GUEST: 'Guest' };
-const sourceNames = { all: 'All sources', membership: 'Membership', workspace: 'Workspace changes', billing: 'Billing' };
+const sourceNames = { all: 'All sources', membership: 'Membership', workspace: 'Workspace changes', billing: 'Billing', curriculum: 'Curriculum' };
 const actorNames = {
   you: 'You', owner: 'Owner', member: 'Member', reviewer: 'Institution reviewer', system: 'System', former: 'Former member',
 };
-const targetNames = { invitation: 'Invitation', workspace: 'Workspace', institutionApproval: 'Institution approval', membership: 'Membership', billingSeatRequest: 'Seat request', organizationCohort: 'Cohort' };
+const targetNames = { invitation: 'Invitation', workspace: 'Workspace', institutionApproval: 'Institution approval', membership: 'Membership', billingSeatRequest: 'Seat request', organizationCohort: 'Cohort', organizationCurriculum: 'Curriculum assignment' };
 const outcomes = { SUCCESS: 'Succeeded', FAILED: 'Failed', DENIED: 'Denied' };
 const denied = cause => [401, 403, 404].includes(cause?.status);
 const dateLabel = (locale, stamp) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(stamp));
@@ -39,15 +39,16 @@ export default function AccountOrganization({ area }) {
       description={t(enabled ? 'Choose an approved organization workspace with administrator access.' : 'Organization records are currently unavailable.')}
       action={<ProductAction to="/dashboard/workspaces" className="mt-4">{t('Workspaces')}</ProductAction>} />;
   }
-  return <OrganizationPage key={personId + ':' + workspaceId + ':' + area} billing={user.account_features.organization_seat_requests === true} {...{ area, title, locale, personId, workspaceId }} />;
+  return <OrganizationPage key={personId + ':' + workspaceId + ':' + area} billing={user.account_features.organization_seat_requests === true}
+    curriculum={user.account_features.organization_curriculum === true} {...{ area, title, locale, personId, workspaceId }} />;
 }
 
-function OrganizationPage({ area, title, locale, personId, workspaceId, billing }) {
+function OrganizationPage({ area, title, locale, personId, workspaceId, billing, curriculum }) {
   const client = useMemo(() => organizationClient(personId, workspaceId, () => firebaseAuth.currentProfile()?.id), [personId, workspaceId]);
   const [params] = useSearchParams();
   const t = (name, values) => organizationCopy(locale, name, values);
   const scope = { client, personId, workspaceId, locale, title, t };
-  return area === 'people' ? <People {...scope} view={peopleSelection(params)} /> : <Audit {...scope} billing={billing} selection={auditSelection(params)} />;
+  return area === 'people' ? <People {...scope} view={peopleSelection(params)} /> : <Audit {...scope} {...{ billing, curriculum }} selection={auditSelection(params)} />;
 }
 
 function People({ client, personId, workspaceId, locale, title, t, view }) {
@@ -87,7 +88,7 @@ function People({ client, personId, workspaceId, locale, title, t, view }) {
   </div>;
 }
 
-function Audit({ client, personId, workspaceId, locale, title, t, selection, billing }) {
+function Audit({ client, personId, workspaceId, locale, title, t, selection, billing, curriculum }) {
   const cache = useQueryClient();
   const navigate = useNavigate();
   const query = useQuery({ queryKey: orgAuditKey(personId, workspaceId, selection),
@@ -166,7 +167,8 @@ function Audit({ client, personId, workspaceId, locale, title, t, selection, bil
           </select></div>
         <div><label className="block text-sm" htmlFor="organization-audit-source">{t('Action source')}</label>
           <select id="organization-audit-source" name="source" className="v-field mt-2" defaultValue={shown.source}>
-            {auditSources.filter(source => billing || source !== 'billing' || shown.source === source).map(source => <option key={source} value={source}>{t(sourceNames[source])}</option>)}
+            {auditSources.filter(source => shown.source === source ||
+              (source !== 'billing' || billing) && (source !== 'curriculum' || curriculum)).map(source => <option key={source} value={source}>{t(sourceNames[source])}</option>)}
           </select></div>
         <ProductAction type="submit" variant="primary" busy={pending}>{t('Apply filters')}</ProductAction>
         <ProductAction onClick={() => save(reset, true)} disabled={pending}>{t('Refresh audit')}</ProductAction>

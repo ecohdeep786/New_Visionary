@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 
 export const organizationId = /^[A-Za-z0-9_-]{1,128}$/;
 const periods = [7, 30, 90] as const;
-const sources = ['all', 'membership', 'workspace', 'billing'] as const;
+const sources = ['all', 'membership', 'workspace', 'billing', 'curriculum'] as const;
 export const organizationRoles = ['OWNER', 'ADMIN', 'MEMBER', 'GUEST'] as const;
 export type OrganizationRole = typeof organizationRoles[number];
 export type AuditPosition = {

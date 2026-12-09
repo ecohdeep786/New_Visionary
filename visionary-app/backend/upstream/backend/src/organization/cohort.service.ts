@@ -15,7 +15,7 @@ type Receipt = { version: 1; uid: string; workspaceId: string; revision: number;
 const pageSize = 15;
 const memberPageSize = 20;
 const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
-const lockKey = (scope: OrganizationScope) => 'org-cohorts:' + scope.id;
+export const organizationCohortLockKey = (workspaceId: string) => 'org-cohorts:' + workspaceId;
 
 const eligibleMember = Prisma.sql`m.role IN ('OWNER','ADMIN','MEMBER')
   AND NOT EXISTS (SELECT 1 FROM deletion_tombstones d WHERE d.uid=m.uid AND d."resourceType"='person')`;
@@ -120,7 +120,7 @@ export class CohortService {
 
   list(uid: string, workspaceId: string, query: ReturnType<typeof cohortQuery>) {
     return this.approved(uid, workspaceId, async (tx, scope) => {
-      await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock_shared(hashtextextended(${lockKey(scope)},0))`;
+      await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock_shared(hashtextextended(${organizationCohortLockKey(scope.id)},0))`;
       const saved = await this.editor(tx, scope);
       const position = query.view ?? saved.view.value;
       const page = await this.listPage(tx, scope, position);
@@ -236,7 +236,7 @@ export class CohortService {
       const key = 'org-cohort-v1-' + digest([uid, scope.id, command.commandId]);
       const payloadDigest = digest([scope.membership, scope.approval, command]);
       const revision = command.expectedRevision + 1;
-      await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${lockKey(scope)},0))`;
+      await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${organizationCohortLockKey(scope.id)},0))`;
       const previous = await tx.commandResult.findUnique({ where: { commandId: key },
         select: { uid: true, workspaceId: true, kind: true, status: true, payloadDigest: true, revision: true, resultJson: true } });
       if (previous) {

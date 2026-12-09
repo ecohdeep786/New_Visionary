@@ -46,7 +46,7 @@ function verifiedAddress(value: string) {
   } catch { return false; }
 }
 
-async function currentTopic(tx: ClassroomTx, releaseId: string, topicId: string, current: boolean) {
+export async function publishedCurriculumTopic(tx: ClassroomTx, releaseId: string, topicId: string, current: boolean) {
   const [row] = await tx.$queryRaw<(ReleaseRow & TopicRow & SourceRow & { manifestDigest: string })[]>`
     SELECT ${releaseFields},${topicFields},r."manifestDigest",src.id AS "sourceId",src.provider,src.kind AS "sourceKind",
       src."officialUrl",src.version AS "sourceVersion",src."verifiedOn",src.sha256
@@ -70,7 +70,7 @@ export const sameCurriculumReference = (left: CurriculumReference | null, right:
 
 export async function assignedCurriculum(tx: ClassroomTx, reference: CurriculumReference | null) {
   if (!reference) return null;
-  const loaded = await currentTopic(tx, reference.releaseId, reference.topicId, false);
+  const loaded = await publishedCurriculumTopic(tx, reference.releaseId, reference.topicId, false);
   return loaded && sameCurriculumReference(reference, loaded.reference)
     ? { status: 'ready' as const, ...loaded } : { status: 'unavailable' as const, reference };
 }
@@ -82,10 +82,42 @@ export async function versionWithCurriculum(tx: ClassroomTx, assignmentId: strin
 
 export async function requireCurriculum(tx: ClassroomTx, reference: CurriculumReference | null, current: boolean) {
   if (!reference) return;
-  const topic = await currentTopic(tx, reference.releaseId, reference.topicId, current);
+  const topic = await publishedCurriculumTopic(tx, reference.releaseId, reference.topicId, current);
   if (!topic || !sameCurriculumReference(reference, topic.reference)) {
     throw classroomConflict('curriculum_source_changed', 'The attached curriculum changed. Open a published topic to attach it again.');
   }
+}
+
+export async function browsePublishedCurriculum(tx: ClassroomTx, input: ReturnType<typeof classroomCurriculumQuery>) {
+  if (!input.releaseId) {
+    const rows = await tx.$queryRaw<ReleaseRow[]>`
+      SELECT ${releaseFields} ${releases}
+      WHERE r.status='published' AND r."isCurrent"
+        ${input.after ? Prisma.sql`AND r.id>${input.after}` : Prisma.empty}
+        AND EXISTS(SELECT 1 FROM subject_master s ${subjectTopics} WHERE s."curriculumReleaseId"=r.id AND s."isActive")
+      ORDER BY r.id LIMIT ${firstPage + 1}`;
+    return { releases: rows.slice(0, firstPage).map(releaseView), topics: [], release: null, material: null,
+      nextAfter: rows.length > firstPage ? rows[firstPage - 1].releaseId : null };
+  }
+  if (input.topicId) {
+    const material = await publishedCurriculumTopic(tx, input.releaseId, input.topicId, true);
+    if (!material) return null;
+    return { releases: [], topics: [], release: material.release, material, nextAfter: null };
+  }
+  const [release] = await tx.$queryRaw<ReleaseRow[]>`
+    SELECT ${releaseFields} ${releases}
+    WHERE r.id=${input.releaseId} AND r.status='published' AND r."isCurrent"`;
+  if (!release) return null;
+  const pattern = '%' + input.query.replace(/[\\%_]/g, token => '\\' + token) + '%';
+  const topics = await tx.$queryRaw<TopicRow[]>`
+    SELECT ${topicFields} FROM curriculum_releases r ${graph}
+    WHERE r.id=${input.releaseId} AND r.status='published' AND r."isCurrent"
+      ${input.after ? Prisma.sql`AND t.id>${input.after}` : Prisma.empty}
+      ${input.query ? Prisma.sql`AND (t.title ILIKE ${pattern} OR s.name ILIKE ${pattern}
+        OR b.name ILIKE ${pattern} OR c.name ILIKE ${pattern})` : Prisma.empty}
+    ORDER BY t.id LIMIT ${firstPage + 1}`;
+  return { releases: [], topics: topics.slice(0, firstPage).map(topicView), release: releaseView(release),
+    material: null, nextAfter: topics.length > firstPage ? topics[firstPage - 1].topicId : null };
 }
 
 @Injectable()
@@ -96,36 +128,9 @@ export class ClassroomCurriculumService {
     classRole(actor, 'teacher');
     return this.db.transaction(async tx => {
       await lockClassroomScopes(tx, [actor]);
-      const envelope = { ...classEnvelope(actor), ...input };
-      if (!input.releaseId) {
-        const rows = await tx.$queryRaw<ReleaseRow[]>`
-          SELECT ${releaseFields} ${releases}
-          WHERE r.status='published' AND r."isCurrent"
-            ${input.after ? Prisma.sql`AND r.id>${input.after}` : Prisma.empty}
-            AND EXISTS(SELECT 1 FROM subject_master s ${subjectTopics} WHERE s."curriculumReleaseId"=r.id AND s."isActive")
-          ORDER BY r.id LIMIT ${firstPage + 1}`;
-        return { ...envelope, releases: rows.slice(0, firstPage).map(releaseView), topics: [], release: null, material: null,
-          nextAfter: rows.length > firstPage ? rows[firstPage - 1].releaseId : null };
-      }
-      if (input.topicId) {
-        const material = await currentTopic(tx, input.releaseId, input.topicId, true);
-        if (!material) throw classroomUnavailable();
-        return { ...envelope, releases: [], topics: [], release: material.release, material, nextAfter: null };
-      }
-      const [release] = await tx.$queryRaw<ReleaseRow[]>`
-        SELECT ${releaseFields} ${releases}
-        WHERE r.id=${input.releaseId} AND r.status='published' AND r."isCurrent"`;
-      if (!release) throw classroomUnavailable();
-      const pattern = '%' + input.query.replace(/[\\%_]/g, token => '\\' + token) + '%';
-      const topics = await tx.$queryRaw<TopicRow[]>`
-        SELECT ${topicFields} FROM curriculum_releases r ${graph}
-        WHERE r.id=${input.releaseId} AND r.status='published' AND r."isCurrent"
-          ${input.after ? Prisma.sql`AND t.id>${input.after}` : Prisma.empty}
-          ${input.query ? Prisma.sql`AND (t.title ILIKE ${pattern} OR s.name ILIKE ${pattern}
-            OR b.name ILIKE ${pattern} OR c.name ILIKE ${pattern})` : Prisma.empty}
-        ORDER BY t.id LIMIT ${firstPage + 1}`;
-      return { ...envelope, releases: [], topics: topics.slice(0, firstPage).map(topicView), release: releaseView(release),
-        material: null, nextAfter: topics.length > firstPage ? topics[firstPage - 1].topicId : null };
+      const catalogue = await browsePublishedCurriculum(tx, input);
+      if (!catalogue) throw classroomUnavailable();
+      return { ...classEnvelope(actor), ...input, ...catalogue };
     });
   }
 

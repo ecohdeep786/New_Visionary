@@ -67,7 +67,7 @@ function curriculumId(value: unknown, pattern: RegExp) {
   return value;
 }
 
-function curriculumReference(value: unknown): CurriculumReference | null {
+export function curriculumReference(value: unknown): CurriculumReference | null {
   if (value === null) return null;
   if (!value || typeof value !== 'object' || Array.isArray(value) ||
       Object.keys(value).sort().join(',') !== 'digest,releaseId,topicId') throw invalid();

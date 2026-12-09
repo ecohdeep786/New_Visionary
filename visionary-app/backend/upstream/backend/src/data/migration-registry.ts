@@ -88,6 +88,7 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
   const organization=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261209000041_organization_audit/migration.sql'),'utf8'));
   const seatRequests=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261209000042_organization_seat_requests/migration.sql'),'utf8'));
   const organizationCohorts=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261209000043_organization_cohorts/migration.sql'),'utf8'));
+  const organizationCurriculum=splitSql(readFileSync(resolve(backendRoot,'prisma/migrations/20261209000044_organization_curriculum/migration.sql'),'utf8'));
   for (const statements of [continuity, accountPreference, localLearning, guide, projectSources, classworkStudy, classroomCurriculum, classroomAssessment, classroomGuide, career, accountUpdates, settings]) {
     if (statements[0]?.trim() !== 'BEGIN' || statements.at(-1)?.trim() !== 'COMMIT') throw Error('INVALID_SQL_ARTIFACT');
   }
@@ -132,5 +133,6 @@ export function canonicalMigrations(backendRoot:string):readonly RegisteredMigra
     registerMigration({version:40,name:'workspace-settings',requires:[25,27],statements:settings.slice(1,-1),reversible:false}),
     registerMigration({version:41,name:'organization-audit',requires:[3],statements:organization.slice(1,-1),reversible:false}),
     registerMigration({version:42,name:'organization-seat-requests',requires:[41],statements:seatRequests.slice(1,-1),reversible:false}),
-    registerMigration({version:43,name:'organization-cohorts',requires:[42],statements:organizationCohorts.slice(1,-1),reversible:false})];
+    registerMigration({version:43,name:'organization-cohorts',requires:[42],statements:organizationCohorts.slice(1,-1),reversible:false}),
+    registerMigration({version:44,name:'organization-curriculum',requires:[43],statements:organizationCurriculum.slice(1,-1),reversible:false})];
 }

@@ -16,6 +16,10 @@
       "state": "observed",
       "authority": "PostgreSQL owns active institution approval, membership, append-only event history, and revisioned audit position. Firebase supplies account identity and scoped display names."
     },
+    "organizationCurriculum": {
+      "state": "observed",
+      "authority": "PostgreSQL owns the published source reference, immutable assignment fields, withdrawal state, revisioned drafts and current view."
+    },
     "organizationCohorts": {
       "state": "observed",
       "authority": "PostgreSQL owns cohort versions, current workspace roster links, membership-scoped editor drafts and saved views. Firebase supplies scoped names."
@@ -932,6 +936,20 @@
       ],
       "state": "observed"
     },
+    "organizationCurriculum": {
+      "actor": "Current verified organization account with expected-session account match. Commands require exact Origin and CSRF.",
+      "workspace": "Current owner or administrator membership in an approved organization workspace grants academic access.",
+      "object": "Draft and view are member-scoped. Confirmation pins the current cohort revision and published source digest. Command receipts and audit commit with the assignment.",
+      "source": "The shared catalogue projects published topic metadata and safe official source links. History retains the assignment reference when that source changes.",
+      "consent": "The selected cohort is explicitly scoped to the approved workspace. No personal learning records are projected.",
+      "stores": [
+        "organizationCurriculum",
+        "organizationCohorts",
+        "organizationAudit",
+        "auth"
+      ],
+      "state": "observed"
+    },
     "organizationCohorts": {
       "actor": "Current verified organization account with expected-session account match. Commands require exact Origin and CSRF.",
       "workspace": "Current owner or administrator membership in an approved non-personal workspace grants academic access.",
@@ -1579,6 +1597,13 @@
       "profile": "organizationCohorts",
       "controller": "CohortController",
       "sourceFile": "backend/upstream/backend/src/organization/cohort.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "GET /api/workspaces/:workspaceId/organization/curriculum",
+      "profile": "organizationCurriculum",
+      "controller": "OrganizationCurriculumController",
+      "sourceFile": "backend/upstream/backend/src/organization/organization-curriculum.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -2265,6 +2290,13 @@
       "profile": "organizationCohorts",
       "controller": "CohortController",
       "sourceFile": "backend/upstream/backend/src/organization/cohort.controller.ts",
+      "exposure": "registered-controller"
+    },
+    {
+      "route": "POST /api/workspaces/:workspaceId/organization/curriculum",
+      "profile": "organizationCurriculum",
+      "controller": "OrganizationCurriculumController",
+      "sourceFile": "backend/upstream/backend/src/organization/organization-curriculum.controller.ts",
       "exposure": "registered-controller"
     },
     {
@@ -3489,6 +3521,10 @@
       "sha256Lf": "1c41f21af662f2671ae3206a090b026affb2fd003c909353cfb65b8359ddb85b"
     },
     {
+      "file": "backend/upstream/backend/src/organization/organization-curriculum.controller.ts",
+      "sha256Lf": "cc54fe7e631e6776282386d181ac21c2a34fb7da2967bc48c30250475bc4971a"
+    },
+    {
       "file": "backend/upstream/backend/src/invitations/product-invitation.controller.ts",
       "sha256Lf": "40aae7c7784d238592803fb9a42239833153aceb19446430b355f0266944e2c9"
     },
@@ -3546,7 +3582,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.module.ts",
-      "sha256Lf": "330f4257ab8445dc893c7a0225ddf68c98cf8c8538bce57f8e7f70f85c8c623e"
+      "sha256Lf": "fd75c1fff0c900538b97ef1dc23385215beb7e295472471033df59623b45bc0d"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/request-authority.ts",
@@ -3554,7 +3590,7 @@
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/firebase-product.service.ts",
-      "sha256Lf": "b53f5e43f3593a36e355c2dc251af53f7c8cd5a50b840249f12de1c7658e69b7"
+      "sha256Lf": "50a2b2983a2658a310d0a5e1c16e4e40724a200e7e1df1fb1c65290b9aa9df98"
     },
     {
       "file": "backend/upstream/backend/src/auth/firebase-product/account-storage.ts",
@@ -3690,7 +3726,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-contract.ts",
-      "sha256Lf": "f170ed8eae523d05dbcbb7585391661417962bb78a8e3738b03f2ce846a92900"
+      "sha256Lf": "340ef40376287a8a0988e5a3061249f4af5249e7bdac62fb7c5dfc83e69d5363"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-database.ts",
@@ -3722,7 +3758,7 @@
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-curriculum.ts",
-      "sha256Lf": "04593407d49b405eda83c953cc06d32bbc347b487b76be2bf03064c741c32f9b"
+      "sha256Lf": "1daad55c61241c3363004d4658209ed14c741840a3d0e0d96d21571220d01f95"
     },
     {
       "file": "backend/upstream/backend/src/classroom/classroom-teaching.service.ts",
@@ -3922,11 +3958,11 @@
     },
     {
       "file": "backend/upstream/backend/src/organization/organization.contract.ts",
-      "sha256Lf": "51651b1f3a9231fc6e2387b72477e6fb6a407aa44f240f1e27c359b0da8ac66f"
+      "sha256Lf": "6c6dc6923334a6c2bab2131bb1bc25ae9fe3a00a72a4b77504f9343d4ce64195"
     },
     {
       "file": "backend/upstream/backend/src/organization/organization.service.ts",
-      "sha256Lf": "9ccbb79c342db1526b9f2aeebcdfde7000f387fb62c2eb23bbf757b322553c99"
+      "sha256Lf": "5cb2cdbeeb9bae67582bb89bc8c42ef421c627c7c6b0eba3021b9a1f8443dfc2"
     },
     {
       "file": "backend/upstream/backend/src/organization/seat-request.contract.ts",
@@ -3942,7 +3978,15 @@
     },
     {
       "file": "backend/upstream/backend/src/organization/cohort.service.ts",
-      "sha256Lf": "fd21c12a43b9f7dc17cb0fca33899b62f3010b5f9dda7993ddb0a7febc6dda69"
+      "sha256Lf": "670b0c3a0d220f6e8cf203bb0fd3b1c4b78d395c8dd21c65561895231a01e47a"
+    },
+    {
+      "file": "backend/upstream/backend/src/organization/organization-curriculum.contract.ts",
+      "sha256Lf": "f15fb3bd02fce0f492a76aae0dc969e56075ded4209e632ed47acf915421c6f8"
+    },
+    {
+      "file": "backend/upstream/backend/src/organization/organization-curriculum.service.ts",
+      "sha256Lf": "7f701c542d3c8a98a4d19cc59e03b145849fbacc3f19adc192458fe06f64cdef"
     },
     {
       "file": "backend/upstream/backend/src/privacycore/privacy-jobs.service.ts",
@@ -4018,15 +4062,15 @@
     },
     {
       "file": "backend/upstream/backend/src/platform/production-readiness.ts",
-      "sha256Lf": "191e97f37d280cf466cfa3504b1e90485357be61975d39693b3f8e412479fb3e"
+      "sha256Lf": "2c8f91f8ad8522d6b78bebc048f0de3de24d6e9f8a6344e1ff4667a5f20eaa24"
     },
     {
       "file": "integration/contracts/product-surface-review.json",
-      "sha256Lf": "1cf870d62ee17e7368aa092d86b1944978a838e57685d3a0d78f80a1f133bee3"
+      "sha256Lf": "630bfb2f93e03c1b3c878cc9d7d67de0370a5fecddcfdd910cbaad76633d2fdd"
     },
     {
       "file": "integration/contracts/request-limits.v1.json",
-      "sha256Lf": "d43b6edece7be4a2196ba1aebefe3a6c3cc0060570d1fb640cbb9ba151190e00"
+      "sha256Lf": "be5aeedc2ef12d9bdaff1ccdcb64df0af6d148f5f8bc17916f47c5d8e58aa691"
     },
     {
       "file": "integration/contracts/v1/openapi.json",

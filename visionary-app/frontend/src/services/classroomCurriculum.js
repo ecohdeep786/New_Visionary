@@ -59,10 +59,15 @@ export const confirmedAssignedCurriculum = value => value == null ||
   (value.status === 'unavailable' && Boolean(curriculumReference(value.reference)) &&
     value.topic === undefined && value.source === undefined && value.release === undefined);
 
+export { releaseId as publishedReleaseId, topicId as publishedTopicId, validMaterial as validCurriculumMaterial };
+
 export function confirmedCatalog(value, request) {
-  if (value.role !== 'teacher' || value.releaseId !== request.releaseId || value.topicId !== request.topicId ||
-      value.query !== request.query || value.after !== request.after ||
-      !Array.isArray(value.releases) || value.releases.length > 20 || !value.releases.every(validRelease) ||
+  return value.role === 'teacher' && value.releaseId === request.releaseId && value.topicId === request.topicId &&
+    value.query === request.query && value.after === request.after && confirmedPublishedCatalog(value, request);
+}
+
+export function confirmedPublishedCatalog(value, request) {
+  if (!value || !request || !Array.isArray(value.releases) || value.releases.length > 20 || !value.releases.every(validRelease) ||
       !Array.isArray(value.topics) || value.topics.length > 20 || !value.topics.every(validTopic)) return false;
   if (!request.releaseId) {
     return value.release === null && value.material === null && value.topics.length === 0 &&

@@ -185,6 +185,14 @@
       "followUp": ["SCOPE-06", "SYNC-02"],
       "endpoints": ["GET /api/workspaces/:workspaceId/organization/people","GET /api/workspaces/:workspaceId/organization/audit","POST /api/workspaces/:workspaceId/organization/audit/position"]
     },
+    "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Renders the published catalogue, selected source, cohort assignment draft and history. The confirmed assignment pins both the approved source and cohort revision.",
+      "followUp": ["SCOPE-06", "SYNC-02"],
+      "endpoints": ["GET /api/workspaces/:workspaceId/organization/curriculum", "POST /api/workspaces/:workspaceId/organization/curriculum"]
+    },
     "frontend/src/components/dashboard/AccountCohorts.jsx": {
       "profile": "authenticated-account",
       "state": "connected",

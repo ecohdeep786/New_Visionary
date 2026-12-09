@@ -8,6 +8,7 @@ import WorkspaceIntro from '@/components/dashboard/WorkspaceIntro';
 import WorkspaceEmptyState from '@/components/dashboard/WorkspaceEmptyState';
 import WorkspaceDetails from '@/components/dashboard/WorkspaceDetails';
 import AccountCohorts from '@/components/dashboard/AccountCohorts';
+import AccountOrganizationCurriculum from '@/components/dashboard/AccountOrganizationCurriculum';
 import { useAuth } from '@/lib/AuthContext';
 
 export default function OrganizationRooms({ area }) {
@@ -16,15 +17,15 @@ export default function OrganizationRooms({ area }) {
   const org = key => organizationCopy(locale, key);
   const t = primaryWorkspaceCopy(locale);
   const unavailable = roomCopy(locale).unavailable;
-  if (area === 'curriculum' || area === 'library') return <div className="v-page" lang={locale}>
-    <header className="flex flex-wrap items-start justify-between gap-4"><div><h1 className="v-title">{org(area === 'curriculum' ? 'Reviewed curriculum templates' : 'Organization content')}</h1>
+  if (area === 'curriculum') return <AccountOrganizationCurriculum {...{ account, active, locale }} />;
+  if (area === 'library') return <div className="v-page" lang={locale}>
+    <header className="flex flex-wrap items-start justify-between gap-4"><div><h1 className="v-title">{org('Organization content')}</h1>
       <p className="v-muted mt-2">{org('Author, review and retain source versions before use.')}</p></div>
-      <button type="button" className="v-button primary" disabled aria-describedby="content-status">{org(area === 'curriculum' ? 'New curriculum template' : 'New content draft')}</button></header>
+      <button type="button" className="v-button primary" disabled aria-describedby="content-status">{org('New content draft')}</button></header>
     <WorkspaceDetails title={org('How it works')}><p className="v-muted">{org('Author, review and retain source versions before use.')}</p></WorkspaceDetails>
     <div className="v-filter-bar"><input className="v-field" disabled aria-label={org('Search content')} placeholder={org('Search content')} />
       <select aria-label={org('Content state')} className="v-field !w-auto" disabled>{['all','draft','submitted','changes','approved','archived'].map(state => <option key={state}>{org(state)}</option>)}</select></div>
     <section className="v-card"><h2 className="text-lg font-medium">{org('Content versions')}</h2><div id="content-status"><WorkspaceEmptyState illustration="document" title={org('Start with one sourced content draft.')} description={unavailable} /></div></section>
-    {area === 'curriculum' && <WorkspaceDetails title={org('Earlier subject drafts · unreviewed')}><p className="v-muted">{unavailable}</p></WorkspaceDetails>}
   </div>;
   if (area === 'cohorts') return <AccountCohorts {...{ account, active, locale }} />;
   const teaching = area === 'insights';
