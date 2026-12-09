@@ -412,12 +412,12 @@ function LessonPosition({ locale, preferText, scope, openPractice }) {
         <h2 id="resume-session-title" className="break-words text-2xl font-medium" lang={published?.locale ?? imported?.locale}>
           {published?.title ?? imported?.title ?? example?.title ?? conceptLabel(session.concept)}
         </h2>
-        <p className="v-muted mt-2" role="status">{imported && !closed
+        {!(published?.study && practice?.question === null) && <p className="v-muted mt-2" role="status">{imported && !closed
           ? deviceTransferCopy(locale, 'Your earlier draft is saved to your account. This lesson has no verified assessment.')
           : t(closed || session.phase === 'check_passed' || session.phase === 'review_suggested'
           ? phaseDescription(session.phase, session.status)
           : lastAssessment ? 'That choice did not pass the check.'
-            : 'Choose the part of this lesson you want to return to.')}</p>
+            : 'Choose the part of this lesson you want to return to.')}</p>}
       </div>
       {back}
     </div>

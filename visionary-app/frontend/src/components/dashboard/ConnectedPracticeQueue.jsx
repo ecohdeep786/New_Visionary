@@ -73,7 +73,9 @@ export default function ConnectedPracticeQueue({ locale }) {
     {showQueue && currentUnavailable && <p className="v-product-notice mt-5" role="alert">{t('Your unfinished practice could not be checked.')}</p>}
     {showQueue && stale && <p className="v-product-notice mt-5" role={state === 'paused-with-data' ? 'status' : 'alert'}>{t(state === 'paused-with-data' ? 'Could not refresh. The sessions below are from the last successful check.' : 'Some saved learning could not be checked. Retry before relying on this context.')}</p>}
     {showQueue && due.some(item => !item.practice) && <p className="v-product-notice mt-5" role="status">
-      <Info size={18} aria-hidden="true" /><span>{t('Some lessons are available for review while practice questions are being prepared.')}</span>
+      <Info size={18} aria-hidden="true" /><span>{t(due.some(item => item.practice)
+        ? 'Some lessons are available for review while practice questions are being prepared.'
+        : 'Practice questions are unavailable for these lessons.')}</span>
     </p>}
     {showQueue && (stale || currentUnavailable) && <div className="mt-4"><ProductAction busy={sessions.isFetching && !sessions.isPaused} onClick={() => sessions.refetch()}>{t('Try again')}</ProductAction></div>}
   </ProductPanel>;

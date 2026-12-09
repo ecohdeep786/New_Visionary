@@ -80,6 +80,7 @@ const entries = [
   ["This reading position could not be saved.","पढ़ने का यह स्थान सहेजा नहीं जा सका।","এই পড়ার অবস্থান সংরক্ষণ করা যায়নি।"],
   ["The reading save could not be confirmed. You can retry.","पढ़ने का स्थान सहेजने की पुष्टि नहीं हो सकी। आप फिर कोशिश कर सकते हैं।","পড়ার অবস্থান সংরক্ষণের নিশ্চয়তা পাওয়া যায়নি। আবার চেষ্টা করতে পারেন।"],
   ['Some lessons are available for review while practice questions are being prepared.', 'अभ्यास प्रश्न तैयार होने तक कुछ पाठ दोहराए जा सकते हैं।', 'অনুশীলনের প্রশ্ন প্রস্তুত হওয়ার সময় কিছু পাঠ আবার পড়া যাবে।'],
+  ['Practice questions are unavailable for these lessons.', 'इन पाठों के अभ्यास प्रश्न उपलब्ध नहीं हैं।', 'এই পাঠগুলোর অনুশীলনের প্রশ্ন উপলভ্য নেই।'],
   ['Your choice is saved as a draft until you submit it.', 'जवाब जमा करने तक आपकी पसंद मसौदे के रूप में सहेजी जाती है।', 'উত্তর জমা দেওয়া পর্যন্ত আপনার পছন্দ খসড়া হিসেবে সংরক্ষিত হয়।'],
   ['Clear selection', 'चयन हटाएँ', 'নির্বাচন মুছুন'],
   ['Submit answer', 'उत्तर जमा करें', 'উত্তর জমা দিন'],
