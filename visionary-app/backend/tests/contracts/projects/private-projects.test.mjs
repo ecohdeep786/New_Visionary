@@ -14,7 +14,7 @@
  *      restoredFrom; history never rewrites.
  */
 import test from 'node:test';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { quarantine } from '../data-files/upload-fixture.mjs';
 import { fakePrivateBucket } from '../data-files/original-fixture.mjs';
 import roleFixture from '../data-01/postgres-fixture.cjs';
@@ -27,6 +27,12 @@ const { canonicalMigrations } = fixture.req('./dist/src/data/migration-registry.
 const { MigrationRunner } = fixture.req('./dist/src/data/migration-runner.js');
 const OWNER = { uid: 'uid_builder_1', workspaceId: 'ws_personal' };
 const OTHER = { uid: 'uid_stranger', workspaceId: 'ws_personal' };
+async function insertHistoricalProject(db, title, key) {
+  const id = 'prj_' + randomUUID();
+  await db.$executeRaw`INSERT INTO build_projects(id,owner_uid,workspace_id,create_key,initial_title,title)
+    VALUES (${id},${OWNER.uid},${OWNER.workspaceId},${key},${title},${title})`;
+  return id;
+}
 async function makeService(t) {
   const env = await fixture.stagingDatabase();
   t.after(() => env.close());
@@ -80,6 +86,32 @@ test('project creation pins a verified lesson and preserves its receipt across i
   assert.deepEqual(list.items.find(item => item.projectId === a.projectId)?.learningOrigin, expected);
   await assert.rejects(runtime.$executeRaw`UPDATE build_projects SET learning_origin=NULL WHERE id=${a.projectId}`);
   await assert.rejects(db.$executeRaw`UPDATE build_projects SET learning_origin='{"title":"Unverified"}'::jsonb WHERE id=${a.projectId}`);
+});
+
+test('migration 55 retains earlier project revisions and requires review on a populated database', async (t) => {
+  const env = await fixture.stagingDatabase();
+  t.after(() => env.close());
+  const all = canonicalMigrations(fixture.backend);
+  await new MigrationRunner(env.store(), all.filter(m => m.version < 55)).applyAll();
+  await env.db.person.create({ data: { uid: OWNER.uid } });
+  await env.db.workspace.create({ data: { id: OWNER.workspaceId, uid: OWNER.uid, name: 'Existing', slug: 'retained' } });
+  const projectId = await insertHistoricalProject(env.db, 'Existing draft', 'prior');
+  const original = '{"title":"Existing draft","body":"A prior revision."}';
+  const digest = createHash('sha256').update(original).digest('hex');
+  await env.db.$executeRaw`INSERT INTO build_revisions(project_id,revision_no,base_revision,save_key,payload_text,content_digest)
+    VALUES(${projectId},1,0,'first',${original},${digest})`;
+  await env.db.$executeRaw`UPDATE build_projects SET current_revision=1 WHERE id=${projectId}`;
+  await assert.rejects(new MigrationRunner(env.store(), all).applyAll(), /NON_EMPTY_STAGING_DENIED/);
+
+  const migration = all.find(item => item.version === 55);
+  await env.db.$transaction(async tx => {
+    for (const sql of migration.statements) await tx.$executeRawUnsafe(sql);
+  });
+  const stored = await new PrivateProjectService(env.db).current(projectId, OWNER);
+  assert.equal(stored.project.learningOrigin, undefined);
+  assert.deepEqual(stored.head.payload, JSON.parse(original));
+  assert.equal(stored.head.manifest.contentDigest, digest);
+  assert.ok(PrivateProjectService.verifyManifest(stored.head));
 });
 
 // ---------------------------------------------------------------------------
@@ -603,7 +635,7 @@ test('project upload associations migrate on a populated v18 database without gi
   await new MigrationRunner(env.store(), all.filter((m) => m.version <= 18)).applyAll();
   await env.db.person.create({ data: { uid: OWNER.uid } });
   await env.db.workspace.create({ data: { id: OWNER.workspaceId, uid: OWNER.uid, name: 'Existing', slug: 'existing' } });
-  const project = await new PrivateProjectService(env.db).createProject(OWNER, 'Existing project', 'prior');
+  const projectId = await insertHistoricalProject(env.db, 'Existing project', 'prior');
   const receipts = () => env.db.$queryRaw`SELECT * FROM "_visionary_migrations" WHERE version<=18 ORDER BY sequence`;
   const before = await receipts();
   const defaults = 'ALTER DEFAULT PRIVILEGES IN SCHEMA "' + env.schema + '" ';
@@ -614,7 +646,8 @@ test('project upload associations migrate on a populated v18 database without gi
   assert.equal((await runner.applyAll()).applied, 1);
   assert.equal((await runner.applyAll()).applied, 0);
   assert.deepEqual(await receipts(), before);
-  assert.equal((await new PrivateProjectService(env.db).current(project.projectId, OWNER)).project.title, 'Existing project');
+  const [project] = await env.db.$queryRaw`SELECT title FROM build_projects WHERE id=${projectId}`;
+  assert.equal(project.title, 'Existing project');
   assert.equal((await env.db.$queryRaw`SELECT COUNT(*)::int AS n FROM project_file_uploads`)[0].n, 0);
 });
 
@@ -865,14 +898,13 @@ test('v20 preserves populated v19 project file bindings and refuses unsafe defau
   await new MigrationRunner(env.store(),all.filter(m=>m.version<=19)).applyAll();
   await env.db.person.create({data:{uid:OWNER.uid}});
   await env.db.workspace.create({data:{id:OWNER.workspaceId,uid:OWNER.uid,slug:'old',name:'Existing workspace'}});
-  const svc=new PrivateProjectService(env.db);
-  const project=await svc.createProject(OWNER,'Existing draft','draft');
+  const projectId=await insertHistoricalProject(env.db,'Existing draft','draft');
   const {UploadService,PostgresFileStore}=fixture.req('./dist/src/file');
   const oldUploads = new UploadService(new PostgresFileStore(env.db),quarantine().store);
   const {id}=await oldUploads.createIntent({...OWNER,...uploadMetadata});
   await oldUploads.appendChunk(id,OWNER.uid,0,Buffer.from('hello'));
   await oldUploads.verify(id,OWNER.uid);
-  await env.db.$executeRaw`INSERT INTO project_file_uploads(upload_id,project_id,owner_uid,workspace_id,command_id) VALUES(${id},${project.projectId},${OWNER.uid},${OWNER.workspaceId},'existing')`;
+  await env.db.$executeRaw`INSERT INTO project_file_uploads(upload_id,project_id,owner_uid,workspace_id,command_id) VALUES(${id},${projectId},${OWNER.uid},${OWNER.workspaceId},'existing')`;
   const ledger=()=>env.db.$queryRaw`SELECT * FROM "_visionary_migrations" WHERE version<=19 ORDER BY sequence`;
   const before=await ledger();
   const defaults='ALTER DEFAULT PRIVILEGES IN SCHEMA "'+env.schema+'" ';
@@ -1041,8 +1073,7 @@ test('v21 preserves a populated v20 text revision and rejects broad reader acces
   await new MigrationRunner(env.store(),all.filter(m=>m.version<=20)).applyAll();
   await env.db.person.create({data:{uid:OWNER.uid}});
   await env.db.workspace.create({data:{id:OWNER.workspaceId,uid:OWNER.uid,slug:'existing',name:'Existing'}});
-  const service = new PrivateProjectService(env.db);
-  const {projectId} = await service.createProject(OWNER,'Existing','original');
+  const projectId = await insertHistoricalProject(env.db,'Existing','original');
   const text = JSON.stringify({body:'Original writing',title:'Existing'});
   const hash = createHash('sha256').update(text).digest('hex');
   await env.db.$executeRaw`INSERT INTO build_revisions(project_id,revision_no,base_revision,save_key,payload_text,content_digest)
@@ -1058,11 +1089,12 @@ test('v21 preserves a populated v20 text revision and rejects broad reader acces
   assert.equal((await runner.applyAll()).applied,1);
   assert.equal((await runner.applyAll()).applied,0);
   assert.deepEqual(await priorLedger(),before);
-  const {head}=await service.current(projectId,OWNER);
-  assert.equal(head.payload.body,'Original writing');
-  assert.equal(head.manifest.contentDigest,hash);
-  assert.equal(head.files,undefined);
-  assert.ok(PrivateProjectService.verifyManifest(head));
+  const [head]=await env.db.$queryRaw`SELECT payload_text,content_digest,files_digest FROM build_revisions
+    WHERE project_id=${projectId} AND revision_no=1`;
+  assert.equal(head.payload_text,text);
+  assert.equal(head.content_digest,hash);
+  assert.equal(head.files_digest,null);
+  assert.equal((await env.db.$queryRaw`SELECT COUNT(*)::int AS n FROM build_revision_files WHERE project_id=${projectId}`)[0].n,0);
 });
 
 test('large private history pages fit their byte budget and resume with the last returned revision', () => {
