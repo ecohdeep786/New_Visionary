@@ -1,0 +1,68 @@
+diff --git a/visionary-app/backend/upstream/backend/prisma/schema.prisma b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+index cada845c..6203b30c 100644
+--- a/visionary-app/backend/upstream/backend/prisma/schema.prisma
++++ b/visionary-app/backend/upstream/backend/prisma/schema.prisma
+@@ -596,6 +596,8 @@ model LocalMigrationItem {
+ /// Explicit membership linking a person to a workspace with a role/purpose.
+ /// Unique constraint prevents duplicate membership; source/version are tracked.
+ model WorkspaceMembership {
++  organizationNotificationReads OrganizationNotificationRead[]
++  organizationNotificationPositions OrganizationNotificationPosition[]
+   organizationAnalyticsPositions OrganizationAnalyticsPosition[]
+   organizationCurriculumEditors OrganizationCurriculumEditor[]
+   organizationCohortMembers OrganizationCohortMember[]
+@@ -658,6 +660,8 @@ model Invitation {
+ }
+ 
+ model InstitutionApproval {
++  organizationNotificationReads OrganizationNotificationRead[]
++  organizationNotificationPositions OrganizationNotificationPosition[]
+   organizationAnalyticsSnapshots OrganizationAnalyticsSnapshot[]
+   organizationAnalyticsPositions OrganizationAnalyticsPosition[]
+   organizationCurriculumAssignments OrganizationCurriculumAssignment[]
+@@ -1256,7 +1260,45 @@ model FileUploadChunk {
+ /// Immutable audit events for security-sensitive operations. Retains the
+ /// owning UID and workspace scope; private details are redacted. IP addresses
+ /// have their last octet zeroed for IPv4.
++model OrganizationNotificationRead {
++  membershipId String @map("membership_id")
++  approvalId String @map("approval_id")
++  eventId String @map("event_id")
++  readAt DateTime @default(now()) @db.Timestamptz(3) @map("read_at")
++  membership WorkspaceMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
++  approval InstitutionApproval @relation(fields: [approvalId], references: [id], onDelete: Cascade)
++  event AuditEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
++
++  @@id([membershipId, approvalId, eventId])
++  @@index([eventId], map: "organization_notification_reads_event")
++  @@index([approvalId], map: "organization_notification_reads_approval")
++  @@map("organization_notification_reads")
++}
++
++model OrganizationNotificationPosition {
++  membershipId String @map("membership_id")
++  approvalId String @map("approval_id")
++  revision Int
++  filter String
++  afterId String? @map("after_id")
++  selectedId String? @map("selected_id")
++  scrollTop Int @default(0) @map("scroll_top")
++  membership WorkspaceMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
++  approval InstitutionApproval @relation(fields: [approvalId], references: [id], onDelete: Cascade)
++  after AuditEvent? @relation("OrganizationNotificationPage", fields: [afterId], references: [id], onDelete: SetNull)
++  selected AuditEvent? @relation("OrganizationNotificationSelection", fields: [selectedId], references: [id], onDelete: SetNull)
++
++  @@id([membershipId, approvalId])
++  @@index([approvalId], map: "organization_notification_positions_approval")
++  @@index([afterId], map: "organization_notification_positions_after")
++  @@index([selectedId], map: "organization_notification_positions_selected")
++  @@map("organization_notification_positions")
++}
++
+ model AuditEvent {
++  organizationNotificationReads OrganizationNotificationRead[]
++  organizationNotificationPages OrganizationNotificationPosition[] @relation("OrganizationNotificationPage")
++  organizationNotificationSelections OrganizationNotificationPosition[] @relation("OrganizationNotificationSelection")
+   id          String       @id @default(cuid())
+   uid         String
+   workspaceId String?

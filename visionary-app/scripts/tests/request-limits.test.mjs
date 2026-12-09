@@ -23,6 +23,7 @@ const controllerPaths = [
   'organization/cohort.controller.ts',
   'organization/organization-curriculum.controller.ts',
   'organization/organization-analytics.controller.ts',
+  'organization/organization-notifications.controller.ts',
   'consent/product-consent.controller.ts',
   'projects/projects.controller.ts',
   'classroom/classroom.controller.ts',

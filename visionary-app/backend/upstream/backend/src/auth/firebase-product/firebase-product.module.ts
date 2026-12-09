@@ -35,6 +35,8 @@ import { OrganizationCurriculumController } from '../../organization/organizatio
 import { OrganizationCurriculumService } from '../../organization/organization-curriculum.service';
 import { OrganizationAnalyticsController } from '../../organization/organization-analytics.controller';
 import { OrganizationAnalyticsService } from '../../organization/organization-analytics.service';
+import { OrganizationNotificationsController } from '../../organization/organization-notifications.controller';
+import { OrganizationNotificationsService } from '../../organization/organization-notifications.service';
 import { PrivacyJobsController } from '../../privacycore/privacy-jobs.controller';
 import { PrivacyJobsService } from '../../privacycore/privacy-jobs.service';
 import { Module } from '@nestjs/common';
@@ -91,7 +93,7 @@ import { ProductOverviewStore } from '../../overview/product-overview.store';
     ProductConsentController, ProductInvitationController, PrivacyPolicyController, PrivacyJobsController, FirebaseProductController, BillingController,
     AccountController, FeedbackController, KnowledgeProjectionController, LearningController, LearningResumeController, LearningPracticeController, LearningExamplesController,
     LearningLibraryController, LearningHistoryController, LocalMigrationController, PersonalCurriculumController, PersonalWorkspaceController,
-    GuideController, IntelligenceStatusController, ClassroomController, CareerController, PortfolioController, NotificationController, SupportController, OrganizationController, SeatRequestController, CohortController, OrganizationCurriculumController, OrganizationAnalyticsController,
+    GuideController, IntelligenceStatusController, ClassroomController, CareerController, PortfolioController, NotificationController, SupportController, OrganizationController, SeatRequestController, CohortController, OrganizationCurriculumController, OrganizationAnalyticsController, OrganizationNotificationsController,
   ],
   providers: [
     AccountPreferenceService, ActivityService, ContinuityQueryService, ProductProjects, WorkspaceRuntimeConnection, WorkspaceMembershipService, ProductOverviewStore,
@@ -100,7 +102,7 @@ import { ProductOverviewStore } from '../../overview/product-overview.store';
     RazorpayProvider, FeedbackService, KnowledgeProjectionService, LearningService, LearningWorkspaceAccess, PersonalCurriculumService,
     LocalMigrationService, PersonalWorkspaceService, GuideService, IntelligenceGateway, ClassroomDatabase, ClassroomService, ClassworkService, ClassroomHomeService,
     ClassroomGradebookService, ClassworkStudyService, ClassroomCurriculumService, ClassroomTeachingService,
-    CareerDatabase, CareerService, PortfolioService, AccountUpdatesStore, NotificationService, SupportService, OrganizationService, SeatRequestService, CohortService, OrganizationCurriculumService, OrganizationAnalyticsService,
+    CareerDatabase, CareerService, PortfolioService, AccountUpdatesStore, NotificationService, SupportService, OrganizationService, SeatRequestService, CohortService, OrganizationCurriculumService, OrganizationAnalyticsService, OrganizationNotificationsService,
   ],
 })
 export class FirebaseProductModule {}

@@ -26,6 +26,7 @@ import { SeatRequestController } from '../organization/seat-request.controller';
 import { CohortController } from '../organization/cohort.controller';
 import { OrganizationCurriculumController } from '../organization/organization-curriculum.controller';
 import { OrganizationAnalyticsController } from '../organization/organization-analytics.controller';
+import { OrganizationNotificationsController } from '../organization/organization-notifications.controller';
 import { OrganizationController } from '../organization/organization.controller';
 import { PrivacyJobsController } from '../privacycore/privacy-jobs.controller';
 
@@ -66,6 +67,7 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
   const cohorts = app.get(CohortController);
   const organizationCurriculum = app.get(OrganizationCurriculumController);
   const organizationAnalytics = app.get(OrganizationAnalyticsController);
+  const organizationNotifications = app.get(OrganizationNotificationsController);
   return async (req: Request): Promise<RenderedPage> => {
     const url = new URL(origin);
     const requested = req.originalUrl;
@@ -168,6 +170,9 @@ export function productPage(app: INestApplication, publicRoot: string, origin: s
         if (organizationPath) return organizationPath[2] === 'people'
           ? await organization.people(scoped, organizationPath[1], query) : await organization.audit(scoped, organizationPath[1], query);
         if (resource.pathname === '/account/privacy/requests') return await privacy.requests(scoped);
+        const notificationPath = /^\/workspaces\/([A-Za-z0-9_-]+)\/organization\/notifications(\/summary)?$/.exec(resource.pathname);
+        if (notificationPath) return notificationPath[2] ? await organizationNotifications.summary(scoped, notificationPath[1])
+          : await organizationNotifications.list(scoped, notificationPath[1], query);
         if (resource.pathname === '/account/notifications') return await notifications.inbox(scoped, query);
         if (resource.pathname === '/account/notifications/summary') return await notifications.summary(scoped);
         if (resource.pathname === '/account/support/cases') return await support.cases(scoped, query);

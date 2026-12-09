@@ -12,6 +12,8 @@ import { seatHistoryCursor, seatRequestsClient, seatRequestsKey } from './servic
 import { cohortSelection, cohortsClient, cohortsKey } from './services/organizationCohortsClient';
 import { organizationCurriculumClient, organizationCurriculumKey, organizationCurriculumSelection } from './services/organizationCurriculumClient';
 import { organizationAnalyticsClient, organizationAnalyticsKey, organizationAnalyticsSelection } from './services/organizationAnalyticsClient';
+import { organizationInboxAccess, organizationNoticeKey, organizationNoticeSelection, organizationNoticeSummaryKey,
+  organizationNotificationMode, organizationNotificationsClient } from './services/organizationNotificationsClient';
 import { auditSelection, orgAuditKey, organizationClient, orgPeopleKey, peopleSelection } from './services/organizationClient';
 import { careerClient, careerKey, careerSelection, loadCareerPage, portfolioKey, readPortfolio } from './services/careerClient';
 import { accountUpdatesClient, casesSelection, inboxKey, inboxSelection, loadSupportPage, noticeSummaryKey, supportKey } from './services/accountUpdatesClient';
@@ -137,9 +139,20 @@ async function learningPage(url, account, workspace, read, preference) {
   if (pathname === '/dashboard/privacy' && (account.account_features?.privacy_exports || account.account_features?.privacy_deletions)) {
     addQuery(privacyRequestsKey(uid), privacyRequestsClient(uid, currentAccount, read).status());
   }
+  const organizationNotifications = organizationNotificationMode(account);
+  if (organizationNotifications && organizationInboxAccess(workspace)) {
+    const client = organizationNotificationsClient(uid, workspaceId, currentAccount, read);
+    if (pathname === '/dashboard/notifications') {
+      const selection = organizationNoticeSelection(searchParams);
+      const inbox = client.list(selection);
+      addQuery(organizationNoticeKey(uid, workspaceId, selection), inbox);
+      addQuery(organizationNoticeSummaryKey(uid, workspaceId),
+        inbox.then(({ unread, through }) => ({ version: 1, uid, workspaceId, unread, through })));
+    } else addQuery(organizationNoticeSummaryKey(uid, workspaceId), client.summary());
+  }
   if (account.account_features?.notifications || account.account_features?.support_cases) {
     const client = accountUpdatesClient(uid, currentAccount, read);
-    if (account.account_features.notifications) {
+    if (account.account_features.notifications && !organizationNotifications) {
       const selection = inboxSelection(searchParams);
       if (pathname === '/dashboard/notifications') {
         const inbox = client.inbox(selection);

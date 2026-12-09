@@ -4,6 +4,7 @@ import { verifySeatRequestAccess } from '../organization/seat-request.service';
 import { verifyCohortAccess } from '../organization/cohort.service';
 import { verifyOrganizationCurriculumAccess } from '../organization/organization-curriculum.service';
 import { verifyOrganizationAnalyticsAccess } from '../organization/organization-analytics.service';
+import { verifyOrganizationNotificationsAccess } from '../organization/organization-notifications.service';
 import { verifyOrganizationAccess } from '../organization/organization.service';
 import { verifyCareerAccess } from '../career/career-database';
 import { verifyAccountUpdatesAccess } from '../notifications/account-updates.store';
@@ -249,6 +250,7 @@ export function productionReadiness(
         if (config.get('DATA_ORGANIZATION_COHORTS_ENABLED') === 'true') await verifyCohortAccess(tx);
         if (config.get('DATA_ORGANIZATION_CURRICULUM_ENABLED') === 'true') await verifyOrganizationCurriculumAccess(tx);
         if (config.get('DATA_ORGANIZATION_ANALYTICS_ENABLED') === 'true') await verifyOrganizationAnalyticsAccess(tx);
+        if (config.get('DATA_ORGANIZATION_NOTIFICATIONS_ENABLED') === 'true') await verifyOrganizationNotificationsAccess(tx);
         if (config.get('DATA_CAREER_ENABLED') === 'true') await verifyCareerAccess(tx);
         if (config.get('DATA_NOTIFICATIONS_ENABLED') === 'true') await verifyAccountUpdatesAccess(tx, 'notifications');
         if (config.get('DATA_SUPPORT_CASES_ENABLED') === 'true') await verifyAccountUpdatesAccess(tx, 'support');

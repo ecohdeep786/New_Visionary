@@ -5,6 +5,8 @@ import AccountOrganization from '@/components/dashboard/AccountOrganization';
 import { roomCopy } from '@/lib/roomCopy';
 import WorkspaceDetails from '@/components/dashboard/WorkspaceDetails';
 import AccountNotificationInbox from '@/components/dashboard/AccountNotificationInbox';
+import AccountOrganizationNotifications from '@/components/dashboard/AccountOrganizationNotifications';
+import { organizationNotificationMode } from '@/services/organizationNotificationsClient';
 import { useAuth } from '@/lib/AuthContext';
 
 export default function AccountWorkspaceUpdates({ audit = false }) {
@@ -13,6 +15,7 @@ export default function AccountWorkspaceUpdates({ audit = false }) {
   const t = roleNotificationCopy(locale);
   const unavailable = roomCopy(locale).unavailable;
   if (audit) return <AccountOrganization area="audit" />;
+  if (organizationNotificationMode(user)) return <AccountOrganizationNotifications />;
   if (user?.account_features?.notifications === true) return <AccountNotificationInbox />;
   const parent = role === 'parent';
   return <div className="v-page" lang={locale}>

@@ -1,6 +1,20 @@
 import {roleNotificationCopy} from './roleNotificationCopy.js';
 
 const entries = [
+ ['Notification details','सूचना का विवरण','বিজ্ঞপ্তির বিবরণ'],
+ ['View notification','सूचना देखें','বিজ্ঞপ্তি দেখুন'],
+ ['Open notification','खुली सूचना','খোলা বিজ্ঞপ্তি'],
+ ['Notification list','सूचनाओं की सूची','বিজ্ঞপ্তির তালিকা'],
+ ['Notification pages','सूचनाओं के पृष्ठ','বিজ্ঞপ্তির পৃষ্ঠা'],
+ ['This organization notification is unavailable.','संगठन की यह सूचना उपलब्ध नहीं है।','প্রতিষ্ঠানের এই বিজ্ঞপ্তিটি উপলভ্য নেই।'],
+ ['Organization updates could not be refreshed.','संगठन के अपडेट ताज़ा नहीं हो सके।','প্রতিষ্ঠানের আপডেট হালনাগাদ করা যায়নি।'],
+ ['Refresh updates','अपडेट ताज़ा करें','আপডেট হালনাগাদ করুন'],
+ ['Refresh organization notifications to reopen the saved view.','सहेजा गया दृश्य खोलने के लिए संगठन की सूचनाएँ ताज़ा करें।','সংরক্ষিত দৃশ্য খুলতে প্রতিষ্ঠানের বিজ্ঞপ্তি হালনাগাদ করুন।'],
+ ['Your saved notification view changed. The current updates are shown.','सहेजा गया सूचना दृश्य बदल गया। वर्तमान अपडेट दिखाए गए हैं।','সংরক্ষিত বিজ্ঞপ্তির দৃশ্য বদলেছে। বর্তমান আপডেট দেখানো হচ্ছে।'],
+ ['Notifications marked as read.','सूचनाएँ पढ़ी हुई चिह्नित की गईं।','বিজ্ঞপ্তিগুলি পঠিত হিসেবে চিহ্নিত হয়েছে।'],
+ ['Open curriculum assignment','पाठ्यक्रम असाइनमेंट खोलें','পাঠ্যক্রমের নির্ধারিত কাজ খুলুন'],
+ ['Open analytics snapshot','विश्लेषण स्नैपशॉट खोलें','বিশ্লেষণের স্ন্যাপশট খুলুন'],
+ ['Open seat requests','सीट अनुरोध खोलें','আসনের অনুরোধ খুলুন'],
  ['Organization settings','संगठन की सेटिंग्स','প্রতিষ্ঠানের সেটিংস'],['School','विद्यालय','বিদ্যালয়'],['Coaching organization','कोचिंग संगठन','কোচিং প্রতিষ্ঠান'],['Company','कंपनी','কোম্পানি'],['Nonprofit organization','गैर-लाभकारी संगठन','অলাভজনক প্রতিষ্ঠান'],
  ['Unsaved organization settings recovered. Review their effects before saving.','संगठन की असहेजी सेटिंग्स वापस मिलीं। सहेजने से पहले उनका प्रभाव देखें।','প্রতিষ্ঠানের অসংরক্ষিত সেটিংস উদ্ধার হয়েছে। সংরক্ষণের আগে প্রভাব দেখুন।'],
  ['Latest organization settings loaded; this tab’s edits discarded.','संगठन की नवीनतम सेटिंग्स पढ़ी गईं; इस टैब के बदलाव हटाए गए।','প্রতিষ্ঠানের সর্বশেষ সেটিংস পড়া হয়েছে; এই ট্যাবের পরিবর্তন বাতিল হয়েছে।'],

@@ -193,6 +193,14 @@
       "followUp": ["SCOPE-06", "SYNC-02"],
       "endpoints": ["GET /api/workspaces/:workspaceId/organization/analytics", "GET /api/workspaces/:workspaceId/organization/insights", "POST /api/workspaces/:workspaceId/organization/analytics/position"]
     },
+    "frontend/src/components/dashboard/AccountOrganizationNotifications.jsx": {
+      "profile": "authenticated-account",
+      "state": "connected",
+      "execution": "server",
+      "reason": "Renders workspace activity and restores read state, cursor, selected notification and scroll position against current organization authority.",
+      "followUp": ["SCOPE-06", "SYNC-02"],
+      "endpoints": ["GET /api/workspaces/:workspaceId/organization/notifications", "GET /api/workspaces/:workspaceId/organization/notifications/summary", "POST /api/workspaces/:workspaceId/organization/notifications"]
+    },
     "frontend/src/components/dashboard/AccountOrganizationCurriculum.jsx": {
       "profile": "authenticated-account",
       "state": "connected",

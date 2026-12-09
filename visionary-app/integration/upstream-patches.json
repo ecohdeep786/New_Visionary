@@ -884,6 +884,22 @@
           "afterSha256": "60a58cc115d6beef19df3326c9cd9ff45ba10c2a411478f7b877760644379783"
         }
       ]
+    },
+    {
+      "id": "2026-12-09-organization-notifications",
+      "date": "2026-12-09",
+      "decision": "Desktop master blueprint, sections 6.9–6.10 and WP-08–WP-09.",
+      "reason": "Persist organization read receipts and resumable inbox positions.",
+      "diff": "integration/upstream-patches/2026-12-09-organization-notifications.patch",
+      "diffSha256": "5eb830b62d54165eabf6b4688475f33c88b9d7bdba97399d9a9ceb992f6501c1",
+      "files": [
+        {
+          "source": "backend",
+          "path": "backend/prisma/schema.prisma",
+          "beforeSha256": "60a58cc115d6beef19df3326c9cd9ff45ba10c2a411478f7b877760644379783",
+          "afterSha256": "cdd085b40a5138477f8c0001cc17e170cdb881e0213f4fa67ce8d2e8eddada83"
+        }
+      ]
     }
   ]
 }
