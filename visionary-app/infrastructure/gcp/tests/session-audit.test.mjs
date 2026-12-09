@@ -84,6 +84,11 @@ test('anonymous authority boundaries refuse 401 no-store', async () => {
 test('the CSP must pin exactly the reviewed auth domains', async () => {
   const good = urlFetch([['/login', respond(200, { 'content-security-policy': csp }, '<!doctype html>')]]);
   assert.equal((await auditAuthorizedAuthDomains(good)).pass, true);
+  const withWorkspaceFrame = csp + ' ' + expected.origin + '/api/workspaces/';
+  const workspaceFrame = urlFetch([['/login', respond(200, { 'content-security-policy': withWorkspaceFrame }, '<!doctype html>')]]);
+  assert.equal((await auditAuthorizedAuthDomains(workspaceFrame)).pass, true);
+  const wideOrigin = urlFetch([['/login', respond(200, { 'content-security-policy': csp + ' ' + expected.origin }, '<!doctype html>')]]);
+  assert.match((await auditAuthorizedAuthDomains(wideOrigin)).detail, /unreviewed source/);
   const missing = urlFetch([['/login', respond(200, { 'content-security-policy': csp.replace(' https://securetoken.googleapis.com', '') }, '<!doctype html>')]]);
   assert.match((await auditAuthorizedAuthDomains(missing)).detail, /missing reviewed auth hosts: securetoken\.googleapis\.com/);
   // a wildcard or scheme-wildcard source defeats the host allowlist entirely

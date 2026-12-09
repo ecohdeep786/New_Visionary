@@ -131,7 +131,7 @@ export async function auditAuthorizedAuthDomains(fetchImpl = fetch, origin = exp
   const approved = [
     ['connect-src', authSources(expected.authConnectHosts), ["'self'", 'https://api.razorpay.com', 'https://checkout.razorpay.com',
       'https://lumberjack.razorpay.com', 'https://www.google.com/recaptcha/', 'https://www.gstatic.com/recaptcha/']],
-    ['frame-src', authSources(expected.authFrameHosts), ['https://api.razorpay.com', 'https://checkout.razorpay.com',
+    ['frame-src', authSources(expected.authFrameHosts), [origin + '/api/workspaces/', 'https://api.razorpay.com', 'https://checkout.razorpay.com',
       'https://www.google.com/recaptcha/', 'https://recaptcha.google.com/recaptcha/']],
   ];
   const directives = csp.split(';').map(value => value.trim().split(/\s+/));
@@ -145,7 +145,7 @@ export async function auditAuthorizedAuthDomains(fetchImpl = fetch, origin = exp
     if (missing.length) return refuse(`CSP ${name} is missing reviewed auth hosts: ${missing.map(source => new URL(source).hostname).join(', ')}`);
     if (sources.some(source => !required.includes(source) && !optional.includes(source))) return refuse(`CSP ${name} contains an unreviewed source`);
   }
-  return pass('CSP connects/frames exactly the reviewed Firebase auth domains plus the reviewed payment/recaptcha hosts');
+  return pass('CSP permits the reviewed Firebase, payment and reCAPTCHA hosts and the scoped Visionary workspace frame path');
 }
 
 // Source-level cookie contract: the committed authority code must keep the

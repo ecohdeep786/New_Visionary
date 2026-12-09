@@ -54,15 +54,15 @@ export function configureProductionHttp(app: any, options: {
       next();
     });
   }
-  const csp = ["default-src 'self'", "base-uri 'self'", "object-src 'none'", "frame-ancestors 'none'", "form-action 'self'", "manifest-src 'self'", "img-src 'self' data: https://storage.googleapis.com", "font-src 'self'", "style-src 'self' 'unsafe-inline'", "script-src 'self' https://apis.google.com https://checkout.razorpay.com https://cdn.razorpay.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/", `frame-src https://${options.firebaseAuthDomain} https://api.razorpay.com https://checkout.razorpay.com https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/`, `connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://${options.firebaseAuthDomain} https://api.razorpay.com https://checkout.razorpay.com https://lumberjack.razorpay.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/`].join('; ');
+  // Sign-in and workspace navigation can keep the original document policy.
+  const workspaceFrames = options.origin + '/api/workspaces/';
+  const csp = ["default-src 'self'", "base-uri 'self'", "object-src 'none'", "frame-ancestors 'none'", "form-action 'self'", "manifest-src 'self'", "img-src 'self' data: https://storage.googleapis.com", "font-src 'self'", "style-src 'self' 'unsafe-inline'", "script-src 'self' https://apis.google.com https://checkout.razorpay.com https://cdn.razorpay.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/", `frame-src ${workspaceFrames} https://${options.firebaseAuthDomain} https://api.razorpay.com https://checkout.razorpay.com https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/`, `connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://${options.firebaseAuthDomain} https://api.razorpay.com https://checkout.razorpay.com https://lumberjack.razorpay.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/`].join('; ');
   const voiceCsp = options.microphone ? csp.replace("connect-src 'self'", "connect-src 'self' " + options.origin.replace(/^https:/, 'wss:')) : csp;
   app.use((req: Request, res: Response, next: NextFunction) => {
     res.setHeader('X-Visionary-Revision', options.releaseCommit);
     const microphone = options.microphone && /^\/dashboard(?:\/|$)/.test(req.path) ? '(self)' : '()';
     const documentCsp = microphone === '(self)' ? voiceCsp : csp;
-    // Client navigation to Build keeps the policy of the original dashboard document.
-    const dashboard = /^\/dashboard(?:\/|$)/.test(req.path);
-    res.set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Permissions-Policy': 'camera=(), geolocation=(), microphone=' + microphone, 'Cross-Origin-Opener-Policy': 'same-origin-allow-popups', 'Cross-Origin-Resource-Policy': 'same-origin', 'Content-Security-Policy': dashboard ? documentCsp.replace('frame-src ', "frame-src 'self' ") : documentCsp, 'Strict-Transport-Security': 'max-age=31536000' }); next();
+    res.set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Permissions-Policy': 'camera=(), geolocation=(), microphone=' + microphone, 'Cross-Origin-Opener-Policy': 'same-origin-allow-popups', 'Cross-Origin-Resource-Policy': 'same-origin', 'Content-Security-Policy': documentCsp, 'Strict-Transport-Security': 'max-age=31536000' }); next();
   });
   app.use('/api/billing/webhooks/razorpay', raw({ type: 'application/json', limit: '256kb' }));
   app.use(productJson); app.use(cookieParser());

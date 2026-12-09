@@ -174,7 +174,10 @@ try {
   assert.equal(ssr.status(), 200);
   assert.equal(ssr.headers()['x-visionary-revision'], commit);
   assert.match(ssr.headers()['cache-control'], /private, no-store/);
-  assert.match(ssr.headers()['content-security-policy'], /frame-src 'self'/);
+  const frameSources = response => response.headers()['content-security-policy'].split('; ').find(value => value.startsWith('frame-src '));
+  const loginDocument = await first.request.get('http://127.0.0.1:' + realm.apiPort + '/login');
+  assert.ok(frameSources(ssr).includes('https://' + new URL(realm.base).host + '/api/workspaces/'));
+  assert.equal(frameSources(loginDocument), frameSources(ssr));
   assert.match(await ssr.text(), /title="Interactive preview" sandbox="allow-scripts"/);
   const framed = await first.request.get(realm.base + frameUrl, { headers: { 'Sec-Fetch-Dest': 'iframe', 'Sec-Fetch-Site': 'same-origin' } });
   assert.equal(framed.status(), 200);
