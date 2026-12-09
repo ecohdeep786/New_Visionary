@@ -241,6 +241,7 @@ async function verifyInvitations({ admin, organization, professional, parent, re
   const accepted = professional.page.waitForResponse(response => new URL(response.url()).pathname === invitationBase + '/accept');
   await professional.page.getByRole('button', { name: 'Accept invitation', exact: true }).click();
   assert.equal((await accepted).status(), 201);
+  await professional.page.getByText('Invitation accepted. Your workspace membership is confirmed.', { exact: true }).waitFor();
   const delivery = pending.entries[0].id;
   const replay = await request(professional.page, professional.uid, invitationBase + '/accept', { token }, 201);
   assert.equal(replay.invitationId, delivery);
@@ -360,6 +361,17 @@ async function verifyOrganizationDelivery({ teacher, learner, parent, reviewer }
   assert.ok(!(await serverMarkup(learner.page, sourcePage)).includes(material.source.officialUrl));
   assert.equal((await read(audiences[2], memberRoute + assignmentQuery)).selected.id, assignmentId);
   await verifyMembershipRevocation({ admin, professional, returningProfessional, cohortId, assignmentId, sourcePage, material });
+  const reissued = await request(admin.page, admin.uid, invitationBase + '/issue',
+    { workspaceId, email: professional.email, role: 'MEMBER' }, 201);
+  await request(returningProfessional, professional.uid, invitationBase + '/accept', { token: reissued.token }, 201);
+  await returningProfessional.goto(base + '/dashboard/workspaces', { waitUntil: 'domcontentloaded' });
+  await returningProfessional.getByRole('button', { name: 'Leave Curriculum test school', exact: true }).click();
+  const leave = returningProfessional.getByRole('dialog', { name: 'Leave Curriculum test school?' });
+  await leave.getByRole('button', { name: 'Leave workspace', exact: true }).click();
+  await returningProfessional.getByRole('button', { name: 'Leave Curriculum test school', exact: true }).waitFor({ state: 'hidden' });
+  assert.equal(await store.workspaceMembership.findUnique({ where: { uid_workspaceId: { uid: professional.uid, workspaceId } } }), null);
+  assert.match(await serverMarkup(returningProfessional, '/dashboard/learn'), /Preparation request saved/);
+  note('A newly issued code restored only the approved workspace membership. The Professional left through Workspaces while retaining the private Learn request.');
   await command(admin, curriculum, { action: 'withdraw', expectedRevision: 1, assignmentId, confirmed: true });
   await read(audiences[0], memberRoute + assignmentQuery, 404);
   assert.deepEqual((await read(audiences[0], memberRoute + cohortQuery)).items, []);

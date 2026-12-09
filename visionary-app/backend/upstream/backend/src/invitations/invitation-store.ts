@@ -21,7 +21,7 @@ export class PostgresInvitationStore implements InvitationStore {
   private async workspace(tx: Tx, id: string) {
     const [w] = await tx.$queryRawUnsafe<any[]>('SELECT "id","uid","isPersonal" FROM "workspaces" WHERE "id"=$1 FOR UPDATE', id);
     if (!w || w.isPersonal) throw new InvitationPolicyError('unauthorized');
-    if (await tx.deletionTombstone.findFirst({ where: { uid: w.uid, OR: [{ resourceType: 'workspace', resourceId: id }, { resourceType: 'person' }] } })) throw new InvitationPolicyError('unauthorized');
+    if (await tx.deletionTombstone.findFirst({ where: { uid: w.uid, OR: [{ resourceType: 'workspace', resourceId: id }, { resourceType: 'person' }] }, select: { id: true } })) throw new InvitationPolicyError('unauthorized');
     return w;
   }
   private async anchor(tx: Tx, uid: string) {
@@ -93,7 +93,10 @@ export class PostgresInvitationStore implements InvitationStore {
       }, select: { id: true } });
       if (existing) throw new InvitationPolicyError('conflict');
       const id = 'iap_' + randomUUID().replaceAll('-', '');
-      await tx.institutionApproval.create({ data: { id, ...approval } });
+      await tx.institutionApproval.create({ data: {
+        id, workspaceId: approval.workspaceId, administratorUid: approval.administratorUid, reviewerUid: approval.reviewerUid,
+        evidenceRef: approval.evidenceRef, policy: approval.policy, approvedAt: approval.approvedAt, expiresAt: approval.expiresAt,
+      }, select: { id: true } });
       await this.audit(tx, workspace.uid, input.reviewerUid, workspace.id, 'institution.approved', 'institutionApproval', id);
       return { approvalId: id, expiresAt: approval.expiresAt };
     });
@@ -195,7 +198,7 @@ export class PostgresInvitationStore implements InvitationStore {
       if (i.status === 'REVOKED' || i.revokedAt) throw new InvitationPolicyError('revoked');
       if (i.status === 'EXPIRED') throw new InvitationPolicyError('expired');
       if (!['MEMBER', 'ADMIN'].includes(i.role)) throw new InvitationPolicyError('unauthorized');
-      if (await tx.deletionTombstone.findFirst({ where: { uid, OR: [{ resourceType: 'workspace', resourceId: i.workspaceId }, { resourceType: 'person' }] } })) throw new InvitationPolicyError('unauthorized');
+      if (await tx.deletionTombstone.findFirst({ where: { uid, OR: [{ resourceType: 'workspace', resourceId: i.workspaceId }, { resourceType: 'person' }] }, select: { id: true } })) throw new InvitationPolicyError('unauthorized');
       if (!i.institutionApprovalId) throw new InvitationPolicyError('unauthorized');
       await this.lockApproval(tx, workspace, i.institutionApprovalId);
       if (i.status === 'ACCEPTED') {
@@ -254,7 +257,7 @@ export class PostgresInvitationStore implements InvitationStore {
         id: invitationId, workspaceId, status: 'ACCEPTED', acceptedByUid: uid,
       } });
       if (!invitation?.institutionApprovalId) throw new InvitationPolicyError('not_found');
-      if (await tx.deletionTombstone.findFirst({ where: { uid, OR: [{ resourceType: 'workspace', resourceId: workspaceId }, { resourceType: 'person' }] } })) {
+      if (await tx.deletionTombstone.findFirst({ where: { uid, OR: [{ resourceType: 'workspace', resourceId: workspaceId }, { resourceType: 'person' }] }, select: { id: true } })) {
         throw new InvitationPolicyError('unauthorized');
       }
       await this.lockApproval(tx, workspace, invitation.institutionApprovalId);

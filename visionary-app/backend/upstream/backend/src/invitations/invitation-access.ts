@@ -16,6 +16,7 @@ export async function verifyInvitationAccess(tx: Prisma.TransactionClient) {
       AND NOT has_column_privilege('institution_approvals', 'workspaceId', 'UPDATE')
       AND NOT has_column_privilege('institution_approvals', 'expiresAt', 'UPDATE')
       AND NOT has_table_privilege('institution_approvals', 'DELETE,TRUNCATE,TRIGGER')
+      AND has_column_privilege('deletion_tombstones', 'resourceId', 'SELECT')
       AND has_column_privilege('workspace_memberships', 'source', 'INSERT')
       AND has_column_privilege('command_results', 'workspaceId', 'SELECT')
       AND has_column_privilege('command_results', 'workspaceId', 'INSERT')

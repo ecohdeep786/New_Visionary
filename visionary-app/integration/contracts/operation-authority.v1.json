@@ -5011,7 +5011,7 @@
     },
     {
       "file": "backend/upstream/backend/src/invitations/invitation-store.ts",
-      "sha256Lf": "737eaba16492438e244933a6e3f15903e93542a1965b0dad5450736444bf3d72"
+      "sha256Lf": "831fcd5f8604bbdfb5104fff769ee8f7d9ee16029e1506863367b4d2569eb4c6"
     },
     {
       "file": "backend/upstream/backend/src/invitations/institution-approval.ts",
