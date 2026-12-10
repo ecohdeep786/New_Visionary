@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import { useAuth } from '@/lib/AuthContext';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { classroomId, classroomLink, classroomRole, classroomSelection, gradebookParams, loadClassroomPage, reviewParams } from '@/services/classroomClient';
-import { earlierClassroomStudyLink } from '@/services/localMigrationClient';
+import { earlierClassroomStudyLink, earlierClassroomSubmissionLink } from '@/services/localMigrationClient';
 import { deviceTransferCopy } from '@/lib/deviceTransferCopy';
 import ClassroomStudyArchive from '@/components/dashboard/ClassroomStudyArchive';
 import { classroomCopy } from '@/lib/classroomCopy';
@@ -33,8 +33,9 @@ export default function AccountClassroom({ prepare = false }) {
   const key = JSON.stringify([ctx.personId, ctx.workspaceId]);
   const archiveAllowed = classroomRole(ctx.role) === 'learner' && workspace?.isPersonal && workspace.role === 'OWNER' &&
     account?.account_features?.classroom_study_transfer === true;
-  if (location.pathname === '/dashboard/classes' && params.get('view') === 'earlier-study') {
-    return <ClassroomStudyArchive key={key} scope={ctx} allowed={Boolean(archiveAllowed)} />;
+  const view = params.get('view');
+  if (location.pathname === '/dashboard/classes' && ['earlier-study', 'earlier-submissions'].includes(view)) {
+    return <ClassroomStudyArchive key={key + view} scope={ctx} allowed={Boolean(archiveAllowed)} submissions={view === 'earlier-submissions'} />;
   }
   return <ClassroomPage key={key} scope={ctx} prepare={prepare} archiveAllowed={archiveAllowed} />;
 }
@@ -168,9 +169,10 @@ function ClassroomList({ list, client, prepare, t, locale, scope, archiveAllowed
   return <>
     <header className="v-classroom-actions v-classroom-between">
       <h1 className="v-title">{t(prepare ? 'Prepare a lesson' : 'Your classes')}</h1>
-      {archiveAllowed && <ProductAction to={earlierClassroomStudyLink()}>
-        {deviceTransferCopy(locale, 'Earlier private study')}
-      </ProductAction>}
+      {archiveAllowed && <div className="v-classroom-actions">
+        <ProductAction to={earlierClassroomStudyLink()}>{deviceTransferCopy(locale, 'Earlier private study')}</ProductAction>
+        <ProductAction to={earlierClassroomSubmissionLink()}>{deviceTransferCopy(locale, 'Earlier classroom submissions')}</ProductAction>
+      </div>}
     </header>
     {prepare && <TeacherPreparation scope={scope} classes={list} client={client} t={t} locale={locale} />}
     <form className="v-card v-classroom-card" onSubmit={enter}>

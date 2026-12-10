@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { classroomAnswer, classroomId, preparationDraft, reviewDraft, writtenResponses } from '../classroom/classroom-contract';
+import { earlierClassroomSubmission } from './classroom-submission-transfer.contract';
 import { learningId } from '../learning/learning.contract';
 import { seatRequestId, seatSubmission } from '../organization/seat-request.contract';
 import { lessonRepresentation, resumeWorkspaceId } from '../learning/learning-resume.contract';
@@ -16,13 +17,13 @@ const reference = /^[A-Za-z0-9:._~-]{1,180}$/;
 const digest = /^sha256:[a-f0-9]{64}$/;
 const roles = ['student', 'professional', 'teacher', 'organization'] as const;
 const recordKinds = ['learningUnits', 'projectDrafts', 'guideConversations', 'classworkDrafts', 'classworkStudies', 'reviewDrafts',
-  'seatRequests', 'preparationDrafts', 'planDeferrals', 'stageRecords', 'mentorRecords', 'curriculumDrafts', 'careerDirections'] as const;
+  'seatRequests', 'preparationDrafts', 'planDeferrals', 'stageRecords', 'mentorRecords', 'curriculumDrafts', 'careerDirections', 'classworkSubmissions'] as const;
 const migrationDomains = { learningUnits: 'legacy-learning-v1', projectDrafts: 'legacy-project-draft-v1',
   guideConversations: 'legacy-guide-v1', classworkDrafts: 'legacy-classwork-v1', classworkStudies: 'legacy-classwork-study-v1',
   reviewDrafts: 'legacy-teacher-review-v1', seatRequests: 'legacy-organization-seat-v1',
   preparationDrafts: 'legacy-teacher-preparation-v1', planDeferrals: 'legacy-plan-deferral-v1',
   stageRecords: 'legacy-learning-stage-v1', mentorRecords: 'legacy-mentor-history-v1', curriculumDrafts: 'legacy-curriculum-draft-v1',
-  careerDirections: 'legacy-career-direction-v1' } as const;
+  careerDirections: 'legacy-career-direction-v1', classworkSubmissions: 'legacy-classroom-submission-v1' } as const;
 const projectStatuses = ['draft', 'in-progress', 'completed'] as const;
 export const earlierProjectVersionLimit = 100;
 const savedProjectTransferBytes = 192 * 1024;
@@ -414,6 +415,10 @@ export function migrationBatch(input: unknown) {
   if (Object.hasOwn(records, 'careerDirections')) {
     if (!Array.isArray(records.careerDirections) || records.careerDirections.length !== 1) throw invalid();
     return { ...batch, kind: 'careerDirections' as const, directions: [earlierCareerDirection(records.careerDirections[0])] };
+  }
+  if (Object.hasOwn(records, 'classworkSubmissions')) {
+    if (!Array.isArray(records.classworkSubmissions) || records.classworkSubmissions.length !== 1) throw invalid();
+    return { ...batch, kind: 'classworkSubmissions' as const, submissions: [earlierClassroomSubmission(records.classworkSubmissions[0])] };
   }
   const { learningUnits } = records;
   if (!Array.isArray(learningUnits) || !learningUnits.length || learningUnits.length > migrationBatchSize) throw invalid();

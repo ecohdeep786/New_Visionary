@@ -3,6 +3,7 @@ import { deviceCopyQuarantined, type DeviceCopyKind } from './legacyStorageGuard
 import { legacyMentorRecord, type MentorRecordKind } from './legacyMentorRecords.ts';
 import { curriculumGraphId, reviewCurriculumGraph, type DeviceCurriculumDraft } from './legacyCurriculumDrafts.ts';
 import { validWrittenQuestions, validWrittenResponses, writtenQuestionValues } from './classroomWrittenQuestions.ts';
+import { earlierAssignmentKey, earlierSubmissionKey, reviewLegacyClassroomSubmission, type ReviewedClassroomSubmission } from './legacyClassroomSubmissions.ts';
 export type { DeviceCurriculumDraft } from './legacyCurriculumDrafts.ts';
 
 function object(value: unknown): value is Record<string, unknown> { return Boolean(value && typeof value === 'object' && !Array.isArray(value)); }
@@ -865,7 +866,7 @@ export function exportEarlierDeviceGuide(review: DeviceGuideReview) {
 
 const classworkSteps = ['understand', 'respond', 'review'] as const;
 const classworkStorageKey = (uid: string) => 'visionary_classwork_drafts_v1:' + uid;
-const earlierAssignmentKey = 'visionary_entity_Assignment';
+
 
 function earlierWrittenAssignment(value: unknown, answers: Record<string, unknown>) {
  if (!object(value)) return null;
@@ -965,6 +966,80 @@ export function removeConfirmedDeviceClasswork(review: DeviceClassworkReview, tr
  } catch { return false; }
 }
 
+
+export function reviewDeviceClassroomSubmissions(uid: string, role: 'student' | 'professional') {
+ const { sourceWorkspaceId, workspaceBytes, blocked } = approvedDeviceWorkspace(uid, role, 'classworkSubmissions');
+ const review = { uid, role, sourceWorkspaceId, workspaceBytes, blocked, bytes: null as string | null,
+   assignmentBytes: null as string | null, rows: [] as ReviewedClassroomSubmission[], originals: [] as Record<string, unknown>[] };
+ if (!workspaceBytes) return review;
+ review.bytes = localStorage.getItem(earlierSubmissionKey);
+ if (review.bytes === null) return review;
+ let submissions: unknown;
+ try { submissions = JSON.parse(review.bytes); } catch { return { ...review, blocked: 1 }; }
+ if (!Array.isArray(submissions)) return { ...review, blocked: 1 };
+ review.originals = submissions.filter(row => object(row) && row.student_id === uid);
+ if (!review.originals.length) return review;
+
+ review.assignmentBytes = localStorage.getItem(earlierAssignmentKey);
+ let assignments: unknown;
+ try { assignments = JSON.parse(review.assignmentBytes ?? '[]'); } catch { assignments = []; }
+ const assignmentById = new Map<string, unknown>();
+ if (Array.isArray(assignments)) {
+   for (const row of assignments) if (object(row) && typeof row.id === 'string') {
+     assignmentById.set(row.id, assignmentById.has(row.id) ? null : row);
+   }
+ }
+ const byAssignment = new Map<unknown, number>();
+ const byId = new Map<unknown, number>();
+ for (const row of review.originals) {
+   byAssignment.set(row.assignment_id, (byAssignment.get(row.assignment_id) ?? 0) + 1);
+   byId.set(row.id, (byId.get(row.id) ?? 0) + 1);
+ }
+ for (const row of review.originals) {
+   const source = typeof row.assignment_id === 'string' ? assignmentById.get(row.assignment_id) : null;
+   const item = byAssignment.get(row.assignment_id) === 1 && byId.get(row.id) === 1 && reviewLegacyClassroomSubmission(row, source);
+   if (item) review.rows.push(item);
+   else review.blocked++;
+ }
+ review.rows.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+ return review;
+}
+
+export type DeviceClassroomSubmissionReview = ReturnType<typeof reviewDeviceClassroomSubmissions>;
+
+export function currentDeviceClassroomSubmissions(review: DeviceClassroomSubmissionReview) {
+ try {
+   return !deviceCopyQuarantined(review.sourceWorkspaceId, 'classworkSubmissions') &&
+     review.workspaceBytes !== null && review.bytes !== null && localStorage.getItem(workspaceKey) === review.workspaceBytes &&
+     localStorage.getItem(earlierSubmissionKey) === review.bytes && localStorage.getItem(earlierAssignmentKey) === review.assignmentBytes;
+ } catch { return false; }
+}
+
+export function exportDeviceClassroomSubmissions(review: DeviceClassroomSubmissionReview) {
+ if (!currentDeviceClassroomSubmissions(review)) throw Error('Review this device again before downloading.');
+ return { version: 1, submissions: review.originals };
+}
+
+export function removeConfirmedDeviceClassroomSubmissions(review: DeviceClassroomSubmissionReview, ids: string[]) {
+ if (!ids.length || new Set(ids).size !== ids.length || !ids.every(id => review.rows.some(row => row.id === id))) return false;
+ try {
+   if (!approvedDeviceWorkspace(review.uid, review.role, 'classworkSubmissions').workspaceBytes ||
+       localStorage.getItem(earlierAssignmentKey) !== review.assignmentBytes) return false;
+   const current: unknown = JSON.parse(localStorage.getItem(earlierSubmissionKey) ?? 'null');
+   if (!Array.isArray(current)) return false;
+   const safeIds = new Set(ids.filter(id => !review.rows.find(row => row.id === id)?.retain));
+   for (const id of safeIds) {
+     const saved = review.originals.find(row => row.id === id);
+     const actual = current.filter(row => object(row) && row.id === id && row.student_id === review.uid);
+     if (!saved || actual.length !== 1 || JSON.stringify(actual[0]) !== JSON.stringify(saved)) return false;
+   }
+   if (!safeIds.size) return true;
+   const rest = current.filter(row => !object(row) || row.student_id !== review.uid || typeof row.id !== 'string' || !safeIds.has(row.id));
+   if (rest.length) localStorage.setItem(earlierSubmissionKey, JSON.stringify(rest));
+   else localStorage.removeItem(earlierSubmissionKey);
+   return true;
+ } catch { return false; }
+}
 
 const reviewDraftPrefix = 'visionary_review_drafts_v1:';
 const reviewKeyPrefix = (sourceWorkspaceId: string) => reviewDraftPrefix + sourceWorkspaceId + ':';

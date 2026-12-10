@@ -202,6 +202,7 @@ export async function checkLocalMigrationAccess(tx: Prisma.TransactionClient, in
         WHERE conrelid=to_regclass('local_migration_items') AND conname='local_migration_items_kind_check'
         AND position('classworkDrafts' IN pg_get_constraintdef(oid))>0
         AND position('classworkStudies' IN pg_get_constraintdef(oid))>0
+        AND position('classworkSubmissions' IN pg_get_constraintdef(oid))>0
         AND position('reviewDrafts' IN pg_get_constraintdef(oid))>0
         AND position('preparationDrafts' IN pg_get_constraintdef(oid))>0 AND convalidated))
       AND (NOT ${includeClasswork} OR EXISTS (SELECT 1 FROM pg_constraint
@@ -219,7 +220,14 @@ export async function checkLocalMigrationAccess(tx: Prisma.TransactionClient, in
       AND (NOT ${includeClasswork} OR (has_table_privilege(to_regclass('earlier_classroom_studies'),'SELECT')
         AND has_table_privilege(to_regclass('earlier_classroom_studies'),'INSERT')
         AND NOT has_any_column_privilege(to_regclass('earlier_classroom_studies'),'UPDATE')
-        AND NOT has_table_privilege(to_regclass('earlier_classroom_studies'),'DELETE,TRUNCATE,TRIGGER'))) AS allowed`;
+        AND NOT has_table_privilege(to_regclass('earlier_classroom_studies'),'DELETE,TRUNCATE,TRIGGER')
+        AND has_table_privilege(to_regclass('earlier_classroom_submissions'),'SELECT')
+        AND has_table_privilege(to_regclass('earlier_classroom_submissions'),'INSERT')
+        AND NOT has_table_privilege(to_regclass('earlier_classroom_submissions'),'UPDATE,DELETE,TRUNCATE,TRIGGER')
+        AND has_column_privilege(to_regclass('earlier_classroom_submissions'),'confirmed_at','UPDATE')
+        AND NOT EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid=to_regclass('earlier_classroom_submissions')
+          AND attnum>0 AND NOT attisdropped AND attname<>'confirmed_at'
+          AND has_column_privilege(attrelid,attname,'UPDATE')))) AS allowed`;
   if (!access?.allowed) throw Error('Device transfer is unavailable.');
 }
 

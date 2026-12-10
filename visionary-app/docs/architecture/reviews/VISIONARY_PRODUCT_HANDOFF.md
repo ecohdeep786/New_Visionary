@@ -12,6 +12,18 @@ The signed-in server document reads work under the account, workspace and object
 
 Saves carry a command ID and expected revision where the operation edits an existing record. The editor confirms the save against a server read. Conflicting edits preserve the user's input for review. The browser can keep an open draft in memory while disconnected. Settings reads earlier browser data for a one-time transfer, verifies ownership and the server receipt, and clears matching reviewed copies. Account state stays with the account.
 
+## Role progress files
+
+Each file lists the internal screens, their purpose, the worktree evidence, required role connections and the remaining checks. The published baseline is commit `a392b9967`. The Student and Teacher files also identify the earlier Classroom submission work still in implementation. Hosted verification and the master file’s design review have their own open items.
+
+| Role | Progress file |
+| --- | --- |
+| Student | [Student product progress](product-progress/STUDENT_PRODUCT_PROGRESS.md) |
+| Teacher | [Teacher product progress](product-progress/TEACHER_PRODUCT_PROGRESS.md) |
+| Parent / Guardian | [Parent and Guardian product progress](product-progress/PARENT_PRODUCT_PROGRESS.md) |
+| Professional | [Professional product progress](product-progress/PROFESSIONAL_PRODUCT_PROGRESS.md) |
+| Organization | [Organization product progress](product-progress/ORGANIZATION_PRODUCT_PROGRESS.md) |
+
 ## Five role journeys
 
 | Role | Implemented journey and handoffs | In-app worktree preview |

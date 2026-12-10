@@ -42,6 +42,8 @@ GRANT SELECT (id, goal_id, project_id, project_revision, created_at, revoked_at)
 GRANT SELECT (id, uid, workspace_id, day, step_key) ON product.plan_deferrals TO ACCOUNT_EXPORT_WORKER_ROLE;
 GRANT SELECT (id, uid, workspace_id, snapshot, imported_at)
   ON product.earlier_classroom_studies TO ACCOUNT_EXPORT_WORKER_ROLE;
+GRANT SELECT (id,uid,workspace_id,title,snapshot,imported_at,confirmed_at)
+  ON product.earlier_classroom_submissions TO ACCOUNT_EXPORT_WORKER_ROLE;
 GRANT SELECT (id, uid, workspace_id, original, fields, revision, updated_at)
   ON product.stage_profile_drafts TO ACCOUNT_EXPORT_WORKER_ROLE;
 GRANT SELECT (id, uid, workspace_id, recorded_at, original)

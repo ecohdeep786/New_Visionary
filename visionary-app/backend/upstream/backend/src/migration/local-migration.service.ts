@@ -16,6 +16,8 @@ import { importDeviceConversation, verifyDeviceConversation } from './device-gui
 import { importDeviceReview, previewDeviceReviews, verifyDeviceReview, verifyDeviceReviewBatch } from './device-review-transfer';
 import { importDeviceSeat, previewDeviceSeats, readDeviceSeat, verifyDeviceSeat } from './device-seat-transfer';
 import { importDeviceStudy, readDeviceStudies, verifyDeviceStudy } from './device-study-transfer';
+import { confirmEarlierSubmissions, importEarlierSubmission, previewEarlierSubmissions, readEarlierSubmissions, verifyEarlierSubmissions } from './device-submission-transfer';
+import type { earlierSubmissionPreview, earlierSubmissionQuery } from './classroom-submission-transfer.contract';
 import { confirmStageTransitions, importStageRecords, readStageProfile, verifyStageRecords, writeStageProfileDraft } from './device-stage-transfer';
 import { confirmMentorRecords, earlierMentorHistory, importMentorRecords, mentorRestoreSettings, requireMentorRestore,
   updateMentorRestoreSettings, verifyMentorRecords } from './device-mentor-history';
@@ -46,7 +48,7 @@ function status(row: LocalMigration) {
     counts[batch.kind ?? lessonKind] += batch.count;
     return counts;
   }, { learningUnits: 0, projectDrafts: 0, guideConversations: 0, classworkDrafts: 0, classworkStudies: 0, reviewDrafts: 0,
-    seatRequests: 0, preparationDrafts: 0, planDeferrals: 0, stageRecords: 0, mentorRecords: 0, curriculumDrafts: 0, careerDirections: 0 });
+    seatRequests: 0, preparationDrafts: 0, planDeferrals: 0, stageRecords: 0, mentorRecords: 0, curriculumDrafts: 0, careerDirections: 0, classworkSubmissions: 0 });
   const counts = { learningUnits: totals.learningUnits,
     ...(totals.projectDrafts ? { projectDrafts: totals.projectDrafts } : {}),
     ...(totals.guideConversations ? { guideConversations: totals.guideConversations } : {}),
@@ -59,7 +61,8 @@ function status(row: LocalMigration) {
     ...(totals.stageRecords ? { stageRecords: totals.stageRecords } : {}),
     ...(totals.mentorRecords ? { mentorRecords: totals.mentorRecords } : {}),
     ...(totals.curriculumDrafts ? { curriculumDrafts: totals.curriculumDrafts } : {}),
-    ...(totals.careerDirections ? { careerDirections: totals.careerDirections } : {}) };
+    ...(totals.careerDirections ? { careerDirections: totals.careerDirections } : {}),
+    ...(totals.classworkSubmissions ? { classworkSubmissions: totals.classworkSubmissions } : {}) };
   return { version: 1, uid: row.uid, workspaceId: row.workspaceId, migrationId: row.id, sourceDigest: row.sourceDigest,
     status: row.completedAt ? 'complete' as const : 'in_progress' as const,
     createdAt: row.createdAt.toISOString(), counts,
@@ -202,6 +205,14 @@ export class LocalMigrationService {
           conversationId = conversation?.id;
         }
       }
+      let copiedClassworkSubmissions;
+      if (sourceDigest && transfer?.completedAt && receipt?.counts.classworkSubmissions && this.classworkAvailable(classworkEligible)) {
+        const items = await tx.localMigrationItem.findMany({ where: { migrationId: transfer.id, kind: 'classworkSubmissions' },
+          select: { objectId: true, sourceId: true, fingerprint: true } });
+        const originals = await verifyEarlierSubmissions(tx, { uid, workspaceId },
+          items.map(({ objectId, ...item }) => ({ id: objectId, ...item })), true);
+        copiedClassworkSubmissions = originals.map(({ id, sourceId, fingerprint }) => ({ id, sourceId, fingerprint }));
+      }
       let studyId: string | undefined;
       if (transfer?.completedAt && receipt?.counts.classworkStudies === 1 && this.classworkAvailable(classworkEligible)) {
         const item = await tx.localMigrationItem.findFirst({
@@ -277,6 +288,7 @@ export class LocalMigrationService {
         ...(mentorSettings && { mentorSettings, mentorClassroomEvidence: this.classworkAvailable(classworkEligible) }),
         ...(copiedMentorRecords && { copiedMentorRecords }),
         ...(copiedCurriculumDrafts && { copiedCurriculumDrafts }),
+        ...(copiedClassworkSubmissions && { copiedClassworkSubmissions }),
         ...(copiedPlanDeferrals && { copiedPlanDeferrals }), ...(copiedStageRecords && { copiedStageRecords }), transfer: receipt && {
         ...receipt, ...(conversationId && { conversationId }), ...(studyId && { studyId }), ...(review && { review }), ...(preparationId && { preparationId }),
       }, supported: { projectDrafts: projectTransfer, savedProjects: projectTransfer,
@@ -284,7 +296,7 @@ export class LocalMigrationService {
         ...(approval && { seatRequests: true }),
         ...(planDeferrals && { planDeferrals: true }), ...(personalLearner && { stageRecords: true }),
         ...(supportsCurriculumDrafts(role) && { curriculumDrafts: true }), ...(careerDirections && { careerDirections: true }),
-        ...(this.classworkAvailable(classworkEligible) && { classworkDrafts: true, classworkStudies: true }),
+        ...(this.classworkAvailable(classworkEligible) && { classworkDrafts: true, classworkStudies: true, classworkSubmissions: true }),
         ...(this.reviewAvailable(role) && { reviewDrafts: true, preparationDrafts: true }) } };
     });
   }
@@ -433,10 +445,31 @@ export class LocalMigrationService {
     });
   }
 
+  previewSubmissions(uid: string, { workspaceId, references }: ReturnType<typeof earlierSubmissionPreview>, classworkEligible: boolean) {
+    this.requireClasswork(classworkEligible);
+    return this.transaction(uid, async tx => {
+      await this.owner(tx, uid, workspaceId);
+      const matches = await previewEarlierSubmissions(tx, { uid, workspaceId }, references);
+      await this.owner(tx, uid, workspaceId);
+      return { version: 1, uid, workspaceId, matches };
+    });
+  }
+
+  earlierSubmissions(uid: string, query: ReturnType<typeof earlierSubmissionQuery>, classworkEligible: boolean) {
+    this.requireClasswork(classworkEligible);
+    const { workspaceId } = query;
+    return this.transaction(uid, async tx => {
+      await this.owner(tx, uid, workspaceId);
+      const page = await readEarlierSubmissions(tx, { uid, workspaceId }, query);
+      await this.owner(tx, uid, workspaceId);
+      return { version: 1, uid, workspaceId, ...page };
+    });
+  }
+
   begin(uid: string, plan: LocalMigrationPlan, classworkEligible = false, projectEligible = false, careerEligible = false) {
     if (plan.batches.some(entry => entry.kind === 'careerDirections')) this.requireCareerDirections(plan.role, careerEligible);
     if (plan.batches.some(entry => entry.kind === 'reviewDrafts' || entry.kind === 'preparationDrafts')) this.requireTeachingDrafts(plan.role);
-    if (plan.batches.some(entry => entry.kind === 'classworkDrafts' || entry.kind === 'classworkStudies')) this.requireClasswork(classworkEligible);
+    if (plan.batches.some(entry => entry.kind === 'classworkDrafts' || entry.kind === 'classworkStudies' || entry.kind === 'classworkSubmissions')) this.requireClasswork(classworkEligible);
     if (plan.batches.some(entry => entry.kind === 'projectDrafts') && (!projectEligible || !this.projects.available())) {
       throw new NotFoundException('Project draft transfer is unavailable.');
     }
@@ -473,25 +506,27 @@ export class LocalMigrationService {
     const keys = { migrationId, batchIndex };
     const records = request.kind === 'guideConversations' ? request.conversations
       : request.kind === 'classworkDrafts' ? request.classwork : request.kind === 'classworkStudies' ? request.studies
+        : request.kind === 'classworkSubmissions' ? request.submissions
         : request.kind === 'reviewDrafts' ? request.reviews : request.kind === 'seatRequests' ? request.seats
           : request.kind === 'preparationDrafts' ? request.preparations : request.kind === 'planDeferrals' ? request.deferrals
             : request.kind === 'stageRecords' ? request.stages : request.kind === 'mentorRecords' ? request.history
               : request.kind === 'curriculumDrafts' ? request.drafts
               : request.kind === 'careerDirections' ? request.directions
               : request.kind === 'projectDrafts' ? request.projects : request.units;
-    const classroom = kind === 'classworkDrafts' || kind === 'classworkStudies';
+    const classroom = kind === 'classworkDrafts' || kind === 'classworkStudies' || kind === 'classworkSubmissions';
     const planTransfer = kind === 'planDeferrals';
     const stageTransfer = kind === 'stageRecords';
     const mentorTransfer = kind === 'mentorRecords';
     const curriculumTransfer = kind === 'curriculumDrafts';
     const careerTransfer = kind === 'careerDirections';
     if (careerTransfer) this.requireCareerDirections(role, careerEligible);
-    const mentorClasses = request.kind === 'mentorRecords' ? mentorClassroomIds(request.history) : [];
+    const classIds = request.kind === 'mentorRecords' ? mentorClassroomIds(request.history)
+      : request.kind === 'classworkSubmissions' ? request.submissions.map(record => record.classId) : [];
     const lessonClassrooms = request.kind === 'learningUnits' ? request.units.flatMap(unit => unit.classroom ? [unit.classroom] : []) : [];
     const promotions = request.kind === 'stageRecords' ? stagePromotionReferences(request.stages) : [];
     if (mentorTransfer && !supportsMentorHistory(role)) throw new NotFoundException('This earlier Guide history is unavailable.');
     if (curriculumTransfer && !supportsCurriculumDrafts(role)) throw new NotFoundException('Earlier curriculum drafts are unavailable.');
-    if (mentorClasses.length || lessonClassrooms.length) this.requireClasswork(classworkEligible);
+    if (classIds.length || lessonClassrooms.length) this.requireClasswork(classworkEligible);
     if (promotions.length) this.requireClasswork(role === 'student' && classworkEligible);
     if (stageTransfer && !learnerStage(role)) throw new NotFoundException('Learning-stage transfer is unavailable.');
     if (planTransfer && !this.planTransferAvailable(role)) throw new NotFoundException('Daily plan transfer is unavailable.');
@@ -515,7 +550,7 @@ export class LocalMigrationService {
       const confirmed = manifest(row)[batchIndex];
       if (row.workspaceId !== targetWorkspaceId || row.sourceWorkspaceId !== sourceWorkspaceId) throw new ForbiddenException('Use the workspace approved for this transfer.');
       if (!confirmed || (confirmed.kind ?? lessonKind) !== kind || confirmed.count !== records.length || confirmed.digest !== migrationDigest(records)) throw changed();
-      if (!row.completedAt) await lockDeviceClassrooms(tx, owner, mentorClasses, promotions, lessonClassrooms);
+      if (!row.completedAt) await lockDeviceClassrooms(tx, owner, classIds, promotions, lessonClassrooms);
       const prior = await tx.localMigrationBatch.findUnique({ where: { migrationId_batchIndex: keys } });
       if (prior) {
         if (prior.commandId !== commandId) throw changed();
@@ -539,6 +574,7 @@ export class LocalMigrationService {
         }
         if (kind === 'guideConversations') await verifyDeviceConversation(tx, owner, entries[0], Boolean(row.completedAt));
         if (kind === 'classworkStudies') await verifyDeviceStudy(tx, owner, entries[0]);
+        if (kind === 'classworkSubmissions') await verifyEarlierSubmissions(tx, owner, entries, Boolean(row.completedAt));
         if (kind === 'seatRequests') await verifyDeviceSeat(tx, owner, entries[0]);
         if (kind === 'reviewDrafts' || kind === 'preparationDrafts') {
           const { id, sourceId, fingerprint } = entries[0];
@@ -590,6 +626,7 @@ export class LocalMigrationService {
         objectId: entry.id, fingerprint: entry.fingerprint })) });
       if (request.kind === 'guideConversations') await importDeviceConversation(tx, owner, entries[0], request.conversations[0]);
       if (request.kind === 'classworkStudies') await importDeviceStudy(tx, owner, entries[0], request.studies[0]);
+      if (request.kind === 'classworkSubmissions') await importEarlierSubmission(tx, owner, entries[0], request.submissions[0]);
       if (request.kind === 'seatRequests' && approval) {
         await importDeviceSeat(tx, owner, approval.approval, seatEmail, entries[0], request.seats[0]);
       }
@@ -609,7 +646,7 @@ export class LocalMigrationService {
     if (request.kind === 'guideConversations' || request.kind === 'classworkDrafts' || request.kind === 'classworkStudies' ||
         request.kind === 'reviewDrafts' || request.kind === 'seatRequests' || request.kind === 'preparationDrafts' ||
         request.kind === 'planDeferrals' || request.kind === 'stageRecords' || request.kind === 'mentorRecords' ||
-        request.kind === 'curriculumDrafts' || request.kind === 'careerDirections') return reply(admission.replayed);
+        request.kind === 'curriculumDrafts' || request.kind === 'careerDirections' || request.kind === 'classworkSubmissions') return reply(admission.replayed);
     if (request.kind === 'projectDrafts') {
       if (admission.completed) await this.projects.readback(owner, entries, true);
       else await this.projects.import(owner, { ...entries[0], draft: request.projects[0] });
@@ -645,7 +682,7 @@ export class LocalMigrationService {
       const batches = manifest(row);
       if (batches.some(batch => batch.kind === 'projectDrafts') && (!projectEligible || !this.projects.available()))
         throw new NotFoundException('Project draft transfer is unavailable.');
-      if (batches.some(batch => batch.kind === 'classworkDrafts' || batch.kind === 'classworkStudies')) this.requireClasswork(classworkEligible);
+      if (batches.some(batch => batch.kind === 'classworkDrafts' || batch.kind === 'classworkStudies' || batch.kind === 'classworkSubmissions')) this.requireClasswork(classworkEligible);
       if (batches.some(batch => batch.kind === 'reviewDrafts' || batch.kind === 'preparationDrafts')) this.requireTeachingDrafts(role);
       if (batches.some(batch => batch.kind === 'careerDirections')) this.requireCareerDirections(role, careerEligible);
       const applied = await tx.localMigrationBatch.findMany({ where: { migrationId, appliedAt: { not: null } },
@@ -664,6 +701,8 @@ export class LocalMigrationService {
     const conversations = candidate.items.filter(item => item.kind === 'guideConversations');
     const classwork = candidate.items.filter(item => item.kind === 'classworkDrafts').map(item => ({ ...item, id: item.objectId }));
     const studies = candidate.items.filter(item => item.kind === 'classworkStudies');
+    const submissions = candidate.items.filter(item => item.kind === 'classworkSubmissions')
+      .map(({ objectId, ...item }) => ({ ...item, id: objectId }));
     const reviews = candidate.items.filter(item => item.kind === 'reviewDrafts');
     const seats = candidate.items.filter(item => item.kind === 'seatRequests');
     const preparations = candidate.items.filter(item => item.kind === 'preparationDrafts');
@@ -686,7 +725,9 @@ export class LocalMigrationService {
       const stages = await verifyStageRecords(tx, owner, stageRecords);
       await verifyCurriculumDrafts(tx, owner, curriculumDrafts);
       await verifyCareerDirections(tx, owner, role, directions);
-      const classIds = row.completedAt ? [] : mentorClassroomIds(history.map(item => item.record));
+      const originals = await verifyEarlierSubmissions(tx, owner, submissions, Boolean(row.completedAt));
+      const classIds = row.completedAt ? [] : [...mentorClassroomIds(history.map(item => item.record)),
+        ...originals.filter(item => !item.confirmedAt).map(item => item.classId)];
       const promotions = row.completedAt ? [] : stagePromotionReferences(stages.map(item => item.original));
       const classes = row.completedAt ? [] : lessonClassrooms;
       if (classIds.length || classes.length) this.requireClasswork(classworkEligible);
@@ -716,6 +757,7 @@ export class LocalMigrationService {
       await confirmStageTransitions(tx, stages, completedAt);
       await confirmCurriculumDrafts(tx, owner, curriculumDrafts, completedAt);
       await confirmCareerDirections(tx, directions, completedAt);
+      await confirmEarlierSubmissions(tx, owner, originals, completedAt);
       const complete = await tx.localMigration.update({ where: { id: migrationId },
         data: { commitCommandId: commandId, receiptDigest, completedAt } });
       await this.audit(tx, row, 'device_transfer.completed');

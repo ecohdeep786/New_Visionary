@@ -13,6 +13,7 @@ import { LocalMigrationService } from './local-migration.service';
 import { stageClassroomPreview, stageDraftCommand, stageProfileQuery } from './stage-transfer.contract';
 import { mentorClassroomQuery, mentorHistoryCommand, mentorHistoryQuery } from './mentor-history.contract';
 import { curriculumDraftCommand, curriculumDraftQuery } from './curriculum-draft.contract';
+import { earlierSubmissionPreview, earlierSubmissionQuery } from './classroom-submission-transfer.contract';
 
 @Controller('account/migration/local')
 export class LocalMigrationController extends ProductRequestAuthority {
@@ -140,6 +141,21 @@ export class LocalMigrationController extends ProductRequestAuthority {
   async earlierStudies(@Req() req: Request, @Query() query: Record<string, unknown>) {
     const { uid, classworkEligible } = await this.actor(req, 'classroom-studies', 60);
     return this.migrations.earlierStudies(uid, migrationStudyQuery(query), classworkEligible);
+  }
+
+  @Post('classroom-submissions/preview')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async previewSubmissions(@Req() req: Request, @Body() input: unknown) {
+    const { uid, classworkEligible } = await this.actor(req, 'classroom-submission-preview', 60, true);
+    return this.migrations.previewSubmissions(uid, earlierSubmissionPreview(input), classworkEligible);
+  }
+
+  @Get('classroom-submissions')
+  @Header('Cache-Control', 'no-store')
+  async earlierSubmissions(@Req() req: Request, @Query() input: Record<string, unknown>) {
+    const { uid, classworkEligible } = await this.actor(req, 'classroom-submissions', 60);
+    return this.migrations.earlierSubmissions(uid, earlierSubmissionQuery(input), classworkEligible);
   }
 
   @Post('sessions')

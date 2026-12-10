@@ -34,7 +34,7 @@ import { curriculumCatalogSelection } from './services/classroomCurriculum';
 import { createLearningClosure, listPracticeQueue, listPracticeTracks, listRecentLearning, listSavedLearning } from './services/connectedLearning';
 import { chapterStudyPage, chapterStudyPositionsKey, learningResumeClient, publishedStudyPositionKey, readChapterStudyPositions,
   readLearningIntelligence, readPublishedStudyPosition } from './services/learningResumeClient';
-import { curriculumDraftSelection, earlierClassroomStudySelection, localMigrationClient, mentorHistorySelection } from './services/localMigrationClient';
+import { curriculumDraftSelection, earlierClassroomStudySelection, earlierClassroomSubmissionSelection, localMigrationClient, mentorHistorySelection } from './services/localMigrationClient';
 import { createLearningLibrary, createReadingPositionClient } from './services/learningLibrary';
 import { accountLocale, workspaceErrorCopy } from './hooks/ConnectedWorkspaceProvider';
 import { guideClient, guideConversationKey, guideHistoryKey, guideSelection, resolvedGuideSelection } from './services/guideClient';
@@ -392,14 +392,19 @@ async function pageSession(url, read) {
         () => ({ workspaceId: personal.id, ...selection, retry: true }));
     }
     const classPath = /^\/dashboard\/class\/([^/]+)$/.exec(url.pathname);
-    if (url.pathname === '/dashboard/classes' && url.searchParams.get('view') === 'earlier-study') {
+    const classroomView = url.searchParams.get('view');
+    if (url.pathname === '/dashboard/classes' && ['earlier-study', 'earlier-submissions'].includes(classroomView)) {
+      const submissions = classroomView === 'earlier-submissions';
+      const field = submissions ? 'classroomSubmissionArchive' : 'classroomStudyArchive';
       const workspaceId = active.id;
       const unavailable = { workspaceId, unavailable: true };
       if (active.id !== personal.id || classroomRole(account.identity) !== 'learner' || !account.account_features?.classroom_study_transfer) {
-        session.classroomStudyArchive = unavailable;
+        session[field] = unavailable;
       } else {
         const transfer = localMigrationClient(uid, workspaceId, () => uid, (path, options) => read('/account/migration/local' + path, options));
-        session.classroomStudyArchive = await transfer.earlierStudies(earlierClassroomStudySelection(url.searchParams)).then(
+        const archive = submissions ? transfer.earlierSubmissions(earlierClassroomSubmissionSelection(url.searchParams))
+          : transfer.earlierStudies(earlierClassroomStudySelection(url.searchParams));
+        session[field] = await archive.then(
           data => ({ workspaceId, data }),
           error => [400, 401, 403, 404, 409].includes(error?.status) ? unavailable : { workspaceId, retry: true });
       }

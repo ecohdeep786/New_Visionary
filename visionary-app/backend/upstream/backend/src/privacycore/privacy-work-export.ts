@@ -27,6 +27,7 @@ const workerColumns = {
   portfolio_shares: ['id', 'goal_id', 'project_id', 'project_revision', 'created_at', 'revoked_at'],
   plan_deferrals: ['id', 'uid', 'workspace_id', 'day', 'step_key'],
   earlier_classroom_studies: ['id', 'uid', 'workspace_id', 'snapshot', 'imported_at'],
+  earlier_classroom_submissions: ['id', 'uid', 'workspace_id', 'title', 'snapshot', 'imported_at', 'confirmed_at'],
   stage_profile_drafts: ['id', 'uid', 'workspace_id', 'original', 'fields', 'revision', 'updated_at'],
   stage_transitions: ['id', 'uid', 'workspace_id', 'recorded_at', 'original'],
   stage_transition_confirmations: ['transition_id'],
@@ -164,6 +165,10 @@ export async function readSavedWork(tx: Tx, uid: string, workspaceId: string, in
         'id',s.id,'study',s.snapshot,'importedAt',s.imported_at)
       FROM owned_workspace w JOIN earlier_classroom_studies s ON s.workspace_id=w.id WHERE s.uid=${uid}
       UNION ALL
+      SELECT 'earlierClassroomSubmissions', s.id::text, 0, jsonb_build_object(
+        'id',s.id,'title',s.title,'record',s.snapshot,'importedAt',s.imported_at)
+      FROM owned_workspace w JOIN earlier_classroom_submissions s ON s.workspace_id=w.id WHERE s.uid=${uid} AND s.confirmed_at IS NOT NULL
+      UNION ALL
       SELECT 'stageDrafts', d.id::text, 0, jsonb_build_object(
         'id',d.id,'original',d.original,'fields',d.fields,'revision',d.revision,'updatedAt',d.updated_at)
       FROM owned_workspace w JOIN stage_profile_drafts d ON d.workspace_id=w.id WHERE d.uid=${uid}
@@ -217,6 +222,7 @@ export async function readSavedWork(tx: Tx, uid: string, workspaceId: string, in
     },
     savedContinuity: {
       planDeferrals: rows.planDeferrals ?? [], earlierClassroomStudies: rows.earlierClassroomStudies ?? [],
+      earlierClassroomSubmissions: rows.earlierClassroomSubmissions ?? [],
       stageDrafts: rows.stageDrafts ?? [], stageTransitions: rows.stageTransitions ?? [],
       earlierMentorHistory: rows.earlierMentorHistory ?? [],
       curriculumDrafts: rows.curriculumDrafts ?? [],
